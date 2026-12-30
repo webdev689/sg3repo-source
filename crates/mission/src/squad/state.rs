@@ -77,7 +77,7 @@ impl Own {
             Some(patch) => out.number("patch", patch.age(soldier, t)),
             None => out.null("patch"),
         }
-        if self.tool.is_some_and(|carried| carried.working) {
+        if self.tool.and_then(|carried| carried.contact(soldier)).is_some() {
             out.flag("repairing", true);
         }
         self.blade.write(out, t);
@@ -90,6 +90,10 @@ impl Own {
             out.whole("frags", self.frags);
             out.whole("kills", self.kills);
             self.loot.write(out);
+            if let (Some(other), Some(kit)) = (self.other, self.profile.armory) {
+                self.firearm.write(out, "selected", kit, t, other.secondary_active);
+                other.write(out, t);
+            }
             for &(_, rounds) in &self.ammo {
                 out.whole("ammo", rounds);
             }
@@ -181,9 +185,14 @@ impl Mate {
         run.write_ring(out, me);
         out.close("}");
         write_fall(out, self.fall.as_ref());
-        let brought = self.own.as_ref().filter(|_| !away).and_then(|own| own.ordnance_weapon());
+        let commander = self.own.as_ref().filter(|_| !away);
+        let brought = commander.and_then(|own| own.ordnance_weapon());
         out.text("gun", brought.unwrap_or(self.kit.foundry()).name());
-        let shot = self.trace.filter(|shot| shot.kind == self.kit.foundry()).map_or(-1., |shot| t - shot.born);
+        // A trace only identifies the foundry. Two guns can share it and still have different shot clocks.
+        let shot = match commander.filter(|own| own.other.is_some()) {
+            Some(own) => own.firearm.shot_age(t),
+            None => self.trace.filter(|shot| shot.kind == self.kit.foundry()).map_or(-1., |shot| t - shot.born),
+        };
         self.kit.write_issued(out, self.rounds, shot, &self.edge, t);
         out.text("action", self.action.name());
         out.number("act", self.act);
@@ -220,7 +229,12 @@ impl Mate {
                 out.flag("away", away);
             }
             // What moves them next tick is part of what the page and a room must agree on.
-            None => self.mind.write(out),
+            None => {
+                if let Some(second) = self.soldier.secondary {
+                    out.unseen(|out| second.write_issued(out, second.arms().mag, -1., &Default::default(), t));
+                }
+                self.mind.write(out);
+            }
         }
         out.close("}");
     }

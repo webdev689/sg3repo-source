@@ -36,8 +36,8 @@ And of the numbers, the names and all that was still open:
 - Things to sell are common, Materials uncommon, throwing items and Medpatches rare, and utilities very rare.
 - There are more things to sell, and scrap to dismantle. Dismantling gives less than it did.
 
-ChatGPT builds it ([[ChatGPT Designs the Lootables and a Grid Inventory]]). Until then the game does as [[The Economy]]
-says. Everything below is Claude's call, and the owner's to change.
+ChatGPT built it ([[ChatGPT Designs the Lootables and a Grid Inventory]]), and [[The Economy]] says how it works in the
+game. Everything below is Claude's call, and the owner's to change.
 
 ## How a container is filled
 

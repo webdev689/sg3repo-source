@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { itemCell, itemSide } from '../platform/loot.ts';
+import { gradeInk, itemCell, itemSide } from '../platform/loot.ts';
 import { drawItem } from './itemArt.ts';
 
 test('an item is drawn from its own cell once the sheet is in, which is asked for again after a failure', async (t) => {
@@ -38,6 +38,20 @@ test('an item is drawn from its own cell once the sheet is in, which is asked fo
   await play();
   assert.equal(asked.mock.callCount(), 3);
   assert.deepEqual([...new Set(cells)], [itemCell('repair', 2)]);
+  for (const tier of [0, 1, 2]) {
+    const marks: string[] = [];
+    const pen = {
+      ...ctx,
+      fillStyle: '#112233',
+      fillRect() {
+        marks.push(this.fillStyle);
+      },
+    };
+    drawItem(pen, 'frag', tier, 0, 0, 32);
+    assert.deepEqual(marks, Array(tier + 1).fill(gradeInk[tier]));
+    assert.equal(pen.fillStyle, '#112233');
+    assert.equal(cells.at(-1), itemCell('frag', 0));
+  }
 });
 
 test('each item and grade has a cell of its own on the sheet', () => {

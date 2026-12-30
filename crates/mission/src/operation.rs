@@ -221,8 +221,15 @@ impl Run {
         self.furthest_z = z;
         self.equip();
         operation.exit_mut().hasten(self.worlds.arrival());
-        operation.finds_mut().hide(self.scatter.state);
+        let level = match &operation {
+            Operation::Hold(field) => field.level,
+            Operation::Sortie(field) => field.level,
+            Operation::Conquest(field) => field.level,
+            Operation::Expedition(field) => field.level,
+        };
+        operation.finds_mut().hide(self.scatter.state, level);
         self.front = self.land.as_ref().and_then(|land| crate::front::Front::deploy(&operation, land)).map(Box::new);
+        self.place_straggler(&operation);
         self.operation = Some(Box::new(operation));
     }
 

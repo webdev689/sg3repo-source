@@ -1,7 +1,16 @@
 // Only the mission room can deliver these manifests to the accounts. A carried serial is a reference to its
 // existing record. Only field serials become new items, and every weapon keeps the roll that was inspected.
 import type { Archetype } from '../armory.ts';
-import { type CargoSlot, firstFit, isSupplyKind, materialLimit, salvage, stackLimit, validGrid } from '../cargo.ts';
+import {
+  type CargoSlot,
+  firstFit,
+  isSupplyKind,
+  materialLimit,
+  salvage,
+  stackLimit,
+  validGrid,
+  validLegacyGrid,
+} from '../cargo.ts';
 import { currencyStackLimit, isCurrency } from '../loot.ts';
 import { isPart, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
@@ -27,6 +36,7 @@ export interface ReturnedPack {
   readonly id: string;
   /** The gun in hand at departure. Older rooms reported only the pack. */
   readonly equipped?: string;
+  readonly secondary?: string;
   readonly deployed: readonly string[];
   readonly items: readonly CargoSlot[];
   /** All of it as it was at departure. Older rooms reported only the serials. */
@@ -65,6 +75,9 @@ function validSlot(value: unknown): value is CargoSlot {
   )
     return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
+  // A room that started before a stack limit shrank still reports its larger stacks. `recover` splits or stows them.
+  if (validStack(kind, tier, count) && count > (materialLimit({ kind, tier: tier as number }) ?? STACK_MOST))
+    return false;
   const scrap = scrapOf(value.id);
   if (value.found !== undefined) {
     if (
@@ -77,7 +90,6 @@ function validSlot(value: unknown): value is CargoSlot {
       (!scrap && !value.id.startsWith('i'))
     )
       return false;
-    if (count > stackLimit({ kind, tier })) return false;
   }
   if (scrap) return kind === materials[scrap.n];
   if (value.id.startsWith('g')) return kind === 'weapon';
@@ -120,9 +132,12 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
     // Armory reports and pack manifests can each name the gun. Either is enough, but they must agree.
     if (entry.equipped !== undefined && sent?.gun !== undefined && sent.gun !== entry.equipped) return null;
     const equipped = entry.equipped === undefined ? sent?.gun : entry.equipped;
-    if (equipped !== undefined) {
-      if (!serial(equipped) || !equipped.startsWith('g') || guns.has(equipped)) return null;
-      guns.add(equipped);
+    const secondary = sent?.secondary;
+    if (entry.secondary !== undefined && secondary !== entry.secondary) return null;
+    for (const gun of [equipped, secondary]) {
+      if (gun === undefined) continue;
+      if (!serial(gun) || !gun.startsWith('g') || guns.has(gun)) return null;
+      guns.add(gun);
     }
     if (!sent || id.startsWith('other-') || ids.has(id) || entry.items.length > 42 || entry.deployed.length > 42)
       return null;
@@ -130,7 +145,8 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
     ids.add(id);
     const deployed = entry.deployed as unknown[],
       items = entry.items as unknown[];
-    if (!deployed.every(serial) || !items.every(validSlot) || !validGrid({ width: 7, height: 6, items })) return null;
+    if (!deployed.every(serial) || !items.every(validSlot)) return null;
+    if (!validLegacyGrid({ width: 7, height: 6, items })) return null;
     for (const serial of deployed) {
       if (old.has(serial)) return null;
       old.add(serial);
@@ -141,10 +157,17 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
     }
     const { down } = entry;
     if (down !== undefined) {
-      const went = new Set([...deployed, equipped]);
+      const went = new Set([...deployed, equipped, secondary]);
       if (!Array.isArray(down) || !down.every((one) => validDown(one) && went.delete(one.id))) return null;
     }
-    packs.push({ id, items, deployed, ...(equipped && { equipped }), ...(down && { down: down as Down[] }) });
+    packs.push({
+      id,
+      items,
+      deployed,
+      ...(serial(equipped) && { equipped }),
+      ...(secondary && { secondary }),
+      ...(down && { down: down as Down[] }),
+    });
   }
   // Each local pad must account for its own pack, and a gun cannot launch in two places.
   if (team.some(({ id }) => !id.startsWith('other-') && !ids.has(id))) return null;
@@ -227,7 +250,7 @@ function storeSupply(crew: Roster, grids: Storage, who: string, item: CargoSlot)
 
 /** Account for what actually went down. Changes from another desk never duplicate an item, save a lost one or consume
  * what was added since departure. Only a returning soldier brings their cargo back. */
-export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[] = []): Recovered {
+export function recover(crew: Roster, sortie: Sortie) {
   const prior = crew.goods ?? [];
   const grids = storageOf(crew);
   const own = new Set(flown(crew).map(({ id }) => id));
@@ -257,9 +280,12 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
       const scrap = scrapOf(item.id);
       const before = old.get(item.id);
       const went = fates.get(scrap?.serial ?? item.id);
-      // Units found there that share a deployed or dismantled serial are earned apart from the old stock.
-      const units = item.count - (item.found ?? 0);
-      if (item.found && isStock(item)) bank({ item: item.kind, tier: item.tier, count: item.found }, item.locked);
+      // A dismantled motor contributes two new Materials for each field unit.
+      // The room converts found to Materials before serializing the mixed stack.
+      // Bank these before valuing the deployed portion against the original serial.
+      const added = item.found ?? 0;
+      const units = item.count - added;
+      if (added && isStock(item)) bank({ item: item.kind, tier: item.tier, count: added }, item.locked);
       if (isSupplyKind(item.kind)) {
         const count = fromField(item.id) ? item.count : item.found;
         if (count) supplies.push([id, { ...item, count }]);
@@ -315,11 +341,21 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   }
   const stacks = stacked(loot.map(([parcel]) => parcel));
   for (const [parcel, locked] of loot) stow(crew, parcel, locked);
+  return { found, loot: stacks, lost };
+}
+
+/** Check capacity only once abandoned weapons are gone and survivors have their replacements.
+ * Until then a lost secondary still appears to take a slot needed by an extracted gun. */
+export function settleArmory(
+  crew: Roster,
+  pending: readonly Sortie[],
+  { found, loot, lost }: ReturnType<typeof recover>,
+): Recovered {
   const gone = makeRoom(crew, pending, new Set(found.map(({ id }) => id)));
   const weapons = found.map(({ id, variant, tier, weapon }) => ({
     ...{ variant: variant!, tier },
     ...(weapon?.archetype && { archetype: weapon.archetype }),
     ...(gone.some((gun) => gun.id === id) && { converted: true }),
   }));
-  return { weapons, loot: stacks, recycled: gone.map((gun) => Number(gun['rarity'])), lost };
+  return { weapons, loot, recycled: gone.map((gun) => Number(gun['rarity'])), lost };
 }

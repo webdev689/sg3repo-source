@@ -236,12 +236,7 @@ impl Run {
         {
             let _ = operation.finds_mut().load(raw, owners);
         }
-        if let Some(kit) = kits.me {
-            self.outfit(kit);
-        }
-        if let Some(&soldier) = kits.soldiers.first() {
-            self.embody(soldier);
-        }
+        self.embody(kits.soldiers.first(), kits.me);
         self.line_up(&kits.mates, kits.soldiers.get(1..).unwrap_or_default());
     }
 
@@ -250,13 +245,23 @@ impl Run {
         let gun = kit.foundry();
         (self.profile.starter, self.profile.armory, self.gun) = (Some(gun), Some(kit), Some(gun));
         self.issue_primary(gun);
+        self.issue_pair();
     }
 
-    /// The player goes down as this soldier, unhurt and rested.
-    fn embody(&mut self, soldier: Soldier) {
-        self.soldier = soldier;
-        self.player.rest(soldier);
-        self.fill_slot();
+    /// The player's file supplies the primary when the manifest omits it. Pair it just as
+    /// we would an explicitly issued gun, including for other commanders in a Company.
+    fn embody(&mut self, soldier: Option<&Soldier>, mut kit: Option<Loadout>) {
+        if let Some(&soldier) = soldier {
+            self.soldier = soldier;
+            self.player.rest(soldier);
+            self.fill_slot();
+            if kit.is_none() && soldier.secondary.is_some() {
+                kit = self.kit();
+            }
+        }
+        if let Some(kit) = kit {
+            self.outfit(kit);
+        }
     }
 
     /// Sends squadmates down beside the player, one with each of `kits`, with the revives the mission gives a squad.
@@ -337,6 +342,13 @@ impl Run {
     /// Whether a soldier on their feet is within `far` metres of a place.
     pub(crate) fn guarded(&self, x: f64, z: f64, far: f64) -> bool {
         self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
+    }
+
+    /// Count the actual party approaching a site, even while the site is still far off.
+    /// A human or deployed squadmate can contribute. Remote seats and local garrisons cannot.
+    pub(crate) fn local_strength(&self, x: f64, z: f64) -> usize {
+        let [east, south] = self.nearest_soldier([x, z]);
+        usize::from(self.standing_within(east, south, 42.))
     }
 
     /// How many of the squad on their feet are.

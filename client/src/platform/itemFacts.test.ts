@@ -11,23 +11,30 @@ const rust = (file: string) =>
 
 test('the campaign Frag inspector uses the room’s timings, peak, damage radius and personal danger radius', () => {
   const source = rust('frag');
-  const damage = /let damage = libm::ceil\(([\d.]+) \* unit\(\(([\d.]+) - gap\)/.exec(source);
-  const danger = /danger < ([\d.]+)/.exec(source);
-  assert.ok(damage && danger);
+  const damage = /let damage = libm::ceil\(([\d.]+) \* unit/.exec(source);
+  const danger = /const DANGER: f64 = ([\d.]+)/.exec(source);
+  const reach = /const REACH: \[f64; 3\] = \[([\d., ]+)\]/.exec(source);
+  assert.ok(damage && danger && reach);
+  const metres = reach[1]!.split(',').map(Number);
+  assert.deepEqual(metres, [4.8, 5.6, 6.4]);
   const facts = itemFacts(fieldFrag.id)!;
   assert.equal(facts.name, fieldFrag.name);
   assert.equal(facts.summary, 'Throw to damage enemies and destroy the environment.');
   assert.equal(facts.art, 'frag');
   assert.equal(itemFacts(fieldFrag.name), facts);
-  assert.deepEqual(
-    facts.stats.map((row) => row.value),
-    [String(Number(damage[1])), damage[2] + ' m', fragClock.fuse + ' s', fragClock.release + ' s'],
-  );
-  assert.ok(facts.notes.some((row) => row.text.includes(danger[1] + ' m')));
+  assert.equal(itemFacts('frag', 0), facts);
+  for (const [grade, radius] of metres.entries()) {
+    const card = itemFacts('frag', grade)!;
+    assert.deepEqual(
+      card.stats.map((row) => row.value),
+      [String(Number(damage[1])), radius + ' m', fragClock.fuse + ' s', fragClock.release + ' s'],
+    );
+    assert.ok(card.notes.some((row) => row.text.includes((Number(danger[1]) * radius) / metres[0]! + ' m')));
+  }
 });
 
 test('a Vortex’s card has the reach and the pull’s length of the rules, by grade', () => {
-  const reach = /const VORTEX: \[f64; 3\] = \[([\d., ]+)\]/.exec(rust('frag'));
+  const reach = /const REACH: \[f64; 3\] = \[([\d., ]+)\]/.exec(rust('frag'));
   assert.ok(reach);
   const metres = reach[1]!.split(',').map((each) => Number(each).toFixed(1) + ' m');
   for (const [tier, value] of metres.entries()) assert.equal(itemFacts('vortex', tier)!.stats[0]!.value, value);

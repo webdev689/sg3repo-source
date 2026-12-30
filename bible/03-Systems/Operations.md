@@ -12,6 +12,7 @@ code:
   - crates/mission/src/land/gallery.rs
   - crates/mission/src/land/hoist.rs
   - crates/mission/src/foes/spoor.rs
+  - crates/mission/src/faction/straggler.rs
   - crates/mission/src/foes/bulwark/pressure.rs
   - client/src/page/evidenceBook.ts
   - client/src/mission/operations/shiftTraces.ts
@@ -46,6 +47,7 @@ code:
   - client/src/mission/scene/sortieWorld.ts
   - client/src/page/menuOutcome.ts
   - tools/survey
+  - tools/company/crossingSurvey.ts
   - client/src/mission/scene/machinePanels.ts
   - client/src/mission/scene/landing.ts
   - client/src/mission/scene/stores.ts
@@ -699,38 +701,58 @@ gets that same order. The page and the room survey the same crossings, reserving
 departures, cover and insignia. An optional FRNT trailer follows the last container in the ground order.
 Old orders without that trailer still play. [[Conquest]] retains its own command posts and two armies.
 
-| Region at launch | What changes in open country |
-| --- | --- |
-| Held | Larger patrols, with a second pair available to cover the roads. |
-| Contested | Three soldiers at a full post. A wing can answer a neighbouring patrol's sighting. |
-| Recently lost | Fewer defenders. The forward crew starts stranded. |
-| Overrun | Isolated soldiers, two potential vehicle recoveries and more frequent attacks. |
-| Axis | The Mastiff leads. On Hard or above a Bulwark can guard an extra nest with enough clear ground. |
+The room draws one roster from the order seed. On Normal the rates below are chances before terrain
+checks. A working vehicle is a subset of the staffed missions. Empty positions stay off the task list
+and never count as a loss. A poor roll cannot remove the Panther in Broken column, the wounded soldier
+in Last shuttle or the post for Sky battery. The alternate reports remain available on impassable ground.
 
-Every quarter second the garrison reviews casualties, reports, surviving nests and the ground around each section.
-A scout can set out before the squad reaches the next job. Its last sighting is a position that ages out. A gun
-needs a clear shot when it fires. Friendly fire on the Lattice gives the squad no credit and never reveals a hidden
-commander. Distant troops move in longer steps and retain their wounds, rounds and orders. Autonomous vehicles
-keep the same damage and ammunition when the player boards and when the crew takes over again.
+| Region at launch | Staffed | Working vehicle | Local strength in open country |
+| --- | --- | --- | --- |
+| Held | 90% | 70% | Up to two posts with four soldiers each |
+| Contested | 70% | 50% | One post with three soldiers |
+| Recently lost | 42% | 0% | Two at the post and a disabled Panther |
+| Overrun | 16% | 0% | One sentry and a disabled Panther |
+| Axis | 36% | 20% | Two soldiers. A working crew has a Mastiff. A Bulwark can still guard a nest from Hard up. |
 
-- **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. A patrol can lose the post
-  if all its soldiers die. A fallen patrol can leave a report to collect at the body.
-- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. The rest of
-  the patrol waits for that order with them, and then goes along at their pace. Their 115 seconds run from when a
-  soldier is within 80 m, or enemies reach them. They wait for the squad if it pulls too far ahead. Reach the
-  transmitter together. A casualty can still leave intelligence.
-- **At a disabled vehicle**, cover the crew on foot within 7 m for eight seconds, or use the repair tool. A wreck
-  stays a wreck. The Panther screens a moving section, the Meerkat covers approaches and the Mastiff intercepts.
-- **At an extra nest**, clear its camp to cut off a source of patrols. It is separate from the required nest job.
-- **At Extraction**, surviving relief moves toward the transmitter. Successes reduce the incoming pack and losses
-  increase it. The adjustment is capped at three either way. The jobs, call, boarding window and personal outcome
-  still belong to the squad. The debrief reports the fate of the line separately from field cargo.
+Every quarter second the garrison assigns each surviving patrol member a duty. Securing a post sends
+the flanks and rear guard out to the perimeter. The sentry stays within five metres, scans the approach,
+calls visible contacts and defends the post. One pair can answer a nearby alarm, then search for ten
+seconds after contact ends. If the sentry falls, a survivor takes that sector. A lone sentry watches
+every direction and cannot leave on another alarm.
 
-Quiet travel pauses new patrols aimed at the squad. A distant fight can continue, guards retain sight and hearing,
-and local shots, moving vehicles or a strike can break the lull. Machine work, carrying a cell, breaches, announced
-waves and the extraction call retain their own pressure. The music follows threats near the squad. During Defense,
-one part of a wave screens the garrison while the rest tries to get through to the machine. Gate warnings precede
-the attack, including a second approach chosen from the weaker entrances.
+A stabilized soldier watches and reports while waiting for the escort order. The whole section goes
+to the transmitter together and regroups if separated. At the pad they take observation positions.
+Unless the rescue earned cover and its timer is running, they report threats without firing.
+One who holds fire on the way there keeps walking.
+A patrol that loses its survivor falls back to a held post or the pad. The zoomed wrist map shows
+each assignment, destination and current facing. A gold arc means a recent sighting. Nearby duties
+appear below urgent calls and objectives on the field display.
+
+Parked armed crews sweep the road with their turret. A supply Panther can issue its remaining stock.
+A Panther covers a column to one checkpoint. A Meerkat takes a firing lane and can change it once.
+A Mastiff intercepts a reported approach within 50 m of home. After five seconds without an update,
+crews leave the contact and return. A player can take the same hull with the damage and ammunition it
+has. Crew orders yield to all riders. The wrist shows the current order, its destination and reported
+approaches. A driver that fails two replans parks and reports the obstruction for a minute. A crew whose
+vehicle is repaired more than 25 m from its post drives back there.
+
+- **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. Securing a post
+  preserves its report. Losing all the soldiers can leave a report at the last body.
+- **At a wounded survivor**, hold for two seconds, release and give the escort order. Their 115 seconds
+  run from when a soldier is within 80 m or enemies reach them. Stay with them to the transmitter.
+- **At a disabled vehicle**, cover repairs within 7 m on foot for eight seconds, or use the repair tool.
+  A regional engineering team cuts the time under cover to 5.2 seconds. A wreck stays a wreck.
+- **One intervention** goes to the first completed rescue or available repair. A survivor who reaches
+  the pad covers the first 25 seconds of extraction. A repaired crew covers one approach. Sky battery
+  reserves this intervention for one observed strike. Further successes still count toward the campaign.
+- **At an extra nest**, clear the camp to cut off its local threat. It is separate from the required nest job.
+- **At extraction**, losses can add up to three enemies to a pack. A secured site grants no automatic
+  discount on patrols or waves. The debrief reports the line separately from field cargo.
+
+On quiet roads a passing band is less likely. A distant fight can continue, guards retain sight and hearing,
+and local shots, moving vehicles or a strike can break the lull. Machine work, carrying a cell, breaches,
+announced waves and the extraction call retain their own pressure. During Defense only the live post guards
+draw extra screening troops. The warning freezes each wave's strength, including any second approach.
 
 ## Open Operations and Defense
 
@@ -773,7 +795,9 @@ a clutch in a building. An infestation can wake one by proximity. Destroying it 
 
 The local troops can call for help at a contested post, a wounded patrol or a stranded vehicle. One
 timed appeal is active at once. A downed Fletcher can leave flight data at a contested position for
-90 seconds. Missing a call costs the bonus. The primary order stays available.
+90 seconds. An answered call provides approach intel in open country or a repair kit in Defense.
+Intel marks the next real crossing or gate approach for 16 seconds. Missing a call costs the bonus.
+The primary order stays available.
 
 Defense begins with three repair kits. A rescued engineering crew adds two and braces the inner gates.
 Share the backup supply between the core and the gates. A working regional grid feeds both. A breach
@@ -792,7 +816,9 @@ See [[The War]] for what the next squad inherits.
 - **Camps and posts** are placed as Helldivers 2 places its own
   ([[Drop Points and Enemy Spawns Follow Helldivers 2]]), and who guards them is there once a soldier comes near
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
-  camp with none left leaves supplies.
+  camp with none left leaves supplies. A full field delays the post until space opens. When a camp goes
+  dormant, its surviving guards keep their kind, rank, weapon and remaining health. Returning cannot
+  reroll the guards or replace a fallen leader. Guards that could not enter keep their place in the roster.
 - **Buildings can be occupied.** Passing patrols can break off to search a furnished room. They follow its
   door and standing flights. In the open mission some rooms also hold a nest and a guard. The guard walks the
   stairwell, investigates the last sound and returns when the hunt dies down. Shots carry their elevation.
@@ -813,9 +839,31 @@ See [[The War]] for what the next squad inherits.
   from 48 and its other guns from 70. A band finds its way round what stands between (`land/trail.rs`), spreads out at a
   run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then goes home; one of
   it left behind takes up with another band.
-- **Patrols** set out 100 to 150 m off, from a camp that still stands, and come sooner near a camp or a job that is
-  held, and at the way out once every job is done. A **pack** knows where the squad is: they come while a machine runs,
-  while a cell is carried, and once the way out is called.
+- **Crossings** in open country use new ground shared by every commander (`sortie/bands/travel.rs`). The first
+  opportunity comes after 65–97 m, then every 300, 245, 225, 210 or 200 m from Easy to Grim. Quiet routes can
+  still have traffic. The band crosses a reachable lane ahead, preferably from an existing group. A new group
+  needs cover from every soldier and at least 45 m of separation for every member. Walk round it or let it pass.
+  A destroyed nest cuts off its nearby source. Waiting, retracing the route or sending a teammate down it cannot
+  refill it. Two groups can be crossing the map at once, one per party. A call, breach, carry, running machine or
+  extraction stops new crossings. Leave twenty seconds after a hard fight. Indoor travel, an active pause
+  and ground already driven over cannot build up a new encounter for the first step outside. Each crossing
+  reserves space until the group reaches the far side, engages or loses its order. A split raid keeps room
+  for its second group.
+  Run `node tools/company/crossingSurvey.ts` to write 30 maps for the ignored Rust test
+  `survey_crossings`. The command at the top of the script counts possible concealed approaches on the first
+  200 m of long paths to jobs. A dispatch alone cannot tell us whether a human actually saw a threat.
+- **Lattice numbers** depend on who reaches a site together. On Normal a job starts with eight guards and adds
+  one for each nearby squadmate on first approach. Three or four soldiers face a Flicker beside a regular caller.
+  A nest adds another guard for that larger party. A crossing can have eight enemies on Normal, seven against a
+  lone soldier. A **pack** still knows where the squad is and comes during a carry, a machine job or extraction.
+  Against three or four nearby soldiers the usual nine on Normal come as six and three, four seconds apart.
+  A breach can cancel the second group. Expedition keeps its own indoor encounter budget. Defense uses gate
+  waves and Conquest uses its armies' objectives.
+- **Stragglers** (`faction/straggler.rs`) are lone human scavengers without a faction. Open missions, Defense,
+  Expedition and Conquest orders can place one before landing. The chances from Easy to Grim are 0%, 30%, 38%,
+  45% and 50%, subject to finding a place to stand. The scavenger must see a loose find 3–8 m away, stay at
+  least 35 m from the drop and 15 m from extraction, and have a walkable approach. They can shoot the squad
+  or a nearer visible Lattice creature. They have no reinforcement call and cost neither army a ticket.
 - **A call for help** opens the ground (`sortie/breach.rs`): one of a hunting band calls for 2.8 seconds, and 8 seconds
   later the first of four surges climbs out beside the squad. Whoever kills or staggers the caller first stops it, and a
   patrol takes longer to call than guards do. The ground shows how near it is: `scene/breach.ts` draws it in layers,

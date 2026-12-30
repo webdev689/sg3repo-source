@@ -4,11 +4,12 @@ import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armo
 import { partIcon } from './fittedArt.ts';
 import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
+import { issuedPair } from './cargoLoadout.ts';
 import { workshopStyle } from './workshopStyle.ts';
 import { packCount } from './cargoPanel.ts';
 import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
-import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
+import { crossTrained, type CrewGun, type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { type Mastery, masteryLevels } from '../../../shared/crew/mastery.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Quarters } from '../../../shared/crew/quarters.ts';
@@ -79,12 +80,16 @@ function member(person: Starfarer) {
  <button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="sfCard">${idIcon} View ID</button></div>`;
 }
 
-function actions(person: Starfarer, gun: CrewGun, carrier: Starfarer | undefined) {
+function actions(person: Starfarer, gun: CrewGun, carrier: Starfarer | undefined, armed: boolean) {
   const inspect = `<button type="button" id="sfGunOpen" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`;
-  if (gun.carrier === person.id) return `${inspect}<b class="mkOwned">${tick} Equipped</b>`;
+  if (gun.carrier === person.id)
+    return `${inspect}<b class="mkOwned">${tick} Equipped${crossTrained(person) ? (gun.slot === 'secondary' ? ' · Secondary' : ' · Primary') : ''}</b>`;
   if (person.loan) return `${inspect}<p class="evWarning">On loan with the faction’s own gear</p>`;
   const trade = carrier ? `Trade with ${text(carrier.call)}` : `Equip ${text(person.call)}`;
-  return `${inspect}<button type="button" id="cnEquip" class="evPrimary">${trade}</button>`;
+  if (carrier && !armed && gun.slot !== 'secondary')
+    return inspect + '<p class="evWarning">Equip a spare before trading primary weapons.</p>';
+  const dual = crossTrained(person) && armed && !carrier;
+  return `${inspect}<button type="button" id="cnEquip" class="evPrimary">${dual ? 'Primary' : trade}</button>${dual ? '<button type="button" id="cnSecondary" class="evPrimary">Secondary</button>' : ''}`;
 }
 
 /** How well the commander knows a model, and what its next level asks; `credits` are what they have. */
@@ -131,7 +136,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
   const guns = board.guns
     .map((each) => {
       const carrier = each.carrier && people.get(each.carrier);
-      const held = carrier ? text(carrier.call) : 'Spare';
+      const held = carrier ? text(carrier.call) + (each.slot === 'secondary' ? ' · 2' : '') : 'Spare';
       const { name, frame } = modelOf(board, book, each);
       return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame.replace(' fire rate', ''))} · ${held}</small></button>`;
     })
@@ -191,7 +196,15 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
   const storage =
     pack && person
       ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)}</small></div>
-  <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage</button></div>`
+  <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button></div>`
+      : '';
+  const penalty =
+    person && crossTrained(person)
+      ? '<p class="cnNote">Cross-Trained · ' +
+        (board.guns.some((copy) => copy.carrier === who && copy.slot === 'secondary')
+          ? 'Two equipped · −25% reserve ammo per gun'
+          : 'A second weapon reduces both reserves by 25%') +
+        '</p>'
       : '';
   const roll = chosen?.weapon;
   const level = roll
@@ -200,18 +213,27 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
   const { credits } = commandFunds(commandRecord(crew, data.commander), data.console?.bank);
   const weapon = chosen
     ? `<div class="evActions"><div class="cnGun"><h3>${text(gunName(board, book, chosen))}</h3><small>${level}</small></div>
- ${person ? actions(person, chosen, people.get(chosen.carrier ?? '')) : ''}</div>
+ ${
+   person
+     ? actions(
+         person,
+         chosen,
+         people.get(chosen.carrier ?? ''),
+         board.guns.some((copy) => copy.carrier === who && copy.slot !== 'secondary'),
+       )
+     : ''
+ }</div>
  ${masteryTrack(chosen.mastery, credits)}
- ${inspector({ item: item(board, book, chosen), price: 0, owned: 1, ...(chosen.weapon && { weapon: chosen.weapon }) }, book)}`
+ ${inspector({ item: item(board, book, chosen), price: 0, owned: 1, ...(chosen.weapon && { weapon: chosen.weapon }), paired: issuedPair(board, chosen) }, book)}`
     : '';
   return `<div class="evManifest">${funds(crew, data)}</div>
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
- ${storage}
+ ${storage}${penalty}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}
- <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Workshop &amp; storage</button>
+ <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Weapon workshop</button>
  <dialog id="wk" aria-label="Weapon workshop"></dialog>${manifest}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
  ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? (choices.length ? 'One utility, one throwable' : 'Choose one utility') : '')}<div class="cnStores">${supplies}</div>
@@ -238,7 +260,7 @@ export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pau
 #envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
 #envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
 #envoy[data-console] :is(.evActions,.cnMastery) button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
-#envoy[data-console] .evActions{padding-bottom:.6em}
+#envoy[data-console] .evActions{padding-bottom:.6em;flex-wrap:wrap}
 #envoy[data-console] .evStrip+.evActions{margin-top:.6em}
 #envoy .cnGun{margin-right:auto}
 #envoy .cnGun h3{font-size:1.72em;color:var(--gold);margin-bottom:.2em}

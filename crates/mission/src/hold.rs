@@ -486,6 +486,11 @@ impl Hold {
         let warning = if early { WARNING + 4. } else { WARNING };
         let extra = self.survey.as_ref().is_some_and(|survey| survey.has(crate::aftermath::INFESTED));
         for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - warning <= self.t) {
+            if self.level > 0 && self.phase == Phase::Held {
+                // This wave is frozen at its warning. Never scale a retry or the repair window.
+                let company = run.standing_within(self.core[0], self.core[1], 75.);
+                wave.count += u32::from(company.saturating_sub(1));
+            }
             if extra && self.phase == Phase::Held {
                 wave.count += 2;
             }
@@ -496,7 +501,7 @@ impl Hold {
                 // A defended city draws a screening force alongside the original assault.
                 // Count it once at the warning, never on the retries for an already full wave.
                 if matches!(self.phase, Phase::Held) {
-                    wave.count += wave.count / 3;
+                    wave.count += front.screen(wave.count);
                 }
                 if self.level >= 1
                     && (wave.gates[1].is_some()
@@ -515,7 +520,11 @@ impl Hold {
             }
             wave.called = true;
             for id in wave.gates.into_iter().flatten() {
-                self.gates[id].called = Some(self.t);
+                let gate = &mut self.gates[id];
+                gate.called = Some(self.t);
+                if let Some(front) = &mut run.front {
+                    front.approach([gate.x, gate.z]);
+                }
             }
         }
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {

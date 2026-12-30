@@ -34,8 +34,6 @@ const STAYS: f64 = 0.54;
 const RETURNS: f64 = 3.4;
 /// How far off its plates a hull is bitten, so that it is not in the way of its own bite.
 const SKIN: f64 = 0.05;
-/// Seconds between two sparks of a repair.
-const SPARKS: f64 = 0.185;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Chair {
@@ -275,14 +273,12 @@ impl Run {
         self.gunner = Some(gunner);
     }
 
-    /// The wheel and the pedals, and a repair where it stands.
+    /// The wheel and the pedals. A seated soldier cannot use a Repair Tool.
     fn drives(&mut self, view: &mut View, car: &Vehicle, held: &Held, dt: f64) {
-        let Some(roam) = car.roam else { return };
         let walker = car.frame == Frame::Mastiff;
         let (ahead, right) = (clamp(held.z, -1., 1.), clamp(held.x, -1., 1.));
         let push = if walker { hypot(&[ahead, right]) } else { ahead.abs() };
-        let mends = held.mend && push == 0. && roam.condition.needs_mending() && !roam.tumbles();
-        let brake = held.brake || mends;
+        let brake = held.brake;
         // The pilot walks relative to the camera even with the hips facing across the sight line.
         let (throttle, steer) = if walker {
             let (sin, cos) = libm::sincos(self.player.yaw - car.yaw);
@@ -293,7 +289,6 @@ impl Run {
         let sprint = held.sprint && (!walker || (!brake && push > 0.));
         self.roams(car.id, Controls { throttle, steer, brake }, sprint, dt);
         let Some(car) = self.car(car.id).filter(|car| car.intact()) else { return };
-        let still = car.roam.is_some_and(|roam| roam.settled(car, 0.24));
         let pace = if walker { hypot(&[car.motion.speed, car.motion.slip]) } else { car.motion.speed.abs() };
         view.stuck = if push > 0.3 && pace < 0.4 && !(walker && brake) {
             view.stuck + dt
@@ -302,28 +297,6 @@ impl Run {
         } else {
             max(0., view.stuck - dt)
         };
-        let (at, frame) = (*car, car.frame);
-        let Some(roam) = &mut car.roam else { return };
-        let was = roam.condition.service;
-        let whole = roam.condition.mend(mends && still, dt);
-        let (now, beat) = (roam.condition.service, |service: f64| libm::floor(service * 1.45 / SPARKS));
-        if whole || now > 0. && beat(now) != beat(was) {
-            let side = if beat(now) % 2. == 0. { 1. } else { -1. };
-            let spot = match frame {
-                Frame::Panther => [0.89 * side, 1.26, -2.69],
-                Frame::Meerkat => [1.44 * side, 1.8, -2.92],
-                Frame::Mastiff => [0.82 * side, 1.44, -0.63],
-            };
-            self.happened("mend", at.point(spot), [0., 1., 0.], "metal", if whole { 1. } else { 0. });
-        }
-        if whole {
-            self.sound("repair");
-            self.advise(match frame {
-                Frame::Panther => "Panther repaired",
-                Frame::Meerkat => "Meerkat repaired",
-                Frame::Mastiff => "Mastiff repaired",
-            });
-        }
     }
 
     /// Where a seat's view looks: the gunners' own, and the driver's and the riders' round the vehicle.

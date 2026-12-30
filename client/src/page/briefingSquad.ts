@@ -132,6 +132,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
       ? `<small title="Pack · ${pack.width}×${pack.height}">Pack ${occupied(pack)}/${pack.width * pack.height}</small>`
       : '',
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
+    second = record?.secondary && weapon(record.secondary, menu, book, !!spot.mate)[0],
     { frags, patches } = issueOf(supplies),
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
     issued = (kind: ItemArt, tier: number, count: number, name: string) =>
@@ -155,10 +156,13 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
       grade && gun?.tuning
         ? grade.rarity + ' · ' + archetypeName(gun.archetype ?? archetypeOf(gun.variant))
         : (grade?.rarity ?? type)
-    ).replace(' fire rate', '');
+    ).replace(' fire rate', ''),
+    names = second ? made + ' + ' + second : made,
+    reading = second ? '−25% reserves' : label,
+    description = second ? [names, type, label, reading].filter(Boolean).join(' · ') : type;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
- <div class="brKit"><div class="brArm" title="${text(type)}">${rarityFrame(grade?.tier)}<span><b>${text(made)}</b><small>${text(label)}</small>${space}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
+ <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
   readonly record: Starfarer | null;
@@ -270,12 +274,13 @@ export function planPanel(
   many: number,
   perks: readonly Perk[] = [],
   aiCrew = 0,
+  reduced = false,
 ): string {
   const charges = revives[kind][level]! + Number(perks.includes('spore'));
   const lives = many > 1 ? charges + ' shared' : kind === 'conquest' ? charges + ' · army aid' : 'None solo';
   const rows = [
     ['Mission', kinds[kind][0]],
-    ['Difficulty', difficulties[level]!],
+    ['Difficulty', difficulties[level]! + (reduced ? ' · Reduced damage' : '')],
     ['Revives', lives],
   ].map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`);
   if (read) rows.push(`<div data-tone="${read.tone}"><dt>Landing</dt><dd>${read.title}</dd></div>`);

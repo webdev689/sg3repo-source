@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldRecord } from '../crew/fieldSources.ts';
+import { fieldRecord } from '../crew/starfarer.ts';
 import { type Soldier, sayOf, toldOf, sameAssignment, sameField } from './rally.ts';
 
 const field: FieldRecord = {
@@ -41,6 +42,18 @@ test('a soldier of the Company is told of with the words of what they have', () 
   );
   assert.deepEqual([told.rank, told.bionics], ['Sergeant', ['left arm']]);
   assert.deepEqual(toldOf({ ...soldier, field: null }).traits, []);
+});
+
+test('a squadmate retains their drill, throwable and second weapon on the briefing pads', () => {
+  const loadout: FieldRecord = {
+    ...field,
+    handling: 'H7',
+    secondary: { foundry: 'Jovian', variant: 8, sight: 0 },
+    utility: 'repairTool',
+    throwable: 'inferno',
+    brought: 0,
+  };
+  assert.deepEqual(fieldRecord(toldOf({ ...soldier, field: loadout })), loadout);
 });
 
 test('an incoming hunt requires fresh consent but another report of the same conditions keeps the landing', () => {

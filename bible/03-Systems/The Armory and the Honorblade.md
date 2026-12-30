@@ -128,6 +128,11 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   its own pitch (`page/quickened.ts`), however quick the reload is. Third-person actors use their original clocks.
 - **What is left in a Jovian gun shows on the lit strip along its back.** It goes dark from the back forward as the gun
   fires, and the reload lights it again.
+- **Cross-Trained** lets a soldier carry two issued guns. Press 1 for the primary or 2 for the secondary. With
+  the secondary drawn, press 2 again for a carried support weapon. Cycle also visits all three. The two issued guns
+  keep independent magazines, reserves and heat. While both are issued, each gets three quarters of its usual
+  reserve, rounded down. Magazine sizes stay the same. Crimson uses three quarters of its charge allowance.
+  A support weapon keeps its own ammunition and never triggers this penalty.
 - **Armory exchanges** use the existing Use action. The room keeps one empty mount for the primary,
   preserves the exact magazine and reserve fractions, and saves changed fittings against their original
   variants. A swap cannot cancel a reload, burst, vent or field treatment. Wall art and supports are

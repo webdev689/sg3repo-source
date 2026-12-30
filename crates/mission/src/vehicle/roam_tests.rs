@@ -283,14 +283,21 @@ fn the_guns_kick_rocks_it_and_moves_it_little() {
 }
 
 #[test]
-fn a_repair_takes_a_moment_and_makes_it_whole() {
+fn a_drill_straightens_a_crushed_panel_over_time() {
     let mut run = flat(&[(0, [0., 0., -30.], [20., 4., 1.], 0.)]);
     let mut car = car(&run, Frame::Panther, [0., 0.]);
     drive(&mut run, &mut car, 4., AHEAD, false);
     drive(&mut run, &mut car, 1.5, BRAKE, false);
     let mut roam = state(&car);
     assert!(roam.condition.needs_mending());
-    let ticks = (0..200).position(|_| roam.condition.mend(true, DT)).expect("mended") + 1;
+    roam.condition.sides[0] = 1.;
+    let ticks = (0..200)
+        .position(|_| {
+            roam.condition.mend(DT);
+            !roam.condition.needs_mending()
+        })
+        .expect("mended")
+        + 1;
     assert!((86..=89).contains(&ticks), "{ticks} ticks");
     assert!(!roam.condition.needs_mending());
 }

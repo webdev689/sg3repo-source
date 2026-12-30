@@ -1,5 +1,5 @@
 import { type FieldFinish } from './fieldFinish.ts';
-import type { Grenade } from '../../../../shared/crew/supplies.ts';
+import type { Throwable } from '../../../../shared/crew/supplies.ts';
 import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // The guns, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
@@ -140,6 +140,7 @@ export interface HeavyHands extends HeavyState {
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
   armory?: ArmoryState;
+  secondaryArmory?: ArmoryState;
   blade?: BladeState;
   motion?: Player['motion'];
   bloom?: number;
@@ -151,8 +152,8 @@ export interface WeaponState {
   finish?: FieldFinish;
   /** The seconds the player still burns. */
   alight?: number;
-  /** The grenade in the hand, where it is no frag. */
-  grenade?: Grenade;
+  /** The grenade in the hand, unless it is a Common Frag. */
+  grenade?: Throwable;
   action: string;
   aim: number;
   age?: number;

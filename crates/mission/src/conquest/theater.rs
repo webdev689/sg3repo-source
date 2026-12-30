@@ -287,6 +287,7 @@ impl Conquest {
         }
         let swarm = run.host.iter().any(|soldier| {
             soldier.march.is_none()
+                && !soldier.independent()
                 && soldier.hp > 0.
                 && soldier.t >= 0.
                 && apart([soldier.x, soldier.z], post.at) < post::CIRCLE

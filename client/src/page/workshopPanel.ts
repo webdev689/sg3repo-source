@@ -1,9 +1,11 @@
+import { salvage } from '../../../shared/cargo.ts';
 import { archetypeName, archetypeOf, weaponStats } from '../../../shared/armory.ts';
 import {
   countCargo,
   gridSize,
   hardware,
   isPart,
+  isScrap,
   isSkin,
   itemInfo,
   itemName,
@@ -17,6 +19,7 @@ import {
   type Slot,
   type Stack,
 } from '../../../shared/crew/cargo.ts';
+import { capacityOf, issuedPair } from './cargoLoadout.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { isStock, stowStock } from '../../../shared/crew/storage.ts';
@@ -24,7 +27,7 @@ import { compatible, tuningOf } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, yieldFor } from '../../../shared/crew/workshop.ts';
 import { lootTier } from '../../../shared/loot.ts';
 import { goodsName } from '../platform/itemFacts.ts';
-import { stackBadge, full } from './quantity.ts';
+import { stackBadge, full, pawnQuote } from './quantity.ts';
 import { cargoInk } from './cargoIcon.ts';
 import { packCount } from './cargoPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
@@ -99,7 +102,7 @@ export function packable(board: GearBoard, hold: string, stack: Stack) {
   return low;
 }
 
-function comparison(heat: boolean, variant: number, w: MarketWeapon, next: MarketWeapon) {
+function comparison(heat: boolean, paired: boolean, variant: number, w: MarketWeapon, next: MarketWeapon) {
   const values = (gun: MarketWeapon) => {
     const mod = tuningOf(gun);
     const value = weaponStats(variant, gun.archetype, mod);
@@ -109,7 +112,7 @@ function comparison(heat: boolean, variant: number, w: MarketWeapon, next: Marke
       value.range,
       value.reload,
       value.mag,
-      value.capacity,
+      capacityOf(value, heat, paired),
       100 - (mod.recoil ?? 0),
       100 - (mod.spread ?? 0),
     ];
@@ -133,7 +136,7 @@ function comparison(heat: boolean, variant: number, w: MarketWeapon, next: Marke
     'Full damage range',
     'Shorter time is faster',
     'A full load',
-    'Includes loaded rounds',
+    paired ? 'Cross-Trained · −25% reserve ammo' : heat ? 'Full charge' : 'Includes loaded rounds',
     'Lower is better. Base recoil is 100%.',
     'Lower is better. Base spread is 100%.',
   ];
@@ -245,6 +248,7 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
   const target = liveSlot && next.attachments?.[liveSlot];
   const descriptor = (fit?: typeof mounted) => (fit ? lootTier(fit.tier) + ' ' + itemName(fit.item) : 'Empty');
   const change = next === w ? '' : liveSlot ? descriptor(mounted) + ' → ' + descriptor(target) : 'Finish preview';
+  const paired = issuedPair(board, gun);
   const operator = board.crew.find((entry) => entry.id === gun.carrier)?.call;
   const fitted = keys
     .map((slot) => {
@@ -259,11 +263,11 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
     })
     .join('');
   return `<div class="wkPair wkIdentity"><span class="wkCrest">${factionGlyph(board.pledge!)}</span><div><small>${text(board.pledge!)} / ${family[variant >> 1]} · ${rate(gun)}</small><h2>${text(name)}</h2></div>
- <div class="wkSerial">${badge(w.tier)}<small>${text(gun.id)} · ${text(operator ?? 'Spare')}</small></div></div>
+ <div class="wkSerial">${badge(w.tier)}<small>${text(gun.id)} · ${text(operator ?? 'Spare')}${paired ? (gun.slot === 'secondary' ? ' · Secondary' : ' · Primary') : ''}</small></div></div>
  <div class="wkRender" style="--tier:${gradeInk[w.tier]}">${rarityFrame(w.tier)}${fittedArt(book, board.pledge!, variant, next)}
  <small>${change ? 'Preview · ' + change : next.skin ? itemName(next.skin) : 'Standard finish'}${change === 'Finish preview' && next.skin ? ' · ' + itemName(next.skin) : ''}</small></div>
  <div class="wkSlots">${fitted}</div>
- <section class="wkData">${comparison(board.pledge === 'Crimson', variant, w, next)}</section>${progression(board, gun, w, book)}`;
+ <section class="wkData">${comparison(board.pledge === 'Crimson', paired, variant, w, next)}</section>${paired ? '<p class="wkWarning">Cross-Trained · −25% reserve ammo per weapon</p>' : ''}${progression(board, gun, w, book)}`;
 }
 
 function matching(value: Stack, gun?: CrewGun, slot?: Slot) {
@@ -300,7 +304,7 @@ function grid(
         (value.locked ? ' · Locked' : '')
       : 'Empty ' + (cell + 1);
     const show = value
-      ? partIcon(book, name, value.item, value.tier) +
+      ? `<i class="wkArt">${partIcon(book, name, value.item, value.tier)}</i>` +
         stackBadge(value.count) +
         (value.locked ? '<i class="cgLock" aria-hidden="true"></i>' : '')
       : '';
@@ -316,7 +320,7 @@ function selection(board: GearBoard, gun: CrewGun | undefined, state: Bench, pic
   const part = state.slot && gun?.weapon?.attachments?.[state.slot];
   const current = picked ?? part;
   if (!current)
-    return `<p>${state.slot ? 'Select a compatible part for this mount in vessel storage.' : 'Select a stack to move it. Select a part to compare it.'}</p>`;
+    return `<p>${state.slot ? 'Select a compatible part for this mount in vessel storage.' : 'Select a stack to move or compare. These trays show workshop stock. Cell counts include all gear.'}</p>`;
   const { item, tier } = current;
   let action = '',
     info = itemInfo(item, tier);
@@ -330,12 +334,17 @@ function selection(board: GearBoard, gun: CrewGun | undefined, state: Bench, pic
     action = cmd('fit', !fit ? 'Snipers only' : already ? 'Fitted' : old ? 'Swap' : 'Fit', already || !fit, 'wkGo');
   } else if (isSkin(item) && gun?.weapon) action = cmd('skin', 'Apply', gun.weapon.skin === item, 'wkGo');
   const quote = resale(item);
-  if (quote && picked) {
-    info = 'Pawn · ' + full(quote * picked.count) + ' Credits for ×' + full(picked.count);
-  }
-  if (picked && !usable(picked)) {
-    const use = quote ? 'selling' : isPart(item) || isSkin(item) ? 'fitting' : 'upgrading';
-    info += picked.hold === vessel ? ` · Unlock in storage before ${use}.` : ` · Store before ${use}.`;
+  if (picked && isScrap(item)) {
+    const count = salvage({ kind: item, tier, count: picked.count })[0]!;
+    info = picked.locked
+      ? 'Unlock in storage before dismantling.'
+      : `Dismantle in storage for ${full(count)} ${goodsName('material', count)}.`;
+  } else if (picked) {
+    if (quote) info = pawnQuote(quote, picked.count);
+    if (!usable(picked)) {
+      const use = quote ? 'selling' : isPart(item) || isSkin(item) ? 'fitting' : 'upgrading';
+      info += picked.locked ? ` · Unlock in storage before ${use}.` : ` · Store before ${use}.`;
+    }
   }
   if (usable(picked) && isPart(item) && gun?.weapon && compatible(gun.variant, item)) {
     const old = gun.weapon.attachments?.[hardware[item][1]];

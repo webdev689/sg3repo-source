@@ -84,9 +84,15 @@ the other players in the room. The watch changes neither the roster nor the shar
   no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- **Workshop & storage** opens the workshop, where a weapon is upgraded, its parts are fitted, and parts, materials,
-  trade goods and skins move between the vessel and a pack. **Storage**, beside the chosen Starfarer's pack, opens the
-  whole hold and that pack, guns and supplies too ([[The Economy]], [[The Crew Between Missions]]).
+- **Storage & loadout** shows the vessel and the selected Starfarer's pack at the same cell size as the field
+  inventory. Larger holds scroll. Drag a weapon to its slot or select it and use Equip. Open Utility or Throw
+  to change the standard issue. Spare stacks stay in their current hold until packed or moved.
+- **Cross-Trained** is a handling trait available to new recruits. It adds a secondary slot. Filling it reduces each
+  weapon's reserve by 25%. Stow the secondary to restore the full allowance on deployment. Both weapons keep their
+  own serial, upgrades and progress and both are at risk on a failed extraction ([[The Crew Between Missions]]).
+- **Weapon workshop** upgrades a weapon and fits its parts. Parts, materials, trade goods and skins can still move
+  between the vessel and a pack here ([[The Economy]]). Both trays use the inventory cell size. The workshop,
+  weapon inspection and Storage all show the ammunition allowance for the current loadout.
 - A weapon wears its rarity's border, there and at the Black Market's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the

@@ -468,6 +468,15 @@ impl Conquest {
         }
     }
 
+    /// A field crew can be keeping the running gear separately while the chassis stays in the world.
+    pub(crate) fn crew_gear(&self, id: u32) -> Option<&Roam> {
+        self.armour.crews.iter().find(|crew| crew.id == id)?.gear.as_ref()
+    }
+
+    pub(crate) fn crew_gear_mut(&mut self, id: u32) -> Option<&mut Roam> {
+        self.armour.crews.iter_mut().find(|crew| crew.id == id)?.gear.as_mut()
+    }
+
     /// Field repairs restore the drive train as well as the hull. A pilot keeps the same
     /// breech, magazine, weapon temperature and directional wear on any untouched gear.
     pub(super) fn mend_hull(&mut self, run: &mut Run, id: u32) {

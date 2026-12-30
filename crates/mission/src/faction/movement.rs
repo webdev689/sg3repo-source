@@ -56,7 +56,7 @@ impl Run {
             if peer.hp <= 0. || peer.id == foe.id {
                 continue;
             }
-            if let Some(mark) = peer.rifle.and_then(|rifle| rifle.trail)
+            if let Some(mark) = peer.rifle.filter(|rifle| rifle.shelter.is_none()).and_then(|rifle| rifle.trail)
                 && mark[2] > gun.trail.map_or(self.t, |old| old[2])
                 && hypot(&[peer.x - foe.x, peer.z - foe.z]) < 21.
             {
@@ -91,7 +91,12 @@ impl Run {
             gun.trail = Some([me.x, me.z, self.t + 1.71]);
         } else {
             gun.trail = gun.trail.filter(|mark| mark[2] > self.t);
-            self.listen(foe, gun);
+            if gun.shelter.is_none() {
+                self.listen(foe, gun);
+            } else if gun.trail.is_none() {
+                gun.course = [0.; 2];
+                return;
+            }
         }
         let (x, z) = gun.trail.map_or_else(|| self.rally(), |[x, z, _]| (x, z));
         let dist = max(0.01, hypot(&[x - foe.x, z - foe.z]));
@@ -185,6 +190,9 @@ impl Run {
     }
 
     pub(super) fn rifle_move(&self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
+        if let Some(home) = gun.shelter {
+            return self.scavenge(foe, gun, home, dt);
+        }
         let dist = self.near(foe.x, foe.z);
         let [mut dx, mut dz] = if dist < RAISE_RANGE { self.break_away(foe, dist) } else { gun.course };
         let span = max(1., hypot(&[dx, dz]));

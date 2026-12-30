@@ -486,7 +486,7 @@ export function bindInventory(menu: Menus, run: Paused): void {
   function showBuffs(open: boolean) {
     if (!inspect) return;
     const heading = inspect.parentElement?.querySelector('h3');
-    const held = run.support?.active ? run.support : run.primary;
+    const held = run.support?.active ? run.support : run.secondary?.active ? run.secondary : run.primary;
     if (heading) heading.textContent = open && held ? held.name : 'Equipment';
     const pages = [menu.part('packGrid'), menu.part('packBuffs')];
     turnPages(pages, pages[open ? 1 : 0]!);
@@ -499,6 +499,7 @@ export function bindInventory(menu: Menus, run: Paused): void {
   const utility = run.focus === 'utility' ? bag.find((item) => item.label === 'Utility') : undefined;
   let selected =
     utility ??
+    equipment.find((item) => item.available && item.gun?.active) ??
     equipment.find((item) => item.available && item.id === 'Primary') ??
     bag[0] ??
     equipment.find((item) => item.available) ??

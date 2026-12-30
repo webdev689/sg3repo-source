@@ -152,6 +152,7 @@ impl Run {
         self.sprint = false;
         self.ammo.clear();
         self.heavy = crate::ordnance::heavy::Heavy::default();
+        self.clear_pair();
         self.firearm = crate::armory::Firearm::default();
         self.gun = None;
         self.ordnance = Ordnance::Locked;

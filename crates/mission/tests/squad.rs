@@ -488,3 +488,81 @@ fn the_same_squad_does_the_same_twice() {
     };
     assert_eq!(play(), play());
 }
+
+#[test]
+fn last_stand_takes_the_surviving_soldiers_own_two_slots() {
+    let mut rig = Rig::kestrel(PLAIN);
+    let mut field = land(&[]);
+    let sortie = Operation::read(&orders(1), &mut field).unwrap();
+    rig.run.deploy(field, sortie);
+    let kits = Kits::read(
+        br#"{"me":{"foundry":"Crimson","variant":0},
+        "mates":[{"foundry":"Dorset","variant":0}],"soldiers":[null,
+        {"handling":"H7","skill":"","habit":"","conditioning":"","effects":[],"bionics":[],"drills":[],
+        "secondary":{"foundry":"Dorset","variant":8}}]}"#,
+    )
+    .unwrap();
+    rig.run.muster(&kits);
+    quiet(&mut rig, 2., IDLE);
+    assert!(!rig.run.state_json().contains("otherArmory"));
+    spend(&mut rig);
+    fell(&mut rig);
+    rig.act(&Act::Take { slot: 1 });
+    quiet(&mut rig, 1., IDLE);
+    assert_eq!(rig.run.ammo, [(Gun::Dorset, 36)]);
+    rig.command(Command::Secondary);
+    quiet(&mut rig, 1., IDLE);
+    let state = parse(&rig.run.state_json()).unwrap();
+    assert_eq!(text(state.get("armory").unwrap(), "weapon"), "Marshal");
+    assert_eq!(text(state.get("otherArmory").unwrap(), "weapon"), "Sentry");
+    assert_eq!(rig.run.ammo, [(Gun::Dorset, 6)]);
+}
+
+#[test]
+fn a_support_drop_and_resupply_preserve_both_personal_guns() {
+    let mut rig = deployed(0);
+    let kits = Kits::read(
+        br#"{"me":{"foundry":"Dorset","variant":0},"mates":[],"soldiers":[
+        {"handling":"H7","skill":"","habit":"","conditioning":"","effects":[],"bionics":[],"drills":[],
+        "secondary":{"foundry":"Dorset","variant":8}}]}"#,
+    )
+    .unwrap();
+    rig.run.muster(&kits);
+    quiet(&mut rig, 1., IDLE);
+    for command in [Command::Primary, Command::Secondary] {
+        rig.command(command);
+        quiet(&mut rig, 1., IDLE);
+        rig.tick(FIRE);
+        quiet(&mut rig, 1., IDLE);
+    }
+    let at = me(&rig);
+    rig.run.works.landed.push(mission::ordnance::Landed { piece: mission::support::GATLING, rank: 1, at, born: 0. });
+    rig.command(Command::Use);
+    quiet(&mut rig, 1., IDLE);
+    assert_eq!(rig.run.gun, Some(Gun::Gatling));
+    let before = rig.run.rounds(Gun::Gatling).unwrap();
+    rig.tick(FIRE);
+    quiet(&mut rig, 1., IDLE);
+    let fired = rig.run.rounds(Gun::Gatling).unwrap();
+    assert!(fired < before);
+    let check = |rig: &mut Rig, command, weapon: &str, rounds, reserve| {
+        rig.command(command);
+        let state = parse(&rig.run.state_json()).unwrap();
+        let armory = state.get("armory").unwrap();
+        assert_eq!(rig.run.gun, Some(Gun::Dorset));
+        assert_eq!(text(armory, "weapon"), weapon);
+        assert_eq!(number(armory, "rounds"), rounds);
+        assert_eq!(number(armory, "reserve"), reserve);
+        assert_eq!(rig.run.rounds(Gun::Gatling), Some(fired));
+    };
+    check(&mut rig, Command::Switch, "Sentry", 35., 423.);
+    check(&mut rig, Command::Switch, "Marshal", 5., 55.);
+    rig.command(Command::Secondary);
+    assert_eq!(rig.run.gun, Some(Gun::Gatling));
+    let mut stock = 2;
+    assert!(rig.run.use_ammo_crate(&mut stock));
+    assert!(!rig.run.use_ammo_crate(&mut stock));
+    assert_eq!(stock, 1);
+    check(&mut rig, Command::Secondary, "Marshal", 6., 55.);
+    check(&mut rig, Command::Primary, "Sentry", 36., 423.);
+}

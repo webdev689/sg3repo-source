@@ -47,7 +47,7 @@ fn over(height: &dyn Fn(f64, f64) -> f64, solids: &[Solid]) -> Run {
 fn deploy(frame: Frame, stranded: bool) -> (Run, MotorPool, u32) {
     let mut run = scene(&[]);
     let mut pool = MotorPool::default();
-    let id = pool.deploy(&mut run, frame, Gun::Jovian, ORIGIN, GATE, stranded).expect("clear apron");
+    let id = pool.deploy(&mut run, frame, Gun::Jovian, [ORIGIN, GATE], |_| true, stranded).expect("clear apron");
     assert!(pool.active());
     assert_eq!(pool.pos(&run, id), Some(ORIGIN));
     (run, pool, id)
@@ -60,7 +60,14 @@ fn car(run: &Run, id: u32) -> Vehicle {
 fn step(run: &mut Run, pool: &mut MotorPool, goal: [f64; 2], quiet: bool) {
     run.t += DT;
     run.advance_motors(DT);
-    pool.tick(run, DT, goal, goal, quiet);
+    if !quiet {
+        for team in &mut pool.teams {
+            if !team.disabled && team.watch.destination().is_none() {
+                team.issue(Order::Escort { convoy: true, deadline: run.t + 60., wait: None }, goal);
+            }
+        }
+    }
+    pool.tick(run, DT, quiet);
     run.fly_rounds(DT);
     run.works.noises.clear();
 }
@@ -175,7 +182,7 @@ fn fire_follows_a_warning_and_spends_real_rounds_without_squad_credit() {
 fn the_gunner_respects_walls_and_takes_the_finger_off_the_trigger_near_a_commander() {
     let mut run = scene(&[(0, [0., 0., -18.], [14., 6., 1.], 0.)]);
     let mut pool = MotorPool::default();
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, ORIGIN, GATE, false).expect("clear apron");
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [ORIGIN, GATE], |_| true, false).expect("clear apron");
     let target = run.spawn(Kind::Husk, 0., -25., 0.);
     assert_eq!(sightline(&run, &car(&run, id), target, false), None);
     for _ in 0..360 {
@@ -350,7 +357,7 @@ fn the_survey_issues_real_variant_guns_and_the_gunner_respects_their_blast() {
     {
         let mut run = scene(&[]);
         let mut pool = MotorPool::default().issued(serial);
-        let id = pool.deploy(&mut run, arms.frame(), Gun::Jovian, ORIGIN, GATE, false).expect("apron");
+        let id = pool.deploy(&mut run, arms.frame(), Gun::Jovian, [ORIGIN, GATE], |_| true, false).expect("apron");
         let target = run.spawn(Kind::Husk, 0., -27., 0.);
         let own = car(&run, id);
         assert_eq!(own.arms(), Some(arms));
@@ -375,7 +382,7 @@ fn the_survey_issues_real_variant_guns_and_the_gunner_respects_their_blast() {
 fn a_recovered_supply_panther_cannot_fire_its_cargo() {
     let mut run = scene(&[]);
     let mut pool = MotorPool::default().issued(1);
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, ORIGIN, GATE, true).expect("apron");
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [ORIGIN, GATE], |_| true, true).expect("apron");
     assert!(pool.restart(&mut run, id));
     assert_eq!(car(&run, id).arms(), Some(Arms::Rack));
     run.spawn(Kind::Husk, 0., -27., 0.);
@@ -384,4 +391,154 @@ fn a_recovered_supply_panther_cannot_fire_its_cargo() {
         assert_ne!(pool.teams[0].crew.duty, Duty::Warn);
     }
     assert_eq!(car(&run, id).rounds(), [8, 8]);
+}
+
+#[test]
+fn three_minutes_without_a_report_leave_every_unoccupied_hull_parked() {
+    for frame in FRAMES {
+        let (mut run, mut pool, id) = deploy(frame, false);
+        for step in 0..(180. / DT) as usize {
+            run.t += DT;
+            if step % 15 == 0 {
+                assert_eq!(pool.orders(&run, None, None, false), None);
+            }
+            pool.tick(&mut run, DT, false);
+        }
+        assert!(apart(ORIGIN, pool.pos(&run, id).expect("hull")) < 0.25, "{frame:?}");
+        assert!(pool.teams[0].watch.destination().is_none());
+        assert!(run.works.noises.is_empty());
+    }
+}
+
+#[test]
+fn one_mastiff_answers_a_sighting_then_releases_it_and_returns_to_its_own_post() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    pool.deploy(&mut run, Frame::Meerkat, Gun::Jovian, [[16., 0.], GATE], |_| true, false).expect("second crew");
+    assert_eq!(pool.orders(&run, None, Some((ORIGIN, [0., -60.])), false), None, "outside leash");
+    let alert = (ORIGIN, [0., -44.]);
+    assert!(pool.orders(&run, None, Some(alert), false).is_some());
+    assert_eq!(pool.teams[0].watch.destination(), Some(alert.1));
+    assert_eq!(pool.teams[1].watch.destination(), None);
+    for _ in 0..(4.75 / DT) as usize {
+        run.t += DT;
+        pool.tick(&mut run, DT, false);
+    }
+    assert!(car(&run, id).z < -3.);
+    pool.orders(&run, None, None, false);
+    assert_eq!(pool.teams[0].watch.destination(), Some(alert.1));
+    run.t += 0.5;
+    pool.orders(&run, None, None, false);
+    assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
+    for step in 0..(20. / DT) as usize {
+        run.t += DT;
+        if step % 15 == 0 {
+            pool.orders(&run, None, None, false);
+        }
+        pool.tick(&mut run, DT, false);
+    }
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    assert!(apart(ORIGIN, pool.pos(&run, id).expect("returned")) < 19.);
+}
+
+#[test]
+fn circling_cannot_renew_a_failed_order_or_trigger_another_for_sixty_seconds() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let goal = [0., -44.];
+    let alert = Some((ORIGIN, goal));
+    pool.orders(&run, None, alert, false);
+    let mut blocked = false;
+    for n in 0..(19. / DT) as usize {
+        run.t += DT;
+        // A loop that travels 20 m between samples without gaining ground.
+        let hull = run.car(id).expect("circling");
+        hull.x = if n % 2 == 0 { 10. } else { -10. };
+        hull.z = 0.;
+        pool.tick(&mut run, DT, false);
+        if n % 15 == 0
+            && let Some(text) = pool.orders(&run, None, alert, false)
+        {
+            assert_eq!(text, "Route blocked. Crew holding position");
+            assert!(run.t > 12.);
+            blocked = true;
+            break;
+        }
+    }
+    assert!(blocked);
+    run.t += 59.;
+    pool.orders(&run, None, alert, false);
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    run.t += 2.;
+    pool.orders(&run, None, alert, false);
+    assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
+}
+
+#[test]
+fn empty_ammunition_ends_an_active_intercept() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let alert = Some((ORIGIN, [0., -46.]));
+    pool.orders(&run, None, alert, false);
+    let car = run.car(id).expect("active");
+    car.z = -28.;
+    car.turret.spent = car.rounds()[0];
+    pool.orders(&run, None, alert, false);
+    assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
+}
+
+#[test]
+fn boarding_on_the_order_tick_cannot_claim_an_incident_or_steal_an_escort() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    run.take_gun(id);
+    // The current driver has already boarded, but Team::step has not run yet.
+    assert!(!pool.teams[0].occupied);
+    let alert = Some((ORIGIN, [0., -44.]));
+    assert_eq!(pool.orders(&run, None, alert, false), None);
+    assert!(!pool.escort(&run, id, GATE));
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    run.leave_gun();
+    assert!(pool.orders(&run, None, alert, false).is_some());
+}
+
+#[test]
+fn failure_of_the_return_road_does_not_restart_the_same_trip_every_minute() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let away = [0., -64.];
+    run.car(id).expect("blocked").z = away[1];
+    pool.teams[0].recall();
+    pool.teams[0].failed(run.t, away);
+    for _ in 0..5 {
+        run.t += 61.;
+        pool.orders(&run, None, Some((ORIGIN, [0., -40.])), false);
+        assert_eq!(pool.teams[0].watch.destination(), None);
+    }
+}
+
+#[test]
+fn a_patrol_repaired_away_from_its_post_drives_home_and_answers_the_next_call() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let full = car(&run, id).full;
+    run.car(id).expect("on patrol").z = ORIGIN[1] - 40.;
+    run.car(id).expect("on patrol").hp = full * 0.17;
+    step(&mut run, &mut pool, ORIGIN, true);
+    assert_eq!(pool.disabled(&run), Some(id));
+    run.car(id).expect("repaired").hp = full * RESTART;
+    step(&mut run, &mut pool, ORIGIN, true);
+    assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
+    [run.car(id).expect("home").x, run.car(id).expect("home").z] = ORIGIN;
+    let call = Some((ORIGIN, [ORIGIN[0], ORIGIN[1] - 40.]));
+    pool.orders(&run, None, call, false);
+    pool.orders(&run, None, call, false);
+    assert!(matches!(pool.teams[0].watch.order, Order::Intercept { .. }), "{:?}", pool.teams[0].watch.order);
+}
+
+#[test]
+fn an_unreachable_repair_job_cannot_send_the_crew_the_other_way() {
+    let (mut run, mut pool, id) = deploy(Frame::Panther, true);
+    assert!(pool.restart(&mut run, id));
+    // A clear approach to a different station is already surveyed.
+    let roads = MotorPool::with_roads(run.land.as_deref().expect("land"), core::iter::once(GATE));
+    pool.roads = roads.roads;
+    assert!(!pool.escort(&run, id, [0., 180.]));
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    assert!(pool.escort(&run, id, GATE));
+    assert_eq!(pool.teams[0].watch.destination(), Some(GATE));
 }

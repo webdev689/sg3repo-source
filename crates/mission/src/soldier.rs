@@ -16,7 +16,7 @@ pub(crate) use field::Service;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[rustfmt::skip]
 pub(crate) enum Mark {
-    H1, H2, H3, H4, H5, H6,
+    H1, H2, H3, H4, H5, H6, H7,
     F1, F2, F3, F4, F5, F6,
     T1, T2, T3, T4, T5, T6,
     C1, C2, C3, C4, C5, C6,
@@ -26,8 +26,8 @@ pub(crate) enum Mark {
 }
 
 #[rustfmt::skip]
-const MARKS: [(&str, Mark); 40] = [
-    ("H1", Mark::H1), ("H2", Mark::H2), ("H3", Mark::H3), ("H4", Mark::H4), ("H5", Mark::H5), ("H6", Mark::H6),
+const MARKS: [(&str, Mark); 41] = [
+    ("H1", Mark::H1), ("H2", Mark::H2), ("H3", Mark::H3), ("H4", Mark::H4), ("H5", Mark::H5), ("H6", Mark::H6), ("H7", Mark::H7),
     ("F1", Mark::F1), ("F2", Mark::F2), ("F3", Mark::F3), ("F4", Mark::F4), ("F5", Mark::F5), ("F6", Mark::F6),
     ("T1", Mark::T1), ("T2", Mark::T2), ("T3", Mark::T3), ("T4", Mark::T4), ("T5", Mark::T5), ("T6", Mark::T6),
     ("C1", Mark::C1), ("C2", Mark::C2), ("C3", Mark::C3), ("C4", Mark::C4), ("C5", Mark::C5), ("C6", Mark::C6),
@@ -67,6 +67,8 @@ pub struct Soldier {
     /// Whether the limb an injury left its mark on is an arm: for `B2` and `B7`, which arms and legs feel apart.
     arm: [Option<bool>; 2],
     bionic_arm: bool,
+    /// A second issued weapon belongs to the soldier, including on a Last Stand handover.
+    pub(crate) secondary: Option<crate::armory::Loadout>,
     /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
     mends: bool,
     /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
@@ -121,6 +123,12 @@ impl Soldier {
             if id.starts_with(prefix) {
                 soldier = soldier.named(id);
             }
+        }
+        if let Some(kit) = raw.get("secondary") {
+            if !soldier.has(Mark::H7) {
+                return None;
+            }
+            soldier.secondary = Some(crate::armory::Loadout::parse(kit)?);
         }
         for drill in list("drills")? {
             let name = drill.text()?;

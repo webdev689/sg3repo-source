@@ -192,7 +192,7 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
 });
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
-  const mission = flight('?operation=hold&seed=12'),
+  const mission = flight('?operation=hold&seed=15'),
     first = mission.land(OPTIONS);
   const full = first.run.hold!.core.full;
   assert.equal(first.run.hold!.core.hp, full);
@@ -340,6 +340,7 @@ test('a generated cache opens on the page, moves once in the room and stays chan
     cargo.weapons.map((gun) => gun.weapon),
   );
   const state = open.cargo!;
+  assert.deepEqual([state.source!.width, state.source!.height], [5, 4]);
   const first = state.source!.items[0]!;
   const word = cargoCommand(state, {
     action: 'move',

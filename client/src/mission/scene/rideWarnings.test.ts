@@ -112,3 +112,13 @@ for (const [who, ride, mission] of [
     assert.equal(read(ride, mission, { down: true }).crosses, 2);
   });
 }
+
+test('a damaged vehicle directs the driver to the drill on foot and has no seated repair prompt', () => {
+  const ride = { id: 7, chair: 'wheel', stuck: 0 };
+  const vehicles = [{ ...car, roam: { ...roam, sides: [0.6, 0, 0, 0] } }];
+  for (const tool of [false, true]) {
+    const shown = read(ride, { hold, vehicles, tool }, {}).words.join(' ');
+    assert.match(shown, tool ? /Use Repair Tool on foot/i : /Repair Tool required/i);
+    assert.doesNotMatch(shown, /Hold X|Repairing/i);
+  }
+});

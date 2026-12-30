@@ -16,8 +16,7 @@ import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { frameName } from '../../rules/vehicles.ts';
-import { withGear } from '../mount.ts';
-import { worn } from '../vehicles/vehicle.ts';
+import { hullPercent, withGear } from '../mount.ts';
 import { vehiclePlan } from './calledHud.ts';
 import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
@@ -390,7 +389,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.restore();
   // Keep the live hull visible even on the overview. The legend below stays free for strike warnings.
   if (vehicle && !shift) {
-    const hull = Math.round(100 * (1 - worn(vehicle)));
+    const hull = hullPercent(vehicle);
     const hit = (vehicle.roam?.shows ?? 0) > 0;
     const label = (hit ? 'HIT   ' : '') + 'HULL ' + hull + '%';
     text(label, 371, 43, 10.5, hit || hull < 50 ? red : paper, 'right');

@@ -113,6 +113,8 @@ test('a commander with no crew goes down as the soldier of their file, and one w
 test('the plan says how many revives a squad shares, and that a soldier alone has none', () => {
   assert.match(planPanel('open', 2, undefined, 3), /Hard.*Revives.*4 shared/s);
   assert.match(planPanel('hold', 4, undefined, 1), /None solo/);
+  assert.match(planPanel('open', 1, undefined, 2, [], 0, true), /Normal · Reduced damage/);
+  assert.doesNotMatch(planPanel('open', 1, undefined, 2), /Reduced damage/);
   assert.match(planPanel('open', 2, undefined, 3, ['spore']), /5 shared/);
 });
 
@@ -352,4 +354,13 @@ test('pads count the cells of their own pack and explain a hold that needs unloa
     false,
     'Dismantle spares at the crew console to reach 300 items or fewer.',
   ]);
+});
+
+test('the briefing shows both issued weapons and the reserve reduction only on the paired pad', () => {
+  const crew = crewOf(['a', 'd']);
+  assert.doesNotMatch(squadPanel(menu, crew, padsOf(crew)), /−25% reserves/);
+  crew.crew[0]!.person.secondary = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const panel = squadPanel(menu, crew, padsOf(crew));
+  assert.match(panel, /<b>Sentry \+ Marshal<\/b><small>−25% reserves<\/small>/);
+  assert.equal(panel.match(/<small>−25% reserves<\/small>/g)?.length, 1);
 });

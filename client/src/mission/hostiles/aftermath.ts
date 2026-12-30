@@ -1,5 +1,6 @@
 // Deaths v2 uses a 256 × 128 full cell at pivot 128,96. The rifle, travelling body, fragments
 // and deposits are already in the cell. The same 60 native pixels as the standing soldier equal 1.85 m.
+import { scavenged } from './scavenger.ts';
 import type { Army } from '../../rules/enemies.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
@@ -77,11 +78,12 @@ function cell(g: G, shown: NonNullable<FallSet['shown']>, e: Host, dir: number, 
   };
   return cels.get(
     g,
-    [army, p.index, !!e.mirror, shown.blood, worn, cut].join(','),
+    [army, !!e.rifle?.straggler, p.index, !!e.mirror, shown.blood, worn, cut].join(','),
     (rgba) => {
       if (p.elapsed < 0) data.copy(p.index, rgba);
       else interrupt(data, p, e, rgba, blood);
       const drift = p.index >= short && p.elapsed < 0 ? data.anchors(p)[2]!.x - 128 : contact(rgba);
+      if (e.rifle?.straggler) scavenged(rgba);
       if (e.mirror) turn(rgba);
       return e.mirror ? -drift : drift;
     },

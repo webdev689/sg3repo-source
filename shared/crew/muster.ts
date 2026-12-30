@@ -3,13 +3,13 @@
 import { fittedGun } from './weaponKit.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import type { CargoGrid } from '../cargo.ts';
-import { squadFirst } from './gearDesk.ts';
+import { crossTrained, squadFirst } from './gearDesk.ts';
 import { type Down, downOf } from './losses.ts';
 import { gunRecord } from './marketWeapon.ts';
 import type { Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Starfarer } from './starfarer.ts';
-import { isStock, storageLimit, storageOf } from './storage.ts';
+import { equippedKey, isStock, storageLimit, storageOf } from './storage.ts';
 import { suppliesOf, type Supplies } from './supplies.ts';
 
 export interface Mustered {
@@ -17,12 +17,14 @@ export interface Mustered {
   readonly gun: ArmoryChoice | null;
   /** That gun's own id aboard, which is told to nobody but whoever settles the mission. */
   readonly held: string | null;
+  readonly secondary?: ArmoryChoice;
+  readonly secondaryHeld?: string;
   /** The briefing can show the weapon’s grade without exposing its serial. */
   readonly grade?: { readonly tier: number; readonly rarity: string };
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly pack?: CargoGrid;
-  /** What goes down with them, for whoever settles the mission: the pack and the gun in hand, where it is no loan's. */
+  /** What goes down with them, for whoever settles the mission: the pack and both issued weapons, excluding loans. */
   readonly down?: readonly Down[];
   readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
@@ -38,9 +40,19 @@ export function going({ crew }: Muster, ids: readonly (string | null)[]) {
   return ids.flatMap((id, pad) => {
     // A stale selection must never place the same soldier, pack and equipped gun on two pads.
     if (ids.indexOf(id) !== pad) return [];
-    const { person, gun, held = null, unfit, pack } = crew.find((one) => one.person.id === id) ?? {};
+    const {
+      person,
+      gun,
+      held = null,
+      secondary,
+      secondaryHeld,
+      unfit,
+      pack,
+    } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
-    return [{ person, held, ...(pack && { pack }), gun }];
+    return [
+      { person, held, ...(pack && { pack }), gun, ...(secondary && secondaryHeld && { secondary, secondaryHeld }) },
+    ];
   });
 }
 
@@ -73,6 +85,21 @@ export function mustered(crew: Roster, now: number): Muster | null {
   if (!crew.faction || !aboard.length) return null;
   const { faction, soldiers, guns, squad } = crew;
   const grids = storageOf(crew);
+  // Resolve each equipped serial with its own active perks and fittings. Both slots share the legacy fallback.
+  const fitted = (serial: string) => {
+    const copy = guns.find((gun) => gun.id === serial && gun['lost'] === false);
+    if (!copy) return;
+    const weapon = gunRecord(copy);
+    const perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
+    const gun: ArmoryChoice = {
+      foundry: faction,
+      variant: copy['type'] as number,
+      // Even an unreadable old roll is an issued serial, so it gets no practice sight.
+      ...(weapon ? fittedGun(weapon) : { sight: 0, tuning: {} }),
+      ...(perks?.length && { perks }),
+    };
+    return { gun, held: copy.id, weapon };
+  };
   // The workshop's goods lie in one stack of each, however many come aboard.
   const full =
     Object.values(grids).flatMap(({ items }) => items.filter((item) => !isStock(item))).length > storageLimit;
@@ -80,25 +107,26 @@ export function mustered(crew: Roster, now: number): Muster | null {
     squad: [...squad],
     supplies: suppliesOf(crew.market),
     crew: aboard.map((person) => {
-      const { weapon: weaponId, recoveryUntil } = soldiers.find(({ id }) => id === person.id)!;
+      const member = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
-      const held = guns.find((gun) => gun.id === weaponId && gun['lost'] === false);
-      const weapon = held && gunRecord(held),
-        perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
-      const gun = held
-        ? {
-            foundry: faction,
-            variant: held['type'] as number,
-            // Even an unreadable old roll is an issued serial, so it gets no practice sight.
-            ...(weapon ? fittedGun(weapon) : { sight: 0, tuning: {} }),
-            ...(perks?.length && { perks }),
-          }
-        : null;
-      const back = recoveryUntil > now ? recoveryUntil : null;
+      const { gun = null, held = null, weapon } = fitted(member.weapon) ?? {};
+      const other = gun && member.secondary && crossTrained(person) && fitted(member.secondary);
+      const back = member.recoveryUntil > now ? member.recoveryUntil : null;
       const pack = grids[person.id]!;
+      const down = downOf([
+        ...pack.items,
+        ...(grids[equippedKey(person.id)]?.items ?? []),
+        ...(grids[equippedKey(person.id, 'secondary')]?.items ?? []),
+      ]);
       return {
-        ...{ person, gun, held: held?.id ?? null, back, unfit: full ? 'Clear storage' : fitness(back, gun) },
-        ...{ pack, down: downOf([...pack.items, ...(grids['equipped-' + person.id]?.items ?? [])]) },
+        person: other ? { ...person, secondary: other.gun } : person,
+        gun,
+        held,
+        pack,
+        down,
+        back,
+        unfit: full ? 'Clear storage' : fitness(back, gun),
+        ...(other && { secondary: other.gun, secondaryHeld: other.held }),
         ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
       };
     }),

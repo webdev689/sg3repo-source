@@ -59,11 +59,29 @@ const cells: Record<ItemArt | ItemKey, number> = {
   scope: 38,
   extended: 39,
   light: 40,
+  rationTin: 41,
+  enamelMug: 42,
+  playingCards: 43,
+  workLamp: 44,
+  harmonica: 45,
+  fieldCompass: 46,
+  pocketRadio: 47,
+  wristwatch: 48,
+  surveyCamera: 49,
+  brassTelescope: 50,
+  bentPlate: 51,
+  cableBundle: 52,
+  crackedVisor: 53,
+  deadBattery: 54,
+  burntBoard: 55,
+  seizedMotor: 56,
+  brokenPump: 57,
 };
 const sheetWidth = 41 * itemSide;
+const findsWidth = 17 * itemSide;
 export const itemColumns = sheetWidth / itemSide;
 
-/** Where an item's picture starts on the sheet, in pixels from its left. */
+/** Offset across both sheets. Only the first sheet is used in the HUD. */
 export function itemCell(kind: ItemArt | ItemKey, tier: number): number {
   return (
     itemSide * (cells[kind] + (cells[kind] >= cells.medkit && cells[kind] < cells.material ? supplyTier(tier) : 0))
@@ -72,15 +90,20 @@ export function itemCell(kind: ItemArt | ItemKey, tier: number): number {
 
 /** An item's picture, for a page. It is clipped to its own cell, as a wide slot shows more than the cell. */
 export function lootIcon({ kind, tier }: { readonly kind: ItemArt | ItemKey; readonly tier: number }): string {
-  const left = itemCell(kind, tier);
-  const clip = `inset(0 ${sheetWidth - left - itemSide}px 0 ${left}px)`;
-  // A loose part has a grade before it has a host. Keep the ticks outside its silhouette.
-  const grade = gradeInk[tier] ?? gradeInk[0];
-  const ticks = isPart(kind)
-    ? gradeInk
-        .slice(0, gradeInk.indexOf(grade) + 1)
-        .map((_ink, i) => `<rect x="${left + 2 + i * 5}" y="1" width="3.5" height="3" fill="${grade}"/>`)
-        .join('')
-    : '';
-  return `<svg viewBox="${left} 0 ${itemSide} ${itemSide}" width="100%" height="100%" aria-hidden="true"><image href="${artAt('mission/items/icons')}" width="${sheetWidth}" height="${itemSide}" style="image-rendering:auto;clip-path:${clip}"/>${ticks}</svg>`;
+  const offset = itemCell(kind, tier);
+  const finds = offset >= sheetWidth;
+  const left = finds ? offset - sheetWidth : offset;
+  const width = finds ? findsWidth : sheetWidth;
+  const sheet = artAt(finds ? 'mission/items/finds' : 'mission/items/icons');
+  const clip = `inset(0 ${width - left - itemSide}px 0 ${left}px)`;
+  // Loose parts and Frags use one picture across all grades. Keep the ticks outside the silhouette.
+  const grade = gradeInk[kind === 'frag' ? supplyTier(tier) : tier] ?? gradeInk[0];
+  const ticks =
+    isPart(kind) || kind === 'frag'
+      ? gradeInk
+          .slice(0, gradeInk.indexOf(grade) + 1)
+          .map((_ink, i) => `<rect x="${left + 2 + i * 5}" y="1" width="3.5" height="3" fill="${grade}"/>`)
+          .join('')
+      : '';
+  return `<svg viewBox="${left} 0 ${itemSide} ${itemSide}" width="100%" height="100%" aria-hidden="true"><image href="${sheet}" width="${width}" height="${itemSide}" style="image-rendering:auto;clip-path:${clip}"/>${ticks}</svg>`;
 }

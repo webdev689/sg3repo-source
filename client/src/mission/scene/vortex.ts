@@ -2,7 +2,7 @@
 // it, the ground under it drawn round in three arms, and dirt torn up and pulled in. It steps fifteen times a second,
 // as the blade's swings do, and stands still for whoever wants a steady picture.
 import type { SupplyTier } from '../../../../shared/crew/supplies.ts';
-import { vortexReach } from '../../platform/itemFacts.ts';
+import { grenadeReach } from '../../platform/itemFacts.ts';
 import { g, prefs } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { floorUnder, relief } from './level.ts';
@@ -62,7 +62,7 @@ const core = (step: number) =>
 
 export function vortex({ x, y, z, grade = 0 }: { x: number; y: number; z: number; grade?: SupplyTier }, age: number) {
   if (age < 0 || age >= LASTS + SNAP) return;
-  const reach = vortexReach[grade];
+  const reach = grenadeReach[grade];
   const floor = floorUnder(x, y, z);
   // What is laid on the open ground follows it, and misses a floor held up over it or the ground under a bridge.
   const soil = Math.abs(floor - relief(x, z)) < 0.3;

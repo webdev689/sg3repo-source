@@ -5,7 +5,10 @@ import {
   type CargoGrid,
   type CargoItem,
   type CargoOrder,
+  type CargoSlot,
   firstFit,
+  fitAt,
+  canPlace,
   footprint,
   isStock,
   isSupplyKind,
@@ -14,10 +17,12 @@ import {
   salvage,
   type SupplyKind,
   validGrid,
+  validLegacyGrid,
 } from '../cargo.ts';
 import {
   type Address,
   type Cargo,
+  isPart,
   type ItemKey,
   materials,
   STACK_MOST,
@@ -28,7 +33,7 @@ import {
 import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, issue, type Roster } from './recruitRoster.ts';
-import { type Starfarer, starfarerRecord } from './starfarer.ts';
+import { crossTrained, type Starfarer, starfarerRecord } from './starfarer.ts';
 
 export { isStock };
 const sizes = ['Small', 'Medium', 'Large'] as const;
@@ -59,6 +64,9 @@ export interface Supply extends Partial<Position> {
   joined?: { from: string; count: number }[];
 }
 export type Storage = Record<string, CargoGrid>;
+export type WeaponSlot = 'primary' | 'secondary';
+export const equippedKey = (id: string, slot: WeaponSlot = 'primary') =>
+  (slot === 'secondary' ? 'equipped-secondary-' : 'equipped-') + id;
 type Gun = Roster['guns'][number];
 
 export function gunItem(gun: Gun): CargoItem {
@@ -90,8 +98,8 @@ const intact = (value: unknown) => {
 };
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
-/** Also validates the manifest on save import. Never write or give a serial for inspecting it. */
-export function storageOf(crew: Roster): Storage {
+/** Collect the positions before checking the space they take. Both current and older crews use the same holds. */
+function mappedStorage(crew: Roster) {
   const { goods = [], itemSerial = 0 } = crew;
   intact(whole(itemSerial) && Array.isArray(goods));
   const grids: Storage = { [vessel]: { ...rack, items: [] } };
@@ -101,9 +109,14 @@ export function storageOf(crew: Roster): Storage {
     const { width, height } = packSize(record);
     grids[person.id] = { width, height, items: [] };
     if (!person.loan) {
-      const key = 'equipped-' + person.id;
-      grids[key] = { width: 5, height: 2, items: [] };
-      equipped.set(person.weapon, key);
+      // Single-item holds keep serial lookup and recovery common to both dedicated slots.
+      const slot = (which: WeaponSlot, serial?: string) => {
+        const key = equippedKey(person.id, which);
+        grids[key] = { width: 5, height: 2, items: [] };
+        if (serial) equipped.set(serial, key);
+      };
+      slot('primary', person.weapon);
+      if (crossTrained(record)) slot('secondary', person.secondary);
     }
   }
   const pending: CargoItem[] = [];
@@ -164,6 +177,57 @@ export function storageOf(crew: Roster): Storage {
     if (key) grids[key] = { ...grids[key]!, items: [{ ...item, x: 0, y: 0 }] };
     else place(item, gun.stowed);
   }
+  return { grids, pending };
+}
+
+/** Older crews could keep bulk stacks in a pack. Relics and cores occupied one square.
+ * Keep every serial, grade and lock. Fixed slots have priority over items that now need more space. */
+export function migrateCargo(crew: Roster) {
+  const enlarged = (item: { kind: CargoItem['kind'] }) => item.kind === 'relic' || item.kind === 'core';
+  const goods = crew.goods ?? [];
+  if (!goods.some((item) => item.where && (enlarged(item) || item.count > stackLimit(item, item.where)))) return false;
+  const { grids } = mappedStorage(crew);
+  const entries = new Map(goods.map((entry) => [entry.id, entry]));
+  let changed = false;
+  const release = (id: string) => {
+    const item = entries.get(id)!;
+    delete item.where;
+    delete item.x;
+    delete item.y;
+    delete item.turned;
+    changed = true;
+  };
+  for (const [where, grid] of Object.entries(grids)) {
+    if (!grid.items.some((item) => enlarged(item) || item.count > stackLimit(item, where))) continue;
+    intact(validLegacyGrid(grid));
+    const fixed: CargoSlot[] = [],
+      growing: CargoSlot[] = [],
+      moving: CargoSlot[] = [];
+    const hold = { ...grid, items: fixed };
+    for (const slot of grid.items) {
+      if (slot.count > stackLimit(slot, where)) release(slot.id);
+      else if (enlarged(slot)) growing.push(slot);
+      else fixed.push(slot);
+    }
+    for (const slot of growing) (canPlace(hold, slot) ? fixed : moving).push(slot);
+    for (const slot of moving) {
+      const place = firstFit(hold, slot);
+      if (!place) release(slot.id);
+      else {
+        const item = entries.get(slot.id)!;
+        item.x = place.x;
+        item.y = place.y;
+        fixed.push(place);
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+/** Also validates the manifest on save import. Never write or give a serial for inspecting it. */
+export function storageOf(crew: Roster): Storage {
+  const { grids, pending } = mappedStorage(crew);
   for (const grid of Object.values(grids)) intact(validGrid(grid));
   for (const item of pending) loadAboard(grids, item);
   // Keep space for an unload when every existing rack is full. Rearranging one item cannot grow a sparse hold.
@@ -221,6 +285,7 @@ export function forfeitGun(crew: Roster, id: string) {
   if (!id) return;
   removeGun(crew, id);
   for (const person of aboard(crew)) {
+    if (person.secondary === id) delete person.secondary;
     if (person.weapon !== id) continue;
     person.weapon = '';
     issue(crew, person);
@@ -260,7 +325,7 @@ function traceSupply(crew: Roster, before: readonly Supply[], id: string) {
 export function handleCargo(crew: Roster, shown: Storage, id: string, order: CargoOrder) {
   const { action, from } = order;
   const permitted = (key: string) => key === id || key === vessel;
-  const equipped = from === 'equipped-' + id;
+  const equipped = from === equippedKey(id) || from === equippedKey(id, 'secondary');
   if (!permitted(from) && !equipped) throw Error('Select the Starfarer who holds this item.');
   const grid = shown[from];
   if (!grid) throw Error('This item is on loan.');
@@ -286,7 +351,11 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   }
   if (action !== 'dismantle' || item.locked || equipped) throw Error('Unlock and unequip this item first.');
   if (!breaksDown(item)) throw Error('This cannot be dismantled.');
-  saveGrids(crew, { ...shown, [from]: { ...grid, items: grid.items.filter((entry) => entry !== item) } });
+  const items =
+    isPart(item.kind) && item.count > 1
+      ? grid.items.map((entry) => (entry === item ? { ...entry, count: item.count - 1 } : entry))
+      : grid.items.filter((entry) => entry !== item);
+  saveGrids(crew, { ...shown, [from]: { ...grid, items } });
   if (item.kind === 'weapon') breakGun(crew, item.id);
   else reclaim(crew, item);
 }
@@ -393,14 +462,16 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
 export function exchange(crew: Roster, shown: Storage, gun: Gun, former?: Gun) {
   const entries = Object.entries(shown);
   const source = entries.find(([, grid]) => grid.items.some((item) => item.id === gun.id));
+  // A spare from an older save or a purchase may only have a displayed position so far.
+  // Pin its neighbors there before freeing its space, including when the receiving slot was empty.
+  if (source && !source[0].startsWith('equipped-')) saveGrids(crew, shown);
   delete gun.stowed;
   if (!former || !source || source[0].startsWith('equipped-')) return;
   const [where, grid] = source;
-  const replacement = gunItem(former);
-  const items = grid.items.filter((item) => item.id !== gun.id);
-  const slot = firstFit({ ...grid, items }, replacement);
+  const freed = grid.items.find((item) => item.id === gun.id)!;
+  const replacement = { ...gunItem(former), x: freed.x, y: freed.y, turned: !!freed.turned };
+  const available = { ...grid, items: grid.items.filter((item) => item !== freed) };
+  const slot = fitAt(available, replacement, freed.x, freed.y, false) ?? firstFit(available, replacement);
   if (slot) former.stowed = { where, x: slot.x, y: slot.y, ...(slot.turned && { turned: true }) };
   else delete former.stowed;
-  // Unpositioned guns are stowed after all fixed positions, including the replacement.
-  saveGrids(crew, storageOf(crew));
 }

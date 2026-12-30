@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CargoOrder, CargoSlot } from '../../../shared/cargo.ts';
-import { answered, cargoDesk, gesture, sameBreakdown } from './cargoDesk.ts';
+import { cargoDesk } from './cargoDesk.ts';
+import { answered, gesture, sameBreakdown } from './cargoSelection.ts';
 import { openPage, type Piece } from './deskPageForTests.ts';
 import { cardPad } from './inspect.ts';
 import type { CargoPanel } from './cargoPanel.ts';
@@ -63,6 +64,15 @@ test('the same item stays chosen wherever an order puts it, and the line says wh
   }
   const turned = answered(field('source', { ...gun, x: 3, turned: true }), was);
   assert.deepEqual([turned.choice?.slot.x, turned.line], [3, undefined]);
+});
+
+test('the next spare remains selected after dismantling one aboard', () => {
+  const grip = { ...patch, kind: 'grip', id: 'i3', x: 1, tier: 2, count: 3 } as const;
+  const before = chosen(aboard('vessel', grip), grip.id);
+  const next = answered(aboard('vessel', { ...grip, count: 2 }), before);
+  assert.equal(next.choice?.slot.id, grip.id);
+  assert.equal(next.line, 'Grip · 2 remaining here.');
+  assert.equal(sameBreakdown(before, next.choice), false);
 });
 
 test('with the item gone the first one is chosen, and an opened storage starts from the item it was opened on', () => {
@@ -261,4 +271,14 @@ test('a new stack shows its footprint without intercepting a click or leaving a 
   assert.equal(ghost.getAttribute('style'), 'grid-area:1/3/span 1/span 1');
   slot(0).click();
   assert.equal(page.querySelectorAll('.cgArrival').length, 0);
+});
+
+test('wide cargo panes retain both scroll positions when another item changes', () => {
+  const { page, refresh } = desk();
+  const read = () => page.querySelectorAll('.cgScroll');
+  read()[0]!.scrollLeft = 47;
+  read()[1]!.scrollTop = 24;
+  refresh();
+  assert.equal(read()[0]!.scrollLeft, 47);
+  assert.equal(read()[1]!.scrollTop, 24);
 });

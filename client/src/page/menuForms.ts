@@ -1,7 +1,7 @@
 import { turnPages } from './pageMotion.ts';
 import type { EvidenceBook } from './evidenceBook.ts';
 import { evidenceContents } from './evidenceCard.ts';
-import { inspect } from './inspect.ts';
+import { inspect, showInspection } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
 import { soloRoster } from '../platform/social.ts';
 import {
@@ -172,7 +172,19 @@ export function wireEvidence(root: HTMLElement, archive: EvidenceBook) {
 }
 
 export function wireWeapon(root: HTMLElement) {
-  return inspect(root, '#sfGun');
+  const primary = root.querySelector<HTMLButtonElement>('#sfGunOpen');
+  const secondary = root.querySelector<HTMLButtonElement>('#sfSecondaryOpen');
+  if (!primary || !secondary) return inspect(root, '#sfGun');
+  let origin = primary;
+  const dialog = inspect(root, '#sfGun', undefined, () => origin);
+  for (const opener of [primary, secondary])
+    opener.onclick = () => {
+      origin = opener;
+      for (const section of dialog.querySelectorAll<HTMLElement>('.sfIssued'))
+        section.hidden = section.hasAttribute('data-secondary') !== (opener === secondary);
+      showInspection(dialog);
+    };
+  return dialog;
 }
 
 export function wireStarfarer(root: HTMLElement, person: Starfarer, run: Readings) {

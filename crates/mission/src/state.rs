@@ -195,6 +195,9 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     }
     out.close("]");
     maybe(out, "downYaw", foe.down_yaw);
+    if let Some(id) = foe.scavenger {
+        out.unseen(|out| out.whole("scavenger", id));
+    }
     if let Some(rifle) = &foe.rifle {
         out.open("rifle", "{");
         rifle.write(foe, now, out);
@@ -226,6 +229,8 @@ pub(crate) fn frag(out: &mut Writer<'_>, flying: &Frag) {
     out.open("frag", "{");
     if flying.grenade.kind != GrenadeKind::Frag {
         out.text("kind", flying.grenade.kind.name());
+    }
+    if flying.grenade.kind != GrenadeKind::Frag || flying.grenade.grade > 0 {
         out.whole("grade", flying.grenade.grade);
     }
     for (key, value) in

@@ -42,6 +42,7 @@ export interface Result {
     readonly downs: number;
     readonly kills: number;
     readonly shots?: number;
+    readonly secondaryShots?: number;
     readonly lastStand: boolean;
     readonly cause: string;
     /** The pads of those they raised or carried out. */
@@ -54,6 +55,7 @@ export interface Gone {
   readonly seat: number;
   readonly id: string;
   readonly held: string | null;
+  readonly secondaryHeld?: string;
   readonly name: string;
   readonly call: string;
   /** The pack and that gun as they were then, which their vessel can change before they are back. */
@@ -91,11 +93,20 @@ export function payOf(
   const { won } = result,
     primary = ended && result.primary,
     home = there && ended && won,
-    cargo = team.flatMap(({ seat: owner, id, held: equipped, down }, pad) => {
+    cargo = team.flatMap(({ seat: owner, id, held: equipped, secondaryHeld: secondary, down }, pad) => {
       if (owner !== seat) return [];
       const { items, deployed } = result.cargo[pad]!;
       const extracted = home && result.team[pad]!.status !== 'left';
-      return [{ id, deployed, items: extracted ? items : [], ...(equipped && { equipped }), ...(down && { down }) }];
+      return [
+        {
+          id,
+          deployed,
+          items: extracted ? items : [],
+          ...(equipped && { equipped }),
+          ...(secondary && { secondary }),
+          ...(down && { down }),
+        },
+      ];
     }),
     { credits: found } = fieldValue(cargo.flatMap((pack) => pack.items)),
     credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + found,
@@ -109,13 +120,18 @@ export function payOf(
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       level: planned.level,
       cargo,
-      team: result.team.map(({ rescued, shots, ...fate }, pad) => {
-        const { name, call, held, seat: whose } = team[pad]!;
+      team: result.team.map(({ rescued, shots, secondaryShots, ...fate }, pad) => {
+        const { name, call, held, secondaryHeld, seat: whose } = team[pad]!;
         return {
           ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
           // A deserted fight, an unissued starter or somebody else's pad cannot train a copy aboard.
           shots: there && ended && whose === seat && held !== null ? (shots ?? 0) : 0,
           ...(whose === seat && held !== null && { gun: held }),
+          ...(whose === seat &&
+            secondaryHeld && {
+              secondary: secondaryHeld,
+              secondaryShots: there && ended ? (secondaryShots ?? 0) : 0,
+            }),
         };
       }),
     },

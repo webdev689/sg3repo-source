@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { mastiffs } from '../../../shared/crew/hangar.ts';
-import { firstPersonGun, gunned, MASTIFF_STRIDE, mastiffStep, needs } from '../mission/mount.ts';
+import { firstPersonGun, gunned, MASTIFF_STRIDE, mastiffStep, needsRecovery } from '../mission/mount.ts';
 import { hullGap } from '../mission/repairs.ts';
 import { mastiffArmFor, PIECE } from '../mission/ordnance/clock.ts';
 import { Brush, STYLE } from '../mission/ordnance/kit.ts';
@@ -213,9 +213,11 @@ test('belts are heard only as they run, and a cannon loads after it fires', () =
     heard.map(({ voice }) => voice).filter((voice) => voice === 'called.breech' || voice === 'called.shut'),
     ['called.breech', 'called.shut'],
   );
-  assert.deepEqual(needs(state()), { mend: false, recover: false });
+  assert.equal(needsRecovery(state()), false);
   const bent = { ...car()!, roam: { ...car()!.roam!, sides: [0.4, 0, 0, 0] as const }, speed: 0 };
-  assert.equal(needs({ ...state(), vehicles: [bent] }).mend, true);
+  const damaged = { ...state(), vehicles: [bent] };
+  assert.equal(needsRecovery(damaged), false);
+  assert.equal(needsRecovery({ ...damaged, vehicles: [{ ...bent, roam: { ...bent.roam, tipped: true } }] }), true);
 });
 
 /** The room places the pilot on the gun's sight line, before and during zoom. */

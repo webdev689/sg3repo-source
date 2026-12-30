@@ -299,7 +299,10 @@ test('the room freezes the field at launch for both commanders, even as the camp
     pass(1);
     for (const page of [ada, ben]) {
       const line = page.state().front;
-      assert.ok(line && line.sites.length && line.friends.length);
+      assert.ok(line);
+      const posts = line.sites.filter((site) => site.kind === 'post' || site.kind === 'rescue');
+      assert.equal(line.friends.length > 0, posts.length > 0, 'unmanned posts are not recorded as casualties');
+      assert.equal(line.lost, 0);
       assert.deepEqual({ ours: line.ours, region: line.region }, force);
     }
     assert.deepEqual(ada.state().front, ben.state().front);

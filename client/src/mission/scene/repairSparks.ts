@@ -1,4 +1,5 @@
 // The welding light on a hull where somebody runs a Repair Tool: the player, or another commander on their mission.
+import { repairContact } from '../arms/repairTool.ts';
 import type { G, Point } from '../render/g.ts';
 import { g, prefs, run } from './frame.ts';
 import { cos, sin } from './shared.ts';
@@ -26,7 +27,7 @@ export function sparks(g: G, at: Point, t: number, steady: boolean) {
 
 export function drawRepairs() {
   const item = run.utility?.item;
-  const own = item?.kind === 'repairTool' && item.approved && item.advance > 0.3;
+  const own = run.utility?.held && item?.kind === 'repairTool' && repairContact(item);
   const others = run.squad?.mates.filter((mate) => mate.repairing) ?? [];
   for (const p of [...(own ? [run.p] : []), ...others.map((mate) => mate.p)])
     sparks(g, [p.x + sin(p.yaw) * REACH, p.y - 0.05 + p.pitch * REACH, p.z - cos(p.yaw) * REACH], run.t, prefs.steady);

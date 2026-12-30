@@ -1,11 +1,13 @@
 //! Aligned sources, modelled exactly as the page sends them into an operation.
+use super::cargo::rows;
 use super::*;
 use crate::Options;
+use crate::json::Value;
 use crate::json::{Text, parse};
 use crate::land::ground::{self, Bytes, Ground};
 use crate::profile::Profile;
 
-fn room() -> (Run, Finds) {
+pub(super) fn room() -> (Run, Finds) {
     let ground = Ground {
         west: -10,
         north: -10,
@@ -28,7 +30,7 @@ fn room() -> (Run, Finds) {
         bytes.whole(word);
     }
     let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("two lockers");
-    finds.hide(1);
+    finds.hide(1, 1);
     let items = ["medkit", "material", "repairTool", "frag", "inferno", "vortex"].map(|kind| {
         format!(r#"{{"id":"{kind}","kind":"{kind}","count":1,"width":1,"height":1,"tier":0,"yield":[0,0,0]}}"#)
     });
@@ -137,7 +139,7 @@ fn a_large_city_uses_the_visible_index_for_cargo_and_the_mission_id_for_inventor
     all.clear();
     all.resize(1536, distant);
     all.push(actual);
-    finds.hide(1);
+    finds.hide(1, 1);
     assert_eq!(finds.near(&run), Some(1536));
     finds.take(&run, 1536);
     let visible = view(&run, &finds);
@@ -169,7 +171,7 @@ fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit
     let (mut run, mut finds) = room();
     let entry = Find { kind: Kind::Alloy, count: 2, container: None, fixed: None, ..finds.all[0] };
     finds.all = Arc::new(alloc::vec![entry; 3]);
-    finds.hide(1);
+    finds.hide(1, 1);
     let source = r#"{"packs":[{"width":2,"height":1,"items":[]},{"width":2,"height":1,"items":[]}],"weapons":[],
        "supplies":[{"id":"field","kind":"alloy","count":1,"tier":0,"limit":10,"width":2,"height":1,"yield":[1,0,0]}]}"#;
     finds.load(&parse(source).unwrap(), &[0, 1]).unwrap();
@@ -198,7 +200,7 @@ fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit
     let receipts = rows(feed.get("loot").unwrap(), "receipts").unwrap();
     assert_eq!(receipts[0].get("count").unwrap().number(), Some(1.));
     for id in 0..3 {
-        let mut pile = finds.stock.search(&entry, id, 1, 0).unwrap();
+        let mut pile = finds.stock.loose(&entry, id, 1).unwrap();
         assert!(cargo::apply((1 << 15) | 256, &mut finds.packs[1], Some(&mut pile), |_| None));
     }
     assert_eq!(finds.packs[1].items[0].count, 6);
@@ -210,7 +212,7 @@ fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit
 
 // The same encoded words as Bytes.finds. One search location keeps this test
 // about authority, with floor and travel exercised separately by the walks.
-fn caches(sites: &[(i32, i32)], seed: u32) -> Option<Finds> {
+pub(super) fn caches(sites: &[(i32, i32)], seed: u32) -> Option<Finds> {
     let mut bytes = Bytes::default();
     bytes.whole(sites.len() as i32);
     for &(kind, profile) in sites {
@@ -220,7 +222,7 @@ fn caches(sites: &[(i32, i32)], seed: u32) -> Option<Finds> {
         }
     }
     let mut finds = Finds::read(&mut Reader(&bytes.0))?;
-    finds.hide(seed);
+    finds.hide(seed, 1);
     let names = [
         "medkit",
         "repairTool",
@@ -231,6 +233,7 @@ fn caches(sites: &[(i32, i32)], seed: u32) -> Option<Finds> {
         "vortex",
         "credits",
         "alloy",
+        "shards",
         "regulator",
         "coil",
         "wire",
@@ -259,7 +262,7 @@ fn vault_opens_with_two_distinct_searches_from_one_or_more_seats() {
         assert_eq!(finds.source(&run, 0), None);
         finds.take(&run, 1);
         assert_eq!(finds.seals, Some(1));
-        assert_eq!(finds.seats[0].get(1).expect("desk").grid.items[0].kind, "medkit");
+        assert!(!finds.seats[0].get(1).expect("desk").grid.items.is_empty());
         finds.close(0);
         finds.take(&run, 1);
         finds.close(0);
@@ -274,8 +277,7 @@ fn vault_opens_with_two_distinct_searches_from_one_or_more_seats() {
         assert_eq!(finds.source(&run, 0), Some(2));
         let treasure = finds.seats[0].get(2).expect("vault").grid.clone();
         assert_eq!(treasure.items.len(), 3);
-        assert!(matches!(treasure.items[0].kind.as_str(), "archive" | "relic"));
-        assert_eq!(treasure.items[1].kind, "highGrade");
+        assert!(treasure.items.iter().all(|slot| slot.id.starts_with("field-0-2-")));
         assert!(finds.packs[0].items.is_empty());
         finds.close(0);
         finds.take(&run, 2);
@@ -322,7 +324,7 @@ fn a_closed_case_or_satchel_remembers_the_search_even_when_its_contents_are_unch
         bytes.whole(word);
     }
     let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("Shards and a weapon");
-    finds.hide(4);
+    finds.hide(4, 1);
     let raw = r#"{
         "packs":[{"width":5,"height":4,"items":[]}],
         "weapons":[{"id":"field-w0","kind":"weapon","tier":2,"variant":0,"count":1,
@@ -360,7 +362,7 @@ fn broken_ore_keeps_its_leftover_bag_and_serial_across_restore() {
         bytes.whole(word);
     }
     let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("alloy pile");
-    finds.hide(1);
+    finds.hide(1, 1);
     let raw = r#"{
         "packs":[{"width":5,"height":4,"items":[]}],
         "weapons":[],
@@ -455,7 +457,7 @@ fn large_resource_stacks_preserve_shared_unit_identity_and_exact_squad_totals() 
     for seat in 0..2 {
         let private = finds.stock.one("alloy", format!("field-{seat}-4-0"), u32::MAX - 2, 0).expect("Alloy");
         assert!(finds.packs[seat].stow(private));
-        let mut pile = finds.stock.search(&entry, 3, seat, 0).expect("loose pile");
+        let mut pile = finds.stock.loose(&entry, 3, seat).expect("loose pile");
         assert!(cargo::apply((1 << 15) | 256, &mut finds.packs[seat], Some(&mut pile), |_| None));
         assert!(pile.items.is_empty());
         assert_eq!(finds.packs[seat].items[0].count, u32::MAX);
@@ -477,4 +479,55 @@ fn large_resource_stacks_preserve_shared_unit_identity_and_exact_squad_totals() 
     finds.packs[1].items[0].shared[0] += 9;
     assert_ne!(fingerprint(&finds), before);
     assert_eq!(finds.haul(Kind::Alloy), 8_589_934_589);
+}
+
+#[test]
+fn four_searches_share_one_pile_even_if_someone_breaks_it_down() {
+    let (mut run, _) = room();
+    for (kind, count) in [(Kind::Alloy, 2), (Kind::Shards, 5)] {
+        let seed = (1..50000).find(|word| containers::shared(*word, 0, 1) == Some(kind)).expect("Normal");
+        let mut finds = caches(&[(3, 3)], seed).expect("crate");
+        let units: Vec<_> = (0..count).collect();
+        for seat in 0..4 {
+            run.seat = seat;
+            finds.packs[seat] = Grid::empty(6, 6);
+            finds.take(&run, 0);
+            let source = &finds.seats[seat].get(0).expect("open").grid;
+            let (pile, private) = source.items.split_last().expect("shared pile");
+            assert_eq!(pile.shared, units);
+            assert_eq!((pile.kind.as_str(), pile.count), (kind.name(), count));
+            assert!((1..=3).contains(&private.len()));
+            assert!(private.iter().all(|item| item.id.starts_with(&format!("field-{seat}-0-"))));
+            assert!(finds.packs[seat].stow(pile.clone()));
+            assert_eq!(finds.haul(kind), u64::from(count));
+        }
+        // What another soldier already carries survives a teammate's breakdown.
+        for seat in 0..4 {
+            assert_eq!(finds.haul(kind), u64::from(count));
+            finds.packs[seat] = Grid::empty(6, 6);
+            finds.spend(&units, run.t);
+        }
+        assert_eq!(finds.haul(kind), 0);
+        for seat in 0..4 {
+            let existing = &finds.seats[seat].get(0).unwrap().grid;
+            assert!(existing.items.iter().all(|item| item.shared.is_empty()));
+            let future = finds.container(&finds.all[0], 0, seat).expect("new view");
+            assert!(future.items.iter().all(|item| item.shared.is_empty()));
+        }
+    }
+}
+
+#[test]
+fn breaking_down_a_deposit_leaves_it_whole_for_the_other_commanders() {
+    let (mut run, _) = room();
+    let mut finds = caches(&[(3, 3)], 1).expect("crate");
+    let deposit = Find { kind: Kind::Alloy, count: 2, container: None, fixed: None, shared: None, ..finds.all[0] };
+    finds.all = Arc::new(vec![deposit]);
+    finds.spend(&[0, 1], run.t);
+    for seat in 0..4 {
+        run.seat = seat;
+        finds.take(&run, 0);
+        let deposit = &finds.seats[seat].get(0).expect("mined").grid;
+        assert_eq!(deposit.items[0].shared, [0, 1]);
+    }
 }

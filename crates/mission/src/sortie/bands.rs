@@ -1,5 +1,5 @@
 //! Everyone who walks an open mission, in bands that know what any of them knows: a camp's own, who keep about it; a
-//! patrol, on its way from a camp to where a soldier was; and a pack that comes for one. A band that has made a
+//! patrol crossing a road; and a pack that comes for one. A band that has made a
 //! soldier out hunts, looks where it last saw them, then goes back to what it was about.
 
 use super::level::HUSK;
@@ -7,7 +7,7 @@ use super::{Exit, Job, Sortie, State, apart};
 use crate::foes::navigation::RADIUS;
 use crate::foes::throng::RUSH;
 use crate::land::Land;
-use crate::maths::{clamp, max, mix};
+use crate::maths::max;
 use crate::parts::{Action, Enemy, Player, Status};
 use crate::rank::Rank;
 use crate::run::Run;
@@ -15,6 +15,7 @@ use crate::tables::{FRAG_FUSE, Kind};
 use alloc::vec::Vec;
 
 mod intercept;
+pub(super) mod travel;
 
 /// How far one makes a soldier out in plain sight, metres, and how far once its band is after one.
 const SEES: f64 = 30.;
@@ -45,20 +46,10 @@ const STRAYS: f64 = 12.;
 const JOINS: usize = 6;
 /// How near one passes a point of it: at the point itself, near by, and on its own side of the trail, metres.
 const PASSES: [f64; 3] = [0.5, 2.2, 0.8];
-/// How far from the squad a patrol sets out, and a pack.
-const MARCH: [f64; 2] = [100., 150.];
+/// How far from the squad a pack is sent.
 const RAID: [f64; 2] = [46., 85.];
 /// Past this no one keeps a band that is not a camp's, metres.
 const GONE: f64 = 200.;
-/// How much sooner a patrol comes near a camp or a job that draws them, at the way out once every job is done, and with
-/// no camp left to send one.
-const DRAWN: f64 = 0.5;
-const LEAVING: f64 = 5.4;
-/// From how far off the way out hurries them, and how near it does so in full, metres.
-const LEAVES: [f64; 2] = [250., 100.];
-const QUIET: f64 = 0.4;
-/// Commanders further apart than this each draw patrols of their own, metres.
-const PARTED: f64 = 75.;
 /// How many who know of no soldier there may be besides those who do: the camps' own, and patrols on their way.
 const CALM: usize = 40;
 
@@ -128,6 +119,7 @@ pub(super) struct Band {
     pub(super) count: u32,
     /// Where it goes when nothing calls it away, and where after that.
     bound: [f64; 2],
+    crossing: Option<travel::Crossing>,
     next: Vec<[f64; 2]>,
     /// Where it last knew a soldier to be, and when it last saw or heard one. The far past where it never has.
     seen: [f64; 2],
@@ -150,6 +142,7 @@ impl Band {
         Self {
             count: 0,
             bound,
+            crossing: None,
             next: Vec::new(),
             seen: bound,
             seen_at: -99.,
@@ -217,10 +210,16 @@ impl Sortie {
         let (mut all, mut after) = (0, 0);
         for foe in run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
             all += 1;
-            after += usize::from(foe.roam.is_some_and(|roam| self.bands[roam.band].wary(self.t)));
+            after += usize::from(foe.roam.is_some_and(|roam| {
+                let band = &self.bands[roam.band];
+                band.crossing.is_some() || band.wary(self.t)
+            }));
         }
         let most = self.rules().most;
-        most.saturating_sub(after).min((most + CALM).saturating_sub(all)) as u32
+        // Count an approaching crossing once, even before it notices the squad, and keep the
+        // second part of an issued raid available until its own approach is resolved.
+        let room = most.saturating_sub(after).min((most + CALM).saturating_sub(all)) as u32;
+        room.saturating_sub(self.flanks.iter().map(|group| group.count).sum())
     }
 
     /// The `n`th of a band, there after `delay` seconds: skitterlings ahead of a husk, some of the husks Flickers.
@@ -265,11 +264,20 @@ impl Sortie {
 
     /// A new band of `count` about a point, as far as there is room for them.
     fn muster(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band) {
+        self.muster_from(run, at, count, band, 0);
+    }
+
+    /// A split wave keeps the original order of species across both groups.
+    fn muster_from(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band, offset: u32) {
+        let count = count.min(self.room(run));
+        if count == 0 {
+            return;
+        }
         let id = self.form(Band { count, ..band });
-        for n in 0..count.min(self.room(run)) {
+        for n in 0..count {
             let Some(land) = run.land.as_ref() else { return };
             let spot = land.beside(&mut self.random, at, 0.5, 9.).unwrap_or(at);
-            self.recruit(run, id, spot, n, 0.);
+            self.recruit(run, id, spot, n + offset, 0.);
         }
     }
 
@@ -334,7 +342,10 @@ impl Sortie {
                 return Lead::Stand;
             }
         }
-        if !wary && let Some(lead) = self.explore(run, foe, roam) {
+        if !wary
+            && band.crossing.is_none()
+            && let Some(lead) = self.explore(run, foe, roam)
+        {
             return lead;
         }
         if !wary && let Some(camp) = self.camps.get(roam.band) {
@@ -463,8 +474,14 @@ impl Sortie {
         if let Some(foe) = lost.map(|index| &mut run.host[index])
             && let Some(roam) = &mut foe.roam
         {
-            let own =
-                Band { count: 1, trail: Vec::new(), planned: -99., tries: u8::MAX, ..self.bands[roam.band].clone() };
+            let own = Band {
+                count: 1,
+                trail: Vec::new(),
+                planned: -99.,
+                tries: u8::MAX,
+                crossing: None,
+                ..self.bands[roam.band].clone()
+            };
             *roam = Roam::new(self.form(own));
         }
         run.host.retain(|foe| !left.contains(&foe.id));
@@ -477,9 +494,20 @@ impl Sortie {
                 self.bands[id].seen = me;
                 self.bands[id].seen_height = soldier.motion.height;
             }
-            if id >= camps && apart(at, self.bands[id].bound) < 9. {
-                let next = self.bands[id].next.pop().or_else(|| self.haunt());
-                self.bands[id].bound = next.unwrap_or(me);
+            let band = &mut self.bands[id];
+            if band.crossing.is_some_and(|order| t >= order.until || band.wary(t)) {
+                band.crossing = None;
+            }
+            // A missed crossing continues to its far side. No unseen player becomes its next waypoint.
+            if id >= camps && apart(at, band.bound) < 9. {
+                // Reaching the near edge of the road only starts the crossing. Keep the order
+                // through the far side, so scouts cannot leave it for an indoor visit halfway.
+                if band.next.is_empty() {
+                    band.crossing = None;
+                }
+                if let Some(next) = band.next.pop().or_else(|| self.haunt()) {
+                    self.bands[id].bound = next;
+                }
             }
             let band = &mut self.bands[id];
             let goal = if band.wary(t) { band.seen } else { band.bound };
@@ -517,11 +545,15 @@ impl Sortie {
         let camps = self.camps.iter().filter(|camp| camp.lives()).map(|camp| [camp.x, camp.z]);
         let jobs = self.jobs.iter().filter(|job| job.state != State::Done).map(|job: &Job| [job.x, job.z]);
         let haunts: Vec<_> = camps.chain(jobs).collect();
+        if haunts.is_empty() {
+            return None;
+        }
         haunts.get((self.random.draw() * haunts.len() as f64) as usize).copied()
     }
 
-    /// The patrols and packs due.
-    pub(super) fn send(&mut self, run: &mut Run, dt: f64) {
+    /// The packs due, followed by ordinary transit. The tail of a split raid has its own approach.
+    pub(super) fn send(&mut self, run: &mut Run) {
+        self.send_flanks(run);
         let rules = self.rules();
         while let Some(due) = self.raids.iter().position(|&at| at <= self.t) {
             self.raids.remove(due);
@@ -532,56 +564,12 @@ impl Sortie {
                 } else {
                     0
                 };
-                self.muster(run, at, rules.pack.saturating_add_signed(change).max(2), Band::called(at, self.t));
+                let count = rules.pack.saturating_add_signed(change).max(2).min(self.room(run));
+                let first = self.split_raid(run, count, me, at);
+                self.muster(run, at, first, Band::called(at, self.t));
             }
         }
-        let scale = run.front.as_ref().map_or(1., |front| front.patrol_scale());
-        if scale == 0. {
-            return;
-        }
-        self.patrol -= dt * scale * self.pressure(run) * f64::from(run.parties(PARTED)) / rules.every;
-        if self.patrol > 0. {
-            return;
-        }
-        // With no room or no way for one, it is tried again soon.
-        self.patrol = if self.room(run) >= rules.patrol() && self.march(run) { 1. } else { 0.05 };
-    }
-
-    /// How much sooner than its time the next patrol comes.
-    fn pressure(&self, run: &Run) -> f64 {
-        // All of it within 50 m, and none past 150.
-        let draws = |x: f64, z: f64| clamp((150. - run.nearest(x, z)) / 100., 0., 1.);
-        let camps = self.camps.iter().filter(|camp| camp.stirs()).map(|camp| draws(camp.x, camp.z));
-        let jobs = self.jobs.iter().filter(|job| job.state == State::Running).map(|job| draws(job.x, job.z));
-        let held = self
-            .camps
-            .iter()
-            .filter(|camp| camp.cleared.is_none() && camp.holds.is_some_and(|job| self.jobs[job].state != State::Done));
-        let drawn = camps.chain(jobs).chain(held.map(|camp| draws(camp.x, camp.z))).fold(0., max);
-        let living = self.camps.iter().filter(|camp| camp.lives()).count() as f64;
-        let all = self.camps.iter().filter(|camp| !camp.nests.is_empty()).count() as f64;
-        let left = QUIET + (1. - QUIET) * living / max(1., all);
-        let near = clamp((LEAVES[0] - run.nearest(self.exit.x, self.exit.z)) / (LEAVES[0] - LEAVES[1]), 0., 1.);
-        let leaving = if self.exit.phase == Exit::Locked { 0. } else { near };
-        (1. + DRAWN * drawn) * mix(left, LEAVING, leaving)
-    }
-
-    /// A patrol from the side of a camp that lives, through where the player is now and on past them.
-    fn march(&mut self, run: &mut Run) -> bool {
-        let living: Vec<_> = self.camps.iter().filter(|camp| camp.lives()).map(|camp| [camp.x, camp.z]).collect();
-        let from = living.get((self.random.draw() * living.len() as f64) as usize).copied();
-        let me = run.any_commander(|| self.random.draw());
-        let Some(at) = run.cover(&mut self.random, me, MARCH, from) else { return false };
-        let me = [me[0], me[2]];
-        let on = |past: f64| [me[0] + (me[0] - at[0]) * past, me[1] + (me[1] - at[1]) * past];
-        // As far beyond them as it can still walk.
-        let next = [0.9, 0.6, 0.3]
-            .map(on)
-            .into_iter()
-            .find(|&[x, z]| run.land.as_ref().is_some_and(|land| land.open(x, z) && land.reaches(x, z)));
-        let band = Band { next: next.into_iter().collect(), ..Band::new(me) };
-        self.muster(run, at, self.rules().patrol(), band);
-        true
+        self.travel_tick(run);
     }
 }
 

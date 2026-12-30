@@ -296,6 +296,37 @@ test('what is locked in the hold is no stock to spend, and says to unlock it fir
   assert.match(picked('wire'), /Unlock in storage before selling\./);
 });
 
+test('storage separates Pawn quotes and scrap returns, and packs only what fits', () => {
+  const { crew, show, pick, fill } = fixture();
+  addCargo(crew, 'surveyCamera', 0, 5);
+  addCargo(crew, 'seizedMotor', 0, 3);
+  addCargo(crew, 'grip', 0, 5);
+  addCargo(crew, 'bentPlate', 0, 1, true);
+  fill(2);
+  const pack = crew.soldiers[0]!.id;
+  const board = boardOf(crew);
+  const capacity = (key: ItemKey) =>
+    packable(
+      board,
+      pack,
+      board.cargo.find((stack) => stack.item === key)!,
+    );
+  assert.equal(capacity('surveyCamera'), 3);
+  assert.equal(capacity('seizedMotor'), 3);
+  assert.equal(capacity('grip'), 2);
+  assert.match(show({ picked: pick('surveyCamera') }), /Pawn · 60 Credits for ×5/);
+  assert.match(show({ picked: pick('bentPlate') }), /Unlock in storage before dismantling/);
+  const motor = show({ picked: pick('seizedMotor') });
+  assert.match(motor, /Dismantle in storage for 6 Materials/);
+  assert.doesNotMatch(motor, /Pawn · |Store before upgrading/);
+  transfer(crew, pick('grip'), pack, 2);
+  const packed = boardOf(crew).storage[pack]!.items.filter((slot) => slot.kind === 'grip');
+  assert.deepEqual(
+    packed.map((slot) => slot.count),
+    [1, 1],
+  );
+});
+
 test('a packed serial cannot collide with a transfer preview for one or several new stacks', () => {
   const { crew, show, pick } = fixture();
   const pack = crew.soldiers[0]!.id;

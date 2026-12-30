@@ -302,7 +302,7 @@ fn each_gun_comes_down_with_its_rounds_and_gets_no_more() {
 }
 
 #[test]
-fn each_mastiff_belt_runs_dry_through_heat_locks_and_stays_empty_after_service_and_resupply() {
+fn each_mastiff_belt_runs_dry_through_heat_locks_and_stays_empty_after_reload_and_resupply() {
     for (rank, belt) in [(1, 240), (3, 360)] {
         let mut rig = ranked(rank, [MASTIFF, 2, 3, 4]);
         assert!(call(&mut rig, MASTIFF));
@@ -331,10 +331,8 @@ fn each_mastiff_belt_runs_dry_through_heat_locks_and_stays_empty_after_service_a
         hold(&mut rig, FIRE, 5.);
         assert!(rig.log.count("dryClick") >= 2);
 
-        // Driving over dirt gives the pilot work to do. Repairing and cycling the controls cannot refill a belt.
         hold(&mut rig, AHEAD, 2.);
-        hold(&mut rig, Held { mend: true, ..IDLE }, 3.);
-        assert_eq!(rig.log.count("repair"), 1);
+        hold(&mut rig, Held { brake: true, ..IDLE }, 3.);
         rig.command(Command::Reload);
         rig.command(Command::Refill);
         assert_eq!(rounds(&rig), [0., full]);
@@ -415,24 +413,31 @@ fn a_lost_hull_throws_its_riders_out_and_burns_out() {
 }
 
 #[test]
-fn a_dented_hull_is_mended_at_the_wheel() {
-    let mut rig = seated(PANTHER);
+fn a_dented_hull_requires_the_equipped_drill_outside_the_vehicle() {
+    let mut rig = delivered(PANTHER);
+    let raw = br#"{"mates":[],"soldiers":[{"handling":"","skill":"","habit":"","conditioning":"",
+        "drills":[],"effects":[],"bionics":[],"utility":"repairTool"}]}"#;
+    rig.run.muster(&mission::squad::Kits::read(raw).unwrap());
+    hold(&mut rig, USE, 0.6);
     let place = car(&rig);
     creature(&mut rig, Kind::Husk, place.x + 3., place.z);
     wait(&mut rig, 4.);
-    for foe in &mut rig.run.host {
-        foe.hp = 0.;
-    }
-    let sides = |rig: &Rig| match state(rig).get("vehicles") {
-        Some(Value::Array(cars)) => match cars[0].get("roam").and_then(|roam| roam.get("sides")) {
-            Some(Value::Array(sides)) => sides.iter().filter_map(Value::number).sum::<f64>(),
-            _ => panic!("no sides"),
-        },
-        _ => panic!("no vehicles"),
+    rig.run.host.clear();
+    let damage = |rig: &Rig| match chassis(rig).get("sides") {
+        Some(Value::Array(sides)) => (car(rig).hp, sides.iter().filter_map(Value::number).sum::<f64>()),
+        _ => panic!("no sides"),
     };
-    assert!(sides(&rig) > 0.02, "{}", sides(&rig));
-    hold(&mut rig, Held { mend: true, ..IDLE }, 1.7);
-    assert!(sides(&rig) < 1e-6 && rig.log.count("repair") == 1);
+    let before = damage(&rig);
+    assert!(before.1 > 0.02 && state(&rig).get("ride").is_some());
+    rig.command(Command::Utility);
+    hold(&mut rig, Held { mend: true, fire: true, ..IDLE }, 2.);
+    assert_eq!(damage(&rig), before, "legacy repair input cannot mend at the wheel");
+    hold(&mut rig, USE, 0.6);
+    assert_eq!(damage(&rig), before, "Use only gets out");
+    (rig.run.player.x, rig.run.player.z) = (place.x - place.frame.size()[0] - 0.8, place.z);
+    rig.command(Command::Utility);
+    hold(&mut rig, FIRE, 20.);
+    assert_eq!(damage(&rig), (place.full, 0.));
 }
 
 fn chassis(rig: &Rig) -> Value {

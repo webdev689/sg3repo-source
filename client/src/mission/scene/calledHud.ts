@@ -1,13 +1,12 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
 import { fieldMotion } from '../hudMotion.ts';
-import { called, gunned, mountOf, withGear, stationGun, type Mount, type Seat } from '../mount.ts';
+import { called, gunned, hullPercent, mountOf, withGear, worn, stationGun, type Mount, type Seat } from '../mount.ts';
 import { MASTIFF_RECHARGE, type RoamState, type VehicleState } from '../../rules/vehicles.ts';
 import { C } from '../arms/painter.ts';
 import { fieldLayout } from '../arms/hud.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { mastiffStride } from '../vehicles/mastiffRig.ts';
-import { worn } from '../vehicles/vehicle.ts';
 import { ballisticSight } from './gunSight.ts';
 import { drawCompass } from './compass.ts';
 import { calledNames } from './calledVehicles.ts';
@@ -141,7 +140,7 @@ function dash(car: Car, ride: Seat | Mount) {
       box(x + 58 + i * 6, y + 26, 4, 4, !lit ? '#394649' : i >= 14 ? C.warn : i >= 11 ? C.gold : C.teal);
     }
   }
-  const whole = Math.round(100 * (1 - worn(car)));
+  const whole = hullPercent(car);
   write(`HULL ${whole}%`, x + 58, y + 35, whole < 50 ? C.warn : whole < 96 ? C.gold : C.teal);
   if (roam.dirt > 0.6) write('MUD', x + wide - 8, y + 35, '#a5815b', 1, 1);
   if (stationGun(car) === 'rack') {
@@ -198,10 +197,10 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
   if (hatch?.does === 'out' && hatch.held) return ['Climbing out', { progress: hatch.held / hatch.seconds }];
   if (roam.tumbles && !roam.tipped) return;
   if (wheel && (roam.tipped || ride.stuck >= 2)) return [key('R', 'R3', 'STUCK') + '   Recover'];
-  const mends = `Hold ${key('X', car.frame === 'panther' ? 'RB' : 'LB', 'FIX')}   Repair`;
-  if (wheel && roam.service > 0) return ['Repairing', { progress: roam.service }];
-  if (wheel && pace < 0.25 && roam.sides.some((bent) => bent > 0.02)) return [mends];
   const out = `Hold ${key('E', 'Y', 'OUT')}   Get out`;
+  if (wheel && pace < 0.25 && worn(car) > 0) {
+    return [out + (run.tool ? '     Use Repair Tool on foot' : '     Repair Tool required')];
+  }
   if (!touchMode && run.t - since.at >= WORDS && run.t - since.at < WORDS + 3)
     return [`${padMode ? 'D-pad →' : 'V'}   Camera     ${out}`];
   if (car.frame === 'mastiff' && run.t - since.at < WORDS) {
@@ -278,8 +277,7 @@ export function calledRide(target: number) {
   strikeFlash();
   feedback();
   calledNames();
-  const left = own.full * (1 - worn(own));
-  hull(own, max(0, left), own.full);
+  hull(own);
   drivePanel(own, ride);
   if (run.dead) return;
   knocks(own);

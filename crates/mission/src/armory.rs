@@ -12,6 +12,8 @@ mod frames;
 pub(crate) mod handling;
 mod perks;
 pub(crate) use perks::Edge;
+mod pair;
+pub(crate) use pair::Other;
 mod rack;
 #[cfg(test)]
 mod tests;
@@ -54,6 +56,8 @@ pub struct Loadout {
     feed: Option<Feed>,
     /// Only a copy of a crew's own has any.
     perks: perks::Perks,
+    /// Set only for a deployed pair. Neither a field pickup nor a saved frame can grant it.
+    paired: bool,
 }
 
 impl Loadout {
@@ -79,6 +83,7 @@ impl Loadout {
             under: None,
             feed: None,
             perks: perks::Perks::default(),
+            paired: false,
         })
     }
 
@@ -283,6 +288,24 @@ impl Firearm {
         if kit.foundry == Gun::Crimson { full } else { full.min(self.total(kit)) }
     }
 
+    fn replenish(&mut self, kit: Loadout, share: u32) -> u32 {
+        let before = self.total(kit);
+        // A delivery adds to reserves. It cannot retroactively fill an empty chamber or cool a vent.
+        if kit.foundry != Gun::Crimson {
+            let loaded = share_for(self.loaded(kit), MAGAZINE, kit.stats().mag);
+            self.magazine = self.magazine.min(loaded);
+        }
+        self.supply = (self.supply + share).min(SUPPLY);
+        self.total(kit) - before
+    }
+
+    fn fill(&mut self, kit: Loadout) {
+        self.supply = SUPPLY;
+        if kit.foundry != Gun::Crimson {
+            self.magazine = MAGAZINE;
+        }
+    }
+
     fn pressure(self, kit: Loadout, now: f64) -> f64 {
         self.shot
             .map_or(1., |at| crate::maths::unit((now - at) / crate::maths::max(0.76, 1.45 * 60. / kit.stats().rpm)))
@@ -302,26 +325,27 @@ impl Run {
         // A deployed kit or a Last Stand handover replaces the previous primary. Its
         // rounds must no longer count toward what a carried ammo crate can refill.
         self.ammo.retain(|(gun, _)| *gun == starter || gun.ordnance());
+        self.other = None;
         self.firearm = Firearm::default();
         self.load(starter, self.arms(starter).mag);
     }
 
-    /// Whether a delivery would add to the fitted primary's reserve.
+    /// A delivery can help even if only the holstered gun has fired.
     pub(crate) fn short_of_rounds(&self) -> bool {
         self.profile.armory.is_some() && self.firearm.supply < SUPPLY
+            || self.other.is_some_and(|other| other.firearm.supply < SUPPLY)
     }
 
-    /// Adds `share` of `SUPPLY` to the fitted primary's reserve, and says how many rounds it took.
+    /// Field drops supply the selected gun first. A full supply station services both.
     pub(crate) fn resupply_primary(&mut self, share: u32) -> u32 {
         let Some(kit) = self.profile.armory else { return 0 };
-        let before = self.firearm.total(kit);
-        // A delivery adds to reserves. It cannot retroactively fill an empty chamber or cool a vent.
-        if kit.foundry != Gun::Crimson {
-            let loaded = share_for(self.firearm.loaded(kit), MAGAZINE, kit.stats().mag);
-            self.firearm.magazine = self.firearm.magazine.min(loaded);
+        let mut taken = self.firearm.replenish(kit, share);
+        if (share >= SUPPLY || taken == 0)
+            && let Some(other) = &mut self.other
+        {
+            taken += other.firearm.replenish(other.kit, share);
         }
-        self.firearm.supply = (self.firearm.supply + share).min(SUPPLY);
-        self.firearm.total(kit) - before
+        taken
     }
 
     #[cfg(test)]
@@ -348,7 +372,10 @@ impl Run {
     /// Only carried firearms qualify, including a primary stowed while an orbital weapon is out.
     #[must_use]
     pub fn can_use_ammo_crate(&self, stock: u32) -> bool {
-        stock > 0 && self.utility_ready() && FACTION_KEYS.into_iter().any(|gun| self.needs_ammo(gun))
+        stock > 0
+            && self.utility_ready()
+            && (self.other.is_some_and(|other| other.firearm.supply < SUPPLY)
+                || FACTION_KEYS.into_iter().any(|gun| self.needs_ammo(gun)))
     }
 
     /// The room lends the selected stack at commit. A competing delivery can make the crate unnecessary.
@@ -362,14 +389,16 @@ impl Run {
                 continue;
             }
             if let Some(kit) = self.equipped(gun) {
-                self.firearm.supply = SUPPLY;
-                if gun != Gun::Crimson {
-                    self.firearm.magazine = MAGAZINE;
-                }
+                self.firearm.fill(kit);
                 self.load(gun, self.firearm.rounds(kit));
             } else {
                 self.load(gun, gun.arms().mag);
             }
+        }
+        if let Some(other) = &mut self.other
+            && other.firearm.supply < SUPPLY
+        {
+            other.firearm.fill(other.kit);
         }
         *stock -= 1;
         true
@@ -377,22 +406,26 @@ impl Run {
 
     /// Neither a wall mount nor the paused fitter can cut a burst short or bypass a reload or vent.
     fn hands_free_for_primary(&self) -> bool {
+        !self.live_frag() && self.hands_free_to_switch()
+    }
+
+    /// A thrown grenade keeps its own fuse. Once the hand recovers it can draw another gun.
+    fn hands_free_to_switch(&self) -> bool {
         self.stage.play
             && !self.dead
             && self.player.hp > 0.
             && !self.player.motion.climbing()
             && !self.rescuing()
             && !self.blade.active()
-            && !self.live_frag()
             && !self.handling()
-            && !matches!(self.action, Action::Reload | Action::Throw | Action::Fill | Action::Orbitals)
+            && !matches!(self.action, Action::Frag | Action::Reload | Action::Throw | Action::Fill | Action::Orbitals)
             && !self.armory_due()
     }
 
     /// The menu can refit a recovered primary only while paused.
     pub(crate) fn fit(&mut self, kit: Loadout) {
         // This command selects legacy training kits only. Issued copies change at the gear desk.
-        if self.profile.armory.is_some_and(|held| held.tuning.is_some()) {
+        if self.other.is_some() || self.profile.armory.is_some_and(|held| held.tuning.is_some()) {
             return;
         }
         if self.paused && self.gun.is_some() && self.hands_free_for_primary() {
@@ -437,13 +470,35 @@ impl Run {
 
     pub(crate) fn write_armory(&self, out: &mut Writer<'_>) {
         let Some(kit) = self.profile.armory else { return };
+        self.firearm.write(out, "armory", kit, self.t, self.other.is_some_and(|other| other.secondary_active));
+        if let Some(other) = self.other {
+            other.write(out, self.t);
+        }
+    }
+}
+
+impl Other {
+    pub(crate) fn write(self, out: &mut Writer<'_>, now: f64) {
+        self.firearm.write(out, "otherArmory", self.kit, now, false);
+    }
+}
+
+impl Firearm {
+    pub(crate) fn shot_age(&self, now: f64) -> f64 {
+        self.shot.filter(|_| self.fired_current).map_or(-1., |at| now - at)
+    }
+
+    pub(crate) fn write(self, out: &mut Writer<'_>, name: &str, kit: Loadout, now: f64, secondary: bool) {
         let stats = kit.stats();
         let arms = kit.arms();
-        let state = self.firearm;
-        let rounds = state.rounds(kit);
+        let rounds = self.rounds(kit);
+        let heat = kit.heat(rounds);
         let crimson = kit.foundry == Gun::Crimson;
-        let reserve = state.total(kit) - if crimson { 0 } else { rounds };
-        out.open("armory", "{");
+        let reserve = self.total(kit) - if crimson { 0 } else { rounds };
+        out.open(name, "{");
+        if secondary {
+            out.flag("secondaryActive", true);
+        }
         kit.write(out);
         kit.write_gear(out);
         out.text("weapon", kit.model().name);
@@ -452,41 +507,38 @@ impl Run {
         {
             out.number(name, value);
         }
-        for (name, value) in [
-            ("capacity", stats.capacity),
-            ("rounds", rounds),
-            ("loadedRounds", state.loaded(kit)),
-            ("reserve", reserve),
-        ] {
+        for (name, value) in
+            [("capacity", stats.capacity), ("rounds", rounds), ("loadedRounds", self.loaded(kit)), ("reserve", reserve)]
+        {
             out.whole(name, value);
         }
         out.unseen(|out| {
-            out.whole("supplyShare", state.supply);
-            out.whole("magazineShare", state.magazine);
+            out.whole("supplyShare", self.supply);
+            out.whole("magazineShare", self.magazine);
         });
-        for (name, value) in [("queue", state.queue), ("resonance", state.resonance), ("target", state.target)] {
+        for (name, value) in [("queue", self.queue), ("resonance", self.resonance), ("target", self.target)] {
             out.whole(name, value);
         }
         for (name, value) in [
             ("interval", arms.interval),
             ("reload", arms.reload),
             ("commit", arms.commit),
-            ("heat", self.heat(kit)),
-            ("pressure", state.pressure(kit, self.t)),
-            ("shot", state.shot.filter(|_| state.fired_current).map_or(-1., |at| self.t - at)),
+            ("heat", heat),
+            ("pressure", self.pressure(kit, now)),
+            ("shot", self.shot_age(now)),
         ] {
             out.number(name, value);
         }
         out.unseen(|out| {
-            out.number("next", state.next);
-            out.number("nextRound", state.next_round);
+            out.number("next", self.next);
+            out.number("nextRound", self.next_round);
         });
-        out.number("until", state.until);
+        out.number("until", self.until);
         out.unseen(|out| {
-            out.number("recoil", state.recoil);
-            out.flag("pending", state.pending);
+            out.number("recoil", self.recoil);
+            out.flag("pending", self.pending);
         });
-        state.edge.write(kit, self.t, self.rate(kit), out);
+        self.edge.write(kit, now, kit.rate(heat), out);
         out.close("}");
     }
 }

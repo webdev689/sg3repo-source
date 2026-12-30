@@ -31,6 +31,7 @@ export class Piece extends EventTarget {
   around: Piece | null = null;
   within: (Piece | string)[] = [];
   scrollTop = 0;
+  scrollLeft = 0;
   readonly clientHeight = 100;
   readonly style: Readonly<Record<string, unknown>> = { setProperty: () => undefined };
   readonly dataset: Record<string, string | undefined>;

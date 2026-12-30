@@ -15,6 +15,8 @@ test('the cutter bites only while the rules hold it to damaged machinery, once i
   assert.equal(repairContact({ ...held, advance: ramp - 0.001 }), false);
   assert.equal(repairContact({ ...held, approved: false }), false);
   assert.equal(repairContact({ ...held, target: { ...vehicle, hp: 100 } }), false);
+  assert.ok(repairContact({ ...held, target: { ...vehicle, hp: 100, bent: true } }));
+  assert.equal(repairContact({ ...held, target: { ...vehicle, hp: 0, bent: true } }), false);
   for (const target of [
     null,
     { ...vehicle, mechanical: false },
@@ -27,6 +29,14 @@ test('the cutter bites only while the rules hold it to damaged machinery, once i
   ])
     assert.equal(repairable(target), false);
   for (const category of ['vehicle', 'ordnance']) assert.ok(repairable({ ...vehicle, category }));
+});
+
+test('sparks wait for the current hull, including when training shortens the brace or the motor stays on', () => {
+  const running = { ...idle, target: vehicle, approved: true, advance: 2, braced: 1 };
+  assert.equal(repairContact({ ...running, contact: null }), false);
+  assert.equal(draw({ ...running, contact: null }).sparks, 0);
+  assert.equal(repairContact({ ...running, advance: 20 / 60, contact: 1 / 60 }), true);
+  assert.equal(repairContact({ ...running, contact: 1, approved: false }), false);
 });
 
 // Record the transform and atlas samples at the two image draws. No canvas or external art needed on CI.

@@ -1,7 +1,7 @@
 import { activeControl } from './pageMotion.ts';
 import { isGoods, vessel } from '../../../shared/crew/cargo.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
-import { packSize, storageLimit } from '../../../shared/crew/storage.ts';
+import { equippedKey, packSize, storageLimit } from '../../../shared/crew/storage.ts';
 import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
@@ -13,19 +13,25 @@ import type { CargoView, Paused } from '../platform/messages.ts';
 export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel {
   const grids = board.storage;
   const person = board.crew.find((person) => person.id === id)!;
-  const fixed = grids['equipped-' + id];
+  const fixed = grids[equippedKey(id)];
   const count = Object.values(grids).flatMap(({ items }) => items.filter(({ kind }) => !isGoods(kind))).length;
   const ready = board.cargo.find(({ hold, item, locked }) => hold === vessel && item === 'material' && !locked);
   const lockers: Locker[] = [
     { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
     { key: id, name: person.call + ' · ' + packSize(person).name, grid: grids[id]! },
   ];
-  if (fixed) lockers.push({ key: 'equipped-' + id, name: 'Equipped', grid: fixed, fixed: true });
+  for (const position of ['primary', 'secondary'] as const) {
+    const key = equippedKey(id, position);
+    const grid = grids[key];
+    if (grid)
+      lockers.push({ key, name: position === 'primary' ? 'Primary' : 'Secondary', grid, fixed: true, position });
+  }
   const excess = count - storageLimit;
   const notice =
     excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before your next mission.` : undefined;
   return {
     lockers,
+    ...(fixed && !person.loan && { kit: { person, supplies: board.supplies } }),
     materials: ready?.count ?? 0,
     book,
     ...(board.pledge && { foundry: board.pledge }),

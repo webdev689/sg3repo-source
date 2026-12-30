@@ -67,18 +67,19 @@ export const firstPersonGun = (ride: RideState): ride is Mount & { readonly boom
   gunned(ride) && ride.boom[0] === 0 && ride.boom[1] === 0 && ride.boom[3] === 0;
 /** Whether it came from a commander’s vehicle call. */
 export const called = (ride: RideState): ride is Seat => 'chair' in ride;
-/** Whether a side is bent enough to mend, or the vehicle caught fast, for the buttons a driver has. */
-export function needs({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'>): {
-  mend: boolean;
-  recover: boolean;
-} {
-  const car = vehicles?.find(({ id }) => id === ride?.id);
-  if (!ride || !called(ride) || ride.chair !== 'wheel' || !car?.roam) return { mend: false, recover: false };
-  const bent = car.roam.sides.some((side) => side > 0.02);
-  return {
-    mend: bent && (car.frame === 'mastiff' ? Math.hypot(car.speed, car.slip) : Math.abs(car.speed)) < 3,
-    recover: car.roam.tipped || ride.stuck >= 2,
-  };
+/** Recovery rights a stuck or overturned vehicle without restoring any damage. */
+export function needsRecovery({ ride, vehicles }: Pick<MissionState, 'ride' | 'vehicles'>): boolean {
+  if (!ride || !called(ride) || ride.chair !== 'wheel') return false;
+  const car = vehicles?.find(({ id }) => id === ride.id);
+  return !!car?.roam && (car.roam.tipped || ride.stuck >= 2);
+}
+/** The dashboard, Codex and drill show the worse of hull loss and average panel damage. */
+export const worn = ({ hp, full, roam }: Pick<VehicleState, 'hp' | 'full' | 'roam'>) =>
+  Math.min(1, Math.max(0, 1 - hp / full, (roam?.sides?.reduce((sum, side) => sum + side, 0) ?? 0) / 4));
+/** Reserve 100% for a completely restored hull, even when only one panel still needs the drill. */
+export function hullPercent(car: Parameters<typeof worn>[0]) {
+  const wear = worn(car);
+  return wear === 0 ? 100 : Math.min(99, Math.floor(100 * (1 - wear) + 1e-8));
 }
 /** Whether the player drives it so. */
 export const drives = (ride: RideState | undefined) => !!ride && called(ride) && ride.chair === 'wheel';

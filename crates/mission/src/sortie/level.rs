@@ -1,8 +1,5 @@
-//! What each difficulty changes of an open mission, and whom any mission's horde is made of. The owner wants a horde,
-//! met as Helldivers 2 has it, so from Easy up it is their number that makes one: most of any crowd are Lessers, and a
-//! harder mission has more of everything rather than fewer and stronger. How often patrols come follows what players
-//! measured of the Terminids there. The rest are stand-ins, every one the owner's to decide. The numbers are the same
-//! for a soldier alone and for four.
+//! Lattice numbers and ranks. A crossing costs fresh travel. A guarded site counts the soldiers
+//! approaching it once, when the site wakes, before adding its supporting detail.
 
 use crate::rank::Rank;
 use crate::tables::Kind;
@@ -15,7 +12,7 @@ pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [3, 7, 10, 14],
         garrison: 5,
-        every: 174.,
+        spacing: 300.,
         pack: 7,
         called: 14,
         mouths: 1,
@@ -30,7 +27,7 @@ pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [5, 10, 14, 19],
         garrison: 8,
-        every: 155.,
+        spacing: 245.,
         pack: 9,
         called: 21,
         mouths: 1,
@@ -45,7 +42,7 @@ pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [6, 12, 17, 23],
         garrison: 10,
-        every: 136.,
+        spacing: 225.,
         pack: 11,
         called: 27,
         mouths: 2,
@@ -60,7 +57,7 @@ pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [6, 13, 19, 26],
         garrison: 12,
-        every: 120.,
+        spacing: 210.,
         pack: 12,
         called: 30,
         mouths: 2,
@@ -75,7 +72,7 @@ pub(crate) const LEVELS: [Level; 5] = [
     Level {
         guards: [7, 14, 20, 28],
         garrison: 14,
-        every: 106.,
+        spacing: 200.,
         pack: 13,
         called: 33,
         mouths: 3,
@@ -95,8 +92,8 @@ pub(crate) struct Level {
     pub guards: [u32; 4],
     /// How many hold a job's own place.
     pub garrison: u32,
-    /// Seconds between two patrols where nothing draws them.
-    pub every: f64,
+    /// Metres between opportunities to cross an exposed route.
+    pub spacing: f64,
     /// How many come for a soldier in one pack, how many answer a call for help, and out of how many mouths.
     pub pack: u32,
     pub called: u32,
@@ -115,9 +112,15 @@ pub(crate) struct Level {
 }
 
 impl Level {
-    /// How many walk in a patrol: fewer than come for a soldier, so what lies between two jobs is no fight for one.
+    /// Expedition reserves this many places for the base of a relay wave.
+    /// Its room and extraction limits depend on keeping that reservation stable.
     pub(crate) const fn patrol(&self) -> u32 {
         self.pack * 2 / 3
+    }
+
+    /// Only outdoor crossings gain the extra rear pair on Normal and above.
+    pub(crate) const fn crossing(&self) -> u32 {
+        self.patrol() + if self.pack >= 9 { 2 } else { 0 }
     }
 
     /// The `n`th of any who come together, as `draw` has it, from 0 to 1.

@@ -1,4 +1,5 @@
 // Sol Court's portable crew schema. This is a read-only projection, never a save.
+import type { ArmoryChoice } from '../armory.ts';
 import { paced } from './crewPace.ts';
 import { rankNames, rankForService } from './serviceRank.ts';
 
@@ -22,6 +23,8 @@ export interface Starfarer {
   points: number;
   personality: string;
   traits: Trait[];
+  /** Only the mustered service record includes the second gun's issued setup. */
+  secondary?: ArmoryChoice;
   bionics: string[];
   drills: Trait[];
   effects: ActiveEffect[];
@@ -71,6 +74,9 @@ export function fieldWords(record: FieldRecord, sources: readonly Trait[] = []) 
   };
 }
 
+export const crossTrained = ({ traits, loan }: Pick<Starfarer, 'traits' | 'loan'>) =>
+  !loan && traits.some(({ id }) => id === 'H7');
+
 /** What a mission's rules go by of a soldier (`crates/mission/src/soldier.rs`). */
 export function fieldRecord(person: Starfarer): FieldRecord {
   const { traits, drills, effects, bionics } = person,
@@ -81,6 +87,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     ...{ handling: kind('H'), skill: kind('F'), habit: kind('T'), conditioning: kind('C'), bionics },
     drills: drills.map(({ id }) => id),
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
+    ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
     ...(utility === 'repairTool' && { utility }),
     ...(throwable !== 'frag' && {
       throwable,

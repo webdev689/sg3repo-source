@@ -21,7 +21,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { Grenade, SupplyTier } from '../../../shared/crew/supplies.ts';
+import type { SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from './chat.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
@@ -282,6 +282,7 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly rescue?: { readonly order: string; readonly action: string; readonly hint: string };
   /** The starting gun and the ordnance weapon, each null while not carried. */
   readonly primary: GunCarried | null;
+  readonly secondary?: GunCarried;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly ordnance: string;
@@ -293,8 +294,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly squad?: true;
   readonly canOrder?: boolean;
   readonly frags: number;
-  /** What the next one to throw is, where it is no frag. */
-  readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
+  /** What the next one to throw is, unless it is a Common Frag. */
+  readonly grenade?: { readonly kind: Throwable; readonly grade: SupplyTier };
   readonly time: number;
   /** The two ledgers as of this pause. Field pickups only transfer on extraction. */
   readonly haul?: LootHaul;
@@ -417,7 +418,7 @@ export type Choice =
   /** An order on the pack, as the one word that the mission's rules read (`cargoCommand`). */
   | { readonly kind: 'cargo'; readonly command: number }
   /** Resume the mission with a request for the carried weapon. */
-  | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
+  | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
   /** The pause menu's Back to title. */
   | { readonly kind: 'saveTitle' }
   /** Save, and back to the title's commander screen for another commander. */

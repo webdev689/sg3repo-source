@@ -82,10 +82,10 @@ export function makeRoom(crew: Roster, pending: readonly Sortie[], finds: Readon
   const over = armorySize(crew) - GUNS_MOST;
   if (over <= 0) return [];
   const kept = new Set([
-    ...crew.soldiers.map(({ weapon }) => weapon),
+    ...crew.soldiers.flatMap(({ weapon, secondary }) => [weapon, secondary]),
     ...pending.flatMap(({ team, cargo = [] }) => [
-      ...team.map(({ gun }) => gun),
-      ...cargo.flatMap(({ deployed }) => deployed),
+      ...team.flatMap(({ gun, secondary }) => [gun, secondary]),
+      ...cargo.flatMap(({ deployed, equipped, secondary }) => [...deployed, equipped, secondary]),
     ]),
     ...(crew.market?.weapons.map(({ gun }) => gun) ?? []),
   ]);

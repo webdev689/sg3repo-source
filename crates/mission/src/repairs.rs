@@ -4,10 +4,13 @@
 use crate::events::{Command, Held};
 use crate::json::Writer;
 use crate::maths::{clamp, ease, max, unit};
+use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
+use crate::soldier::Soldier;
 use crate::tick::DT;
 use crate::utilities::{Contact, RepairTool};
+use crate::vehicle::Vehicle;
 
 /// From how near a hull it reaches, metres.
 pub(crate) const REACH: f64 = 2.1;
@@ -18,6 +21,10 @@ const RATE: f64 = 0.055;
 /// Seconds it takes to come up into the hand, before it can run.
 const RAISES: f64 = 0.3;
 
+fn brace_ticks(soldier: Soldier) -> u32 {
+    libm::round(BRACE * soldier.utility_time() / DT) as u32
+}
+
 /// The tool a soldier carries.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Carried {
@@ -27,7 +34,7 @@ pub struct Carried {
     tool: RepairTool<u32>,
     /// The machine it is held to, and whether it is running there.
     target: Option<u32>,
-    pub(crate) working: bool,
+    working: bool,
     advance: f64,
     rest: f64,
     spin: f64,
@@ -54,6 +61,13 @@ impl Carried {
         self.up.is_some()
     }
 
+    /// Seconds of actual cutting on this hull. The motor can keep spinning across a change of target.
+    pub(crate) fn contact(self, soldier: Soldier) -> Option<f64> {
+        let ticks = self.tool.ticks();
+        let brace = brace_ticks(soldier);
+        (self.working && ticks > brace).then(|| f64::from(ticks - brace) * DT)
+    }
+
     /// A tick of the hand, `brace` seconds of which it takes to spin up.
     fn turn(&mut self, working: bool, brace: f64) {
         if working {
@@ -73,21 +87,35 @@ impl Carried {
 }
 
 impl Run {
+    fn bent(&self, car: &Vehicle) -> bool {
+        let gear = car.roam.as_ref().or_else(|| match self.operation.as_deref() {
+            Some(Operation::Conquest(fight)) => fight.crew_gear(car.id),
+            _ => None,
+        });
+        gear.is_some_and(|gear| gear.condition.needs_mending())
+    }
+
     /// The damaged machine the tool would mend from here: the nearest in reach.
     #[must_use]
     pub fn mendable(&self) -> Option<u32> {
         let me = self.player;
         self.tool?;
+        if self.gunner.is_some() || self.stage.mounted {
+            return None;
+        }
         self.vehicles
             .iter()
             .filter(|car| {
-                car.alive() && !car.hostile && car.hp > 0. && car.hp < car.full && car.gap(me.x, me.z) < REACH
+                car.intact() && !car.hostile && car.gap(me.x, me.z) < REACH && (car.hp < car.full || self.bent(car))
             })
             .filter(|car| {
-                self.land.as_deref().is_none_or(|land| {
-                    (me.motion.height - car.y).abs() < 1.8
-                        && land.sees(&self.damage, [me.x, me.y, me.z], [car.x, car.y + 1., car.z])
-                })
+                let from = [me.x, me.y, me.z];
+                let to = [car.x, car.y + 1., car.z];
+                let ray = core::array::from_fn(|i| to[i] - from[i]);
+                (me.motion.height - car.y).abs() < 1.8
+                    && self.land.as_deref().is_none_or(|land| land.sees(&self.damage, from, to))
+                    && self.barrier_hit(from, ray, 1.).is_none()
+                    && self.first_hull(Some(car.id), from, ray, 1.).is_none()
             })
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
             .map(|car| car.id)
@@ -137,6 +165,8 @@ impl Run {
     pub(crate) fn put_by(&mut self) {
         let Some(carried) = &mut self.tool else { return };
         carried.up = None;
+        carried.tool = RepairTool::default();
+        carried.target = None;
         if core::mem::take(&mut carried.working) {
             carried.rest = 0.;
             self.sound("utility.stop");
@@ -155,7 +185,7 @@ impl Run {
 
     /// Whether somebody or something else fills the player's hands.
     fn burdened_hands(&self) -> bool {
-        self.fallen() || self.kneels() || self.hauls() || self.laden()
+        self.gunner.is_some() || self.stage.mounted || self.fallen() || self.kneels() || self.hauls() || self.laden()
     }
 
     /// A tick of the tool: in the hand, it mends the machine in reach while the trigger is held.
@@ -167,16 +197,19 @@ impl Run {
         let ready = carried.up.is_some_and(|at| self.t - at >= RAISES - 1e-9);
         let free = held.fire && ready && self.patch.is_none();
         let target = if free && self.utility_ready() { self.mendable() } else { None };
-        let mut cars = core::mem::take(&mut self.vehicles);
-        let contact = target.and_then(|id| cars.iter_mut().find(|car| car.id == id)).map(|car| {
-            let max_hp = car.full;
-            Contact { target: car.id, hp: &mut car.hp, max_hp }
-        });
-        let full = contact.as_ref().map_or(0., |contact| contact.max_hp);
         let brace = BRACE * self.soldier.utility_time();
-        let ticks = libm::round(brace / DT) as u32;
-        let _ = carried.tool.tick(self, contact, ticks, full * RATE / self.soldier.repair_time());
-        self.vehicles = cars;
+        if let Some(car) = target.and_then(|id| self.vehicles.iter_mut().find(|car| car.id == id)) {
+            let gear = car.roam.as_mut().or_else(|| match self.operation.as_deref_mut() {
+                Some(Operation::Conquest(fight)) => fight.crew_gear_mut(car.id),
+                _ => None,
+            });
+            let wear = gear.map(|gear| &mut gear.condition);
+            let contact = Contact { target: car.id, hp: &mut car.hp, max_hp: car.full };
+            let ticks = brace_ticks(self.soldier);
+            carried.tool.work(Some(contact), wear, ticks, car.full * RATE, DT / self.soldier.repair_time());
+        } else {
+            carried.tool = RepairTool::default();
+        }
         let was = carried.working;
         if target.is_some() {
             carried.target = target;
@@ -211,11 +244,19 @@ impl Run {
         out.open("item", "{");
         out.text("kind", "repairTool");
         out.whole("grade", carried.grade);
+        // Only the room knows whether a wall or another storey blocks the nearest hull.
+        match self.mendable() {
+            Some(id) => out.whole("near", id),
+            None => out.null("near"),
+        }
         match carried.target.and_then(|id| self.vehicle(id)) {
             Some(car) => {
                 out.open("target", "{");
                 out.flag("mechanical", true);
                 out.text("category", "vehicle");
+                if self.bent(car) {
+                    out.flag("bent", true);
+                }
                 out.number("hp", clamp(car.hp, 0., car.full));
                 out.number("max", car.full);
                 out.close("}");
@@ -223,6 +264,10 @@ impl Run {
             None => out.null("target"),
         }
         out.flag("approved", carried.working);
+        match carried.contact(self.soldier) {
+            Some(seconds) => out.number("contact", seconds),
+            None => out.null("contact"),
+        }
         out.number("up", carried.up.map_or(0., |at| self.t - at));
         for (key, value) in
             [("advance", carried.advance), ("rest", carried.rest), ("spin", carried.spin), ("braced", carried.braced)]

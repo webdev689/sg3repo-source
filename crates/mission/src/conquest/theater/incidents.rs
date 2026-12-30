@@ -73,7 +73,7 @@ impl Conquest {
             if isolated.is_some() { 4 } else { 0 },
             if vehicles && field.phase >= 2 { 4 } else { 0 },
             2,
-            if self.level == 0 { 0 } else { 2 },
+            if self.level == 0 || self.t < field.next_breach { 0 } else { 3 + self.level as u32 },
             if vehicles && self.armies[0].worn(0.48) { 8 } else { 0 },
             if lost_hq { 10 } else { 0 },
         ];
@@ -135,6 +135,9 @@ impl Conquest {
         // those still arriving, so a second incident cannot double a wave mid-transmat.
         let surge = self.theater.variant == 6;
         let strength = if surge { 12 + self.level * 2 } else { 7 + self.level * 2 };
+        // A nearby fire team can draw more of a breach. Both armies still have to fight it.
+        let nearby = run.standing_within(at[0], at[1], 80.);
+        let strength = strength + if self.level > 0 { 2 + usize::from(nearby.saturating_sub(1)) } else { 0 };
         let ceiling = if surge { 26 } else { 18 };
         for k in 0..strength.min(usize::saturating_sub(ceiling, alive)) {
             let mut spot = None;
@@ -216,7 +219,7 @@ impl Conquest {
                     [soldier.x, soldier.z],
                     run.soles(soldier) + 0.65,
                     soldier.status == Status::Attack,
-                    soldier.flicker.is_some(),
+                    soldier.flicker.is_some() || soldier.independent(),
                 )
             })
             .collect();
@@ -264,7 +267,11 @@ impl Conquest {
                 let Some((unit_id, from)) = shot else { continue };
                 let Some(damage) = self.snap_shot(run, side, unit_id, from, to) else { continue };
                 if let Some(index) = run.host.iter().position(|soldier| soldier.id == id) {
-                    run.faction_hit(index, damage);
+                    if run.host[index].independent() {
+                        run.struck_by_army(id, damage, &["chest", "back"], to);
+                    } else {
+                        run.faction_hit(index, damage);
+                    }
                 }
                 if !run.host.iter().any(|soldier| soldier.id == id && soldier.hp > 0.) {
                     break;

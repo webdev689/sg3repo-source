@@ -6,8 +6,33 @@ export const materials = ['material', 'highGrade', 'anomalous'] as const;
 export type Part = (typeof parts)[number];
 export type Skin = (typeof skins)[number];
 export type Material = (typeof materials)[number];
+// Alloy deposits use these eight positions. Keep new trade goods and scrap separate.
 export const salvage = ['wire', 'coil', 'lens', 'regulator', 'archive', 'prism', 'relic', 'core'] as const;
-export type ItemKey = Part | Skin | Material | (typeof salvage)[number];
+export const trinkets = [
+  'rationTin',
+  'enamelMug',
+  'playingCards',
+  'workLamp',
+  'harmonica',
+  'fieldCompass',
+  'pocketRadio',
+  'wristwatch',
+  'surveyCamera',
+  'brassTelescope',
+] as const;
+export const scrap = [
+  'bentPlate',
+  'cableBundle',
+  'crackedVisor',
+  'deadBattery',
+  'burntBoard',
+  'seizedMotor',
+  'brokenPump',
+] as const;
+export type Scrap = (typeof scrap)[number];
+export const isScrap = (key: unknown): key is Scrap => scrap.some((item) => item === key);
+const trade = [...salvage, ...trinkets] as const;
+export type ItemKey = Part | Skin | Material | (typeof trade)[number] | Scrap;
 export type Slot = 'under' | 'sight' | 'mag';
 export const slots: Record<Slot, string> = { under: 'Underbarrel', sight: 'Sight', mag: 'Magazine' };
 export const hardware = {
@@ -26,6 +51,23 @@ const goods = {
   dusk: ['Dusk', 'Violet graphite'],
   glacier: ['Glacier', 'Ice blue'],
   solar: ['Solar', 'Burnished amber'],
+  rationTin: ['Ration tin', 'The pull tab is still sealed.', 1],
+  enamelMug: ['Enamel mug', 'A name is scratched into the base.', 1],
+  playingCards: ['Playing cards', 'Someone drew a replacement ace.', 1],
+  workLamp: ['Work lamp', 'Still works on low power.', 2],
+  harmonica: ['Harmonica', 'Two reeds are missing.', 2],
+  fieldCompass: ['Field compass', 'The needle still swings freely.', 2],
+  pocketRadio: ['Pocket radio', 'It picks up a few local channels.', 3],
+  wristwatch: ['Wristwatch', 'It still keeps time.', 3],
+  surveyCamera: ['Survey camera', 'The glass is clear under the dust.', 12],
+  brassTelescope: ['Brass telescope', 'The draw tubes slide smoothly.', 35],
+  bentPlate: ['Bent plate', 'Cut out the straight section for parts.'],
+  cableBundle: ['Cable bundle', 'Strip the casing to recover the wire.'],
+  crackedVisor: ['Cracked visor', 'The mounting frame is intact.'],
+  deadBattery: ['Dead battery', 'The cells are spent. Keep the contacts.'],
+  burntBoard: ['Burnt circuit board', 'A few components survived the fire.'],
+  seizedMotor: ['Seized motor', 'The rotor is stuck. Salvage the coils.'],
+  brokenPump: ['Broken pump', 'The casing, shaft and valves can be reused.'],
   wire: ['Wiring spool', 'Insulated field wire.', 5],
   coil: ['Copper winding', 'Intact generator coil.', 10],
   lens: ['Optical glass', 'Salvaged survey lens.', 15],
@@ -91,7 +133,7 @@ export const vessel = 'vessel';
 export const gridSize = (hold: string, occupied = 0) =>
   hold === vessel ? Math.max(64, Math.ceil(occupied / 8) * 8) : 42;
 /** One display entry for each kind and grade, plus a separate one for locked goods. */
-export const vesselEntries = 2 * (parts.length * 5 + skins.length + materials.length + salvage.length);
+export const vesselEntries = 2 * (parts.length * 5 + skins.length + materials.length + trade.length + scrap.length);
 /** The most of anything one place holds. */
 export const STACK_MOST = 65535;
 
@@ -131,11 +173,11 @@ export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: numb
 }
 /** The Credits Pawn pays for one. Never Shards: those come from the accounts' ledger alone, as they will be sold. */
 export function resale(key: ItemKey) {
-  const item = salvage.find((entry) => entry === key);
+  const item = trade.find((entry) => entry === key);
   return item && goods[item][2];
 }
 export function sellable(crew: Roster) {
-  return salvage.flatMap((item) => {
+  return trade.flatMap((item) => {
     const count = spareCargo(crew, item);
     return count ? [{ item, tier: 0, count, credits: resale(item)! }] : [];
   });
@@ -143,8 +185,8 @@ export function sellable(crew: Roster) {
 
 /** What a weapon breaks down to. */
 export function yieldFor(tier: number): [Material, number][] {
-  const returns: [Material, number][] = [['material', 2 + tier * 2]];
-  if (tier >= 2) returns.push(['highGrade', tier - 1]);
+  const returns: [Material, number][] = [['material', 1 + tier]];
+  if (tier >= 2) returns.push(['highGrade', tier === 4 ? 2 : 1]);
   if (tier === 4) returns.push(['anomalous', 1]);
   return returns;
 }
