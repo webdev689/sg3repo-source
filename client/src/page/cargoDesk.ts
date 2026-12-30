@@ -209,7 +209,7 @@ export function cargoDesk(
     const shown = grids();
     const next = result ?? moveCargo(shown, move, undefined, data.gearUsed);
     if (!next && old && splitBlocked(old, move.to, data.gearUsed))
-      return say('Gear full. Make room before splitting this stack.');
+      return say('Gear full: make room before splitting this stack.');
     if (!next) return say('That space is occupied or too small.');
     const filled = filledBy(shown[move.to]!, next[move.to]!);
     placing = false;
@@ -223,7 +223,7 @@ export function cargoDesk(
     if (slot.locked && bay.key === 'pack') return say('Unlock this item before leaving it behind.');
     const plan = cargoTransfer(data, bay, slot);
     if (!plan && splitBlocked(slot, 'pack', data.gearUsed))
-      return say('Gear full. Make room before splitting this stack.');
+      return say('Gear full: make room before splitting this stack.');
     if (!plan) return say('No room there. Rearrange the destination first.');
     submit(plan.move, plan.result);
   }

@@ -375,7 +375,7 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
         },
         used,
       );
-    if (!moved && splitBlocked(item, order.to, used)) throw Error('Gear full. Make room before splitting this stack.');
+    if (!moved && splitBlocked(item, order.to, used)) throw Error('Gear full: make room before splitting this stack.');
     if (!moved) throw Error('Make room there first.');
     const before = crew.goods ?? [];
     saveGrids(crew, moved);

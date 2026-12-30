@@ -33,7 +33,7 @@ export const destinations = [
 const halls = districts.map((_ward, index) => index);
 const columns = [
   { title: 'SOL COURT', targets: [atelierTarget, 4, departuresTarget, memorialTarget, 5, messTarget, galleryTarget] },
-  { title: 'FACTIONS  /  TRADE AND RECRUITS', targets: halls },
+  { title: 'FACTIONS  /  TRADE', targets: halls },
 ];
 export const routeOrder = columns.flatMap(({ targets }) => targets);
 // Keep the same targets when the phone layout reflows.

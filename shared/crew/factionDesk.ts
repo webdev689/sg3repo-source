@@ -141,7 +141,7 @@ function nextCrate(crew: Roster, id: Foundry, serial: number): Supply[] {
 // loses its place if even one of its three rewards cannot be stowed.
 function obstruction(crew: Roster, contents: readonly Supply[], used = reservedGear(crew)) {
   for (const { item, tier, count } of contents) {
-    if (isProtection(item) && used >= gearLimit) return 'Gear full. Sell a spare first.';
+    if (isProtection(item) && used >= gearLimit) return 'Gear full: sell a spare first.';
     if (countCargo(crew, item, tier) + count > STACK_MOST) return 'Storage limit reached for ' + itemName(item) + '.';
   }
   return;

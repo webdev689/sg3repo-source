@@ -231,7 +231,7 @@ function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offe
   if (offer.owned) throw Error('Already owned.');
   if (item.kind === 'weapon') requireGunSpace(crew);
   if (offer.storageFull) {
-    if (item.kind === 'protection') throw Error('Gear full. Sell a spare first.');
+    if (item.kind === 'protection') throw Error('Gear full: sell a spare first.');
     throw Error('Storage limit reached for this item.');
   }
   const purse = currencyOf(item),
