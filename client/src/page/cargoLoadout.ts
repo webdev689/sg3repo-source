@@ -18,6 +18,8 @@ import { goodsName } from '../platform/itemFacts.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import type { WeaponSlot, CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { isMelee, type MeleeId } from '../../../shared/crew/melee.ts';
+import { meleeMount } from './meleeView.ts';
 import {
   gradeOf,
   issuedThrow,
@@ -38,6 +40,7 @@ import { artwork, cargoName } from './cargoArt.ts';
 import type { CargoPanel, Locker } from './cargoPanel.ts';
 
 export type EquipRequest =
+  | { melee: MeleeId; item?: string }
   | { gun: string; slot: WeaponSlot }
   | { gun: null; slot: 'secondary' }
   | { protection: 'equip' | 'remove' | 'upgrade'; item: string }
@@ -127,7 +130,8 @@ export function equipment(data: CargoPanel) {
     : '';
   return `<section class="cgBay cgKit" data-fixed aria-label="Equipped by ${text(kit.person.call)}">
    <div class="cgRail"><strong>Loadout</strong>${secondary ? '<small>Cross-Trained</small>' : ''}</div>
-   <div class="cgMounts">${weapon(position(data, 'primary')!)}${secondary ? weapon(secondary) : ''}${pocket('utility', 'Utility')}${pocket('throwable', 'Throw')}${guard('armor')}${guard('headgear')}</div>${warning}</section>`;
+   <div class="cgMounts">${weapon(position(data, 'primary')!)}${secondary ? weapon(secondary) : ''}
+   ${meleeMount(data)}${pocket('utility', 'Utility')}${pocket('throwable', 'Throw')}${guard('armor')}${guard('headgear')}</div>${warning}</section>`;
 }
 
 export function issueChoices(data: CargoPanel, pocket: Pocket) {
@@ -156,6 +160,10 @@ export function fittingOrder(
 ): EquipRequest | undefined {
   if (!data.kit) return;
   const { kind, id } = item;
+  if (isMelee(kind) && mount === 'melee')
+    return data.lockers.find((bay) => bay.melee)?.grid.items[0]?.id === id
+      ? { melee: 'honorblade' }
+      : { melee: kind, item: id };
   if (isProtection(kind) && mount === protectionSlot(kind)) {
     const bay = data.lockers.find((locker) => locker.protection === mount);
     if (bay && bay.grid.items[0]?.id !== id) return { protection: 'equip', item: id };
@@ -181,6 +189,7 @@ export function fitButtons(data: CargoPanel, from: Locker, item: CargoSlot) {
   const kit = data.kit;
   if (!kit) return '';
   const button = (mount: string, label: string) => `<button type="button" data-fit="${mount}">${label}</button>`;
+  if (isMelee(item.kind)) return button('melee', from.melee ? 'Use standard issue' : 'Equip melee');
   if (isProtection(item.kind)) {
     const mount = protectionSlot(item.kind);
     const bay = data.lockers.find((one) => one.protection === mount);

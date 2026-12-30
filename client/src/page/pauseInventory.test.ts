@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import type { CargoView, Paused } from '../platform/messages.ts';
+import { meleeArt } from '../platform/meleeArt.ts';
 import { bindCargo } from './cargoScreens.ts';
 import { Menus } from './menu.ts';
 import { bindInventory } from './menuKeys.ts';
@@ -266,4 +267,25 @@ test('a partially filled gun with no reserve cannot reload, and burst RPM matche
   const primary = slotOf(packed(NONE, [], { primary: vent, canOperate: true }), 'Primary');
   assert.equal(primary.action, 'reload');
   assert.match(inspectItem(primary), />Vent</);
+});
+
+test('the deployed blade opens a read-only field inspection and stays outside the pack', () => {
+  const run = packed(NONE, [], { melee: 'estoc', pledge: 'Jovian' });
+  const { part, press, said } = opened(run);
+  const { equipment, bag } = fieldInventory(run);
+  const blade = slotOf(run, 'Melee');
+  assert.equal(blade.action, undefined);
+  assert.ok(!bag.includes(blade) && equipment.includes(blade));
+  const art = meleeArt('estoc', 'Jovian');
+  assert.ok(blade.art.includes(art));
+  assert.equal(said('equipMelee'), 'Melee · Common, Estoc');
+  press('equipMelee');
+  const card = part('sfItemCard').querySelector('[data-inspection-body]')!.innerHTML;
+  assert.ok(card.includes(art));
+  assert.match(card, /Estoc.*Quick cut.*>32<.*3.8 m.*520 ms.*Heavy.*>74<.*4.2 m.*980 ms/s);
+  assert.doesNotMatch(card, /upgrade|\+10|overcharge|data-issue|data-fit|sfLevel/i);
+  assert.ok(part('packAction').hidden);
+  assert.doesNotMatch(inventory({ ...run, context: 'intro' }, null), /equipMelee/);
+  assert.doesNotMatch(inventory({ ...run, rescue: { order: 'Help', action: 'Revive', hint: '' } }, null), /equipMelee/);
+  assert.doesNotMatch(inventory(packed(NONE, []), null), /equipMelee/);
 });

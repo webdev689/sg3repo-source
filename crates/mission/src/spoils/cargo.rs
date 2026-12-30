@@ -1,6 +1,6 @@
 //! A commander sends an action, never an item or a yield. The deployment manifest supplies
 //! sizes and dismantling yields directly from shared/cargo.ts. Each pack belongs to a pad.
-use super::containers::{PARTS, PROTECTION, SCRAP};
+use super::containers::{BLADES, PARTS, PROTECTION, SCRAP};
 use crate::json::{Value, Writer};
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -97,7 +97,12 @@ impl Slot {
         } else {
             0
         };
-        if PROTECTION.contains(&kind) {
+        if BLADES.contains(&kind)
+            && (value.get("plus").is_some() || value.get("weapon").is_some() || value.get("variant").is_some())
+        {
+            return None;
+        }
+        if PROTECTION.contains(&kind) || BLADES.contains(&kind) {
             if units != 1 || limit > 1 || width != 2 || height != if kind.ends_with("Vest") { 2 } else { 1 } {
                 return None;
             }

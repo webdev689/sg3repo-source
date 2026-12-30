@@ -5,6 +5,8 @@ import type { Catalog } from './fieldArmory.ts';
 import { prepareFinish, sampleModels } from './finishPreview.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemContents, type ItemReading } from './itemInspection.ts';
+import type { MeleeId } from '../../../shared/crew/melee.ts';
+import { meleeContents } from './meleeView.ts';
 
 /** The buttons of a card that can take the focus: none on a rack that is not the open one. */
 export const REACHED = 'button:enabled:not([inert] *)';
@@ -71,14 +73,14 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
 }
 
 // One persistent dialog per pause menu. Restore focus to the exact slot that opened it.
-export function itemInspector(root: HTMLElement) {
+export function itemInspector(root: HTMLElement, foundry?: Foundry, meleeTier = 0) {
   let origin: HTMLButtonElement;
   const dialog = inspect(root, '#sfItem', undefined, () => origin);
   const body = dialog.querySelector<HTMLElement>('[data-inspection-body]')!;
-  return (reading: ItemReading, button: HTMLButtonElement) => {
+  return (reading: ItemReading | MeleeId, button: HTMLButtonElement) => {
     if (dialog.open) return;
     origin = button;
-    body.innerHTML = itemContents(reading);
+    body.innerHTML = typeof reading === 'string' ? meleeContents(reading, foundry, meleeTier) : itemContents(reading);
     showInspection(dialog);
   };
 }
@@ -146,6 +148,39 @@ export function cycleStock(listing: HTMLElement, direction: number, present: (in
     if (next) present(Number(next.dataset['item']));
   } else return false;
   return true;
+}
+
+/** Arrows follow cells within each grid, then move onto the controls beside it. */
+export function navigateGrid(
+  event: KeyboardEvent,
+  dialog: HTMLDialogElement,
+  cursor: HTMLButtonElement | undefined,
+  adjacent: (button: HTMLButtonElement) => HTMLButtonElement | undefined,
+) {
+  if (event.key === 'PageDown' || event.key === 'PageUp') {
+    event.preventDefault();
+    const reading = dialog.querySelector<HTMLElement>('.cgReading');
+    if (reading) reading.scrollTop += (event.key === 'PageDown' ? 1 : -1) * reading.clientHeight * 0.8;
+    return;
+  }
+  if (event.key !== 'Tab' && !event.key.startsWith('Arrow')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const all = Array.from(dialog.querySelectorAll<HTMLElement>(REACHED + ', summary'));
+  if (cursor && event.key !== 'Tab') {
+    const nearby = adjacent(cursor);
+    if (nearby) return nearby.focus();
+    const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+    const grid = cursor.closest('[data-grid]')!;
+    const index = all.indexOf(cursor);
+    const next = forward
+      ? all.slice(index + 1).find((button) => !grid.contains(button))
+      : all.slice(0, index).findLast((button) => !grid.contains(button));
+    return (next ?? all[0])?.focus();
+  }
+  const index = all.findIndex((b) => b === dialog.ownerDocument.activeElement);
+  const step = (event.key === 'Tab' && event.shiftKey) || event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+  all[(index + all.length + step) % all.length]?.focus();
 }
 
 // A counter or workbench has at most one selected weapon. Decode its original

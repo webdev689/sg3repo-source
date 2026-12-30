@@ -357,7 +357,15 @@ impl Run {
         }
         out.number("act", self.act);
         out.text("action", self.action.name());
-        self.blade.write(out, self.t);
+        if self.squad.is_some() || self.soldier.melee != crate::blade::Melee::Honorblade || self.soldier.melee_tier != 0
+        {
+            out.text("melee", self.soldier.melee.name());
+            if self.soldier.melee_tier != 0 {
+                out.whole("meleeTier", self.soldier.melee_tier);
+            }
+        }
+        self.write_hollow(out);
+        self.blade.write(out, self.soldier.melee, self.t);
         self.write_utility(out);
         out.flag("paused", self.paused);
         out.flag("dead", self.dead);

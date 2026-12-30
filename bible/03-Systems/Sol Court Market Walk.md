@@ -333,7 +333,11 @@ At a faction desk, switch between Recruits and Trade without leaving the convers
 pairs the vendor’s grid with vessel storage. Inspect an offer for its price and stats, or select an
 unlocked item in storage to sell. A separate confirmation shows the terms. Equipment assigned to recruits,
 packed items and locked stacks stay with the crew. The pledged foundry sells its own weapon rolls.
-All four districts trade attachments, armor, headgear, crew supplies and upgrade materials.
+All four districts trade blades, attachments, armor, headgear, crew supplies and upgrade materials.
+Every district offers the four melee patterns across a five-day rotation. The Common Honorblade is
+already free. Each paid blade can be bought once per shipment. The buyer needs standing one for Common
+through five for Isotope. A purchase sends a single fixed-grade blade to vessel storage.
+See [[The Crew Between Missions]] for equipping it and [[The Armory and the Honorblade]] for damage.
 Selecting a locked or ineligible item replaces the previous bid with the reason the crew must keep it.
 After a sale, the commander chooses the next item. Inspect the serial, reinforcement rank and grade
 on the confirmation before selling a spare.

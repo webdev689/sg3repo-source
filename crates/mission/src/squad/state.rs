@@ -80,7 +80,7 @@ impl Own {
         if self.tool.and_then(|carried| carried.contact(soldier)).is_some() {
             out.flag("repairing", true);
         }
-        self.blade.write(out, t);
+        self.blade.write(out, soldier.melee, t);
         self.heavy.write_worn(out, self.gun);
         self.wells.write(out);
         // What a page is told of its own commander alone. Whatever they do draws on one of these.
@@ -164,6 +164,10 @@ impl Mate {
         let t = run.t;
         out.open("", "{");
         out.whole("slot", self.slot);
+        out.text("melee", self.soldier.melee.name());
+        if self.soldier.melee_tier != 0 {
+            out.whole("meleeTier", self.soldier.melee_tier);
+        }
         let me = &self.body;
         out.open("p", "{");
         for (key, value) in [

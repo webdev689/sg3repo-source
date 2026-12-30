@@ -490,7 +490,7 @@ fn the_same_squad_does_the_same_twice() {
 }
 
 #[test]
-fn last_stand_takes_the_surviving_soldiers_own_two_slots() {
+fn last_stand_takes_the_surviving_soldiers_two_guns_and_melee_slot() {
     let mut rig = Rig::kestrel(PLAIN);
     let mut field = land(&[]);
     let sortie = Operation::read(&orders(1), &mut field).unwrap();
@@ -499,12 +499,14 @@ fn last_stand_takes_the_surviving_soldiers_own_two_slots() {
         br#"{"me":{"foundry":"Crimson","variant":0},
         "mates":[{"foundry":"Dorset","variant":0}],"soldiers":[null,
         {"handling":"H7","skill":"","habit":"","conditioning":"","effects":[],"bionics":[],"drills":[],
-        "secondary":{"foundry":"Dorset","variant":8}}]}"#,
+        "melee":"estoc","secondary":{"foundry":"Dorset","variant":8}}]}"#,
     )
     .unwrap();
     rig.run.muster(&kits);
     quiet(&mut rig, 2., IDLE);
     assert!(!rig.run.state_json().contains("otherArmory"));
+    assert_eq!(text(&parse(&rig.run.state_json()).unwrap(), "melee"), "honorblade");
+    assert_eq!(text(&mates(&rig)[0], "melee"), "estoc");
     spend(&mut rig);
     fell(&mut rig);
     rig.act(&Act::Take { slot: 1 });
@@ -516,6 +518,11 @@ fn last_stand_takes_the_surviving_soldiers_own_two_slots() {
     assert_eq!(text(state.get("armory").unwrap(), "weapon"), "Marshal");
     assert_eq!(text(state.get("otherArmory").unwrap(), "weapon"), "Sentry");
     assert_eq!(rig.run.ammo, [(Gun::Dorset, 6)]);
+    assert_eq!(text(&state, "melee"), "estoc");
+    assert_eq!(text(&mates(&rig)[0], "melee"), "honorblade");
+    rig.command(Command::Quick);
+    let cutting = parse(&rig.run.state_json()).unwrap();
+    assert_eq!(text(cutting.get("blade").unwrap(), "melee"), "estoc");
 }
 
 #[test]

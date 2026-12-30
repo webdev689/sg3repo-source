@@ -4,6 +4,7 @@ import { drawPursuit as drawShiftHunt } from './shiftPredators.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
+import { drawHollow } from '../wreck/hollow.ts';
 import { pantherClock } from '../../platform/panthers.ts';
 import { sideFrom } from '../field/fronts.ts';
 import { wisp } from '../field/paint.ts';
@@ -139,6 +140,7 @@ export function paintWorld(c: Camera) {
         drawRescueCarry(g, run, fieldIdentity(profile).look, outsideView);
       }
       compartments(g, run, prefs.steady);
+      drawHollow(g, run, prefs.steady, () => Crew.body(fieldIdentity(profile).look));
       echoes(g, run, prefs.steady);
       if (c.z > 249 && c.z < 337) {
         if (run.rack) drawRack(g, Arms, run.rack, run, prefs.steady);

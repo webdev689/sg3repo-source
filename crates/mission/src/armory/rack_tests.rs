@@ -11,6 +11,8 @@ fn search(seed: u32) -> Run {
     file.rescue_done = true;
     let mut run = Run::new(file, None, Options::default(), 17);
     run.start(Step::Search);
+    // These tests start at the demolition locker, past both melee encounters.
+    run.hollow = None;
     run.reset_player(304., 0.);
     run.tick(&Input::default());
     run

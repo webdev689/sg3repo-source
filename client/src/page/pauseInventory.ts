@@ -7,6 +7,8 @@ import { lootIcon, lootName, lootTier, type ItemArt } from '../platform/loot.ts'
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import { isMelee, meleeOf, type MeleeId } from '../../../shared/crew/melee.ts';
+import { meleeArt } from '../platform/meleeArt.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { starfarerPanel } from './starfarerCard.ts';
 import { recovered, shortCount } from './recovery.ts';
@@ -22,6 +24,7 @@ export const line = (name: string, extra = '') => `<div class="pLine"><h3>${name
 
 export type Item = {
   inspection?: ItemReading | undefined;
+  melee?: MeleeId;
   gun?: GunCarried;
   effects?: GunCarried['effects'];
   id: string;
@@ -188,7 +191,21 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
         }
       : issued;
   const secondary = items.find((item) => item.id === 'Secondary');
-  const equipment = strips.get(run) ?? [primary, ...(secondary ? [secondary] : []), utility, frag];
+  const blade = !run.rescue && isMelee(run.melee) && meleeOf(run.melee, run.meleeTier);
+  const melee: Item[] = blade
+    ? [
+        {
+          id: 'Melee',
+          label: 'Melee · ' + lootTier(blade.tier),
+          name: blade.name,
+          melee: blade.id,
+          art: `<i class="pLoot mlBlade" aria-hidden="true">${meleeArt(blade.id, run.primary?.foundry ?? run.pledge, blade.tier)}</i>`,
+          detail: blade.description,
+          available: true,
+        },
+      ]
+    : [];
+  const equipment = strips.get(run) ?? [primary, ...(secondary ? [secondary] : []), ...melee, utility, frag];
   strips.set(run, equipment);
   // Beside a pack with cells of its own nothing of the haul is drawn: the strip's slot stands for every Medpatch.
   const bag = run.cargo ? equipment.filter((item) => item.id === 'Utility' && item.available) : fieldPack(items);
@@ -215,7 +232,7 @@ function positioned(item: Item): string {
   const { id, gun, available } = item;
   const weapon = id === 'Primary' || id === 'Secondary';
   const { text, said } = worded(item);
-  const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${said}">${text}</button>`;
+  const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection || item.melee ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${said}">${text}</button>`;
   if (!weapon) return slot;
   const inspect = gun
     ? `<button id="${id === 'Secondary' ? 'sfSecondaryOpen' : 'sfGunOpen'}" class="sfGunOpen" type="button" aria-label="Inspect ${id} · ${plainText(gun.name)}" aria-haspopup="dialog" aria-controls="sfGunCard">Inspect</button>`

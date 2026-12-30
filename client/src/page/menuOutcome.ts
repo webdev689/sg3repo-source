@@ -6,8 +6,8 @@ import { artAt } from '../platform/art.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { contractAction, contractNames } from '../platform/expeditionNames.ts';
 import { currencies, lootColor, lootIcon, lootName, lootTier } from '../platform/loot.ts';
-import { isPart, itemName } from '../../../shared/crew/cargo.ts';
-import { cargoIcon } from './cargoIcon.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
+import { cargoIcon, isGraded } from './cargoIcon.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { type Asked, frontPercent, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
 import { letters } from '../platform/postMark.ts';
@@ -249,7 +249,7 @@ function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']):
         rows.push(`<li>${art}<span><b>${count.toLocaleString('en-US')}</b><small>${label}</small></span></li>`);
     };
     for (const { item, tier, count } of recovery.goods)
-      supply(count, (isPart(item) ? lootTier(tier) + ' ' : '') + itemName(item), `<i>${cargoIcon(item, tier)}</i>`);
+      supply(count, (isGraded(item) ? lootTier(tier) + ' ' : '') + itemName(item), `<i>${cargoIcon(item, tier)}</i>`);
     supply(recovery.medkit, 'Medpatch', lootIcon({ kind: 'medkit', tier: 0 }));
     for (const kind of ['frag', 'inferno', 'vortex'] as const)
       supply(recovery[kind], throwables[kind], lootIcon({ kind, tier: 0 }));

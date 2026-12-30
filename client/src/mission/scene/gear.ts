@@ -22,7 +22,7 @@ import { stageOf } from '../../platform/introStage.ts';
 
 type Target = 'b' | 'z' | 'm' | 'i' | 'p' | ' ' | null;
 type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
-type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
+type BladeState = Pick<Run, 'step' | 'hollow' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
 type StripState = BladeState &
   Deployment &
   Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
@@ -78,7 +78,13 @@ function movement(run: StripState, file: File) {
 /** The blade's own keys belong on the strip: a soldier in the field whose hands are not on someone. */
 function bladeCarried(run: BladeState) {
   const stage = stageOf(run.step);
-  return !!run.gun && stage.screen !== 'hub' && stage.play && !rescueStep(run) && !handsFull(run);
+  return (
+    (!!run.gun || (!!run.hollow?.taken && run.hollow.beat < 8)) &&
+    stage.screen !== 'hub' &&
+    stage.play &&
+    !rescueStep(run) &&
+    !handsFull(run)
+  );
 }
 
 /** Whether a press of them works now. */

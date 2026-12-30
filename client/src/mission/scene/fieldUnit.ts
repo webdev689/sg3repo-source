@@ -153,7 +153,7 @@ export function drawFieldUnit(w: Wrist) {
   }
   const utility = run.dead ? undefined : run.utility,
     stow = mapStow(w.progress);
-  if ((run.gun || utility?.held) && stow < 1) {
+  if ((run.gun || run.blade || utility?.held) && stow < 1) {
     ctx.save();
     ctx.translate(0, stow * (run.blade ? bladeStow(edge) : 255));
     Arms.draw(ctx, weaponState(), edge, undefined, undefined, utility);

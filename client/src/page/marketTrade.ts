@@ -12,8 +12,7 @@ import { plainText as text } from './starfarerCard.ts';
 
 export function tierOf({ item, weapon }: MarketOffer) {
   if (item.kind === 'sale') return isGraded(item.id) ? item.tier : undefined;
-  if (item.kind === 'part' || item.kind === 'grenade' || item.kind === 'protection' || item.kind === 'utility')
-    return item.tier;
+  if ('tier' in item) return item.tier;
   if (item.kind === 'weapon') return item.roll?.tier ?? weapon?.tier;
   return;
 }

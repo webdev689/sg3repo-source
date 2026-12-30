@@ -204,3 +204,27 @@ test('a passing patrol brings its own steps, passing fire and delayed impacts in
   assert.deepEqual(tick(1.2, shot, ear), []);
   assert.deepEqual(tick(2, {}, ear), []);
 });
+
+test('the knocks after a cut move along the passage once, without a late backlog', () => {
+  const tick = mission();
+  const heard = (t: number) => tick(t, { step: 'search', hollow: { beat: 2, since: t, cuts: 1 } }, { z: 417 });
+  assert.deepEqual(heard(0.4), []);
+  assert.equal(heard(0.5)[0]?.[0], 'doorHit1');
+  assert.deepEqual(heard(0.7), []);
+  assert.equal(heard(1)[0]?.[0], 'doorHit2');
+  assert.deepEqual(heard(3.8), []);
+});
+
+test('a skipped render across a breach still delivers one glass cue, never one on a rewind', () => {
+  const tick = mission();
+  const hear = (t: number, beat: number, since: number) =>
+    tick(t, { step: 'search', hollow: { beat, since, cuts: 3 } }, { z: 344 });
+  assert.deepEqual(hear(10, 5, 8), []);
+  assert.equal(hear(10.18, 6, 0.16)[0]?.[0], 'axis.crystal');
+  assert.deepEqual(hear(10.21, 6, 0.19), []);
+  assert.deepEqual(hear(10.26, 7, 0.02), []);
+  assert.deepEqual(hear(10.35, 6, 0.17), []);
+  assert.deepEqual(hear(10.45, 7, 0.64), []);
+  assert.equal(hear(10.57, 7, 0.76)[0]?.[0], 'looseGlass');
+  assert.deepEqual(hear(10.67, 7, 0.86), []);
+});

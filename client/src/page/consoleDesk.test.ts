@@ -549,3 +549,51 @@ test('equip a vest and a helm, confirm material spend, compare a spare and retur
   assert.equal(vest(), undefined);
   assert.equal(board().storage.vessel!.items.find(({ id }) => id === original)?.plus, 1);
 });
+
+test('the melee rack previews fixed strikes and issues only the chosen recruit a blade', async () => {
+  const { board, page, press, tap, said, orders, chosen, late } = await station((crew) => {
+    crew.soldiers[0]!.handling = 'H7';
+    addCargo(crew, 'cleaver', 0, 1);
+    addCargo(crew, 'estoc', 4, 1);
+  });
+  const id = chosen();
+  const before = board();
+  await press('#cgOpen');
+  assert.match(said('[data-mount=melee]'), /Honorblade/);
+  for (const slot of ['primary', 'secondary', 'utility', 'throwable', 'armor', 'headgear'])
+    assert.ok(page.find('[data-mount=' + slot + ']'));
+  await press('[data-mount=melee]');
+  assert.equal(page.querySelectorAll('#cgCard [data-preview]').length, 4);
+  assert.ok(page.find('[data-issue=honorblade]').disabled);
+  assert.ok(page.activeElement.matches('[data-preview=honorblade]'));
+  await tap(15);
+  await tap(0);
+  assert.ok(page.find('[data-preview=shiv][aria-pressed=true]'));
+  assert.ok(page.find('[data-issue=shiv]').disabled);
+  assert.equal(orders.length, 0);
+  await press('[data-preview=cleaver]');
+  assert.match(said('.mlStats'), /Quick cut.*52.*2.8 m.*700 ms.*Heavy.*118.*3.3 m.*1250 ms/s);
+  assert.doesNotMatch(said('.cgInfo'), /upgrade|level|\+10|XP|overcharge/i);
+  await press('[data-issue=cleaver]');
+  const after = board();
+  assert.equal(after.crew.find((person) => person.id === id)!.melee, 'cleaver');
+  assert.equal(after.crew[1]!.melee, before.crew[1]!.melee);
+  assert.equal(after.storage['melee-' + id]!.items[0]!.kind, 'cleaver');
+  assert.deepEqual(after.guns, before.guns);
+  assert.ok(page.find('[data-issue=cleaver]').disabled);
+  assert.ok(page.activeElement.matches('[data-preview=cleaver]'));
+  await press('#cgClose');
+  assert.match(said('#cnMelee'), /Cleaver/);
+  await press('#cnMelee');
+  assert.ok(page.activeElement.matches('[data-preview=cleaver]'));
+  await press('[data-preview=estoc]');
+  const answer = late();
+  await press('[data-issue=estoc]');
+  await press('[data-preview=shiv]');
+  await answer();
+  assert.match(said('[data-mount=melee]'), /Estoc/);
+  assert.ok(page.activeElement.matches('[data-preview=shiv]'));
+  assert.ok(page.find('[data-issue=shiv]').disabled);
+  await tap(1);
+  assert.ok(page.activeElement.matches('#cnMelee'));
+});

@@ -393,3 +393,26 @@ test('live feet decide the action on an unmarked edge even from higher ground', 
   run.p.motion = { ...run.p.motion, ledge: 0 };
   assert.equal(passageHint(run, false, false), '');
 });
+
+test('the live compass never cuts a cabinet corner short on either side of the ward or scanners', () => {
+  for (const [x, z, w, d] of [
+    [-19.75, 384, 1.65, 7],
+    [-10.75, 364.5, 1.85, 4.3],
+    [5.15, 335, 1.85, 4.3],
+  ] as const) {
+    const wall: Wall = { ...seal, kind: 'hull', x, z, w, d, high: 8 };
+    const body = { ...wall, w: w + 0.46, d: d + 0.46 };
+    for (const dir of [-1, 1]) {
+      const end = z + dir * 10;
+      for (const offset of [-0.4, -0.075, 0, 0.075, 0.4]) {
+        // At the end of the island the required turn can be less than
+        // 1.6 m away. Checking the underlying route alone missed this.
+        const start = z - dir * (d / 2 + 0.85);
+        const state = scene(x + offset, start, wall);
+        const path = passage(state, section(end)!.x, end);
+        const [u, v] = transitTurn(state, path)!;
+        assert.ok(!wallInView([body], [state.p.x, 4, start], [u, 4, v]));
+      }
+    }
+  }
+});

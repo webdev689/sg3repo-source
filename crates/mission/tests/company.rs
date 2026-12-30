@@ -742,3 +742,45 @@ fn the_wrist_replaces_only_its_own_commanders_reload() {
     party.ticks(0.4, &[]);
     assert_eq!(hands(&mut party, 1), (Action::Idle, before[1]));
 }
+
+#[test]
+fn melee_patterns_and_clocks_stay_with_their_soldiers_for_both_views_and_a_rejoin() {
+    let party = |other: &str| {
+        let record = |id| {
+            let raw = format!(
+                r#"{{"handling":"","skill":"","habit":"","conditioning":"","melee":"{id}",
+                "effects":[],"bionics":[],"drills":[]}}"#
+            );
+            Soldier::read(&parse(&raw).unwrap()).unwrap()
+        };
+        Party::of(2, &[], vec![record("shiv"), record(other)])
+    };
+    assert_ne!(party("cleaver").run.fingerprint(), party("estoc").run.fingerprint());
+    let play = || {
+        let mut team = party("cleaver");
+        team.ticks(1., &[]);
+        team.play(&[], &[(0, Act::Command(Command::Quick)), (1, Act::Command(Command::Quick))]);
+        let model = |body: &Value, expected: &str, active: bool| {
+            assert_eq!(body.get("melee").and_then(Value::text), Some(expected));
+            assert_eq!(
+                body.get("blade").and_then(|b| b.get("melee")).and_then(Value::text),
+                active.then_some(expected)
+            );
+        };
+        for seat in 0..2 {
+            let (own, other) = if seat == 0 { ("shiv", "cleaver") } else { ("cleaver", "shiv") };
+            model(&team.view(seat), own, true);
+            model(&team.other(seat, 1 - seat as u32), other, true);
+        }
+        team.ticks(0.4, &[]);
+        model(&team.view(0), "shiv", false);
+        model(&team.other(0, 1), "cleaver", true);
+        team.here[1] = false;
+        team.tick(&[]);
+        team.here[1] = true;
+        team.tick(&[]);
+        model(&team.view(1), "cleaver", false);
+        team.run.fingerprint()
+    };
+    assert_eq!(play(), play());
+}

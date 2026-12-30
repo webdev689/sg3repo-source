@@ -19,10 +19,14 @@ fn range() -> Run {
     run
 }
 
-/// Tick only the blade to freeze the test targets in place.
+#[path = "contact_tests.rs"]
+mod contact_tests;
+
+/// Let the blade close on the frozen test targets, as in the room's movement pass.
 fn advance(run: &mut Run, frames: u32, held: Held) {
     for _ in 0..frames {
         run.t += DT;
+        (run.player.x, run.player.z) = run.blade_approach(run.player.x, run.player.z);
         run.advance_blade(&held);
     }
 }
@@ -67,7 +71,8 @@ fn a_grab_frees_both_hands_but_keeps_the_blade_selected() {
             run.command(Command::Quick);
             run.command(Command::Blade);
         }
-        assert!(run.state_json().contains(r#""blade":{"drawn":true"#));
+        let state = crate::json::parse(&run.state_json()).unwrap();
+        assert_eq!(state.get("blade").and_then(|b| b.get("drawn")), Some(&crate::json::Value::Bool(true)));
         run.tick(&trigger);
         assert_eq!(run.player.motion.kind, Travel::Ground);
         assert_eq!(run.blade.swing.unwrap().cut, Move::Cross);
@@ -349,10 +354,10 @@ fn sprint_and_air_engage_within_reach_only() {
         keyed.command(Command::Quick);
         assert_eq!(keyed.blade.swing.unwrap().cut, cut);
         let i = run.spawn(Kind::Husk, 0., -105. - reach - 0.1, 0.);
-        run.t += cut.stroke().ms * 0.00025;
+        run.t += run.soldier.melee.stroke(cut).ms * 0.00025;
         assert_eq!(run.blade_approach(0., -105.), (0., -105.));
         run.host[i].z = -105. - reach;
-        run.t -= cut.stroke().ms * 0.00025;
+        run.t -= run.soldier.melee.stroke(cut).ms * 0.00025;
         for _ in 0..frames {
             run.t += DT;
             let (x, z) = run.blade_approach(run.player.x, run.player.z);
@@ -361,7 +366,7 @@ fn sprint_and_air_engage_within_reach_only() {
             run.advance_blade(&Held::default());
         }
         assert!((run.near(0., -105. - reach) - 2.3).abs() < 1e-8);
-        assert!((run.host[i].hp - 5. + cut.stroke().damage * 0.05).abs() < 1e-8);
+        assert!((run.host[i].hp - 5. + run.soldier.melee.stroke(cut).damage * 0.05).abs() < 1e-8);
     }
 }
 
@@ -510,29 +515,82 @@ fn a_lowered_blade_can_thrust_or_plunge_immediately() {
 }
 
 #[test]
-fn a_blade_hits_the_front_panel_once_per_swing_and_cannot_cut_the_seal() {
-    let left = -core::f64::consts::FRAC_PI_2;
-    let mut run = at_ledge(-8.5, 197.44, left);
-    let target = run.spawn(Kind::Husk, -11., 197.44, 0.);
-    let health = run.host[target].hp;
-    run.command(Command::Quick);
-    advance(&mut run, 14, Held::default());
-    assert_eq!(run.damage, Default::default());
-    advance(&mut run, 1, Held::default());
-    assert!(run.blade.swing.unwrap().contact.is_some());
-    let struck = run.damage.clone();
-    advance(&mut run, 20, Held::default());
-    assert_eq!(run.damage, struck);
-    assert!(run.hit_blade(Move::Heavy));
-    assert!(run.cover_at(-10., 197.44) > 0.);
-    assert!(run.hit_blade(Move::Quick));
-    assert_eq!(run.cover_at(-10., 197.44), 0.);
-    assert_eq!(run.host[target].hp, health);
-    assert!(run.hit_blade(Move::Quick));
-    assert!(run.host[target].hp < health);
+fn the_room_reads_only_a_fixed_melee_id_and_legacy_recruits_keep_the_honorblade() {
+    use crate::squad::Kits;
+    let read = |slot: &str| {
+        let raw = format!(
+            r#"{{"mates":[],"soldiers":[{{"handling":"","skill":"","habit":"","conditioning":"",
+            "bionics":[],"drills":[],"effects":[]{slot}}}]}}"#
+        );
+        Kits::read(raw.as_bytes()).map(|kit| kit.soldiers[0].melee)
+    };
+    assert_eq!(read(""), Some(super::Melee::Honorblade));
+    for bad in ["null", "10", "true", r#""unknown""#, r#""shiv+10""#, r#"["shiv"]"#, r#"{"id":"shiv","level":10}"#] {
+        assert_eq!(read(&format!(r#","melee":{bad}"#)), None, "{bad}");
+    }
+    for (id, damage, reach, ms) in [
+        ("honorblade", 36., 3., 510.),
+        ("shiv", 26., 2.2, 340.),
+        ("cleaver", 52., 2.8, 700.),
+        ("estoc", 32., 3.8, 520.),
+    ] {
+        // Unrelated extension fields in a legacy file can never tune the equipped pattern.
+        let model = read(&format!(r#","melee":"{id}","level":10,"tuning":{{"damage":500}}"#)).unwrap();
+        let quick = model.stroke(Move::Quick);
+        assert_eq!((model.name(), quick.damage, quick.reach, quick.ms), (id, damage, reach, ms));
+    }
+}
 
-    let mut sealed = at_ledge(-19.5, 196., left);
-    assert!(!sealed.hit_blade(Move::Heavy));
-    assert!(sealed.wall_at(-21., 196., 0.) > 0.);
-    assert!(sealed.breach_at.is_none());
+#[test]
+fn every_melee_pattern_uses_its_own_windup_damage_recovery_and_contact_boundary() {
+    use super::Melee;
+    for pattern in [Melee::Honorblade, Melee::Shiv, Melee::Cleaver, Melee::Estoc] {
+        for cut in Move::ALL {
+            let stroke = pattern.stroke(cut);
+            let mut run = range();
+            run.soldier.melee = pattern;
+            run.blade.drawn = cut != Move::Quick;
+            run.start_cut(cut, false);
+            let outside = run.spawn(Kind::Husk, 0., -105. - stroke.reach - 0.01, 0.);
+            let inside = run.spawn(Kind::Husk, 0., -105. - stroke.reach + 0.01, 0.);
+            let mut miss = run.clone();
+            miss.host.remove(inside);
+            let expected = crate::maths::max(0., 5. - stroke.damage / 20.);
+            for n in 1..=80 {
+                advance(&mut run, 1, Held::default());
+                advance(&mut miss, 1, Held::default());
+                let progress = f64::from(n) * DT * 1000. / stroke.ms;
+                let hp = if progress < super::IMPACT { 5. } else { expected };
+                assert!((run.host[inside].hp - hp).abs() < 1e-8, "{pattern:?} {cut:?} tick {n}");
+                assert_eq!(miss.host[outside].hp, 5., "{pattern:?} {cut:?} out of range");
+                assert_eq!(run.blade.moving(), progress + 1e-9 < 1., "{pattern:?} {cut:?} tick {n}");
+            }
+            let contacts =
+                run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count();
+            assert_eq!(contacts, usize::from(stroke.damage > 0.));
+        }
+    }
+}
+
+#[test]
+fn a_short_blades_lunge_and_plunge_leave_its_first_light_cut_in_reach() {
+    for cut in [Move::Lunge, Move::Plunge] {
+        let mut run = drawn();
+        run.soldier.melee = super::Melee::Shiv;
+        run.start_cut(cut, false);
+        let reach = run.soldier.melee.stroke(cut).reach;
+        let target = run.spawn(Kind::Husk, 0., -105. - reach, 0.);
+        for _ in 0..36 {
+            run.t += DT;
+            (run.player.x, run.player.z) = run.blade_approach(run.player.x, run.player.z);
+            run.advance_blade(&Held::default());
+        }
+        assert!(!run.blade.moving());
+        assert!((run.near(0., -105. - reach) - 2.).abs() < 1e-8);
+        let before = run.host[target].hp;
+        assert!(before < 5.);
+        run.command(Command::Quick);
+        advance(&mut run, 9, Held::default());
+        assert!(run.host[target].hp < before);
+    }
 }

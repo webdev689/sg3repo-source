@@ -38,3 +38,17 @@ test('a step, a boost and a blade are told by the pose and the maker of whoever 
   assert.deepEqual(heard('bladeQuick', [21, 4]), ['bladeQuickSaturnian', [21, 4]]);
   assert.deepEqual(bodySound(says('step', [3, 4]), null).slice(2), ['step', [3, 4]]);
 });
+
+test('the blade follows the active kit after a swap, with the right clock per soldier', () => {
+  const paired = {
+    ...run,
+    gun: 'Gatling',
+    armory: { foundry: 'Saturnian' },
+    blade: { melee: 'shiv', action: 'quick' },
+    squad: { mates: [{ ...mate(3, pose('ground'), 'Crimson', 1), blade: { melee: 'cleaver', action: 'heavy' } }] },
+  } as unknown as FieldRun;
+  assert.deepEqual(bodySound(says('bladeQuick'), paired).slice(2), ['bladeQuickSaturnian', undefined, 510 / 340]);
+  assert.deepEqual(bodySound(says('bladeHeavy', [3, 4]), paired).slice(2), ['bladeHeavyCrimson', [3, 4], 950 / 1250]);
+  assert.deepEqual(bodySound(says('bladeImpact'), paired).slice(2), ['bladeImpactSaturnian', undefined]);
+  assert.equal(bodySound(says('bladeQuick'), { ...run, gun: 'Crimson' })[2], 'bladeQuickCrimson');
+});

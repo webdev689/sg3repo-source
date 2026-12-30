@@ -66,6 +66,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Settings has three keyboard presets, Q opens Orbitals until it is pressed again, and a Conquest's command speaks in
   captions** ([[Ordnance]], [[Conquest]]). Out of the box V is melee, 3 the blade, F utility and Tab the pack; Classic
   keeps the old keys. Not yet known: how the new keys feel to a player who knows the old ones.
+- **Each Starfarer has a slot for a melee weapon, one of four in five fixed grades, found on a mission or bought at the
+  faction counters, and the recruit of the intro cuts through the wreck's ward with one before the first gun**
+  ([[The Armory and the Honorblade]], [[The Economy]], [[The Hollow Orbit's Parts]]). Not yet known: how the strikes and
+  the ward's fights feel in a person's hands, with a pad and on a real phone, and whether the drop odds are right.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.

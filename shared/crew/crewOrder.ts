@@ -3,6 +3,7 @@
 import { cargoOrder } from '../cargo.ts';
 import type { CrewOwner } from './crewOwner.ts';
 import { claimMastery, gearDesk, type GearOrder, type MasteryOrder } from './gearDesk.ts';
+import { isMelee } from './melee.ts';
 import { counters, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
 import { factions } from './portrait.ts';
@@ -69,9 +70,21 @@ export function orderOf(raw: unknown): CrewOrder | null {
   }
   if (desk === 'gear') {
     if (!row(order)) return null;
-    const { revision, id, gun, slot, utility, throwable } = order;
+    const { revision, id, gun, slot, utility, throwable, melee } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
-    if (['gun', 'utility', 'throwable', 'cargo', 'protection'].filter((key) => key in order).length !== 1) return null;
+    if (['gun', 'utility', 'throwable', 'cargo', 'protection', 'melee'].filter((key) => key in order).length !== 1)
+      return null;
+    if ('melee' in order) {
+      if (!isMelee(melee)) return null;
+      if (!('item' in order))
+        return melee === 'honorblade' && Object.keys(order).length === 3
+          ? { desk, order: { revision, id, melee } }
+          : null;
+      const { item } = order;
+      return typeof item === 'string' && /^i[a-z0-9]+$/.test(item) && Object.keys(order).length === 4
+        ? { desk, order: { revision, id, melee, item } }
+        : null;
+    }
     if (slot !== undefined) {
       if (slot === 'secondary' && gun === null) return { desk, order: { revision, id, gun, slot } };
       return (slot === 'primary' || slot === 'secondary') && typeof gun === 'string'

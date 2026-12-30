@@ -56,6 +56,7 @@ function seatButtons(mount: NonNullable<Run['ride']>): Button[] {
 const usable = () =>
   !!(
     run.hatch ||
+    run.hollow?.pickup ||
     offeredMount(run.rack) ||
     run.support?.crate?.near ||
     landedNear(run) ||

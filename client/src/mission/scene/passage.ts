@@ -9,7 +9,7 @@ type State = Pick<Run, 'walls' | 'cover' | 'p'>;
 type Place = [number, number];
 type Box = [number, number, number, number, panelHeight?: number | undefined];
 type Edge = [number, number];
-type Chart = { key: unknown[]; blocks: Box[]; nodes: Place[]; edges: Edge[][] };
+type Chart = { key: unknown[]; blocks: Box[]; islands: Box[]; nodes: Place[]; edges: Edge[][] };
 type Origin = { map: Chart; start: Place; support: Box[] };
 let known: Chart | undefined;
 // The last route to each end. A start under a quarter metre from where one was found reuses it on the same chart:
@@ -79,6 +79,7 @@ function chart(run: State): Chart {
   const last = known;
   if (last?.key.length === key.length && key.every((v, i) => v === last.key[i])) return last;
   const nodes: Place[] = [],
+    islands: Box[] = [],
     blocks: Box[] = [];
   for (const s of [-1, 1]) {
     const lo = s > 0 ? 2.7 : -32,
@@ -90,11 +91,19 @@ function chart(run: State): Chart {
   const add = (x: number, z: number, w: number, d: number, panelHeight?: number) => {
     const a = w * 0.5 + standOff,
       b = d * 0.5 + standOff;
-    blocks.push([x - a, x + a, z - b, z + b, panelHeight]);
+    const block: Box = [x - a, x + a, z - b, z + b, panelHeight];
+    blocks.push(block);
     for (const i of [-1, 1]) for (const j of [-1, 1]) nodes.push([x + (a + corner) * i, z + (b + corner) * j]);
+    return block;
   };
   // The marker leads to a usable lip or a demolition target. Only the surrounding frame blocks the route.
-  for (const w of run.walls) if (w.kind === 'hull' && w.broken < 0 && !w.base) add(w.x, w.z, w.w, w.d);
+  for (const w of run.walls) {
+    if (w.kind !== 'hull' || w.broken >= 0 || w.base) continue;
+    const block = add(w.x, w.z, w.w, w.d);
+    // The bay chart closes off the sides of the ship. The winding connectors
+    // run outside those bounds, but their freestanding cabinets remain solid.
+    if (section(w.z)) islands.push(block);
+  }
   for (const p of rails) add(p.x, p.z, p.side ? 0.68 : 0.96, p.side ? 0.96 : 0.68, p.high);
   const valid = nodes.filter((pt) => clear(blocks, pt, pt));
   const edges: Edge[][] = valid.map(() => []);
@@ -107,7 +116,7 @@ function chart(run: State): Chart {
       edges[i]!.push([j, length]);
       edges[j]!.push([i, length]);
     }
-  known = { key, blocks, nodes: valid, edges };
+  known = { key, blocks, islands, nodes: valid, edges };
   return known;
 }
 
@@ -216,7 +225,7 @@ function reusable(last: Origin & { path: Place[] }, { map, start, support }: Ori
   // behind the pilot points back up the passage for as much as a full stride.
   if (next && (next[0] - start[0]) * (next[0] - last.start[0]) + (next[1] - start[1]) * (next[1] - last.start[1]) <= 0)
     return false;
-  return moved < 0.25 && next && (!inBay(start, next) || clear(map.blocks, start, next, support));
+  return moved < 0.25 && next && clear(inBay(start, next) ? map.blocks : map.islands, start, next, support);
 }
 
 /** Turns ahead, or an empty path when blocked. */
@@ -255,9 +264,10 @@ export function transitTurn(run: State, path: Place[]) {
   const start: Place = [run.p.x, run.p.z];
   const first = path[0];
   const next = path.find((p) => span(start, p) > 1.6) ?? path.at(-1);
-  if (!first || !next || first === next || !inBay(start, first)) return next;
-  const { blocks } = chart(run);
-  return clear(blocks, start, next, footing(blocks, run.p)) ? next : first;
+  if (!first || !next || first === next) return next;
+  const { blocks, islands } = chart(run);
+  const obstacles = inBay(start, first) ? blocks : islands;
+  return clear(obstacles, start, next, footing(obstacles, run.p)) ? next : first;
 }
 
 function turns(run: State, origin: Origin, end: Place, seal: ReturnType<typeof breaker>): Place[] {
