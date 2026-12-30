@@ -209,7 +209,9 @@ impl Conquest {
                 let steps = [0., 0.4, 0.85, 1.3, 1.55].into_iter().flat_map(|turn| {
                     let (sin, cos) = (libm::sin(turn) * sign, libm::cos(turn));
                     [1., 0.5, 0.25].into_iter().flat_map(move |share| {
-                        [sin, -sin].map(|s| [at[0] + (dx * cos + dz * s) * share, at[1] + (dz * cos - dx * s) * share])
+                        [sin, -sin].map(|side_sin| {
+                            [at[0] + (dx * cos + dz * side_sin) * share, at[1] + (dz * cos - dx * side_sin) * share]
+                        })
                     })
                 });
                 let forward = |&point: &[f64; 2]| apart(point, group.from) > 0.3 && advances(point);
