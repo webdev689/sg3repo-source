@@ -13,6 +13,33 @@ export interface PromotionCard {
   paint(line: HTMLElement): void;
 }
 
+type CardArt =
+  { portrait(canvas: HTMLCanvasElement): Promise<void>; fallback: string } | { gun(fallback: string): Promise<string> };
+
+/** Only this live region writes to the page. An old art request may never replace a later card. */
+export function promotionPainter(panel: () => string, art?: CardArt): PromotionCard['paint'] {
+  return (line) => {
+    line.innerHTML = panel();
+    if (!art) return;
+    if ('portrait' in art) {
+      const canvas = line.querySelector('canvas')!;
+      void art.portrait(canvas).catch(() => {
+        if (canvas.isConnected) canvas.outerHTML = art.fallback;
+      });
+    } else {
+      const fit = line.querySelector('.prFit')!;
+      void art
+        .gun(fit.innerHTML)
+        .then((sprite) => {
+          if (fit.isConnected) fit.innerHTML = sprite;
+        })
+        .catch(() => {
+          // Keep the foundry insignia and serial when the catalog is offline.
+        });
+    }
+  };
+}
+
 type Story = string | PromotionCard;
 const AT_FOOT = { top: '', bottom: '0', width: '', maxWidth: '', margin: '0', border: '' };
 const NEWS = {

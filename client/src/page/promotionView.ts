@@ -8,7 +8,7 @@ import { difficulties } from '../platform/difficulty.ts';
 import { commanderExperience } from './commanderProgress.ts';
 import { fetchCatalog } from './fieldArmory.ts';
 import { fittedArt } from './fittedArt.ts';
-import type { PromotionCard } from './notice.ts';
+import { promotionPainter, type PromotionCard } from './notice.ts';
 import type { Promotion } from './promotionRecord.ts';
 import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { drawStarfarer, factionGlyph } from './starfarerArt.ts';
@@ -114,30 +114,25 @@ export function promotionPanel(change: Promotion) {
   </div>`;
 }
 
-function paint(line: HTMLElement, change: Promotion) {
-  line.innerHTML = promotionPanel(change);
-  if (change.kind === 'soldier') {
-    const canvas = line.querySelector('canvas')!;
-    void drawStarfarer(canvas, change.person, 'portrait').catch(() => {
-      if (canvas.isConnected) canvas.outerHTML = factionGlyph(change.faction);
+function painter(change: Promotion) {
+  const panel = () => promotionPanel(change);
+  if (change.kind === 'soldier')
+    return promotionPainter(panel, {
+      portrait: (canvas) => drawStarfarer(canvas, change.person, 'portrait'),
+      fallback: factionGlyph(change.faction),
     });
-  } else if ('weapon' in change) {
-    const fit = line.querySelector('.prFit')!;
-    void fetchCatalog()
-      .then((book) => {
-        if (fit.isConnected)
-          fit.innerHTML = fittedArt(book, change.faction, change.weapon.variant, change.weapon, fit.innerHTML);
-      })
-      .catch(() => {
-        // Keep the foundry insignia and serial when the catalog is offline.
-      });
-  }
+  if ('weapon' in change)
+    return promotionPainter(panel, {
+      gun: async (fallback) =>
+        fittedArt(await fetchCatalog(), change.faction, change.weapon.variant, change.weapon, fallback),
+    });
+  return promotionPainter(panel);
 }
 
 export function promotionCards(changes: readonly Promotion[]): PromotionCard[] {
   return changes.map((change) => ({
     ...('weapon' in change && { serial: change.weapon.id }),
     ready: change.kind === 'ready',
-    paint: (line) => paint(line, change),
+    paint: painter(change),
   }));
 }
