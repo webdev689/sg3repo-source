@@ -396,7 +396,6 @@ view favours the side of a gate that looks through the opening. Moving a viewpoi
   K holsters it. Test damage adds aimed taps, blasts and a reset. The survey has no enemies or inventory progression.
 - **Call Panther** brings the buggy to clear ground. F calls, enters or exits according to position. WASD drives,
   Space brakes, V changes between the cabin and chase cameras, and R recovers the vehicle. Stop on clear ground to exit.
-  On a bank or shore too steep or wet for any route, a crew may still get out and in where a soldier can walk.
 - **Map** (M) selects a planet and landing. Walk from map places the eye near a point. Show route draws the itinerary.
   Ride highway follows a fixed camera at 16 m/s, including through junctions. The slider follows distance.
 - **FPS** (P) shows completed frames, worker time including GPU completion, and render scale. Benchmark allows
@@ -591,7 +590,8 @@ and a rock's finer sides (`rocks.ts`) inside the outline it was laid out by. Bot
 A body is round: it clears the corner of a wall, a rail or a panel by its own radius and no more (`disc_meets` in
 `maths.rs`). What stops a hull is the ground under each of its corners, not the nearest sample: a slope too steep to
 drive, or water over half a metre (`Land::drivable`). The flags of a sample say which of the two it is, and a closed
-sample that is neither stays shut. Planned routes still keep off every closed sample.
+sample that is neither stays shut. Planned routes still keep off every closed sample. A crew steps out where routes
+go, and where there is no such place beside its hull, on any ground a soldier can walk (`Land::stands_by_door`).
 
 A road can span water, lava or a dry hollow. `decks.ts` makes the solid deck of
 flat boxes as wide as the road, which begin 2 m in from each end, where the ground is level with them, so nobody trips
