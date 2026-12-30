@@ -61,6 +61,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.
+- **The four capital ships of the first film lead the fleets, Keels guard them, and the wreck on the first planet is a
+  Keel's stern** ([[Faction Fleets]]). Not yet known: how the new ships run on a phone.
+- **Settings has three keyboard presets, Q opens Orbitals until it is pressed again, and a Conquest's command speaks in
+  captions** ([[Ordnance]], [[Conquest]]). Out of the box V is melee, 3 the blade, F utility and Tab the pack; Classic
+  keeps the old keys. Not yet known: how the new keys feel to a player who knows the old ones.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.

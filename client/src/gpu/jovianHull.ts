@@ -2,6 +2,7 @@
 import type { CapitalKit } from './capitalKit.ts';
 
 export function jovian(kit: CapitalKit) {
+  // Where sections end together, each ends a tenth short of the one before: in one plane they would flicker.
   // A front-mounted tug on an open refinery backbone and four pairs of reservoirs.
   kit.hull(0, 0.5, 'iron', [
     [-43, 8, 6],
@@ -17,10 +18,10 @@ export function jovian(kit: CapitalKit) {
     [49, 5.8, 6, -1],
   ]);
   kit.hull(0, -3.6, 'slate', [
-    [24, 6, 4],
+    [24.1, 6, 4],
     [33, 9, 6, -1.7],
     [42, 8.3, 4.1],
-    [49, 4, 1.7, 1],
+    [48.9, 4, 1.7, 1],
   ]);
   kit.box(0, 0.2, 48.8, 10.5, 2.52, 2.4, 'black');
   kit.box(0, 4.2, 49.2, 9.3, 2.92, 1.5, 'brass');
@@ -68,12 +69,12 @@ export function jovian(kit: CapitalKit) {
     kit.box(0, 10.6, z, 3.7, 0.2, 2.9, 'black');
   }
   kit.hull(0, 2, 'slate', [
-    [-43, 10, 8],
+    [-42.9, 10, 8],
     [-34, 12, 9],
     [-28, 10, 7],
   ]);
   kit.hull(0, -4, 'iron', [
-    [-43, 9, 3],
+    [-42.8, 9, 3],
     [-35, 13, 6],
     [-29, 12, 6],
   ]);
@@ -82,7 +83,7 @@ export function jovian(kit: CapitalKit) {
     kit.hull(side * 10, 0, 'paint', [
       [-42, 6.3, 7.5],
       [-33, 7, 8.8],
-      [-28, 5.65, 7],
+      [-28.1, 5.65, 7],
     ]);
     kit.engine(side * 10.4, 1.2, -50, 5.9, 'iron');
     kit.engine(side * 10, -6.8, -47.75, 2.66, 'brass');

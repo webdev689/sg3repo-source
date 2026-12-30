@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capitalHull, drumAngle, flagshipHull } from './capitalHulls.ts';
+import { capitalHull, drumAngle, flagshipHull, type HullFace, type Point } from './capitalHulls.ts';
 
 test('each opening vessel keeps its section count, drive sockets and bow in the three cached views', () => {
   // Nondegenerate plates in the opening renderer, plus the mast stays and running lights.
@@ -56,6 +56,29 @@ test('drive plates can go dark without extinguishing the bridge or running light
       }
     }
   }
+});
+
+test('no broad end plate lies in one plane with another of a different colour, or they would flicker', () => {
+  /** Along the hull, over zero where `p` is on the face; at its middle, two thirds of the face's area. */
+  const inside = ([, y, z]: Point, { a, b, c }: HullFace) => {
+    const turn = (p: Point, q: Point) => (q[1] - p[1]) * (z - p[2]) - (q[2] - p[2]) * (y - p[1]);
+    const turns = [turn(a, b), turn(b, c), turn(c, a)];
+    return Math.max(Math.min(...turns), -Math.max(...turns));
+  };
+  for (let faction = 0; faction < 4; faction++)
+    for (const far of [false, true]) {
+      const ends = capitalHull(faction, far).faces.filter(
+        ({ a, b, c }) => Math.abs(a[0] - b[0]) + Math.abs(a[0] - c[0]) < 1e-6,
+      );
+      for (const face of ends) {
+        const { a, b, c } = face;
+        const middle = a.map((v, i) => (v + b[i]! + c[i]!) / 3) as Point;
+        // From three square units a plate is broad enough to be seen from where the hulls pass.
+        if (inside(middle, face) < 2) continue;
+        for (const other of ends)
+          if (Math.abs(other.a[0] - a[0]) < 1e-3 && inside(middle, other) > 0) assert.equal(other.color, face.color);
+      }
+    }
 });
 
 test('the two moving habitats belong only to the Saturnian ark and turn against each other', () => {
