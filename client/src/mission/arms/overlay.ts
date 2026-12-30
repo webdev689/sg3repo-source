@@ -113,9 +113,28 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   else drawFirearm(ctx, s, getTone(s.tone), p[0], p[1]);
 }
 
+/** The same raised weapon at the firing point and on deployment. */
+function drawHeld(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, stow = 0, travel = 0) {
+  ctx.save();
+  const view = ironView(s.aim > 0.5 && canSight(s.action, !!s.blade), e.h, s.gun, s.armory);
+  ctx.translate(
+    384 + e.x - 384 * view.scale,
+    view.y + round(stow * e.h * 0.72) + round(256 * travel * travel * (3 - 2 * travel)),
+  );
+  ctx.scale(view.scale, view.scale);
+  held(ctx, s);
+  ctx.restore();
+}
+
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
-function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot: Identity, buffs?: FieldBuffs) {
+function panel(
+  ctx: OffscreenCanvasRenderingContext2D,
+  s: WeaponState,
+  e: Edges,
+  pilot: Identity | Identity['mode'],
+  buffs?: FieldBuffs,
+) {
   const p = painter(
     {
       rect(x, y, w, h, c) {
@@ -143,7 +162,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     hp = clamp(s.hp ?? maxHp, 0, maxHp);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
   const aim = s.aim > 0.5 && canSight(s.action, !!s.blade);
-  const l = fieldLayout(e, pilot.mode);
+  const l = fieldLayout(e, typeof pilot === 'string' ? pilot : pilot.mode);
   const reload = gun && s.action === 'reload' && age < gun.reload ? clamp(age / gun.reload) : null;
   const swap =
     s.action === 'equip' && age < 0.2
@@ -217,6 +236,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       reach: s.heavy?.reach,
     },
   };
+  if (typeof pilot === 'string') return reticle(p, l, state);
   fieldMotion.draw(ctx, 'vitals', () => fieldVitals(ctx, p, l, state, pilot), 0, -5);
   if (gun) {
     fieldMotion.draw(ctx, 'weapon', () => hub(p, l, state));
@@ -264,15 +284,7 @@ export function draw(
   else if (guns[s.gun!] && live) {
     const travel = s.blade ? bladeTravel(s.blade) : 0;
     if (stow < 1 && travel < 1) {
-      ctx.save();
-      const view = ironView(s.aim > 0.5 && canSight(s.action, !!s.blade), e.h, s.gun, s.armory);
-      ctx.translate(
-        384 + e.x - 384 * view.scale,
-        view.y + round(stow * e.h * 0.72) + round(256 * travel * travel * (3 - 2 * travel)),
-      );
-      ctx.scale(view.scale, view.scale);
-      held(ctx, s);
-      ctx.restore();
+      drawHeld(ctx, s, e, stow, travel);
     }
     const fold = s.blade ? Math.max(stow, bladeGrip(s.motion)) : 1;
     if (fold < 1) {
@@ -298,5 +310,19 @@ export function draw(
     ctx.restore();
   }
   if (pilot) panel(ctx, s, e, pilot, buffs);
+  ctx.restore();
+}
+
+/** In the range, the lane counter takes the place of the deployment's vitals and ammunition panels. */
+export function drawPracticeArms(
+  ctx: OffscreenCanvasRenderingContext2D,
+  s: WeaponState,
+  e: Edges,
+  mode: Identity['mode'],
+) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  drawHeld(ctx, s, e);
+  panel(ctx, s, e, mode);
   ctx.restore();
 }

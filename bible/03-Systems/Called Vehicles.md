@@ -170,7 +170,8 @@ and its gun stays quiet. Close with M or Escape, View or B, or the corner cross.
 
 To repair a vehicle, get out and use the equipped Repair Tool. Recovering a stuck vehicle leaves its damage in place.
 Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
-does. Once the tool is out, the same button takes the left seat.
+does. Once the tool is out, the same button takes the left seat. If only one rear seat is free, the
+hatch shows just its key, J for the left or K for the right, or the matching D-pad direction.
 
 The driver sees the Panther's dashboard, turning wheel and their own hands. Passengers can look out from
 each occupied seat. The Panther gunner sees through the roof sight. The Meerkat has a periscope and the
@@ -193,6 +194,10 @@ low cooling reserve or a lockout. The lower panel keeps the round count and heat
 between shots. Bearing and elevation sit
 above the phone's lower inset and dim before the panel slides away. An empty belt takes precedence
 over loading or heat notices.
+
+The first few seconds in a gun seat teach aim and fire. A hot lock or a loading breech takes the place
+of the firing prompt. After the camera control, the tank and walker explain zoom and the five-degree
+pitch marks. A projected short round takes priority over that lesson.
 
 ## How it works
 

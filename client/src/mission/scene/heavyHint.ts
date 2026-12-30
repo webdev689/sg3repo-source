@@ -3,6 +3,7 @@ import { guns } from '../arms/guns.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import type { Run } from '../run.ts';
 import { canRefill } from './touch.ts';
+import { commands } from './squadHud.ts';
 
 export type Hands = 'keys' | 'pad' | 'touch';
 /** A tip leaves after this many seconds, whatever the player does. */
@@ -33,7 +34,7 @@ function due(run: Run): keyof typeof tips | undefined {
   if (!isHeavy(gun) || !heavy || blade?.drawn || aim > 0.5 || (action !== 'idle' && action !== 'fire')) return;
   const left = ammo[gun] ?? 0;
   const share = left / guns[gun]!.mag;
-  if (canRefill(run)) return 'refill';
+  if (canRefill(run)) return action === 'idle' || gun === 'Flamethrower' ? 'refill' : undefined;
   if (heavy.spares !== (heavy.belt ?? 2)) return;
   if (gun === 'Flamethrower') return share > 0.97 ? 'burn' : share < 0.5 && left > 0 ? 'tank' : undefined;
   if (gun === 'Lobber')
@@ -48,5 +49,8 @@ export function heavyHint(run: Run, hands: Hands): string | undefined {
   if (!tip) return;
   const since = told.get(tip) ?? run.t;
   told.set(tip, since);
-  return run.t - since < LASTS ? tips[tip][hands] : undefined;
+  if (run.t - since >= LASTS) return;
+  // The same chord opens squad orders. A brief physical tap refills on release.
+  const tap = tip === 'refill' && hands !== 'touch' && commands(run);
+  return (tap ? 'Tap ' : '') + tips[tip][hands];
 }

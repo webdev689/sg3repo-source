@@ -12,12 +12,14 @@ import type { TravelAction, TravelAtlas } from './travelAtlas.ts';
 type State = Pick<Run, 'aim' | 'action' | 'act' | 'ammo' | 't'> & { p: Pick<Run['p'], 'bob' | 'motion'> };
 
 export function travelPose(
-  atlas: Pick<TravelAtlas, 'frames'>,
+  atlas: Pick<TravelAtlas, 'frames'> | undefined,
   f: FieldFrame,
   state: State,
   steady: boolean,
   lowering = false,
 ) {
+  // On the vessel, before the first deployment loads traversal, keep the fitted combat pose.
+  if (!atlas) return;
   const { gun, look, dir } = f;
   const { aim, act, action, p } = state;
   const m = p.motion;

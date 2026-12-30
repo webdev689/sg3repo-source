@@ -180,6 +180,22 @@ test('a catalogue that does not load is asked for again, though a card was open 
   assert.ok(page.activeElement.matches('#evRetry'));
 });
 
+test('First Watch shows Daily requests only after choosing Trade & requests on the guided visit', async () => {
+  for (const reviewRequests of [true, false]) {
+    const { page, press, orders } = await openDesk({ index: 0, reviewRequests });
+    assert.ok(page.find('#evTrade'));
+    await press('#evTrade');
+    const selected = () => page.find('[data-tab][aria-pressed=true]').dataset['tab'];
+    assert.equal(selected(), reviewRequests ? 'requests' : 'trade');
+    if (reviewRequests) {
+      assert.ok(page.activeElement.matches('[data-tab="requests"]'));
+      await press('[data-tab="trade"]');
+      assert.equal(selected(), 'trade');
+    }
+    assert.equal(orders.length, 0);
+  }
+});
+
 test('a purchase answered late leaves the card opened meanwhile and the item in view', async () => {
   const { page, press, late, orders, choices } = await openDesk({ market: { id: 'Crimson' } }, (roster) => {
     roster.credits = 5000;

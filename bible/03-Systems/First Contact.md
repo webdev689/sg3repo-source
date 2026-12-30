@@ -13,6 +13,10 @@ code:
   - crates/mission/src/armory/rack_tests.rs
   - client/src/mission/scene/intake.ts
   - client/src/mission/scene/hud.ts
+  - client/src/mission/scene/guidance.ts
+  - client/src/mission/scene/fieldGuide.ts
+  - client/src/mission/scene/fieldGuide.test.ts
+  - client/src/mission/scene/roadBearing.test.ts
   - client/src/mission/scene/passage.ts
   - client/src/mission/wreck/bulkhead.ts
   - client/src/mission/wreck/locker.ts
@@ -154,6 +158,17 @@ practice and drills. Keep pickup, objective and weak point feedback on the field
 The commander uses a silhouette until creation. Combat calls sit below the compass to
 leave the sights clear. Recordings show playback progress and a warning near the edge of
 recorder range. The current voice and subtitle share one clock.
+
+The field plate shares the Codex's briefing gates. It teaches movement after the rescue, aiming before
+the pressure door opens, and pinning a route once the stations appear. The west relay and the Gatling
+each use the first visible Orbital row. The room decides when that row is available. Outside either end
+of the drop lane, return to the amber mark. Inside it, sheathe a drawn blade before calling the Gatling.
+Once the beacon is away the pickup takes over.
+
+Optional lessons last up to four seconds, with four seconds clear between them. They follow the current
+input device and stay spent for the same commander between drops in one session. A required action,
+a live grenade, a radio caption or the sights clears the lesson. No lesson changes a save or a spoken line.
+On the surface the amber bracket lesson waits for a rifle actually lining up a burst.
 
 Inspect either wall within 1.6 metres and use the displayed weapon to commit. Where
 two mounts overlap, looking toward one favors that weapon. Turning away from the wall

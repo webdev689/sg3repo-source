@@ -488,9 +488,11 @@ const DEPLOYED = ['deployed', 'no run', 'not a mission'];
 const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
-export function missionFrom(module: WebAssembly.Module): Mission {
+export function missionFrom(module: WebAssembly.Module): Mission & { separate: () => Mission } {
   const { exports, lent, handed, read, state } = missionWasm(module);
   return {
+    // Share compiled code only. Practice never borrows the campaign instance or its event queue.
+    separate: () => missionFrom(module),
     make(saved, options, seed) {
       const made = handed({ saved, options, seed }, (address, length) => exports.mission_make(address, length));
       if (made !== 0) throw new Error(`mission.wasm refused the run: ${MADE[made] ?? String(made)}`);
@@ -532,4 +534,4 @@ export const loadModule = (): Promise<WebAssembly.Module> =>
     });
 
 /** The mission, loaded as the page starts. */
-export const loadMission = async (): Promise<Mission> => missionFrom(await loadModule());
+export const loadMission = async () => missionFrom(await loadModule());

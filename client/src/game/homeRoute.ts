@@ -515,6 +515,7 @@ export class HomeRoute {
               this.platform.lock(false);
               this.memorial.open(this.platform.pad);
             } else {
+              if (place === 'board' && this.watch?.visitDepartures()) this.input.releaseGuide();
               this.blocked = true;
               shell.togglePause(undefined, {
                 ...courtRoster(frame.alias, this.scene?.presence),
@@ -538,7 +539,7 @@ export class HomeRoute {
             if (this.envoy) return;
             this.envoy = true;
             const before = this.watch?.destination;
-            this.watch?.meet(index, !!market);
+            const reviewRequests = this.watch?.meet(index, !!market);
             if (this.watch && this.watch.destination !== before) {
               const pin = frame.city?.target ?? -1;
               if (pin < 0 || pin === before || pin === this.watch.suggestion) this.input.guide(this.watch.destination);
@@ -547,14 +548,12 @@ export class HomeRoute {
             shell.release();
             this.platform.lock(false);
             this.input.waits([], frame.touch, this.platform.pad);
-            this.platform.menus({
-              kind: 'envoy',
-              data: envoyMenu(
-                { index, name, lines, localCrew: shell.localCrew, steady: frame.steady, largeCaptions },
-                market,
-                profile,
-              ),
-            });
+            const data = envoyMenu(
+              { index, name, lines, localCrew: shell.localCrew, steady: frame.steady, largeCaptions },
+              market,
+              profile,
+            );
+            this.platform.menus({ kind: 'envoy', data: reviewRequests ? { ...data, reviewRequests } : data });
           },
         }),
       hear: this.hear,
