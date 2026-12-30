@@ -310,7 +310,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
         gearVisible(run, run.profile.drill),
         !!run.gun,
         secondary,
-        field && stage.frags,
+        field && stage.frags && (!run.utilityEmpty || !!run.utility),
       );
       if (hit) return shell.action(hit);
     }

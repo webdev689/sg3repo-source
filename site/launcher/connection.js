@@ -111,6 +111,7 @@ async function refresh(manual = false) {
         $('#note').scrollTop = offset;
       }
       if (view === 'archive') renderArchive();
+      if (view === 'guides') renderGuides();
       toast('New updates available in Update notes');
     } else if (manual) toast('You have the latest launcher news.');
   } catch {
@@ -208,4 +209,5 @@ applyMotion();
 renderFeatures();
 checkGraphics();
 badgeCount();
+openRoute();
 refresh();

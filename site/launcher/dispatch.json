@@ -1,13 +1,40 @@
 {
-  "revision": "2026-12-27.1",
+  "revision": "2026-12-30.1",
+  "coverage": {
+    "pr-441": ["The Last Shift", "ice"],
+    "pr-438": ["Reconnects and late mission pay", "return"],
+    "pr-436": ["Vehicle sights and crews", "vehicles"],
+    "pr-434": ["Sol Court exchanges and the Shard Atelier", "court"],
+    "pr-433": ["Conquest performance and the trip home", "conquest"],
+    "pr-430": ["Squad movement, Sol Court and the Vault", "hollow"],
+    "pr-432": ["Reinforcements at command posts", "conquest"],
+    "pr-429": ["Promotions and weapon upgrades", "deploy"],
+    "pr-426": ["Patrols and field supplies", "front"],
+    "pr-425": ["Storage, weapon slots and repairs", "vehicles"],
+    "pr-427": ["Escorts and patrol vehicles", "front"],
+    "pr-416": ["The Panther chase and the sound of the Axis", "hollow"]
+  },
   "features": [
+    {
+      "id": "ice",
+      "tag": "Expedition · Film spoilers",
+      "title": ["The Last", "Shift"],
+      "short": "The Last Shift",
+      "image": "corridor.jpg",
+      "text": "Every clock stopped at 04:10. Bring the names home to Sol Court. The Ice House film shows an earlier story.",
+      "action": "Watch preview",
+      "article": "ice",
+      "media": "film",
+      "guide": "Read guide",
+      "guideFirst": true
+    },
     {
       "id": "ship",
       "tag": "Game tour",
       "title": ["From ship", "to field"],
       "short": "Game tour",
       "image": "orbit.png",
-      "text": "Your commander stays aboard. On the ground you play as one soldier. Go solo, take recruits or bring up to three friends.",
+      "text": "Meet Brink in Sol Court. Take a rifle to the range, fit it in the workshop and fight for a post at Black Lens.",
       "action": "Watch tour",
       "article": "deploy",
       "media": "film",
@@ -19,7 +46,7 @@
       "title": ["Cold", "Harbor"],
       "short": "Cold Harbor",
       "image": "front.jpg",
-      "text": "Iles has a minute to get three recruits ready for their first fight. The Lattice are already at the gate.",
+      "text": "One minute to prepare. Five to hold the line. Three new recruits are counting on Iles to get them out of Cold Harbor.",
       "action": "Watch film",
       "article": "return",
       "media": "film",
@@ -31,26 +58,48 @@
       "title": ["Search", "Four"],
       "short": "Search Four",
       "image": "bulwark.png",
-      "text": "A search party finds a way into the wreck on Raum. Venn tries to reach them on the radio.",
+      "text": "Search Team 04 finds a way into a sealed Deep Reach wreck on Raum. Venn tries to reach them on the radio.",
       "action": "Watch trailer",
       "article": "hollow",
       "media": "film",
       "guide": "Survival guide"
-    },
-    {
-      "id": "ice",
-      "tag": "Expedition preview · Spoilers",
-      "title": ["The Ice", "House"],
-      "short": "The Ice House",
-      "image": "corridor.jpg",
-      "text": "The crew left years ago. Someone still clocks in every morning. This preview reveals the ending.",
-      "action": "Watch preview",
-      "article": "ice",
-      "media": "film",
-      "guide": "About the film"
     }
   ],
   "stories": [
+    {
+      "id": "ice",
+      "image": "corridor.jpg",
+      "title": "The Last Shift",
+      "tag": "Expedition guide",
+      "lead": "The clocks on the Mercy of Kestrel stopped at 04:10. So did the clocks at Nine Bell Mine and aboard The Ice House. Each site tells its own story.",
+      "sections": [
+        [
+          "Read the roll",
+          "Read the log when the power comes on. Check the names on the crew roll. At Nine Bell, someone crossed out a name and wrote in another."
+        ],
+        [
+          "Risk the recorder",
+          "The recorder tells you why someone stayed behind. Playing it unlocks a weapon case and can draw a guardian. Leave room in your pack."
+        ],
+        [
+          "Seal the breach",
+          "Stay inside the marked circle with a clear view of the crack until it closes. That stops the escort. Hold the next circle after the second roar to stop the guardian too."
+        ],
+        [
+          "Return to the pad",
+          "Finish the assignment and call the transmat back at the entrance. Dispatch has one last call for you, even if you left the recorder behind."
+        ],
+        [
+          "Visit the memorial",
+          "Read the recovered rolls and replay recordings at the memorial in Sol Court. Aboard your vessel, open Commander and select Archive for the log, roll and recording from each site."
+        ],
+        [
+          "About the film",
+          "The Ice House preview shows an earlier version of the Expedition and spoils that story’s ending."
+        ]
+      ],
+      "related": "preview"
+    },
     {
       "id": "deploy",
       "tag": "Field guide",
@@ -60,19 +109,23 @@
       "sections": [
         [
           "Choose a Foundry",
-          "Name your vessel and watch each Foundry’s weapons in action. Your pledge is permanent for this commander."
+          "Name your vessel and see each Foundry’s weapons in action. Your pledge is permanent for this commander."
         ],
         [
-          "Find a squad",
-          "Set a username in Settings. In Sol Court, open Social to invite friends to your Company. To play solo, you can bring up to three recruits."
+          "Take First Watch",
+          "Start the tour from the welcome letter in Sol Court. Follow the compass to the Shard Atelier and your envoy. You can replay the tour under Gameplay in Settings."
         ],
         [
-          "Plan the drop",
-          "At the bridge, choose a region on the galaxy map and mark a landing site. Check each soldier’s gear at the crew console. Choose four pieces of ordnance by the hangar."
+          "Equip the squad",
+          "Board your vessel and open Crew in the passage. Check each soldier’s gear. Choose four pieces of ordnance at Operations by the hangar."
+        ],
+        [
+          "Find a landing site",
+          "Open the galaxy map on the bridge. Select a planet with an active ground front and open Intel. Check the orders before you choose a landing site."
         ],
         [
           "Bring the packs home",
-          "Finish the objective and call for extraction. Keep the transmat safe until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
+          "Finish the objective and call for extraction. Defend the transmat until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
         ]
       ],
       "related": "pack",
@@ -91,19 +144,54 @@
         ],
         [
           "Watch the glass",
-          "Look for movement behind the specimen glass. The Flicker can change position between shots. Break its line of sight and get both recordings from the archive."
+          "Restore power and copy both recordings in the archive. Break the Flicker’s line of sight between shots. Watch for it to reappear at a new angle."
         ],
         [
-          "Open the core",
-          "Call in the Gatling before you cross the pressure ring. Break both shoulders of the Bulwark, then shoot its exposed core. Keep an eye on the Skitterlings."
+          "Face the Bulwark",
+          "Call in the Gatling before you cross the pressure ring. Watch the Bulwark turn, then move out of its path. Break both shoulders and shoot the exposed core."
         ],
         [
           "Take the turret",
-          "Link the relays and defend the ring until Fletcher arrives. Take out the Repair Tool and repair the Panther. Three recruits will join you for the run to the next ring."
+          "Link the relays and defend the ring until Fletcher arrives. Use the Repair Tool on the Panther. From the turret, aim for cracked bridge supports to cut off the pursuit."
         ]
       ],
       "related": "wreck",
       "still": "rescue"
+    },
+    {
+      "id": "court",
+      "tag": "Trading guide",
+      "title": "Sol Court exchanges",
+      "image": "court.jpg",
+      "still": "recruit",
+      "lead": "Before selling a find, look for a diamond beside it at the trade counter. An envoy may offer a crate for it.",
+      "sections": [
+        [
+          "Find your envoy",
+          "Follow the painted paths to the four faction halls. Trade at any counter. Visit your pledged Foundry to buy its weapons or hire from its six daily recruits."
+        ],
+        [
+          "Daily requests",
+          "Each envoy asks for two deliveries a day. Put the item in vessel storage and unlock it before you deliver. Requests change at midnight UTC."
+        ],
+        [
+          "Build standing",
+          "Each delivery earns you a sealed crate and builds standing with that faction. Higher standing unlocks better gear. Buying and selling leave your standing unchanged."
+        ],
+        [
+          "Open Rewards",
+          "Each crate holds Materials, a piece of gear and a Badge of Honor. Give the badge to a permanent recruit below Veteran for up to five service points."
+        ],
+        [
+          "Compare armor and headgear",
+          "A Common Siege vest adds 12 HP but costs 8 stamina. Reinforce armor and headgear with Materials aboard your vessel. Each piece can reach +10."
+        ],
+        [
+          "Spend Shards",
+          "Look for the glowing Shard over the west arcade. Mira Venn sells outfits, banner glyphs and weapon finishes at the Shard Atelier."
+        ]
+      ],
+      "related": "company"
     },
     {
       "id": "return",
@@ -117,8 +205,12 @@
           "Choose a username in Settings. Open Social in Sol Court. Add a friend by username or from their card in the city. Invite up to three friends to your Company."
         ],
         [
+          "Find an open seat",
+          "At the Departures board in Sol Court, post a mission type and difficulty or volunteer for a seat. The leader sends the invitation."
+        ],
+        [
           "Board the vessel",
-          "The leader picks the destination and mission. Everyone aboard can use the crew console for their own gear and the large screen for their own ordnance and vessel upgrades."
+          "The leader picks the destination and mission. Each commander can equip their own soldiers at Crew and choose ordnance at Operations."
         ],
         [
           "Pick a side",
@@ -134,7 +226,11 @@
         ],
         [
           "After the fight",
-          "Check the crew console for injuries, bionic limbs and the memorial. Recovery takes an hour. Each mission you finish with another soldier cuts up to 15 minutes off that time."
+          "Check Crew for promotions, injuries and bionic limbs. Recovery takes an hour. Each mission you finish with another soldier cuts up to 15 minutes off that time."
+        ],
+        [
+          "Wear a title",
+          "Open Titles on the Commander tab to see the tasks on each seal. Complete them all to wear that title above your callsign."
         ]
       ],
       "related": "company",
@@ -145,19 +241,27 @@
       "tag": "Mission types",
       "title": "Active fronts",
       "image": "front.jpg",
-      "lead": "Four factions and the Lattice fight over 164 regions on 31 planets. Active fronts determine where you can land. Every enemy soldier is under computer control.",
+      "lead": "Four factions and the Lattice fight over 164 regions on 31 planets. Look for an active front on the galaxy map. Every enemy soldier is under computer control.",
       "sections": [
         [
           "Operation",
-          "There are three objectives in open country. Scout each site before you approach. Call a Panther to move your squad between them or use a strike to clear the route."
+          "The usual sweep has three jobs you can tackle in any order. Seven other assignments rotate in. On Missing garrison, read the watch log before you play the tape or you’ll raise the alarm."
         ],
         [
           "Defense",
-          "You have one minute to prepare. Keep the machine intact for five minutes. Listen for the gate call, then move to intercept the wave."
+          "You have a minute to prepare and five to keep the machine running. Save repair kits for the gates and the core. If the power trips, reset the breaker for free."
+        ],
+        [
+          "Expedition",
+          "Search a hospital ship, a mine or a freighter. Follow your assignment in the Codex. In Dead Freight, stay close to the load as it crosses the rails. Return to the landing pad to extract."
         ],
         [
           "Conquest",
-          "Take more command posts than the enemy to drain their reinforcements. Hold all five posts for 20 seconds to win outright. You still need to extract."
+          "Fight beside your Foundry’s army for five command posts. Watch the marked circles. Some orders need a member of your squad on the ground to finish a hold."
+        ],
+        [
+          "What changes next",
+          "Escort an engineer to the pad and extract. The next squad defending that region can start with braced gates and two extra repair kits."
         ],
         [
           "Difficulty",
@@ -168,23 +272,58 @@
       "still": "front"
     },
     {
-      "id": "ice",
-      "image": "corridor.jpg",
-      "title": "The Ice House",
-      "tag": "Expedition preview",
-      "lead": "This film shows an Expedition in development. It reveals the ending.",
+      "id": "conquest",
+      "tag": "Conquest guide",
+      "title": "Hold the posts",
+      "image": "front.jpg",
+      "still": "ember",
+      "lead": "On Easy, drain the enemy’s reinforcements or hold all five posts for 20 seconds. On Normal and above, check the briefing for special orders.",
       "sections": [
         [
-          "The job",
-          "Board a refrigerated freighter. Find the record of the last shift and bring the names back to the pad."
+          "Follow the markers",
+          "In Breakthrough, Siege, Invasion and Encirclement, keep a squad member in a marked circle during a hold. A recruit counts. If you leave every marked circle, the timer resets."
         ],
         [
-          "The detour",
-          "The flight recorder is deep in the cold archive. The squad can turn back with the list or risk the longer route."
+          "Win a Breakthrough",
+          "Take B, then C, then D. Hold each for eight seconds. Expect a counterattack. Defend C and D for 20 seconds with a squad member at either post."
         ],
-        ["A question for the crew", "If the crew left years ago, who still punches a card every morning?"]
+        [
+          "Clear the circle",
+          "In Three-Way War the Lattice attack both armies. A creature inside the circle stops either side from capturing the post. Clear it before you move on."
+        ],
+        [
+          "Call for support",
+          "Open your orbitals. You have four extra calls for this battle alongside the four you chose aboard. Keep one ready for extraction."
+        ]
       ],
-      "related": "preview"
+      "related": "field"
+    },
+    {
+      "id": "vehicles",
+      "tag": "Vehicle guide",
+      "title": "Vehicle crews",
+      "image": "engines.jpg",
+      "still": "panther",
+      "lead": "A Panther carries the whole squad. A Meerkat tank or a Mastiff walker puts one soldier in charge of movement and fire.",
+      "sections": [
+        [
+          "Pick a loadout",
+          "Choose the armed Panther for a roof gun or the supply version for its rack. Pick a Mastiff with a machine gun, autocannon, siege gun or grenade launcher before you deploy."
+        ],
+        [
+          "Assign a driver",
+          "On foot, aim down sights at your empty, parked vehicle from within 8 meters. Issue Regroup. A free recruit takes the controls. A second can take the Panther’s gun."
+        ],
+        [
+          "Switch views",
+          "You start inside the vehicle. Press V, D-pad right or VIEW to see the whole hull. Use the same control to return to your seat."
+        ],
+        [
+          "Repair on foot",
+          "Bring a Repair Tool in place of Medpatches. Get out and use the tool on the vehicle. Repairs restore the hull and running gear. Vehicle ammo has to last the mission."
+        ]
+      ],
+      "related": "pack"
     }
   ],
   "notes": [
@@ -251,7 +390,7 @@
           "Back aboard",
           [
             "Open Weapon Workshop at the crew console. Compare parts before you fit them. A part you take off goes back into storage.",
-            "Sell salvage at Pawn in Sol Court for Credits. Visit the Black Market for guns and attachments."
+            "The old shops in the square have closed. Visit the faction envoys in Sol Court to sell trinkets and buy attachments. Your own Foundry sells weapons."
           ]
         ]
       ],
@@ -265,18 +404,18 @@
       "title": "Aboard the Ice House",
       "image": "corridor.jpg",
       "film": "ice",
-      "lead": "The Ice House is a preview of Expeditions. The film reveals the ending.",
+      "lead": "This preview shows an earlier version of The Ice House and gives away its ending. The Expedition now tells a different story.",
       "sections": [
         [
-          "The last shift",
+          "The film",
           [
             "A squad of four boards a freighter to find a list of names. The crew left years ago, but the clock still shows someone at work."
           ]
         ],
         [
-          "In development",
+          "Since the preview",
           [
-            "The film shows work in progress. Expeditions are separate from the current Operation, Defense and Conquest missions."
+            "At the time of filming, Expeditions were still in development. The Last Shift now tells a story at each of three sites."
           ]
         ]
       ]
@@ -290,10 +429,10 @@
       "lead": "Use the galaxy map on the bridge to find a front, select a mission and choose a landing site.",
       "sections": [
         [
-          "Three mission types",
+          "The original three missions",
           [
-            "Complete three objectives in Operation. Protect a machine in Defense. Fight for five command posts in Conquest.",
-            "Select one of five difficulties. Your commander level opens the higher levels."
+            "Operation started with three objectives. Defense put a machine in your care. Conquest sent you to fight for five command posts.",
+            "The galaxy map now offers Expeditions on Lattice fronts too. Your commander level opens the higher difficulties."
           ]
         ],
         [

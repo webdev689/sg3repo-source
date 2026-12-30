@@ -10,9 +10,10 @@ export const patchable = (run: Deployed) => run.p.hp < fullHealth(run) && !run.s
 /** How many the utility slot has left: the room's count, which takes in the pack's spares, or the issued Medpatches of
  *  `file` until it says. */
 export const utilityStock = (
-  run: { readonly utility?: { readonly stock: number } | null },
+  run: { readonly utility?: { readonly stock: number } | null; readonly utilityEmpty?: true },
   file: { readonly haul?: { readonly field: { readonly medkit: readonly number[] } } | null },
-) => run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0;
+) =>
+  run.utility?.stock ?? (run.utilityEmpty ? 0 : (file.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0));
 
 /** The health Second Wind works below and up to (`second_wind.rs`). */
 export const ceiling = 50;

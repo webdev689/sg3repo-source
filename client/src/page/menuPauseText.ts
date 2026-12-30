@@ -114,7 +114,7 @@ function pauseControls(run: Paused): string {
         ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
         ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
       );
-    else if (!practice)
+    else if (!practice && !run.utilityEmpty)
       weapons.push([field ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch', 'F', 'D-pad left', 'Utility']);
     group('Combat', weapons);
     const calls: Binding[] = [['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item']];

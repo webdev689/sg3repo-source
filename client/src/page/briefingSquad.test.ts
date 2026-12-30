@@ -90,6 +90,9 @@ test('the pads show who stands on them, and the row says where each stands or wh
   assert.match(squadPanel(menu, armed, padsOf(crew)), /<b>2<\/b><small>Inferno/);
   const [first, ...rest] = crew.crew;
   const mender = { ...crew, crew: [{ ...first!, person: { ...first!.person, utility: 'Repair Tool' } }, ...rest] };
+  const empty = { ...crew, crew: [{ ...first!, person: { ...first!.person, utility: 'No utility' } }, ...rest] };
+  assert.match(squadPanel(menu, empty, padsOf(crew)), /No utility/);
+  assert.doesNotMatch(squadPanel(menu, empty, padsOf(crew)), /Medpatches|Repair Tool/);
   const mends = squadPanel(menu, mender, padsOf(crew));
   assert.match(mends, /<b>1<\/b><small>Repair Tool/);
   assert.doesNotMatch(mends, /Medpatches/, 'one utility to a soldier');
@@ -255,11 +258,12 @@ test('a rarity stays with the fitted gun when soldiers change pads, and is never
   const crew = crewOf(['a', 'd']);
   const graded = {
     ...crew,
-    crew: crew.crew.map((one, i) => (i ? one : { ...one, grade: { tier: 2, rarity: 'Rare' } })),
+    crew: crew.crew.map((one, i) => (i ? one : { ...one, grade: { tier: 2, rarity: 'Rare', nickname: 'Old Habit' } })),
   };
   const slots = padsOf(graded);
   const before = squadPanel(menu, graded, slots);
   assert.ok(before.includes(rarityFrame(2)));
+  assert.ok(before.includes('Old Habit'));
   assert.equal(before.match(/class="gunFrame"/g)?.length, 1);
   assert.match(before, /Call a.*Rare.*Call d/s);
   const after = squadPanel(menu, graded, put({ ...slots, chosen: 1 }, 'a'));

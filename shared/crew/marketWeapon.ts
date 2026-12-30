@@ -1,5 +1,6 @@
 // Portable Studio uses one permanent roll per serial. The market projects that
 // same copy without issuing gear, scoring a mission or touching the save.
+import { knownFoundry, nameOfMark, weaponMark } from './weaponNames.ts';
 import { readMods, tuningOf, type Modifications } from './weaponKit.ts';
 import { weaponStats } from '../armory.ts';
 import { lootTier } from '../loot.ts';
@@ -14,6 +15,7 @@ type Points = Partial<Record<Stat, number>>;
 
 export interface MarketWeapon extends Modifications {
   variant?: number;
+  readonly nickname?: string;
   source: 'issue' | 'owned';
   id: string;
   tier: number;
@@ -99,9 +101,23 @@ export function gunRecord(
       remaining: Math.max(0, (unlock - level) * gunXp - xp),
     });
   }
+  // Older serials are readable without migrating a save. Never display arbitrary text from a saved gun.
+  const variant = 'type' in gun && typeof gun.type === 'number' ? gun.type : undefined;
+  const mark = 'nameMark' in gun ? gun.nameMark : undefined;
+  const nickname =
+    mark === undefined &&
+    /^g[a-z0-9]+$/.test(id) &&
+    knownFoundry(gun.f) &&
+    variant !== undefined &&
+    integer(variant, 9) &&
+    'owner' in gun &&
+    typeof gun.owner === 'string'
+      ? nameOfMark(weaponMark(gun.f, variant, 'serial', gun.owner + '/' + id))
+      : nameOfMark(mark);
   return {
     ...mods,
-    ...('type' in gun && typeof gun.type === 'number' && { variant: gun.type }),
+    ...(nickname && { nickname }),
+    ...(variant !== undefined && { variant }),
     source: id ? 'owned' : 'issue',
     id,
     level,

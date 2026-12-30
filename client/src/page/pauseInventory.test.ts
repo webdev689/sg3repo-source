@@ -30,6 +30,8 @@ function packed(issued: readonly number[], items: readonly CargoSlot[], more: Pa
 const slotOf = (run: Paused, id: string) => fieldInventory(run).equipment.find((item) => item.id === id)!;
 
 test('the Utility slot counts the Medpatches that can be used: those issued and the unlocked ones in the pack', () => {
+  const empty = slotOf(packed(NONE, [stack('medkit', 2)], { utilityEmpty: true }), 'Utility');
+  assert.deepEqual([empty.name, empty.available, empty.inspection], ['Empty', false, undefined]);
   const others = [stack('frag', 4), stack('credits', 90)];
   const both = slotOf(
     packed([1, 0, 2, 0, 1], [stack('medkit', 2, 1), stack('medkit', 3, 0, true), ...others]),

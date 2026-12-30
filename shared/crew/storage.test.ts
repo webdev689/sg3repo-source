@@ -11,7 +11,7 @@ import { flightCargo } from './flightCargo.ts';
 import { type GearBoard, gearDesk } from './gearDesk.ts';
 import { diagnose } from './medical.ts';
 import { going, muster } from './muster.ts';
-import { storeGun } from './recruitRoster.ts';
+import { reservedGear, storeGun } from './recruitRoster.ts';
 import { sortieOf } from './sortie.ts';
 import { packSize, storageLimit, transfer, storageOf } from './storage.ts';
 import { rollFind } from './weaponFind.ts';
@@ -139,7 +139,7 @@ test('field rolls, positions and locks survive extraction exactly once. Funds ne
 test('goods moved at the workshop keep their lock, and locked ones never join those that are not', () => {
   const { open, owner, crew, have, board, id, command } = desk();
   have((crew) => addCargo(crew, 'material', 0, 7));
-  command({ action: 'lock', item: crew().goods![0]!.id, from: vessel });
+  command({ action: 'lock', item: crew().goods!.find((one) => one.kind === 'material')!.id, from: vessel });
   have((crew) => addCargo(crew, 'material', 0, 4));
   const stacks = (hold: string) =>
     board().cargo.flatMap((stack) => (stack.hold === hold ? [[stack.cell, stack.count, !!stack.locked]] : []));
@@ -222,13 +222,15 @@ test('a mission that began under the older pack limits still pays, and splits wh
 });
 
 test('a large legacy armory stays intact, and dismantling one spare allows the next launch', () => {
-  const { open, have, board, command } = desk();
+  const { open, have, board, command, crew: read } = desk();
   have((crew) => {
-    while (crew.guns.length <= storageLimit) storeGun(crew, 2, 'Existing gun');
+    // Include worn armor when setting up a save exactly one item over capacity.
+    while (reservedGear(crew) <= storageLimit) storeGun(crew, 2, 'Existing gun');
   });
   const grid = board().storage['vessel']!;
   assert.ok(validGrid(grid) && grid.height > 12);
-  assert.equal(grid.items.length, storageLimit - 1);
+  assert.equal(reservedGear(read()), storageLimit + 1);
+  assert.equal(grid.items.length, read().guns.length - 2);
   assert.equal(muster(open, 'Mariner', now)!.crew[0]!.unfit, 'Clear storage');
   command({ action: 'dismantle', item: grid.items[0]!.id, from: 'vessel' });
   assert.equal(muster(open, 'Mariner', now)!.crew[0]!.unfit, null);
@@ -479,7 +481,7 @@ test('the pack of a carried casualty who dies of wounds is stowed in the hold on
   assert.ok(report);
   assert.equal(fly([report]).error, undefined);
   assert.equal(crew().memorial[0]!.id, id);
-  assert.equal(crew().goods![0]!.where, 'vessel');
+  assert.equal(crew().goods!.find((one) => one.kind === 'frag')!.where, 'vessel');
   assert.equal(crew().guns.find((gun) => gun.locked)!.stowed!.where, 'vessel');
   const locked = () => board().storage['vessel']!.items.filter((slot) => slot.locked);
   const recovered = locked();

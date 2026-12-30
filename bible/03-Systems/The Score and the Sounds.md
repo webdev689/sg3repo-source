@@ -156,7 +156,8 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   caption is by then (`page/blurb.ts`). The page makes it itself until that thread has answered once, and where it
   fails.
 - **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
-  (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.
+  (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four. New recruits draw from 245 callsigns,
+  some from their former trade (`shared/crew/serviceCalls.ts`), each with its own reading.
   On deck the commander says their own name the same way. The captions, the wrist and the HUD call them Commander, and
   the voice stays Venn's.
 - **How a line of the intro sounds** goes by who says it and the scene, never by the scene alone (`introDelivery` in

@@ -101,6 +101,7 @@ test('field controls follow the issued pack, blade and active utility', () => {
   assert.match(bindings({ boost: 0, touch: true }), /Boost in air.*Draw \/ Sheathe blade.*Hold B.*Strike \/ Chain/);
   assert.match(bindings({ tool: true }), /Repair Tool in hand \/ Put away/);
   assert.doesNotMatch(bindings({ tool: true }), /Use Medpatch/);
+  assert.doesNotMatch(bindings({ utilityEmpty: true }), /Use Medpatch|Repair Tool/);
 });
 
 test('deployment pause starts with Starfarer and a practice run goes back to the title unsaved', () => {

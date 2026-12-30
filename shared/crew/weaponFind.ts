@@ -4,6 +4,7 @@ import { archetypesFor, variantFor } from '../armory.ts';
 import { vessel } from './cargo.ts';
 import { gunRecord, perkPool } from './marketWeapon.ts';
 import type { Sortie } from './sortie.ts';
+import { weaponMark } from './weaponNames.ts';
 import { roll } from './recruitIdentity.ts';
 import { armory, armorySize, GUNS_MOST, type Roster, standardRoll, storeGun } from './recruitRoster.ts';
 import { breakGun } from './storage.ts';
@@ -46,12 +47,14 @@ export function rollFind(
   const cadences = archetypesFor(frame).filter((cadence) => !used.includes(variantFor(frame, cadence)));
   const archetype = cadences[Math.floor(chance('cadence') * cadences.length)]!;
   const variant = variantFor(frame, archetype);
+  const nameMark = weaponMark(faction, variant, 'field', id);
   const weapon = gunRecord({
+    nameMark,
     ...{ ...standardRoll(), id, f: faction, type: variant, archetype, rarity, perks },
     ...{ lost: false, history: [], standard: false, owner: commander },
   });
   if (!weapon) throw Error('Weapon roll did not resolve.');
-  return { variant, tier: rarity, archetype, weapon, perks };
+  return { variant, tier: rarity, archetype, weapon, perks, nameMark };
 }
 
 /** Puts the weapon found on the mission `id`, flown at difficulty `level`, in the armory of `crew`: what it is. For a
@@ -62,8 +65,8 @@ export function storeFind(
   level: number,
   pending: readonly Sortie[] = [],
 ) {
-  const { variant, tier, archetype, perks } = rollFind(crew, id, level);
-  const own = storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity: tier, perks } });
+  const { variant, tier, archetype, perks, nameMark } = rollFind(crew, id, level);
+  const own = storeGun(crew, variant, `Recovered on ${place}.`, { found: { rarity: tier, perks }, nameMark });
   crew.guns.at(-1)!['archetype'] = archetype;
   const recycled = makeRoom(crew, pending);
   return {

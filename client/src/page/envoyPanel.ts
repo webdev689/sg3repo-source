@@ -1,10 +1,11 @@
+import { weaponLabel, nameOfMark } from '../../../shared/crew/weaponNames.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { districtMarket, marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
-import { archetypeName, FOUNDRY_MODELS, variantFor } from '../../../shared/armory.ts';
+import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { standardRoll } from '../../../shared/crew/recruitRoster.ts';
 import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
@@ -87,37 +88,51 @@ function tile(person: RecruitCandidate, index: number, active: boolean, pinned: 
  <canvas aria-hidden="true"></canvas>${pinned ? `<span class="evPinMark">${pin}</span>` : ''}<b>${text(person.call)}</b></button>`;
 }
 
-/** What the recruit's two slots come with. */
+/** Use the same rows on the counter, the ID and the payment confirmation. */
 function slots(person: RecruitCandidate) {
   const { kind, tier } = issuedThrow(person, suppliesOf());
-  return [
-    {
-      facts: itemFacts(utilityOf(person) === 'medkit' ? 'medkit' : utilities.repairTool)!,
-      name: utilityOf(person) === 'medkit' ? 'Medpatches' : utilities.repairTool,
-    },
+  const held = utilityOf(person);
+  const vest = person.armor;
+  const rows: { name: string; tier?: number; summary?: string }[] = [
+    held === 'none'
+      ? { name: utilities.none }
+      : {
+          name: held === 'medkit' ? 'Medpatches' : utilities[held],
+          summary: itemFacts(held === 'medkit' ? 'medkit' : utilities[held])!.summary,
+        },
     kind === 'frag'
-      ? { facts: itemFacts(kind)!, name: 'Frags' }
-      : { facts: itemFacts(kind, tier)!, name: throwables[kind], tier },
+      ? { name: 'Frags', summary: itemFacts(kind)!.summary }
+      : { name: throwables[kind], tier, summary: itemFacts(kind, tier)!.summary },
+    vest
+      ? { name: itemName(vest.kind), tier: vest.tier, summary: itemInfo(vest.kind, vest.tier) }
+      : { name: 'No armor' },
   ];
+  return rows;
+}
+
+function model(person: RecruitCandidate) {
+  const model = FOUNDRY_MODELS[person.faction][Math.floor(person.frame / 2)]!;
+  const nickname = nameOfMark(person.kit.nameMark);
+  return weaponLabel(model, nickname ? { nickname } : undefined);
 }
 
 function equipment(person: RecruitCandidate) {
-  const { kit, faction } = person;
+  const { kit } = person;
   const item = (name: string, tier: number) =>
     `<span style="color:${gradeInk[tier]}">${lootTier(tier)} ${text(name)}</span>`;
-  const gun = item(FOUNDRY_MODELS[faction][0], kit.rarity);
+  const gun = item(model(person), kit.rarity);
   const { under, sight, mag } = kit.attachments;
   const parts = [under, sight, mag].map((part) => (part ? item(itemName(part.item), part.tier) : '')).join('');
   const carried = slots(person).map(({ name, tier }) =>
-    tier === undefined ? `<span>${name}</span>` : item(name, tier),
+    tier === undefined ? `<span>${text(name)}</span>` : item(name, tier),
   );
   return `<div class="evIssue" role="group" aria-label="Starting gear">
  <b>${gun} · ${archetypeName(kit.archetype)}</b><div>${parts || '<span>No attachments</span>'}</div><div>${carried.join('')}</div></div>`;
 }
 
 // Use the same trait validation and unlock levels as the serial the recruit brings aboard.
-function issuedWeapon({ kit, faction }: RecruitCandidate) {
-  return gunRecord({ id: '', f: faction, type: variantFor(0, kit.archetype), history: [], ...standardRoll(), ...kit });
+function issuedWeapon({ kit, faction, frame }: RecruitCandidate) {
+  return gunRecord({ id: '', f: faction, type: frame, history: [], ...standardRoll(), ...kit });
 }
 
 const packOf = (person: RecruitCandidate) => {
@@ -133,9 +148,9 @@ function kitDetails(person: RecruitCandidate) {
     )
     .join('');
   const carried = slots(person)
-    .map(({ facts, name, tier }) => {
+    .map(({ summary, name, tier }) => {
       const label = tier === undefined ? name : `${lootTier(tier)} ${name}`;
-      return `<p><b${tier === undefined ? '' : ` style="color:${gradeInk[tier]}"`}>${label}</b> · ${text(facts.summary)}</p>`;
+      return `<p><b${tier === undefined ? '' : ` style="color:${gradeInk[tier]}"`}>${text(label)}</b>${summary ? ' · ' + text(summary) : ''}</p>`;
     })
     .join('');
   const perks = weapon?.perks
@@ -144,7 +159,7 @@ function kitDetails(person: RecruitCandidate) {
         `<li><div><div class="sfTrait"><b>${text(name)}</b><small>Level ${level}</small></div><p>${text(effect)}</p></div></li>`,
     )
     .join('');
-  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(FOUNDRY_MODELS[person.faction][0])} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}${carried}<p><b>Pack</b> · ${packOf(person)}</p></div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
+  return `<h3>Starting gear</h3><div class="evIssue"><b>${lootTier(person.kit.rarity)} ${text(model(person))} · ${archetypeName(person.kit.archetype)}</b>${parts || '<p>No attachments</p>'}${carried}<p><b>Pack</b> · ${packOf(person)}</p></div>${perks ? '<h3>Weapon traits</h3><ul>' + perks + '</ul>' : '<p>No weapon traits.</p>'}`;
 }
 
 function detail(person: RecruitCandidate) {
@@ -181,9 +196,11 @@ function actions(board: RecruitBoard, person: RecruitCandidate) {
     ? 'No open berths'
     : board.armoryFull
       ? 'Armory full · Sell or dismantle a spare'
-      : short
-        ? 'Not enough Credits · Need ' + (person.price - board.credits).toLocaleString('en-US') + ' more'
-        : '';
+      : board.oneGearSlot && person.armor
+        ? 'Make room for both the weapon and armor'
+        : short
+          ? 'Not enough Credits · Need ' + (person.price - board.credits).toLocaleString('en-US') + ' more'
+          : '';
   return `<button type="button" id="evPin" aria-pressed="${keep}" title="Keep one applicant when the recruits refresh">${pin}${keep ? 'Unpin' : 'Pin'}</button>
  ${reason ? `<p class="evWarning">${reason}</p>` : ''}
  <button type="button" class="evPrimary" id="evHire" aria-haspopup="dialog" ${reason ? 'disabled' : ''}>${plus} Recruit <span>${free || coin + person.price}</span></button>`;
@@ -234,6 +251,7 @@ export function refreshConfirmation(board: RecruitBoard) {
 
 export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
   if (board.pledge !== board.faction || board.active >= board.berths || board.armoryFull) return '';
+  if (board.oneGearSlot && person.armor) return '';
   const pay = (mode: RecruitPayment, label: string, disabled = false) =>
     `<button type="button" data-pay="${mode}" ${disabled ? 'disabled' : ''}>${label}</button>`;
   const name = districts[factions.indexOf(board.faction)]!.faction;

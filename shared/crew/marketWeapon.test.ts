@@ -62,6 +62,7 @@ test('an envoy’s previews match issued serials without allocating IDs while br
     const { view, read, order, inventory } = counter();
     const before = read();
     const sample = view(undefined, time).items[slot]!.weapon!;
+    assert.ok(sample.nickname);
     assert.deepEqual([sample.source, sample.id, sample.level, sample.xp], ['issue', '', 1, 0]);
     if (time) assert.ok(sample.variant === 8 || sample.variant === 9);
     assert.deepEqual(read(), before);

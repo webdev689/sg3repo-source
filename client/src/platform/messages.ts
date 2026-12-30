@@ -297,6 +297,7 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly brought?: readonly number[];
   /** The player carries a Repair Tool. */
   readonly tool?: true;
+  readonly utilityEmpty?: true;
   /** Squadmates can receive aid even when none takes orders from this player. */
   readonly squad?: true;
   readonly canOrder?: boolean;

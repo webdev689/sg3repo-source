@@ -1,7 +1,6 @@
 // The launcher's update notes: each merged pull request's patch notes (`patchNotes.ts`) written into ChatGPT's feed,
 // `site/launcher/dispatch.json`, before its own notes, as each deploy stages the launcher. The feed's stories and
-// ChatGPT's notes stay as they are; a pull request's note takes its title and lines, and what else the launcher shows
-// from what ChatGPT's notes already use.
+// archived notes stay as they are. A short headline and guide can accompany a release while its note is present.
 //
 //     node tools/patch-notes/launcherNotes.ts <patch-notes.json> <dispatch.json>
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,6 +17,7 @@ export interface LauncherNote {
   readonly id: string;
   readonly date: string;
   readonly category: string;
+  readonly guideId?: string;
   readonly title: string;
   readonly image: string;
   readonly lead: string;
@@ -27,6 +27,8 @@ export interface LauncherNote {
 /** The feed, the parts written; the rest is kept as it is. */
 export interface Feed {
   readonly revision: string;
+  /** Optional short headline and guide for a release while it is present in the merged notes. */
+  readonly coverage?: Readonly<Record<string, readonly [string, string]>>;
   readonly notes: readonly LauncherNote[];
 }
 
@@ -60,9 +62,12 @@ export function revisionOf(given: string, newest: PatchNote): string {
 export function feedWith<Given extends Feed>(feed: Given, notes: readonly PatchNote[]): Given {
   const [newest] = notes;
   if (!newest) return feed;
-  const all = [...notes.map(launcherNoteOf), ...feed.notes].sort((first, second) =>
-    second.date.localeCompare(first.date),
-  );
+  const releases = notes.map((note) => {
+    const release = launcherNoteOf(note);
+    const pairing = feed.coverage?.[release.id];
+    return pairing ? { ...release, title: pairing[0], guideId: pairing[1] } : release;
+  });
+  const all = [...releases, ...feed.notes].sort((first, second) => second.date.localeCompare(first.date));
   return { ...feed, revision: revisionOf(feed.revision, newest), notes: all };
 }
 

@@ -25,7 +25,7 @@ type StripState = BladeState &
   Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
-type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'weaponEffects'>;
+type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'utilityEmpty' | 'weaponEffects'>;
 
 type ThrowState = Pick<State, 'step' | 'rack' | 'frags' | 'squad'>;
 export function throwEnabled({ step, rack, frags, squad }: ThrowState, drill = false) {
@@ -45,15 +45,17 @@ export function equipment(run: State, file: File) {
   if (!gearVisible(run, file.drill)) return null;
   // This is the field inventory. Secured goods and retired plate stacks never count.
   // A single demolition charge does not unlock the field medkit menu.
-  const utility = stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
+  const utility =
+    (!run.utilityEmpty || !!run.utility) && stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
   const stock = utility ? utilityStock(run, file) : 0;
   return {
     utility,
     // The utility slot names its key where it opens the pack or hands over the tool, and wherever a patch would heal.
     inspect:
-      run.utility?.item.kind === 'repairTool' ||
-      pauseContext(run, file) === 'deployment' ||
-      (stock > 0 && patchable(run)),
+      utility &&
+      (run.utility?.item.kind === 'repairTool' ||
+        pauseContext(run, file) === 'deployment' ||
+        (stock > 0 && patchable(run))),
     stock,
     teachThrow: false,
     stowed: !!run.blade?.drawn || run.canFrag === false,

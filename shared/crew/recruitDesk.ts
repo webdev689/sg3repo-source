@@ -1,5 +1,7 @@
 // The recruiting halls of Sol Court, run where the crew is kept (`crewOrder.ts`). Looking at a hall's applicants never
 // writes the crew or turns a preview into a grant.
+import { variantFor } from '../armory.ts';
+import { startingArmor } from './recruitEquipment.ts';
 import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
@@ -27,10 +29,13 @@ export type RecruitCandidate = Starfarer & {
   price: number;
   home: string;
   kit: ReturnType<typeof startingKit>;
+  frame: number;
+  armor?: NonNullable<ReturnType<typeof startingArmor>>;
 };
 export interface RecruitBoard {
   /** Every permanent recruit brings a serial, even when the hire is free. */
   readonly armoryFull?: true;
+  readonly oneGearSlot?: true;
   readonly survivor?: string;
   readonly returning?: Starfarer;
   faction: RecruitFaction;
@@ -60,13 +65,17 @@ export function utcDay(commander: string, faction: RecruitFaction, now: number) 
 function card(person: Applicant): RecruitCandidate {
   const projection = starfarerApplicant(person, person.owner);
   if (!projection) throw Error('Check this application.');
+  const kit = startingKit(person);
+  const armor = startingArmor(person);
   return {
     ...projection,
     faction: person.faction,
     quote: person.quote,
     price: person.price,
     home: person.home,
-    kit: startingKit(person),
+    kit,
+    frame: variantFor(person.arrivalFrame ?? 0, kit.archetype),
+    ...(armor && { armor }),
   };
 }
 
@@ -83,6 +92,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
   const resetsAt = (Math.max(day, list.recruitDay ?? day) + 1) * dayMs;
   // Include the offered gear so a stale client cannot accept a different roll after a rules update.
   const candidates = list.candidates.map(card);
+  const oneGearSlot = crew.faction === faction && !armoryFull && !hasGunSpace(crew, 1);
   const revision = JSON.stringify([
     faction,
     day,
@@ -96,6 +106,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     berths,
     active,
     armoryFull,
+    oneGearSlot,
     roll(crew.commander, JSON.stringify(candidates)),
     returning && roll(crew.commander, JSON.stringify(returning)),
   ]);
@@ -109,6 +120,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
     replacements,
     active,
     ...(armoryFull && { armoryFull: true }),
+    ...(oneGearSlot && { oneGearSlot: true }),
     berths,
     pinned: list.pinned,
     canRefresh: crew.faction === faction && crew.recruitDay === day && crew.recruitRefreshDay !== day,

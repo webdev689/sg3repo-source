@@ -1,5 +1,6 @@
 // A visible vessel slot is always selectable, including items the envoy cannot buy.
 // Its detail sheet uses the same name, art, stats and fitted serial as the crew console.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import { isGoods, isReward, isSkin, itemInfo } from '../../../shared/crew/cargo.ts';
 import { crateKey } from '../../../shared/crew/factionDesk.ts';
@@ -50,7 +51,7 @@ export function heldItem(id: Foundry, board: MarketBoard, slot: CargoSlot, book?
   const prefix = gun ? 'sfGun' : 'sf';
   const sheet =
     gun ||
-    `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">${inspectionTitle('sf', text(name), mark('focus'))}<div class="mkSplit"><div>${bay}</div><section><h3>${grade}${status} · ×${full(count)}</h3>${terms}</section></div></dialog>`;
+    `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">${inspectionTitle('sf', text(weaponLabel(name, weapon)), mark('focus'))}<div class="mkSplit"><div>${bay}</div><section><h3>${grade}${status} · ×${full(count)}</h3>${terms}</section></div></dialog>`;
   const link = locked
     ? ''
     : needed === id
@@ -60,6 +61,6 @@ export function heldItem(id: Foundry, board: MarketBoard, slot: CargoSlot, book?
         : '';
   return `<section class="fxFocus"><div class="fxRail"><h2>On board</h2><small>${status}</small></div>
   <div class="fxRead"><div class="mkProduct">${bay}<div class="mkLine"><div><small>${grade}×${full(count)}</small>
-  <h3>${text(name)}</h3></div></div></div>${terms}</div>
+  <h3>${text(weaponLabel(name, weapon))}</h3></div></div></div>${terms}</div>
   <div class="evActions"><button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="${prefix}Card">${mark('focus')} Inspect</button>${link}</div></section>${sheet}`;
 }

@@ -1,4 +1,13 @@
 'use strict';
+// The opening logs only. The rolls and final recordings stay in the game.
+const logs = $$('.logs figure');
+options(
+  '#shiftSites',
+  logs.map((log) => log.dataset.site),
+  (index) => {
+    logs.forEach((log, position) => (log.hidden = position !== index));
+  },
+);
 // Mission briefings
 const assets = {
   crew: ['Your Starfarer', 'Game tour', 'film/crew-r1.jpg'],
@@ -264,12 +273,12 @@ function mountAtlas(planets) {
         almanac,
         'p',
         p.kind === 'Home'
-          ? 'Recruit Starfarers in the market, meet your Company or return to your vessel above Raum.'
+          ? 'Recruit Starfarers at your Foundry’s desk, find a Company at Departures or visit the memorial.'
           : 'There is no ground to land on here. Choose a planet with a surface to see its regions.',
       );
       return;
     }
-    copy(almanac, 'h3', p.kind + ' · ' + p.storm);
+    copy(almanac, 'h3', [p.kind, p.climate].filter(Boolean).join(' · '));
     copy(
       almanac,
       'p',

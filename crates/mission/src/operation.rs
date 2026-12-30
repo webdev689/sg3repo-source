@@ -262,18 +262,18 @@ impl Run {
         STACK + self.profile.supplies.case as u32 + self.worlds.patches()
     }
 
-    /// The utility slot holds one thing: whoever brings a Repair Tool brings no Medpatches.
+    /// Discard any issue belonging to the previous slot on deployment and handover.
     pub(crate) fn fill_slot(&mut self) {
         self.tool = self.soldier.mends().then(|| crate::repairs::Carried::new(0));
-        if self.tool.is_some() {
+        if !self.soldier.medkit() {
+            self.patch = None;
             self.profile.haul.field.medkit.fill(0);
         }
     }
 
-    /// Everyone else on a mission carries at least one stack of the best Medpatch their commander bought, and supplies
-    /// fill it again. A mission writes nothing to the player's file, so what is lent here is never kept.
+    /// A Medpatch slot receives the best grade the commander bought on deployment and resupply.
     pub(crate) fn issue_patches(&mut self) {
-        if self.soldier.mends() {
+        if !self.soldier.medkit() {
             return;
         }
         let most = self.issued_patches();

@@ -414,6 +414,13 @@ async function loadUpdates() {
         watch.onclick = () => display([video.id], 0, start);
         row.append(watch);
       }
+      if (typeof note.id === 'string' && /^[a-z0-9-]+$/.test(note.id)) {
+        const link = document.createElement('a');
+        link.className = 'timeLink';
+        link.href = '/launcher/#note/' + note.id;
+        link.textContent = 'Open in launcher →';
+        row.append(link);
+      }
       if (row.childElementCount === 1) {
         const article = document.createElement('article');
         article.append(time, heading, lead);

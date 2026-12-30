@@ -78,9 +78,14 @@ export function rollTraits(seed: string, faction: string, rarity: number) {
   return perks;
 }
 
+export function equipmentGrade(seed: number, tag: string) {
+  const value = roll(seed, 'equipment', tag);
+  return [0.55, 0.83, 0.96, 0.995, 1].findIndex((cap) => value < cap);
+}
+
 export function recruitKit(seed: number, variant: number, faction: string) {
   const pick = (tag: string) => roll(seed, 'equipment', tag);
-  const grade = (tag: string) => [0.55, 0.83, 0.96, 0.995, 1].findIndex((cap) => pick(tag) < cap);
+  const grade = (tag: string) => equipmentGrade(seed, tag);
   const rarity = grade('frame');
   const attachments: Fittings = {};
   const count = [0.35, 0.65, 0.9, 1].findIndex((cap) => pick('load') < cap);
