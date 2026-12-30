@@ -7,7 +7,7 @@ import { gardenRow } from './groundCover.ts';
 import { storey, type Building, type Form } from './cityPlan.ts';
 import type { Stage } from './breakable.ts';
 import { carving } from './carving.ts';
-import { bandstand, basin, piers, pool, railings, ribFeet, stalls, stones, vault } from './cityCover.ts';
+import { bandstand, basin, piers, pool, cityStock, ribFeet, stones, vault } from './cityCover.ts';
 import { dispatch } from './interiors.ts';
 import { drawInside, type Inside } from './roomArt.ts';
 import { cityFloors, dispatchFloors, promenade } from './storeys.ts';
@@ -213,16 +213,6 @@ function hall(c: Colony, b: Building, level: Level) {
     box(s * (hw + 1), spring + rise * 0.42, s * 0.36, 0.1, 0.16, 0.8, coal);
   }
   if (level === 2) return;
-  // Stalls in two aisles, half of them shut for good. Their roofs fit under the gallery.
-  for (const { x, z, k, roll } of stalls(b)) {
-    box(x, 0.8, z, 4.4, 1.3, 2, roll < 0.5 ? frame : 0x6b4b34);
-    if (level) continue;
-    for (const q of [-1, 1]) box(x + q * 2.1, 1.3, z, 0.12, 2.6, 0.12, frame);
-    const cloth = [accent, paint, bone, 0x9c4a38][Math.floor(roll * 40) % 4]!;
-    if (roll < 0.7) box(x, 2.66, z, 4.7, 0.12, 3, cloth, 0, (roll - 0.35) * 0.4);
-    for (let i = 0; i < 4; i++)
-      box(x - 1.5 + i, 1.6, z, 0.7, 0.36, 1.1, [rust, 0x6f7f43, 0xa8803c, 0x7c3b34][(i + k) % 4]!);
-  }
   if (level) return;
   for (const e of [-1, 1])
     for (let i = 0; i < 4; i++)
@@ -300,8 +290,6 @@ function park(c: Colony, b: Building, level: Level) {
       c.skin(x, 0, 4.4, 6.3, 4.9, 0.3, accent, bone, 8);
     }
   }
-  for (const { x0, x1, z } of railings(b))
-    for (let x = x0 + 1.95; x < x1; x += 4) box(x, 0.59, z, 3.9, 1.12, 0.2, frame);
   if (level) return;
   for (let i = 0; i < 10; i++) {
     const a = ((i + 0.5) * tau) / 10,
@@ -363,6 +351,43 @@ function scar(c: Colony, b: Building, level: Level) {
   }
 }
 
+/** Draw each piece from the same local box the city put in the room's survey. */
+function streetStock(c: Colony, b: Building, level: Level, hp?: (id: string) => number) {
+  const { box, accent, paint } = c;
+  for (const item of cityStock(b)) {
+    const { id, loose, k, roll } = item;
+    const [x, z, w, d, , h] = item;
+    const left = hp?.(id) ?? 4;
+    if (!left) continue;
+    if (loose === 'sheet' || loose === 'fence') {
+      const shade = loose === 'fence' ? frame : k % 4 === 1 ? accent : item.paint;
+      box(x, h / 2, z, w, h, d, left > 1 ? shade : 0x534e47);
+      if (!level)
+        for (const side of [-1, 1]) {
+          const u = x + side * (w / 2 - 0.13);
+          box(u, h / 2, z, 0.093, h, d + 0.036, frame);
+          // Retaining clips peel off from the top with successive hits.
+          for (let pin = 0; pin < left - 1; pin++)
+            box(u, h * (0.18 + pin * 0.32), z, 0.122, 0.086, d + 0.049, pin === 2 ? orange : steel);
+        }
+      continue;
+    }
+    if (loose === 'case') {
+      const own = k % 3 ? steel : orange;
+      if (level) box(x, h / 2, z, w, h, d, own);
+      else for (let n = 0; n < Math.round(h / 0.97); n++) c.crate(x, z, n ? paint : own, n * 0.97);
+      continue;
+    }
+    box(x, 0.8, z, 4.4, 1.3, 2, roll < 0.5 ? frame : 0x6b4b34);
+    if (level) continue;
+    for (const q of [-1, 1]) box(x + q * 2.1, 1.3, z, 0.12, 2.6, 0.12, frame);
+    const cloth = [accent, paint, bone, 0x9c4a38][Math.floor(roll * 40) % 4]!;
+    if (roll < 0.7) box(x, 2.66, z, 4.7, 0.12, 3, cloth, 0, (roll - 0.35) * 0.4);
+    for (let i = 0; i < 4; i++)
+      box(x - 1.5 + i, 1.6, z, 0.7, 0.36, 1.1, [rust, 0x6f7f43, 0xa8803c, 0x7c3b34][(i + k) % 4]!);
+  }
+}
+
 const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look) => void> = {
   ...houses,
   spire,
@@ -387,12 +412,14 @@ export function drawLot(
   stage: Stage = 0,
   inside: Inside = level ? 'outlines' : 'dressed',
   eye?: number,
+  hp?: (id: string) => number,
 ): void {
   const now = struck(b, stage),
     paint = stage === 2 ? felled : b.damage === 3 && b.form !== 'crater' ? fallen : painters[b.form];
   const floors = stage === 2 || level === 2 ? [] : cityFloors(now),
     shell = floors[0] && !floors[0].open ? carving(c, floors, !level) : undefined;
   paint(shell?.kit ?? c, now, level, lookOf(c, now));
+  if (level < 2 && stage !== 2) streetStock(shell?.kit ?? c, now, level, hp);
   shell?.close(now.damage < 2);
   if (level < 2) drawRooms(c, b, stage, inside, eye);
 }

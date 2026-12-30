@@ -51,3 +51,16 @@ pub extern "C" fn field_fire(
 pub extern "C" fn field_state() -> u64 {
     AREA.with(|area| door::hand_over(area.borrow().state().into_bytes()))
 }
+
+/// A survey tap may mark an unbreakable shell without changing the simulated field.
+#[unsafe(no_mangle)]
+pub extern "C" fn field_contact(x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, limit: f64) -> f64 {
+    let dir = [dx, dy, dz];
+    if !(0.001..=2500.).contains(&limit)
+        || ![x, y, z, dx, dy, dz].into_iter().all(f64::is_finite)
+        || (dx * dx + dy * dy + dz * dz - 1.).abs() > 0.0001
+    {
+        return -1.;
+    }
+    AREA.with(|area| area.borrow().nearest([x, y, z], dir, limit).map_or(-1., |(_, distance)| distance))
+}

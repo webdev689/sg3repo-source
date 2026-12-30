@@ -11,7 +11,8 @@ import type { Camera, Point } from '../render/g.ts';
 import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, prefs, run } from './frame.ts';
-import { abs, hypot, min } from './shared.ts';
+import { drawHits } from './shotMarks.ts';
+import { hypot, min } from './shared.ts';
 import { fragCloud } from './smoke.ts';
 import { weaponState } from './weapon.ts';
 
@@ -77,28 +78,6 @@ function ignite(a: Pulse, look: Look, age: number) {
   for (const port of ports) g.glow(...port, size, look.color, (aimed ? 0.45 : 0.7) * power);
 }
 
-// Leave heat on a real contact surface, never in midair on a moving enemy.
-// The room already supplies floor stains, so these are only for intact partitions.
-function scorch(a: Pulse, look: Look, age: number) {
-  for (const w of run.walls ?? []) {
-    if (w.broken >= 0 || a.y < 0 || a.y > w.high) continue;
-    const dx = abs(a.x - w.x) - w.w / 2,
-      dz = abs(a.z - w.z) - w.d / 2;
-    if (dx > 0.01 || dz > 0.01 || Math.min(abs(dx), abs(dz)) > 0.015) continue;
-    const alongX = abs(dx) < abs(dz);
-    const radius = 0.162 - 0.033 * Math.floor(age / 0.75);
-    const x = a.x + (alongX ? Math.sign(a.x - w.x) * 0.022 : 0);
-    const z = a.z + (alongX ? 0 : Math.sign(a.z - w.z) * 0.022);
-    // Two crossed strips soften the notch at each corner of the scorch.
-    for (const f of [0.55, 1]) {
-      const size = radius * f;
-      g.box(x, a.y, z, alongX ? 0.008 : size, radius * (1.4 - f), alongX ? size : 0.008, '#150e12');
-    }
-    if (age < 0.4 && !prefs.steady) g.glow(x, a.y, z, radius * 2, look.color, 0.7 * (1 - age / 0.4));
-    return;
-  }
-}
-
 function contact(a: Pulse, look: Look, age: number) {
   if (!a.impact || age < 0 || age >= 3) return;
   const flash = impactLight(a, look, age, prefs.steady);
@@ -115,7 +94,6 @@ function contact(a: Pulse, look: Look, age: number) {
   // A hard impact can light its own face once the muzzle has dimmed. Leave free rays dark.
   if (!prefs.steady && age < 0.096)
     g.light(a.x, a.y, a.z, look.color, 0.39 * look.punch * (1 - age / 0.096) ** 2, 1.46, 'muzzle');
-  scorch(a, look, age);
   if (!prefs.steady && age < 0.3) {
     // Exchange one of the ten spark trails for a fleck of displaced dust. Its silhouette
     // comes from the Frag's existing cold ash cache. Avoid a sheet against the player's eye.
@@ -147,6 +125,7 @@ function spark(from: Point, to: Point, radius: number, color: string) {
 }
 
 export function discharges() {
+  drawHits();
   for (const a of shotsFor(run.fx)) {
     const age = run.t - a.born;
     if (age < 0) continue;

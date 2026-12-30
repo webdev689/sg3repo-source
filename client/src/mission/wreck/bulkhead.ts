@@ -1,4 +1,5 @@
 // The interior partitions have the same extents in the renderer, room and tactical display.
+import { drawBreach } from '../fracture.ts';
 import { lineHalfWidth, throwLine } from '../demolition.ts';
 import type { G, Point } from '../render/g.ts';
 import { black, dark, iron, steel, copper, edge, cold, warm, seed, wire } from './kit.ts';
@@ -16,8 +17,9 @@ export function wallInView(walls: readonly Wall[], a: Point, b: Point): boolean 
     if (v.broken >= 0) continue;
     let min = 0.0001,
       max = 0.9999;
-    const center = [v.x, v.high * 0.5, v.z] as const;
-    const span = [v.w * 0.5, v.high * 0.5, v.d * 0.5] as const;
+    const base = v.base ?? 0;
+    const center = [v.x, (v.high + base) * 0.5, v.z] as const;
+    const span = [v.w * 0.5, (v.high - base) * 0.5, v.d * 0.5] as const;
     for (let i = 0; i < 3; i++) {
       const d = b[i]! - a[i]!,
         off = center[i]! - a[i]!;
@@ -87,7 +89,7 @@ function designation(x: number, z: number) {
 
 function wall(g: G, v: Wall, id: number, ramps: Ramps) {
   const { x, z, w, d, high: h, kind } = v;
-  if (v.broken >= 0) return;
+  if (v.broken >= 0 || v.fracture) return;
   const along = d > w,
     span = along ? d : w,
     thick = along ? w : d,
@@ -224,11 +226,69 @@ function wall(g: G, v: Wall, id: number, ramps: Ramps) {
   }
 }
 
+// Crop the original skin and leave the outer ends of the X welded to the surviving wall.
+// The last few centimetres of each brace peel away from its plate.
+function survivingPaint(g: G, v: Wall, id: number) {
+  const cut = v.opening;
+  if (!cut) return;
+  const r = v.d / 2,
+    h = v.high,
+    count = Math.ceil(v.d / 2.45),
+    part = v.d / count;
+  for (const s of [-1, 1]) {
+    const at = (u: number, y: number, lift: number): Point => [v.x + s * (v.w / 2 + lift), y, v.z - s * u];
+    const left = s === 1 ? -cut.right : cut.left,
+      right = s === 1 ? -cut.left : cut.right;
+    for (let j = 0; j < count; j++)
+      for (let row = 0; row < 2; row++) {
+        const a = part * j - r,
+          top = ((row + 1) * h) / 2;
+        const strip = (lo: number, hi: number, base: number) => {
+          const x = Math.max(a, lo),
+            end = Math.min(a + part, hi),
+            y = Math.max(base, top - h / 2);
+          if (end - x < 0.02 || top - y < 0.02) return;
+          g.tile(
+            skin('wall', (id + j + row) % 4),
+            at(x, top, 0.006),
+            at(end, top, 0.006),
+            at(end, y, 0.006),
+            at(x, y, 0.006),
+            [(x - a) / part, 0, (end - a) / part, ((top - y) * 2) / h],
+          );
+        };
+        strip(-r, left - 0.32, 0);
+        strip(right + 0.32, r, 0);
+        strip(left - 0.32, right + 0.32, cut.high + 0.32);
+      }
+    for (const sign of [-1, 1]) {
+      const foot = sign > 0 ? right : -left;
+      const stub = Math.min(2.36, r - 0.05);
+      const low = Math.min(stub, foot + 0.12);
+      const high = Math.min(stub, Math.max(0.12, (cut.high - 2.44) * 1.3125 + 0.14));
+      const arm = (start: number, end: number, up: number) => {
+        if (start - end < 0.13) return;
+        const rail = (u: number, lift: number) => at(sign * u, 2.44 + (up * u) / 1.3125, lift);
+        g.rod(rail(start, 0.105), rail(end, 0.105), 0.144, black, 5);
+        g.rod(rail(start, 0.225), rail(end, 0.225), 0.059, up > 0 ? signal : copper, 4);
+        g.rod(rail(end, 0.225), rail(end - 0.08, 0.28), 0.042, steel, 4);
+      };
+      arm(stub, low, -1);
+      arm(stub, high, 1);
+      if (r - foot > 0.38) {
+        const post = sign * (r - 0.14);
+        g.rod(at(post, 0.09, 0.085), at(post, 4.18, 0.085), 0.11, copper, 4);
+        g.rod(at(sign * (r - 0.11), 0.22, 0.07), at(sign * (foot + 0.24), 0.22, 0.07), 0.044, signal, 4);
+      }
+    }
+  }
+}
+
 // Bent residual frame, shear scars and the still-operable connection at floor level.
 // Bits follow seeded, asymmetric trajectories and settle. They never impede a second visit.
 function debris(g: G, v: Wall, t: number, steady: boolean, ramps: Ramps) {
   const { x, z, d, high: h } = v,
-    rand = seed(7415);
+    rand = seed(v.opening?.seed ?? 7415);
   const age = steady || v.broken === 0 ? 3 : Math.max(0, t - v.broken);
   for (const s of [-1, 1]) {
     const u = z + s * (d * 0.5 - 0.017);
@@ -248,9 +308,28 @@ function debris(g: G, v: Wall, t: number, steady: boolean, ramps: Ramps) {
       copper,
     );
   }
+  if (v.opening && age < 1.2 && !steady) {
+    const { left, right, high } = v.opening;
+    const burst = seed(v.opening.seed ^ 3846);
+    const middle = z + (left + right) / 2;
+    const heat = (1 - age / 1.2) ** 3;
+    g.glow(x + v.w / 2 + 0.18, 1.35, middle, 4.1, signal, heat);
+    g.light(x + v.w / 2 + 0.45, 1.8, middle, signal, heat * 1.5, 5, 'blast');
+    for (let i = 0; i < 68; i++) {
+      const t = age - burst() * 0.15;
+      const speed = 1.7 + burst() * 4;
+      const px = x + v.w / 2 + t * speed,
+        py = high * (0.15 + 0.84 * burst()) + t * (burst() * 3 - 5 * t);
+      const pz = middle + (right - left) * (burst() - 0.5) + t * (burst() - 0.5) * 4;
+      if (t < 0 || py < 0.04 || py > h || t > 0.72) continue;
+      g.rod([px, py, pz], [px - speed * 0.027, py + 0.045 * t, pz], 0.012, i % 3 ? warm : signal, 3);
+      g.glow(px, py, pz, 0.22, signal, Math.max(0, 0.7 - t));
+    }
+  }
   for (let i = 0; i < 32; i++) {
-    const off = (rand() - 0.5) * d,
-      y0 = 0.3 + rand() * 3.86;
+    const cut = v.opening;
+    const off = cut ? cut.left + rand() * (cut.right - cut.left) : (rand() - 0.5) * d,
+      y0 = 0.3 + rand() * ((cut?.high ?? 4.16) - 0.3);
     const speed = 0.4 + rand() * 2.38;
     const flight = (2 * y0) / (Math.sqrt(speed * speed + 17 * y0) - speed);
     const spin = Math.min(flight, age);
@@ -287,6 +366,15 @@ export function bulkheads(g: G, t: number, walls: Walls, steady: boolean, ramps:
       'dr-circuit/' + aisle,
       () => {
         for (const [i, v] of walls.entries()) if (v.z < -32 === archive) wall(g, v, i, ramps);
+        if (seal?.opening) {
+          survivingPaint(g, seal, walls.indexOf(seal));
+          drawBreach(
+            g,
+            { x: seal.x, y: seal.high / 2, z: seal.z, w: seal.w, h: seal.high, d: seal.d, yaw: 0 },
+            seal.opening,
+            iron,
+          );
+        }
         if (seal) {
           // Bend the actual throw line over the crest. Cap its ends inside the resupply area.
           const x = throwLine(seal);
@@ -297,11 +385,18 @@ export function bulkheads(g: G, t: number, walls: Walls, steady: boolean, ramps:
           }
         }
       },
-      revision + (seal && seal.broken >= 0 ? '/breached' : '/sealed'),
+      revision + (seal && seal.broken >= 0 ? '/breached/' + (seal.opening?.seed ?? 0) : '/sealed'),
     );
     if (seal) {
-      if (seal.broken >= 0) debris(g, seal, t, steady, ramps);
-      else
+      if (seal.broken >= 0) {
+        if (steady || seal.broken === 0 || t - seal.broken >= 3)
+          g.cache(
+            'dr-spent/' + aisle,
+            () => debris(g, seal, t, true, ramps),
+            revision + '/' + (seal.opening?.seed ?? 0),
+          );
+        else debris(g, seal, t, false, ramps);
+      } else
         for (const s of [-1, 1]) {
           g.glow(seal.x + 0.94, 1.36, seal.z + 0.18 * s, 0.51, signal, 0.24 + (steady ? 0 : 0.09 * Math.sin(t * 4.2)));
         }

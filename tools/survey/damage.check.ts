@@ -27,7 +27,7 @@ const strike = (d: FieldDamage, view: string, time: number, kind: 'blast' | 'sho
   const cam = shot(op, view, 0.41);
   return d.fire(cam, fieldRay(cam, 844, 390), kind, time);
 };
-const down = (d: FieldDamage) => d.parts.filter((b) => b.kind === 'bay' && !d.hp(b.id)).map((b) => b.id);
+const down = (d: FieldDamage) => d.parts.filter((b) => b.kind === 'bay' && !b.loose && !d.hp(b.id)).map((b) => b.id);
 
 test('every gate and its avenue are open to a squad, and the wall beside them is not', () => {
   const d = make(region);
@@ -112,7 +112,9 @@ test('a tap finds the support under it on every shape of screen', () => {
       for (let n = 1; n <= 4; n++) d.fire(cam, fieldRay(cam, width, height, x / width, y / height), 'shot', n);
       assert.equal(d.hp(id), 0, `${id} at ${width} by ${height}`);
     }
-    assert.equal(d.broken, 4, 'with both supports gone, the panels between them fall');
+    const mounted = d.parts.find((part) => part.mount === row + '-1')!;
+    assert.equal(d.hp(mounted.id), 0);
+    assert.equal(d.broken, 5, 'the two bearings bring down both panels and the case resting on them');
   }
 });
 
@@ -166,7 +168,10 @@ test('roadside cover breaks outside the cities of every terrain', () => {
     const made = generateRegion(province, 8127 + i, shapes[i]),
       d = make(made);
     assert.equal(strike(d, 'rail', 1, 'blast', deploy(made, 'Operations', 1)), 'Breached', province.id);
-    assert.equal(d.broken, 4, province.id);
+    const fallen = d.parts.filter((part) => !d.hp(part.id));
+    assert.equal(fallen.filter((part) => part.kind === 'rail').length, 4, province.id);
+    assert.equal(fallen.filter((part) => part.mount).length, 1, province.id);
+    assert.equal(d.broken, 5, province.id);
   });
 });
 
@@ -194,4 +199,20 @@ test('a walker stops at the wall and at a house, and passes through the breach',
       { ...across(0), x: home.x, z: home.z },
     );
   assert.ok(Math.hypot(inside.x - home.x, inside.z - home.z) > 2);
+});
+
+test('a survey tap finds the first permanent face without drilling through or damaging the bay behind it', () => {
+  const area = new WebAssembly.Instance(field, {}).exports as unknown as {
+    field_part(...args: number[]): number;
+    field_fire(...args: number[]): number;
+    field_contact(...args: number[]): number;
+  };
+  assert.equal(area.field_part(0, 2, -6, 5, 4, 1, 0, 0), 1);
+  assert.equal(area.field_part(0, 2, -9, 5, 4, 1, 0, 1), 1);
+  const ray = [0, 1.6, 0, 0, 0, -1];
+  assert.equal(area.field_fire(...ray, 20, 0, 1, 0), 0);
+  assert.equal(area.field_contact(...ray, 20), 5.5);
+  assert.equal(area.field_contact(...ray, 5), -1);
+  assert.equal(area.field_contact(0, 1.6, 0, 0, 0, NaN, 20), -1);
+  assert.equal(area.field_fire(...ray, 20, 0, 2, 0), 0);
 });

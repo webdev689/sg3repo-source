@@ -286,9 +286,14 @@ impl Conquest {
         force: u8,
     ) -> (f64, Option<u32>) {
         let hit = Self::first_hit(run, source, from, line);
-        let Some((index, stop)) = self.barrier_hit(from, line, hit.0) else { return hit };
-        self.strike_barrier(run, index, force);
-        (stop, None)
+        if let Some((index, stop)) = self.barrier_hit(from, line, hit.0) {
+            self.strike_barrier(run, index, force);
+            return (stop, None);
+        }
+        if force > 0 && hit.1.is_none() && hit.0 < 1. {
+            run.shoot_land(from, line, hit.0, force);
+        }
+        hit
     }
 
     /// A soldier of the other side from `side` is hit by something nobody of the squad fired.
@@ -375,8 +380,7 @@ impl Conquest {
             run.stain(x, z, Stain::Scorch, 2.2);
         }
         self.shell_damage(shell.to);
-        run.blast_cover(x, z, y);
-        run.pummel(shell.to, CANNON);
+        run.burst_cover(shell.to, CANNON);
         let shakes = |run: &mut Run| run.shake = max(run.shake, 0.5 * (1. - unit(run.near(x, z) / 32.)));
         shakes(run);
         run.others_too(shakes);

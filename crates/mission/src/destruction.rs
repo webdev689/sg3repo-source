@@ -9,11 +9,27 @@ use alloc::{vec, vec::Vec};
 
 pub(crate) mod collapse;
 pub mod field;
+pub(crate) mod opening;
 mod pits;
 pub(crate) use pits::Pit;
 use pits::{Pits, dig};
 pub const BLAST_RADIUS: f64 = 4.3;
 pub const SMASH_RADIUS: f64 = 0.9;
+
+/// Keep one traversal per source in the two WebAssembly modules. Otherwise each consumer's
+/// fold, find or any can embed the entire spatial scan or the wreck's chain of barriers.
+#[derive(Debug)]
+pub(crate) struct Contacts<Source>(pub(crate) Source);
+
+impl<Source: Iterator> Iterator for Contacts<Source> {
+    type Item = Source::Item;
+
+    #[inline(never)]
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next()
+    }
+}
+
 fn blast_force(distance: f64, radius: f64) -> u8 {
     if radius > 1. && distance > radius * 0.72 { 2 } else { 4 }
 }
@@ -280,16 +296,16 @@ impl Run {
         }
         far
     }
-    fn strike_panel(&mut self, id: usize, force: u8, dir: [f64; 2], height: f64) {
+    fn strike_panel(&mut self, id: usize, force: u8, dir: [f64; 2], hit: [f64; 3]) {
         let b = Bounds::at(id);
         let panel = &mut self.damage.panels[id];
         if panel.hp == 0 {
             return;
         }
-        panel.strike(force, self.t, dir, height, b.high);
+        panel.strike(force, self.t, dir, hit[1], b.high);
         let broken = panel.hp == 0;
         let scar = panel.scar;
-        self.splinter([b.x, scar, b.z], broken);
+        self.splinter([hit[0], scar, hit[2]], broken);
     }
     /// What is seen and heard of a solid struck, and of one broken.
     pub(crate) fn splinter(&mut self, [x, y, z]: [f64; 3], broken: bool) {
@@ -301,14 +317,16 @@ impl Run {
             let i = row * 4;
             if failed(self.damage.panels[i], self.damage.panels[i + 3]) {
                 for id in [i + 1, i + 2] {
-                    self.strike_panel(id, 4, [0., 0.], 0.25);
+                    let b = Bounds::at(id);
+                    self.strike_panel(id, 4, [0., 0.], [b.x, 0.25, b.z]);
                 }
             }
         }
     }
     pub(crate) fn shoot_cover(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
         if self.land.is_some() {
-            let barrier = self.barrier_hit(from, dir, end);
+            // An AI trace can already end exactly at the barrier. Its box uses a half-open segment.
+            let barrier = self.barrier_hit(from, dir, end.next_up());
             if let Some(hit) = self.shoot_land(from, dir, barrier.map_or(end, |(_, at)| at), force) {
                 return Some(hit);
             }
@@ -318,14 +336,26 @@ impl Run {
         }
         let (id, distance) = self.damage.nearest(from, dir, end)?;
         let hit = [from[0] + distance * dir[0], from[1] + distance * dir[1], from[2] + distance * dir[2]];
-        self.strike_panel(id, force, [dir[0], dir[2]], hit[1]);
-        self.supports();
+        if force > 0 {
+            let way = crate::ordnance::sight::unit_of(dir);
+            self.strike_panel(id, force, [way[0], way[2]], hit);
+            self.supports();
+        }
         Some(hit)
+    }
+    /// A short attack ends at the first wall, hull or ground even when it cannot break it.
+    pub(crate) fn strike_cover(&mut self, from: [f64; 3], ray: [f64; 3], reach: f64, force: u8) -> bool {
+        let end = self.wall_hit(from, ray, reach).unwrap_or(reach);
+        let ground = self
+            .land
+            .as_deref()
+            .map_or_else(|| self.soil_range(from, ray), |land| self.land_reach(land, from, ray, end * hypot(&ray)));
+        self.shoot_cover(from, ray, min(end, ground), force).is_some()
     }
     pub(crate) fn smash_cover(&mut self, x: f64, z: f64) {
         self.shatter(x, z, 1.1, SMASH_RADIUS);
     }
-    fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
+    pub(crate) fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
         if self.land.is_some() {
             self.blast_works([x, y, z], radius);
             return self.blast_land([x, y, z], radius);
@@ -341,13 +371,17 @@ impl Run {
                 continue;
             }
             let n = max(0.01, distance);
-            self.strike_panel(id, blast_force(distance, radius), [(b.x - x) / n, (b.z - z) / n], y);
+            self.strike_panel(id, blast_force(distance, radius), [(b.x - x) / n, (b.z - z) / n], [b.x, y, b.z]);
         }
         self.supports();
     }
     pub(crate) fn blast_cover(&mut self, x: f64, z: f64, y: f64) {
+        self.burst_cover([x, y, z], collapse::FRAG);
+    }
+    /// A tank shell and a grenade share their pressure and excavation, with one structural blow apiece.
+    pub(crate) fn burst_cover(&mut self, [x, y, z]: [f64; 3], blow: field::building::Blow) {
         self.shatter(x, z, y, BLAST_RADIUS);
-        self.pummel([x, y, z], collapse::FRAG);
+        self.pummel([x, y, z], blow);
         self.excavate(x, z, y, 1.);
     }
     pub(crate) fn strike_ground(&mut self, x: f64, z: f64, radius: f64) {

@@ -280,3 +280,31 @@ fn a_copy_shares_where_the_parts_stand_and_not_what_breaks_them() {
     assert!(copy.parts.iter().all(|part| part.state == SOUND));
     assert!(Arc::ptr_eq(&field.squares, &copy.squares) && Arc::ptr_eq(&field.rows, &copy.rows));
 }
+
+#[test]
+fn rail_cases_are_independent_and_never_float_after_a_collapse() {
+    let mut field = Field::default();
+    for x in [0., 1., 2., 3.] {
+        assert!(field.register([x, 0.6, 0.], [0.96, 1.2, 0.68], 0., Kind::Rail));
+    }
+    for x in [1., 2., 4.] {
+        assert!(field.register([x, 1.4, 0.], [0.72, 0.4, 0.5], 0., Kind::Bay));
+    }
+    let eye = [1., 1.4, 2.];
+    assert_eq!(field.nearest(eye, FORWARD, 4.), Some((4, 1.75)));
+    assert!(field.blocked([1., 1.21, 0.], 0.25, 1.7));
+    for t in 1..=4 {
+        assert!(field.fire(eye, FORWARD, 4., Action::Shot, f64::from(t), false));
+    }
+    assert!(field.stands(1));
+    assert!(!field.blocked([1., 1.21, 0.], 0.25, 1.7));
+    assert!(field.nearest(eye, FORWARD, 4.).is_none());
+    for x in [0., 3.] {
+        assert!(field.shoot([x, 0.6, 2.], FORWARD, 4., 4, 7.).is_some());
+    }
+    assert_eq!(field.parts[4].state.at, 4.);
+    assert_eq!(field.parts[5].state.at, 7.);
+    assert_eq!(field.broken(), 6);
+    assert!(field.stands(6));
+    assert!(field.nearest([2., 1.4, 2.], FORWARD, 4.).is_none());
+}

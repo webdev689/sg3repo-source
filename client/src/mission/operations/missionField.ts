@@ -79,11 +79,11 @@ export class MissionField implements Field {
   }
 
   get solids() {
-    return this.wear.parts;
+    return this.wear.solids;
   }
 
   stands(index: number) {
-    return this.wear.stands(this.wear.parts[index]!);
+    return this.wear.stands(this.wear.solids[index]!);
   }
 
   height(x: number, z: number, from = Infinity) {
@@ -119,7 +119,12 @@ export class MissionField implements Field {
       buildings.length === this.struck.length &&
       craters.length === this.pits.length &&
       craters.every((pit, i) => sameCut(pit, this.pits[i]!)) &&
-      parts.every((part, i) => part.id === this.seen[i]!.id && part.hp === this.seen[i]!.hp) &&
+      parts.every(
+        (part, i) =>
+          part.id === this.seen[i]!.id &&
+          part.hp === this.seen[i]!.hp &&
+          part.opening?.seed === this.seen[i]!.opening?.seed,
+      ) &&
       buildings.every(({ stage, id }, i) => stage === this.struck[i]!.stage && id === this.struck[i]!.id)
     )
       return;

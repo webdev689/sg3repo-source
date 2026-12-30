@@ -212,13 +212,7 @@ impl Run {
 
     /// Ten times a second: what it rests on heats and gives way, and the soil under it melts down.
     fn beam_cut(&mut self, beam: &mut Beam, foot: [f64; 3], solid: bool) {
-        let t = self.t;
-        if let Some(land) = &mut self.land {
-            let struck = land.field.melt(foot, CORE, t);
-            for (at, broke) in struck {
-                self.splinter(at, broke);
-            }
-        }
+        self.melt_land(foot, CORE);
         self.pummel(foot, FELLS);
         let [x, _, z] = foot;
         if solid || self.land.as_ref().is_none_or(|land| !land.digs(x, z)) {

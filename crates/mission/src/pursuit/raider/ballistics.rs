@@ -9,8 +9,9 @@ use crate::vehicle::turret::REACH;
 use crate::vehicle::{Contact, Vehicle};
 
 impl Pursuit {
-    /// Ground or a solid hazard along a metre-long ray. Bisect only the last metre and a half.
-    pub(in crate::pursuit) fn cover(&self, from: [f64; 3], ray: [f64; 3], reach: f64) -> Option<f64> {
+    /// Distance and whether a solid hazard stopped the shot. Only bisect the last metre
+    /// and a half of ground. All sights and shots use the same result, including a falling span.
+    pub(in crate::pursuit) fn cover(&self, from: [f64; 3], ray: [f64; 3], reach: f64) -> Option<(f64, bool)> {
         let object = self.obstacle(from, ray, reach);
         let limit = object.unwrap_or(reach);
         let buried = |at| {
@@ -29,11 +30,11 @@ impl Pursuit {
                         low = mid;
                     }
                 }
-                return Some(high);
+                return Some((high, false));
             }
             low = high;
         }
-        object
+        object.map(|at| (at, true))
     }
 }
 
@@ -92,9 +93,11 @@ impl Run {
         let length = next - shell.passed;
         shell.passed = next;
         let hull = self.pursuit_hull(shell.by, from, ray, length);
-        if let Some(at) = chase.cover(from, ray, hull.map_or(length, |(_, contact)| contact.at)) {
+        if let Some((at, hazard)) = chase.cover(from, ray, hull.map_or(length, |(_, contact)| contact.at)) {
             let mark = along(from, ray, at);
-            self.hit_hazard(chase, mark);
+            if hazard {
+                self.hit_hazard(chase, mark);
+            }
             return Some((mark, false));
         }
         hull.map(|(id, contact)| (along(from, ray, contact.at), shell.home && id == chase.ride))
@@ -140,10 +143,16 @@ impl Run {
         let contact = self.pursuit_hull(raider.id, muzzle, ray, past);
         let reach = contact.map_or(past, |(_, hit)| hit.at);
         let cover = chase.cover(muzzle, ray, reach);
-        let mark = along(muzzle, ray, cover.unwrap_or(reach));
+        let mark = along(muzzle, ray, cover.map_or(reach, |(at, _)| at));
         raider.tracer = Some(mark);
         self.enemy_sound("raiderShot", muzzle[0], muzzle[2]);
-        if cover.is_none() && contact.is_some_and(|(id, _)| id == chase.ride) {
+        if let Some((_, hazard)) = cover {
+            if hazard {
+                self.hit_hazard(chase, mark);
+            } else {
+                self.burst(mark, "#c7a884", 3, 1.8);
+            }
+        } else if contact.is_some_and(|(id, _)| id == chase.ride) {
             self.burst(mark, "#ffc26a", 4, 2.6);
             self.batter(chase, [muzzle[0], muzzle[2]], super::SCRATCH);
         }

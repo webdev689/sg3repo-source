@@ -270,7 +270,7 @@ export class Moments {
     const seed = chance() * 9;
     if (face[1] > 0.4 && at[1] < this.floor(at[0], at[2]) + 0.15)
       this.scars.char(at[0], at[2], 0.5, 0.5, 0.2, born, seed);
-    else this.marks.add({ at, face, size: 0.3, born, seed, style: STYLE.soot }, this.field);
+    else this.marks.add({ at, face, size: 0.3, born, seed, pattern: STYLE.soot }, this.field);
   }
 
   private lob({ on }: OrdnanceEvent, at: V, born: number, size: number, kick: number, scorch: number): void {
@@ -348,7 +348,7 @@ export class Moments {
     if (struck === 'soil') this.scars.hole(at[0], at[2], ...unit(d), born, seed);
     else if (!flesh)
       this.marks.add(
-        { at, face: n, size: 0.13 + 0.09 * chance(), born, seed: chance() * 9, style: STYLE.hole },
+        { at, face: n, size: 0.13 + 0.09 * chance(), born, seed: chance() * 9, pattern: STYLE.hole },
         this.field,
       );
   }
@@ -444,7 +444,7 @@ export class Moments {
   /** Everything thrown up and still settling. */
   draw(time: number): void {
     const { brush, comfort } = this;
-    this.marks.draw(brush, this.field, time);
+    this.marks.draw(brush, this.field, time, comfort.steady);
     this.ruts.draw(time);
     this.debris.draw(time);
     for (const e of this.landings) if (time >= e.born) drawLanding(brush, this.floor, e, time - e.born);

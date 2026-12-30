@@ -173,6 +173,9 @@ impl Run {
         let broken = self.rack_age();
         out.open("rack", "{");
         out.number("broken", broken);
+        if broken >= 0. {
+            self.cuts[0].write(out);
+        }
         out.number("near", self.near_mount().map_or(-1., |index| index as f64));
         out.number("taken", intro.rack.map_or(-1., f64::from));
         out.open("supply", "{");

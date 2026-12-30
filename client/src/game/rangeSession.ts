@@ -7,6 +7,8 @@ import { sightLabels } from '../platform/armory.ts';
 import type { WatchMember } from '../platform/deckRoster.ts';
 import type { Platform, Sound } from '../platform/platform.ts';
 import type { Mission, MissionFile, MissionState } from '../rules/mission.ts';
+import { rifleTravel } from '../mission/hostiles/soldierIssue.ts';
+import { Marks } from '../mission/ordnance/marks.ts';
 import { noteShot } from '../mission/arms/kick.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { FixedStep } from './fixedStep.ts';
@@ -82,6 +84,10 @@ export class LanePartner {
   private volley = 0;
   private elapsed = 0;
   rounds = 0;
+  readonly holes = new Marks();
+  get time() {
+    return this.elapsed;
+  }
   constructor(member: WatchMember, make: () => Mission, sound: Audio, foundry: Foundry) {
     this.member = member;
     this.look = fieldLook(member.seed, member.faction);
@@ -94,6 +100,16 @@ export class LanePartner {
     const sighted = this.left > 0 || now >= this.until - 0.36;
     if (this.gun.step(0, 0, this.left > 0, sighted, false)) {
       this.rounds++;
+      // The crew always aim at the centre. A new puncture replaces the previous one.
+      this.holes.reset();
+      this.holes.hole({
+        at: [crewTarget.x, crewTarget.y, -crewTarget.depth],
+        born: now + rifleTravel(crewTarget.depth + neighbour.z),
+        face: [0, 0, 1],
+        material: 'metal',
+        size: 0.096,
+        seed: this.rounds * 53,
+      });
       if (--this.left === 0) this.until = now + 0.85 + ((this.volley * 13) % 5) * 0.27;
     }
   }

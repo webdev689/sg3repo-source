@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { G, Point } from '../render/g.ts';
 import { box, FLOATS, rod, roundly } from '../render/geometry.ts';
-import { drawRangeHall, crewLane } from './rangeHall.ts';
+import { drawRangeHall, crewLane, rangeStop } from './rangeHall.ts';
 import { rangePlate, type RangePlate } from './rangeTargets.ts';
 
 class Canvas {
@@ -176,4 +176,16 @@ test('the scored surface is ahead of all mounts and the crew flash waits for the
   assert.equal(room.lights, 1);
   assert.equal(shot(0.5), rest);
   assert.equal(room.lights, 1);
+});
+
+test('a stray round meets the nearest sloping grate, trough, side wall, overhead or deck', () => {
+  const stop = (yaw: number, pitch: number) => rangeStop(1.61, yaw, pitch)!;
+  const grate = stop(0.09, 0);
+  assert.ok(grate.at[2] < -29.42 && grate.at[2] > -29.71);
+  assert.ok(grate.face[1] > 0 && grate.face[2] > 0);
+  assert.ok(Math.abs(stop(0, -0.05).at[2] + 29.08) < 1e-8);
+  assert.equal(stop(0.47, 0).at[0], 5.5);
+  assert.equal(stop(0, 0.21).at[1], 5);
+  assert.ok(Math.abs(stop(0, -0.18).at[1]) < 1e-8);
+  assert.equal(rangeStop(1.61, Math.PI, 0), undefined);
 });
