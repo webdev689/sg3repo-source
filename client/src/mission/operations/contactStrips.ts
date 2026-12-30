@@ -50,8 +50,11 @@ export function fittedStrips(
       inset = (b - a) * (count === 1 ? 0.13 : 0.16),
       left = i ? a - 0.003 : a + inset,
       right = i + 1 < count ? b + 0.003 : b - inset;
-    const [a0, a1] = span(row, a + inset),
-      [b0, b1] = span(row, b - inset),
+    // Sample slightly in from both ends. A broad strip cut at its tips alone loses the
+    // middle of the face, particularly on small boulders with just one or three strips.
+    const cut = (b - a) * (count === 1 ? 0.23 : count === 3 ? 0.27 : 0.17),
+      [a0, a1] = span(row, a + cut),
+      [b0, b1] = span(row, b - cut),
       lo = Math.max(a0, b0),
       hi = Math.min(a1, b1);
     if (hi <= lo) continue;

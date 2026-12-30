@@ -43,21 +43,26 @@ export function rockContacts(
   const { rows } = rockProfile(layers, seed),
     root = Math.min(...rows[0]!.ring.map((p) => p[1])),
     // A shelter's pillars stay upright. Only freestanding spires can lean out across the path.
-    courses = kind === 'stone' ? Math.min(5, Math.ceil(height / 5)) : 1;
+    courses = kind === 'stone' ? Math.min(5, Math.ceil(height / 5)) : 1,
+    soil = !roof && height > 3 ? rows.map(({ ring }) => ring.map(([x, , z]) => ground(x, z))) : undefined;
   for (let i = 0; i < courses; i++) {
     const bottom = foot + (height * i) / courses,
       high = foot + (height * (i + 1)) / courses,
       y = bottom + (i || roof ? (high - bottom) / 2 : Math.min(1.05, (high - bottom) * 0.55));
-    // On the downhill side the bare toe may be several metres below the centre. Take the first cut
-    // relative to the soil at each vertex, stopping short of the next course on the high side.
-    const base = !i && !roof && height > 3;
-    const cut = base
-      ? rows.map(({ ring, layer }) => ({
+    // On a slope even an upper course can reach a soldier. Measure at chest height on that side,
+    // keeping the cut inside the course. A face entirely overhead keeps its mid-height section.
+    const cut = soil
+      ? rows.map(({ ring, layer }, row) => ({
           layer,
-          ring: ring.map(([x, v, z]): Point => [x, v - Math.min(high - 0.3, ground(x, z) + 1.05), z]),
+          ring: ring.map(([x, v, z], vertex): Point => {
+            const foot = soil[row]![vertex]!,
+              chest = Math.min(high - 0.3, foot + 1.05),
+              plane = !i ? chest : foot < bottom - 2.5 ? y : Math.max(bottom + 0.18, chest);
+            return [x, v - plane, z];
+          }),
         }))
       : rows;
-    fittedStrips(section(cut, base ? 0 : y), i ? bottom - 0.003 : root, high, yaw, (stand) => {
+    fittedStrips(section(cut, soil ? 0 : y), i ? bottom - 0.003 : root, high, yaw, (stand) => {
       // High overhangs must stop rounds but leave the ground underneath open.
       if (roof || (i && bottom - 0.003 > ground(stand.x, stand.z) + 2)) stand.ceiling = true;
       contact(stand);

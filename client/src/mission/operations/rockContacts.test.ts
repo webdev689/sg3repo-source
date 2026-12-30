@@ -37,6 +37,10 @@ test('the open shoulder beside the Bastion spire clears a vehicle and the rock s
   for (const dy of [0.5, 1, 1.8, 2.8]) assert.ok(gap(parts, at.x, y + dy, at.z) > 2);
   const rocks = parts.filter((p) => p.id.startsWith('rock202-stand-'));
   assert.equal(gap(rocks, 278, region.height(278, 567) + 1, 567), 0);
+  // Higher up this hillside the second course of a spire used to reach a soldier's shoulders.
+  const bank = { x: -102.11776, z: -489.78594 },
+    slope = partsWithin(region, bank, 40, (p) => Math.hypot(p.x - bank.x, p.z - bank.z) < 40);
+  assert.ok(gap(slope, bank.x, region.height(bank.x, bank.z) + 1.6, bank.z) > 0.5);
   const contacts = (far: boolean) => {
     const solids: Stand[] = [];
     outcrops(
