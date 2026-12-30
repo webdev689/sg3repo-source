@@ -18,6 +18,7 @@ impl Part {
         self.bounds.high * 0.5 + self.pitch() * clamp(z, -self.bounds.wz, self.bounds.wz)
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn section(self, x: f64, z: f64) -> [f64; 2] {
         if self.flight() {
             let top = self.base() + self.rise(self.local([x, 0., z])[2]);
