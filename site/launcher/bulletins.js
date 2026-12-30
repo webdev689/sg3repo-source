@@ -2,6 +2,8 @@
 function openStory(id) {
   const a = feed.stories.find((t) => t.id === id),
     d = $('#story');
+  if (!a) return;
+  const related = feed.notes.find((note) => note.guideId === id)?.id || a.related;
   d.innerHTML =
     modalHead('story-title', a.title) +
     '<div class="scroll"><div class="still">' +
@@ -30,9 +32,14 @@ function openStory(id) {
   $('#guide-controls').onclick = () => openSettings('controls');
   $('#related').onclick = () => {
     d.close();
-    readNote(a.related);
+    readNote(related);
   };
   openPanel(d);
+  setRoute('guide/' + id);
+  d.onclose = () => {
+    if (!d.open && location.hash === '#guide/' + id)
+      setRoute(view === 'notes' ? 'note/' + selectedNote : view === 'news' ? '' : view);
+  };
 }
 function readNote(id) {
   selectedNote = id;
@@ -86,7 +93,7 @@ function renderNotes() {
         '</button>',
     )
     .join('');
-  const guide = feed.stories.find((story) => story.related === n.id);
+  const guides = feed.stories.filter((story) => story.related === n.id || story.id === n.guideId);
   const video = filmOf(n);
   const chapter = video?.chapters?.find(([, title]) => title === n.chapter);
   const watch = video?.spoilers ? 'Watch with spoilers' : chapter ? 'Watch chapter' : 'Watch video';
@@ -109,16 +116,24 @@ function renderNotes() {
       )
       .join('') +
     '<div class="reading-actions">' +
-    (guide
-      ? '<button id="note-guide" class="action" aria-haspopup="dialog">' + icon('book') + esc(guide.tag) + '</button>'
-      : '') +
+    guides
+      .map(
+        (guide) =>
+          '<button data-guide="' +
+          guide.id +
+          '" class="action" aria-haspopup="dialog">' +
+          icon('book') +
+          esc(guide.tag) +
+          '</button>',
+      )
+      .join('') +
     (video
       ? '<button id="note-video" class="ghost" aria-haspopup="dialog">' + icon('circleplay') + watch + '</button>'
       : '') +
     '<button class="ghost" id="prior">' +
     icon('archive') +
     'Browse archive</button></div></div>';
-  if (guide) $('#note-guide').onclick = () => openStory(guide.id);
+  for (const button of $$('#note [data-guide]')) button.onclick = () => openStory(button.dataset.guide);
   if (video) $('#note-video').onclick = () => openFilm(video, chapter?.[0]);
   $('#prior').onclick = () => {
     page('archive');
@@ -218,3 +233,77 @@ $('#results').onclick = (e) => {
     $('#query').focus();
   }
 };
+
+// All guides come from the same last-good feed used by the carousel and update notes.
+const guideSearch = $('#guide-query');
+function renderGuides() {
+  const terms = guideSearch.value.trim().toLowerCase().split(/\s+/);
+  const stories = feed.stories.filter((story) => {
+    const text = [story.title, story.tag, story.lead, ...story.sections.flatMap(([heading, body]) => [heading, body])]
+      .join(' ')
+      .toLowerCase();
+    return terms.every((word) => text.includes(word));
+  });
+  $('#guide-count').textContent = stories.length === 1 ? '1 guide' : stories.length + ' guides';
+  const list = $('#guide-list');
+  const focused = document.activeElement.dataset.guide;
+  list.innerHTML =
+    stories
+      .map(
+        (story) =>
+          '<button class="guide-card" aria-haspopup="dialog" data-guide="' +
+          story.id +
+          '">' +
+          art(story, 'loading="lazy"') +
+          '<span class="guide-caption"><span class="meta">' +
+          esc(story.tag) +
+          '</span><strong>' +
+          esc(story.title) +
+          '</strong></span>' +
+          icon('right') +
+          '</button>',
+      )
+      .join('') ||
+    '<div class="empty">No matching guides.<button id="clear-guides" class="action">Clear search</button></div>';
+  if (focused && validId(focused))
+    (list.querySelector('[data-guide="' + focused + '"]') || guideSearch).focus({ preventScroll: true });
+}
+guideSearch.oninput = renderGuides;
+$('#guide-list').onclick = (event) => {
+  const card = event.target.closest('[data-guide]');
+  if (card) openStory(card.dataset.guide);
+  if (event.target.id === 'clear-guides') {
+    guideSearch.value = '';
+    renderGuides();
+    guideSearch.focus();
+  }
+};
+
+// Keep the address shareable without filling browser history with each carousel or archive click.
+function setRoute(path) {
+  const hash = path ? '#' + path : '';
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+}
+function openRoute() {
+  const hash = location.hash;
+  const match = /^#(guide|note)\/([a-z0-9-]+)$/.exec(hash);
+  if ($('#story').open) $('#story').close();
+  if (hash === '#archive' || hash === '#guides') page(hash.slice(1));
+  else if (match?.[1] === 'guide') {
+    const id = match[2];
+    guideSearch.value = '';
+    page('guides');
+    const card = $('#guide-list [data-guide="' + id + '"]');
+    if (!card) return toast('This guide is no longer available.');
+    card.focus();
+    openStory(id);
+  } else if (match?.[1] === 'note') {
+    const id = match[2];
+    if (feed.notes.some((note) => note.id === id)) readNote(id);
+    else {
+      page('archive');
+      toast('This update is no longer in the archive.');
+    }
+  } else if (view !== 'news') page('news');
+}
+window.addEventListener('hashchange', openRoute);

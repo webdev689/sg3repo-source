@@ -944,12 +944,19 @@ figcaption span + span {
 }
 .orders {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4vw;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2.5vw;
   counter-reset: mission;
   margin-top: clamp(28px, 3vw, 55px);
 }
+@media (max-width: 1110px) {
+  .orders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .orders > div {
+  display: flex;
+  flex-direction: column;
   padding-top: 24px;
   border-top: 1px solid #3a4656;
 }
@@ -963,7 +970,8 @@ figcaption span + span {
   margin-right: 15px;
 }
 .orders p {
-  margin-top: 12px;
+  flex: 1;
+  margin: 12px 0;
   font-size: 1.04rem;
 }
 .atlas {
@@ -4086,4 +4094,114 @@ input[type='range'] {
 .synopsis,
 #updates summary span {
   overflow-wrap: anywhere;
+}
+
+/* Expedition records */
+.lead .kicker a {
+  padding: 6px 0 6px 14px;
+  border-left: 1px solid #ffffff4a;
+  color: #a6efe5;
+  letter-spacing: 0.08em;
+}
+.lead .kicker a:hover {
+  color: var(--paper);
+}
+.shift {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(52px, 6vw, 105px) 0;
+  border-top: 1px solid var(--line);
+  background: #070c15;
+}
+.shift > img,
+.shift::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+  object-position: center;
+}
+.shift::before {
+  content: '';
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #060911 2%, #070d17ed 27%, #070d17af 48%, #070d1708 78%),
+    linear-gradient(0deg, #06091299, transparent 50%);
+}
+.shift-copy {
+  max-width: min(55vw, 610px);
+}
+.shift-copy p {
+  margin-top: 18px;
+  max-width: 49ch;
+  color: var(--paper);
+}
+#shiftSites {
+  margin: 26px 0;
+  gap: 0 24px;
+}
+.logs {
+  min-height: 6.1em;
+}
+.logs figure {
+  margin: 0;
+  border-left: 2px solid #8edfd4;
+  padding-left: 18px;
+}
+.logs .micro {
+  color: #a5e6df;
+}
+.logs blockquote {
+  font:
+    700 clamp(1.05rem, 1.45vw, 1.3rem)/1.38 Space,
+    Arial,
+    sans-serif;
+  margin: 6px 0 0;
+  max-width: 38ch;
+}
+.shift .timeLink,
+.newsIntro > .timeLink {
+  margin-top: 14px;
+  width: fit-content;
+}
+@media (max-width: 900px) {
+  .shift-copy {
+    max-width: 540px;
+  }
+  .shift::before {
+    background: linear-gradient(90deg, #060911f9, #070d1790);
+  }
+}
+@media (max-width: 700px) {
+  .shift {
+    padding-top: 40vw;
+  }
+  .shift > img {
+    height: 60vw;
+  }
+  .shift::before {
+    background: linear-gradient(0deg, #070c15 3%, transparent 60%);
+    height: 60vw;
+  }
+  #shiftSites {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  #shiftSites button {
+    font-size: 0.8rem;
+    letter-spacing: 0.025em;
+    text-wrap: balance;
+  }
+  .lead .kicker {
+    flex-wrap: wrap;
+    gap: 6px;
+    letter-spacing: 0.045em;
+  }
+  .lead .kicker a {
+    letter-spacing: 0;
+    padding-left: 8px;
+  }
 }
