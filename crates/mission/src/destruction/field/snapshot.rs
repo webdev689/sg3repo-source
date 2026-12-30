@@ -36,17 +36,21 @@ impl Field {
             out.close("}");
         }
         out.open("parts", "[");
-        for i in self.fragile.iter().map(|&id| usize::from(id)) {
-            let part = self.parts[i];
+        let mut openings = self.openings.as_slice();
+        for &id in self.fragile.iter() {
+            let part = &self.parts[usize::from(id)];
             let state = part.state;
             if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece | Kind::Bulkhead) {
                 continue;
             }
             out.open("", "{");
-            out.whole("id", u32::try_from(i).unwrap_or_default());
+            out.whole("id", u32::from(id));
             out.whole("hp", u32::from(state.hp));
-            if let Some(opening) = self.openings.get(&(i as u16)) {
+            if let [(key, opening), rest @ ..] = openings
+                && *key == id
+            {
                 opening.write(out);
+                openings = rest;
             }
             for (key, value) in [
                 ("at", state.at),

@@ -258,7 +258,8 @@ pub struct Field {
     /// The first of each row of four rails.
     rows: Arc<Vec<usize>>,
     contact: Option<(usize, [f64; 3])>,
-    openings: BTreeMap<u16, super::opening::Opening>,
+    /// Only the bays that left a frame, in the same part order as `fragile`.
+    openings: Vec<(u16, super::opening::Opening)>,
 }
 impl Field {
     /// Rails are registered in consecutive rows of four, bearings first and last.
@@ -317,7 +318,7 @@ impl Field {
     }
     /// Cull overhead storeys and the floors below before rotating into the part's frame.
     pub(crate) fn band(&self, x: f64, z: f64, reach: f64, low: f64, high: f64) -> impl Iterator<Item = Part> + '_ {
-        (square(x - reach)..=square(x + reach))
+        let parts = (square(x - reach)..=square(x + reach))
             .flat_map(move |column| (square(z - reach)..=square(z + reach)).map(move |row| (column, row)))
             .filter_map(|at| self.squares.get(&at))
             .flatten()
@@ -328,7 +329,8 @@ impl Field {
                     && part.centre[1] - part.bounds.high * 0.5 <= high + 0.2
                     && part.stands_by(x, z, reach)
             })
-            .copied()
+            .copied();
+        super::Contacts(parts)
     }
     /// The parts that stand within `reach` of a point, each once, with its number.
     pub(crate) fn near(&self, x: f64, z: f64, reach: f64) -> Vec<(usize, Part)> {
@@ -388,7 +390,8 @@ impl Field {
             square(min(a, b) - 0.01 - pad)..=square(max(a, b) + 0.01 + pad)
         };
         let squares = columns.flat_map(move |column| rows(column).map(move |row| (column, row)));
-        squares.filter_map(|at| self.squares.get(&at)).flatten().map(|&id| usize::from(id))
+        let ids = squares.filter_map(|at| self.squares.get(&at)).flatten().map(|&id| usize::from(id));
+        super::Contacts(ids)
     }
     #[must_use]
     pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {

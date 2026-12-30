@@ -47,15 +47,15 @@ impl Opening {
         }
     }
 
-    /// Local [start, end, foot, top]. Both legs run all the way up to the original wall cap.
-    pub(crate) fn pieces(self, width: f64, tall: f64) -> [[f64; 4]; 5] {
-        [
-            [-width * 0.5, self.left, 0., tall],
-            [self.right, width * 0.5, 0., tall],
-            [self.left, self.inner_left, self.shoulder, tall],
-            [self.inner_right, self.right, self.shoulder, tall],
-            [self.inner_left, self.inner_right, self.high, tall],
-        ]
+    /// Local [start, end, foot]. Both legs and the three upper pieces end at the original wall cap.
+    pub(crate) fn piece(&self, index: usize, width: f64) -> [f64; 3] {
+        match index {
+            0 => [-width * 0.5, self.left, 0.],
+            1 => [self.right, width * 0.5, 0.],
+            2 => [self.left, self.inner_left, self.shoulder],
+            3 => [self.inner_right, self.right, self.shoulder],
+            _ => [self.inner_left, self.inner_right, self.high],
+        }
     }
 
     pub(crate) fn write(self, out: &mut Writer<'_>) {

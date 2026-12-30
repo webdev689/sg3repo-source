@@ -103,7 +103,7 @@ export class Marks {
   add(mark: StrikePoint & Pick<Mark, 'face' | 'pattern'>, field: Supports | undefined): void {
     const surface = field && contact(field, mark.at, mark.face);
     if (!surface) this.keep({ ...mark, material: 'stone' });
-    else if (field!.stands(surface.on.id)) this.keep({ ...mark, ...surface, size: clipped(mark.size, surface.edge) });
+    else if (field.stands(surface.on.id)) this.keep({ ...mark, ...surface, size: clipped(mark.size, surface.edge) });
   }
   /** A rifle trace may end on armour or a vehicle. Only a measured structure takes a stationary hole. */
   hit(mark: StrikePoint, field: Supports, index?: number) {

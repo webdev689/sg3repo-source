@@ -34,14 +34,14 @@ impl Run {
 
     // Both high and floor-level remains are written to the client. Only the legs obstruct a walking body.
     pub(super) fn weld_pieces(&self, upper: bool) -> impl Iterator<Item = (Wall, f64)> {
-        let rack = (self.has_rack() && !self.rack_closed()).then_some((SEAL, self.cuts[0]));
-        let west = self.breach_at.map(|_| (PLATE, self.cuts[1]));
-        rack.into_iter().chain(west).flat_map(move |(wall, cut)| {
-            let across = wall.w > wall.depth;
-            let list = cut.pieces(max(wall.w, wall.depth), wall.high);
-            list.into_iter().filter(move |piece| (piece[2] > 0.) == upper).map(move |[lo, hi, foot, top]| {
-                let mut piece = Wall { kind: Structure::Hull, high: top, ..wall };
-                if across {
+        let rack = (self.has_rack() && !self.rack_closed()).then_some((&SEAL, &self.cuts[0]));
+        let west = self.breach_at.map(|_| (&PLATE, &self.cuts[1]));
+        let pieces = rack.into_iter().chain(west).flat_map(move |(wall, cut)| {
+            let indices = if upper { 2..5 } else { 0..2 };
+            indices.map(move |index| {
+                let [lo, hi, foot] = cut.piece(index, max(wall.w, wall.depth));
+                let mut piece = Wall { kind: Structure::Hull, ..*wall };
+                if wall.w > wall.depth {
                     piece.x += (lo + hi) * 0.5;
                     piece.w = hi - lo;
                 } else {
@@ -50,7 +50,8 @@ impl Run {
                 }
                 (piece, foot)
             })
-        })
+        });
+        crate::destruction::Contacts(pieces)
     }
 
     pub(super) fn write_remains(&self, out: &mut Writer<'_>) {

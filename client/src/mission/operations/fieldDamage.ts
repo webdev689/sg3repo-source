@@ -222,7 +222,7 @@ export class FieldWear {
       if (!hit.hp && part.id.startsWith('overrun-')) this.traces.mark('lattice', pt[0], pt[2], 2.7, time, hit.id, true);
       this.effects.set(hit.id, {
         pits: '',
-        at: hit.at,
+        at: Number.isFinite(hit.at) ? hit.at : time,
         e: {
           ...source,
           paint: part.paint,

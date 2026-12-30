@@ -23,12 +23,13 @@ impl Field {
         let [cos, sin] = part.axis;
         let yaw = libm::atan2(sin, cos);
         let [cx, _, cz] = part.centre;
-        let pieces = opening.pieces(width, tall).map(|[lo, hi, bottom, top]| {
+        let pieces = core::array::from_fn::<_, 5, _>(|index| {
+            let [lo, hi, bottom] = opening.piece(index, width);
             let along = (lo + hi) / 2.;
             let (dx, dz, w, depth) =
                 if flipped { (0., along, thickness, hi - lo) } else { (along, 0., hi - lo, thickness) };
-            let centre = [cx + dx * cos + dz * sin, part.base() + (bottom + top) / 2., cz + dz * cos - dx * sin];
-            (centre, [w, top - bottom, depth])
+            let centre = [cx + dx * cos + dz * sin, part.base() + (bottom + tall) / 2., cz + dz * cos - dx * sin];
+            (centre, [w, tall - bottom, depth])
         });
         if pieces.iter().any(|(centre, _)| centre.iter().any(|axis| axis.abs() >= 10000.)) {
             return;
@@ -37,7 +38,9 @@ impl Field {
             let added = self.register(centre, size, yaw, Kind::Shell);
             debug_assert!(added);
         }
-        self.openings.insert(id as u16, opening);
+        // A bay breaks once. Pay for ordering only on fracture, never on each snapshot.
+        let slot = self.openings.partition_point(|&(key, _)| usize::from(key) < id);
+        self.openings.insert(slot, (id as u16, opening));
     }
 }
 
@@ -45,6 +48,31 @@ impl Field {
 mod tests {
     use super::*;
     use crate::destruction::field::Action;
+
+    #[test]
+    fn snapshots_keep_each_opening_on_its_original_wall_after_out_of_order_hits() {
+        use crate::json::{Value, parse};
+
+        let mut field = Field::default();
+        for x in [-10., 0., 10.] {
+            assert!(field.register([x, 2., 0.], [6., 4., 1.], 0., Kind::Bay));
+        }
+        field.strike(2, 4, 1., [0., -1.], [11., 1., 0.5]);
+        field.strike(1, 1, 2., [0., -1.], [0., 1., 0.5]);
+        let earlier = field.clone();
+        field.strike(0, 4, 3., [0., -1.], [-11., 1., 0.5]);
+        let snapshot = parse(&field.state()).unwrap();
+        let Some(Value::Array(parts)) = snapshot.get("parts") else { panic!("missing damaged walls") };
+        assert_eq!(parts.len(), 3);
+        assert!(parts[1].get("opening").is_none());
+        for (id, opening) in &field.openings {
+            let part = &parts[usize::from(*id)];
+            let seed = part.get("opening").unwrap().get("seed").and_then(Value::number);
+            assert_eq!(seed, Some(f64::from(opening.seed)));
+        }
+        assert_eq!(field.openings.len(), 2);
+        assert_eq!(earlier.openings, field.openings[1..]);
+    }
 
     #[test]
     fn the_shell_and_its_shot_and_movement_queries_change_together_on_either_axis() {
@@ -58,7 +86,7 @@ mod tests {
             let from = local(1., 1.45, 3.);
             assert!(field.fire(from, dir, 8., Action::Blast, 0.95, false));
             assert_eq!(field.count(), 6);
-            let hole = field.openings[&0];
+            let hole = field.openings[0].1;
             let x = (hole.left + hole.right) * 0.5;
             let feet = local(x, 0., 0.);
             assert!(!field.blocked(feet, 0.42, 1.8));

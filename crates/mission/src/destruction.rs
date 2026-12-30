@@ -15,6 +15,21 @@ pub(crate) use pits::Pit;
 use pits::{Pits, dig};
 pub const BLAST_RADIUS: f64 = 4.3;
 pub const SMASH_RADIUS: f64 = 0.9;
+
+/// Keep one traversal per source in the two WebAssembly modules. Otherwise each consumer's
+/// fold, find or any can embed the entire spatial scan or the wreck's chain of barriers.
+#[derive(Debug)]
+pub(crate) struct Contacts<Source>(pub(crate) Source);
+
+impl<Source: Iterator> Iterator for Contacts<Source> {
+    type Item = Source::Item;
+
+    #[inline(never)]
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next()
+    }
+}
+
 fn blast_force(distance: f64, radius: f64) -> u8 {
     if radius > 1. && distance > radius * 0.72 { 2 } else { 4 }
 }

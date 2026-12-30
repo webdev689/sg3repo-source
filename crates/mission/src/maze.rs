@@ -171,13 +171,15 @@ impl Run {
     /// Active barriers for bodies, pathfinding, shots and explosives. The serialized map
     /// retains the broken seal for debris, and renders the moving shutter independently.
     pub(crate) fn barriers(&self) -> impl Iterator<Item = Wall> + '_ {
-        self.structure()
+        let walls = self
+            .structure()
             .filter(|wall| wall.present(self))
             .chain(self.weld_pieces(false).map(|(wall, _)| wall))
             .chain(self.contact_closed().then_some(SHUTTER))
             .chain(self.rack_closed().then_some(SEAL))
             .chain(self.has_rack().then_some([LOCKER, RACKS[0], RACKS[1]]).into_iter().flatten())
-            .filter(|_| self.land.is_none())
+            .take_while(|_| self.land.is_none());
+        crate::destruction::Contacts(walls)
     }
 
     pub(crate) fn write_walls(&self, out: &mut Writer<'_>) {
