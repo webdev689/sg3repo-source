@@ -66,6 +66,16 @@ impl Land {
             && (!self.flagged(x, z, CLOSED) || self.deck(x, z, feet).is_some())
     }
 
+    /// A low floor by itself says nothing about water. A shore may cut across a
+    /// triangle whose nearest sample is dry, so check all three of its vertices.
+    fn flooded(&self, x: f64, z: f64) -> bool {
+        let ([column, row], [east, south]) = self.square(x, z);
+        let nw = row * self.across + column;
+        let third = if east + south <= 1. { nw } else { nw + self.across + 1 };
+        let flags = self.flags[nw + 1] | self.flags[nw + self.across] | self.flags[third];
+        flags & WATER != 0 && self.bed(x, z) < WADE
+    }
+
     /// A hull can straddle several survey samples. At each contact, a closed sample
     /// can stand for a cliff on the *other* triangle or a shore already out of water.
     /// Keep hard closures, including authored indoor edges, independent of terrain.
@@ -76,7 +86,7 @@ impl Land {
             return false;
         }
         let flags = self.flags[self.nearest(x, z)];
-        if flags & CLOSED != 0 && flags & (GRADE | WATER) == 0 || self.bed(x, z) < WADE {
+        if flags & CLOSED != 0 && flags & (GRADE | WATER) == 0 || self.flooded(x, z) {
             return self.deck(x, z, ceiling).is_some_and(|top| top >= WADE);
         }
         if flags & GRADE == 0 {

@@ -197,8 +197,8 @@ impl Land {
         f64::from(self.heights[row * self.across + column]) * 0.01
     }
 
-    /// The square a point is over: how far over it the point is, and the heights of its north and south corners.
-    fn over(&self, x: f64, z: f64) -> [[f64; 2]; 3] {
+    /// The north-west corner of the square and how far east and south a point lies in it.
+    fn square(&self, x: f64, z: f64) -> ([usize; 2], [f64; 2]) {
         let along = |at: f64, count: usize| {
             let at = clamp(at / self.step, 0., (count - 1) as f64);
             let cell = (at as usize).min(count - 2);
@@ -206,8 +206,14 @@ impl Land {
         };
         let (column, east) = along(x - self.west, self.across);
         let (row, south) = along(z - self.north, self.along);
+        ([column, row], [east, south])
+    }
+
+    /// The square a point is over: how far over it the point is, and the heights of its north and south corners.
+    fn over(&self, x: f64, z: f64) -> [[f64; 2]; 3] {
+        let ([column, row], fractions) = self.square(x, z);
         let corners = |row| [self.sample(column, row), self.sample(column + 1, row)];
-        [[east, south], corners(row), corners(row + 1)]
+        [fractions, corners(row), corners(row + 1)]
     }
 
     /// How high the ground stands, before any crater and under any deck. A square is the two triangles it is drawn as,

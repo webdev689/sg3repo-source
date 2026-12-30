@@ -199,3 +199,19 @@ fn the_water_can_start_inside_a_dry_sample() {
     assert!(land.drivable(0.25, 0., 1.));
     assert!(!land.drivable(0.4, 0., 1.));
 }
+
+#[test]
+fn a_low_dry_bank_does_not_inherit_water_from_the_other_triangle() {
+    let land = Land::read(&ground::bytes(&ground::Ground {
+        west: -5,
+        north: -5,
+        side: 11,
+        height: &|_, _| -3.,
+        flags: &|x, z| if x > 0. && z > 0. { 1 | 32 } else { 2 },
+        sides: &[(0., 5.), (90., 5.), (180., 5.), (270., 5.)],
+        solids: &[],
+    }))
+    .expect("a low bank");
+    assert!(land.drivable(0.49, 0.49, -2.));
+    assert!(!land.drivable(0.51, 0.51, -2.));
+}
