@@ -620,6 +620,26 @@ test('a tap opens Orbitals until a second tap, cancel or an interruption, withou
   }
 });
 
+test('Q closes a list that the Orbitals tab opened, and puts away a beacon chosen from it', () => {
+  const support = orbitalState([false, true, false, false]);
+  const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];
+  const { shell } = shellAt('operation', { support, brought });
+  painted(shell);
+  const tab = [pointer('down', 'mouse', 700, 23), pointer('up', 'mouse', 700, 23)];
+  hear(shell, tab, VIEW);
+  assert.equal(shell.orbitalsOpen, true);
+  hear(shell, [key('q'), key('q', false)], VIEW);
+  assert.equal(shell.quick.active, false);
+  assert.deepEqual(shell.take(), {});
+  hear(shell, [...tab, key('1')], VIEW);
+  assert.deepEqual(shell.take(), { acts: [{ call: 'supply' }] });
+  shell.stepped(runAt('operation', { t: 4, ordnance: 'ready', support: { ...support, selected: 2 }, brought }), []);
+  assert.deepEqual(shell.take(), {});
+  hear(shell, [key('q'), key('q', false)], VIEW);
+  assert.deepEqual(shell.take(), { acts: ['cancelOrbital'] });
+  assert.equal(shell.quick.active, false);
+});
+
 test('a toggled field list hands aim to the number alone, even after an invalid row', () => {
   const support = orbitalState([false, true, false, false]);
   const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];

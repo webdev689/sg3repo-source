@@ -86,18 +86,19 @@ function bay() {
   return { shell, send, tick, phase };
 }
 
-const cameraKey = { kind: 'key', key: 'V', code: 'KeyV', down: true, repeat: false } as const;
+const meleeKey = { kind: 'key', key: 'V', code: 'KeyV', down: true, repeat: false } as const;
 const downPad = (held: boolean): Pad => {
   const pressed = Array.from({ length: 16 }, (_value, index) => index === 13 && held);
   return { standard: true, pressed, buttons: pressed.map(Number), axes: [] };
 };
 
-test('V and D-pad down change nothing in the field, the bay or on deck', () => {
+test('V only strikes, with a gun in hand, and D-pad down changes nothing in the field, the bay or on deck', () => {
   const { shell, send } = start();
   const field = { ...shell.run!, step: 'breach' as const, rescue: null, gun: 'Crimson' as const };
   for (const run of [shell.run!, field, { ...field, step: 'orbit' as const, gun: null }]) {
     shell.run = run;
-    send(cameraKey, { ...cameraKey, down: false });
+    send(meleeKey, { ...meleeKey, down: false });
+    assert.deepEqual(shell.take(), run === field ? { acts: ['quick'] } : {});
     controls(shell, downPad(true));
     controls(shell, downPad(false));
     assert.deepEqual(shell.take(), {});

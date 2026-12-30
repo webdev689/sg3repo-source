@@ -50,7 +50,7 @@ export class QuickCall {
     if (!shell.run || shell.route || shell.wrist.active || !shell.playable()) return;
     if (shell.orders.active) return shell.orders.cancelTap();
     if (caller === 'tab' && this.open) return this.reset();
-    if (caller === 'key' && this.toggle && this.active) return this.reset();
+    if (caller === 'key' && this.active && shell.prefs.ordnanceMode !== 'hold') return this.reset();
     if (this.active || !orbitalSlots(shell.run).length) return;
     this.caller = caller;
     this.used = false;
