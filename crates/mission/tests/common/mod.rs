@@ -66,14 +66,14 @@ impl Log {
 
 /// Project the authored point as the Expedition mesh does (guardianNodes.ts).
 /// Independent of Run::organ, so a change of axis, height or depth breaks a ray test.
-pub fn socket(boss: &mission::parts::Enemy, j: usize, [u, v, _]: [f64; 3]) -> [f64; 3] {
+pub fn socket(boss: &mission::parts::Enemy, j: usize, [normalized_x, normalized_y, _]: [f64; 3]) -> [f64; 3] {
     let yaw = boss.gait.expect("vault guardian").bearing;
-    let (c, s) = (libm::cos(yaw), libm::sin(yaw));
+    let (cos, sin) = (libm::cos(yaw), libm::sin(yaw));
     let scale = 4.6 / 172.;
-    let x = (u - 0.5) * 208.;
-    let y = 164. - (1. - v) * 172. + if j == 2 { 4. } else { 3. };
+    let x = (normalized_x - 0.5) * 208.;
+    let y = 164. - (1. - normalized_y) * 172. + if j == 2 { 4. } else { 3. };
     let z = if j == 2 { 35. } else { 29. };
-    [boss.x + scale * (c * x + s * z), boss.lift + scale * y, boss.z + scale * (c * z - s * x)]
+    [boss.x + scale * (cos * x + sin * z), boss.lift + scale * y, boss.z + scale * (cos * z - sin * x)]
 }
 
 /// A run and its log.

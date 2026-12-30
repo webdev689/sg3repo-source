@@ -33,7 +33,7 @@ fn reveal(skip: bool, steady: bool) {
     assert_eq!(rig.run.host[0].hp, 120.0);
     let me = rig.run.player;
     let heading = libm::atan2(me.x, me.z + 70.);
-    assert_eq!(rig.run.host[0].gait.unwrap().bearing, heading);
+    assert_eq!(rig.run.host[0].gait.expect("guardian gait before reveal").bearing, heading);
     let position = [me.x, me.z, me.yaw, me.pitch];
     let frames = if skip { 78 } else { 252 };
     for _ in 0..frames {
@@ -59,8 +59,9 @@ fn reveal(skip: bool, steady: bool) {
     assert_eq!(rig.run.step, Step::Boss);
     assert_eq!(rig.run.host.len(), 1);
     assert!(rig.run.profile.seen_vault);
-    assert_eq!(rig.run.host[0].gait.unwrap().bearing, heading);
-    assert_eq!(rig.run.host[0].gait.unwrap().stride, 0.);
+    let awakened = rig.run.host[0].gait.expect("guardian gait after reveal");
+    assert_eq!(awakened.bearing, heading);
+    assert_eq!(awakened.stride, 0.);
     let me = rig.run.player;
     assert_eq!(me.yaw, libm::atan2(-me.x, me.z + 70.0));
     assert_eq!(rig.log.count("awakening"), 1);
@@ -77,10 +78,10 @@ fn reveal(skip: bool, steady: bool) {
     }
     assert!(rig.run.host[0].wind && rig.run.t - now >= 0.76 - 1e-7);
     assert!(rig.run.alarm == 0.0 || rig.run.alarm > rig.run.t);
-    let gait = rig.run.host[0].gait.unwrap();
+    let gait = rig.run.host[0].gait.expect("guardian gait at warning");
     assert!(gait.stride > 0.);
     rig.ticks(30, Held { x: 1., turn: 1., ..IDLE });
-    assert_eq!(rig.run.host[0].gait.unwrap(), gait, "a warning tracked the camera");
+    assert_eq!(rig.run.host[0].gait.expect("guardian gait during warning"), gait, "a warning tracked the camera");
     // Seen once, the reveal is not played again.
     rig.start(Step::Vault);
     rig.run.player.z = -53.21;
