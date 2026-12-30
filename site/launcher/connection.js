@@ -77,7 +77,7 @@ async function refresh(manual = false) {
     if (!validFeed(data)) throw Error();
     if (data.revision > feed.revision) {
       await Promise.all(
-        data.features.map(async (item) => {
+        featuresOf(data).map(async (item) => {
           const plate = new Image();
           plate.src = imageSource(item);
           try {
@@ -99,7 +99,7 @@ async function refresh(manual = false) {
       const focus = document.activeElement.id;
       slide = Math.max(
         0,
-        feed.features.findIndex((item) => item.id === previous),
+        featuresOf(feed).findIndex((item) => item.id === previous),
       );
       renderFeatures();
       if (focus && !document.querySelector('dialog[open]') && ['primary', 'extra', 'tab-' + previous].includes(focus))

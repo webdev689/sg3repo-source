@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-30.1",
+  "revision": "2026-12-30.2",
   "coverage": {
     "pr-441": ["The Last Shift", "ice"],
     "pr-438": ["Reconnects and late mission pay", "return"],
@@ -13,6 +13,18 @@
     "pr-425": ["Storage, weapon slots and repairs", "vehicles"],
     "pr-427": ["Escorts and patrol vehicles", "front"],
     "pr-416": ["The Panther chase and the sound of the Axis", "hollow"]
+  },
+  "leadFeature": {
+    "id": "beyond-sol",
+    "tag": "Devlog 01",
+    "title": ["Beyond", "Sol"],
+    "short": "Beyond Sol",
+    "image": "orbit.png",
+    "text": "Meet the Starfarers of Sol Court and see why four Foundries built four very different rifles.",
+    "action": "Watch devlog",
+    "article": "court",
+    "media": "film",
+    "guide": "Court guide"
   },
   "features": [
     {
