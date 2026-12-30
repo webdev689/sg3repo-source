@@ -10,7 +10,7 @@ mod field;
 #[cfg(feature = "operations")]
 mod survey;
 
-use mission::json::{Text, Value, Writer, parse};
+use mission::json::{Drawn, Value, Writer, parse};
 use mission::land::Land;
 use mission::operation::Operation;
 use mission::parts::Mark;
@@ -135,14 +135,14 @@ fn with_run<T>(read: impl FnOnce(&mut Run) -> T) -> Option<T> {
 #[must_use]
 pub fn events() -> String {
     with_run(|run| {
-        let mut text = Text::default();
+        let mut text = Drawn::default();
         let mut out = Writer::new(&mut text);
         out.open("", "[");
         for event in run.drain() {
             event.write(&mut out);
         }
         out.close("]");
-        text.0
+        text.0.0
     })
     .unwrap_or_else(|| "[]".to_owned())
 }

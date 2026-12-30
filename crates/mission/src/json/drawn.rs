@@ -1,11 +1,12 @@
-//! The state's text for a page that only draws it, whose numbers need not read back to the bit.
+//! What a page is told as text, the state and the events, whose numbers need not read back to the bit: the page draws
+//! them and says them. Both are told through here, so that a blast's place in an event is still its place in the state.
 
 use super::{Sink, Text};
 
-/// JSON text of what a page draws. A number is written to nine places, a nanometre or a nanosecond: the fewest digits
+/// JSON text of what a page is told. A number is written to nine places, a nanometre or a nanosecond: the fewest digits
 /// that read back to its bits take longer to find than all the rest of a battle's state takes to write, and to read.
 #[derive(Debug, Default)]
-pub(crate) struct Drawn(pub(crate) Text);
+pub struct Drawn(pub Text);
 
 impl Sink for Drawn {
     fn raw(&mut self, text: &str) {

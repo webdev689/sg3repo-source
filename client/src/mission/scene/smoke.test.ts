@@ -5,6 +5,16 @@ import { fragCloud } from './smoke.ts';
 
 class Stamp {
   pixels = new Map<number, string>();
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    [this.width, this.height] = [width, height];
+  }
+  createImageData = (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) });
+  putImageData({ data }: { data: Uint8ClampedArray }) {
+    for (const [i, pixel] of new Uint32Array(data.buffer).entries())
+      if (pixel) this.pixels.set(i, '#' + Buffer.from(data.slice(4 * i, 4 * i + 3)).toString('hex'));
+  }
   fillStyle = '';
   getContext = (kind: string) => {
     assert.equal(kind, '2d');

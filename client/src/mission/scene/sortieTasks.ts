@@ -50,7 +50,9 @@ function placeOf(run: On, job: SortieJob): Place {
     if (job.task !== 'nest') return job.mark;
     // The roof is directly above the nest. Follow the open approach until the soldier reaches the ramp.
     const bunker = field?.bunker;
-    if (bunker && bunker.camp === job.camp && bunker.entry.x === job.mark.x && bunker.entry.z === job.mark.z) {
+    // The state's places are told to nine figures after the point, so the plan's own is the same only to within that.
+    const down = bunker && Math.hypot(bunker.entry.x - job.mark.x, bunker.entry.z - job.mark.z) < 1e-6;
+    if (down && bunker.camp === job.camp) {
       const { x, z, motion } = run.p;
       const over = z <= bunker.rises[1]! && (motion?.height ?? bunker.floor) >= bunker.floor + lift;
       if (over || Math.abs(x - bunker.x) >= 8 || z < bunker.z - 12 || z > bunker.entry.z + 2) return job.mark;

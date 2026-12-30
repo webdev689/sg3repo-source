@@ -3,6 +3,8 @@ import type { Picture } from './g.ts';
 
 /** Each repainted picture, with the pixels it was just filled from until its texture has them. */
 const inMemory = new WeakMap<Picture, ImageData | null>();
+/** Those with every smaller copy, as a picture drawn once from the canvas has. */
+const whole = new WeakSet<Picture>();
 /** Images already sent, by size, to paint the next pictures in: new ones for a crowd's every pose are slow to touch. */
 const spare = new Map<string, ImageData[]>();
 /** The part of each texture that anything is painted in. A new one is clear. */
@@ -10,12 +12,14 @@ const held = new WeakMap<GPUTexture, Box>();
 
 /** A picture filled from pixels again and again as the game plays, such as a creature's each new pose. It is kept in
  *  memory: a canvas kept on the GPU makes every copy to a texture wait for the GPU, which a crowd can't. Not for one
- *  drawn turned, whose texels would land elsewhere (`arms/sheets.ts`). */
-export function repainted(width: number, height: number): OffscreenCanvas {
+ *  drawn turned, whose texels would land elsewhere (`arms/sheets.ts`). `every` gives it all its smaller copies, for one
+ *  that is seen no larger than those. */
+export function repainted(width: number, height: number, every = false): OffscreenCanvas {
   const picture = new OffscreenCanvas(width, height);
   // The first call sets how it is kept, for every later one.
   picture.getContext('2d', { willReadFrequently: true });
   inMemory.set(picture, null);
+  if (every) whole.add(picture);
   return picture;
 }
 
@@ -50,7 +54,9 @@ function keep(image: ImageData): void {
 /** How many levels a picture's texture has. A repainted one stops at its smallest that still shows a body, each level
  *  below it one more thing sent for every new pose. */
 export const steps = (picture: Picture, width: number, height: number): number =>
-  inMemory.has(picture) ? Math.max(1, levels(1, Math.min(width, height)) - 2) : levels(width, height);
+  inMemory.has(picture) && !whole.has(picture)
+    ? Math.max(1, levels(1, Math.min(width, height)) - 2)
+    : levels(width, height);
 
 /** Sends `texture` a repainted `picture` and its smaller copies straight from memory, but for what is clear in both;
  *  false for any other picture. A copy from a canvas, and a pass of the GPU for each smaller one, is a few hundred
