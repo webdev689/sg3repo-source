@@ -57,7 +57,7 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
   loan earns none.
 - **An effect** may stay with them for their next deployments, good or bad ([[Starfarers in the Field]]).
 - **Left behind, their weapon is gone for good**: the one they went with, whoever was handed it at the console since.
-  Whoever lives and has none for it gets a standard one free. What was bought in the Black Market is not for sale a
+  Whoever lives and has none for it gets a standard one free. What was bought from an envoy is not for sale a
   second time.
 - **The weapons that went are the ones that learn**, whoever holds them by the end
   ([[Commander Mastery and Levels Grow With Each Mission]]).
@@ -82,13 +82,13 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
   that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience, rank, fitted parts and
   finish. At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.
   On touch, a swipe scrolls the storage, even over an item. Hold an item to lift it, then drag. A mouse drags at once.
-- Locks prevent spending, dropping and dismantling. The workshop and Pawn use only what is not locked, and a stack
+- Locks prevent spending, dropping and dismantling. The workshop and the envoys use only what is not locked, and a stack
   keeps its lock when it is moved. An equipped weapon must also be put away first.
-  See [[The Economy]] for what dismantling returns and what an upgrade costs. If the crew has more than 300 guns and
-  supplies across the hold, packs and equipped weapons, dismantle enough spares before launching again. Materials,
-  attachments, trade goods and skins do not count. A find past 300 guns takes the place of the plainest unused spare,
-  which becomes materials. A gun that is locked, or that a soldier took down in a pack, is never that spare. One just
-  found can be, though it still rides in the pack it came home in.
+  See [[The Economy]] for what dismantling returns and what an upgrade costs. If the crew has more than 300 guns,
+  pieces of armor and headgear, and supplies across the hold, the packs and what is worn, sell or dismantle enough
+  spares before launching again. Materials, attachments, trade goods and skins do not count. A find past 300 guns
+  takes the place of the plainest unused spare, which becomes materials. A gun that is locked, or that a soldier took
+  down in a pack, is never that spare. One just found can be, though it still rides in the pack it came home in.
 - **Only extracted packs come home.** A failed mission, a commander leaving early or a soldier left behind costs
   every item in the affected packs, even locked gear brought from the vessel. A carried Starfarer's pack returns
   on a win. If they later die of their wounds or a loan ends, recovered belongings go to the vessel.

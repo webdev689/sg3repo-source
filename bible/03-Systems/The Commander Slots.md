@@ -72,7 +72,7 @@ picks another.
 Founder is an account grant shared by all four slots. Migration `0018_founders.sql` includes existing accounts,
 including guests, and grants it to each new account. To close the window, add a later accounts migration
 containing `DROP TRIGGER grant_founder;`. Keep the founders table. Replacing a commander leaves that grant
-alone. The Market never sells it. The player can equip it from View ID. The room checks the glyph against
+alone. The Shard Atelier never sells it. The player can equip it from View ID. The room checks the glyph against
 the grants supplied when the account redeems its ticket.
 
 ## Limits

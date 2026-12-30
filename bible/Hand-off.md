@@ -60,13 +60,17 @@ session's start reads them from GitHub, and each one's detail stays in it.
   own** ([[The Score and the Sounds]]). Not yet known: how it sounds over a long session and in a live Company.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]). Claude's calls stand meanwhile.
-- **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
-  one store. The two pull requests they came in each had their own, so Claude joined them: the calls that took are a
-  table for the owner to change ([[Everything Found on a Mission Goes Into One Store]]).
+- **Loot, the grid inventory, the workshop, patrols, vehicle crews and rescues are in**, all on one store. The two
+  pull requests they came in each had their own, so Claude joined them: the calls that took are a table for the owner
+  to change ([[Everything Found on a Mission Goes Into One Store]]).
 - **Every container draws from one loot list, with more to sell and scrap to dismantle**
   ([[Any Container Can Hold Anything, and Difficulty Makes It Better]]), **Normal has more guards, not every mission has
   friendly troops, and enemies cross the roads** ([[Operations]]). Not yet known: how hard Normal is with Medpatches
   this rare, alone and with four.
+- **The four faction envoys trade, ask for two deliveries a day and hand out crates, soldiers wear armor and headgear,
+  and the Shard Atelier is the one shop left in the square** ([[The Economy]], [[Sol Court Market Walk]]). The rules,
+  stock and stalls of the three shops before them are still in the code, and only tests reach them. Not yet known: how
+  the prices and the armor feel over weeks of play, and how a trade goes on a real phone.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
@@ -107,7 +111,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   are as ChatGPT sent them. Still open: a fitted grip or magazine does not show in the hand on a mission; a skin
   colours the sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own
   scope; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
-- **Inferno and Vortex are in**: sold at the Market, found on missions, and rolled with a utility for each recruit. The
+- **Inferno and Vortex are in**: sold by the envoys, found on missions, and rolled with a utility for each recruit. The
   prices, the reach, the odds and what neither breaks are a table of Claude's calls for the owner to change
   ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 - **The Honorblade, the throws, the climbs and the wrist map's arm are drawn with the new hands**

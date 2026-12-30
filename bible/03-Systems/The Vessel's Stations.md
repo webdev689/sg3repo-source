@@ -93,7 +93,7 @@ the other players in the room. The watch changes neither the roster nor the shar
 - **Weapon workshop** upgrades a weapon and fits its parts. Parts, materials, trade goods and skins can still move
   between the vessel and a pack here ([[The Economy]]). Both trays use the inventory cell size. The workshop,
   weapon inspection and Storage all show the ammunition allowance for the current loadout.
-- A weapon wears its rarity's border, there and at the Black Market's counter and in its details
+- A weapon wears its rarity's border, there and at an envoy's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
