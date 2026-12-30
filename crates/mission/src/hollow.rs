@@ -195,13 +195,13 @@ impl Run {
         let cross = |threshold| self.furthest_z > threshold && z <= threshold;
         match story.beat {
             Beat::Second if cross(412.) => {
-                self.panned("doorHit1", self.pan(-10.3, 399.4));
+                self.enemy_sound("doorHit1", -10.3, 399.4);
                 self.transmission("Distress call from the ward. Ben Hale, pulse 68.");
             }
             Beat::Ward if z <= 394. => {
                 self.advance_hollow(Beat::Patients);
                 self.shake = max(self.shake, 0.15);
-                self.panned("doorHit3", self.pan(-17., 388.));
+                self.enemy_sound("doorHit3", -17., 388.);
                 self.release_patient(Kind::Skitter, -15.6, 389.7, 0.);
                 self.release_patient(Kind::Husk, -17.9, 384.2, 1.35);
             }

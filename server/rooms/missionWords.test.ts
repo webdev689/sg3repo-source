@@ -193,7 +193,10 @@ test('a different blade on a selected pad requires review and travels with its o
   assert.equal(sent.soldiers[0]!.melee, 'estoc');
   assert.equal(toldOf(selected.soldier).meleeTier, 4);
   const worn = goneOf([seat], team)[0]!.down!.filter((one) => one.worn);
-  assert.equal(worn.length, 1);
-  assert.equal(worn[0]!.kind, 'estoc');
-  assert.ok(!JSON.stringify(sent).includes('"' + worn[0]!.id + '"'));
+  const goods = crew().goods!;
+  const vest = goods.find((item) => item.where === 'armor-' + reserve!.id)!;
+  const blade = goods.find((item) => item.where === 'melee-' + reserve!.id)!;
+  assert.deepEqual(worn.map((item) => item.id).sort(), [vest.id, blade.id].sort());
+  assert.equal(worn.find((item) => item.id === blade.id)!.kind, 'estoc');
+  for (const item of worn) assert.ok(!JSON.stringify(sent).includes(JSON.stringify(item.id)));
 });
