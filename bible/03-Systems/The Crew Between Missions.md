@@ -14,6 +14,10 @@ code:
   - shared/crew/cargo.ts
   - shared/crew/storage.ts
   - shared/crew/gearDesk.ts
+  - shared/crew/melee.ts
+  - shared/crew/meleeStats.ts
+  - shared/crew/melee.test.ts
+  - client/src/page/meleeView.ts
   - shared/crew/training.ts
   - shared/crew/quarters.ts
   - shared/crew/crewLines.ts
@@ -78,6 +82,13 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
 
 - The vessel starts with a 10 × 12 hold. Another 12 rows open when needed to receive gear. Existing armories put
   spare guns into the first available spaces and keep the original serials, levels, perks and assignments.
+- Each recruit has a Melee slot. The free Common Honorblade remains available even after a failed
+  deployment. An older crew gets that same blade without a save rewrite. A found or purchased blade
+  occupies two cells in storage and has its own serial. Equipping it moves the serial out of the
+  pack or hold into the slot. The room receives the pattern and grade. Inspect these on pause.
+  A physical blade follows the usual loss and recovery rules. It has no mastery, attachments,
+  reinforcement or +10 path. Find blades in searchable containers or at any faction's counter.
+  See [[The Armory and the Honorblade]] for the attacks.
 - A gun lives in one place at a time, equipped, packed or in the hold. Equipping a spare returns the old gun to
   that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience, rank, fitted parts and
   finish. At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.

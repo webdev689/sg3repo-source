@@ -94,12 +94,12 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
       melee = bladeOutfit(rig, kit, body, heads);
       dressed = key;
     }
-    if (run.blade && f.gun && !f.kneel) {
+    if (run.blade && f.bladeHeld) {
       sight = hold = undefined;
       previous = '';
       held = undefined;
       onCell?.(undefined);
-      return (blade ??= bladeSoldier())(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
+      return (blade ??= bladeSoldier())(run, run.blade, f, kit.tone, steel, steady, boostPack, melee, g);
     }
     sight = sightSample(run, sight);
     hold = holdSample(run, hold);
@@ -108,7 +108,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
     // The fitted view can still be loading or give way to a traversal pose. Keep the same
     // issued finish on the native rifle for that foundry, never on a pickup or ordnance.
     const finish = state && ('finish' in state ? state.finish : equip(state.gun, run.armory)?.skin);
-    const cell = JSON.stringify([key, state ?? f, finish, boostPack, pack, !!g]);
+    const cell = JSON.stringify([key, state ?? f, finish, boostPack, pack, !!g, run.melee]);
     const phase = isMovingSkin(finish) ? finishStep(run.t, steady) : 0;
     // At rest reuse the dressed body. The pack and hilt still cover the metal after every repaint.
     const advanced = cell === previous && held?.repaint?.(phase);

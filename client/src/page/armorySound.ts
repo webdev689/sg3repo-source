@@ -121,6 +121,7 @@ export class ArmorySound {
     pan: number,
     current: () => boolean,
     emit: Emit,
+    pace = 1,
   ) {
     if (!this.sheet) await this.prepare(load);
     const notes = this.sheet!.index.events[name] ?? [];
@@ -133,11 +134,17 @@ export class ArmorySound {
     }
     if (!current() || audio.currentTime - t > 0.12) return;
     const start = Math.max(t, audio.currentTime + 0.002);
+    // The emitter warms at the same point of each draw. Only the blade kit's own strokes
+    // change speed. Keep the original picks, impact samples and all gun events at their own pitch.
+    const speed =
+      name.startsWith('blade') && !name.startsWith('bladeImpact') && pace > 0 && Number.isFinite(pace) ? pace : 1;
     for (const [index, [id, delay, gain, rate, offset = 0]] of notes.entries()) {
       // A pick plays at its own pitch, as the owner heard it.
       const pick = this.picked.get(picks[index] as ArtName);
-      const sample = pick ? { buffer: pick, gain, rate: 1 } : { buffer: this.take(audio, id), gain, rate };
-      emit(sample, start + delay * 0.001, Math.max(-1, Math.min(1, pan + offset)));
+      const sample = pick
+        ? { buffer: pick, gain, rate: 1 }
+        : { buffer: this.take(audio, id), gain, rate: rate * speed };
+      emit(sample, start + (delay * 0.001) / speed, Math.max(-1, Math.min(1, pan + offset)));
     }
   }
 }

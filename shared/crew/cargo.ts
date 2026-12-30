@@ -1,4 +1,5 @@
 import { fieldSkins, movingSkins } from '../armory.ts';
+import { isMelee, meleeOf, type MeleeId } from './melee.ts';
 import { isProtection, protectionInfo, protectionName, type Protection } from './protection.ts';
 import type { Roster } from './recruitRoster.ts';
 
@@ -37,7 +38,7 @@ const trade = [...salvage, ...trinkets] as const;
 export const rewards = ['badge', 'crateCrimson', 'crateJovian', 'crateSaturnian', 'crateDorset'] as const;
 export type Reward = (typeof rewards)[number];
 export const isReward = (item: unknown): item is Reward => rewards.some((one) => one === item);
-export type ItemKey = Protection | Reward | Part | Skin | Material | (typeof trade)[number] | Scrap;
+export type ItemKey = MeleeId | Protection | Reward | Part | Skin | Material | (typeof trade)[number] | Scrap;
 export type Slot = 'under' | 'sight' | 'mag';
 export const slots: Record<Slot, string> = { under: 'Underbarrel', sight: 'Sight', mag: 'Magazine' };
 export const hardware = {
@@ -98,26 +99,46 @@ export function isSkin(key: unknown): key is Skin {
 }
 /** Whether the workshop uses it or a shop buys it, as against what a soldier carries to use. */
 export const isGoods = (key: unknown): key is ItemKey =>
-  isPart(key) || isProtection(key) || (typeof key === 'string' && Object.hasOwn(goods, key));
+  isPart(key) || isMelee(key) || isProtection(key) || (typeof key === 'string' && Object.hasOwn(goods, key));
 export function validStack(key: unknown, tier: unknown, count: unknown): key is ItemKey {
   return (
     typeof count === 'number' &&
     Number.isSafeInteger(count) &&
     count > 0 &&
     isGoods(key) &&
-    (!isProtection(key) || count === 1) &&
-    (isPart(key) || isProtection(key)
+    (!(isProtection(key) || isMelee(key)) || count === 1) &&
+    (isPart(key) || isMelee(key) || isProtection(key)
       ? typeof tier === 'number' && Number.isInteger(tier) && tier >= 0 && tier < 5
       : tier === 0)
   );
 }
 export const itemName = (key: ItemKey): string =>
-  isProtection(key) ? protectionName(key) : isPart(key) ? hardware[key][0] : goods[key][0];
+  isMelee(key)
+    ? meleeOf(key).name
+    : isProtection(key)
+      ? protectionName(key)
+      : isPart(key)
+        ? hardware[key][0]
+        : goods[key][0];
 export function bonus(part: Part, tier: number) {
   const [, , , base, step] = hardware[part];
   return base + tier * step;
 }
 export function itemInfo(key: ItemKey, tier = 0, plus = 0): string {
+  if (isMelee(key)) {
+    const { quick, heavy } = meleeOf(key, tier);
+    return (
+      'Quick ' +
+      quick.damage +
+      ' · Heavy ' +
+      heavy.damage +
+      ' · ' +
+      quick.reach +
+      ' m · ' +
+      quick.ms +
+      ' ms · Fixed stats'
+    );
+  }
   if (isProtection(key)) return protectionInfo(key, tier, plus);
   if (!isPart(key)) return goods[key][1] + (isSkin(key) ? ' · One-use finish.' : '');
   const stat = hardware[key][2];
@@ -170,7 +191,8 @@ export const spareCargo = (crew: Goods, item: ItemKey, tier = 0) => total(loose(
 export function addCargo(crew: Roster, item: ItemKey, tier: number, count: number, locked = false) {
   if (!validStack(item, tier, count)) throw Error('Invalid cargo.');
   if (countCargo(crew, item, tier) + count > STACK_MOST) throw Error('Storage limit reached.');
-  const stack = !isProtection(item) && aboard(crew, item, tier).find((one) => !!one.locked === locked);
+  const stack =
+    !isMelee(item) && !isProtection(item) && aboard(crew, item, tier).find((one) => !!one.locked === locked);
   if (stack) stack.count += count;
   else {
     crew.itemSerial = (crew.itemSerial ?? 0) + 1;
@@ -179,7 +201,7 @@ export function addCargo(crew: Roster, item: ItemKey, tier: number, count: numbe
   }
 }
 export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
-  if (isProtection(item)) throw Error('Choose the individual piece by serial.');
+  if (isMelee(item) || isProtection(item)) throw Error('Choose the individual piece by serial.');
   if (!validStack(item, tier, count) || countCargo(crew, item, tier) < count)
     throw Error('Not enough in vessel storage.');
   if (spareCargo(crew, item, tier) < count) throw Error(`Unlock your ${itemName(item)} in storage first.`);

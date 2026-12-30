@@ -14,13 +14,14 @@ use std::process::{Command, Stdio};
 /// each other file whole, the ones its Rust includes, its pinned agreement, the shapes of a Company's JSON and the
 /// marks of the ground that the room and the page each make (`pinnedGround.test.ts`). The protocol crate's build takes
 /// them the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 9] = [
+const MISSION: [&str; 10] = [
     "crates/company/src",
     "crates/mission/src",
     "crates/roots/src",
     "crates/rules/src",
     "client/src/mission/operations/ground-marks.tsv",
     "crates/mission/agreed.txt",
+    "shared/crew/meleeStats.ts",
     "shared/rooms/rally.ts",
     "tools/stargrim/bulwark-poses.tsv",
     "tools/stargrim/dorset-impact.tsv",
@@ -136,6 +137,7 @@ mod tests {
             ("crates/mission/src/profile_tests.rs", "fn a_test() {}\n"),
             ("crates/company/src/turn.rs", "const FIRE: u8 = 1;\n"),
             ("crates/company/src/turn_tests.rs", "fn a_test() {}\n"),
+            ("shared/crew/meleeStats.ts", "export const meleeStats = {};\n"),
             ("shared/rooms/rally.ts", "export const PADS = 4;\n"),
             ("client/src/mission/operations/ground-marks.tsv", "at\n"),
             ("crates/roots/src/lib.rs", "pub fn sqrt() {}\n"),
@@ -157,6 +159,7 @@ mod tests {
         for built_from in [
             "crates/mission/src/foes/navigation.rs",
             "crates/company/src/turn.rs",
+            "shared/crew/meleeStats.ts",
             "shared/rooms/rally.ts",
             "client/src/mission/operations/ground-marks.tsv",
             "tools/stargrim/dorset-impact.tsv",

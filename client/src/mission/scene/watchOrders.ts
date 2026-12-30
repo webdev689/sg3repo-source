@@ -2,6 +2,7 @@
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { liveThrow, westGuide, westSeal } from '../demolition.ts';
 import { intakeGuide, swapAction } from './intake.ts';
+import { hollowGuide } from './hollowGuide.ts';
 import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
@@ -103,6 +104,13 @@ function missionOrders(tracked: number): Orders {
   const contact = firstContact(run);
   if (contact)
     return [contact[1], [], contact[0], run.contactClosed ? 'Keep clear of the pressure door.' : 'Clear the passage.'];
+  const hollow = hollowGuide(run, touchMode, padMode, prefs);
+  if (hollow) {
+    if (hollow.waiting) return [hollow.order, [], hollow.action, hollow.hint];
+    const route = stop(hollow.x, hollow.z, hollow.label, hollow.detail);
+    if (run.hollow?.threats) route.hostile = true;
+    return [hollow.order, [route], hollow.action, hollow.hint];
+  }
   const travel = transit(
     step,
     run.p.z,

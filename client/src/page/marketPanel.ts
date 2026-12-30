@@ -26,6 +26,9 @@ import { marketStats, type MarketWeapon } from '../../../shared/crew/marketWeapo
 import { itemArt, itemDialog } from './itemInspection.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { protectionInfo, protectionSlot } from '../../../shared/crew/protection.ts';
+import { isMelee, meleeOf } from '../../../shared/crew/melee.ts';
+import { meleeArt } from '../platform/meleeArt.ts';
+import { meleeReadings } from './meleeView.ts';
 import {
   districtMarket,
   currencyOf,
@@ -41,7 +44,7 @@ import { lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { medpatchPercent } from '../platform/supplyGrades.ts';
 import { clock, tick } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
-import { rarityFrame } from './rarityFrame.ts';
+import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 import { mark, weaponMeters, weaponDossier, baseReference } from './weaponInspection.ts';
@@ -82,7 +85,10 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
       const icon = book && model ? partIcon(book, model, item.id, item.tier) : cargoIcon(item.id, item.tier);
       return `<div class="mkCargo">${icon}</div>`;
     }
+    case 'melee':
     case 'sale':
+      if (isMelee(item.id))
+        return `<div class="mkCargo mlBlade">${meleeArt(item.id, pledge ?? undefined, item.tier)}</div>`;
       if (item.id === 'weapon')
         return book && weapon && pledge && weapon.variant !== undefined
           ? fittedArt(book, pledge, weapon.variant, weapon)
@@ -103,6 +109,7 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
 }
 export function values(offer: MarketOffer, book?: Catalog, paired = false) {
   const { item, owned, weapon } = offer;
+  if ((item.kind === 'melee' || item.kind === 'sale') && isMelee(item.id)) return meleeReadings(item.id, item.tier);
   if (item.kind === 'protection')
     return `<div class="mkFacts">${reading('Slot', protectionSlot(item.id) === 'armor' ? 'Armor' : 'Headgear')}${reading('Grade', lootTier(item.tier))}${reading('Upgrade', '+0 / +10')}</div>`;
   const facts = tradeFacts(offer);
@@ -128,6 +135,9 @@ export function values(offer: MarketOffer, book?: Catalog, paired = false) {
   return `<div class="mkFacts">${stat.join('')}</div>`;
 }
 function description(item: MarketItem) {
+  if (item.kind === 'melee')
+    return `<h3 style="color:${gradeInk[item.tier]}">${lootTier(item.tier)} · Melee</h3>
+    <p>${text(meleeOf(item.id, item.tier).description)}</p><p>Fixed stats. Equip at the crew console.</p>`;
   if (item.kind === 'protection')
     return `<h3>${protectionInfo(item.id, item.tier)}</h3><p>Equip at the crew console. Upgrade with materials to +10. Appearance stays the same. Worn and packed gear is lost on failed extraction.</p>`;
   if (isTrade(item)) return `<h3>${text(tradeSummary(item))}</h3><p>${text(tradeDetails(item))}</p>`;
@@ -136,6 +146,7 @@ function description(item: MarketItem) {
   return '<h3>Banner glyph</h3><p>Select this design from your Commander ID. The emblem, colors and background stay together across all tabs.</p>';
 }
 export function summary({ item, weapon }: MarketOffer, book?: Catalog) {
+  if (item.kind === 'melee') return text(meleeOf(item.id, item.tier).description);
   if (item.kind === 'protection') return text(protectionInfo(item.id, item.tier));
   if (isTrade(item)) return text(tradeSummary(item));
   switch (item.kind) {
@@ -239,7 +250,7 @@ export function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard
     return details + `<b class="mkOwned">Unlock at faction level ${offer.level}</b>`;
   if (owned || wearing) return details + `<b class="mkOwned">${tick} ${wearing ? 'Equipped' : 'Owned'}</b>`;
   if (offer.remaining === 0) return details + '<b class="mkOwned">Sold out today</b>';
-  if (offer.storageFull && (item.kind === 'weapon' || item.kind === 'protection'))
+  if (offer.storageFull && (item.kind === 'weapon' || item.kind === 'protection' || item.kind === 'melee'))
     return details + '<b class="mkOwned">Gear full · Sell or dismantle a spare</b>';
   if (offer.storageFull) return details + '<b class="mkOwned">Storage limit reached for this item</b>';
   if (item.kind === 'weapon' && board.armoryFull)
@@ -313,6 +324,7 @@ function collection(item: MarketItem) {
 }
 /** What the counter says once `item` is paid for. A room opens an outfit as it loads the commander, not before. */
 export function bought(item: MarketItem, held?: number) {
+  if (item.kind === 'melee') return `${lootTier(item.tier)} ${item.name} added to vessel storage.`;
   if (item.kind === 'sale') return `Sold ${full(item.count)} × ${item.name} for ${proceeds(item)}.`;
   if (item.kind === 'grenade') return `${item.name} is yours to give out. Choose who throws it at the crew console.`;
   if (isSupply(item)) return `Your crew now goes down with ${packed(item, held)} each.`;
@@ -331,6 +343,9 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
       offer.weapon,
     );
     gives = 'This is today’s only copy of this roll. ' + gives;
+  } else if (item.kind === 'melee') {
+    label = lootTier(item.tier) + ' ' + label;
+    gives = text(itemInfo(item.id, item.tier)) + '. ' + gives;
   } else if (item.kind === 'protection') {
     label = lootTier(item.tier) + ' ' + label;
     gives = protectionInfo(item.id, item.tier) + '. ' + gives;

@@ -65,6 +65,9 @@ export function fieldFrame(run: State, yaw: number, steady: boolean, aid = bayTr
     dir,
     clip,
     frame,
+    // A squadmate's blade moves with that soldier's own feet, even when the observer stands still.
+    walking: moving,
+    bladeHeld: !!run.blade && !grab && !kneel,
     // The blade stays selected, but a grab uses the free-hand clip without a gun draw at either end.
     gun: grab && run.blade ? null : gun,
     look,

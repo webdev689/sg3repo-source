@@ -253,6 +253,7 @@ impl Run {
             self.pursuit = None;
         }
         self.step = next;
+        self.hollow = None;
         self.stage = next.stage();
         let expedition = self.profile.intro.is_some();
         if expedition && next == Step::Search {
@@ -319,6 +320,7 @@ impl Run {
             let opened = self.profile.intro.as_ref().is_some_and(|intro| intro.intake_open);
             self.rack_at = opened.then_some(self.t - 60.);
             self.reset_player(if opened { crate::maze::LOCKER.z } else { 430.0 }, 0.0);
+            self.start_hollow();
             if self.rescuing() {
                 self.player.yaw = 0.19;
                 self.player.pitch = -0.32;

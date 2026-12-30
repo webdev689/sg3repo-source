@@ -1,6 +1,17 @@
 import { movingMetal } from './weaponMotion.ts';
-import { isMovingSkin, type ArmoryChoice, type WeaponSkin } from '../../../shared/armory.ts';
+import { isMovingSkin, type ArmoryChoice, type Foundry, type WeaponSkin } from '../../../shared/armory.ts';
 export type { ArmoryChoice, ArmoryState, Foundry, BladeState } from '../../../shared/armory.ts';
+
+/** The soldier's fitted weapon supplies the blade's light and sound, even with ordnance in hand. */
+export function bladeFoundry(
+  { armory, gun }: { armory?: { foundry: Foundry }; gun: string | null },
+  fallback: Foundry = 'Crimson',
+): Foundry {
+  return (
+    armory?.foundry ??
+    (gun === 'Crimson' || gun === 'Dorset' || gun === 'Saturnian' || gun === 'Jovian' ? gun : fallback)
+  );
+}
 
 // The two fire-control options for each R5 class are consecutive variants.
 export function weaponClass(variant: number) {

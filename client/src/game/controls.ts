@@ -201,7 +201,8 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   if (k === 'j' && (repeat || shell.quick.active)) return;
   if (k === 't' && repeat) shell.orders.cancelTap();
   if (!shell.wrist.active) shell.pressed.add(k);
-  if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && shell.run?.gun) shell.triggerTap = true;
+  if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && (shell.run?.gun || shell.run?.blade?.drawn))
+    shell.triggerTap = true;
   if (repeat) return;
   if (k === 'e') return interaction(shell, 'keyboard');
   const seat = seatOf(shell, k);
@@ -347,7 +348,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   }
   if (event.button === 0) {
     shell.held = true;
-    if (run.gun) shell.triggerTap = true;
+    if (run.gun || run.blade?.drawn) shell.triggerTap = true;
   }
   if (event.button === 2) shell.zoom = true;
   if (event.type === 'mouse' && !shell.locked) shell.takeLock();
@@ -522,7 +523,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, offset + i, 'pad' + i);
       } else {
         input.fire ||= b(7) && !shell.waitForTrigger;
-        if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;
+        if (tap(7) && !shell.waitForTrigger && (run.gun || run.blade?.drawn)) shell.triggerTap = true;
         if (shell.orders.active || successors(run.squad).length) {
           shell.bladeInput.clear();
           for (let i = 0; i < 4; i++) if (tap(i)) pick(shell, i);

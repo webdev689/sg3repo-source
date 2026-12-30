@@ -1,6 +1,7 @@
 import type { ItemKey, Part, Skin, Material } from './cargo.ts';
 import { FACTION_NAMES, type Archetype, type Foundry } from '../armory.ts';
 import type { Protection } from './protection.ts';
+import type { MeleeId } from './melee.ts';
 import { factions } from './portrait.ts';
 import type { Grenade, SupplyTier } from './supplies.ts';
 
@@ -35,6 +36,7 @@ export type MarketItem =
       readonly roll?: { tier: number; archetype: Archetype; lot: 'firstGun' | 'secondGun' };
     }
   | { readonly kind: 'protection'; readonly id: Protection; readonly name: string; readonly tier: number }
+  | { readonly kind: 'melee'; readonly id: MeleeId; readonly name: string; readonly tier: number }
   | { readonly kind: 'part'; readonly surplus?: true; readonly id: Part; readonly name: string; readonly tier: number }
   | { readonly kind: 'skin'; readonly surplus?: true; readonly id: Skin; readonly name: string }
   | { readonly kind: 'material'; readonly id: Material; readonly name: string }
@@ -105,6 +107,7 @@ export function priceOf(item: MarketItem) {
       return 300 * (item.tier + 1);
     case 'reserve':
       return item.id === 'case' ? 250 : 180;
+    case 'melee':
     case 'protection':
       return [100, 180, 340, 600, 1000][item.tier]!;
     case 'part':

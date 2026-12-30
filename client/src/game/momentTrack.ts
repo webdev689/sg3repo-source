@@ -6,6 +6,7 @@ import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
 import { rifleTravel } from '../mission/hostiles/soldierIssue.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
+import { crossesCue, hollowCues } from '../mission/hollowCues.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { brokenOff, TOLD } from './runClock.ts';
@@ -21,6 +22,7 @@ type Run = Pick<
   | 'p'
   | 'soldier'
   | 'host'
+  | 'hollow'
   | 'support'
   | 'loot'
   | 'incoming'
@@ -100,6 +102,15 @@ export class MomentTrack {
       const gain = 1 / (1 + (Math.hypot(across, ahead) / half) ** 2);
       send(voice, Math.sin(Math.atan2(across, ahead) - run.p.yaw) * 0.8, gain);
     };
+    const nowSignal = run.hollow;
+    const oldSignal = last.hollow;
+    if (nowSignal && oldSignal) {
+      if (nowSignal.cuts > oldSignal.cuts) {
+        const gate = nowSignal.seals[nowSignal.cuts - 1];
+        if (gate) place('flesh', gate.x, gate.z, 3);
+      }
+      for (const cue of hollowCues) if (crossesCue(nowSignal, oldSignal, cue)) place(cue.voice, cue.x, cue.z, cue.half);
+    }
     const nearest = new Nearest(run.p),
       before = new Map(last.host.map((foe) => [foe.id, foe]));
     this.steps(run.host, before, nearest);

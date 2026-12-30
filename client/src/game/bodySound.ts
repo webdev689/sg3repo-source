@@ -3,6 +3,8 @@
 // does is told by their pose, from where they are. An ordnance weapon's own and a fitted gun's reload are their tracks'
 // (`heavyTrack.ts`, `reloadTrack.ts`).
 import { mateNear } from '../mission/squad.ts';
+import { bladeFoundry } from '../platform/armory.ts';
+import { meleeStats } from '../../../shared/crew/meleeStats.ts';
 import type { Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
@@ -15,7 +17,7 @@ type Effect = Extract<MissionEvent, { kind: 'fx' }>;
 export function bodySound(
   { name, pan, voice, at }: Effect,
   run: FieldRun | null,
-): [string, number, (string | null)?, (Spot | undefined)?] {
+): [string, number, (string | null)?, (Spot | undefined)?, number?] {
   if (inHands(name) || isReload(name)) return [name, pan, null];
   const other = at && run ? mateNear(run, at, ({ seat }) => seat !== undefined) : undefined;
   const motion = (at ? other : run)?.p.motion;
@@ -26,8 +28,16 @@ export function bodySound(
     if ((motion.kind === 'climb' || motion.kind === 'mantle') && motion.tick <= 2) return [name, pan, 'cloth', at];
   }
   if (voice?.startsWith('blade')) {
-    const maker = at ? other?.armory.foundry : run?.profile.starter;
-    return [name, pan, voice + (maker || 'Crimson'), at];
+    const actor = at ? other : run;
+    const maker = actor ? bladeFoundry(actor, (!at && run?.profile.starter) || 'Crimson') : 'Crimson';
+    const move = actor?.blade;
+    const pattern = move?.melee ?? actor?.melee;
+    // A contact is emitted by the room at the actual hit. Only a stroke follows the swing clock.
+    if (pattern && pattern !== 'honorblade' && move && move.action !== 'idle' && voice !== 'bladeImpact') {
+      const pace = meleeStats.honorblade[move.action][0] / meleeStats[pattern][move.action][0];
+      return [name, pan, voice + maker, at, pace];
+    }
+    return [name, pan, voice + maker, at];
   }
   return [name, pan, voice, at];
 }

@@ -165,6 +165,9 @@ function obstacles(s: Sweep, run: Run, drill: boolean) {
     s.box(p.x - w, p.x + w, p.z - d, p.z + d, p.high, 0);
   }
   if (drill || s.farZ < -48) return;
+  for (const { x, y, z, w, broken } of run.hollow?.seals ?? []) {
+    if (broken < 0) s.box(x - w / 2, x + w / 2, z - 0.18, z + 0.18, wreckH + y, y);
+  }
   if (run.contactClosed) s.box(-3.4, 3.4, 283.82, 284.18, wreckH, 0);
   if (run.rack) {
     const { x, z: at } = run.rack.supply;

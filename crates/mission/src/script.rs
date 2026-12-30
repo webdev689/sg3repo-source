@@ -71,6 +71,10 @@ impl Run {
     pub(crate) fn use_place(&mut self) {
         let thrown = self.thrown.map(|thrown| self.near(thrown.x, thrown.z));
         if self.step == Step::Search {
+            if self.hollow.is_some() {
+                self.take_blade();
+                return;
+            }
             let taken = if self.has_rack() { self.take_from_rack() } else { self.near(0.0, 294.0) < 2.65 };
             if !taken {
                 return;

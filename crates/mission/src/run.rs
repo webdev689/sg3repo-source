@@ -24,6 +24,7 @@ pub(crate) use harm::Injury;
 pub struct Run {
     pub furthest_z: f64,
     pub rescue: Option<crate::rescue::Rescue>,
+    pub(crate) hollow: Option<crate::hollow::Hollow>,
     /// Time when the blast cleared the twisted hatch.
     pub rack_at: Option<f64>,
     pub scout_at: Option<f64>,
@@ -219,6 +220,7 @@ impl Run {
             dead: false,
             furthest_z: 430.,
             rescue: None,
+            hollow: None,
             rack_at: None,
             scout_at: None,
             breach_at: None,

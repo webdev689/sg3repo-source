@@ -110,6 +110,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     storage = workshop = undefined;
     const pack = listing.querySelector<HTMLButtonElement>('#cgOpen');
     if (pack) {
+      let opener = '#cgOpen';
       const change = (request: EquipRequest) => {
         if (!board) return;
         desk.notice('Updating loadout…');
@@ -136,13 +137,22 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
           });
         },
         () => {
-          if (activeControl(pack)) present('#cgOpen');
+          if (activeControl(pack)) present(opener);
         },
         change,
       );
       storage = desk;
       storageOwner = who;
-      pack.onclick = () => desk.open(pack, gun);
+      pack.onclick = () => {
+        opener = '#cgOpen';
+        desk.open(pack, gun);
+      };
+      const melee = listing.querySelector<HTMLButtonElement>('#cnMelee');
+      if (melee)
+        melee.onclick = () => {
+          opener = '#cnMelee';
+          desk.open(melee, undefined, 'melee');
+        };
     }
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = () => hand();
