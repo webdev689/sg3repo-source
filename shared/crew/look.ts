@@ -27,7 +27,7 @@ const outfits = [
   ['Militia fatigues', 'Patched green canvas with a leather chest strap.'],
   ['Breach crew', 'Orange rescue suit with a black harness and reflective bands.'],
   ['Honor guard', 'Claret dress coat with a braided gold cord and ivory sash.'],
-  ['Deep Reach', 'Ink blue longcoat with a pale mantle and signal embroidery.'],
+  ['Deep Reach', 'Ink blue longcoat with a pale cape and signal embroidery.'],
   ['Dust scout', 'Sand canvas jacket with a teal scarf and a field satchel.'],
 ] as const;
 export const outfitDescription = (id: number) => outfits[id]?.[1] ?? '';

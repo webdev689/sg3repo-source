@@ -108,7 +108,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Traits and buffs': 'crew/fieldSources',
       'Workshop': 'page/workshop* crew/workshop crew/mastery',
       'Foundry': 'page/foundry*',
-      'Market': 'page/market* crew/market* platform/marketSigns',
+      'Market': 'page/market* page/finishPreview page/inspect crew/market* platform/marketSigns',
       'Faction envoys': 'page/exchange* crew/factionDesk',
     },
   ],
