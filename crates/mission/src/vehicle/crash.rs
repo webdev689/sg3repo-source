@@ -82,8 +82,8 @@ impl Plan {
         'edge: for i in 0..4 {
             let j = (i + 1) % 4;
             let (mut start, mut end) = (0., 1.);
-            for axis in 0..2 {
-                let (at, half) = (local[i][axis], other.half[axis]);
+            for (axis, half) in other.half.into_iter().enumerate() {
+                let at = local[i][axis];
                 let step = local[j][axis] - at;
                 if step.abs() < 1e-10 {
                     if at.abs() > half {
