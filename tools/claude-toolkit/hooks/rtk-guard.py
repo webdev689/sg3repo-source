@@ -12,9 +12,10 @@ It also refuses, each refusal saying what to do instead, commands that did harm 
 `pkill -f` (its pattern matches the shell that typed it), polling CI with `gh` in a cloud session (a loop, a sleep
 or a watch around a read of check runs, runs or jobs, a run id in a variable too; one read passes), `git stash`
 while a merge is in progress (the stash drops MERGE_HEAD and the resolved merge becomes plain changes), `--no-verify`
-and `git commit -n`, a `git commit` after a check joined by `;` or a new line without `set -e`, a test run piped into
-head, tail or sort|uniq, `git reset --hard` over modified tracked files, `git checkout`/`git restore` of a path that
-holds changes, and a cargo build whose CARGO_TARGET_DIR lies in another checkout.
+and `git commit -n`, a `git commit` after a check joined by `;` or a new line without `set -e`, a `git push` whose
+refusal the rest of the line hides behind exit code 0, a test run piped into head, tail or sort|uniq,
+`git reset --hard` over modified tracked files, `git checkout`/`git restore` of a path that holds changes, and a cargo
+build whose CARGO_TARGET_DIR lies in another checkout.
 Each refusal says nothing in the command ran, so an edit sent beside it is sent again.
 Only command positions outside heredoc bodies and quoted strings are touched (a command run in double quotes,
 `"$(git pull)"`, still counts). Everything else rtk rewrites (git status, git log, ls ...) passes through."""
@@ -443,13 +444,36 @@ def overwritten(d, verb, args):
     return git_out(d, 'diff', '--name-only', '--diff-filter=d', *against, '--', *paths, NOT_GRAPH).split()
 
 
+PUSH = AT + r'(?:!\s*)?(?:\w+=\S*\s+|timeout\s+\S+\s+)*git\s+(?:-[Cc]\s+\S+\s+)*push\b'
+
+
+def push_hidden(bare, stops):
+    """Whether a `git push` in bare can be refused and the command still end with exit code 0: its code goes to a pipe,
+    or to what a `;`, a new line, `||` or `&` sets after it. An `exit` of its own further on, other than 0, keeps it."""
+    m = re.search(PUSH, bare)
+    if not m:
+        return False
+    after = re.sub(r'^(?:[<>]&|&>|[^;&|\n])*', '', bare[m.end():])           # past the push's own words and redirects
+    after = re.sub(r'(\s*[;\n]\s*(fi|esac|\}))*\s*$', '', after)              # what only closes a branch sets no code
+    if re.search(r'\b(exit|return)\b(?!\s+0\b)', after):
+        return False
+    if re.match(r'\|(?!\|)', after):
+        return not re.search(r'(^|[;\n&]\s*)set\s+-\w*o\s+pipefail', bare)
+    return not stops and bool(re.search(r'\|\||(?<![<>&])&(?![&>])|[;\n]\s*\S', after))
+
+
 CHECK = AT + r'(!\s*)?(cargo\s+(xtask|test|nextest|clippy|check|fmt\s[^;&|\n]*--check)|pytest)\b'
 
 
 def whole_refusal(whole, cwd):
     """Refusals judged over the whole command: what an earlier line set or joined reaches a later one."""
     bare = re.sub(r'(&&|\|\||\||\\)[ \t]*\n', r'\1 ', unquoted(whole))   # a line ending in && or \\ goes on
-    if not re.search(r'(^|[;\n&|(]\s*)set\s+(-\w*e|-o\s+errexit)', bare):
+    stops = re.search(r'(^|[;\n&|(]\s*)set\s+(-\w*e|-o\s+errexit)', bare)
+    if push_hidden(bare, stops):
+        return ('A `git push` piped, or followed by `;`, `||` or a new line, ends with exit code 0 even when the push is '
+                'refused, so a refused push reads as done. Push on its own, or `git push ... > <file> 2>&1 && git '
+                'ls-remote origin <branch>`, or end the command with `exit` and the push\'s own code.')
+    if not stops:
         checked = False
         for st in re.split(r'[;\n]', bare):
             commit = re.search(r'(^|&&|\|\||\bdo\b)\s*git\s+(-C\s+\S+\s+)?commit\b', st)

@@ -1203,6 +1203,32 @@ def _():
         case('--no-verify in a message in "$()"', 'x="$(git commit -m \'fix --no-verify\')"', False)
         case('--no-verify in a body after a comment run on', "cat <<EOF \\\n# it's a note\ngit commit --no-verify -m x\nEOF",
              False)
+        case('push | tail', 'git push -u origin x 2>&1 | tail -5', True)
+        case('push |& tail', 'git push origin x |& tail -5', True)
+        case('push ; echo', 'git push origin x > p.log 2>&1; echo "push $?"', True)
+        case('push newline another', 'git push origin x\ngit log -1', True)
+        case('push && echo ; another', 'cd /r && git push origin x && echo done; git log -1', True)
+        case('push || echo', 'git push origin x || echo refused', True)
+        case('push in the background of its line', 'git push origin x & wait', True)
+        case('push -C after an assignment ; echo', 'A=1 timeout 600 git -C /r push origin x; echo $?', True)
+        case('pushes tried in a loop', 'for i in 1 2 3; do git push origin x && break; sleep 4; done', True)
+        case('if push with no else', 'if git push origin x; then echo done; fi', True)
+        case('push ; exit 0', 'git push origin x; exit 0', True)
+        case('push alone', 'git push -u origin x 2>&1', False)
+        case('push > log', 'git push origin x > p.log 2>&1', False)
+        case('push && read the remote', 'git push origin x > p.log 2>&1 && git ls-remote origin x | head -1', False)
+        case('check ; push', 'git fetch -q; git push origin x', False)
+        case('push last in a branch', 'if true; then\n  git push origin x\nfi', False)
+        case('push || exit ; another', 'git push origin x || exit 1; git log -1', False)
+        case('push ; exit with its code', 'git push origin x > p.log 2>&1; r=$?; tail -5 p.log; exit $r', False)
+        case('a loop of pushes that ends in exit 1', 'for i in 1 2; do git push origin x && exit 0; sleep 4; done; exit 1',
+             False)
+        case('if push, else exit', 'if git push origin x; then echo done; else exit 1; fi', False)
+        case('set -e; push; another', 'set -e\ngit push origin x\ngit log -1', False)
+        case('pipefail; push | tail', 'set -o pipefail; git push origin x 2>&1 | tail -5', False)
+        case('a push named in a message', 'git commit -m "git push; then echo" && git log -1', False)
+        case('a push in a heredoc body', "cat > n.md <<'EOF'\ngit push origin x; echo\nEOF\ncat n.md", False)
+        case('stash push', 'git stash push a.txt; git status', False)
         verdicts = {}
         for what, cmd, refused, cwd in cases:
             verdicts[what] = (guard_says(cmd, cwd, {'CLAUDE_CODE_REMOTE': 'true'}) is not None) == refused
@@ -1237,8 +1263,8 @@ def _():
         shutil.rmtree(tmp, ignore_errors=True)
     bad = [k if v is False or not v else f'{k} {v}' for k, v in verdicts.items() if v is not True]
     out('FAIL' if bad else 'PASS', 'bash guard slips', f'wrong: {bad}' if bad else
-        f'{len(verdicts)} cases: refuses --no-verify, a commit after a `;`-joined check, a test piped into head/tail, CI '
-        'polls on jobs, a target dir in another checkout, and reset/checkout/restore over changed files; the safe '
+        f'{len(verdicts)} cases: refuses --no-verify, a commit after a `;`-joined check, a test piped into head/tail, a '
+        'push whose refusal the line hides, CI polls on jobs, a target dir in another checkout, and reset/checkout/restore over changed files; the safe '
         'forms pass')
 
 

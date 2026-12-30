@@ -19,8 +19,8 @@ Stargrim, the owner's game. Everything about it is in the Obsidian vault `bible/
   (`bible/05-Procedures/Porting from No Shores.md`). Each comes over smaller and better organised than it was.
 - **No bloat.** Every file has one job and sits where the vault's layout says. Delete what nothing uses.
 - **Done means `cargo xtask check` passes in CI on the pull request's head**
-  (`bible/05-Procedures/Running the Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed;
-  the toolkit's push guard refuses a push whose quick checks fail.
+  (`bible/05-Procedures/Running the Checks.md`). Before a push, run `cargo xtask repo` and the tests of what changed
+  and of what uses it; the toolkit's push guard refuses a push whose quick checks fail.
 - **A pull request for each change, and one for all that are ready at once**
   (`bible/04-Decisions/Pull Requests That Are Ready Go In Together.md`). Claude merges it into `main` once CI passes on
   its head with the latest `main` in it, without asking
