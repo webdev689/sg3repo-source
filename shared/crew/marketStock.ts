@@ -1,12 +1,13 @@
 // The stall, inspection panel and local order check use the same schedule.
 import { itemName, parts, skins, materials } from './cargo.ts';
+import { armor, headgear } from './protection.ts';
 import { marketDay } from './marketLimits.ts';
 import { roll } from './recruitIdentity.ts';
-import { archetypesFor, FOUNDRY_MODELS, variantFor } from '../armory.ts';
+import { archetypesFor, FOUNDRY_MODELS, variantFor, type Foundry } from '../armory.ts';
 import { factions as factionKeys } from './portrait.ts';
 import { lootName, lootTier } from '../loot.ts';
 import {
-  counters,
+  districtMarket,
   fieldFrag,
   marketNames,
   type MarketCollection,
@@ -44,7 +45,7 @@ function cosmetics(day: number, collection: MarketCollection): MarketItem[] {
   ];
 }
 
-function black(day: number, { pledge }: MarketCollection): MarketItem[] {
+function military(day: number, { pledge }: MarketCollection, archive = false): MarketItem[] {
   const items: MarketItem[] = [];
   // Project the precise tier and firing mode the vendor will issue even after a reload or host change.
   if (pledge && factionKeys.includes(pledge)) {
@@ -54,7 +55,11 @@ function black(day: number, { pledge }: MarketCollection): MarketItem[] {
       const modes = archetypesFor(slot * 2);
       const archetype = modes[Math.floor(roll('mode', day, slot) * modes.length)]!;
       const variant = variantFor(slot * 2, archetype);
-      const tier = [1, 1, 2, 2, 2, 3, 3, 4][Math.floor(roll('gun', day, slot) * 8)]!;
+      const tier = archive
+        ? [1, 1, 2, 2, 2, 3, 3, 4][Math.floor(roll('gun', day, slot) * 8)]!
+        : offset === 1
+          ? 1
+          : 2 + (day % 3);
       items.push({
         kind: 'weapon',
         id: pledge,
@@ -66,10 +71,10 @@ function black(day: number, { pledge }: MarketCollection): MarketItem[] {
   }
   for (let index = 0; index < 4; index++) {
     const id = parts[(day * 3 + index) % parts.length]!;
-    const tier = [0, 0, 1, 1, 1, 2, 2, 2, 3, 4][Math.floor(roll('part', day, id) * 10)]!;
+    const tier = archive ? [0, 0, 1, 1, 1, 2, 2, 2, 3, 4][Math.floor(roll('part', day, id) * 10)]! : index + 1;
     items.push({ kind: 'part', id, tier, name: itemName(id) });
   }
-  if (day % 3 === 0) {
+  if (archive && day % 3 === 0) {
     const id = skins[(day / 3) % skins.length]!;
     // Every second shipment of finishes is surplus. All three finishes get a turn.
     items.push({ kind: 'skin', id, name: itemName(id), ...(day % 6 === 3 && { surplus: true as const }) });
@@ -77,11 +82,11 @@ function black(day: number, { pledge }: MarketCollection): MarketItem[] {
   // One demobilised attachment in addition to the four normal lines. The
   // next slot can never collide with today's regular goods, even at wrap.
   const spare = parts[(day * 3 + 4) % parts.length]!;
-  items.push({ kind: 'part', id: spare, name: itemName(spare), tier: day % 3, surplus: true });
+  items.push({ kind: 'part', id: spare, name: itemName(spare), tier: archive ? day % 3 : 0, surplus: true });
   return items;
 }
 
-function pawn(): MarketItem[] {
+function materialsAndTrade(): MarketItem[] {
   return [
     ...materials.map((id) => ({
       kind: 'material' as const,
@@ -102,7 +107,7 @@ const grenades = (['inferno', 'vortex'] as const).flatMap((id) =>
   })),
 );
 
-function market(day: number, collection: MarketCollection): MarketItem[] {
+function supplies(): MarketItem[] {
   const patch = (tier: 1 | 2): MarketItem => ({
     kind: 'utility',
     id: 'medkit',
@@ -116,28 +121,85 @@ function market(day: number, collection: MarketCollection): MarketItem[] {
     { kind: 'reserve', id: 'case', name: 'Medpatch case' },
     { kind: 'reserve', id: 'sling', name: 'Frag sling' },
     ...grenades,
-    ...cosmetics(day, collection),
   ];
+}
+
+function atelier(day: number, collection: MarketCollection): MarketItem[] {
+  const id = skins[day % skins.length]!;
+  // A fixed day every six would discount Dusk forever. Move the sale a day later in
+  // each six-day shipment so all finishes get a turn, with one sale per shipment.
+  const surplus = day % 6 === 3 + (Math.floor(day / 6) % skins.length);
+  return [...cosmetics(day, collection), { kind: 'skin', id, name: itemName(id), ...(surplus && { surplus: true }) }];
+}
+
+// Each district retains standard issue. Today's five attachment grades and six pieces of protection
+// cover the full progression, with the entry-level vest and helmet always within reach.
+function district(id: Foundry, day: number, { pledge }: MarketCollection): MarketItem[] {
+  const offset = factionKeys.indexOf(id);
+  const shift = day + offset;
+  const lots = military(shift, { pledge: pledge === id ? id : null });
+  for (const [index, group] of [armor, headgear].entries()) {
+    const grades = (index + shift) % 2 ? [0, 2, 4] : [0, 1, 3];
+    for (const [i, tier] of grades.entries()) {
+      const kind = group[(i + shift + index) % group.length]!;
+      lots.push({ kind: 'protection', id: kind, name: itemName(kind), tier });
+    }
+  }
+  return [...lots, ...supplies(), ...materialsAndTrade()];
+}
+
+export function requiredLevel(item: MarketItem) {
+  switch (item.kind) {
+    case 'weapon':
+      return item.roll?.lot === 'secondGun' ? item.roll.tier + 1 : 1;
+    case 'protection':
+    case 'grenade':
+    case 'part':
+      return item.tier + 1;
+    case 'utility':
+      return item.tier;
+    case 'material':
+    case 'exchange':
+      return item.id === 'anomalous' ? 4 : item.id === 'highGrade' ? 2 : 1;
+    case 'throwable':
+    case 'outfit':
+    case 'glyph':
+    case 'reserve':
+    case 'skin':
+    case 'sale':
+      return 1;
+  }
 }
 
 /** Use one UTC clock for everyone. Count days since the Unix epoch independently of visit or save time. */
 export function stockFor(id: MarketId, timeMs: number, collection: MarketCollection = {}): MarketStock {
   if (!Number.isFinite(timeMs) || timeMs < 0) throw new RangeError('Expected UTC milliseconds since the Unix epoch');
   const day = Math.floor(timeMs / marketDay);
-  // Stable ids keep the existing walkable stalls, saves and network commands in place.
-  if (!counters.includes(id)) throw new RangeError('Choose a Sol Court vendor.');
-  const items = { black, convenience: market, tailor: pawn }[id](day, collection);
-  return {
-    id,
-    name: marketNames[id],
-    items,
-    resetsAt: (day + 1) * marketDay,
-  };
+  // Old art previews can still read the individual racks. Only active counters accept orders from the game.
+  function select() {
+    if (districtMarket(id)) return district(id, day, collection);
+    switch (id) {
+      case 'atelier':
+        return atelier(day, collection);
+      case 'black':
+        return military(day, collection, true);
+      case 'convenience':
+        return [...supplies(), ...cosmetics(day, collection)];
+      case 'tailor':
+        return materialsAndTrade();
+      default:
+        throw new RangeError('Choose a Sol Court vendor.');
+    }
+  }
+  return { id, name: marketNames[id], items: select(), resetsAt: (day + 1) * marketDay };
 }
 
 // Keep the scene's greeting and any subsequent change of stock in sync with the active rack.
 export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): string {
+  if (districtMarket(id)) return 'Check the new gear. I also have two supply requests for you today.';
   switch (id) {
+    case 'atelier':
+      return 'Today’s outfit is ' + items.find((item) => item.kind === 'outfit')!.name + '. I take Shards.';
     case 'black': {
       const skin = items.find((item) => item.kind === 'skin');
       const part = items.find((item) => item.kind === 'part');

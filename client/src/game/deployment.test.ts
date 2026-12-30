@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { protectionTotal } from '../../../shared/crew/protection.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
@@ -67,6 +68,32 @@ test('a crew goes down as who they are, with what their guns have earned', () =>
   assert.deepEqual([run.p.hp, run.soldier?.maxHp, run.soldier?.bionicArm], [110, 110, true]);
   assert.deepEqual(run.armory?.perks, ['Momentum']);
   assert.equal(run.squad!.mates.length, 1);
+});
+
+test('worn armor and headgear affect spawn and capacity while a reinforced spare only occupies pack space', () => {
+  const recruit = openingRecruit('Mercer', { seed: 5, points: 0, kills: 0 });
+  Object.assign(recruit, { handling: '', skill: '', habit: '', conditioning: 'C1' });
+  const person = starfarerRecord(recruit, 'Mercer')!;
+  const { width, height } = packSize(person);
+  const pack = {
+    width,
+    height,
+    items: [{ id: 'i1', kind: 'fieldVest' as const, tier: 4, plus: 7, count: 1, x: 0, y: 0 }],
+  };
+  for (const [vest, helm, health, stamina] of [
+    ['siegeVest', 'siegeHelm', 160, 83],
+    ['scoutVest', 'scoutHelm', 107, 138],
+  ] as const) {
+    const protection = protectionTotal([
+      { kind: vest, tier: 4, plus: 10 },
+      { kind: helm, tier: 4, plus: 10 },
+    ]);
+    const lead = { record: { ...person, protection }, gun: squad[0]!.gun, pack };
+    const { run } = flight('?operation=hold&seed=7031', undefined, [lead]).land(OPTIONS);
+    assert.deepEqual(run.hold!.cargo!.pack, pack);
+    assert.deepEqual([run.p.hp, run.soldier?.maxHp], [health, health]);
+    assert.deepEqual([run.p.stam, run.soldier?.maxStamina], [stamina, stamina]);
+  }
 });
 
 /** The results as the page is told of them. */

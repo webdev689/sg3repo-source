@@ -1,7 +1,7 @@
 import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 // The page's side of the game's thread: it starts the game, sends it what the page hears, and does what the game asks
 // of the page. When the game stops, its thread goes with it, so nothing plays or listens behind the words that say why.
-import { Caller } from '../platform/call.ts';
+import { answer, Caller } from '../platform/call.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
 import type { DiscordCame } from '../platform/accountMessages.ts';
@@ -16,7 +16,7 @@ import {
 } from '../platform/messages.ts';
 import type { PerfSaid } from '../platform/perf.ts';
 import type { Line } from '../platform/words.ts';
-import { savedPledge } from './envoyPledge.ts';
+import { savedOutfits, savedPledge } from './envoyPledge.ts';
 import { InputQueue } from './input.ts';
 
 /** The game's thread, as the page talks to it. */
@@ -136,6 +136,12 @@ export class PageHost {
   heard(message: ToPage): void {
     if (this.state === 'stopped') return;
     switch (message.kind) {
+      case 'ask':
+        return answer(
+          message.id,
+          () => Promise.resolve(savedOutfits(message.ask, this.parts.commanderKept)),
+          (reply) => this.post(reply),
+        );
       case 'answer':
         this.calls.answered(message);
         return;

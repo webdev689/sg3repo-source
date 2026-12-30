@@ -3,8 +3,7 @@
 import { factions } from './portrait.ts';
 import { roll } from './recruitIdentity.ts';
 import {
-  armorySize,
-  GUNS_MOST,
+  hasGunSpace,
   hire,
   newRoster,
   openingRecruit,
@@ -80,7 +79,7 @@ function board(crew: Roster, faction: RecruitFaction, day: number, service?: Ope
   const returning = member && starfarerRecord(member, crew.commander);
   const { credits, offers, replacements, berths } = crew;
   const active = list.soldiers.filter((member) => member.status === 'active').length;
-  const armoryFull = crew.faction === faction && armorySize(crew) >= GUNS_MOST;
+  const armoryFull = crew.faction === faction && !hasGunSpace(crew);
   const resetsAt = (Math.max(day, list.recruitDay ?? day) + 1) * dayMs;
   // Include the offered gear so a stale client cannot accept a different roll after a rules update.
   const candidates = list.candidates.map(card);

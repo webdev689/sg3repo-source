@@ -67,6 +67,14 @@ export type Started = { readonly kind: 'started' } | { readonly kind: 'refused';
 /** What the page asks the game's thread, and what each is answered. */
 export type GameCalls = { readonly start: { readonly ask: Start; readonly answer: Started } };
 
+/** A solo room resumes from the game's store. The page keeps the crew and returns only bought outfit IDs. */
+export type PageCalls = {
+  readonly outfits: {
+    readonly ask: { readonly slot: number; readonly alias: string; readonly faction: RecruitFaction | null };
+    readonly answer: readonly number[];
+  };
+};
+
 export type VoiceMood =
   'relaxed' | 'nervous' | 'aggressive' | 'panicked' | 'injured' | 'exhausted' | 'whispering' | 'relieved';
 
@@ -463,6 +471,7 @@ export type ToGame =
       readonly faction: RecruitFaction | null;
     }
   | Asked<GameCalls>
+  | Answered
   /** Before the start: whether the opening's film can spare the link for what the game boots with. */
   | { readonly kind: 'preload'; readonly comes: boolean }
   | { readonly kind: 'view'; readonly view: View }
@@ -521,6 +530,7 @@ export type MenuSaid =
 /** Every message the game's thread sends the page. */
 export type ToPage =
   | { readonly kind: 'readPledge'; readonly commander: string; readonly slot: number; readonly request: number }
+  | Asked<PageCalls>
   | Answered
   | MenuSaid
   /** The game wants the pointer locked to the canvas, or let go. */

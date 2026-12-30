@@ -4,12 +4,16 @@ import type { FoundryFilm } from '../platform/foundry.ts';
 // kept as it arrives, and every ask of the page sent to it. It is the Platform the game is handed, made as the thread
 // starts, so nothing the page says before the game's code has loaded is lost.
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
+import { withOutfits } from '../../../shared/crew/look.ts';
+import { Caller } from '../platform/call.ts';
+import type { MissionFile } from '../rules/mission.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { DiscordCame } from '../platform/accountMessages.ts';
 import {
   type Choice,
   type FilmSaid,
   type MenuSaid,
+  type PageCalls,
   type Prefs,
   type Start,
   type ToGame,
@@ -66,9 +70,11 @@ export class PageLink implements Platform {
   private shownHeard: ((hidden: boolean) => void) | null = null;
   private hidden = false;
   private readonly send: (message: ToPage) => void;
+  private readonly calls: Caller<PageCalls>;
 
   constructor(send: (message: ToPage) => void, storage: IDBFactory | undefined) {
     this.send = send;
+    this.calls = new Caller<PageCalls>(send);
     this.sound = new SoundOut((commands) => send({ kind: 'sound', commands }));
     this.store = openStore(storage);
   }
@@ -81,6 +87,8 @@ export class PageLink implements Platform {
 
   heard(message: PageSaid): void {
     switch (message.kind) {
+      case 'answer':
+        return this.calls.answered(message);
       case 'view':
         this.view = message.view;
         return;
@@ -141,6 +149,18 @@ export class PageLink implements Platform {
       this.send(this.watch);
     }
     return this.members;
+  }
+
+  async localWardrobe(save: string, slot: number): Promise<string> {
+    try {
+      const { alias, pledge, intro, practice, drill } = JSON.parse(save) as MissionFile;
+      if (!alias?.trim() || intro?.commander === false || practice || drill) return save;
+      const faction = pledge ?? null;
+      return withOutfits(save, await this.calls.call('outfits', { slot, alias, faction }));
+    } catch {
+      // Failure to read a crew must leave the campaign for the room to load as it is.
+      return save;
+    }
   }
 
   localPledge(commander: string | null, slot: number): RecruitFaction | null {

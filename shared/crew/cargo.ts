@@ -1,3 +1,4 @@
+import { isProtection, protectionInfo, protectionName, type Protection } from './protection.ts';
 import type { Roster } from './recruitRoster.ts';
 
 export const parts = ['grip', 'laser', 'dot', 'optic', 'scope', 'extended', 'light'] as const;
@@ -32,7 +33,10 @@ export const scrap = [
 export type Scrap = (typeof scrap)[number];
 export const isScrap = (key: unknown): key is Scrap => scrap.some((item) => item === key);
 const trade = [...salvage, ...trinkets] as const;
-export type ItemKey = Part | Skin | Material | (typeof trade)[number] | Scrap;
+export const rewards = ['badge', 'crateCrimson', 'crateJovian', 'crateSaturnian', 'crateDorset'] as const;
+export type Reward = (typeof rewards)[number];
+export const isReward = (item: unknown): item is Reward => rewards.some((one) => one === item);
+export type ItemKey = Protection | Reward | Part | Skin | Material | (typeof trade)[number] | Scrap;
 export type Slot = 'under' | 'sight' | 'mag';
 export const slots: Record<Slot, string> = { under: 'Underbarrel', sight: 'Sight', mag: 'Magazine' };
 export const hardware = {
@@ -45,9 +49,14 @@ export const hardware = {
   light: ['Light Mag', 'mag', 'reload', 10, 5],
 } as const;
 const goods = {
-  material: ['Materials', 'Standard upgrades through level 10.'],
-  highGrade: ['High Grade Materials', 'Advanced upgrades from level 11 through 20.'],
-  anomalous: ['Anomalous Material', 'Push a level 20 weapon toward +10.'],
+  badge: ['Badge of Honor', 'Award to an enlisted recruit for 5 service XP.'],
+  crateCrimson: ['Crimson crate', 'Open for Crimson supplies.'],
+  crateJovian: ['Jovian crate', 'Open for Jovian supplies.'],
+  crateSaturnian: ['Saturnian crate', 'Open for Saturnian supplies.'],
+  crateDorset: ['Dorset crate', 'Open for Dorset supplies.'],
+  material: ['Materials', 'Standard upgrades through weapon level 10. Reinforce armor and headgear to +5.'],
+  highGrade: ['High Grade Materials', 'Weapon levels 11 to 20. Reinforce armor and headgear from +6 to +9.'],
+  anomalous: ['Anomalous Material', 'Push a level 20 weapon toward +10 or finish armor and headgear at +10.'],
   dusk: ['Dusk', 'Violet graphite'],
   glacier: ['Glacier', 'Ice blue'],
   solar: ['Solar', 'Burnished amber'],
@@ -85,22 +94,27 @@ export function isSkin(key: unknown): key is Skin {
 }
 /** Whether the workshop uses it or a shop buys it, as against what a soldier carries to use. */
 export const isGoods = (key: unknown): key is ItemKey =>
-  isPart(key) || (typeof key === 'string' && Object.hasOwn(goods, key));
+  isPart(key) || isProtection(key) || (typeof key === 'string' && Object.hasOwn(goods, key));
 export function validStack(key: unknown, tier: unknown, count: unknown): key is ItemKey {
   return (
     typeof count === 'number' &&
     Number.isSafeInteger(count) &&
     count > 0 &&
     isGoods(key) &&
-    (isPart(key) ? typeof tier === 'number' && Number.isInteger(tier) && tier >= 0 && tier < 5 : tier === 0)
+    (!isProtection(key) || count === 1) &&
+    (isPart(key) || isProtection(key)
+      ? typeof tier === 'number' && Number.isInteger(tier) && tier >= 0 && tier < 5
+      : tier === 0)
   );
 }
-export const itemName = (key: ItemKey): string => (isPart(key) ? hardware[key][0] : goods[key][0]);
+export const itemName = (key: ItemKey): string =>
+  isProtection(key) ? protectionName(key) : isPart(key) ? hardware[key][0] : goods[key][0];
 export function bonus(part: Part, tier: number) {
   const [, , , base, step] = hardware[part];
   return base + tier * step;
 }
-export function itemInfo(key: ItemKey, tier = 0): string {
+export function itemInfo(key: ItemKey, tier = 0, plus = 0): string {
+  if (isProtection(key)) return protectionInfo(key, tier, plus);
   if (!isPart(key)) return goods[key][1] + (isSkin(key) ? ' · One-use finish.' : '');
   const stat = hardware[key][2];
   const label = {
@@ -152,7 +166,7 @@ export const spareCargo = (crew: Goods, item: ItemKey, tier = 0) => total(loose(
 export function addCargo(crew: Roster, item: ItemKey, tier: number, count: number, locked = false) {
   if (!validStack(item, tier, count)) throw Error('Invalid cargo.');
   if (countCargo(crew, item, tier) + count > STACK_MOST) throw Error('Storage limit reached.');
-  const stack = aboard(crew, item, tier).find((one) => !!one.locked === locked);
+  const stack = !isProtection(item) && aboard(crew, item, tier).find((one) => !!one.locked === locked);
   if (stack) stack.count += count;
   else {
     crew.itemSerial = (crew.itemSerial ?? 0) + 1;
@@ -161,6 +175,7 @@ export function addCargo(crew: Roster, item: ItemKey, tier: number, count: numbe
   }
 }
 export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
+  if (isProtection(item)) throw Error('Choose the individual piece by serial.');
   if (!validStack(item, tier, count) || countCargo(crew, item, tier) < count)
     throw Error('Not enough in vessel storage.');
   if (spareCargo(crew, item, tier) < count) throw Error(`Unlock your ${itemName(item)} in storage first.`);
@@ -171,7 +186,7 @@ export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: numb
   }
   crew.goods = crew.goods!.filter((entry) => entry.count);
 }
-/** The Credits Pawn pays for one. Never Shards: those come from the accounts' ledger alone, as they will be sold. */
+/** The Credits a faction vendor pays for one trade good. */
 export function resale(key: ItemKey) {
   const item = trade.find((entry) => entry === key);
   return item && goods[item][2];

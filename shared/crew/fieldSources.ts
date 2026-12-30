@@ -1,3 +1,4 @@
+import type { ProtectionStats } from './protection.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import type { Grenade, SupplyTier } from './supplies.ts';
 import { drills } from './training.ts';
@@ -13,6 +14,8 @@ export interface FieldRecord {
   handling: string;
   /** A second fitted gun goes down only with a Cross-Trained soldier. No serial is shared. */
   secondary?: ArmoryChoice;
+  /** Totals from the two equipped serials at launch. */
+  protection?: ProtectionStats;
   skill: string;
   habit: string;
   conditioning: string;

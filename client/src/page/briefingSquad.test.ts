@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { archetypeName, archetypesFor } from '../../../shared/armory.ts';
 import type { Muster } from '../../../shared/crew/muster.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
-import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { fieldRecord, starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { suppliesOf } from '../../../shared/crew/supplies.ts';
 import type { BriefCompany, BriefingMenu } from '../platform/briefing.ts';
 import { type Perk, PERKS } from '../../../shared/war/perks.ts';
@@ -348,11 +348,11 @@ test('pads count the cells of their own pack and explain a hold that needs unloa
   );
   assert.match(shown, /Pack 4\/20/);
   assert.match(shown, /Pack 4\/42/);
-  assert.match(shown, /lose everything in your pack, even gear you brought.*A lock does not save it/);
+  assert.match(shown, /lose worn gear and pack contents, even locked items/);
   const full: Muster = { ...crew, crew: crew.crew.map((one) => ({ ...one, unfit: 'Clear storage' })) };
   assert.deepEqual(squadWords(full, padsOf(full)), [
     false,
-    'Dismantle spares at the crew console to reach 300 items or fewer.',
+    'Sell or dismantle spares to reach 300 gear items or fewer.',
   ]);
 });
 
@@ -363,4 +363,28 @@ test('the briefing shows both issued weapons and the reserve reduction only on t
   const panel = squadPanel(menu, crew, padsOf(crew));
   assert.match(panel, /<b>Sentry \+ Marshal<\/b><small>−25% reserves<\/small>/);
   assert.equal(panel.match(/<small>−25% reserves<\/small>/g)?.length, 1);
+});
+
+test('each pad displays only the protection sent by its own roster, and stale pads stay empty', () => {
+  const crew = crewOf(['a', 'd']);
+  crew.crew[0]!.person.protection = { hp: 19, stamina: -8 };
+  const field = { ...fieldRecord(crew.crew[0]!.person), protection: { hp: -3, stamina: 33 } };
+  const mate: Mate = {
+    leads: true,
+    at: 'pads',
+    down: false,
+    mark: null,
+    name: 'Kestrel',
+    ready: true,
+    squad: [{ name: 'Vera', call: 'Lark', faction: 'Crimson', seed: 4, points: 0, gun: null, field }],
+  };
+  const shown = squadPanel(menu, crew, padsOf(crew), {
+    spots: [{ nth: 0 }, { nth: 1 }, { nth: 0, mate }],
+    shared: true,
+  });
+  assert.match(shown, /Call a.*\+19 HP · −8 stamina.*Call d.*Lark.*−3 HP · \+33 stamina/s);
+  assert.equal(shown.match(/Armor and headgear/g)?.length, 2);
+  assert.deepEqual(padsOf(crew, ['a', 'a', 'c', 'd']).on, ['a', null, null, 'd']);
+  const stale = squadPanel(menu, crew, { chosen: 0, on: ['a', 'a', 'b', 'c'] });
+  assert.equal(stale.match(/brEmpty/g)?.length, 3);
 });

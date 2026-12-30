@@ -1,12 +1,13 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
 // its own level, perks and upgrades, for nothing. Model mastery costs Credits.
 import type { CargoOrder } from '../cargo.ts';
-import type { Cargo } from './cargo.ts';
+import { type Cargo, takeCargo, vessel } from './cargo.ts';
+import { isProtection, protectionSlot, protectionCost } from './protection.ts';
 import { exchange, handleCargo, saveGrids, stacksOf, type Storage, storageOf, type WeaponSlot } from './storage.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { aboard, armory, reservedGear, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crossTrained, starfarerRecord, type Starfarer } from './starfarer.ts';
 import { gradeOf, suppliesOf, type Supplies, throwables, type Throwable, utilities, type Utility } from './supplies.ts';
@@ -20,6 +21,7 @@ export type GearOrder = { readonly revision: string; readonly id: string } & (
   | { readonly utility: Utility }
   | { readonly throwable: Throwable }
   | { readonly cargo: CargoOrder }
+  | { readonly protection: 'equip' | 'remove' | 'upgrade'; readonly item: string }
 );
 export interface CrewGun {
   readonly id: string;
@@ -44,6 +46,8 @@ export interface GearBoard {
   readonly crew: readonly Starfarer[];
   readonly guns: readonly CrewGun[];
   readonly storage: Storage;
+  /** Includes paid legacy receipts awaiting their serial. */
+  readonly gearUsed?: number;
   readonly supplies: Supplies;
   /** What the workshop can use of it. */
   readonly cargo: Cargo;
@@ -89,6 +93,7 @@ export function boardOf(crew: Roster): GearBoard {
       })
       .sort((one, other) => rankOf(other) - rankOf(one)),
     storage,
+    gearUsed: reservedGear(crew),
     cargo: stacksOf(storage),
     supplies: suppliesOf(crew.market),
     revision: String(
@@ -108,6 +113,37 @@ export function boardOf(crew: Roster): GearBoard {
   };
 }
 
+// Pin unpositioned finds before a swap. Equipment always returns to the vessel, even when the pack is full.
+function suit(crew: Roster, shown: Storage, { id, item, protection }: Extract<GearOrder, { protection: string }>) {
+  saveGrids(crew, shown);
+  const piece = crew.goods?.find((one) => one.id === item);
+  if (!piece || !isProtection(piece.kind)) throw Error('Choose armor or headgear.');
+  const slot = protectionSlot(piece.kind) + '-' + id;
+  const worn = piece.where === slot;
+  if (!worn && piece.where !== id && piece.where !== vessel) throw Error('Select the Starfarer who holds this item.');
+  if (protection === 'upgrade') {
+    if (piece.locked) throw Error('Unlock this piece before upgrading.');
+    const cost = protectionCost(piece.tier, piece.plus);
+    if (!cost) throw Error('Already at +10.');
+    takeCargo(crew, cost.item, 0, cost.count);
+    piece.plus = (piece.plus ?? 0) + 1;
+    return;
+  }
+  if (protection === 'remove' ? !worn : worn) throw Error(stale);
+  const previous = crew.goods?.find((one) => one.where === slot);
+  if (previous) {
+    delete previous.where;
+    delete previous.x;
+    delete previous.y;
+    delete previous.turned;
+  }
+  if (protection === 'equip') {
+    Object.assign(piece, { where: slot, x: 0, y: 0 });
+    delete piece.turned;
+  }
+  saveGrids(crew, storageOf(crew));
+}
+
 /** What the commander's crew has aboard, or null for one with no crew, after `order` where one is given: the gun goes
  *  to its Starfarer, and whoever carried it takes the one they had. A utility is standard issue, so there is always one
  *  more. */
@@ -122,6 +158,11 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     ({ id, status }) => id === order.id && (status === 'active' || ('cargo' in order && status === 'loan')),
   );
   if (!person) throw Error('Only your own Starfarers can be equipped.');
+  if ('protection' in order) {
+    suit(crew, shown.storage, order);
+    file.write(crew);
+    return boardOf(crew);
+  }
   if ('cargo' in order) {
     handleCargo(crew, shown.storage, person.id, order.cargo);
     file.write(crew);
@@ -134,7 +175,7 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   }
   if ('throwable' in order) {
     if (gradeOf(person, shown.supplies, order.throwable) === undefined)
-      throw Error('Buy it at the Market before you give it to them.');
+      throw Error('Buy it at a faction desk before you give it to them.');
     person.throwable = throwables[order.throwable];
     file.write(crew);
     return boardOf(crew);

@@ -3,6 +3,7 @@ import { addCurrency } from '../../../shared/loot.ts';
 import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
 import type { MarketId, MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
+import { isGraded } from './cargoIcon.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
 import { creditValue, full as count } from './quantity.ts';
@@ -28,6 +29,8 @@ function group(item: MarketItem) {
       return 'Cosmetics';
     case 'weapon':
       return 'Weapons';
+    case 'protection':
+      return 'Protection';
     case 'part':
       return 'Attachments';
     case 'skin':
@@ -43,7 +46,8 @@ function group(item: MarketItem) {
 
 export function category(id: MarketId, board: MarketBoard, current: MarketItem) {
   const active = group(current);
-  const tabs = sections[id].map((label) => {
+  if (id === 'atelier') return { same: () => true, tabs: '' };
+  const tabs = (sections[id as keyof typeof sections] ?? []).map((label) => {
     const index = board.items.findIndex((row) => group(row.item) === label);
     const empty = index === -1;
     const why =
@@ -62,7 +66,9 @@ export function category(id: MarketId, board: MarketBoard, current: MarketItem) 
 }
 
 export function tierOf({ item, weapon }: MarketOffer) {
-  if (item.kind === 'part' || item.kind === 'grenade') return item.tier;
+  if (item.kind === 'sale') return isGraded(item.id) ? item.tier : undefined;
+  if (item.kind === 'part' || item.kind === 'grenade' || item.kind === 'protection' || item.kind === 'utility')
+    return item.tier;
   if (item.kind === 'weapon') return item.roll?.tier ?? weapon?.tier;
   return;
 }
@@ -120,7 +126,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
         stock,
       ];
     case 'sale':
-      return [reading('Unlocked', count(item.count)), reading('Credits each', item.credits)];
+      return [reading('Unlocked', count(held || item.count)), reading('Credits each', item.credits)];
     case 'reserve':
       return [
         reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 grenade'),
@@ -143,6 +149,7 @@ export function tradeSummary(item: TradeItem) {
     case 'exchange':
       return 'Receive 1 unit per trade';
     case 'sale':
+      if (item.serial) return 'Sell ×' + count(item.count) + ' for ' + proceeds(item);
       return (item.count === 1 ? 'Sell' : 'Sell all ' + count(item.count)) + ' for ' + proceeds(item);
   }
 }
@@ -165,6 +172,8 @@ export function tradeDetails(item: TradeItem) {
     case 'exchange':
       return itemInfo(item.id) + ' Trades reset at midnight UTC.';
     case 'sale':
+      if (item.id === 'weapon') return 'This serial and its finish leave your armory. Fitted parts return to storage.';
+      if (item.serial) return itemInfo(item.id, item.tier, item.plus) + ' Only the selected quantity will be sold.';
       return (
         itemInfo(item.id) +
         ' This sells every unlocked unit of this item aboard. Locked stacks and packed items stay with you.'
@@ -184,9 +193,21 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
         blocked: true,
       };
     const credits = creditValue(balance);
+    const tier = tierOf(offer);
+    const grade = tier === undefined ? '' : lootTier(tier) + ' ';
+    const rank = item.plus || offer.weapon?.plus;
+    const exact = grade + text(item.name) + (rank ? ' +' + rank : '');
+    const record =
+      item.serial && tier !== undefined
+        ? 'Serial ' +
+          text(item.serial) +
+          (offer.weapon ? ' · Level ' + offer.weapon.level + ' · ' + offer.weapon.xp + ' XP' : '') +
+          '. '
+        : '';
+    const needed = item.id !== 'weapon' && board.needed?.[item.id];
     return {
-      title: `Sell ${count(item.count)} × ${text(item.name)}?`,
-      body: `You’ll receive ${proceeds(item)}. Locked and packed items stay with you. Your balance will be ${credits}.`,
+      title: `Sell ${count(item.count)} × ${exact}?`,
+      body: `${record}${needed ? needed + ' needs this item today. ' : ''}You’ll receive ${proceeds(item)}. ${item.id === 'weapon' ? 'You lose this serial and its finish. Fitted parts return to storage.' : 'Locked and packed items stay with you.'} Your balance will be ${credits}.`,
       action: 'Sell ' + payment(item),
     };
   }

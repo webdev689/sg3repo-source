@@ -6,7 +6,8 @@ import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
 import { avenues, courtBoundary } from '../gpu/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { counters, marketFor } from '../platform/market.ts';
+import { messTarget, galleryTarget, departuresTarget, memorialTarget, shopTarget } from './courtDirectory.ts';
+import { marketFor } from '../platform/market.ts';
 
 type Block = City['blocks'][number];
 const shoulder = 0.34;
@@ -86,7 +87,7 @@ export interface CourtPoint {
   z: number;
 }
 export function wardAt(x: number, z: number) {
-  if (z <= -74 && Math.abs(x) > 9.5) return x < 0 ? 9 : 10;
+  if (z <= -74 && Math.abs(x) > 9.5) return x < 0 ? messTarget : galleryTarget;
   if (z < -25.11 && onLookout(x, z)) return 5;
   return Math.abs(z) < 24.5 || (Math.abs(z) < 25.2 && Math.abs(Math.abs(x) - 15.5) > 3)
     ? 4
@@ -124,7 +125,7 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
   const stops = landmarks.slice();
   for (const person of city.people) {
     const market = marketFor(person.id);
-    const index = market ? goals.length + counters.indexOf(market) : envoyIndex(person.id);
+    const index = market ? shopTarget(market) : envoyIndex(person.id);
     const pose = person.track[0];
     if (index < 0 || !pose) continue;
     const [x, z, heading] = pose;
@@ -135,15 +136,19 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
     if (walkable(goal.x, goal.z)) stops[index] = { goal, speaker: { x, z } };
   }
   for (const [index, x, z] of [
-    [9, -21.5, -76.5],
-    [10, 22, -76.5],
-    [11, departures.x, departures.z + 3],
-    [12, 0, 5.5],
+    [messTarget, -21.5, -76.5],
+    [galleryTarget, 22, -76.5],
+    [departuresTarget, departures.x, departures.z + 3],
+    [memorialTarget, 0, 5.5],
   ] as const)
     if (walkable(x, z))
       stops[index] = {
         goal: { x, z },
-        ...(index === 11 ? { speaker: departures } : index === 12 ? { speaker: { x: 0, z: 0 } } : {}),
+        ...(index === departuresTarget
+          ? { speaker: departures }
+          : index === memorialTarget
+            ? { speaker: { x: 0, z: 0 } }
+            : {}),
       };
   return new CourtGuide(walkable, stops);
 }

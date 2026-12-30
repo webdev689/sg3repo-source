@@ -3,7 +3,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import type { Foundry } from '../../../shared/armory.ts';
-import { materials, parts, salvage, skins, trinkets, scrap, resale, itemName } from '../../../shared/crew/cargo.ts';
+import {
+  materials,
+  parts,
+  salvage,
+  skins,
+  trinkets,
+  scrap,
+  resale,
+  itemName,
+  rewards,
+} from '../../../shared/crew/cargo.ts';
+import { protection } from '../../../shared/crew/protection.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { ART, artAt } from '../platform/art.ts';
 import { itemCell, itemSide, lootIcon, gradeInk } from '../platform/loot.ts';
@@ -45,6 +56,29 @@ test('all loose goods use separate sheet cells in storage, on a rack and when in
       assert.equal(lootIcon({ kind, tier }).split(`fill="${color}"`).length - 1, tier + 1);
     }
   }
+});
+
+test('each issued piece and faction reward has distinct artwork shared by the hold, inspection and vendors', () => {
+  const seen = new Set<string>();
+  const inspect = (kind: (typeof protection)[number] | (typeof rewards)[number], tier: number) => {
+    const slot = { kind, tier, count: 1, id: 'i1', x: 0, y: 0 };
+    const locker = { name: 'Vessel', key: 'vessel', grid: { width: 5, height: 4, items: [slot] } };
+    const panel = { lockers: [locker], materials: 0 };
+    const ink = cargoIcon(kind, tier);
+    assert.ok(cells(panel, locker, 0).includes(ink));
+    assert.ok(inspectCargo(panel, locker, slot).includes(ink));
+    assert.ok(!seen.has(ink));
+    seen.add(ink);
+    return ink;
+  };
+  for (const kind of protection) {
+    for (const [tier, color] of gradeInk.entries()) {
+      const ink = inspect(kind, tier);
+      assert.ok(ink.includes(color));
+      assert.ok(art({ kind: 'protection', id: kind, tier, name: itemName(kind) }).includes(ink));
+    }
+  }
+  for (const kind of rewards) inspect(kind, 0);
 });
 
 const stage = process.env['STARGRIM_REFERENCE'];

@@ -32,7 +32,7 @@ function visit(id: MarketId): EnvoyMenu {
     steady: true,
   };
 }
-test('the three staffed vendors keep stable identities and signs after retiring vendor-2', () => {
+test('only the Atelier and the four district envoys serve Sol Court', () => {
   for (const id of counters) {
     assert.ok(vendorLabel(id));
     const stage = envoyStage(visit(id));
@@ -42,12 +42,12 @@ test('the three staffed vendors keep stable identities and signs after retiring 
   }
   assert.deepEqual(
     counters.map((id) => marketNames[id]),
-    ['Black Market', 'Market', 'Pawn'],
+    ['Shard Atelier', ...factions.map((id) => marketNames[id])],
   );
-  assert.deepEqual(Object.keys(finish), [...counters]);
-  assert.deepEqual(Object.keys(marks), [...counters]);
+  for (const id of counters) assert.ok(finish[id] && marks[id]);
   assert.equal(marketFor('vendor-2'), undefined);
-  assert.equal(marketFor('vendor-3'), 'tailor');
+  assert.equal(marketFor('vendor-3'), undefined);
+  assert.equal(marketFor('vendor-atelier'), 'atelier');
   const board = browse('black', 0);
   const noPledge = shelves(visit('black'), board, 0);
   assert.match(noPledge, /You need a Foundry to buy weapons/);

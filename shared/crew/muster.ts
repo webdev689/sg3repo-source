@@ -5,11 +5,12 @@ import type { ArmoryChoice } from '../armory.ts';
 import type { CargoGrid } from '../cargo.ts';
 import { crossTrained, squadFirst } from './gearDesk.ts';
 import { type Down, downOf } from './losses.ts';
+import { isProtection, protectionSlots, protectionTotal } from './protection.ts';
 import { gunRecord } from './marketWeapon.ts';
-import type { Roster } from './recruitRoster.ts';
+import { reservedGear, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import type { Starfarer } from './starfarer.ts';
-import { equippedKey, isStock, storageLimit, storageOf } from './storage.ts';
+import { equippedKey, storageLimit, storageOf } from './storage.ts';
 import { suppliesOf, type Supplies } from './supplies.ts';
 
 export interface Mustered {
@@ -24,7 +25,7 @@ export interface Mustered {
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly pack?: CargoGrid;
-  /** What goes down with them, for whoever settles the mission: the pack and both issued weapons, excluding loans. */
+  /** The settlement record includes the pack, worn protection and both issued weapons, excluding loans. */
   readonly down?: readonly Down[];
   readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
@@ -100,9 +101,7 @@ export function mustered(crew: Roster, now: number): Muster | null {
     };
     return { gun, held: copy.id, weapon };
   };
-  // The workshop's goods lie in one stack of each, however many come aboard.
-  const full =
-    Object.values(grids).flatMap(({ items }) => items.filter((item) => !isStock(item))).length > storageLimit;
+  const full = reservedGear(crew) > storageLimit;
   return {
     squad: [...squad],
     supplies: suppliesOf(crew.market),
@@ -113,13 +112,20 @@ export function mustered(crew: Roster, now: number): Muster | null {
       const other = gun && member.secondary && crossTrained(person) && fitted(member.secondary);
       const back = member.recoveryUntil > now ? member.recoveryUntil : null;
       const pack = grids[person.id]!;
+      const worn = protectionSlots.flatMap((slot) => grids[slot + '-' + person.id]?.items ?? []);
+      const pieces = worn.flatMap((item) => (isProtection(item.kind) ? [{ ...item, kind: item.kind }] : []));
       const down = downOf([
         ...pack.items,
         ...(grids[equippedKey(person.id)]?.items ?? []),
         ...(grids[equippedKey(person.id, 'secondary')]?.items ?? []),
       ]);
+      for (const piece of downOf(worn)) down.push({ ...piece, worn: true });
       return {
-        person: other ? { ...person, secondary: other.gun } : person,
+        person: {
+          ...person,
+          ...(other && { secondary: other.gun }),
+          ...(pieces.length && { protection: protectionTotal(pieces) }),
+        },
         gun,
         held,
         pack,

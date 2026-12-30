@@ -2,23 +2,31 @@
 import { hubParts, label } from './courtControls.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import { compassPin } from '../mission/scene/compassPin.ts';
-import { drawItem } from '../mission/itemArt.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
-import { counters, marketFor } from '../platform/market.ts';
+import { marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { cityItem, citySymbol } from './courtIcons.ts';
+import { citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
 import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../mission/scene/gear.ts';
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
 import type { View } from '../gpu/raumPath.ts';
 import type { Person } from '../gpu/raumData.ts';
-import { shopDoor, shopDesk, shopWidth, shopLane, counterLane } from '../gpu/marketPlan.ts';
+import { shopDoor, shopDesk, shopWidth, atelierPlot, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
 import type { HomeFrame } from './homeInput.ts';
-import { courtLayout, courtStrip, destinations, type CityHud } from './courtDirectory.ts';
+import {
+  courtLayout,
+  courtStrip,
+  destinations,
+  atelierTarget,
+  galleryTarget,
+  messTarget,
+  shopTarget,
+  type CityHud,
+} from './courtDirectory.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 type Art = readonly (ImageBitmap | null)[];
@@ -50,16 +58,10 @@ function canvasPen(ink: Ink) {
   );
 }
 function paintIcon(art: Art, target: number) {
-  const item = cityItem(target);
-  // An item's picture has two pixels to each of a symbol's.
-  const fine = item ? 2 : 1;
-  const glyph = new OffscreenCanvas(26 * fine, 26 * fine);
+  const glyph = new OffscreenCanvas(26, 26);
   const ink = glyph.getContext('2d')!;
   const emblem = art[target];
-  const whole = !item || drawItem(ink, item, 0, 2, 2, 48);
-  if (item) {
-    // Its place stays empty while the pictures are on their way.
-  } else if (emblem) {
+  if (emblem) {
     // Area sample the full ID insignia once, then preserve those pixels at HUD scale.
     ink.imageSmoothingQuality = 'high';
     ink.drawImage(emblem, 0, 0, 26, 26);
@@ -67,12 +69,11 @@ function paintIcon(art: Art, target: number) {
     ink.translate(1, 1);
     citySymbol(canvasPen(ink), target);
   }
-  const slot = new OffscreenCanvas(34 * fine, 34 * fine);
+  const slot = new OffscreenCanvas(34, 34);
   const frame = slot.getContext('2d')!;
-  frame.scale(fine, fine);
   gearPlate(canvasPen(frame), 0, 0, 34, 34, destinations[target]?.light ?? amber);
   frame.drawImage(glyph, 4, 4, 26, 26);
-  return { glyph, slot, whole };
+  return { glyph, slot };
 }
 type Sheet = Map<number, ReturnType<typeof paintIcon>>;
 const cache = new WeakMap<Art, Sheet>();
@@ -85,7 +86,7 @@ function sign(ctx: Ink, art: Art, target: number, x: number, y: number, side: nu
   let sprite = sheet.get(target);
   if (!sprite) {
     sprite = paintIcon(art, target);
-    if (sprite.whole) sheet.set(target, sprite);
+    sheet.set(target, sprite);
   }
   ctx.drawImage(framed ? sprite.slot : sprite.glyph, x - side / 2, y - side / 2, side, side);
 }
@@ -161,7 +162,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     );
     label(
       ctx,
-      place.role,
+      compact && target < 4 ? place.role + ' / Trade' : place.role,
       info,
       mid + Math.max(8, 9 * unit),
       Math.max(10, 10.4 * unit),
@@ -200,20 +201,12 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
 function area(guide: CourtGuide, player: CourtPoint, district: number) {
   if (district === 4) {
     if (Math.abs(player.x) < 5.5 && player.z >= 16) return { title: 'Arrivals', target: -1 };
-    const depth = Math.abs(player.x) - shopDesk;
-    if (depth >= shopDoor && depth <= 0) {
-      // The workshop north of Pawn has no speaker or trade prompt.
-      if (player.x > 0 && Math.abs(player.z + shopLane) < shopWidth) return { title: 'Sorting Floor', target: -1 };
-      for (let i = 6; i < 6 + counters.length; i++) {
-        const goal = guide.goal(i);
-        if (goal && goal.x * player.x > 0 && Math.abs(player.z - counterLane(i - 6)) < shopWidth)
-          return destinations[i]!;
-      }
-    }
-    for (let i = 6; i < 6 + counters.length; i++) {
-      const goal = guide.goal(i);
-      if (goal && Math.hypot(goal.x - player.x, goal.z - player.z) < 5)
-        return { title: goal.x < 0 ? 'West Market' : 'East Market', target: -1 };
+    const goal = guide.goal(atelierTarget);
+    if (goal && goal.x * player.x > 0) {
+      const depth = Math.abs(player.x) - shopDesk;
+      if (depth >= shopDoor && depth <= 0 && Math.abs(player.z - counterLane(atelierPlot)) < shopWidth)
+        return destinations[atelierTarget]!;
+      if (Math.hypot(goal.x - player.x, goal.z - player.z) < 5) return { title: 'West arcade', target: -1 };
     }
   }
   return destinations[district]!;
@@ -287,7 +280,7 @@ export function street(
   };
   const faceSpeaker =
     route?.arrived &&
-    (city.target < 4 || (city.target >= 6 && city.target !== 9 && city.target !== 10)) &&
+    (city.target < 4 || (city.target >= 6 && city.target !== messTarget && city.target !== galleryTarget)) &&
     (route.turn ?? Math.abs(route.angle) > 0.66);
   const pin =
     route && (!route.arrived || faceSpeaker)
@@ -340,7 +333,7 @@ export function conversationPrompt(
 ) {
   const { x, y, b, height, width, unit } = speakerPlate(city);
   const market = marketFor(near.id);
-  const index = market ? 6 + counters.indexOf(market) : envoyIndex(near.id);
+  const index = market ? shopTarget(market) : envoyIndex(near.id);
   const place = destinations[index];
   const cells = [fieldCell(mode.touch ? '' : mode.padMode ? 'A' : 'E', mode.touch ? 'TAP' : 'SPEAK', C.ice)];
   const action = stripWidth(cells);

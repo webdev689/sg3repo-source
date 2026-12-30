@@ -89,11 +89,11 @@ export function ownsSeat(seat: Seat, each: Pick<Player, 'account' | 'slot'> & { 
 }
 
 function kit(goers: readonly Goer[], crew: Muster | null) {
-  // A secondary can have exactly the same visible fit as the one it replaced. Compare the
-  // selected pads' private serials and packs here, without exposing them in the public briefing.
+  // A different secondary or worn piece can have exactly the same stats. Keep the selected pads'
+  // private serials in the countdown check, outside the public briefing.
   const issued = goers.map(({ id }) => {
     const member = crew?.crew.find(({ person }) => person.id === id);
-    return [member?.secondaryHeld, member?.pack];
+    return [member?.secondaryHeld, member?.pack, member?.down?.filter((item) => item.worn)];
   });
   return JSON.stringify([goers, issued, crew?.supplies]);
 }

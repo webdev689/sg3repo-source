@@ -120,17 +120,18 @@ test('an Inferno or a Vortex is bought once by grade, the better standing for th
   );
   assert.deepEqual(suppliesOf(saved().market), { pouch: false, patch: 0, inferno: 1, vortex: 2 });
 });
-test('three vendor services keep their resident IDs and reject a retired counter even with a current order', () => {
-  assert.deepEqual(counters, ['black', 'convenience', 'tailor']);
-  assert.deepEqual(marketNames, { black: 'Black Market', convenience: 'Market', tailor: 'Pawn' });
-  assert.deepEqual(
-    [0, 1, 2, 3, 4].map((n) => marketFor('vendor-' + n)),
-    ['black', 'convenience', undefined, 'tailor', undefined],
-  );
+test('one square seller and four district desks reject retired counter orders', () => {
+  assert.deepEqual(counters, ['atelier', 'Crimson', 'Jovian', 'Saturnian', 'Dorset']);
+  assert.equal(marketNames.atelier, 'Shard Atelier');
+  assert.equal(marketFor('vendor-atelier'), 'atelier');
+  for (const id of ['vendor-0', 'vendor-1', 'vendor-2', 'vendor-3', 'vendor-4', 'envoy-0'])
+    assert.equal(marketFor(id), undefined);
   const { pledge, show, saved, writes } = setup();
   pledge();
   const before = saved();
-  const current = order(show('black'));
+  const current = order(show('Crimson'));
+  for (const id of ['black', 'convenience', 'tailor'])
+    assert.equal(orderOf({ desk: 'market', id, order: current }), null);
   assert.throws(() => priceOf({ kind: 'weapon', id: 'Crimson', name: 'Claret', variant: 0 }), /unavailable/);
   const count = writes();
   for (const id of ['armory', 'vendor-2']) {

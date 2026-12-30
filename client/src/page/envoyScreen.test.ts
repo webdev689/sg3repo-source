@@ -48,7 +48,7 @@ test('retired or unknown counters cannot open a desk or take the game’s contro
     () => assert.fail('no menu'),
     () => assert.fail('no access to the crew'),
   );
-  for (const id of ['armory', 'constructor']) {
+  for (const id of ['armory', 'constructor', 'black', 'tailor', 'convenience']) {
     screen.show({ ...desk, market: { id } } as EnvoyMenu);
     assert.equal(page.body.children.length, 0);
     assert.equal(press('Escape'), true);
@@ -170,7 +170,7 @@ test('a question about the crew as it was closes as the crew changes elsewhere',
 
 test('a catalogue that does not load is asked for again, though a card was open as its first weapons came', async () => {
   globalThis.fetch = () => Promise.resolve(new Response('no catalogue'));
-  const { page, press, elsewhere } = await openDesk({ market: { id: 'black' } }, (roster) =>
+  const { page, press, elsewhere } = await openDesk({ market: { id: 'Jovian' } }, (roster) =>
     Object.assign(roster, newRoster(roster.commander)),
   );
   await press('#sfOpen');
@@ -181,14 +181,15 @@ test('a catalogue that does not load is asked for again, though a card was open 
 });
 
 test('a purchase answered late leaves the card opened meanwhile and the item in view', async () => {
-  const { page, press, late, orders, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+  const { page, press, late, orders, choices } = await openDesk({ market: { id: 'Crimson' } }, (roster) => {
     roster.credits = 5000;
   });
+  await press('[data-group="3"]');
   await press('#mkBuy');
   const answer = late();
   await press('[data-pay]');
-  await press('[data-item="3"]');
-  await press('[data-item="3"]');
+  await press('[data-item="14"]');
+  await press('[data-item="14"]');
   const card = page.find('dialog[open]');
   const receipts = () => choices.filter((row) => row.kind === 'envoy' && row.action === 'stock' && row.prepared);
   assert.equal(receipts().length, 0);
@@ -199,20 +200,23 @@ test('a purchase answered late leaves the card opened meanwhile and the item in 
   assert.match(card.textContent, /Your crew now goes down with [^.]+ each\.$/);
   card.close();
   await settled();
-  assert.ok(page.find('[data-item="3"]').matches('[aria-pressed=true]'));
+  assert.ok(page.find('[data-item="14"]').matches('[aria-pressed=true]'));
   assert.match(page.find('.evFunds').textContent, /4,700/, 'the purse is what the purchase left');
 });
 
-test('a stack sold at the Pawn goes on to the next one, and the last leaves the rack', async () => {
-  const { page, press } = await openDesk({ market: { id: 'tailor' } }, (roster) => {
+test('a full sale returns to vendor stock instead of selecting an unrelated vessel bid', async () => {
+  const { page, press } = await openDesk({ market: { id: 'Crimson' } }, (roster) => {
     addCargo(roster, 'wire', 0, 3);
     addCargo(roster, 'relic', 0, 2);
   });
   const inView = () => page.find('.mkLine h3').textContent;
-  await press('[data-section="5"]');
+  await press('.cgSlot[data-kind=wire]');
   assert.equal(inView(), 'Wiring spool');
   await press('#mkBuy');
   await press('[data-pay]');
+  assert.ok(page.find('[data-item="0"]').matches('[aria-pressed=true]'));
+  assert.equal(page.querySelector('.cgSlot[aria-pressed=true]'), null);
+  await press('.cgSlot[data-kind=relic]');
   assert.equal(inView(), 'Sealed reliquary');
   await press('#mkBuy');
   await press('[data-pay]');
@@ -220,9 +224,10 @@ test('a stack sold at the Pawn goes on to the next one, and the last leaves the 
 });
 
 test('a refused sale never starts the packing bench', async () => {
-  const { press, late, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+  const { press, late, choices } = await openDesk({ market: { id: 'Crimson' } }, (roster) => {
     roster.credits = 5000;
   });
+  await press('[data-group="3"]');
   await press('#mkBuy');
   const answer = late();
   await press('[data-pay]');
@@ -235,9 +240,10 @@ test('a refused sale never starts the packing bench', async () => {
 
 test('leaving during a purchase sends its confirmed handoff before dismissal, with an escape if stalled', async () => {
   for (const stalled of [false, true]) {
-    const { page, press, late, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+    const { page, press, late, choices } = await openDesk({ market: { id: 'Crimson' } }, (roster) => {
       roster.credits = 5000;
     });
+    await press('[data-group="3"]');
     await press('#mkBuy');
     const answer = late();
     await press('[data-pay]');
@@ -262,16 +268,16 @@ test('the desk forwards a same-day clock correction and rolls back across UTC mi
     () => undefined,
     () => ({ ...blank, now: () => utc }),
   );
-  screen.show({ ...desk, market: { id: 'black' } });
+  screen.show({ ...desk, market: { id: 'Jovian' } });
   utc += 3600000;
   await settled();
   const latest = choices.at(-1)!;
   assert.ok(latest.kind === 'envoy' && latest.action === 'stock' && !latest.prepared);
   assert.ok(Math.abs(Date.now() + latest.ahead - utc) < 10000);
-  assert.match(page.find('.mkLine h3').textContent, /Optic/);
+  const dayOne = page.find('.mkLine h3').textContent;
   utc = marketDay - 1500;
   page.dispatchEvent(new Event('visibilitychange'));
-  assert.match(page.find('.mkLine h3').textContent, /Grip/);
+  assert.notEqual(page.find('.mkLine h3').textContent, dayOne);
   assert.equal(page.find('time').textContent, '00:00:02');
   screen.show(null);
 });

@@ -304,6 +304,7 @@ export function toldOf({ name, call, faction, seed, points, field }: Soldier): S
     throwable: field?.throwable ? throwables[field.throwable] : '',
     ...(field?.throwable && field.brought !== undefined && { brought: { kind: field.throwable, tier: field.brought } }),
     ...(field?.secondary && { secondary: field.secondary }),
+    ...(field?.protection && { protection: field.protection }),
     ...{ traits, bionics: [...(field?.bionics ?? [])], drills, effects, injuries: [] },
     ...{ loan: false, missions: 0, kills: 0, rescues: 0 },
   };

@@ -1,5 +1,5 @@
 // Market worktops face the memorial. Local X goes across the shop, Z toward its back wall.
-import type { MarketId } from '../platform/market.ts';
+import type { ShopDesign } from './marketPlan.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { finish } from './marketSigns.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
@@ -133,11 +133,68 @@ function salvage(mesh: DistrictMesh) {
     mesh.tube([0.486, y + 0.048, -0.08], [0.486, y + 0.058, -0.08], 0.142, honey, metal, 6);
   }
 }
-const displays = { convenience: firstAid, tailor: salvage, black: contraband };
+function atelier(mesh: DistrictMesh) {
+  const [, body, trim, light] = finish.atelier;
+  const dyes = ['#a5535b', '#e6af69', '#71a3a9', '#558473', '#b78ca9'];
+  for (const side of sides) {
+    // Leave a 1.7 m gap between the cases so neither obscures the changing
+    // samples at the guide’s arrival distance from the counter.
+    const x = side * 1.364;
+    casework(mesh, x, 1.079, 1.012, trim);
+    if (side < 0) {
+      // Bolt samples bound in the same paper as the hanging display.
+      for (const [n, tint] of dyes.entries()) {
+        const centre = x + (n - 2) * 0.201;
+        const h = n % 2 ? 1.551 : 1.484;
+        mesh.tube([centre, 1.28, 0], [centre, h, 0], 0.096, tint, 2);
+        mesh.tube([centre, 1.329, 0], [centre, 1.381, 0], 0.098, ivory, 2);
+        mesh.tube([centre, h, 0], [centre, h + 0.012, 0], 0.049, coal);
+        mesh.tube([centre, h - 0.024, 0], [centre, h - 0.012, 0], 0.097, trim, metal, 8);
+        mesh.box(centre, 1.355, -0.101, 0.077, 0.022, 0.009, body);
+        mesh.box(centre - 0.019, 1.355, -0.108, 0.011, 0.02, 0.006, brass);
+      }
+    } else {
+      // Three badge boxes, each with an upright mount and a brass fastener.
+      for (const n of [-1, 0, 1]) {
+        const centre = x + n * 0.328;
+        mesh.box(centre, 1.324, 0, 0.291, 0.089, 0.344, body, metal);
+        mesh.box(centre, 1.437, 0.139, 0.291, 0.311, 0.058, trim, metal);
+        mesh.box(centre, 1.455, 0.104, 0.241, 0.221, 0.024, n ? '#452433' : coal);
+        mesh.box(centre, 1.371, -0.044, 0.248, 0.014, 0.212, n ? '#723745' : '#27535a', 2);
+        for (const side of sides) {
+          mesh.box(
+            centre + side * 0.059,
+            1.383,
+            -0.015,
+            0.056,
+            0.012,
+            0.168,
+            n ? '#d58d57' : '#78c5b5',
+            2,
+            -side * 0.3,
+          );
+        }
+        mesh.tube([centre, 1.46, 0.092], [centre, 1.46, 0.03], 0.083, n ? brass : light, n ? metal : glow, 6);
+        for (const sign of sides)
+          for (const end of sides) {
+            mesh.beam(
+              [centre, 1.46 + sign * 0.067, 0.022],
+              [centre + end * 0.043, 1.46, 0.022],
+              0.012,
+              n ? coal : body,
+            );
+          }
+        mesh.box(centre, 1.46, 0.016, 0.012, 0.041, 0.014, n ? ivory : trim, metal);
+        mesh.box(centre, 1.326, -0.178, 0.089, 0.052, 0.019, brass, metal);
+      }
+    }
+  }
+}
+const displays = { atelier, convenience: firstAid, tailor: salvage, black: contraband };
 
-export function furnishCounter(mesh: DistrictMesh, id: MarketId) {
+export function furnishCounter(mesh: DistrictMesh, id: ShopDesign) {
   const [base, , trim, accent] = finish[id];
-  const surface = { black: '#452e30', convenience: '#bdd7c4', tailor: '#774044' }[id];
+  const surface = { atelier: '#596e71', black: '#452e30', convenience: '#bdd7c4', tailor: '#774044' }[id];
   mesh.box(0, 1.065, -0.015, 3.874, 0.026, 0.921, surface, id === 'tailor' ? 2 : metal);
   mesh.box(0, 1.024, -0.478, 3.85, 0.092, 0.019, surface, metal);
   mesh.box(0, 0.975, -0.495, 3.788, 0.025, 0.024, trim, metal);

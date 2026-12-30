@@ -313,6 +313,35 @@ test("alone, the room's file is the one the game's store kept last, and each fil
   room.close();
 });
 
+test('solo joins restore outfits for the chosen slot and keep subsequent saves in that slot alone', async () => {
+  const { kept, memory } = keeping('{"alias":"Wren"}');
+  const thread = roomThread();
+  let slot = 2;
+  const campaign = '{"alias":"Wren","save":"orbit"}';
+  const opened = '{"alias":"Wren","save":"orbit","wardrobe":{"headset":0,"outfit":2}}';
+  kept.set(savedGame(2), campaign);
+  const dial = dialAlone(
+    () => thread,
+    memory,
+    () => slot,
+    (save, chosen) => {
+      assert.deepEqual([save, chosen], [campaign, 2]);
+      return Promise.resolve(opened);
+    },
+  );
+  const joining = dial(hearing().into, OPTIONS);
+  slot = 0;
+  const channel = await joining;
+  assert.equal((await thread.started).saved, opened);
+  assert.equal(kept.get(savedGame(2)), campaign, 'only the room may write the campaign');
+  const room = await thread.port;
+  room.postMessage({ kept: opened });
+  while (kept.get(savedGame(2)) !== opened) await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(kept.get(savedGame(0)), '{"alias":"Wren"}');
+  channel.close();
+  room.close();
+});
+
 test('alone, a join plays the file of the slot chosen, and what the room saves goes back to that slot alone', async () => {
   const { kept, memory } = keeping('{"save":"vault"}');
   const thread = roomThread();

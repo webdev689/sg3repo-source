@@ -2,6 +2,8 @@
 // Older armories and purchases with no position go in the first space aboard.
 import {
   breaksDown,
+  countsAsGear,
+  gearLimit,
   type CargoGrid,
   type CargoItem,
   type CargoOrder,
@@ -13,6 +15,7 @@ import {
   isStock,
   isSupplyKind,
   moveCargo,
+  splitBlocked,
   stackLimit,
   salvage,
   type SupplyKind,
@@ -23,6 +26,7 @@ import {
   type Address,
   type Cargo,
   isPart,
+  isReward,
   type ItemKey,
   materials,
   STACK_MOST,
@@ -30,9 +34,10 @@ import {
   validStack,
   vessel,
 } from './cargo.ts';
+import { isProtection, protectionCap, protectionSlot, protectionSlots, wornHold } from './protection.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, issue, type Roster } from './recruitRoster.ts';
+import { aboard, issue, reservedGear, type Roster } from './recruitRoster.ts';
 import { crossTrained, type Starfarer, starfarerRecord } from './starfarer.ts';
 
 export { isStock };
@@ -46,7 +51,7 @@ export function packSize({ seed, traits }: Pick<Starfarer, 'seed' | 'traits'>) {
 
 /** The vessel opens another rack when it has to return an item, even after a full mission. */
 const rack = { width: 10, height: 12 };
-export const storageLimit = 300;
+export const storageLimit = gearLimit;
 export interface Position {
   where: string;
   x: number;
@@ -60,10 +65,20 @@ export interface Supply extends Partial<Position> {
   tier: number;
   count: number;
   locked?: boolean;
+  plus?: number;
   /** Supply serials absorbed at another desk. Kept in the save, never in field commands or loot. */
   joined?: { from: string; count: number }[];
 }
 export type Storage = Record<string, CargoGrid>;
+/** Gear takes the same allowance in a pack, a mount or a rack. Pooled workshop goods and rewards are exempt. */
+export function gearCount(grids: Storage): number {
+  let slots = 0;
+  for (const { items } of Object.values(grids)) for (const item of items) if (countsAsGear(item.kind)) slots++;
+  return slots;
+}
+export function excessGear(grids: Storage): number {
+  return Math.max(0, gearCount(grids) - storageLimit);
+}
 export type WeaponSlot = 'primary' | 'secondary';
 export const equippedKey = (id: string, slot: WeaponSlot = 'primary') =>
   (slot === 'secondary' ? 'equipped-secondary-' : 'equipped-') + id;
@@ -115,6 +130,8 @@ function mappedStorage(crew: Roster) {
         grids[key] = { width: 5, height: 2, items: [] };
         if (serial) equipped.set(serial, key);
       };
+      for (const slot of protectionSlots)
+        grids[slot + '-' + person.id] = { width: 2, height: slot === 'armor' ? 2 : 1, items: [] };
       slot('primary', person.weapon);
       if (crossTrained(record)) slot('secondary', person.secondary);
     }
@@ -122,7 +139,14 @@ function mappedStorage(crew: Roster) {
   const pending: CargoItem[] = [];
   const place = (item: CargoItem, { where, x = NaN, y = NaN, turned }: Partial<Position> = {}) => {
     if (where === undefined) return void pending.push(item);
-    intact(typeof where === 'string' && (where === vessel || /^s[a-z0-9]+-[a-z0-9]+$/.test(where)));
+    intact(typeof where === 'string');
+    if (wornHold(where)) {
+      intact(isProtection(item.kind) && where.startsWith(protectionSlot(item.kind) + '-'));
+      const who = where.slice(where.indexOf('-') + 1);
+      const owner = crew.soldiers.find((one) => one.id === who);
+      // A fallen recruit can leave returned gear or a later replacement aboard.
+      intact((owner ? !owner.loan : crew.memorial.some((one) => one.id === who)) && x === 0 && y === 0 && !turned);
+    } else intact(where === vessel || /^s[a-z0-9]+-[a-z0-9]+$/.test(where));
     // A loan returned to the faction and a fallen soldier both leave their recovered belongings aboard.
     if (!Object.hasOwn(grids, where)) return void pending.push(item);
     const grid = grids[where]!;
@@ -135,7 +159,8 @@ function mappedStorage(crew: Roster) {
   };
   const ids = new Set<string>();
   for (const entry of goods) {
-    const { id, kind, count, tier, locked } = entry;
+    const { id, kind, count, tier, locked, plus } = entry;
+    intact(plus === undefined || (isProtection(kind) && whole(plus) && plus <= protectionCap));
     intact(
       typeof id === 'string' && /^i[a-z0-9]+$/.test(id) && parseInt(id.slice(1), 36) <= itemSerial && !ids.has(id),
     );
@@ -167,7 +192,7 @@ function mappedStorage(crew: Roster) {
       }
     }
     ids.add(id);
-    place({ id, kind, count, tier, ...(locked && { locked }) }, entry);
+    place({ id, kind, count, tier, ...(locked && { locked }), ...(plus && { plus }) }, entry);
   }
   for (const gun of crew.guns) {
     if (gun['lost'] || gun['loan']) continue;
@@ -263,6 +288,7 @@ export function saveGrids(crew: Roster, grids: Storage) {
           count,
           tier,
           ...(locked && { locked }),
+          ...(item.plus && { plus: item.plus }),
           ...(joined?.length && { joined }),
         });
       }
@@ -325,20 +351,31 @@ function traceSupply(crew: Roster, before: readonly Supply[], id: string) {
 export function handleCargo(crew: Roster, shown: Storage, id: string, order: CargoOrder) {
   const { action, from } = order;
   const permitted = (key: string) => key === id || key === vessel;
-  const equipped = from === equippedKey(id) || from === equippedKey(id, 'secondary');
+  const equipped =
+    from === equippedKey(id) ||
+    from === equippedKey(id, 'secondary') ||
+    protectionSlots.some((slot) => from === slot + '-' + id);
   if (!permitted(from) && !equipped) throw Error('Select the Starfarer who holds this item.');
   const grid = shown[from];
   if (!grid) throw Error('This item is on loan.');
   const item = grid.items.find((entry) => entry.id === order.item);
   if (!item) throw Error('That item is no longer here.');
   if (action === 'move') {
+    if (isReward(item.kind) && order.to !== vessel) throw Error('Keep faction rewards in vessel storage.');
+    const used = isSupplyKind(item.kind) ? reservedGear(crew) : 0;
     const moved =
       !equipped &&
       permitted(order.to) &&
-      moveCargo(shown, order, () => {
-        crew.itemSerial = (crew.itemSerial ?? 0) + 1;
-        return 'i' + crew.itemSerial.toString(36);
-      });
+      moveCargo(
+        shown,
+        order,
+        () => {
+          crew.itemSerial = (crew.itemSerial ?? 0) + 1;
+          return 'i' + crew.itemSerial.toString(36);
+        },
+        used,
+      );
+    if (!moved && splitBlocked(item, order.to, used)) throw Error('Gear full. Make room before splitting this stack.');
     if (!moved) throw Error('Make room there first.');
     const before = crew.goods ?? [];
     saveGrids(crew, moved);
@@ -387,7 +424,8 @@ export function stacksOf(grids: Storage): Cargo {
   return Object.entries(grids).flatMap(([hold, { items }]) => {
     const things = new Map<string, Omit<Stack, 'cell'>[]>();
     for (const item of items) {
-      if (!isStock(item)) continue;
+      // Individual equipment and bound rewards are never pooled by the workshop's stack transfers.
+      if (!isStock(item) || isProtection(item.kind) || isReward(item.kind)) continue;
       const { kind, tier, count, locked } = item;
       const stacks = things.get(kind + tier) ?? [];
       const same = stacks.find((stack) => !stack.locked === !locked);
@@ -411,6 +449,7 @@ export function stowStock(
 ) {
   const dest = grids[to]!;
   const limit = stackLimit({ kind, tier }, to);
+  if (!limit) throw Error('Keep faction rewards in vessel storage.');
   let more = count;
   const slots = dest.items.map((item) => {
     if (!more || item.count >= limit || item.kind !== kind || item.tier !== tier || !!item.locked !== locked)
@@ -438,7 +477,7 @@ export function stowStock(
 export function transfer(crew: Roster, from: Address, to: string, units?: number) {
   const grids = { ...storageOf(crew) };
   const stack = stacksOf(grids).find(({ hold, cell }) => hold === from.hold && cell === from.cell);
-  if (!stack || !Object.hasOwn(grids, to) || to.startsWith('equipped-') || from.hold === to)
+  if (!stack || !Object.hasOwn(grids, to) || to.startsWith('equipped-') || wornHold(to) || from.hold === to)
     throw Error('Select another space.');
   const moving = units ?? stack.count;
   if (!Number.isSafeInteger(moving) || moving < 1 || moving > stack.count) throw Error('Choose an available quantity.');

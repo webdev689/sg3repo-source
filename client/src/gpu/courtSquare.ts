@@ -56,7 +56,7 @@ export function squareLife(city: City): void {
     ),
   );
 
-  // The medic picks up supplies on the way back from the Black Market.
+  // The ward buys uniform patches on the way back through the square.
   add(
     'medic',
     14,
@@ -67,7 +67,7 @@ export function squareLife(city: City): void {
       [-11.19, -1.35, 'near', 'glanceLeft'],
       [-12.35, -0.93, 'left', 'read', 'glanceRight'],
     ),
-    'Two packs for the night shift, please.',
+    'The night shift needs two more patches.',
   );
 
   // Bring a tray from one nursery bed to the next and return empty.

@@ -22,6 +22,9 @@ fn credit(pick: Pick) -> u32 {
 }
 
 fn row(pick: Pick) -> usize {
+    if PROTECTION.contains(&pick.kind) {
+        return pick.tier as usize;
+    }
     if PARTS.contains(&pick.kind) {
         return (pick.tier as usize).max(1);
     }
@@ -56,6 +59,27 @@ fn every_ordinary_label_rolls_the_same_and_only_the_two_locked_finds_buy_a_floor
             }
         }
     }
+}
+
+#[test]
+fn all_six_pieces_can_roll_at_every_grade_and_harder_missions_improve_them() {
+    let mut unique = [[false; 5]; 6];
+    let mut previous = 0;
+    for level in 0..5 {
+        let mut points = 0;
+        for seed in 0..50_000 {
+            for pick in contents(seed, 17, 0, level, None, true) {
+                if let Some(piece) = PROTECTION.iter().position(|&name| name == pick.kind) {
+                    assert_eq!(pick.count, 1);
+                    unique[piece][pick.tier as usize] = true;
+                    points += pick.tier;
+                }
+            }
+        }
+        assert!(points > previous);
+        previous = points;
+    }
+    assert!(unique.into_iter().flatten().all(|found| found));
 }
 
 #[test]

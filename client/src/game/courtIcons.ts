@@ -1,6 +1,6 @@
 import { C, type Painter } from '../mission/arms/painter.ts';
-import type { ItemArt } from '../platform/loot.ts';
-import { counters, type MarketId } from '../platform/market.ts';
+import { atelierTarget, messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
+import { marks, finish } from '../platform/marketSigns.ts';
 
 function chart({ box, dot, line, bevel }: Painter) {
   // Brass-edged folded survey chart. The road crosses both creases.
@@ -50,47 +50,21 @@ function chart({ box, dot, line, bevel }: Painter) {
   box(17, 4, 2, 2, C.hot);
 }
 
-// The pawnbroker's brass balance and pair of suspended trays.
-function balance({ box, bevel, line, dot }: Painter) {
-  bevel(5, 18, 14, 5, 2, C.ink, C.amber);
-  box(7, 19, 10, 1, C.hot);
-  box(9, 4, 6, 15, C.ink);
-  box(10, 5, 4, 13, C.amber);
-  box(10, 5, 1, 12, C.hot);
-  bevel(2, 3, 20, 5, 2, C.ink, C.amber);
-  box(4, 4, 16, 1, C.gold);
-  for (const x of [5, 18]) {
-    for (const direction of [-1, 1]) {
-      line(x, 7, x + direction * 4, 13, C.ink);
-      line(x, 7, x + direction * 3, 13, C.steel);
-    }
-    bevel(x - 5, 12, 11, 5, 2, C.ink, C.blue);
-    box(x - 4, 13, 9, 1, C.ice);
-    box(x - 3, 14, 6, 1, C.steel);
+function shard({ box, bevel, dot }: Painter) {
+  const [base, mid, edge, light] = finish.atelier;
+  bevel(1, 0, 22, 24, 6, C.ink, base);
+  bevel(3, 2, 18, 20, 4, edge, mid);
+  for (const [row, bits] of marks.atelier.entries()) {
+    for (let col = 0; col < 11; col++)
+      if (bits & (1 << col)) {
+        const x = 1 + col * 2,
+          y = 1 + row * 2;
+        box(x, y, 2, 2, row > 6 ? C.teal : light);
+        dot(x, y, row > 6 ? light : C.ice);
+      }
   }
-  bevel(9, 1, 6, 7, 2, C.ink, C.gold);
-  box(11, 3, 2, 3, C.night);
-  dot(11, 3, C.hot);
 }
 
-// Latches and an orange warning stripe identify bonded goods from the Black Market.
-function locker({ box, bevel, line }: Painter) {
-  bevel(7, 2, 10, 8, 2, C.ink, C.steel);
-  box(9, 5, 6, 3, C.night);
-  bevel(1, 6, 22, 16, 3, C.ink, '#713338');
-  box(2, 8, 20, 3, '#ba4c35');
-  box(2, 10, 20, 1, C.ink);
-  box(4, 7, 16, 1, C.hot);
-  for (const x of [3, 17]) {
-    bevel(x, 8, 4, 11, 1, C.ink, C.steel);
-    box(x + 1, 10, 2, 2, C.gold);
-    box(x + 1, 13, 2, 2, C.lip);
-  }
-  box(7, 13, 10, 6, C.night);
-  for (const x of [8, 11, 14]) line(x, 17, x + 2, 14, C.amber);
-}
-
-// Central square is marked by the suspended solar memorial on the approach from Arrivals.
 function memorial({ box, circle, line, dot, bevel }: Painter) {
   bevel(2, 19, 20, 4, 2, C.ink, C.steel);
   box(4, 20, 16, 1, C.blue);
@@ -150,17 +124,11 @@ function binoculars({ box, bevel, line, dot }: Painter) {
   }
 }
 
-/** The shops whose sign is an item they sell. */
-const wares: Partial<Record<MarketId, ItemArt>> = { convenience: 'medkit' };
-export const cityItem = (target: number): ItemArt | undefined => wares[counters[target - 6]!];
-
 export function citySymbol(pen: Painter, target: number) {
-  const shop = counters[target - 6];
-  if (shop === 'tailor') balance(pen);
-  else if (shop === 'black') locker(pen);
-  else if (target === 4 || target === 12) memorial(pen);
-  else if (target === 5 || target === 10) binoculars(pen);
-  else if (target === 9) {
+  if (target === atelierTarget) shard(pen);
+  else if (target === 4 || target === memorialTarget) memorial(pen);
+  else if (target === 5 || target === galleryTarget) binoculars(pen);
+  else if (target === messTarget) {
     pen.bevel(2, 9, 16, 12, 3, C.ink, C.steel);
     pen.box(4, 10, 12, 2, C.ice);
     pen.box(4, 13, 10, 5, C.lip);

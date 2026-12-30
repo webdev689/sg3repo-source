@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { creditsFor, findsAt } from '../missionPay.ts';
 import { resale, yieldFor, type ItemKey } from './cargo.ts';
 import { contents } from './fieldCargo.ts';
-import { marketKey, priceOf } from './market.ts';
+import { counters, marketKey, priceOf } from './market.ts';
 import { stockFor } from './marketStock.ts';
 import { upgradePlan } from './workshop.ts';
 import { masteryLevels } from './mastery.ts';
@@ -35,12 +35,12 @@ test('salvage pays about as much as the mission does, and never takes its place'
 
 test('the first goals come within an evening or two, and the last ones do not', () => {
   // Seven berths, and every supply but the Uncommon Medpatch a crew may skip.
-  const supplies = stockFor('convenience', 0).items.filter(({ kind }) => /utility|throwable|reserve/.test(kind));
+  const supplies = stockFor('Dorset', 0).items.filter(({ kind }) => /utility|throwable|reserve/.test(kind));
   const staples = 700 + supplies.reduce((sum, item) => sum + priceOf(item), 0);
   assert.equal(staples, 2330);
   assert.ok(staples / income(NORMAL) > 10 && staples / income(NORMAL) < 15);
   // A Rare Inferno and a Rare Vortex, which stand for the grades below them.
-  const grenades = stockFor('convenience', 0).items.filter((item) => item.kind === 'grenade' && item.tier === 2);
+  const grenades = stockFor('Dorset', 0).items.filter((item) => item.kind === 'grenade' && item.tier === 2);
   const thrown = grenades.reduce((sum, item) => sum + priceOf(item), 0);
   assert.equal(thrown, 1800);
   assert.ok(thrown / income(NORMAL) > 8 && thrown / income(NORMAL) < 12);
@@ -78,7 +78,7 @@ test('no day at the Black Market sells the best gun for less than several missio
 test('no shop pays Shards, and nothing sold for them fights', () => {
   const kinds = new Set<string>();
   for (let day = 0; day < 60; day++)
-    for (const id of ['black', 'convenience', 'tailor'] as const)
+    for (const id of counters)
       for (const item of stockFor(id, day * 86_400_000, { pledge: 'Dorset' }).items) {
         assert.ok(!('shards' in item), marketKey(item));
         kinds.add(item.kind);

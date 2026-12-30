@@ -2,6 +2,7 @@
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
 import { occupied, type CargoGrid } from '../../../shared/cargo.ts';
+import { protectionSummary } from '../../../shared/crew/protection.ts';
 import { storageLimit } from '../../../shared/crew/storage.ts';
 import type { ArmoryChoice } from '../../../shared/armory.ts';
 import { archetypeName, archetypeOf, FOUNDRY_MODELS } from '../../../shared/armory.ts';
@@ -47,7 +48,7 @@ export function padsOf({ crew, squad }: Muster, was: Pads['on'] = squad): Pads {
   const fit = new Set(crew.filter(({ unfit }) => !unfit).map(({ person }) => person.id));
   const ids = Array.from({ length: SPOTS }, (_none, spot) => {
     const id = was[spot];
-    return id && fit.has(id) ? id : null;
+    return id && fit.has(id) && was.indexOf(id) === spot ? id : null;
   });
   return { on: ids, chosen: open(ids, SPOTS - 1) };
 }
@@ -88,7 +89,7 @@ export function squadWords(
   if (muster === undefined) return [false, 'Checking the crew.'];
   if (!muster && !others) return [true, 'Recruit soldiers in Sol Court to fill the pads.'];
   if (muster?.crew.some(({ unfit }) => unfit === 'Clear storage'))
-    return [false, `Dismantle spares at the crew console to reach ${storageLimit} items or fewer.`];
+    return [false, `Sell or dismantle spares to reach ${storageLimit} gear items or fewer.`];
   if (muster?.crew.every(({ unfit }) => unfit)) return [false, 'Nobody in your crew can go now.'];
   if (muster && !pads.on[0]) return [false, `Put a soldier on pad ${first}. That one is you.`];
   const many = (muster ? pads.on.filter(Boolean).length : 1) + others;
@@ -131,6 +132,9 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     space = pack
       ? `<small title="Pack · ${pack.width}×${pack.height}">Pack ${occupied(pack)}/${pack.width * pack.height}</small>`
       : '',
+    protection = record?.protection
+      ? `<small title="Armor and headgear">${text(protectionSummary(record.protection))}</small>`
+      : '',
     [made, type, shown] = weapon(gun, menu, book, !!spot.mate),
     second = record?.secondary && weapon(record.secondary, menu, book, !!spot.mate)[0],
     { frags, patches } = issueOf(supplies),
@@ -162,7 +166,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     description = second ? [names, type, label, reading].filter(Boolean).join(' · ') : type;
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
- <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
+ <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}${protection}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
   readonly record: Starfarer | null;
@@ -177,10 +181,12 @@ interface Stood {
 function standing(menu: BriefingMenu, muster: Muster | null | undefined, { on }: Pads): (Stood | undefined)[] {
   if (!muster) return muster === undefined ? [] : [{ ...menu.soldier, gun: menu.gun.fit }];
   const people = new Map(muster.crew.map((each) => [each.person.id, each]));
-  return on.map((id) => {
+  return on.map((id, pad) => {
     const one = id ? people.get(id) : undefined;
-    if (!one) return undefined;
-    const [{ record, gun }] = goersOf({ on: [id], chosen: 0 }, muster) as [Goer];
+    if (!one || on.indexOf(id) !== pad) return undefined;
+    const goer = goersOf({ on: [id], chosen: 0 }, muster)[0];
+    if (!goer) return undefined;
+    const { record, gun } = goer;
     return { record, gun, grade: one.grade, name: record.name, call: record.call, ...(one.pack && { pack: one.pack }) };
   });
 }
@@ -260,7 +266,7 @@ export function squadPanel(
   const assigned = stood.filter(Boolean).length;
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard"><div class="brLine"><h3>Crew</h3><i></i><small>${assigned} / ${spots.length} pads${muster ? ` · Pad ${numbers[pads.chosen]!} selected` : ''}</small></div>${crew}
- <p class="brRisk">If you do not extract, you lose everything in your pack, even gear you brought. A lock does not save it.</p></section>
+ <p class="brRisk">If you fail to extract, you lose worn gear and pack contents, even locked items.</p></section>
  <section id="brPlan"></section>
  <section class="brSupport">${heading('Orbital support')}${support.length ? `<ul>${support.join('')}</ul>` : '<p>None selected</p>'}</section>
  ${perks.length ? `<section class="brAid">${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}</aside>`;
