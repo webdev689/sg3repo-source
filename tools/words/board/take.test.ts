@@ -164,6 +164,8 @@ test('a line is in the section a player meets it in, and code is no line', () =>
   assert.deepEqual(sorted('client/src/page/brandNew.ts'), [UNSORTED, 'X'], 'a new file is listed all the same');
   const shaders = lines.filter(({ text }) => /: array|^NFK?C$|^Bearer /.test(text)).map(({ text }) => text);
   assert.deepEqual(shaders, []);
+  const unsorted = new Set(lines.flatMap(({ area, file }) => (area === UNSORTED ? file : [])));
+  assert.deepEqual([...unsorted], [], 'these have no place on the board yet: name one in areas.ts');
 });
 
 test('the mission’s dialogue runs in the order it plays, each line in its moment', () => {
@@ -207,11 +209,6 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'We move forward. Let’s make way for Sol Court.',
   ].map((text) => said.indexOf(text));
   assert.ok(!played.includes(-1));
-  assert.deepEqual(
-    lines.filter(({ area }) => area === UNSORTED).map(({ text }) => text),
-    [],
-    'these have no place on the board yet: name one in story.ts or areas.ts',
-  );
   assert.deepEqual(
     played,
     [...played].sort((one, two) => one - two),
