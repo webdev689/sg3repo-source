@@ -1,5 +1,7 @@
 // Traversal v5 uses its own 20 Hz movement clock. Each direction has the same
 // 96×80 pivot, paired wrist contacts and equipment depth as the master rigs.
+import { isMovingSkin, type WeaponSkin } from '../../../../shared/armory.ts';
+import { coat, coatingsFor } from './fieldMetal.ts';
 import type { Gun } from '../run.ts';
 import { type FieldCell, tone } from './fieldAtlas.ts';
 import type { Ramp } from './look.ts';
@@ -23,6 +25,8 @@ export interface TravelAtlas {
     skin: Ramp,
     visibleHead?: Uint8Array,
     dress?: Dressing,
+    finish?: WeaponSkin,
+    phase?: number,
   ): FieldCell;
 }
 
@@ -103,7 +107,10 @@ export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] =
       const chunk = chunks[gun ?? 'Free'];
       return socket(chunk.runs[chunk.frames[frame(chunk, action, dir, index)]!]!);
     },
-    cell(gun, action, dir, index, head, skin, visibleHead, dress) {
+    cell(gun, action, dir, index, head, skin, visibleHead, dress, finish, phase = 0) {
+      const moving = isMovingSkin(finish) ? finish : undefined;
+      const paint = finish && gun ? coatingsFor(gun, action === 'boost')?.get(moving ? undefined : finish) : undefined;
+      const plate: number[] | undefined = moving && paint ? [] : undefined;
       visibleHead?.fill(0);
       const chunk = chunks[gun ?? 'Free'];
       const { runs, palette, joints } = chunk;
@@ -125,11 +132,16 @@ export function travelAtlas(data: ArrayBuffer, keys: readonly (Gun | 'Free')[] =
           const shade = (tag >>> 16) & 7;
           if (uv && head[uv] && visibleHead) visibleHead[dst] = 1;
           if (uv && head[uv]) pixels[dst] = head[uv]!;
-          else if (!(dress && tag & garment) && palette[pos]) pixels[dst] = (shade && tones[shade - 1]) || palette[pos];
+          else if (!(dress && tag & garment) && palette[pos]) {
+            const pixel = palette[pos];
+            const metal = !tag ? paint?.get(pixel) : undefined;
+            pixels[dst] = metal ?? ((shade && tones[shade - 1]) || pixel);
+            if (plate && metal !== undefined) plate.push(dst, metal);
+          }
           dst++;
         }
       }
-      return breech ? { pixels, muzzle, breech } : { pixels, muzzle };
+      return coat(breech ? { pixels, muzzle, breech } : { pixels, muzzle }, moving, plate, phase);
     },
   };
 }

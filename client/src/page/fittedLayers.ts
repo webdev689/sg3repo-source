@@ -102,16 +102,10 @@ function mount(x: number, y: number, part: Part, png: string, color: string) {
   );
 }
 
-export function layered(
-  base: string,
-  name: string,
-  arm: ArmoryChoice,
-  missing: Part[],
-  partImage: (part: Part) => string,
-) {
+export function attachmentLayer(name: string, arm: ArmoryChoice, missing: Part[], partImage: (part: Part) => string) {
   const { foundry, sight, under } = arm;
   const pins = sockets[name]?.[sight] ?? sockets[name]?.[0];
-  if (!pins || base === 'none' || !missing.length) return base;
+  if (!pins || !missing.length) return '';
   const [cell, bottom, rail, front] = pins;
   // The model exporter refits the frame around the glass and grip. Follow the base of
   // the canister when the projection moves, especially Claret's round power cell.
@@ -132,7 +126,7 @@ export function layered(
     if (part === 'extended' || part === 'light') art += feed(x, y, part === 'extended', foundry);
     else art += mount(rail, front, part, partImage(part), ink[foundry]);
   }
-  if (!art) return base;
+  if (!art) return '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="56" shape-rendering="crispEdges">${art}</svg>`;
-  return `url(data:image/svg+xml,${encodeURIComponent(svg)}),${base}`;
+  return `url(data:image/svg+xml,${encodeURIComponent(svg)})`;
 }

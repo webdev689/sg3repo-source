@@ -46,7 +46,8 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkTile>b{display:block;width:100%;font:1.12em/1.12 var(--title);padding:.28em 0;text-transform:uppercase;letter-spacing:.04em;background:#081423cf}
 #envoy .mkTile[aria-pressed=true]{box-shadow:0 0 0 1px var(--hard),0 0 0 2px var(--gold);border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838);outline:none}
 #envoy .mkTile[aria-pressed=true]>b{background:var(--gold);color:#131f29}
-#envoy .mkTile canvas,#envoy .mkBay canvas{height:100%;width:100%;object-fit:contain;min-height:0}
+#envoy .mkTile canvas{max-width:94%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+#envoy .mkBay canvas{height:100%;width:100%;object-fit:contain;min-height:0}
 #envoy .mkGun{display:block;width:94%;height:100%;min-height:0;image-rendering:pixelated;background-position:center;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 .21em .07em #030717a6)}
 #envoy .mkFabric{position:relative;isolation:isolate;width:99%;height:96%;min-height:0;max-width:100%}
 #envoy .mkFabric .pFabric i{height:min(100%,25cqw);top:50%;transform:translateY(-50%)}
@@ -76,6 +77,7 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkBay .mkGun{height:113%;max-width:90%;filter:drop-shadow(0 .64em .22em #0308149e)}
 #envoy .mkEmblem{position:absolute;right:-4%;top:50%;width:39%;transform:translateY(-50%);filter:grayscale(1);opacity:.115;z-index:-1}
 #envoy .mkBay .mkFabric{height:auto;aspect-ratio:4/1;max-height:93%;box-shadow:0 0 0 1px #627488,0 .34em 1em #0009;width:91%}
+#envoy .mkBay canvas.mkGun{max-width:94%;height:110%;object-fit:contain}
 #envoy .mkBay canvas{filter:drop-shadow(0 .45em .12em #040a16b5)}
 #envoy .mkSupply{display:flex;justify-content:center;height:88%;width:85%;filter:drop-shadow(0 .55em .21em #0509168c)}
 #envoy .mkSupply svg{height:100%;width:auto;max-width:100%}
@@ -90,6 +92,13 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSplit p{font:1.02em/1.35 var(--label);color:#e0e9ef}
 #envoy .mkSplit .mkBay{height:15em}
 #envoy .mkSplit .sfNumbers small{font-size:.77em;letter-spacing:.03em}
+#envoy .mkSamples:not([hidden]){display:grid;gap:.54em;margin-top:1em}
+#envoy .mkSamples>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.45em;text-align:center;background:#091725;border:1px solid var(--line)}
+#envoy .mkSamples>div button{font:1.6em/1 var(--reading);min-height:max(40px,1.85em);min-width:max(40px,1.7em);padding:0}
+#envoy .mkSamples small{font:.85em/1.2 var(--label);color:var(--light)}
+#envoy .mkSamples b{display:block;font:1.35em/1.1 var(--title);text-transform:uppercase}
+#envoy .mkSamples>button{min-height:max(40px,2.5em);padding:.36em .65em;font:1em var(--label);border-color:#607889}
+#envoy .mkSamples>button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 #envoy .mkSplit .sfMeters{gap:.65em 1em}
 @container (aspect-ratio < 1/1){
  #envoy[data-market] .evOffice h2{font-size:min(2.65em,6.45cqw)}

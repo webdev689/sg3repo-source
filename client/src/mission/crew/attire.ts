@@ -3,6 +3,7 @@
 // stays on its panel through all eight views and every clip.
 import { factions } from '../../../../shared/crew/portrait.ts';
 import { attireFrom, defaults } from '../../../../shared/crew/look.ts';
+import { courtWear } from './courtWear.ts';
 import { colour, militia, palette } from './militia.ts';
 
 /** A set of clothes: how each panel is painted, and the ramps the blade's finished cels are recoloured with. */
@@ -10,6 +11,12 @@ export interface Garment extends Pick<typeof militia, 'jacket' | 'trousers'> {
   readonly suit: readonly number[];
   readonly legs: readonly number[];
   readonly boots?: readonly number[];
+  /** Cut in native rows. A long coat uses the Envoy's moving hem and opens onto its lining. */
+  readonly hem?: number;
+  readonly lining?: readonly number[];
+  readonly padded?: boolean;
+  readonly boards?: boolean;
+  readonly mantle?: boolean;
   sleeve(side: number, j: number, u: number, tone: number, skin: readonly number[]): number;
   forearm(side: number, j: number, u: number, tone: number, skin: readonly number[]): number;
 }
@@ -177,4 +184,8 @@ const fatigues: Garment = { ...militia, suit: militia.canvas, legs: militia.ash 
 
 /** The clothes of `outfit` that are painted a panel at a time; nothing for the Commander's own three, which are not. */
 export const garmentOf = (outfit: number): Garment | undefined =>
-  outfit === defaults.outfit ? fatigues : outfit >= attireFrom ? attires[factions[outfit - attireFrom]!] : undefined;
+  outfit === defaults.outfit
+    ? fatigues
+    : outfit >= attireFrom
+      ? attires[factions[outfit - attireFrom]!]
+      : courtWear[outfit];

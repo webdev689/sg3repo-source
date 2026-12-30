@@ -1,4 +1,5 @@
 // Where the gun in the hand stands and which of its cels shows, on the room's clocks.
+import { finishStep } from '../../platform/weaponMotion.ts';
 import type { Clip, Firearm, Point as Shift } from './firearmAtlas.ts';
 import type { ArmoryState } from '../../platform/armory.ts';
 import type { WeaponState } from './guns.ts';
@@ -128,6 +129,7 @@ export function firing(s: WeaponState, v: Firearm) {
     thrown: moving && !steady ? kick : shift,
     frame: side,
     finish: arm?.skin,
+    step: finishStep(s.time ?? 0, steady),
     reloadCel: loading ? frame(load, load.total * (reloadTime(age, reload) / reload)) : -1,
     rounds,
     fill: rounds / (arm?.mag ?? gun.mag),
