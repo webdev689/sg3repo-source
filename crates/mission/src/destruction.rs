@@ -121,6 +121,13 @@ impl Bounds {
     pub(crate) fn contains(self, x: f64, z: f64) -> bool {
         (self.x - x).abs() <= self.wx + 1e-9 && (self.z - z).abs() <= self.wz + 1e-9
     }
+    /// A point includes the edge. A body rounds the corners just as it does on open ground.
+    pub(crate) fn over(self, x: f64, z: f64, radius: f64) -> bool {
+        if radius == 0. {
+            return self.contains(x, z);
+        }
+        crate::maths::disc_meets((self.x - x).abs() - self.wx, (self.z - z).abs() - self.wz, radius)
+    }
     // Clip the shot segment against each pair of planes. A hole left by a shot is a real clear sightline.
     pub(crate) fn intercept(self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<f64> {
         let mut start = 0.001;
@@ -230,24 +237,28 @@ impl Run {
     /// The same live footprints used for bullets and blast occlusion. Expand by the
     /// soldier's radius so a diagonal step cannot put a shoulder through a panel.
     pub(crate) fn apron_blocked(&self, x: f64, z: f64, radius: f64) -> bool {
-        self.damage.rails().any(|b| b.z < -85. && (x - b.x).abs() < b.wx + radius && (z - b.z).abs() < b.wz + radius)
+        self.damage.rails().any(|b| b.z < -85. && b.over(x, z, radius))
             || self.vehicles.iter().any(|car| car.covers(x, z, radius))
     }
 
     /// Vertical cover at the sample, measured from grade. A moving body samples its own footprint.
     #[must_use]
     pub fn cover_at(&self, x: f64, z: f64) -> f64 {
+        self.cover_under(x, z, 0.)
+    }
+
+    pub(crate) fn cover_under(&self, x: f64, z: f64, radius: f64) -> f64 {
         let mut height = 0.;
         if self.damage.panels.is_empty() {
             return height;
         }
         for (row, (cx, cz)) in ROWS.iter().enumerate() {
-            if (x - cx).abs() > 1.93 || (z - cz).abs() > 1.93 {
+            if (x - cx).abs() > 1.93 + radius || (z - cz).abs() > 1.93 + radius {
                 continue;
             }
             for id in row * 4..row * 4 + 4 {
                 let b = Bounds::at(id);
-                if self.damage.panels[id].hp > 0 && b.contains(x, z) {
+                if self.damage.panels[id].hp > 0 && b.over(x, z, radius) {
                     height = max(height, b.high);
                 }
             }
@@ -420,6 +431,21 @@ mod tests {
 
     fn new_run() -> Run {
         Run::new(Profile::new_file(), None, crate::Options::default(), 17)
+    }
+
+    #[test]
+    fn the_apron_and_the_boot_agree_at_the_end_of_a_barricade() {
+        let mut run = new_run();
+        let (id, panel) =
+            run.damage.rails().enumerate().find(|(id, panel)| id % 4 == 0 && panel.z < -85.).expect("apron");
+        for (offset, blocked) in [(0.2, true), (0.3, false)] {
+            let (x, z) = (panel.x - panel.wx - offset, panel.z - panel.wz - offset);
+            assert_eq!(run.apron_blocked(x, z, 0.35), blocked);
+            assert_eq!(run.cover_under(x, z, 0.35) > 0., blocked);
+        }
+        run.damage.panels[id].hp = 0;
+        assert!(!run.apron_blocked(panel.x, panel.z, 0.35));
+        assert_eq!(run.cover_under(panel.x, panel.z, 0.35), 0.);
     }
 
     #[test]

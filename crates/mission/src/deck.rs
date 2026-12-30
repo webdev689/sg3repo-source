@@ -42,13 +42,7 @@ pub(crate) fn slide(from: (f64, f64), x: f64, z: f64) -> (f64, f64) {
 
 /// The same hull and fixtures at point clearance for a bake, at player clearance in play.
 pub(crate) fn clear(x: f64, z: f64, radius: f64) -> bool {
-    // Distances to each interval are negative inside it.
-    let hit = |dx: f64, dz: f64| {
-        if dx >= radius || dz >= radius {
-            return false;
-        }
-        dx <= 0.0 || dz <= 0.0 || dx * dx + dz * dz < radius * radius
-    };
+    let hit = |dx, dz| crate::maths::disc_meets(dx, dz, radius);
     let (ax, az) = (x.abs(), z.abs());
     if !(ax + az).is_finite() || z > FORE - radius || ax > HALF_WIDTH - radius {
         return false;

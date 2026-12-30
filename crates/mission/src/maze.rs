@@ -249,9 +249,7 @@ impl Run {
         }
         let mut high = 0.;
         for wall in self.barriers() {
-            if (x - wall.x).abs() <= wall.w * 0.5 + padding + 1e-9
-                && (z - wall.z).abs() <= wall.depth * 0.5 + padding + 1e-9
-            {
+            if wall.bounds().over(x, z, padding) {
                 high = max(high, wall.high);
             }
         }

@@ -12,9 +12,9 @@ use alloc::vec::Vec;
 const ROUND: f64 = 7.;
 /// A bridge's deck this far over a vehicle's own level is still the one it stands on, however it leans: a deck it is
 /// under is over its roof.
-const ROOF: f64 = 1.;
+pub(super) const ROOF: f64 = 1.;
 /// No part of a hull goes over the side of a deck where the ground is further below it than this, metres.
-const DROP: f64 = 1.2;
+pub(super) const DROP: f64 = 1.2;
 
 /// A box seen from above: its middle, its two axes and half its size along each.
 #[derive(Clone, Copy, Debug)]
@@ -44,6 +44,7 @@ impl Plan {
     }
 
     /// The shortest way out of another box: which way, and how far.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn way_out(&self, other: &Self) -> Option<([f64; 2], f64)> {
         let mut least = ([0.; 2], f64::INFINITY);
         for along in self.axes.into_iter().chain(other.axes) {
@@ -59,6 +60,7 @@ impl Plan {
         Some(least)
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn corners(&self) -> [[f64; 2]; 4] {
         [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]].map(|[a, b]| {
             let (x, y) = (a * self.half[0], b * self.half[1]);
@@ -69,6 +71,69 @@ impl Plan {
     fn local(&self, point: [f64; 2]) -> [f64; 2] {
         let off = [point[0] - self.at[0], point[1] - self.at[1]];
         self.axes.map(|axis| dot(off, axis))
+    }
+
+    /// Clip each of our four edges to the other footprint. A narrow flight crossing a hull
+    /// can miss every corner of both, so include the points where their edges cross.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn clipped(&self, other: &Self, visit: &mut impl FnMut([f64; 2])) {
+        let corners = self.corners();
+        let local = corners.map(|point| other.local(point));
+        'edge: for i in 0..4 {
+            let j = (i + 1) % 4;
+            let (mut start, mut end) = (0., 1.);
+            for (axis, half) in other.half.into_iter().enumerate() {
+                let at = local[i][axis];
+                let step = local[j][axis] - at;
+                if step.abs() < 1e-10 {
+                    if at.abs() > half {
+                        continue 'edge;
+                    }
+                    continue;
+                }
+                let (a, b) = ((-half - at) / step, (half - at) / step);
+                start = max(start, min(a, b));
+                end = min(end, max(a, b));
+                if start > end {
+                    continue 'edge;
+                }
+            }
+            for t in [start, end] {
+                visit(core::array::from_fn(|k| corners[i][k] + t * (corners[j][k] - corners[i][k])));
+            }
+        }
+    }
+
+    /// A flight's height relative to the tilted hull is linear. Its extremes on the
+    /// shared footprint therefore occur at the vertices of the overlap.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn flight(&self, other: &Self, part: Part, sill: Sill<'_>) -> Flight {
+        let mut span = Flight { low: [0., f64::INFINITY, 0.], high: [0., f64::NEG_INFINITY, 0.] };
+        let mut measure = |[x, z]: [f64; 2]| {
+            let [base, top] = part.section(x, z);
+            let y = match sill {
+                Sill::Level(y) => y,
+                Sill::Tilted(car) => car.sill([x, z]),
+            };
+            if base - y < span.low[1] {
+                span.low = [x, base - y, z];
+            }
+            if top - y > span.high[1] {
+                span.high = [x, top - y, z];
+            }
+        };
+        self.clipped(other, &mut measure);
+        other.clipped(self, &mut measure);
+        span
+    }
+
+    pub(super) fn meets(&self, part: Part, y: f64, [clear, high]: [f64; 2]) -> bool {
+        if !part.flight() && (part.top() <= y + clear || part.base() >= y + high) {
+            return false;
+        }
+        let other = Self::of(part);
+        self.way_out(&other).is_some()
+            && (!part.flight() || self.flight(&other, part, Sill::Level(y)).overlaps(clear, high))
     }
 
     /// About where two boxes that overlap touch: the middle of the corners each has inside the other.
@@ -89,6 +154,41 @@ impl Plan {
         let [x, y] = self.local(other.at);
         let (x, y) = (clamp(x, -self.half[0], self.half[0]), clamp(y, -self.half[1], self.half[1]));
         core::array::from_fn(|i| self.at[i] + self.axes[0][i] * x + self.axes[1][i] * y)
+    }
+}
+
+/// A planned route and a moving vehicle share one clipping pass, including on a bank.
+enum Sill<'a> {
+    Level(f64),
+    Tilted(&'a Vehicle),
+}
+
+struct Flight {
+    low: [f64; 3],
+    high: [f64; 3],
+}
+
+impl Flight {
+    fn overlaps(&self, clear: f64, high: f64) -> bool {
+        self.high[1] > clear && self.low[1] < high
+    }
+
+    /// Interpolate inside both solids, even when the middle of the flight misses the hull.
+    fn contact(&self, clear: f64, high: f64) -> [f64; 3] {
+        let y = (max(clear, self.low[1]) + min(high, self.high[1])) * 0.5;
+        let t = (y - self.low[1]) / (self.high[1] - self.low[1]);
+        core::array::from_fn(|i| self.low[i] + t * (self.high[i] - self.low[i]))
+    }
+}
+
+impl Frame {
+    /// From the highest rubble a hull can clear to its roof or a walker's shoulders.
+    pub(super) const fn clearance(self) -> [f64; 2] {
+        match self {
+            Self::Mastiff => [0.78, self.mount().joint[1] + self.mount().house[1]],
+            Self::Meerkat => [0.4 * MEERKAT_SCALE, self.size()[1]],
+            Self::Panther => [0.45, self.size()[1]],
+        }
     }
 }
 
@@ -125,6 +225,7 @@ impl Vehicle {
     }
 
     /// How high its hull is over a point of its own plan, tilt and all.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn sill(&self, point: [f64; 2]) -> f64 {
         let [across, ahead] = self.local(point[0], point[1]);
         self.y + ahead * libm::sin(self.motion.pitch) + across * libm::sin(self.motion.roll)
@@ -173,9 +274,12 @@ impl<'a> Ground<'a> {
 
     /// The highest thing to stand a wheel on at a place, of what lies under `top`.
     pub fn floor(&self, x: f64, z: f64, top: f64) -> f64 {
-        let under = self.solids.iter().filter(|(_, part)| part.top() < top && part.over(x, z, 0.));
+        let under = self.solids.iter().filter_map(|(_, part)| {
+            let height = part.section(x, z)[1];
+            (height < top && part.over(x, z, 0.)).then_some(height)
+        });
         let bed = self.run.land.as_ref().map_or(0., |land| land.bed(x, z));
-        under.map(|(_, part)| part.top()).fold(bed - self.run.crater_depth(x, z), max)
+        under.fold(bed - self.run.crater_depth(x, z), max)
     }
 
     /// The highest the walker can rise under a roof, even if its feet have not moved at all.
@@ -184,13 +288,21 @@ impl<'a> Ground<'a> {
         let high = mount.joint[1] + mount.house[1];
         let mut top = f64::INFINITY;
         for &(_, part) in &self.solids {
-            if part.base() < car.y + high - 0.6 {
+            if !part.flight() && part.base() < car.y + high - 0.6 {
                 continue;
             }
             let other = Plan::of(part);
             if plan.way_out(&other).is_some() {
-                let shoulder = car.sill(plan.touches(&other)) + high;
-                top = min(top, car.y + max(0., part.base() - shoulder));
+                let gap = if part.flight() {
+                    let floor = plan.flight(&other, part, Sill::Tilted(car)).low[1];
+                    if floor < high - 0.6 {
+                        continue;
+                    }
+                    floor - high
+                } else {
+                    part.base() - (car.sill(plan.touches(&other)) + high)
+                };
+                top = min(top, car.y + max(0., gap));
             }
         }
         top
@@ -212,12 +324,12 @@ impl<'a> Ground<'a> {
         let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
         [-3., -1.5, 0., 1.5, 3.].into_iter().any(|aside| {
             let (x, z) = (car.x + aside * cos, car.z + aside * sin);
-            self.solids.iter().any(|(_, part)| part.over(x, z, 1.65) && part.spans(car.y + 0.4, 3.35))
+            self.solids.iter().any(|(_, part)| part.over(x, z, 1.65) && part.spans_at(x, z, car.y + 0.4, 3.35))
                 || self
                     .run
                     .land
                     .as_ref()
-                    .is_some_and(|land| !land.opens(x, z, car.y + ROOF) || car.overhangs(land, [x, z]))
+                    .is_some_and(|land| !land.drivable(x, z, car.y + ROOF) || car.overhangs(land, [x, z]))
         })
     }
 
@@ -231,10 +343,10 @@ impl<'a> Ground<'a> {
             let [x, z] = core::array::from_fn(|i| {
                 plan.at[i] + plan.axes[0][i] * plan.half[0] * a + plan.axes[1][i] * plan.half[1] * b
             });
-            if land.opens(x, z, car.y + ROOF) && !car.overhangs(land, [x, z]) {
+            if land.drivable(x, z, car.y + ROOF) && !car.overhangs(land, [x, z]) {
                 continue;
             }
-            let (way, deep) = (land.way_back(x, z, plan.at), 0.5);
+            let (way, deep) = (land.way_back(x, z, plan.at, car.y + ROOF), 0.5);
             total += deep;
             let at = [x, car.sill([x, z]) + 0.8, z];
             found.get_or_insert(Bump { id: None, at, way, deep, limit: f64::INFINITY, cost: 0. });
@@ -244,13 +356,7 @@ impl<'a> Ground<'a> {
 
     /// The solid or the hull it is deepest into.
     fn solid(&self, car: &Vehicle, but: Option<usize>) -> Option<Bump> {
-        let (plan, [_, high, _]) = (car.plan(), car.frame.size());
-        // A walker can step over rubble. Its shoulders must still clear a low lintel.
-        let (clear, high) = match car.frame {
-            Frame::Mastiff => (0.78, car.frame.mount().joint[1] + car.frame.mount().house[1]),
-            Frame::Meerkat => (0.4 * MEERKAT_SCALE, high),
-            Frame::Panther => (0.45, high),
-        };
+        let (plan, [clear, high]) = (car.plan(), car.frame.clearance());
         let mut best: Option<Bump> = None;
         for &(id, part) in self.solids.iter().filter(|(id, _)| but != Some(*id)) {
             let other = Plan::of(part);
@@ -258,14 +364,23 @@ impl<'a> Ground<'a> {
             if best.is_some_and(|best| deep <= best.deep) {
                 continue;
             }
-            let point = plan.touches(&other);
-            let sill = car.sill(point);
-            if part.top() <= sill + clear || part.base() >= sill + high {
-                continue;
-            }
+            let at = if part.flight() {
+                let span = plan.flight(&other, part, Sill::Tilted(car));
+                if !span.overlaps(clear, high) {
+                    continue;
+                }
+                let [x, y, z] = span.contact(clear, high);
+                [x, car.sill([x, z]) + y, z]
+            } else {
+                let point = plan.touches(&other);
+                let sill = car.sill(point);
+                if part.top() <= sill + clear || part.base() >= sill + high {
+                    continue;
+                }
+                [point[0], clamp(sill + 0.9, part.base(), part.top()), point[1]]
+            };
             let [limit, cost] = part.breaks();
-            let high = clamp(sill + 0.9, part.base(), part.top());
-            best = Some(Bump { id: Some(id), at: [point[0], high, point[1]], way, deep, limit, cost });
+            best = Some(Bump { id: Some(id), at, way, deep, limit, cost });
         }
         for other in self.hulls.iter().map(Vehicle::plan).chain(self.closure) {
             let Some((way, deep)) = plan.way_out(&other) else { continue };

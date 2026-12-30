@@ -130,18 +130,24 @@ test('a contested front has a fight every day, though the first draws on its lan
 });
 
 test('the chosen five command posts stay put for a region and day', () => {
-  // R4 drainage moved the first post one sample diagonally. Pin the selected posts in their mission order.
-  const { posts } = front('flint/south-pack', 20_825);
+  // Fitted cover changes the set of safe sites. Pin the order and check the routes on the same survey.
+  const { posts, ground, exit } = front('flint/south-pack', 20_825);
   assert.deepEqual(
     posts.map(({ x, z }) => [x, z]),
     [
-      [-384, -360],
+      [-488, -288],
+      [-720, -344],
+      [-632, -480],
       [-536, -648],
-      [-184, -504],
-      [-344, -632],
-      [-200, -712],
+      [-752, -592],
     ],
   );
+  const ways = new Ways(ground);
+  for (const [n, post] of posts.entries()) {
+    const next = posts[n + 1] ?? exit,
+      path = length(post, ways.between(post, next));
+    assert.ok(path > 0 && path < distance(post, next) * 3);
+  }
 });
 
 test('every post has something to fight from, and none of it stands in the way of the vehicles or a landing', () => {
@@ -322,10 +328,13 @@ test('a mountainside across both approaches leaves only the regular landing', ()
 test('the room and the page agree on the selected flank and discard it on the same day after a cut', () => {
   const at = 'calyx/battle-reef',
     sides = { ours: 'Crimson', theirs: 'Dorset', attacks: false, garrison: null } as const,
-    site = { at, kind: 'conquest' as const, level: 4, day: 20_813, won: 0 },
+    site = { at, kind: 'conquest' as const, level: 4, day: 20_814, won: 0 },
     linked = { ...site, cause: { front: 5, sides: { ...sides, supply: at } } },
-    cut = { ...site, cause: { front: 5, sides } },
-    page = survey(linked);
+    cut = { ...site, cause: { front: 5, sides } };
+  // The previous day's nine possible approaches all fail the squad's clearance check.
+  const blocked = survey({ ...linked, day: 20_813 });
+  assert.ok(blocked.kind === 'conquest' && !blocked.plan.flank);
+  const page = survey(linked);
   assert.ok(page.kind === 'conquest' && page.plan.flank);
   const drop = page.plan.flank,
     { land, orders } = conquestGround(page.plan, page.seed, drop);

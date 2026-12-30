@@ -195,6 +195,15 @@ impl Run {
         }
         let dist = self.near(foe.x, foe.z);
         let [mut dx, mut dz] = if dist < RAISE_RANGE { self.break_away(foe, dist) } else { gun.course };
+        // A runner escaping the barrage can cross the player's firing line. Skirt the six-metre gap
+        // on the way to the same flank, leaving room for a shoulder before the next step.
+        if self.stage.strafe && (RAISE_RANGE..6. + RADIUS).contains(&dist) {
+            let (x, z) = (foe.x - self.player.x, foe.z - self.player.z);
+            if x * dx + z * dz < 0. {
+                let turn = if z < 0. { -dx } else { dx };
+                [dx, dz] = [z * turn, -x * turn];
+            }
+        }
         let span = max(1., hypot(&[dx, dz]));
         dx /= span;
         dz /= span;
@@ -242,8 +251,9 @@ impl Run {
             pace(foe, Status::Walk);
             return;
         } else {
-            // Barricades run east to west. Choose a persistent end when he cannot get over one.
-            let slip = clamp(old.0 + run * dt * wing(foe), -43.6, 43.6);
+            // A runner already has an escape flank. His normal wing can send him back into the barrage.
+            let side = if self.stage.strafe { gun.course[0] } else { wing(foe) };
+            let slip = clamp(old.0 + run * dt * side, -43.6, 43.6);
             if !bars(slip, foe.z) {
                 foe.x = slip;
             }
