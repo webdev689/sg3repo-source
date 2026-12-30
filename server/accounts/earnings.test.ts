@@ -743,3 +743,20 @@ test('the accounts enforce the slot, then credit each serial once across overlap
   assert.equal(after.soldiers[0]!.secondary, secondary);
   assert.deepEqual(after.mastery, { 'Jovian/0': 100, 'Jovian/8': 100 });
 });
+
+test('a late receipt is read only for its own account and slot, and cannot credit a replacement', async () => {
+  const { pays, read, replace, ask, token, guest } = await world();
+  const check = async (session = token, slot = 0, receipt = 'm1') =>
+    (await ask('POST', '/v1/crew', { token: session, body: { slot, receipt } })).body;
+  assert.deepEqual(await check(), { paid: false });
+  assert.equal(await pays(mission('m1')), true);
+  const before = await read();
+  assert.deepEqual(await check(), { paid: true });
+  assert.deepEqual(await check(token, 1), { paid: false });
+  assert.deepEqual(await check(token, 0, 'm2'), { paid: false });
+  assert.deepEqual(await check(await guest()), { paid: false });
+  assert.equal((await ask('POST', '/v1/crew', { token, body: { slot: 0, receipt: 'm1', order: {} } })).status, 400);
+  assert.deepEqual(await read(), before);
+  await replace({ ...file, intro: { seed: 11 } });
+  assert.deepEqual(await check(), { paid: false });
+});

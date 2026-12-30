@@ -56,6 +56,10 @@ and every page plays the same. A player in no Company has a room of their own fo
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **At the end** the card says what the mission paid ([[The Economy]]). The way back to the vessel is held under its
   scan until that is in the player's file, 6 s at most. One who leaves a Company still down there is not held.
+  If the scan ends before payment, the page keeps the flight's receipt ID, assigned by the room at launch.
+  It checks that ID against the signed-in commander's earnings through a read-only request to `/v1/crew`.
+  After confirmation it refreshes the crew and campaign once the player is back on deck with no unanswered acts.
+  A changed account, slot or commander cancels the refresh. Only the accounts credit the mission.
 - **In no Company**, a player readies up and goes down the same way, and reads nothing of a Company. With no account the
   mission is the page's own, as [[Operations]] has it, and pays nothing.
 

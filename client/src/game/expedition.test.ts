@@ -34,6 +34,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     ...runAt('orbit'),
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
   });
+  const pending: string[] = [];
   const seen = { reads: 0, paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0, watched: 0 },
     news: string[] = [];
   const squad = {
@@ -52,9 +53,10 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     ...{ news: (words) => void news.push(words), where: () => 'vessel' },
     company: () => ({ gathered: names.length > 1, leads: true, flies: 'ada' }),
     settled: () => void seen.reads++,
+    pending: (id) => void pending.push(id),
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
-  const start = { number: 2, seed: 7, planned: high };
+  const start = { number: 2, seed: 7, planned: high, receipt: 'flight' };
   const play = { start, company: { seat: 0, names, owners: names.map((_name, seat) => seat), level: 1 } };
   missions.route.mission = { play, tick: () => undefined } as unknown as Deployment;
   const pass = (seconds: number) => {
@@ -72,7 +74,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     missions.frame(true, 0, []);
     return [missions.pads.plate.action, missions.pads.plate.detail];
   };
-  return { seen, news, pass, missions, pad };
+  return { seen, news, pass, missions, pad, pending };
 }
 
 /** A commander aboard in a Company, or in none, whose room says `rally`. */
@@ -459,5 +461,19 @@ test('the pad sends only live Expedition discoveries to the commander who left t
       said.filter((one) => one.kind === 'evidence'),
       [{ kind: 'evidence', alias: 'Quill', slot: 2, online, page }],
     );
+  }
+});
+
+test('a completed flight still awaiting pay after six seconds leaves a receipt for recovery', () => {
+  for (const names of [['Harrow'], ['Harrow', 'Quill']]) {
+    const late = back('out', names, 'rejoining');
+    late.pass(6.1);
+    assert.equal(late.seen.home, 1);
+    assert.deepEqual(late.pending, ['flight']);
+    const paid = back('out', names);
+    paid.seen.paid = true;
+    paid.pass(6.1);
+    assert.deepEqual(paid.pending, []);
+    assert.equal(paid.seen.asked, 1);
   }
 });

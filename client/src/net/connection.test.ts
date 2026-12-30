@@ -438,3 +438,144 @@ for (const online of [false, true])
     assert.equal(last().closed, true, 'a room that says nothing to a page that listens is lost all the same');
     assert.equal(said.at(-1), 'rejoining');
   });
+
+for (const online of [false, true]) {
+  const mode = online ? 'online' : 'alone';
+
+  test(`${mode}, silence expires at the deadline from the last message`, async () => {
+    const { clock, last, said } = connected(undefined, online);
+    await settled();
+    clock.advance(QUIET_DROP_MS - 1);
+    assert.equal(last().closed, false);
+    last().heard.message(welcomeBytes());
+    clock.advance(QUIET_DROP_MS - 1);
+    assert.equal(last().closed, false);
+    clock.advance(1);
+    assert.equal(last().closed, true);
+    assert.deepEqual(said, [null, 'rejoining']);
+  });
+
+  test(`${mode}, a late deadline grants a silent channel only one second to drain`, async () => {
+    for (const welcomed of [false, true]) {
+      const { clock, last, said, channels } = connected(undefined, online);
+      await settled();
+      if (welcomed) last().heard.message(welcomeBytes());
+      clock.advance(QUIET_DROP_MS + 2200);
+      clock.advance(999);
+      assert.equal(last().closed, false);
+      clock.advance(1);
+      assert.equal(last().closed, true);
+      assert.deepEqual(said, welcomed ? [null, 'rejoining'] : ['rejoining']);
+      clock.advance(1000);
+      await settled();
+      assert.equal(channels.length, 2);
+    }
+  });
+
+  test(`${mode}, even the final second may stall with a queued reply`, async () => {
+    const { clock, last, said } = connected(undefined, online);
+    await settled();
+    last().heard.message(welcomeBytes());
+    await wait(clock, 4);
+    clock.advance(3200);
+    assert.equal(last().closed, false);
+    last().heard.message(welcomeBytes());
+    clock.advance(QUIET_DROP_MS - 1);
+    assert.equal(last().closed, false);
+    assert.deepEqual(said, [null, null]);
+    clock.advance(1);
+    assert.equal(last().closed, true);
+  });
+}
+
+test('an overdue grace expires once, and a hidden online player waits to play before redialling', async () => {
+  const { clock, last, connection, channels, said } = connected(undefined, true);
+  await settled();
+  last().heard.message(welcomeBytes());
+  connection.played();
+  clock.advance(60_000);
+  assert.equal(last().closed, false);
+  clock.advance(60_000);
+  assert.equal(last().closed, true);
+  assert.deepEqual(said, [null, 'rejoining']);
+  clock.advance(60_000);
+  assert.equal(channels.length, 1);
+  connection.played();
+  connection.played();
+  await settled();
+  assert.equal(channels.length, 2);
+});
+
+test('a deliberate room change cancels the old grace and leaves the new deadline intact', async () => {
+  const { clock, last, connection, said } = connected(undefined, true);
+  await settled();
+  const old = last();
+  old.heard.message(welcomeBytes());
+  clock.advance(7200);
+  connection.joinAgain();
+  await settled();
+  old.heard.message(welcomeBytes());
+  old.heard.closed(1006, '');
+  clock.advance(1000);
+  assert.deepEqual(said, [null]);
+  assert.equal(last().closed, false);
+  clock.advance(QUIET_DROP_MS - 1000);
+  assert.equal(last().closed, true);
+  assert.deepEqual(said, [null, 'rejoining']);
+});
+
+test('a resumed frame checks the deadline even when the timer is still throttled', async () => {
+  const { clock, last, connection, said } = connected(undefined, true);
+  await settled();
+  last().heard.message(welcomeBytes());
+  connection.played();
+  // Simulate two frames before the timer queue is allowed to run.
+  clock.now = () => 60_000;
+  connection.played();
+  assert.equal(last().closed, false);
+  clock.now = () => 61_000;
+  connection.played();
+  assert.equal(last().closed, true);
+  assert.deepEqual(said, [null, 'rejoining']);
+  assert.equal(clock.waiting, 1, 'only the retry remains');
+});
+
+for (const refusal of ['tooManyTries', 'tooManyNewPlayers'] as const)
+  test(`payment and network recovery both honor ${refusal} until the named retry`, async () => {
+    const { connection, clock, last, channels, said } = connected(
+      (dial) => (dial === 1 ? Promise.reject(new Unreached(refusal, 60_000)) : null),
+      true,
+    );
+    await settled();
+    last().heard.message(welcomeBytes());
+    last().heard.closed(1006, '');
+    await wait(clock, 1);
+    clock.advance(100);
+    connection.joinAgain();
+    connection.networkBack();
+    clock.advance(59_899);
+    connection.joinAgain();
+    assert.equal(channels.length, 1);
+    assert.deepEqual(said, [null, 'rejoining', refusal]);
+    connection.played();
+    clock.advance(1);
+    await settled();
+    assert.equal(channels.length, 2);
+    assert.equal(last().at, 61_000);
+    last().heard.message(welcomeBytes());
+    assert.equal(said.at(-1), null);
+    assert.equal(clock.waiting, 1);
+  });
+
+test('normal traffic uses one quiet timer and closing cancels it', async () => {
+  const { connection, clock, last } = connected(undefined, true);
+  await settled();
+  for (let count = 0; count < 300; count++) {
+    clock.advance(33);
+    last().heard.message(welcomeBytes());
+    assert.equal(clock.waiting, 1);
+    assert.equal(connection.canSend, true);
+  }
+  connection.close();
+  assert.equal(clock.waiting, 0);
+});

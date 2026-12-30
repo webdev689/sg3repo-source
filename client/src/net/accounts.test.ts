@@ -410,3 +410,15 @@ test("a commander's crew is asked for by slot with the session, and a refusal wi
   answer = new Response('', { status: 502 });
   await assert.rejects(link.crew(2), SignInDown);
 });
+
+test('a receipt lookup names the slot and flight and needs explicit confirmation', async () => {
+  let confirmed = false;
+  const ask = ((_url: string, init?: RequestInit) => {
+    assert.deepEqual(JSON.parse(init!.body as string), { slot: 2, receipt: 'return' });
+    return Promise.resolve(Response.json(confirmed ? { paid: true } : { crew: null }));
+  }) as typeof fetch;
+  const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
+  assert.equal(await link.paid(2, 'return'), false);
+  confirmed = true;
+  assert.equal(await link.paid(2, 'return'), true);
+});

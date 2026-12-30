@@ -62,7 +62,9 @@ export class SquadLink {
   /** The player only hears how the rest stand, from elsewhere. */
   private away = false;
 
-  constructor(dial: Dial, clock: Clock, options: () => MissionOptions) {
+  private readonly warn: () => void;
+  constructor(dial: Dial, clock: Clock, options: () => MissionOptions, warn: () => void = () => undefined) {
+    this.warn = warn;
     [this.dial, this.clock, this.options] = [dial, clock, options];
   }
 
@@ -139,7 +141,13 @@ export class SquadLink {
 
   /** Whether the player has been paid for the mission they were on. */
   get paid(): boolean {
-    return !!this.flown && (this.rally?.paid ?? 0) >= this.flown.start.number;
+    const start = this.flown?.start;
+    if (!start || !this.rally) return false;
+    return start.receipt ? this.rally.paidReceipt === start.receipt : this.rally.paid >= start.number;
+  }
+
+  get outOfStep(): boolean {
+    return (this.flown?.again ?? 0) > AGAIN_MOST;
   }
 
   networkBack(): void {
@@ -202,6 +210,7 @@ export class SquadLink {
     console.error('The shared mission came out otherwise than the room has it, and is begun again.');
     const { start, seat, ground } = this.flown!;
     rules.join(ground!, start.manifest, start.seed, seat);
+    this.warn();
     this.connection?.joinAgain('disagreed');
   }
 
@@ -211,7 +220,11 @@ export class SquadLink {
     if (!this.flown) return;
     const { start, seat, rules } = this.flown;
     // A room that was let go and opened anew numbers its missions from the first again.
-    this.ended ||= rally.start?.number !== start.number || rally.start.seed !== start.seed || rally.seat !== seat;
+    this.ended ||=
+      rally.start?.number !== start.number ||
+      rally.start.seed !== start.seed ||
+      rally.start.receipt !== start.receipt ||
+      rally.seat !== seat;
     if (back && rules && !this.ended) this.follows();
   }
 
