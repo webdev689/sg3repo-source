@@ -60,6 +60,7 @@ import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { orbitalRaise } from './quickCall.ts';
+import { Settlement } from './settlement.ts';
 import { roomLines } from './roomLines.ts';
 import { looksBehind } from './seatControls.ts';
 import { Shell } from './shell.ts';
@@ -151,7 +152,7 @@ export async function runGame(
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
-      ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
+      ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed, lines.disagreed)
       : null;
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
@@ -248,6 +249,19 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
+  const settlement =
+    accounts &&
+    new Settlement(
+      () => {
+        const file = mission.profile();
+        return JSON.stringify([accounts.revision, slot(), file?.alias, file?.intro?.seed]);
+      },
+      (seat, receipt) => accounts.paid(seat, receipt),
+      () => {
+        crew?.ask(slot());
+        link.rejoin();
+      },
+    );
   const missions = new Expedition({
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
     load: async () => {
@@ -262,6 +276,7 @@ export async function runGame(
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
     settled: () => crew?.ask(slot()),
+    pending: (receipt) => settlement?.watch(slot(), receipt),
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
@@ -352,6 +367,7 @@ export async function runGame(
     else platform.menus({ kind: 'enlist', slot, owner });
   });
   addEventListener('online', () => {
+    settlement?.networkBack();
     war?.stale();
     // A failed first read left the crew unknown. Let the next frame ask again for the current slot.
     if (crew) enlist(undefined, slot());
@@ -456,6 +472,11 @@ export async function runGame(
         if (home.showsHome) war?.frame(true);
         missions.frame(!!deck, seconds, choices, navigating);
         missions.route.step(seconds);
+        lines.frame(seconds, !!missions.mission && !squad?.outOfStep);
+        settlement?.frame(
+          now,
+          !!deck && !crossing && !navigating && !shell.route && !shell.commanders.next && link.settled,
+        );
         const run = shell.run;
         painting = false;
         if (!run) return;

@@ -152,7 +152,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     ticks = 0,
     missions = 0;
   /** The last mission each account has been paid for. */
-  const paid = new Map<string, { seat: Seat; number: number }>();
+  const paid = new Map<string, { seat: Seat; number: number; id: string }>();
   /** The accounts still to be told what a mission left them with, none of whom goes on another meanwhile. */
   const settling = new Set<string>();
   /** Stops the wait for somebody to come back to a mission they have all lost. */
@@ -205,7 +205,9 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, locked, refused, told },
       ...{ count: count === null ? null : Math.ceil(count / TICK_HZ), start: flown?.start ?? null },
       wait: late && late < LATE * TICK_HZ ? Math.ceil(LATE - late / TICK_HZ) : null,
-      paid: receipt && ownsSeat(receipt.seat, commander) ? receipt.number : 0,
+      ...(receipt && ownsSeat(receipt.seat, commander)
+        ? { paid: receipt.number, paidReceipt: receipt.id }
+        : { paid: 0 }),
     };
   }
 
@@ -295,6 +297,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     refused = door ? null : 'ground';
     if (!made || !door) return;
     const start: Start = {
+      receipt: crypto.randomUUID(),
       ...{ number: ++missions, planned: planned!, seed: drawn, manifest, ground: markOf(made) },
       soldiers: team.map(({ seat, soldier }) => ({ ...soldier, seat })),
       names: all.map(({ name }) => name),
@@ -318,7 +321,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
    *  who of theirs goes next is judged by what became of them on this one. */
   async function settleOne(whose: Seat, owed: Paid, flown: number) {
     settling.add(whose.account);
-    if (await parts.pay(whose, owed)) paid.set(whose.account, { seat: whose, number: flown });
+    if (await parts.pay(whose, owed)) paid.set(whose.account, { seat: whose, number: flown, id: owed.sortie.id });
     news();
     // The receipt may arrive just as the account service restarts. Keep the pads closed through one retry.
     const load = () => accountReply(() => parts.load(whose), after);
@@ -359,7 +362,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   function settle(flight: Flown, ended: boolean) {
     const { start, door, seats, team, clock, last, heard } = flight;
     const result = JSON.parse(door.result()) as Result,
-      done = { id: crypto.randomUUID(), at: now() };
+      done = { id: start.receipt ?? crypto.randomUUID(), at: now() };
     for (const [seat, whose] of seats.entries()) {
       const there = clock - last[seat]! <= DESERTED * TICK_HZ;
       const went = { ...whose.went, until: heard[seat]! };

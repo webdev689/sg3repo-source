@@ -61,11 +61,14 @@ test('a mission whose work was done is counted once, and everyone is told what i
   for (const out of [true, false]) {
     const { ada, ben, pass, over, counted, paid } = await together();
     pass(1);
+    const receipt = ada.rally!.start!.receipt;
+    assert.ok(receipt);
     Object.assign(over, { how: out, done: true });
     pass(6);
     await settled();
     pass(0.1);
     const [{ id, ...result } = { id: '' }, ...more] = counted;
+    assert.deepEqual([id, ada.rally!.paidReceipt, ben.rally!.paidReceipt], [receipt, receipt, receipt]);
     assert.deepEqual([more, new Set([id, ...paid.map(({ sortie }) => sortie.id)]).size, paid.length], [[], 1, 2]);
     assert.deepEqual(result, {
       region: HOLD.at,

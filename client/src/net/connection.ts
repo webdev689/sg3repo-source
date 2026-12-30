@@ -18,6 +18,9 @@ import { type Everyone, type Stepped, type Welcome, readFromRoom } from './wire.
  *  it is opened: answers come thirty times a second, and a network gone silent (a tunnel, a lift) can leave a
  *  socket open long after, or one never answer. */
 export const QUIET_DROP_MS = 5000;
+// A delayed game worker may still have a reply queued. Allow one turn of grace, even on an online socket.
+const LATE_MS = 100;
+const DRAIN_MS = 1000;
 /** How long a join must hold before the waits between tries start over, milliseconds: a room that welcomes the player
  *  and soon closes again is tried ever more slowly, not every second. */
 export const HELD_MS = 60_000;
@@ -111,10 +114,14 @@ export class Connection {
   private tries = 0;
   private welcomedAt: number | null = null;
   private unheard = 0;
+  private quietAt = Infinity;
+  private draining = false;
   private stopQuiet: () => void = () => undefined;
   private stopWaiting: () => void = () => undefined;
   /** A wait to join again is under way that the room did not ask for, which the network's return may cut short. */
   private waitingFree = false;
+  /** A game-requested refresh can use the already scheduled ticket, but cannot override a refusal. */
+  private retryAt = 0;
 
   constructor(dial: Dial, told: Told, clock: Clock) {
     [this.dial, this.told, this.clock, this.hello] = [dial, told, clock, told.options()];
@@ -137,6 +144,11 @@ export class Connection {
   /** The player plays a tick: a room that let them go as away, or that waits for them to play, is joined again. */
   played(): void {
     this.playedAt = this.clock.now();
+    // The first frame back can precede a throttled timer.
+    if (this.playedAt >= this.quietAt) {
+      this.stopQuiet();
+      this.checkQuiet();
+    }
     if (!this.away || this.stopped) return;
     this.away = false;
     this.told.said('rejoining');
@@ -151,7 +163,7 @@ export class Connection {
   /** Leaves the room and joins it again at once, by the game's own choice: the player signed in to another account, or
    *  was paid for a mission. No room was lost, so nothing is said of it but a `line` the player is to know. */
   joinAgain(line?: Line): void {
-    if (this.stopped) return;
+    if (this.stopped || this.clock.now() < this.retryAt) return;
     this.stopWaiting();
     [this.away, this.waitingFree] = [false, false];
     this.letGo();
@@ -240,6 +252,7 @@ export class Connection {
     // Only a join that held starts the waits over; a try that failed keeps them growing.
     if (this.welcomedAt !== null && this.clock.now() - this.welcomedAt >= HELD_MS) this.tries = 0;
     this.welcomedAt = null;
+    this.retryAt = this.clock.now() + waitMs;
     this.waitingFree = waitMs === 0;
     const wait = atOnce && this.tries === 0 ? 0 : Math.max(rejoinWait(this.tries) * 1000, waitMs);
     this.tries += 1;
@@ -265,19 +278,31 @@ export class Connection {
     else this.told.said(outcome.line, true);
   }
 
-  /** (Re)starts the wait that lets a silent channel go. It counts seconds the page could hear in: one held up by a
-   *  landing's ground or a cold GPU pipeline spends one, however long it was, then hears what waited for it. */
-  private watchQuiet(seconds = QUIET_DROP_MS / 1000): void {
-    this.stopQuiet();
-    this.stopQuiet = this.clock.after(1000, () => {
-      if (seconds > 1) this.watchQuiet(seconds - 1);
-      else this.lost('rejoining');
-    });
+  /** Move the deadline on each message. A single timer follows it, even at thirty messages a second. */
+  private watchQuiet(): void {
+    const arm = this.quietAt === Infinity;
+    this.quietAt = this.clock.now() + QUIET_DROP_MS;
+    this.draining = false;
+    if (arm) this.stopQuiet = this.clock.after(QUIET_DROP_MS, this.checkQuiet);
   }
+
+  private readonly checkQuiet = (): void => {
+    const now = this.clock.now();
+    if (this.quietAt === Infinity) return;
+    if (now >= this.quietAt) {
+      if (this.draining || now - this.quietAt < LATE_MS) return this.lost('rejoining');
+      // Give queued traffic a chance once. A late grace timer cannot grant another grace.
+      this.draining = true;
+      this.quietAt = now + DRAIN_MS;
+    }
+    this.stopQuiet = this.clock.after(Math.ceil(this.quietAt - now), this.checkQuiet);
+  };
 
   /** Lets the channel go, if one is open: it hears nothing more. */
   private letGo(): void {
     this.generation += 1;
+    this.quietAt = Infinity;
+    this.draining = false;
     this.stopQuiet();
     this.channel?.close();
     [this.channel, this.welcomed, this.unheard] = [null, false, 0];
