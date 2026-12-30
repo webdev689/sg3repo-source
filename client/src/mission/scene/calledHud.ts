@@ -1,13 +1,24 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
 import { fieldMotion } from '../hudMotion.ts';
-import { called, gunned, hullPercent, mountOf, withGear, worn, stationGun, type Mount, type Seat } from '../mount.ts';
+import {
+  called,
+  gunned,
+  hullPercent,
+  loadSeconds,
+  mountOf,
+  withGear,
+  worn,
+  stationGun,
+  type Mount,
+  type Seat,
+} from '../mount.ts';
 import { MASTIFF_RECHARGE, type RoamState, type VehicleState } from '../../rules/vehicles.ts';
 import { C } from '../arms/painter.ts';
 import { fieldLayout } from '../arms/hud.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { mastiffStride } from '../vehicles/mastiffRig.ts';
-import { ballisticSight } from './gunSight.ts';
+import { ballisticSight, sightRange } from './gunSight.ts';
 import { drawCompass } from './compass.ts';
 import { calledNames } from './calledVehicles.ts';
 import { foesOf } from './conquestArmour.ts';
@@ -166,14 +177,14 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   // A damaged one can be mended first.
   const tool = toolUp(run) ? undefined : toolPrompt(run, touchMode, padMode);
   // The pad's left takes the tool out before it takes a seat.
-  const left = hatch.left && !(tool && padMode);
+  const left = hatch.left && !(tool && padMode && !touchMode);
   const gun = hatch.gun && hatch.does !== 'gun',
     rear = (left || hatch.right) && hatch.does === 'wheel';
   const [front, behind] = touchMode
     ? ['FRONT', 'RIDE']
     : padMode
-      ? ['RB', tool ? 'D-pad →' : 'D-pad ← →']
-      : ['G', 'J K'];
+      ? ['RB', left ? (hatch.right ? 'D-pad ← →' : 'D-pad ←') : 'D-pad →']
+      : ['G', left ? (hatch.right ? 'J K' : 'J') : 'K'];
   // With no turret the gunner's seat is one more to ride in.
   const rides = [gun && rack ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
   const others = [
@@ -185,6 +196,29 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
     [`Hold ${use}   ${does}`, ...others].join('     '),
     hatch.held ? { progress: hatch.held / hatch.seconds } : {},
   ];
+}
+
+function loading(car: Car) {
+  return loadSeconds(stationGun(car)) > 0 && car.turret.wait > 0;
+}
+
+/** The same predicted hit and usable zoom as the live sight. A loaded gun has no firing prompt while locked. */
+export function sightGuide(car: Car, ride: Seat, time: number, mode: 'keys' | 'pad' | 'touch') {
+  if (!gunned(ride) || stationGun(car) === 'rack' || time < WORDS / 2 || time >= WORDS + 7) return;
+  const touch = mode === 'touch',
+    pad = mode === 'pad';
+  if (ride.rounds?.[0] === 0) return;
+  if (car.turret.locked) return 'Release the trigger to cool the gun';
+  const zoom = touch ? 'Hold AIM' : pad ? 'Hold LT' : 'Hold right click';
+  if (time < WORDS) {
+    if (loading(car)) return 'Wait for the breech to load';
+    if (car.frame === 'mastiff') return;
+    return zoom + '   Zoom     ' + (touch ? 'FIRE' : pad ? 'RT' : 'Left click') + '   Shoot';
+  }
+  if (time < WORDS + 3 || car.frame === 'panther') return;
+  if (sightRange(car, ride)?.short) return 'Short · The round will land before your target';
+  if (ride.close <= 0.05) return zoom + '   Show the pitch scale';
+  return 'Each pitch mark is five degrees';
 }
 
 /** What can be done now, said at the foot of the screen. */
@@ -201,8 +235,12 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
   if (wheel && pace < 0.25 && worn(car) > 0) {
     return [out + (run.tool ? '     Use Repair Tool on foot' : '     Repair Tool required')];
   }
-  if (!touchMode && run.t - since.at >= WORDS && run.t - since.at < WORDS + 3)
-    return [`${padMode ? 'D-pad →' : 'V'}   Camera     ${out}`];
+  const time = run.t - since.at;
+  if (time >= WORDS && time < WORDS + 3) return [`${key('V', 'D-pad →', 'VIEW')}   Camera     ${out}`];
+  if (!run.note && !run.returnToArea) {
+    const sight = sightGuide(car, ride, time, touchMode ? 'touch' : padMode ? 'pad' : 'keys');
+    if (sight) return [time < WORDS ? sight + '     ' + out : sight];
+  }
   if (car.frame === 'mastiff' && run.t - since.at < WORDS) {
     const first =
       run.t - since.at < WORDS / 2
@@ -211,12 +249,12 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
             'Left stick   Move     X   Sprint',
             'Left thumb   Move     RUN   Sprint',
           )
-        : key(
-            'Space   Boost     C   Brace     Click   Fire',
-            'A   Boost     B   Brace     RT   Fire',
-            'BOOST   Jump     BRACE   Steady     FIRE   Shoot',
-          );
-    return [`${first}     ${out}`];
+        : key('Space   Boost     C   Brace', 'A   Boost     B   Brace', 'BOOST   Jump     BRACE   Steady');
+    const fire =
+      time >= WORDS / 2 && gunned(ride) && ride.rounds?.[0] !== 0 && !car.turret.locked && !loading(car)
+        ? '     ' + key('Left click', 'RT', 'FIRE') + '   Shoot'
+        : '';
+    return [`${first}${fire}     ${out}`];
   }
   if (run.t - since.at < WORDS) {
     const first =
@@ -230,9 +268,9 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
           ? key('W A S D   Drive     Q   Look behind', 'Left stick   Steer     RT LT   Drive', 'Left thumb   Drive')
           : gunned(ride)
             ? key(
-                'Mouse   Aim     Z   Aim closer',
-                'Right stick   Aim     LT   Aim closer',
-                'Drag   Aim     AIM   Closer',
+                'Mouse   Aim     Hold right click   Zoom',
+                'Right stick   Aim     Hold LT   Zoom',
+                'Drag   Aim     Hold AIM   Zoom',
               )
             : key('Mouse   Look', 'Right stick   Look', 'Drag   Look');
     return [`${first}     ${out}`];

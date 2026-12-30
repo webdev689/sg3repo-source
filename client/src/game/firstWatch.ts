@@ -11,15 +11,26 @@ import type { Shell } from './shell.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { ChartState } from './conquestTypes.ts';
 import type { Commander } from './deckStation.ts';
-import { shopTarget, landingAnnouncement, type CityHud } from './courtDirectory.ts';
-import { stationHint, type WatchStation } from './watchDeck.ts';
+import { departuresTarget, shopTarget, landingAnnouncement, type CityHud } from './courtDirectory.ts';
+import { deckBearing, stationHint, type WatchStation } from './watchDeck.ts';
 import { watchChart } from './watchChart.ts';
 
-const stages = ['directory', 'supplies', 'envoy', 'board', 'crew', 'operations', 'map', 'intel'] as const;
+const stages = [
+  'directory',
+  'supplies',
+  'envoy',
+  'departures',
+  'board',
+  'crew',
+  'range',
+  'operations',
+  'map',
+  'intel',
+] as const;
 type Task = (typeof stages)[number];
 const noCrew: Task[] = stages.filter((stage) => stage !== 'crew');
-const noShip: Task[] = stages.filter((stage) => stage !== 'operations');
-const basic: Task[] = noCrew.filter((stage) => stage !== 'operations');
+const noShip: Task[] = stages.filter((stage) => stage !== 'operations' && stage !== 'range');
+const basic: Task[] = noShip.filter((stage) => stage !== 'crew');
 type Stage = Task | 'welcome' | 'skipped' | 'complete';
 const known = new Set<string>([...stages, 'welcome', 'skipped', 'complete']);
 const market = shopTarget('atelier');
@@ -53,12 +64,14 @@ export class FirstWatch {
   private task: Stage | undefined;
   private stopped = false;
   private loaded = false;
+  private pendingWelcome = false;
   private faction = -1;
   private vessel = false;
   private berth = '';
   private guest = false;
   private assigned = false;
   private actor: Commander | undefined;
+  private scouted: { chart: ChartState; world: ChartState['world'] } | undefined;
   private last = '';
   private showing = false;
   private prefs?: Prefs;
@@ -88,7 +101,14 @@ export class FirstWatch {
     const { alias, pledge } = profile;
     this.faction = pledge ? factions.indexOf(pledge) : -1;
     this.vessel = !!profile.intro;
-    if (this.owns(profile) && (!firstFlight || this.task)) return;
+    // The meeting checkpoint and the flight can arrive in either order while the same read is pending.
+    if (this.owns(profile)) {
+      if (firstFlight && !this.task) {
+        if (this.loaded) this.advance('welcome');
+        else this.pendingWelcome = true;
+      }
+      return;
+    }
     this.leave();
     const slot = this.slot(),
       seed = profile.intro?.seed;
@@ -97,6 +117,7 @@ export class FirstWatch {
     this.owner = key;
     this.task = undefined;
     this.loaded = this.stopped = false;
+    this.pendingWelcome = firstFlight;
     this.berth = '';
     const request = ++this.generation;
     void this.platform.store.read(key).then((value) => {
@@ -106,7 +127,8 @@ export class FirstWatch {
       else if (typeof value === 'string' && value.startsWith('paused/') && stages.includes(value.slice(7) as Task)) {
         this.task = value.slice(7) as Task;
         this.stopped = true;
-      } else if (firstFlight) this.advance('welcome');
+      } else if (this.pendingWelcome) this.advance('welcome');
+      this.pendingWelcome = false;
     });
   }
 
@@ -140,7 +162,7 @@ export class FirstWatch {
   }
 
   present(menu: Menu, profile: MissionFile): Menu {
-    if (menu.kind === 'operations' && this.station === 'operations' && this.owns(profile))
+    if (menu.kind === 'operations' && (this.station === 'operations' || this.station === 'range') && this.owns(profile))
       return { ...menu, reviewOrdnance: true };
     if (menu.kind !== 'paused') return menu;
     const firstWatch = this.action(profile);
@@ -159,6 +181,7 @@ export class FirstWatch {
   leave() {
     if (this.showing && this.prefs) this.platform.menus({ kind: 'menu', menu: null, prefs: this.prefs });
     this.showing = false;
+    this.scouted = undefined;
     this.last = '';
   }
 
@@ -188,16 +211,30 @@ export class FirstWatch {
   }
 
   meet(index: number, shop: boolean) {
-    if (!this.active) return;
+    if (!this.active) return false;
     if (shop && (this.task === 'directory' || this.task === 'supplies') && counters[index] === 'atelier') {
       this.advance('envoy');
     } else if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
-      this.advance('board');
+      this.advance('departures');
+      return true;
     }
+    return false;
+  }
+
+  /** Both stops are optional. The player can board directly or go straight to Operations. */
+  visitDepartures() {
+    if (!this.active || this.task !== 'departures') return false;
+    this.advance('board');
+    return true;
+  }
+
+  visitRange() {
+    if (this.onDeck && this.task === 'range') this.advance('operations');
   }
 
   get destination() {
     if (!this.active) return -1;
+    if (this.task === 'departures') return departuresTarget;
     if (this.task === 'envoy') return this.faction;
     if (this.task === 'supplies') return market;
     return -1;
@@ -214,16 +251,24 @@ export class FirstWatch {
 
   get station(): WatchStation | null | undefined {
     if (!this.onDeck) return;
-    if (this.task === 'crew' || this.task === 'operations') return this.task;
+    // The player can bypass the range. Face the live Operations prompt without giving up the saved stop.
+    if (this.task === 'range' && this.actor && deckBearing(this.actor, 'operations').ready) return 'operations';
+    if (this.task === 'crew' || this.task === 'range' || this.task === 'operations') return this.task;
     if (this.task === 'map' || this.task === 'intel' || (this.berth !== 'Raum' && !this.guest)) return 'table';
     return null;
+  }
+
+  get atStation() {
+    const station = this.station;
+    return !!station && !!this.actor && deckBearing(this.actor, station).ready;
   }
 
   aboard(shell: Shell, galaxy: GalaxyRoute, berth: string, crew: boolean, assigned: boolean, briefing: boolean) {
     const { p: actor, profile } = shell.run!;
     const { yaw, pitch } = shell.facing() ?? actor;
     this.deck(profile, {
-      berth,
+      // A returning commander can reach orbit before the room confirms their pledge. Crew opens after it.
+      berth: shell.route === 'foundry' ? '' : berth,
       crew,
       assigned,
       briefing,
@@ -243,32 +288,49 @@ export class FirstWatch {
     this.actor = visit.actor;
     if (this.onDeck && this.active) {
       const hasCrew = this.faction >= 0;
-      const next = this.vessel ? 'operations' : 'map';
-      if (this.task === 'board') this.advance(hasCrew ? 'crew' : next);
+      const next = this.vessel ? 'range' : 'map';
+      if (this.task === 'board' || this.task === 'departures') this.advance(hasCrew ? 'crew' : next);
       if (this.task === 'crew' && (!hasCrew || visit.crew)) this.advance(next);
-      if (this.task === 'operations' && (!this.vessel || visit.operations)) this.advance('map');
+      if ((this.task === 'range' || this.task === 'operations') && (!this.vessel || visit.operations))
+        this.advance('map');
       if (this.task === 'map' && visit.chart && !visit.briefing) this.advance('intel');
     }
-    if (!visit.chart) return;
-    const goal =
-      !this.onDeck || visit.briefing
+    // Keep the next step in the open report only. It is advice, never a queued travel order.
+    const chart = visit.chart;
+    if (
+      this.scouted &&
+      (!chart?.details ||
+        visit.briefing ||
+        this.assigned ||
+        !this.berth ||
+        this.task !== 'complete' ||
+        chart !== this.scouted.chart ||
+        chart.world !== this.scouted.world)
+    )
+      this.scouted = undefined;
+    if (!chart) return;
+    const goal = this.scouted
+      ? 'scouted'
+      : !this.onDeck || visit.briefing
         ? undefined
-        : this.task === 'crew' || this.task === 'operations' || this.task === 'intel'
+        : this.task === 'crew' || this.task === 'range' || this.task === 'operations' || this.task === 'intel'
           ? this.task
           : 'court';
-    const { done, hint } = watchChart(visit.chart, visit.mode ?? { touch: false }, goal);
+    const { done, hint } = watchChart(chart, visit.mode ?? { touch: false }, goal);
     if (done) {
       this.advance('complete');
+      this.scouted = { chart, world: chart.world };
       const text = 'You completed First Watch.';
       this.platform.menus({ kind: 'news', text });
-      this.speak(text);
+      this.speak(hint, text);
     } else if (hint) this.speak(hint);
   }
 
   objective(mode: Mode, city?: Pick<CityHud, 'target' | 'speaker'>): Objective | undefined {
     if (city ? !this.active : !this.onDeck) return;
     const saved = this.task === 'welcome' ? 'directory' : this.task;
-    const errand = city && (saved === 'crew' || saved === 'operations' || saved === 'map' || saved === 'intel');
+    const errand =
+      city && (saved === 'crew' || saved === 'range' || saved === 'operations' || saved === 'map' || saved === 'intel');
     const current = errand ? 'board' : saved;
     if (!current || current === 'skipped' || current === 'complete') return;
     const path = this.faction < 0 ? (this.vessel ? noCrew : basic) : this.vessel ? stages : noShip;
@@ -279,18 +341,19 @@ export class FirstWatch {
     const hold = touch ? 'Hold Vessel' : padMode ? 'Hold Y' : 'Hold N';
     if (!city) {
       const station = this.station;
-      if (station && (current === 'map' || current === 'intel' || current === 'crew' || current === 'operations')) {
+      if (station && (station !== 'table' || current === 'map' || current === 'intel')) {
         const hint = stationHint(station, touch, !!padMode, this.actor);
-        if (current === 'crew') return point('Check your crew', hint, 'Review your Starfarers and their gear.');
-        if (current === 'operations') return point('Open Operations', hint, 'Check which ordnance you can bring.');
+        if (current === 'crew') return point('Check your crew', hint, 'Select a Starfarer for Storage & loadout.');
+        if (current === 'range' && station === 'operations')
+          return point('Open Operations', hint, 'Or try the firing range opposite Crew.');
+        if (current === 'range') return point('Firing range (optional)', hint, 'Or open Operations by the hangar.');
+        if (current === 'operations') return point('Open Operations', hint, 'Call your four selections from Orbitals.');
         return current === 'intel'
           ? point('Return to the galaxy map', hint, 'Open Intel on a planet with ground.')
           : point(
               'Open the galaxy map',
               hint,
-              this.guest
-                ? 'Your leader chooses where to travel.'
-                : 'Travel to a planet, then plan a mission from orbit.',
+              this.guest ? 'Your leader chooses where to travel.' : 'Scout landing sites without warping.',
             );
       }
       if (this.berth !== 'Raum')
@@ -307,37 +370,57 @@ export class FirstWatch {
     }
     const guide = touch ? 'Tap Directory' : padMode ? 'Press View' : 'Press Tab';
     const findMarket = guide + ', then select Shard Atelier.';
-    const place = districts[this.faction]?.name;
     const speak = touch ? 'Tap the prompt to speak.' : 'Press ' + (padMode ? 'A' : 'E') + ' to speak.';
     if (current === 'directory') {
       if (city.speaker !== market)
-        return point('Find Shard Atelier', findMarket, 'A pin guides you through Sol Court.');
-      return point('Meet ' + atelierClerk, speak, 'Preview today’s cosmetics.');
+        return point(
+          'Find Shard Atelier',
+          findMarket,
+          touch
+            ? 'Tap View to switch cameras.'
+            : padMode
+              ? 'Press R3 to switch cameras.'
+              : 'Press V to switch cameras.',
+        );
+      return point('Meet ' + atelierClerk, speak, 'Browse today’s cosmetics for free.');
     }
     if (current === 'supplies')
       return point(
         'Meet ' + atelierClerk,
         city.speaker === market ? speak : city.target === market ? 'Follow the compass to the counter.' : findMarket,
-        'Browse today’s styles without spending Shards.',
+        city.speaker === market ? 'Outfits, glyphs and finishes cost Shards.' : 'Preview today’s outfit for free.',
       );
     if (current === 'envoy') {
+      const hall = this.faction < 0 ? city.target : this.faction;
+      const place = districts[hall]?.name;
       const near =
         city.speaker !== undefined && !!districts[city.speaker] && (this.faction < 0 || city.speaker === this.faction);
       const hint = near
         ? speak
-        : place && city.target === this.faction
+        : place && city.target === hall
           ? 'Follow the compass to ' + place + '.'
           : guide + ' for ' + (place ?? 'a faction hall') + '.';
       return point(
-        place ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
+        this.faction >= 0 ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
         hint,
-        'See recruits, equipment and daily requests.',
+        near ? 'Open Trade & requests for daily jobs.' : 'Check ID & gear before recruiting.',
       );
+    }
+    if (current === 'departures') {
+      const hint =
+        city.speaker === departuresTarget
+          ? touch
+            ? 'Tap the prompt to read the board.'
+            : 'Press ' + (padMode ? 'A' : 'E') + ' to read the board.'
+          : city.target === departuresTarget
+            ? 'Follow the pin to the notice board.'
+            : guide + ' for Departures.';
+      return point('Departures (optional)', hint, hold + ' to board instead.');
     }
     return point(
       'Board your vessel',
       hold + ' to return to the bridge.',
-      errand ? 'Your tour continues aboard ship.' : 'You can land again from Raum orbit.',
+      errand ? 'Your tour continues aboard ship.' : 'You can return to Sol Court from Raum.',
     );
   }
 

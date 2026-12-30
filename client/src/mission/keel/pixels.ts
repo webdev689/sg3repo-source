@@ -5,6 +5,7 @@ import { liveryOf } from '../../platform/liveries.ts';
 import { displays, type Setup } from './displays.ts';
 import { cap, mix, newCanvas, paper, tone } from './ink.ts';
 import { surface } from './surface.ts';
+import { rangeSign } from './frame.ts';
 
 /** One material: its picture and its size in pixels. */
 export interface Tile {
@@ -209,7 +210,15 @@ export function makeMaterials(
       });
     } else surface(k, shop);
   }
-  if (!exterior) displays(tile, (seed + 32194) >>> 0, { ...setup, name: hullName });
+  if (!exterior) {
+    displays(tile, (seed + 32194) >>> 0, { ...setup, name: hullName });
+    // Filter the ink and opaque backing together, including on the smaller mip levels.
+    tile('litRange', rangeSign.w, rangeSign.h, (ctx, w, h) => {
+      ctx.fillStyle = colors['black']!;
+      ctx.fillRect(0, 0, w, h);
+      drawLettering(ctx, rangeSign.title, colors['litWhite']!, 0, 0, w, h, false);
+    });
+  }
   return { tiles, tile, letter, colors, seed, faction, vessel: hullName, wear: Math.round(age * 100), exterior, setup };
 }
 

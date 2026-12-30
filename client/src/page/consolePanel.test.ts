@@ -55,6 +55,18 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
     spare = board.guns.find(({ carrier }) => !carrier);
   const own = consoleBoard(data, { ...rest, board, who: lead!.id, gun: issued!.id }, book);
   assert.ok(own.includes('<b>' + rest.left + '</b> Credits'), 'the crew’s balance, not the bank’s');
+  const read = (loan: boolean) =>
+    consoleBoard(
+      { ...data, console: { ...data.console, reviewLoadout: true } },
+      { ...rest, board: { ...board, crew: [{ ...lead!, loan }] }, who: lead!.id, gun: issued!.id },
+      book,
+    );
+  assert.doesNotMatch(own, /First Watch/);
+  assert.match(read(false), /First Watch.*armor, headgear, Utility and Throw.*extraction fails/s);
+  assert.match(read(false), /lose worn gear and pack contents, even locked items/);
+  assert.match(read(false), /Fit parts/);
+  assert.match(read(true), /First Watch.*on loan/s);
+  assert.doesNotMatch(read(true), /Check weapons|Fit parts/);
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
@@ -88,7 +100,8 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
     'its rarity’s colour, and none for a gun with no record',
   );
   assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
-  assert.match(gunName(board, book, issued!), /^Sentry · /);
+  assert.equal(issued!.weapon?.nickname, 'Silver Wings');
+  assert.equal(gunName(board, book, issued!), 'Sentry “Silver Wings” · High fire rate');
   assert.doesNotMatch(own, /Brought home/);
   const report = { id: 'm1', at: now, place: 'Relay', objective: 'Operation', primary: true, credits: 100 };
   const flown = { ...report, success: true, results: [], saved: [], found: { variant: 1, tier: 2 } };
@@ -148,6 +161,13 @@ test(
     const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
     const { board, ...rest } = vessel();
     const shown = consoleBoard(data, { ...rest, board: { ...board, crew: [] }, who: '', gun: board.guns[0]!.id }, book);
+    const guided = consoleBoard(
+      { ...data, console: { ...data.console, reviewLoadout: true } },
+      { ...rest, board: { ...board, crew: [] }, who: '', gun: board.guns[0]!.id },
+      book,
+    );
+    assert.match(guided, /firing range without hiring/);
+    assert.doesNotMatch(guided, /Fit parts|Check weapons/);
     assert.match(shown, /No Starfarers aboard\. Recruit them in Sol Court\./);
     assert.match(shown, /Berths <b>0 \/ 8.*[\s\S]*Medpatch[\s\S]*Frag grenade/);
     assert.doesNotMatch(shown, /undefined|NaN/);

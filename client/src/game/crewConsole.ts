@@ -58,7 +58,10 @@ export class CrewConsole extends WallStation {
         name: vesselName(profile.intro),
         commander: profile.alias,
         lines: [],
-        console: profile.haul ? { bank: profile.haul.bank } : {},
+        console: {
+          ...(profile.haul && { bank: profile.haul.bank }),
+          ...(shell.out.watch?.station === 'crew' && { reviewLoadout: true }),
+        },
         localCrew: shell.localCrew,
         steady: shell.prefs.steady,
         ...(shell.prefs.largeCaptions && { largeCaptions: true }),

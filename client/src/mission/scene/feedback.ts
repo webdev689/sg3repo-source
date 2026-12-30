@@ -181,7 +181,8 @@ export function feedback() {
   ctx.translate(384 + edge.x, 216 + edge.y);
   // A pair of open brackets closes as the rifle settles. A three-round burst
   // fills the gap. Keep each threat outside both the sights and the red hit arc.
-  for (const { yaw, progress, firing, remaining } of rifleLanes(run)) {
+  const lanes = rifleLanes(run);
+  for (const { yaw, progress, firing, remaining } of lanes) {
     ctx.save();
     ctx.rotate(yaw);
     const gap = prefs.steady ? 4 : 9 - 6 * progress;
@@ -235,6 +236,7 @@ export function feedback() {
   }
   if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
   ctx.restore();
+  return lanes.length > 0;
 }
 
 function incoming() {

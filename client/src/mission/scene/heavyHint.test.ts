@@ -26,3 +26,11 @@ test('the pack’s tip waits until there is something to fill, and the Gatling h
   const gatling = { gun: 'Gatling', ammo: { Gatling: 200 }, heavy };
   assert.equal(heavyHint(lobber(3, 0, gatling), 'keys'), undefined);
 });
+
+test('a refill uses a tap where the same button can open squad orders', () => {
+  const team = { squad: { me: 0, mates: [{ slot: 1 }] }, heavy: { spares: 1, pack: 4 } };
+  assert.match(heavyHint(lobber(0, 4, team), 'keys')!, /^Tap T   Refill/);
+  assert.match(heavyHint(lobber(0, 4, team), 'pad')!, /^Tap D-pad ↓   Refill/);
+  assert.match(heavyHint(lobber(0, 4, team), 'touch')!, /^FILL   Refill/);
+  assert.equal(heavyHint(lobber(1, 4, { ...team, action: 'fire' }), 'keys'), undefined);
+});

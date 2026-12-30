@@ -9,7 +9,7 @@ export interface ShellOut {
   menus(said: MenuSaid): void;
   /** Optional while a standalone mission is used without Sol Court. */
   land?(): void;
-  readonly watch?: Pick<FirstWatch, 'present' | 'change'>;
+  readonly watch?: Pick<FirstWatch, 'present' | 'change' | 'station'>;
   score(command: ScoreCommand): void;
   /** Takes the pointer's lock, or lets it go. */
   lock(want: boolean): void;

@@ -50,7 +50,7 @@ export function marketCounter(id: MarketId, host: MarketHost) {
 
   let stock: MarketBoard | undefined;
   let quantity: number | undefined;
-  let tab: Department = 'trade',
+  let tab: Department = district && data.reviewRequests ? 'requests' : 'trade',
     group = 0;
   let book: Catalog | undefined;
   let ahead: number | undefined;

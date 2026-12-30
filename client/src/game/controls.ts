@@ -331,8 +331,8 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
 }
 
 /** Blend the sight multiplier over the original aim transition, leaving hip fire unchanged. */
-function lookGain(shell: Shell, aim: number, slowdown: number) {
-  return shell.prefs.sens * (1 - aim * slowdown) * (1 + aim * ((shell.prefs.adsSens ?? 1) - 1));
+export function lookGain({ prefs }: Pick<Shell, 'prefs'>, aim: number, slowdown: number) {
+  return prefs.sens * (1 - aim * slowdown) * (1 + aim * ((prefs.adsSens ?? 1) - 1));
 }
 
 /** The window's `mousemove`: a locked pointer's motion, or a drag's, turns the look. */
