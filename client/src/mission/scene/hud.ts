@@ -5,7 +5,7 @@ import { vehicleOptics } from './vehicleOptics.ts';
 import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
-import { dropReturn, fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { dropReturn, fieldClock, roadBearing, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
@@ -28,7 +28,7 @@ import { calledNames } from './calledVehicles.ts';
 import { calledRide, hatchHint } from './calledHud.ts';
 import { landedNames } from './landed.ts';
 import { landedPrompt } from './supportCue.ts';
-import { heavyHint } from './heavyHint.ts';
+import { callGuide, FieldGuide } from './fieldGuide.ts';
 import { Vault } from './vault.ts';
 import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
@@ -116,6 +116,8 @@ function conquestRide(mount: Mount, target: number) {
     hint(said, prompt[1]);
   }
 }
+const guide = new FieldGuide();
+
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
   fieldHud(target, orbitalsOpen, orbitalWrist, ordersOpen);
@@ -169,7 +171,6 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
     return;
   }
   const { step: s, age: t, p } = run;
-  const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
   if (stageOf(s).screen === 'hub') return;
   const activeFrag = liveThrow(run);
@@ -190,7 +191,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   strikeFlash();
-  feedback();
+  const bracketed = feedback();
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen, lesson?.light);
   traversalHud();
   if (run.brought) landedNames();
@@ -220,7 +221,10 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.
   if (run.dead) return;
-  const missionPrompt = missionOf(run) && (squadHint(run, use) ?? missionHint(run, use));
+  const mission = missionOf(run);
+  const carrying = handsFull(run);
+  // Last Stand has its own choice of soldier. A casualty cannot loot, board or interact.
+  const missionPrompt = mission && (squadHint(run, use) ?? (!carrying && missionHint(run, use)));
   const yard = s === 'repair' ? yardGuide(run, touchMode, padMode) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
@@ -229,14 +233,25 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   // The rules take no other command while a Medpatch is in hand.
-  const full = handsFull(run) || (!!run.utility?.held && run.utility.item.kind === 'medkit');
+  const patching = run.utility?.held && run.utility.item.kind === 'medkit';
+  const full = carrying || patching;
   const waiting = full ? undefined : landedPrompt(use, run, profile);
   const door = full ? undefined : hatchHint();
   const tool = full ? undefined : toolPrompt(run, touchMode, padMode);
-  if (waiting) {
+  const calling = orbitalsOpen || (run.brought && run.action === 'throw' && run.ordnance === 'ready');
+  // Do not cover the last boarding call with a crate, a vehicle or a lesson.
+  if (mission?.exit.phase === 'closing' && missionPrompt) {
+    hint(...missionPrompt);
+  } else if (patching || run.blade?.ready === false || p.motion?.kind === 'climb' || p.motion?.kind === 'mantle') {
+    // Wait for the hands to come free before advertising a new interaction.
+    if (activeFrag && lesson?.field) hint(lesson.field);
+  } else if (calling && !activeFrag && !full && !profile.drill && !profile.practice && !returnHint) {
+    const call = callGuide(run, profile, mode, orbitalsOpen);
+    if (call) hint(call);
+  } else if (waiting) {
     hint(waiting);
   } else if (collecting && !full) {
-    hint(use + '   Resupply · Health + grenades');
+    hint(use + '   Resupply · Health, ammo and grenades');
   } else if (tool?.progress !== undefined) {
     hint(tool.prompt, tool);
   } else if (run.tail && !full) {
@@ -305,18 +320,9 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
           } as Partial<Record<Step, string>>
         )[s],
     );
-  else if (s === 'breach' && p.z < 275 && p.z > 258 && !live.length && !run.frag && !p.motion?.ledge && !run.note)
-    hint(
-      touchMode
-        ? 'Drag farther to sprint      Tap SLIDE while running'
-        : padMode
-          ? 'LB   Jump / climb     L3   Sprint     R3   Crouch / slide'
-          : 'Space   Jump / climb     Shift   Sprint     C   Crouch / slide',
-    );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
-  else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
-  else if (run.brought && !run.note) {
-    const tip = heavyHint(run, mode);
+  else if (!ordersOpen && !orbitalsOpen && !full && !run.note) {
+    const tip = guide.hint(run, profile, mode, !!state.secondary, target, !!bracketed);
     if (tip) hint(tip);
   }
   // Only use the direction cue for a hostile not already identified on the compass.

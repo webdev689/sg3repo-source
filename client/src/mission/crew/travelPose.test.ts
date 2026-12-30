@@ -40,6 +40,13 @@ const rest = {
   ammo: {},
 } as const;
 
+test('a range recruit raising a rifle before the first deployment can use the combat poses', () => {
+  const run = { ...rest, action: 'equip' as const, p: { ...base, motion: ground } };
+  const frame = fieldFrame(run, 0, false);
+  assert.equal(travelPose(undefined, frame, run, false), undefined);
+  assert.equal(travelPose({ frames: () => 4 }, frame, run, false)?.clip, 'draw');
+});
+
 test('actual jump inputs leave the deck at once and carry one clock through contact and recovery', () => {
   const wasm = new WebAssembly.Module(
     readFileSync(new URL('../../../../generated/wasm/mission.wasm', import.meta.url)),

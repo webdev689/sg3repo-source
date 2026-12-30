@@ -345,7 +345,8 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
 /** Show a prompt only when approaching a ledge or rail. */
 export function passageHint(run: State, touch: boolean, pad: boolean) {
   const lift = touch ? '' : pad ? 'LB   ' : 'Space   ';
-  const motion = run.p.motion!;
+  const motion = run.p.motion;
+  if (!motion) return '';
   if (motion.ledge > 0) return lift + 'Climb';
   if (motion.height > 0.12) return '';
   for (const w of run.walls ?? []) {

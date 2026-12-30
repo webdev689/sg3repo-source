@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { chart } from './conquestJourneyForTests.ts';
 import { dismiss, projection } from './conquestDisplay.ts';
 import { ChartPaint } from './conquestPaint.ts';
@@ -27,10 +28,13 @@ test('First Watch reads real Intel without travel, a briefing, an order or a liv
     assert.match(watchChart(state, finger, 'intel').hint, /Tap Intel/);
     assert.equal(watchChart(state, keyboard, 'intel').done, false);
     keys('i');
-    for (const goal of ['crew', 'operations', 'court'] as const)
+    for (const goal of ['crew', 'range', 'operations', 'court'] as const)
       assert.equal(watchChart(state, keyboard, goal).done, false);
-    assert.deepEqual(watchChart(state, keyboard, 'intel'), { done: true, hint: '' });
-    assert.equal(state.firstWatch, undefined);
+    const { done, hint } = watchChart(state, keyboard, 'intel');
+    assert.equal(done, true);
+    assert.match(hint, guest ? /leader/ : /Warp/);
+    assert.equal(state.firstWatch?.hint, hint);
+    assert.deepEqual(watchChart(state, keyboard, 'scouted'), { done: false, hint });
     assert.deepEqual([state.details, state.at?.id, state.chosen, navigation.closed], [true, 'raum', chosen, false]);
     assert.deepEqual([state.course, state.plan, state.landing], [undefined, undefined, undefined]);
   }
@@ -65,7 +69,7 @@ test('Raum and gas planets guide the player back even from the ship shortcut', (
 
 test('an early visit points back to the desk, defers to other instruments and clears on skip', () => {
   const { state, activate } = chart();
-  for (const goal of ['crew', 'operations', 'court'] as const) {
+  for (const goal of ['crew', 'range', 'operations', 'court'] as const) {
     assert.ok(watchChart(state, finger, goal).hint);
     assert.equal(state.firstWatch?.target, 'bridge');
     activate('open-system');
@@ -75,6 +79,9 @@ test('an early visit points back to the desk, defers to other instruments and cl
   }
   state.at = state.world;
   assert.match(watchChart(state, keyboard, 'court').hint, /Find Raum/);
+  activate('index', 'dir-world-raum');
+  assert.match(watchChart(state, keyboard, 'court').hint, /Warp to Raum/);
+  assert.equal(state.course, undefined);
   state.guest = true;
   assert.match(watchChart(state, keyboard, 'court').hint, /leader/);
   for (const id of ['tools', 'index', 'cinematic']) {
@@ -126,4 +133,39 @@ test('the real map keeps First Watch clear of controls and highlights the existi
       if (!details) assert.equal(paint.pick(width / 2, height - 40), 'warp');
     }
   }
+});
+
+test('Intel explains what the selected region allows and never changes its order', () => {
+  const { state, activate } = chart();
+  activate('cell-tern');
+  state.at = state.world;
+  activate('details');
+  const tip = () => watchChart(state, finger, 'scouted').hint;
+  assert.match(tip(), /landing sites/);
+  activate('details', 'position', 'details');
+  assert.match(tip(), /open the pads/);
+  state.theater = { war: warWith(), pledge: 'Dorset', hour: HOUR_NOW };
+  assert.match(tip(), /open to your faction/);
+  state.guest = true;
+  assert.match(tip(), /leader/);
+  assert.equal(state.plan ?? state.course, undefined);
+  activate('details');
+  assert.equal(tip(), '');
+  assert.equal(state.firstWatch, undefined);
+});
+
+test('a guest can review the chosen region without asking for a mission or a warp', () => {
+  const { state, activate } = chart();
+  activate('cell-tern');
+  state.at = state.world;
+  state.guest = true;
+  activate('position', 'details');
+  const tip = () => watchChart(state, finger, 'scouted').hint;
+  assert.match(tip(), /leader picks/);
+  const region = state.world.regions[state.site]!.id;
+  state.chosen = { at: region, locked: false };
+  assert.match(tip(), /View mission/);
+  state.chosen = { at: region, locked: true };
+  assert.match(tip(), /locked in/);
+  assert.equal(state.plan ?? state.course, undefined);
 });

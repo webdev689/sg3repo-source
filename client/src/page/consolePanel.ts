@@ -199,6 +199,16 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)}</small></div>
   <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button></div>`
       : '';
+  const review = data.console?.reviewLoadout;
+  const advice = !review
+    ? ''
+    : !person
+      ? 'You can practice at the firing range without hiring anyone.'
+      : person.loan
+        ? 'Starfarers on loan keep their faction’s gear.'
+        : pack
+          ? 'Check weapons, armor, headgear, Utility and Throw in Storage &amp; loadout. If extraction fails, you lose worn gear and pack contents, even locked items.'
+          : '';
   const worn = person
     ? protectionSlots
         .flatMap((slot) => {
@@ -243,9 +253,11 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
+ ${advice ? `<p class="cnNote"><b>First Watch</b> · ${advice}</p>` : ''}
  ${storage}${worn ? `<div class="cnStores" aria-label="Equipped protection">${worn}</div>` : ''}${penalty}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}
+ ${review && person && !person.loan && board.guns.length ? '<p class="cnNote">Fit parts or upgrade a gun in the workshop.</p>' : ''}
  <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Weapon workshop</button>
  <dialog id="wk" aria-label="Weapon workshop"></dialog>${manifest}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>

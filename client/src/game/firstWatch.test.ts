@@ -9,13 +9,13 @@ import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import { courtCommands } from './courtControls.ts';
-import { destinations, courtStrip, courtLayout, type Box } from './courtDirectory.ts';
+import { departuresTarget, destinations, courtStrip, courtLayout, type Box } from './courtDirectory.ts';
 import { chart } from './conquestJourneyForTests.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { HOME_TIMING } from './homeInput.ts';
 import { fileOf, key, PREFS, shellAt, VIEW } from './shellForTests.ts';
-import { belowTracker, trackerBounds, trackWatch } from './watchTracker.ts';
+import { belowTracker, drawObjective, trackerBounds, trackWatch } from './watchTracker.ts';
 
 const profile = fileOf({
   cleared: true,
@@ -201,21 +201,31 @@ test('the staffed desks, stations and Intel advance exactly one tour', async () 
     assert.equal(resume.destination, index);
     resume.meet(index, false);
     assert.equal(resume.objective(keys, city)?.step, 4);
+    assert.equal(resume.destination, departuresTarget);
+    assert.equal(resume.objective(keys, city)?.total, 10);
+    assert.match(resume.objective(keys, { ...city, speaker: departuresTarget })!.hint, /Press E/);
+    assert.equal(resume.visitDepartures(), true);
+    assert.equal(resume.visitDepartures(), false);
     assert.equal(resume.destination, -1);
+    assert.equal(resume.objective(keys, city)?.step, 5);
     resume.deck(file);
-    assert.equal(resume.objective(keys)?.step, 5);
-    assert.match(resume.objective(keys, city)!.title, /Board/);
-    assert.equal(resume.objective(keys, city)?.step, 4, 'a return to the city still requires boarding');
-    assert.equal(resume.objective(keys)?.step, 5);
-    resume.deck(file, { crew: true });
     assert.equal(resume.objective(keys)?.step, 6);
-    resume.deck(file, { operations: true });
+    assert.match(resume.objective(keys, city)!.title, /Board/);
+    assert.equal(resume.objective(keys, city)?.step, 5, 'a return to the city still requires boarding');
+    assert.equal(resume.objective(keys)?.step, 6);
+    resume.deck(file, { crew: true });
     assert.equal(resume.objective(keys)?.step, 7);
+    assert.equal(resume.station, 'range');
+    resume.visitRange();
+    resume.visitRange();
+    assert.equal(resume.objective(keys)?.step, 8);
+    resume.deck(file, { operations: true });
+    assert.equal(resume.objective(keys)?.step, 9);
     assert.match(resume.objective(keys)!.hint, /press E/);
     assert.match(resume.objective({ touch: true })!.hint, /Tap/);
     assert.match(resume.objective({ ...keys, padMode: true })!.hint, /press A/);
     resume.deck(file, { chart: chart().state });
-    assert.equal(resume.objective(keys)?.step, 8);
+    assert.equal(resume.objective(keys)?.step, 10);
     inspectPlanet(resume, file);
     resume.deck(file, { chart: chart().state });
     assert.equal(said.filter((message) => message.kind === 'news').length, 1);
@@ -371,9 +381,14 @@ test('the final tutorial text fits every faction and control scheme, including s
       review();
       watch.meet(Math.max(0, district), false);
       review(-1);
+      review(departuresTarget);
+      watch.visitDepartures();
+      review(-1);
       watch.deck(file);
       review();
       watch.deck(file, { crew: true });
+      review();
+      watch.visitRange();
       review();
       watch.deck(file, { operations: true });
       review();
@@ -459,10 +474,11 @@ test('visiting both desks advances the route without a purchase or hire and wait
     assert.ok(desk);
     assert.equal(desk.index, step === 2 ? seller : envoy);
     assert.equal(desk.market?.id, step === 2 ? 'atelier' : undefined);
+    assert.equal(desk.reviewRequests, step === 3 ? true : undefined);
     route.step(shell, 0.02, [], [{ kind: 'envoy', action: 'leave' }]);
     assert.equal(watch.objective(keys, city)?.step, step + 1);
   }
-  assert.equal(watch.destination, -1);
+  assert.equal(watch.destination, departuresTarget);
   route.step(shell, 0.02, [key('n')]);
   route.step(shell, 1.25, []);
   route.step(shell, 1.51, []);
@@ -473,9 +489,96 @@ test('visiting both desks advances the route without a purchase or hire and wait
   route.step(shell, 2, []);
   assert.equal(route.active, false);
   watch.deck(profile);
-  assert.equal(watch.objective(keys)?.step, 5);
+  assert.equal(watch.objective(keys)?.step, 6);
   watch.deck(profile, { crew: true });
   watch.deck(profile, { operations: true });
   inspectPlanet(watch, profile);
   assert.equal(said.filter((msg) => msg.kind === 'news').length, 1);
+});
+
+test('the live Departures interaction advances the stop and clears its automatic pin', async () => {
+  const { platform, make, said } = fixture();
+  const { shell } = shellAt('meeting', { age: 19, profile, paused: true }, false);
+  const watch = make();
+  const drawn: number[] = [];
+  const route = new HomeRoute(
+    platform,
+    () =>
+      Promise.resolve({
+        canBoard: () => true,
+        draw(_target, _ctx, frame) {
+          if (!frame.city) return;
+          drawn.push(frame.city.target);
+          if (frame.use) frame.visitPlace?.('board');
+        },
+      }),
+    undefined,
+    watch,
+  );
+  const ctx = { save() {}, restore() {}, clearRect() {} } as unknown as OffscreenCanvasRenderingContext2D;
+  const target = { width: 768, height: 432 } as GPUTexture;
+  watch.follow(profile, true);
+  await Promise.resolve();
+  watch.welcome(PREFS, [], keys);
+  watch.welcome(PREFS, [start], keys);
+  watch.meet(seller, true);
+  watch.meet(factions.indexOf('Dorset'), false);
+  route.enter(shell);
+  await Promise.resolve();
+  route.step(shell, 0, []);
+  route.step(shell, 57, []);
+  route.step(shell, 0.02, [key('e')]);
+  route.draw(target, ctx, { glyphs: {} });
+  assert.equal(drawn.at(-1), departuresTarget);
+  assert.equal(shell.route, 'paused');
+  assert.equal(watch.destination, -1);
+  assert.equal(watch.objective(keys, city)?.step, 5);
+  assert.equal(said.filter((msg) => msg.kind === 'news').length, 0);
+  route.step(shell, 0.02, [], [{ kind: 'resume' }]);
+  route.step(shell, 0.02, []);
+  route.draw(target, ctx, { glyphs: {} });
+  assert.equal(drawn.at(-1), -1);
+  route.stop();
+});
+
+test('compact cards retain the way past optional stops and yield to the live station prompt', async () => {
+  const { make } = fixture();
+  const watch = make();
+  watch.follow(profile, true);
+  await Promise.resolve();
+  const mode = { touch: true };
+  watch.welcome(PREFS, [], mode);
+  watch.welcome(PREFS, [start], mode);
+  watch.meet(seller, true);
+  watch.meet(factions.indexOf('Dorset'), false);
+  const view = { width: 568, height: 320, ratio: 1 };
+  const box = trackerBounds(view, view.width);
+  assert.equal(box.h, 57);
+  const seen: string[] = [];
+  const nothing = () => {};
+  const pen = {
+    save: nothing,
+    restore: nothing,
+    translate: nothing,
+    scale: nothing,
+    beginPath: nothing,
+    moveTo: nothing,
+    lineTo: nothing,
+    closePath: nothing,
+    fill: nothing,
+    stroke: nothing,
+    fillRect: nothing,
+    fillText: (line: string) => seen.push(line),
+  } as unknown as OffscreenCanvasRenderingContext2D;
+  drawObjective(pen, watch.objective(mode, city)!, box);
+  assert.ok(seen.some((text) => text.includes('Hold Vessel')));
+  watch.deck(profile, { crew: true, actor: { x: 0, y: 1.6, z: 0, yaw: -Math.PI / 2, pitch: 0 } });
+  drawObjective(pen, watch.objective(mode)!, box);
+  assert.ok(seen.some((text) => text.includes('Operations')));
+  const draws: string[] = [];
+  const motion = { draw: (_ctx: unknown, key: string) => draws.push(key) } as unknown as UiMotion;
+  trackWatch(watch, motion, pen, { width: 390, height: 219, ratio: 1 }, 390, true, false);
+  assert.equal(draws.length, 0);
+  trackWatch(watch, motion, pen, view, 568, true, false);
+  assert.deepEqual(draws, ['first-watch']);
 });

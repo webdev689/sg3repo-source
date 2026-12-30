@@ -6,8 +6,8 @@ import type { Run } from '../run.ts';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
-import { navigation } from './compass.ts';
 import { orders } from './watchOrders.ts';
+import { sortie, exit } from './missionHudForTests.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { unitOrigin, projection } from '../wrist.ts';
 import { wristFeedBounds } from './pickups.ts';
@@ -49,20 +49,24 @@ test('the wrist distinguishes charging and waiting inside on every control schem
   assert.equal(guide('pad', 0, 0, 'pad').action, 'Press A to start charging.');
 });
 
-// Exercise the real HUD without requesting the armoury or creature atlases.
+// Exercise the real HUD and its controls without asking Node to decode browser-only textures.
+const pictures = new Map([
+  ['../arms/sheets.ts', 'export const ARMORY={glyphs:{}},iconAtlas={}'],
+  ['./elsewhere.ts', 'export const Arms={draw(){}},Hostiles={},Raum={},Keel={},Crew={portrait(){}},Wreck={}'],
+  ['../itemArt.ts', 'export function drawItem(){}'],
+  ['../arms/ordnanceArt.ts', 'export function ordnanceIcon(){}'],
+]);
 registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '../arms/sheets.ts'
-      ? { url: 'data:text/javascript,export const ARMORY={glyphs:{}},iconAtlas={}', shortCircuit: true }
-      : specifier === './elsewhere.ts'
-        ? {
-            url: 'data:text/javascript,export const Arms={draw(){}},Hostiles={},Raum={},Keel={},Crew={portrait(){}},Wreck={}',
-            shortCircuit: true,
-          }
-        : next(specifier, context),
+  resolve(specifier, context, next) {
+    if (specifier === '../arms/ordnanceArt.ts' && !context.parentURL?.endsWith('/scene/hud.ts'))
+      return next(specifier, context);
+    const source = pictures.get(specifier);
+    return source ? { url: 'data:text/javascript,' + source, shortCircuit: true } : next(specifier, context);
+  },
 });
 const { hud, returnWarning } = await import('./hud.ts');
 const { strikeBottom } = await import('./strikeHud.ts');
+const { navigation } = await import('./compass.ts');
 
 function fieldCanvas() {
   const labels: string[] = [];
@@ -174,6 +178,7 @@ test('the wrist and the field hint send a pilot who backed away to the marked dr
     [-44, true],
     [-47.25, false],
     [-52.9, false],
+    [-53, true],
   ] as const) {
     const { ctx, hints } = fieldCanvas();
     const p = { x: 0, z, yaw: 0, hp: 100, stam: 100 };
@@ -184,6 +189,97 @@ test('the wrist and the field hint send a pilot who backed away to the marked dr
     assert.equal(stops[0]!.z, -50);
     assert.equal(order, outside ? 'Reach the drop zone' : 'Call the Gatling');
     assert.deepEqual(hints, outside ? [action] : []);
+  }
+});
+
+test('the field plate follows the real Gatling shortcut inside the lane, and clears for flight', () => {
+  for (const [mode, binding, action] of [
+    ['keys', 'HOLD Q', 'Press 1 to call Gatling'],
+    ['pad', 'HOLD D-PAD ↑', 'Press A to call Gatling'],
+    ['touch', 'ORBITALS', 'Tap Gatling'],
+  ] as const) {
+    for (const screen of [
+      REF_SCREEN,
+      screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] }),
+      screenOf({ width: 2048, height: 1536, ratio: 2 }),
+      screenOf({ width: 3440, height: 1440, ratio: 1 }),
+    ]) {
+      const { ctx, hints, labels, origins } = fieldCanvas();
+      const p = { x: 0, z: -48, yaw: 0, hp: 100, stam: 100 };
+      const support = { selected: 0, available: [true, false, false, false], cooldown: [0, 0, 0, 0] };
+      const run = {
+        step: 'throw',
+        age: 20,
+        t: 20,
+        action: 'idle',
+        support,
+        p,
+        walls: [],
+        ammo: {},
+        host: [],
+        sites: [],
+        fx: [],
+        cover: [],
+      };
+      const frame = {
+        run,
+        ctx,
+        screen,
+        profile: { look: { skin: 1 } },
+        prefs: {},
+        touchMode: mode === 'touch',
+        padMode: mode === 'pad',
+      };
+      setFrame(frame as unknown as Frame);
+      hud();
+      assert.deepEqual(hints.splice(0), [action]);
+      assert.ok(labels.includes(binding));
+      const edge = edges(screen);
+      assert.ok(
+        origins.some(([x = 0, y]) => x >= 233 + edge.l && y === 365 + edge.b),
+        'clear of the equipment slots',
+      );
+      setFrame({ ...frame, run: { ...run, step: 'inbound', action: 'throw', age: 0.24 } } as unknown as Frame);
+      hud();
+      assert.deepEqual(hints, []);
+    }
+  }
+});
+
+test('the final boarding instruction wins over nearby field supplies on the live plate', () => {
+  const { ctx, hints } = fieldCanvas();
+  const p = { x: 0, z: -32, yaw: 0, hp: 100, stam: 100 };
+  const support = {
+    selected: 0,
+    available: [false, false, false, false],
+    cooldown: [0, 0, 0, 0],
+    crate: { x: 0, z: -32, near: true },
+  };
+  const run = {
+    step: 'operation',
+    action: 'idle',
+    age: 20,
+    t: 20,
+    p,
+    support,
+    walls: [],
+    ammo: {},
+    host: [],
+    sites: [],
+    fx: [],
+    cover: [],
+  };
+  for (const phase of ['ready', 'closing']) {
+    const task = { ...sortie, exit: { ...exit, phase, clock: 3, span: 15 } };
+    setFrame({
+      run: { ...run, sortie: task },
+      ctx,
+      screen: REF_SCREEN,
+      profile: { look: { skin: 1 } },
+      prefs: {},
+    } as unknown as Frame);
+    hud();
+    assert.equal(hints.shift(), phase === 'ready' ? 'Resupply' : 'Get inside the ring');
   }
 });
 

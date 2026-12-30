@@ -27,10 +27,19 @@ export interface Wall {
   readonly station: { readonly x: number; readonly z: number; readonly reach: number };
 }
 
-export function atWall({ x, fore, aft, station }: Wall, actor: Commander, facing: Facing = actor) {
+export function atWall(wall: Wall, actor: Commander, facing: Facing = actor) {
+  const { x, fore, aft, station } = wall;
   if (Math.hypot(actor.x - station.x, actor.z - station.z) > station.reach) return false;
-  // A glass may be wider than its station's reach: the nearest of it is faced.
-  return faces(actor, facing, { x, y: actor.y, z: Math.min(aft, Math.max(fore, actor.z)) });
+  // Keep the forgiving front approach. From closer in, looking straight at a panel's edge
+  // can be well outside that cone. A ray through the face is still a valid approach.
+  if (faces(actor, facing, { x, y: actor.y, z: Math.min(aft, Math.max(fore, actor.z)) })) return true;
+  const across = Math.sin(facing.yaw);
+  if (across * x <= 0) return false;
+  const along = (x - actor.x) / across;
+  if (along <= 0) return false;
+  const z = actor.z - along * Math.cos(facing.yaw);
+  const y = actor.y + along * Math.tan(facing.pitch);
+  return z >= fore && z <= aft && y >= wall.low && y <= wall.high && faces(actor, facing, { x, y, z });
 }
 
 export function hitsWall(wall: Wall, eye: Camera, screen: Screen, x: number, y: number) {

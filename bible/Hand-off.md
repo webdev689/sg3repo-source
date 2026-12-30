@@ -52,6 +52,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.
+- **The door opposite Crew opens a firing range, with free practice and three scored drills on the Foundry's guns, and
+  First Watch and the field's tips follow the weapon, the seat and the controls** ([[Vessel Firing Range]],
+  [[First Contact]], [[Sol Court Market Walk]]). A visit changes nothing but the tour's step and this device's best
+  scores. Not yet known: how the drills feel in a person's hands, with a pad and on a real phone, and whether the tips
+  come too often over a long mission.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.

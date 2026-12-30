@@ -7,6 +7,7 @@ code:
   - crates/mission/src/pursuit/crossings.rs
   - crates/mission/src/pursuit/kovac.rs
   - client/src/mission/scene/yard.ts
+  - client/src/mission/scene/rideHud.ts
   - client/src/mission/scene/departClock.ts
   - client/src/mission/scene/departFilm.ts
   - client/src/mission/scene/axisClock.ts
@@ -58,7 +59,8 @@ script, its road and its films belong to the intro.
   saved at the registry, once the first form aboard, starts at Boarding.
 - **The drive out** (`departClock.ts`) has the Panther go through one bay of the north fence at 6.6 s. The rules put it
   on the road at 7.6 s, where the chase's first seconds are already laid, so the film's last picture is the gunner's
-  own.
+  own. Before the first pursuers arrive, the gunner's field plate shows how to fire, steady the gun and
+  change the camera with V, D-pad right or View.
 - **The road is its own ground**, 80 m over the yard's and 1.3 km from it, so nothing of the yard is in sight. It is
   built in tiles of 40 m as it comes into range, one a frame of those behind the camera, and each tile's memory is used
   again. The ride and the road leave the run as the film of the Axis ends.

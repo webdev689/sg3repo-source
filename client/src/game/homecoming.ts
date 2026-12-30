@@ -18,7 +18,7 @@ import { courtSeat, courtUse } from './courtUse.ts';
 import { standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
-import { shopTarget } from './courtDirectory.ts';
+import { departuresTarget, shopTarget } from './courtDirectory.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
@@ -321,6 +321,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const figures = actors.figures(desk ? [] : others, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     const visible = figures.map((figure) => figure.person);
     const visit = canUse && !seat ? courtUse(player, visible, scene.sight, cam, w / h) : undefined;
+    if (frame.guideActive && frame.city && visit?.kind === 'board') frame.city.speaker = departuresTarget;
     if (visit && frame.use) {
       if (visit.kind === 'inspect') frame.visitPlace?.('inspect', visit.id);
       else frame.visitPlace?.(visit.kind);
