@@ -1,7 +1,7 @@
 // Local coordinates match the SG3 service yard, with +z at the road and y=0 on the pad.
 import { cos, sin, tau, vein } from '../field/kit.ts';
 import { crystal } from '../field/terrain.ts';
-import type { G, Point, Colour } from '../render/g.ts';
+import type { Point, Colour } from '../render/g.ts';
 import {
   bone,
   coal,
@@ -37,28 +37,32 @@ export function colony(kit: SiteKit, terrain: Terrain, cleared?: Cleared) {
   };
   const [paint, accent, wallTint] = palettes[terrain];
   const local = lattice({ quad, tri, rod: bar });
+  // A town, a lot and even a single deck may each turn or mirror the local frame.
+  const blocked = (x: number, z: number, toX: number, toZ: number, radius: number) => {
+    if (!cleared) return false;
+    const [u, , v] = kit.p(x, 0, z),
+      [endX, , endZ] = kit.p(toX, 0, toZ);
+    return cleared(u, v, { x: endX, z: endZ, radius });
+  };
   function breach(x: number, z: number, size: number, amount: number) {
     for (let i = 0; i < amount; i++) {
       const a = (i * tau) / amount,
         scale = i === 0 ? 1 : 0.22 + rnd() * 0.61;
       const u = cos(a) * size * 0.18 * Number(i > 0),
         v = sin(a) * size * 0.18 * Number(i > 0);
-      crystal(
-        local as G,
-        x + u,
-        0,
-        z + v,
-        scale * size,
-        size * scale * (0.079 + rnd() * 0.057),
-        u * 1.55 - size * 0.095,
-        v * 1.4,
-        i < 4,
-      );
+      const radius = size * scale * (0.079 + rnd() * 0.057),
+        dx = u * 1.55 - size * 0.095,
+        dz = v * 1.4,
+        hidden = blocked(x + u, z + v, x + u + dx, z + v + dz, radius);
+      crystal(hidden ? undefined : local, x + u, 0, z + v, scale * size, radius, dx, dz, i < 4);
       if (i % 3 === 1) {
         let prev: Point = [x, 0.12, z];
+        let cut = hidden;
         for (let j = 1; j <= 4; j++) {
           const p: Point = [x + u * j * 0.66, 0.09 + rnd() * 0.21, z + v * j * 0.66 + rnd() * 0.35];
-          bar(prev, p, (5 - j) * 0.09, vein[(i % 4) + 1]!, 3);
+          const width = (5 - j) * 0.09;
+          cut ||= blocked(prev[0], prev[2], p[0], p[2], width);
+          if (!cut) bar(prev, p, width, vein[(i % 4) + 1]!, 3);
           prev = p;
         }
       }

@@ -121,6 +121,7 @@ fn an_enemy_panther_must_be_abandoned_and_cleared_before_its_gear_changes_hands(
         }
         fight.armour.crews[0] = team;
         assert!(team.abandoned.is_some() && team.out);
+        assert_eq!(team.seats(run, &car(run, id)), 0);
         assert!(!run.host.is_empty());
         at_door(run, id);
         run.host[0].x = run.player.x;
@@ -133,12 +134,17 @@ fn an_enemy_panther_must_be_abandoned_and_cleared_before_its_gear_changes_hands(
         assert_eq!(run.gunner.unwrap().car, id);
         let captured = car(run, id);
         assert!(!captured.hostile);
+        assert_eq!(fight.armour.crews[0].seats(run, &captured), 1);
         assert_eq!(captured.hp, damaged);
         assert_eq!(captured.turret.spent, 12);
         assert_eq!(before - fight.armies[1].strength, costs(Frame::Panther));
         fight.dismount(run);
         assert!(run.gunner.is_none());
         assert!(captured.gap(run.player.x, run.player.z) > 0.3);
+        let team = fight.armour.crews[0];
+        assert_eq!(team.seats(run, &captured), 0);
+        run.t = team.handoff + DT;
+        assert_eq!(team.seats(run, &captured), 3);
         assert_eq!(fight.mount(run), Some(id));
         fight.commandeer(run, id);
         assert_eq!(before - fight.armies[1].strength, costs(Frame::Panther));

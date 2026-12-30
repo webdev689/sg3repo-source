@@ -83,12 +83,13 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   welcome. Alone, the wait alone decides. The line goes once the room welcomes the player again.
 - **By the game's own choice.** Changing commander, signing in to another account and being paid for a mission, which
   is as the transmat home begins, each leave the room and join it again at once. No room was lost, so the player reads
-  nothing of it, unless the way back is lost too.
+  nothing of it, unless the way back is lost too. A retry time given by the accounts still holds. The scheduled
+  join takes the latest settings and file.
 - **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
-  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way. They are
-  seconds the page could hear in: one held up longer, as by a landing's ground, spends one of them, then hears what
-  waited for it.
+  is opened, with the ticket in hand, so a socket that never answers is let go and tried again. Each message
+  moves the deadline forward by 5 seconds. If the check runs at least 100 ms late, the game gives queued replies
+  one more second to arrive, online or alone. The next timer or frame checks that limit even if it too is late.
 - **Stopped.** Where the table says the game stops, the page ends the game's thread and its sound under the line
   (`page/host.ts`), as no room plays that game any more and nothing played on would be kept. A page asked to reload
   for a new build it has already reloaded for stops the same way.
@@ -98,7 +99,9 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   those the link was opened with, then each an options act set.
 - **Out of step.** Where the room's run came out otherwise than the page's, the room closes the player and the link
   joins again at once (after the growing waits if it happens again soon); the page makes its run anew from the file
-  the room loads.
+  the room loads. A shared mission keeps the warning for three seconds of visible play even if the welcome
+  arrives before the next frame. A campaign failure takes priority. After two unsuccessful restarts, the
+  transfer explains why play ended.
 - **Reloading** for a new build happens once for each build, kept in the tab's session storage, so two builds that
   disagree never reload the page round and round; past that the player reads the line, and the page asks again a
   minute later, as the new page or its rooms may still be on their way. A page of the last build handed out meanwhile

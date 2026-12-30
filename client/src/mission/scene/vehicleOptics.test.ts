@@ -5,9 +5,9 @@ import type { Mount } from '../mount.ts';
 import { falling } from '../vehicles/rounds.ts';
 import { drawCalled } from './calledVehicles.ts';
 import { type Frame, setFrame } from './frame.ts';
-import { REF_SCREEN } from './screen.ts';
+import { edges, REF_SCREEN } from './screen.ts';
 import { instrumentReadings, vehicleOptics } from './vehicleOptics.ts';
-import { opticsReady, warmOptics } from './vehicleOpticsCase.ts';
+import { caseOf, clearsBrow, opticsReady, warmOptics } from './vehicleOpticsCase.ts';
 
 const sight: Mount = {
   id: 0,
@@ -99,6 +99,8 @@ test('the corner pieces leave the sight clear and stay cached across magnificati
         [1280, 432],
       ] as const) {
         const labels: string[] = [];
+        let lastBaseline = 0;
+        let indicator = 0;
         const images: Piece[] = [];
         const stack: [number, number, number][] = [];
         let dx = 0,
@@ -116,8 +118,13 @@ test('the corner pieces leave the sight clear and stay cached across magnificati
             dx += x * sign;
             dy += y;
           },
-          fillRect: noop,
-          fillText: (label: string) => labels.push(label),
+          fillRect: (x: number, _y: number, width: number, height: number) => {
+            if (width === 4 && height === 30) indicator = dx + sign * x;
+          },
+          fillText: (label: string, _x: number, y: number) => {
+            labels.push(label);
+            lastBaseline = dy + y;
+          },
           drawImage: (image: Piece, x: number, y: number, width = image.width, height = image.height) => {
             images.push(image);
             const left = dx + x * sign,
@@ -135,11 +142,25 @@ test('the corner pieces leave the sight clear and stay cached across magnificati
         assert.ok(opticsReady(frame));
         warmOptics(frame);
         assert.ok(labels.includes('AZ') && labels.includes('EL'));
-        assert.ok(images.length > 6 && images.every((image) => image.width < w / 2));
+        assert.ok(images.length > 6 && images.every((image) => image.width <= 188));
+        assert.ok(caseOf(frame).console.height <= 28);
+        assert.deepEqual(labels, ['AZ', 'EL', '0°', '0°']);
         const count = made;
         labels.length = 0;
         vehicleOptics(pen, { w, h }, ride, { ...sight, close: 1 }, 1, false);
         assert.equal(labels.length, 0);
+        // The display sits clear of the home gesture area, then fades as one unit before it clips.
+        const phone = edges({ width: w, height: h, safe: [0, 35, 21, 44] });
+        for (const side of [1, 3] as const) {
+          const struck = { ...ride, roam: { shows: 1, side } as RoamState };
+          for (const close of [0, 0.18, 0.4, 1]) {
+            labels.length = 0;
+            vehicleOptics(pen, phone, struck, { ...sight, close }, 1, false);
+            assert.equal(indicator, side === 1 ? w - 37 : 46);
+            assert.equal(labels.length, close < 0.4 ? 4 : 0);
+            if (labels.length) assert.ok(lastBaseline < h - 21);
+          }
+        }
         assert.equal(made, count);
         assert.equal(stack.length, 0);
       }
@@ -180,5 +201,15 @@ test('a captured or wrecked vehicle retains its fitting when the crew packet is 
   ] as const) {
     const hull = { ...car(frame), arms };
     assert.equal(instrumentReadings(hull, sight, 0, true).serial, expected);
+  }
+});
+
+test('a round under the sloped visor lip uses a cue until zoom clears the glass', () => {
+  for (const x of [43, 725]) {
+    for (const frame of ['mastiff', 'meerkat'] as const) {
+      assert.ok(!clearsBrow(frame, x, 50, 768, 0));
+      assert.ok(clearsBrow(frame, x, 50, 768, 1));
+    }
+    assert.ok(clearsBrow('panther', x, 50, 768, 0));
   }
 });

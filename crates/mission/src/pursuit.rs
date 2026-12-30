@@ -1,5 +1,5 @@
 //! A running fight on a road through the Panther's roof sight. Its calibrated ray determines aim, damage
-//! falloff and the pursuers’ reactions. The page moves the eye along that ray to the roof.
+//! falloff and the pursuers’ reactions.
 
 mod crossings;
 mod kovac;
@@ -135,7 +135,7 @@ impl Pursuit {
             site.write(out);
         }
         out.close("]");
-        self.sights.write_chase(out);
+        self.sights.write(out);
         if let Some(point) = self.lay {
             out.list("falls", &point);
         }
@@ -216,9 +216,8 @@ impl Run {
     /// and a round goes where the barrel truly points.
     fn gunner(&mut self, chase: &mut Pursuit, held: &Held, dt: f64) {
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
-        let road = chase.road;
-        let [start, look] =
-            chase.sights.hang(&ride, [self.player.yaw, self.player.pitch], self.aim, |x, z| road.ground(x, z));
+        let ground = chase.road.ground(ride.x, ride.z);
+        let [start, look] = chase.sights.chase_line(&ride, [self.player.yaw, self.player.pitch], self.aim, ground);
         let eye = chase.sights.eye;
         (self.player.x, self.player.y, self.player.z) = (eye[0], eye[1], eye[2]);
         let at = self.first_hit(chase, start, look).map_or(REACH, |(id, contact)| {
@@ -326,7 +325,8 @@ impl Run {
         let Some(car) = self.vehicles.iter_mut().find(|car| car.id == id) else { return };
         let (share, spoiled) = raider.struck(car, contact);
         let before = car.hp;
-        let spent = clamp((away(chase.sights.eye, at) - NEAR) / (REACH - NEAR), 0., 1.);
+        let origin = chase.sights.chase_range_origin(self.player.yaw, self.player.pitch);
+        let spent = clamp((away(origin, at) - NEAR) / (REACH - NEAR), 0., 1.);
         // Story expects about half as many hits. Keep the same time on the road without
         // making a closed breech, a blocked shot or a miss count as a clean hit.
         let round = if self.options.story && share >= 1. { 2. * ROUND } else { ROUND };

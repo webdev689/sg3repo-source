@@ -41,7 +41,7 @@ function soldierPose(
   sight?: ReturnType<typeof sightSample>,
   hold?: Hold,
 ): SoldierPose {
-  if (isOwn(run.gun)) return heavyPose(f, run, steady, hold);
+  if (isOwn(f.gun)) return heavyPose(f, run, steady, hold);
   return (
     travelPose(travel, f, run, steady, sight?.lowering) ??
     actorPose(f, run, steady, sight) ??
@@ -90,7 +90,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
       melee = bladeOutfit(rig, kit, body, heads);
       dressed = key;
     }
-    if (run.blade && run.gun && !f.kneel) {
+    if (run.blade && f.gun && !f.kneel) {
       sight = hold = undefined;
       previous = '';
       onCell?.(undefined);

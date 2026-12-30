@@ -1,17 +1,16 @@
 // The tank's periscope, the Mastiff canopy and the Panther gunner's sight sit behind the field HUD.
 // Only the hardware moves here. The room supplies gun elevation and traverse, including sight lag.
 import { fontFamily } from '../../platform/fonts.ts';
-import { frameName, MASTIFF_RECHARGE, type Arms, type VehicleState } from '../../rules/vehicles.ts';
+import { type Arms, type VehicleState } from '../../rules/vehicles.ts';
 import { C, type Painter } from '../arms/painter.ts';
 import { loadSeconds, stationGun, type Mount } from '../mount.ts';
-import { mastiffStride } from '../vehicles/mastiffRig.ts';
-import type { Edges } from './screen.ts';
+import { REF, type Edges } from './screen.ts';
 import { angle, clamp, cos, ease, pi, sin } from './shared.ts';
 import { caseOf } from './vehicleOpticsCase.ts';
-import { casePen } from './vehicleOpticsMetal.ts';
+import { black, casePen, finishes } from './vehicleOpticsMetal.ts';
 
 type Pen = OffscreenCanvasRenderingContext2D;
-type Viewport = Pick<Edges, 'w' | 'h'>;
+type Viewport = Pick<Edges, 'w' | 'h'> & Partial<Pick<Edges, 'l' | 'r' | 'b'>>;
 
 const stamps: Record<Arms, string> = {
   roof: 'TWIN',
@@ -48,93 +47,34 @@ export function instrumentReadings(car: VehicleState, mount: Mount, t: number, s
 }
 
 type Readings = ReturnType<typeof instrumentReadings>;
-function gauge(p: Painter, x: number, y: number, reading: number, colour: string) {
-  const a = 2.3 * clamp(reading, -1, 1);
-  p.line(x, y, x + sin(a) * 11, y - cos(a) * 11, colour);
-  p.line(x, y, x - sin(a) * 3, y + cos(a) * 3, colour);
-  p.circle(x, y, 2, C.lip);
-  p.dot(x, y, C.ice);
-}
-
-function indicators(p: Painter, car: VehicleState, m: Readings) {
-  const { roam, frame } = car;
-  if (frame === 'meerkat') {
-    // The little brass carriage on the azimuth scale travels with the actual breech.
-    const x = 190 + Math.round((80 * m.azimuth) / 180);
-    p.box(x - 3, 13, 7, 6, C.ink);
-    p.box(x - 2, 14, 5, 4, C.gold);
-    p.box(x, 12, 1, 5, C.hot);
-    gauge(p, 63, 64, car.roll / 0.7, C.gold);
-    gauge(p, 317, 64, car.pitch / 0.7, C.teal);
-  }
-  if (frame === 'panther') {
-    for (const x of [75, 305]) {
-      const heat = clamp(car.turret.heat);
-      for (let i = 0; i < Math.ceil(7 * heat); i++) {
-        p.box(x + i * 4 - 13, 68, 3, 10, i < 4 ? C.teal : i < 6 ? C.gold : C.warn);
-      }
-    }
-  }
-  if (frame === 'mastiff' && roam) {
-    const charge = clamp(1 - (roam.jet ?? 0) / MASTIFF_RECHARGE);
-    for (const side of [-1, 1]) {
-      const { lift, back } = mastiffStride(car, side);
-      const touch = roam.contact && lift < 0.04;
-      const colour = roam.braced ? C.ice : touch ? C.teal : C.gold;
-      gauge(p, 190 + side * 127, 42, back, colour);
-      for (let i = 0; i < 8; i++) {
-        const x = side < 0 ? 164 - i * 5 : 214 + i * 5;
-        if (i < Math.floor(charge * 8)) p.box(x, 22, 3, 9, charge === 1 ? C.teal : C.gold);
-      }
-      p.box(190 + side * 5 - 3, 24, 6, 3, colour);
-    }
-  }
-}
-
-/** Lettering is drawn after scaling the case, at display resolution like other field readings. */
+// Hull direction and gun elevation have one home. Heat, ammunition, boost, speed and
+// damage already have live gauges in the field HUD, outside the player's sightline.
 function glass(ctx: Pen, p: Painter, m: Readings, car: VehicleState) {
-  const { azimuth, elevation, tone } = m;
   const signed = (n: number) => (n > 0 ? '+' : '') + n + '°';
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
-  ctx.font = '9px ' + fontFamily.DM;
-  const tank = car.frame === 'meerkat',
-    mech = car.frame === 'mastiff';
-  ctx.fillStyle = tank ? '#231f19' : C.cloud;
-  ctx.fillText(frameName[car.frame].toUpperCase(), 190, tank ? 36 : mech ? 21 : 44);
-  ctx.fillStyle = C.blue;
-  ctx.fillText('AZ', 145, 61);
-  ctx.fillText('EL', 235, 61);
-  ctx.fillStyle = tone;
-  ctx.fillText(m.telltale ?? m.serial, 190, 62);
-  ctx.font = '13px ' + fontFamily.DM;
-  ctx.fillStyle = tank ? '#ffda8f' : mech ? '#97f3ff' : '#acf8de';
-  ctx.fillText(signed(azimuth), 145, 77);
-  ctx.fillText(signed(elevation), 235, 77);
-  // A second pointer to the hull's nose stays legible when the two readouts are moving quickly.
-  const a = (azimuth * pi) / 180;
-  p.line(190, 72, 190 - sin(a) * 7, 72 - cos(a) * 7, C.gold);
-  p.box(185, 72, 11, 1, '#57716d');
-  p.box(189, 71, 3, 3, C.hot);
-  for (const x of [167, 212]) p.box(x, 54, 1, 25, '#446265');
-  // Fixed backlights behind a travelling loading bar or a thermal reserve. Still readable during a shot.
-  if (tank || mech) {
-    for (let i = 0; i < 10; i++) {
-      const lit = i < Math.ceil(10 * m.feed);
-      p.box(171 + i * 4, 78, 3, 2, lit ? tone : '#354143');
-    }
-  }
+  ctx.textAlign = 'left';
+  ctx.font = '10px ' + fontFamily.Space;
+  ctx.fillStyle = C.cloud;
+  ctx.fillText('AZ', 31, 19);
+  ctx.fillText('EL', 108, 19);
+  ctx.font = '11px ' + fontFamily.DM;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = car.frame === 'meerkat' ? '#ffda8f' : car.frame === 'mastiff' ? '#a9eeff' : '#aff9da';
+  ctx.fillText(signed(m.azimuth), 80, 19);
+  ctx.fillText(signed(m.elevation), 158, 19);
+  const a = (m.azimuth * pi) / 180;
+  p.line(94, 15, 94 - sin(a) * 6, 15 - cos(a) * 6, C.gold);
+  p.box(93, 14, 3, 3, C.hot);
+  p.box(92, 8, 5, 1, m.tone);
   if (m.flash) {
     ctx.globalAlpha *= m.flash;
-    p.box(125, 51, 130, 1, '#ffd5a5');
-    p.box(130, 52, 119, 3, '#ffbf7930');
+    p.box(36, 6, 116, 1, '#ffd5a5');
   }
 }
 
-/** At full magnification the viewer leans past the instruments. The rim and the sights stay on the glass. */
 export function vehicleOptics(
   ctx: Pen,
-  { w, h }: Viewport,
+  { w, h, b = h - REF.height, r = w - REF.width, l = 0 }: Viewport,
   car: VehicleState,
   mount: Mount,
   t: number,
@@ -142,37 +82,56 @@ export function vehicleOptics(
 ) {
   const { brow, post, chin, top, bottom, control, console: panel } = caseOf(car.frame);
   const m = instrumentReadings(car, mount, t, steady);
-  const slide = Math.round(m.zoom * 22);
-  const left = Math.round((w - panel.width) / 2);
-  const y = h - panel.height + Math.round(m.zoom * panel.height + m.flash * 2);
+  // Steel fills the physical frame. Keep live readings and flank alerts out of screen cutouts.
+  const inset = Math.max(0, h - REF.height - b);
+  const slide = Math.round(m.zoom * 38);
+  const shift = Math.round(14 * m.zoom);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   for (let x = 0; x < w; x += top.width) {
-    ctx.drawImage(top, x, -Math.min(top.height - 3, slide));
-    ctx.drawImage(bottom, x, h - bottom.height + Math.min(bottom.height - 4, slide));
+    ctx.drawImage(top, x, -Math.min(top.height - 2, slide));
+    ctx.drawImage(bottom, x, h - bottom.height + Math.min(bottom.height - 2, slide));
   }
   const p = casePen(ctx);
   for (const side of [0, 1]) {
     ctx.save();
     ctx.translate(side ? w : 0, 0);
     ctx.scale(side ? -1 : 1, 1);
-    const shift = Math.round(slide * 0.45);
     ctx.translate(-shift, 0);
-    ctx.drawImage(post, 0, 77, post.width, h - 150);
+    ctx.drawImage(post, 0, 0, post.width, h);
     ctx.drawImage(brow, 0, -slide);
     ctx.drawImage(chin, 0, h - chin.height + slide);
+    if (!side) ctx.drawImage(control, 0, h - 89 + slide);
     if (car.roam && car.roam.shows > 0 && car.roam.side === (side ? 1 : 3)) {
-      p.box(shift + 3, h / 2 - 15, 4, 30, C.alert);
-      p.box(shift + 7, h / 2 - 11, 1, 22, C.gold);
+      const start = shift + (side ? w - REF.width - r : l);
+      p.box(start + 2, h / 2 - 15, 4, 30, C.alert);
+      p.box(start + 6, h / 2 - 11, 1, 22, C.gold);
     }
     ctx.restore();
   }
-  ctx.drawImage(control, w - control.width - 12, h - control.height + Math.round(m.zoom * 43));
+  const travel = Math.round(m.zoom * (38 + inset));
+  const y = h - inset - panel.height + travel;
   if (y < h) {
-    ctx.translate(left, y);
+    ctx.translate(Math.round((w - panel.width) / 2), y);
+    if (travel < inset) {
+      // Extend the foot of the cassette beneath the home indicator.
+      const foot = inset - travel;
+      const { low, plate } = finishes[car.frame];
+      p.box(0, panel.height, panel.width, foot, black);
+      p.box(3, panel.height, panel.width - 6, foot, low);
+      for (const u of [9, 164]) {
+        p.box(u, panel.height, 15, foot, plate);
+        p.box(u + 2, panel.height, 11, foot, low);
+        p.box(u + 4, panel.height + 2, 7, foot, black);
+      }
+    }
     ctx.drawImage(panel, 0, 0);
-    indicators(p, car, m);
-    glass(ctx, p, m, car);
+    // Extinguish the whole display before the bottom edge can cut through the numerals.
+    const light = 1 - clamp((travel - 1) / 6);
+    if (light) {
+      ctx.globalAlpha *= light;
+      glass(ctx, p, m, car);
+    }
   }
   ctx.restore();
 }

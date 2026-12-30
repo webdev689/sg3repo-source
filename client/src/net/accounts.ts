@@ -200,6 +200,13 @@ export class AccountLink {
     throw new SignInDown('the accounts did not answer');
   }
 
+  /** Ask only whether this commander's mission has reached their ledger. */
+  async paid(slot: number, receipt: string): Promise<boolean> {
+    const answer = await this.send('POST', '/v1/crew', { slot, receipt }, await this.token());
+    if (answer.status !== 200) throw new SignInDown('the receipt lookup failed');
+    return answer.body['paid'] === true;
+  }
+
   /** The crew of the commander in `slot`, after doing `order` where one is given: its JSON, or null for one who has
    *  none, how far their titles are, and why the order was not done, in words. Only the words where the accounts said
    *  nothing of the crew. Throws as `social` does. */

@@ -60,10 +60,10 @@ import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { orbitalRaise } from './quickCall.ts';
+import { roomRecovery } from './roomRecovery.ts';
 import { roomLines } from './roomLines.ts';
 import { looksBehind } from './seatControls.ts';
 import { Shell } from './shell.ts';
-import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
 import { ShipPainter } from './shipPainter.ts';
 import { shipProfiles } from './shipProfiles.ts';
@@ -151,7 +151,7 @@ export async function runGame(
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
-      ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
+      ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed, lines.disagreed)
       : null;
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
@@ -248,6 +248,10 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
+  const { settlement, enlist, settled } = roomRecovery({
+    ...{ accounts, mission, slot, crew, platform },
+    ...{ link, war, court, company, squad },
+  });
   const missions = new Expedition({
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
     load: async () => {
@@ -261,7 +265,8 @@ export async function runGame(
     },
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
-    settled: () => crew?.ask(slot()),
+    settled,
+    pending: (receipt) => settlement?.watch(slot(), receipt),
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
@@ -346,17 +351,6 @@ export async function runGame(
     }));
   });
 
-  // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.
-  const enlist = crewUpdates((owner, slot) => {
-    if (crew) crew.ask(slot);
-    else platform.menus({ kind: 'enlist', slot, owner });
-  });
-  addEventListener('online', () => {
-    war?.stale();
-    // A failed first read left the crew unknown. Let the next frame ask again for the current slot.
-    if (crew) enlist(undefined, slot());
-    [link, court, company, squad].forEach((room) => room?.networkBack());
-  });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   const vessel = new ShipPainter(device, layers.bridge.format);
   let steps = new FixedStep();
@@ -456,6 +450,11 @@ export async function runGame(
         if (home.showsHome) war?.frame(true);
         missions.frame(!!deck, seconds, choices, navigating);
         missions.route.step(seconds);
+        lines.frame(seconds, !!missions.mission && !squad?.outOfStep);
+        settlement?.frame(
+          now,
+          !!deck && missions.idle && !navigating && !shell.route && !shell.commanders.next && link.settled,
+        );
         const run = shell.run;
         painting = false;
         if (!run) return;

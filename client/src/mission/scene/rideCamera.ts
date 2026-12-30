@@ -199,8 +199,8 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
     const gain = strength * (1 - mount.close) ** 2;
     const rumble = car.frame === 'mastiff' ? 0 : gain * clamp(abs(car.speed) / 20);
     const body = chassis(car, car.frame === 'mastiff' ? 0 : gain);
-    // The chase measures damage from a point behind the gun. Move forward one arm on that exact
-    // ray to put the optic over the roof, 1.4 metres short of the first road hit test.
+    // Field and chase both send a centred, zero-arm eye. Legacy chase packets start behind
+    // the gun, so advance one arm on that packet's ray before drawing the sight.
     const arm = mount.boom[0];
     const eye = arm ? hung(car, mount, p.yaw, p.pitch, floor) : { x: car.x, y: car.y + mount.boom[2], z: car.z };
     // Suspension and recoil change the lens, leaving the aim line fixed between ticks.
@@ -220,7 +220,10 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
       view.look = [p.yaw, p.pitch];
       view.focus = [view.x + F[0] * 30, view.y + F[1] * 30, view.z + F[2] * 30];
     }
-    if (car.frame === 'mastiff') mastiffRide(view, car, mount, p, strength, floor);
+    if (car.frame === 'mastiff') {
+      view.mountMotion = motion;
+      mastiffRide(view, car, mount, p, strength, floor);
+    }
     if (vehicleThirdPerson && (!run.pursuit || stageOf(run.step).mounted))
       return behindGun(run, car, mount, view, floor);
     return view;

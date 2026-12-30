@@ -154,7 +154,7 @@ fn paned(ray: vec3f, toEye: vec3f, p: vec3f, plate: vec3f, hits: vec4f, span: f3
   // The upper edge picks up the local sky. The cracks retain the uncoated glass colour.
   let air=mix(frame.haze,frame.zenith,saturate(reflect(ray,toEye).y));
   let pane=mix(sky,air,select(0.,.11+.19*rim*rim,frame.front>=0.));
-  return vec4f(mix(pane,vec3f(.674,.723,.733),cut),max(.665+.24*rim*rim,cut));
+  return vec4f(mix(pane,vec3f(.674,.723,.733),cut),max(.29+.56*rim*rim,cut));
 }
 
 fn made_lamp(color: vec3f) -> bool { return all(abs(color-vec3f(1.08))<vec3f(.0005)); }

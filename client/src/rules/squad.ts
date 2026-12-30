@@ -6,6 +6,7 @@ import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
 import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
 import type { HeavyState } from './ordnance.ts';
+import type { Chair } from './vehicles.ts';
 
 /** What a squad goes down with: the guns, the player's own soldier's, unless it is the one in their file, and the
  *  squadmates' by pad; and who each of them is, the player first. */
@@ -62,6 +63,8 @@ export interface Squadmate {
   readonly out: boolean;
   /** The vehicle they sit in. */
   readonly aboard?: number;
+  /** The actual vehicle chair, independent of the commander's Company seat. */
+  readonly chair?: Chair;
   /** Seconds they have been putting a Medpatch on. */
   readonly mending: number | null;
   readonly trace: MissionState['trace'];

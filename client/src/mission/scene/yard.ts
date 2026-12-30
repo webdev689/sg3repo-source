@@ -1,13 +1,17 @@
 // What stands in the relay's yard once the riflemen are down: the disabled Panther and its repairs, the Repair Tool
 // sent down for it, and the soldiers who come through the ring.
+import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import type { AllyState, MotorState } from '../../rules/vehicles.ts';
 import { recruitLook, trooper, along, type Stance } from '../crew/trooper.ts';
 import type { Point } from '../render/g.ts';
 import { delivered, landing } from '../repairs.ts';
 import type { Gun } from '../run.ts';
+import { roadCabin } from '../vehicles/cabin.ts';
+import type { Occupants } from '../vehicles/pantherCrew.ts';
+import type { Who } from './axisClock.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { g, prefs, run } from './frame.ts';
+import { g, prefs, profile, run } from './frame.ts';
 import { soil } from './level.ts';
 import { drawRepairs } from './repairSparks.ts';
 import { clamp, cos, ease, sin } from './shared.ts';
@@ -18,12 +22,28 @@ const crew: Readonly<Record<string, readonly [seed: number, faction: string, gun
   Adair: [0x91c217, 'Jovian', 'Jovian'],
   Moss: [0x2b7e2e, 'Saturnian', 'Saturnian'],
 };
+const uniformOf = (name: string) => {
+  const [seed, faction] = crew[name] ?? crew.Kovac!;
+  return recruitLook(seed, faction);
+};
+
+/** Kovac drives and the rookie works the roof. Back seats match the doors
+ * Moss and Adair use when they step out at the second ring. */
+export function roadCrew(aboard: (name: Who) => boolean = () => true): Occupants {
+  const seats: Occupants = {};
+  if (aboard('Kovac')) seats.wheel = uniformOf('Kovac');
+  if (aboard('You')) seats.gun = fieldIdentity(profile).look;
+  if (aboard('Moss')) seats.left = uniformOf('Moss');
+  if (aboard('Adair')) seats.right = uniformOf('Adair');
+  return seats;
+}
+
 const drawn = new Map<string, ReturnType<typeof trooper>>();
 export function recruit(name: string) {
   let one = drawn.get(name);
   if (!one) {
-    const [seed, faction, gun] = crew[name] ?? crew.Kovac!;
-    drawn.set(name, (one = trooper(recruitLook(seed, faction), gun)));
+    const [, , gun] = crew[name] ?? crew.Kovac!;
+    drawn.set(name, (one = trooper(uniformOf(name), gun)));
   }
   return one;
 }
@@ -100,8 +120,14 @@ function toolCase(age: number) {
 }
 
 /** Draws it all. */
-export function drawYard(motors: MotorState) {
-  for (const car of motors.vehicles ?? []) drawVehicle(g, car, run.t, prefs.steady, soil);
+export function drawYard(motors: MotorState, playerAboard = false) {
+  for (const car of motors.vehicles ?? []) {
+    const seats = roadCrew((name) =>
+      name === 'You' ? playerAboard : !!motors.allies?.some((ally) => ally.name === name && ally.aboard),
+    );
+    const inside = roadCabin(g, car, prefs.steady ? 0 : run.t, seats);
+    drawVehicle(g, car, run.t, prefs.steady, soil, undefined, { inside });
+  }
   for (const each of motors.allies ?? []) ally(each);
   if (stageOf(run.step).transmat !== 'cut') return;
   drawRepairs();

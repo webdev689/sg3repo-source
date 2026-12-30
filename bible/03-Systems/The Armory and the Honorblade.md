@@ -222,6 +222,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   hit areas and buttons that follow what the player can do. While a press must wait, through a reload, a weapon switch,
   a throw, a climb or a sheathe, the two keys stay in place, dimmed. A boost pack takes nothing from the blade
   ([[The Blade Can Be Drawn With a Boost Pack On]]).
+  A mantle interrupts the swing and frees the hands for the climb. A drawn blade returns on top,
+  while a quick cut from the sheathed position leaves the gun selected.
   **F** stays Utility, and heals with the blade drawn ([[The Utility Slot Uses a Medpatch]]).
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In first person the blade, the hands and every move are drawn by the guns' kit

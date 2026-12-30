@@ -55,7 +55,8 @@ for (const frame of ['mastiff', 'meerkat', 'panther'] as const) {
         if (zoom) assert.ok(now.fov! < cam.fov!);
       }
       const { cam: steady } = station(frame, { army, steady: true, speed: 10, shake: 1, recoil: 1 }, { jet: 4.85 });
-      assert.deepEqual(steady, cam);
+      // Steady also disables the independent elbow response on the Mastiff.
+      assert.deepEqual(steady, frame === 'mastiff' ? { ...cam, mountMotion: 0 } : cam);
       for (const outside of [
         station(frame, { army, loss: true }),
         station(frame, { army, old: true }),

@@ -97,6 +97,18 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   const slot = slotOf(asked?.['slot']);
   if (slot === null) return refused(400, 'Name the commander whose crew it is.');
   const wanted = asked?.['order'];
+  // A late receipt check never opens a desk, executes an order or changes a balance.
+  const receipt = asked?.['receipt'];
+  if (receipt !== undefined) {
+    if (wanted !== undefined || typeof receipt !== 'string' || !receipt || receipt.length > 64)
+      return refused(400, 'Name one mission receipt.');
+    const row = await deps.database
+      .prepare('SELECT body FROM earnings WHERE account_id = ?1 AND game = ?2')
+      .bind(session.account, savedGame(slot))
+      .first<{ body: string }>();
+    const earned = earningsOf(row?.body);
+    return json({ paid: (earned.receipts ?? earned.sorties).some(({ id }) => id === receipt) });
+  }
   const order = wanted === undefined ? null : orderOf(wanted);
   if (wanted !== undefined && !order) return refused(400, 'Say what to ask of the crew.');
   // A counter serves those in the city alone, as the city's room says who they are. The console's desks are aboard.
