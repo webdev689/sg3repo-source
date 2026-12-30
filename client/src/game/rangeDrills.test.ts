@@ -302,3 +302,20 @@ test('rapid visits merge valid saved results before writing, rejecting impossibl
   assert.equal(first.newBest, false);
   assert.equal(second.newBest, true);
 });
+
+test('practice retains all punctures. Retracted targets leave no holes in the air and misses reach the hall', () => {
+  const { drills } = bench();
+  drills.shot(0, 0);
+  drills.tick(0.3);
+  drills.shot(0.02, 0);
+  drills.shot(0.09, 0);
+  assert.equal(drills.holes.count, 3);
+  drills.start();
+  drills.tick(3);
+  drills.shot(0, 0);
+  assert.equal(drills.holes.count, 0);
+  drills.shot(0.09, 0);
+  assert.equal(drills.holes.count, 1);
+  drills.free();
+  assert.equal(drills.holes.count, 0);
+});

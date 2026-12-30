@@ -306,7 +306,9 @@ async function draw(ask: Draw, { canvas, engine, mission, device, pen, vehicle, 
   // Only a break or restoration can change the map openings. A moving camera cannot.
   if (survey.gapVersion !== damage.version) {
     survey.gapVersion = damage.version;
-    survey.gaps = damage.parts.filter(({ kind, id }) => kind === 'bay' && !damage.hp(id)).map(({ id }) => id);
+    survey.gaps = damage.parts
+      .filter(({ kind, id, loose }) => kind === 'bay' && !loose && !damage.hp(id))
+      .map(({ id }) => id);
   }
   await device.queue.onSubmittedWorkDone();
   const elapsed = performance.now() - started;

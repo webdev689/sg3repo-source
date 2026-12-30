@@ -429,7 +429,7 @@ impl Vehicle {
     pub(crate) fn covers(&self, x: f64, z: f64, radius: f64) -> bool {
         let [half, _, long] = self.frame.size();
         let [across, ahead] = self.local(x, z);
-        across.abs() < half + radius && ahead.abs() < long + radius
+        crate::maths::disc_meets(across.abs() - half, ahead.abs() - long, radius)
     }
 
     /// The part of the map it stands on, whichever way it faces.

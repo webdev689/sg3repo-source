@@ -174,6 +174,11 @@ jobs:
             --json number,title,body,mergedAt --jq 'map({number, title, body, merged_at: .mergedAt})' |
             node tools/patch-notes/patchNotes.ts > "$RUNNER_TEMP/patch-notes.json"
           node tools/patch-notes/launcherNotes.ts "$RUNNER_TEMP/patch-notes.json" site/launcher/dispatch.json
+      # Intake rechecks the archive on cache hits too. Avoid fetching the forty film parts again on each deploy.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/downloads/Stargrim-Beyond-Sol-R4.zip
+          key: beyond-sol-r4-${{ hashFiles('tools/stargrim/delivery.tsv') }}
       # What the domain's Worker serves beside the game, staged into the folder it serves: the website at the root,
       # ChatGPT's launcher under /launcher/ and the Discord bot's panel under /panel/.
       - name: The website, the launcher and the panel
@@ -182,12 +187,13 @@ jobs:
           mkdir -p target/served
           # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
           # pack's own.
-          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 signal-r2 field-films-r1 \
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 signal-r2 field-films-r1 beyond-sol-r4 \
             --stage "$RUNNER_TEMP/website"
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
           # One copy of the new trailer, its captions and stills for both pages. Keep the earlier film in the archive.
           cp -R "$RUNNER_TEMP/website/signal-r2/." target/served/
           cp -R "$RUNNER_TEMP/website/field-films-r1/." target/served/
+          cp -R "$RUNNER_TEMP/website/beyond-sol-r4/static/." target/served/
           node --input-type=module < tools/stargrim/atlas.mjs.in > target/served/film/planets.json
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
           find site -maxdepth 1 -type f -exec cp {} target/served/ \;
@@ -200,7 +206,11 @@ jobs:
             --stage "$RUNNER_TEMP/launcher"
           cp -R "$RUNNER_TEMP/launcher/launcher" target/served/launcher
           cp "$RUNNER_TEMP/patch-notes.json" target/served/launcher/
-          python3 -B tools/stargrim/check_site.py target/served
+          # Wrangler accepts up to 300 MiB per object. Keep the original bytes on each side of the split.
+          film="$RUNNER_TEMP/website/beyond-sol-r4/film/beyond-sol-r4.mp4"
+          python3 -B tools/stargrim/check_site.py target/served --stream "$film"
+          split -b 178938807 -a 2 --numeric-suffixes=1 "$film" "$film."
+          cat "$film.01" "$film.02" | cmp - "$film"
           cp server/site/_headers target/served/
           npx vite build --mode panel
       # What the rooms are built of, by which those up are left up where this commit changes nothing of them. Named
@@ -283,6 +293,15 @@ jobs:
             bash tools/deploy/retry.sh npx wrangler r2 object put "stargrim-art/play/assets/${file##*/}" \
               --file "$file" --remote < /dev/null
           done
+          # The site Worker returns this ETag only after checking both objects.
+          movie=film/beyond-sol-r4.mp4
+          if ! curl -fsSI --max-time 15 "https://$DOMAIN/$movie" | tr -d '\r' |
+            grep -ix 'etag: "035278e3263728942a136e334f58daec"'; then
+            for part in "$movie.01" "$movie.02"; do
+              bash tools/deploy/retry.sh npx wrangler r2 object put "stargrim-art/$part" \
+                --file "$RUNNER_TEMP/website/beyond-sol-r4/$part" --content-type application/octet-stream --remote < /dev/null
+            done
+          fi
           # Wrangler puts the version up and then ties the domain to it, so a deploy that fails may have its page live.
           bash tools/deploy/retry.sh npx wrangler deploy --config server/site/wrangler.jsonc --domain "$DOMAIN" || {
             [ "$LIVE" = none ] || bash tools/deploy/retry.sh npx wrangler rollback "$LIVE" \
@@ -370,6 +389,15 @@ jobs:
           page=$(curl -fsS --max-time 15 "https://$DOMAIN/launcher/") || page=""
           [[ $page == *'<title>Stargrim · Launcher'* ]] ||
             { echo "::error::https://$DOMAIN/launcher/ did not answer with the launcher."; exit 1; }
+          # Check the first bytes and a seek across the two R2 objects against the verified movie.
+          movie=film/beyond-sol-r4.mp4
+          for offset in 0 178938806; do
+            probe=$(curl -fsS --range "$offset-$((offset+1))" --max-filesize 2 --retry 3 --retry-all-errors \
+              --max-time 15 -o "$RUNNER_TEMP/seek" -w '%{http_code} %{size_download}' "https://$DOMAIN/$movie")
+            [ "$probe" = '206 2' ] || { echo "::error::Beyond Sol did not answer a seek."; exit 1; }
+            dd if="$RUNNER_TEMP/website/beyond-sol-r4/$movie" bs=1 skip="$offset" count=2 status=none |
+              cmp - "$RUNNER_TEMP/seek"
+          done
           status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/no-such-page/")
           [ "$status" = 404 ] || { echo "::error::An address with no file answered $status, not 404."; exit 1; }
           # www's name is seconds old, and a resolver that asked too soon keeps "no such name" for a while, so it is

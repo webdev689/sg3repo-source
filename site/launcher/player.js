@@ -196,7 +196,7 @@ function chooseFilm(item, seconds = 0) {
   renderChapters();
   startChapter(seconds);
 }
-function openFilm(item = signal, seconds = 0) {
+function openFilm(item = library[0], seconds = 0) {
   resume = !audio.paused;
   audio.pause();
   film.volume = game.volume;

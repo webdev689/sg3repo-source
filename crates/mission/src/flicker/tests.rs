@@ -359,3 +359,22 @@ fn a_flicker_waits_while_anothers_special_attack_is_on_the_same_soldier() {
     foe.prey += 1;
     assert!(hunt(&foe).may_follow(&run, &foe), "it is after somebody else");
 }
+
+#[test]
+fn a_flicker_heats_the_panel_once_at_ignition_and_never_during_warning() {
+    let (mut run, mut foe) = scene(false);
+    pilot(&mut run, 8., 196.4);
+    (foe.x, foe.lift, foe.z) = (12., 0., 196.4);
+    let actor = foe.flicker.as_mut().unwrap();
+    actor.enter(Phase::Charge);
+    actor.tick = CHARGE - 2;
+    actor.direction = [-1., 0., 0.];
+    let sound = run.damage.clone();
+    ticks(&mut run, &mut foe, 1);
+    assert_eq!(run.damage, sound);
+    ticks(&mut run, &mut foe, 1);
+    assert_ne!(run.damage, sound);
+    let scorched = run.damage.clone();
+    ticks(&mut run, &mut foe, FIRE - 1);
+    assert_eq!(run.damage, scorched);
+}

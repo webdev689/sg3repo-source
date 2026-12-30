@@ -224,7 +224,7 @@ fn along(from: [f64; 3], ray: [f64; 3], x: f64, z: f64) -> (f64, f64) {
 impl Run {
     /// Which part of the yard stops a rifle round. Destructible panels and permanent
     /// cover are tested separately so the same breaches used by the player open up AI sight.
-    fn field_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
+    pub(crate) fn field_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
         let wall = self.wall_hit(from, ray, end);
         let first = self.damage.nearest(from, ray, wall.unwrap_or(end)).map(|(_, t)| t).or(wall);
         self.barrier_hit(from, ray, first.unwrap_or(end)).map(|(_, t)| t).or(first)
@@ -345,12 +345,7 @@ impl Run {
                 Some(id) => self.batter_hull(id, damage * DENTS, [foe.x, foe.z], true),
                 None => self.harm(Cause::Gunfire, foe.x, foe.z, damage),
             }
-        } else if impact < end {
-            if let Some((i, at)) = self.barrier_hit(muzzle, ray, end)
-                && at == impact
-            {
-                self.hit_barrier(i, 1);
-            }
+        } else if impact < end && self.shoot_cover(muzzle, ray, impact, 1).is_none() {
             self.burst(gun.tracer, "#d5a45f", 4, 1.9);
         }
         foe.wind = false;

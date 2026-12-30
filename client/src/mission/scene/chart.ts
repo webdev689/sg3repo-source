@@ -148,7 +148,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     if (phase === 'find' || phase === 'carry') block(0, 425.9, 5.4, 0.23, red);
     if (run.contactClosed && !profile.drill) block(0, 284, 5.4, 0.43, red);
     for (const wall of profile.drill ? [] : run.walls) {
-      if (wall.broken >= 0) continue;
+      if (wall.broken >= 0 || wall.base) continue;
       const solid = wall.kind === 'hull';
       block(
         wall.x,

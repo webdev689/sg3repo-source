@@ -84,6 +84,10 @@ without naming the uncreated commander.
 | Command | Set the commander's appearance and background. Name the vessel and choose its colors and pattern. | Create, then History |
 | The Foundries | Hear the four talked over, choose one and confirm the pledge. The order to go on follows, the same for every player. | Foundries, then Orbit |
 
+A charge on either weld, at the intake or in the west passage at z = 196, cuts a hole where it goes off
+(`maze/breach.rs`). The hole always leaves the middle of the passage clear, whatever wall the charge bounced from. The
+save keeps both cuts, so a reload shows the same holes.
+
 At an occupied mount the room selects a weapon in reach and facing the player. Use takes it or swaps
 the current primary for it. The former weapon returns to its own numbered mount with its sight.
 Holding Use cannot cycle the wall. Returning to the intake before entering the vault keeps the same stock

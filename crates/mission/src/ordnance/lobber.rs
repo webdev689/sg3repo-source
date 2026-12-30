@@ -444,11 +444,7 @@ impl Run {
         if burst.met.is_some_and(|met| met.solid.is_some()) {
             self.shoot_land(along(burst.at, burst.line, -0.1), burst.line, 0.6, 4);
         }
-        if let Some(land) = &mut self.land {
-            for (at, broke) in land.field.melt(burst.at, shot.cracks, self.t) {
-                self.splinter(at, broke);
-            }
-        }
+        self.melt_land(burst.at, shot.cracks);
         self.pummel(burst.at, shot.fells);
         let over = burst.at[1] - self.soil(x, z);
         if over < 1.4 {

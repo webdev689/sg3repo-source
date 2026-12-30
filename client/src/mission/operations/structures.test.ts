@@ -39,14 +39,19 @@ test('every place in open country has solids of its own, and the same region alw
   assert.deepEqual(structures(generateRegion(province, seed, shape)), all);
 });
 
-test('a browser that rounds a length otherwise in its last bit has the same solids in the same order', ({ mock }) => {
+test('a browser that rounds a length otherwise in its last bit has the same solids in the same order', () => {
   const told = (places: typeof all) =>
     places.flatMap(({ stands }) => stands.map((s) => [s.x, s.y, s.z, s.w, s.h, s.d].map((v) => v.toFixed(3)).join()));
   // Each place's solids are made as they are first asked for.
   const { hypot } = Math,
     [ours, theirs] = [told(all), structures(generateRegion(province, seed, shape))];
-  mock.method(Math, 'hypot', (...sides: number[]) => hypot(...sides.map((side) => side / 3)) * 3);
-  assert.deepEqual(told(theirs), ours);
+  // Keep the same rounding perturbation without retaining a call record for every vertex in a region.
+  try {
+    Math.hypot = (...sides: number[]) => hypot(...sides.map((side) => side / 3)) * 3;
+    assert.deepEqual(told(theirs), ours);
+  } finally {
+    Math.hypot = hypot;
+  }
 });
 
 test('a mission has every solid on its part of a region, however little of the rest is made', () => {

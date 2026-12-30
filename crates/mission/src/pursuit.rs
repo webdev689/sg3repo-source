@@ -227,10 +227,10 @@ impl Run {
         let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + look[i] * at);
         if chase.sights.marked.is_none() {
             let cover = chase.cover(start, look, REACH);
-            if let Some(hit) = cover {
+            if let Some((hit, _)) = cover {
                 aim = core::array::from_fn(|i| start[i] + look[i] * hit);
             }
-            if cover.is_none_or(|hit| Some(hit) != chase.obstacle(start, look, REACH))
+            if cover.is_none_or(|(_, hazard)| !hazard)
                 && self.options.assist
                 && let Some((id, middle)) = self.near_look(chase, eye, look)
             {
@@ -253,7 +253,7 @@ impl Run {
             let ray = car.gun().1;
             let plane = min(REACH, away(from, aim));
             let far = self.pursuit_hull(chase.ride, from, ray, plane).map_or(plane, |(_, hit)| hit.at);
-            let stop = chase.cover(from, ray, far).unwrap_or(far);
+            let stop = chase.cover(from, ray, far).map_or(far, |(at, _)| at);
             chase.lay = Some(core::array::from_fn(|i| from[i] + ray[i] * stop));
         }
         if let Some((from, ray, hot)) = fired {
@@ -294,11 +294,11 @@ impl Run {
         let mut met = self.pursuit_hull(chase.ride, from, ray, REACH);
         let reach = met.map_or(REACH, |(_, contact)| contact.at);
         let cover = chase.cover(from, ray, reach);
-        let hazard = cover.is_some() && cover == chase.obstacle(from, ray, reach);
+        let hazard = cover.is_some_and(|(_, hazard)| hazard);
         if cover.is_some() {
             met = None;
         }
-        let far = cover.unwrap_or(reach);
+        let far = cover.map_or(reach, |(at, _)| at);
         let mark: [f64; 3] = core::array::from_fn(|i| from[i] + ray[i] * far);
         self.trace = Some(crate::parts::Trace {
             x: mark[0],

@@ -338,7 +338,16 @@ impl Flicker {
             self.spent = true;
             return true;
         }
+        self.hit_cover(run, from, length);
         false
+    }
+
+    /// A pulse scorches cover once on ignition. The live beam can still catch a body
+    /// entering its path later. Warning rays and the specimen demonstration leave cover intact.
+    fn hit_cover(&self, run: &mut Run, from: Point, length: f64) {
+        if self.phase == Phase::Fire && self.tick == 0 && !self.demo && !self.spent && length < RANGE {
+            run.shoot_cover(from, self.direction, length, 1);
+        }
     }
 
     fn advance(&mut self, run: &mut Run, foe: &mut Enemy, dt: f64) {
@@ -413,6 +422,8 @@ impl Flicker {
             {
                 self.spent = true;
                 run.harm(Cause::Beam, foe.x, foe.z, 25. * foe.rank.might());
+            } else {
+                self.hit_cover(run, from, length);
             }
         }
     }

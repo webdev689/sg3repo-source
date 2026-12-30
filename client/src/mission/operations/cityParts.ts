@@ -12,6 +12,8 @@ import {
   type Make,
   type Solid,
 } from './breakable.ts';
+import { isStock } from './cityCover.ts';
+import type { Loose } from './fieldFixtures.ts';
 import { bay } from './buildings.ts';
 import { spanX, carSize, type City } from './cityPlan.ts';
 import { posts } from './cityFringe.ts';
@@ -31,6 +33,7 @@ export interface CityPart extends InteriorPart {
   kind: 'shell' | 'bay' | 'piece' | 'deck';
   /** The building a piece is of, and at which stages it stands. */
   built?: Built;
+  loose?: Loose;
   x: number;
   y: number;
   z: number;
@@ -59,7 +62,10 @@ export function cityParts(city: City): CityPart[] {
       shell(`${of}-${i}`, at.x + u * cos - v * sin, at.z + u * sin + v * cos, w, d, base, top, yaw);
       const solid = all[i]!;
       Object.assign(parts.at(-1)!, interiorPart(of, solid));
-      if (breaks)
+      if (isStock(solid)) {
+        const { id, loose, paint } = solid;
+        Object.assign(parts.at(-1)!, { id, loose, paint, kind: 'bay' });
+      } else if (breaks)
         Object.assign(parts.at(-1)!, {
           kind: 'piece',
           built: { of, make: breaks.make, stages: breaks.pieces[i]![1] },

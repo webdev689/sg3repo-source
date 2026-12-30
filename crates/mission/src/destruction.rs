@@ -9,11 +9,27 @@ use alloc::{vec, vec::Vec};
 
 pub(crate) mod collapse;
 pub mod field;
+pub(crate) mod opening;
 mod pits;
 pub(crate) use pits::Pit;
 use pits::{Pits, dig};
 pub const BLAST_RADIUS: f64 = 4.3;
 pub const SMASH_RADIUS: f64 = 0.9;
+
+/// Keep one traversal per source in the two WebAssembly modules. Otherwise each consumer's
+/// fold, find or any can embed the entire spatial scan or the wreck's chain of barriers.
+#[derive(Debug)]
+pub(crate) struct Contacts<Source>(pub(crate) Source);
+
+impl<Source: Iterator> Iterator for Contacts<Source> {
+    type Item = Source::Item;
+
+    #[inline(never)]
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next()
+    }
+}
+
 fn blast_force(distance: f64, radius: f64) -> u8 {
     if radius > 1. && distance > radius * 0.72 { 2 } else { 4 }
 }
@@ -104,6 +120,13 @@ impl Bounds {
     }
     pub(crate) fn contains(self, x: f64, z: f64) -> bool {
         (self.x - x).abs() <= self.wx + 1e-9 && (self.z - z).abs() <= self.wz + 1e-9
+    }
+    /// A point includes the edge. A body rounds the corners just as it does on open ground.
+    pub(crate) fn over(self, x: f64, z: f64, radius: f64) -> bool {
+        if radius == 0. {
+            return self.contains(x, z);
+        }
+        crate::maths::disc_meets((self.x - x).abs() - self.wx, (self.z - z).abs() - self.wz, radius)
     }
     // Clip the shot segment against each pair of planes. A hole left by a shot is a real clear sightline.
     pub(crate) fn intercept(self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<f64> {
@@ -214,24 +237,28 @@ impl Run {
     /// The same live footprints used for bullets and blast occlusion. Expand by the
     /// soldier's radius so a diagonal step cannot put a shoulder through a panel.
     pub(crate) fn apron_blocked(&self, x: f64, z: f64, radius: f64) -> bool {
-        self.damage.rails().any(|b| b.z < -85. && (x - b.x).abs() < b.wx + radius && (z - b.z).abs() < b.wz + radius)
+        self.damage.rails().any(|b| b.z < -85. && b.over(x, z, radius))
             || self.vehicles.iter().any(|car| car.covers(x, z, radius))
     }
 
     /// Vertical cover at the sample, measured from grade. A moving body samples its own footprint.
     #[must_use]
     pub fn cover_at(&self, x: f64, z: f64) -> f64 {
+        self.cover_under(x, z, 0.)
+    }
+
+    pub(crate) fn cover_under(&self, x: f64, z: f64, radius: f64) -> f64 {
         let mut height = 0.;
         if self.damage.panels.is_empty() {
             return height;
         }
         for (row, (cx, cz)) in ROWS.iter().enumerate() {
-            if (x - cx).abs() > 1.93 || (z - cz).abs() > 1.93 {
+            if (x - cx).abs() > 1.93 + radius || (z - cz).abs() > 1.93 + radius {
                 continue;
             }
             for id in row * 4..row * 4 + 4 {
                 let b = Bounds::at(id);
-                if self.damage.panels[id].hp > 0 && b.contains(x, z) {
+                if self.damage.panels[id].hp > 0 && b.over(x, z, radius) {
                     height = max(height, b.high);
                 }
             }
@@ -280,16 +307,16 @@ impl Run {
         }
         far
     }
-    fn strike_panel(&mut self, id: usize, force: u8, dir: [f64; 2], height: f64) {
+    fn strike_panel(&mut self, id: usize, force: u8, dir: [f64; 2], hit: [f64; 3]) {
         let b = Bounds::at(id);
         let panel = &mut self.damage.panels[id];
         if panel.hp == 0 {
             return;
         }
-        panel.strike(force, self.t, dir, height, b.high);
+        panel.strike(force, self.t, dir, hit[1], b.high);
         let broken = panel.hp == 0;
         let scar = panel.scar;
-        self.splinter([b.x, scar, b.z], broken);
+        self.splinter([hit[0], scar, hit[2]], broken);
     }
     /// What is seen and heard of a solid struck, and of one broken.
     pub(crate) fn splinter(&mut self, [x, y, z]: [f64; 3], broken: bool) {
@@ -301,14 +328,16 @@ impl Run {
             let i = row * 4;
             if failed(self.damage.panels[i], self.damage.panels[i + 3]) {
                 for id in [i + 1, i + 2] {
-                    self.strike_panel(id, 4, [0., 0.], 0.25);
+                    let b = Bounds::at(id);
+                    self.strike_panel(id, 4, [0., 0.], [b.x, 0.25, b.z]);
                 }
             }
         }
     }
     pub(crate) fn shoot_cover(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
         if self.land.is_some() {
-            let barrier = self.barrier_hit(from, dir, end);
+            // An AI trace can already end exactly at the barrier. Its box uses a half-open segment.
+            let barrier = self.barrier_hit(from, dir, end.next_up());
             if let Some(hit) = self.shoot_land(from, dir, barrier.map_or(end, |(_, at)| at), force) {
                 return Some(hit);
             }
@@ -318,14 +347,26 @@ impl Run {
         }
         let (id, distance) = self.damage.nearest(from, dir, end)?;
         let hit = [from[0] + distance * dir[0], from[1] + distance * dir[1], from[2] + distance * dir[2]];
-        self.strike_panel(id, force, [dir[0], dir[2]], hit[1]);
-        self.supports();
+        if force > 0 {
+            let way = crate::ordnance::sight::unit_of(dir);
+            self.strike_panel(id, force, [way[0], way[2]], hit);
+            self.supports();
+        }
         Some(hit)
+    }
+    /// A short attack ends at the first wall, hull or ground even when it cannot break it.
+    pub(crate) fn strike_cover(&mut self, from: [f64; 3], ray: [f64; 3], reach: f64, force: u8) -> bool {
+        let end = self.wall_hit(from, ray, reach).unwrap_or(reach);
+        let ground = self
+            .land
+            .as_deref()
+            .map_or_else(|| self.soil_range(from, ray), |land| self.land_reach(land, from, ray, end * hypot(&ray)));
+        self.shoot_cover(from, ray, min(end, ground), force).is_some()
     }
     pub(crate) fn smash_cover(&mut self, x: f64, z: f64) {
         self.shatter(x, z, 1.1, SMASH_RADIUS);
     }
-    fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
+    pub(crate) fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
         if self.land.is_some() {
             self.blast_works([x, y, z], radius);
             return self.blast_land([x, y, z], radius);
@@ -341,13 +382,17 @@ impl Run {
                 continue;
             }
             let n = max(0.01, distance);
-            self.strike_panel(id, blast_force(distance, radius), [(b.x - x) / n, (b.z - z) / n], y);
+            self.strike_panel(id, blast_force(distance, radius), [(b.x - x) / n, (b.z - z) / n], [b.x, y, b.z]);
         }
         self.supports();
     }
     pub(crate) fn blast_cover(&mut self, x: f64, z: f64, y: f64) {
+        self.burst_cover([x, y, z], collapse::FRAG);
+    }
+    /// A tank shell and a grenade share their pressure and excavation, with one structural blow apiece.
+    pub(crate) fn burst_cover(&mut self, [x, y, z]: [f64; 3], blow: field::building::Blow) {
         self.shatter(x, z, y, BLAST_RADIUS);
-        self.pummel([x, y, z], collapse::FRAG);
+        self.pummel([x, y, z], blow);
         self.excavate(x, z, y, 1.);
     }
     pub(crate) fn strike_ground(&mut self, x: f64, z: f64, radius: f64) {
@@ -386,6 +431,21 @@ mod tests {
 
     fn new_run() -> Run {
         Run::new(Profile::new_file(), None, crate::Options::default(), 17)
+    }
+
+    #[test]
+    fn the_apron_and_the_boot_agree_at_the_end_of_a_barricade() {
+        let mut run = new_run();
+        let (id, panel) =
+            run.damage.rails().enumerate().find(|(id, panel)| id % 4 == 0 && panel.z < -85.).expect("apron");
+        for (offset, blocked) in [(0.2, true), (0.3, false)] {
+            let (x, z) = (panel.x - panel.wx - offset, panel.z - panel.wz - offset);
+            assert_eq!(run.apron_blocked(x, z, 0.35), blocked);
+            assert_eq!(run.cover_under(x, z, 0.35) > 0., blocked);
+        }
+        run.damage.panels[id].hp = 0;
+        assert!(!run.apron_blocked(panel.x, panel.z, 0.35));
+        assert_eq!(run.cover_under(panel.x, panel.z, 0.35), 0.);
     }
 
     #[test]

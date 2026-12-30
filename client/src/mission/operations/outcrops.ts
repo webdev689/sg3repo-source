@@ -10,6 +10,7 @@ import { cast } from './provinces.ts';
 import { shelter, sheltered, shelterStone } from './shelters.ts';
 import type { Stand } from './structures.ts';
 import { hewn } from './rocks.ts';
+import { rockContacts } from './rockContacts.ts';
 
 /** How far from the middle of its stand a seedling may root, in metres: to the west, to the east, and to the north or
  *  the south. A stand by the edge of its tile strews some of them over the next. */
@@ -27,7 +28,7 @@ export function outcrops(
   range: number,
   id: number,
   distant = false,
-  /** Told of each boulder too large to step over, as the box it fills. */
+  /** Told of each boulder too large to step over, as the boxes it fills. */
   boulder?: (rock: Stand) => void,
   /** Where a blast or a cleared place leaves no plant. The rocks lie as they would without either. */
   cuts?: readonly Cut[],
@@ -100,7 +101,6 @@ export function outcrops(
       const base = ice ? cast(p, 0x475864) : p.land[3],
         cap = ice ? cast(p, 0xd4dde3) : coal ? 0x443534 : p.land[4];
       const phase = tilt + r() * 0.57;
-      boulder?.({ x: x + (top * lean) / 2, y: y + top / 2, z, w: width * 1.7, h: top, d: depth * 1.7, yaw: 0 });
       if (top > 4) raise?.(x + (top * lean) / 2, z, width * 1.4 + Math.abs(top * lean) / 2, y + top + width * 0.14);
       const ring = layers.map((f, j) =>
         Array.from({ length: n }, (_, v): Point => {
@@ -126,7 +126,9 @@ export function outcrops(
         const [factor, own] = shades[side]![layer - 1]!;
         return tone(base, cap, factor, own * shade);
       };
-      if (g) hewn(g, ring, ink, cap, id * 97 + i * 11 + k, distant);
+      const seed = id * 97 + i * 11 + k;
+      if (boulder) rockContacts(ring, seed, op.height, y, y + top, 0, 'stone', boulder);
+      if (g) hewn(g, ring, ink, cap, seed, distant);
     }
   }
 }

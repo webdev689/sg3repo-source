@@ -7,14 +7,20 @@ import { MissionField } from './missionField.ts';
 import type { ExpeditionState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 
-test('only the recorder screen and unsecured stores break. A room correction restores them', () => {
+test('loose furnishings break throughout the site. A room correction restores them', () => {
   for (let seed = 1; seed <= 54; seed++) {
     const plan = planExpedition(seed, seed % 5);
-    const room = plan.rooms.find((r) => r.role === 'box')!;
-    const expected = room.cover.flatMap((c, i) =>
-      c.pier || !['bank', 'crate', 'rack'].includes(c.kind) ? [] : [screenId(room.id, i)],
+    const expected = plan.rooms.flatMap((room) =>
+      room.cover.flatMap((c, i) =>
+        c.pier || !['bank', 'crate', 'rack', 'bed', 'table', 'tank', 'pipe'].includes(c.kind)
+          ? []
+          : [screenId(room.id, i)],
+      ),
     );
-    assert.ok(expected.length >= 2);
+    const box = plan.rooms.find((r) => r.role === 'box')!;
+    assert.ok(expected.filter((id) => id.startsWith('shift-cover-' + box.id + '-')).length >= 2);
+    assert.ok(expected.some((id) => !id.startsWith('shift-cover-' + box.id + '-')));
+    assert.ok(plan.rooms.every((r) => r.cover.length <= 32));
     assert.deepEqual(
       structure(plan)
         .filter((o) => o.kind === 'bay')

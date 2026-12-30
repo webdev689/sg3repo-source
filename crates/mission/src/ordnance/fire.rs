@@ -370,6 +370,20 @@ impl Run {
             }
             if slow && patch.heat >= 0.3 {
                 self.burn_near(&patch, &there);
+                if patch.heat >= 0.6
+                    && patch.fuel > 0.
+                    && let Some(id) = patch.solid
+                    && let Some(land) = &mut self.land
+                {
+                    let before = land.field.broken();
+                    if let Some(broke) = land.field.burn(id, patch.at, self.t) {
+                        land.reopen(before);
+                        self.splinter(patch.at, broke);
+                        if broke {
+                            continue;
+                        }
+                    }
+                }
             }
             // One the fuel ran on into while this was away joins it.
             if let Some(met) = self.works.fire.patches.iter().position(|other| other.key == patch.key) {
@@ -448,6 +462,30 @@ mod tests {
     use crate::run::Run;
     use crate::tick::DT;
     use crate::{Options, Profile};
+
+    #[test]
+    fn burning_fuel_breaks_only_its_host_and_dies_when_the_support_falls() {
+        let bytes = ground::bytes(&Ground {
+            west: -40,
+            north: -40,
+            side: 81,
+            height: &|_, _| 0.,
+            flags: &|_, _| 0,
+            sides: &[(0., 39.), (90., 39.), (180., 39.), (270., 39.)],
+            solids: &[(1, [0., 0., 0.], [2., 3., 2.], 0.), (1, [2., 0., 0.], [2., 3., 2.], 0.)],
+        });
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 1847);
+        run.stand_on(Land::read(&bytes).unwrap());
+        // High enough that no spill reaches the ground.
+        run.soak([0., 3., 0.], [0., 1., 0.], Some(0), 2.5, 1., 0);
+        for _ in 0..120 {
+            run.t += DT;
+            run.burn_ground(DT);
+        }
+        let field = &run.land.as_ref().unwrap().field;
+        assert!(!field.stands(0) && field.stands(1));
+        assert!(run.works.fire.patches.is_empty());
+    }
 
     #[test]
     fn no_more_burn_at_once_than_the_ground_takes_while_their_fuel_runs_on() {

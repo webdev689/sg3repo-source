@@ -132,6 +132,8 @@ $$('dialog').forEach((d) => {
 const validId = (v) => typeof v === 'string' && /^[a-z0-9-]+$/.test(v);
 const validArt = (v) => typeof v === 'string' && /^[a-z0-9-]+\.(jpg|png|webp)$/i.test(v);
 function validFeed(f) {
+  if (!Array.isArray(f?.features) || f.features.length !== 4) return false;
+  const features = f.leadFeature === undefined ? f.features : [f.leadFeature, ...f.features];
   const isText = (s) => typeof s === 'string' && s.trim().length > 0;
   const group = (a) =>
     Array.isArray(a) &&
@@ -139,13 +141,12 @@ function validFeed(f) {
     a.every((t) => t && validId(t.id) && validArt(t.image)) &&
     new Set(a.map((t) => t.id)).size === a.length;
   return (
-    f &&
     /^\d{4}-\d\d-\d\d\.\d+$/.test(f.revision) &&
     group(f.notes) &&
-    group(f.features) &&
-    f.features.length === 4 &&
+    group(features) &&
+    (f.leadFeature === undefined || f.leadFeature.media === 'film') &&
     group(f.stories) &&
-    f.features.every(
+    features.every(
       (t) =>
         f.stories.some((s) => s.id === t.article) &&
         Array.isArray(t.title) &&
@@ -204,6 +205,15 @@ const library = [...(window.stargrimFilms || []).filter((item) => item.src !== s
 function filmOf(story) {
   return library.find((item) => item.id === (story.film || story.id));
 }
+// The kit and older launchers read four stories. Add the lead film only for display,
+// including when a newer cached copy of the notes predates the leadFeature field.
+function featuresOf(data) {
+  const lead = data.leadFeature ?? initialDispatch.leadFeature;
+  const clip = lead && filmOf(lead);
+  if (!clip) return data.features;
+  const rest = data.features.filter((item) => item.id !== lead.id && filmOf(item) !== clip);
+  return [lead, ...rest];
+}
 function clock(v) {
   return Number.isFinite(v) ? Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') : '0:00';
 }
@@ -212,7 +222,7 @@ function imageSource(item) {
   if (item.still === 'panther') return '/images/panther.jpg';
   if (['front', 'support', 'crew', 'defense', 'crimson'].includes(item.still)) return '/film/' + item.still + '-r1.jpg';
   const clip = filmOf(item);
-  if (clip) return clip.poster;
+  if (clip) return (item.media === 'film' && clip.wide) || clip.poster;
   if (item.still === 'hold-the-signal') return trailer + '.jpg';
   if (['recruit', 'ember', 'contact', 'rescue', 'orbit', 'clash', 'ring'].includes(item.still))
     return '/film/' + item.still + '.jpg';
@@ -276,12 +286,13 @@ $('#brand').onclick = () => {
 function renderFeatures() {
   hovered = false;
   focusHold = false;
-  $('#plates').innerHTML = feed.features
+  const features = featuresOf(feed);
+  $('#plates').innerHTML = features
     .map((s, i) =>
       art(s, 'class="plate" data-id="' + s.id + '" fetchpriority="' + (i === slide ? 'high' : 'low') + '"'),
     )
     .join('');
-  tabs.innerHTML = feed.features
+  tabs.innerHTML = features
     .map(
       (s, i) =>
         '<button role="tab" aria-controls="spotlight" id="tab-' +
@@ -303,10 +314,11 @@ function renderFeatures() {
   syncRotation();
 }
 function showSlide(idx, focus = false) {
-  const total = feed.features.length;
+  const features = featuresOf(feed);
+  const total = features.length;
   slide = ((idx % total) + total) % total;
   elapsed = 0;
-  const s = feed.features[slide];
+  const s = features[slide];
   $$('.plate').forEach((el, i) => el.classList.toggle('show', i === slide));
   $$('.tile').forEach((el, i) => {
     el.tabIndex = i === slide ? 0 : -1;
@@ -326,7 +338,7 @@ function showSlide(idx, focus = false) {
   const article = [icon(s.id === 'front' ? 'target' : 'file'), media === s.media ? s.action : guide[1], read];
   const primary = !filmEntry ? article : guideFirst ? guide : watch;
   const extra = {
-    trailer: [icon('circleplay'), 'Watch trailer', () => openFilm()],
+    trailer: [icon('circleplay'), 'Watch trailer', () => openFilm(signal)],
     music: [
       icon('music'),
       'Play theme',

@@ -24,6 +24,19 @@ function squares(parts: Field['solids'], keeps: (part: Field['solids'][number], 
   return bins;
 }
 
+// Keep the wider index separate from the sight-line test. A shot can leave a mark on
+// freestanding cover and props as well as on the slabs that occlude a player.
+const all = new WeakMap<Field['solids'], Map<number, number[]>>();
+const empty: readonly number[] = [];
+export function solidsAt(parts: Field['solids'], x: number, z: number): readonly number[] {
+  let bins = all.get(parts);
+  if (!bins) {
+    bins = squares(parts, () => true);
+    all.set(parts, bins);
+  }
+  return bins.get(key(cell(x), cell(z))) ?? empty;
+}
+
 function indexOf(parts: Field['solids']) {
   const known = binsFor.get(parts);
   if (known) return known;

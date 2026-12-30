@@ -225,7 +225,8 @@ function display(keys, i, startAt = 0, autoplay = true) {
     film.src = file;
     $('#copyFilm').onclick = async () => {
       const link = new URL('https://stargrim.com/');
-      link.hash = 'watch/' + keys[slide] + '/' + Math.min(Math.floor(film.currentTime), (entry?.seconds || 60) - 1);
+      link.hash =
+        'watch/' + keys[slide] + '/' + Math.min(Math.floor(film.currentTime), Math.ceil(entry?.seconds || 60) - 1);
       try {
         await navigator.clipboard.writeText(link.href);
         if (film.isConnected) notify('Film link copied.');
@@ -316,11 +317,10 @@ viewer.ontouchend = (e) => {
     if (Math.abs(delta) > 60) display(list, slide + (delta < 0 ? 1 : -1));
   }
 };
-$$('[data-trailer]').forEach((btn) => (btn.onclick = () => display(['trailer'], 0)));
 
 // A shared link opens the requested film paused. The fragment can only select a known film.
 function openLinkedFilm() {
-  const match = /^#watch\/([a-z]+)(?:\/(\d{1,4}))?$/.exec(location.hash);
+  const match = /^#watch\/([a-z0-9-]+)(?:\/(\d{1,4}))?$/.exec(location.hash);
   if (!match) return;
   const [, id, seconds] = match;
   const length = id === 'trailer' ? 60 : filmTable.get(id)?.seconds;
@@ -333,7 +333,7 @@ function filmButton(id, full) {
   b.className = 'poster';
   b.innerHTML =
     '<span class="still"><img alt="" loading="lazy" src="' +
-    poster +
+    (id === featured ? featuredArt : poster) +
     '"><span>' +
     icon('play') +
     '</span></span><span class="posterCopy"><span class="micro">' +
@@ -345,26 +345,34 @@ function filmButton(id, full) {
   if (full) {
     const blurb = document.createElement('span');
     blurb.className = 'synopsis';
-    blurb.textContent = filmTable.get(id).description;
+    blurb.textContent =
+      id === 'trailer'
+        ? 'Follow a crew from Sol Court into a Conquest, through an ambush and on to extraction.'
+        : filmTable.get(id).description;
     b.append(blurb);
   }
   b.setAttribute('aria-label', 'Watch ' + title + ', ' + kind + ', ' + duration);
   b.onclick = () => display([id], 0);
   return b;
 }
-for (const button of $$('[data-film]')) {
-  const id = button.dataset.film;
-  if (filmTable.has(id)) {
-    button.onclick = () => display([id], 0);
-    button.querySelector('.length').textContent = assets[id][4];
-  } else {
-    button.innerHTML = icon('play') + 'Watch trailer';
-    button.setAttribute('aria-label', 'Watch trailer');
-    button.onclick = () => display(['trailer'], 0);
-  }
+// Use the same film on the hero, strip and billboard. Keep the original trailer available
+// even if the shared catalogue did not load.
+const billboard = $('.billboard');
+const featured = filmTable.has(billboard.dataset.film) ? billboard.dataset.film : 'trailer';
+const [filmTitle, filmKind, , filmPoster, runtime] = assets[featured];
+const featuredArt = filmTable.get(featured)?.wide || filmPoster;
+for (const button of [$('.hero [data-film]'), billboard]) {
+  button.dataset.film = featured;
+  button.onclick = () => display([featured], 0);
+  button.querySelector('.length').textContent = runtime;
+  button.setAttribute('aria-label', 'Watch ' + filmTitle + ', ' + filmKind + ', ' + runtime);
 }
-for (const id of ['harbor', 'search', 'trailer']) if (assets[id]) $('#marquee').append(filmButton(id, false));
-for (const id of filmTable.keys()) $('#films').append(filmButton(id, true));
+$('.watchTitle').textContent = featured === 'trailer' ? 'Watch trailer' : 'Watch ' + filmTitle;
+billboard.querySelector('.kicker').textContent = filmKind;
+billboard.querySelector('strong').textContent = filmTitle;
+billboard.querySelector('img').src = featuredArt;
+for (const id of [featured, 'harbor', 'search']) if (assets[id]) $('#marquee').append(filmButton(id, false));
+for (const id of ['trailer', ...filmTable.keys()]) if (id !== featured) $('#films').append(filmButton(id, true));
 window.addEventListener('hashchange', openLinkedFilm);
 openLinkedFilm();
 

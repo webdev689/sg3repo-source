@@ -77,13 +77,13 @@ impl Run {
     }
 
     /// The same headroom applies to a landing and to a jump passing through it.
-    pub(super) fn flight_cap(&self, z: f64) -> f64 {
+    pub(super) fn flight_cap(&self, x: f64, z: f64) -> f64 {
         if self.stage.outside {
             f64::INFINITY
         } else if self.profile.drill {
             2.03
         } else {
-            passages::section(z).map_or(2.03, |(_, _, height)| height + 1.54)
+            min(passages::section(z).map_or(2.03, |(_, _, height)| height + 1.54), self.lintel(x, z, RADIUS) - BODY)
         }
     }
 
@@ -224,7 +224,7 @@ impl Run {
         for stop in passages::RUNS.iter().flat_map(|run| run.iter()).filter(|_| self.land.is_none()) {
             if min(oz, z) < stop.z && stop.z < max(oz, z) {
                 let across = ox + (x - ox) * ((stop.z - oz) / (z - oz));
-                if self.bounded(across, stop.z) != (across, stop.z) || y > self.flight_cap(stop.z) {
+                if self.bounded(across, stop.z) != (across, stop.z) || y > self.flight_cap(across, stop.z) {
                     return None;
                 }
             }
@@ -242,15 +242,15 @@ impl Run {
                 && self.support_from(x, z, y) <= y + 0.04
                 && (self.surface(x, z, y) - y).abs() <= 0.04;
         }
-        y <= self.flight_cap(z)
+        y <= self.flight_cap(x, z)
             && self.bounded(x, z) == (x, z)
             && self.floor_from(x, z, y) <= y
             && self.support_from(x, z, y) <= y + 0.04
             && (self.surface(x, z, y) - y).abs() <= 0.04
             && [-RADIUS, RADIUS].into_iter().all(|dx| {
-                [-RADIUS, RADIUS]
-                    .into_iter()
-                    .all(|dz| (self.surface(x + dx, z + dz, y) - y).abs() <= 0.04 && y <= self.flight_cap(z + dz))
+                [-RADIUS, RADIUS].into_iter().all(|dz| {
+                    (self.surface(x + dx, z + dz, y) - y).abs() <= 0.04 && y <= self.flight_cap(x + dx, z + dz)
+                })
             })
     }
     /// The same for a creature or a soldier, who need no more under them than a pilot who lands on it, and who step
@@ -258,6 +258,6 @@ impl Run {
     pub(crate) fn can_perch(&self, [x, y, z]: [f64; 3]) -> bool {
         let within = self.land.as_ref().map_or_else(|| self.bounded(x, z) == (x, z), |land| land.open(x, z));
         let top = max(self.footing(x, z), self.support_from(x, z, y));
-        within && y <= self.flight_cap(z) && (y - 0.08..=y + STEP).contains(&top)
+        within && y <= self.flight_cap(x, z) && (y - 0.08..=y + STEP).contains(&top)
     }
 }

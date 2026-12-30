@@ -104,9 +104,9 @@ export function bands(g: G, c: Cover) {
   }
 }
 
-export function leftBehind(g: G, r: Room, plan: ExpeditionPlan) {
+export function leftBehind(g: G, r: Room, plan: ExpeditionPlan, lost = 0) {
   const furniture = r.cover.find((c) => c.kind === 'table' || c.kind === 'bed');
-  if (!furniture) return;
+  if (!furniture || lost & (1 << r.cover.indexOf(furniture))) return;
   const { x, z, w, h, d } = furniture;
   const facing = w >= d ? (z < r.z ? 'N' : 'S') : x < r.x ? 'W' : 'E';
   const k = wallKit(g, x, z, facing);

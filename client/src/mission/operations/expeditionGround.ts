@@ -75,10 +75,15 @@ export function structure(plan: ExpeditionPlan) {
     side('E', x + w / 2, d);
     for (const [i, c] of room.cover.entries()) {
       solid(c.x, c.z, c.w, c.d, c.h);
-      if (room.role === 'box' && !c.pier && (c.kind === 'crate' || c.kind === 'bank' || c.kind === 'rack')) {
+      // Bolted machinery and loose furniture can be shot away throughout the site. Piers, load-bearing
+      // rock, vault doors, lift gear and searchable furniture have their own enduring solids.
+      if (!c.pier && c.kind !== 'rock' && c.kind !== 'pillar') {
         const part = parts[parts.length - 1]!;
         part.kind = 'bay';
         part.id = screenId(room.id, i);
+        if (c.kind === 'bank') {
+          if (room.role !== 'box') part.loose = 'console';
+        } else part.loose = c.kind === 'crate' ? 'case' : c.kind;
       }
     }
     if (room.crossing) for (const pad of room.crossing.pads) solid(pad.x, pad.z, pad.w, pad.d, pad.h);

@@ -338,7 +338,10 @@ impl Front {
             let mut wide = ray;
             wide[0] -= ray[2] * detail.turn / max(1., range);
             wide[2] += ray[0] * detail.turn / max(1., range);
-            let (stop, _) = Conquest::first_hit(run, None, from, wide);
+            let (stop, hull) = Conquest::first_hit(run, None, from, wide);
+            if stop < 1. && hull.is_none() {
+                run.shoot_land(from, wide, stop, 1);
+            }
             gun.tracer = core::array::from_fn(|n| from[n] + wide[n] * stop);
             (stop < 1.).then_some(Impact::Surface)
         };

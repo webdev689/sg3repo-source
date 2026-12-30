@@ -75,7 +75,7 @@ function stamp(seconds) {
   return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 }
 for (const { id, title, kind, src, poster, seconds } of filmTable.values()) {
-  assets[id] = [title, kind, src, poster, stamp(seconds)];
+  assets[id] = [title, kind, src, poster, stamp(Math.round(seconds))];
 }
 // Bound previews to the actual edits in the tour. They never play past the selected scene.
 const excerpts = [

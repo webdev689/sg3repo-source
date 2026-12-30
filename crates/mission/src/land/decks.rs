@@ -3,7 +3,7 @@
 //! and a look can pass under it too, and which floor is theirs goes by how high they are.
 
 use super::way::Patch;
-use super::{BENEATH, CLOSED, Land, STEP};
+use super::{BENEATH, CLOSED, GRADE, Land, SCRAMBLE, STEP, WADE, WATER};
 use crate::destruction::field::Part;
 use crate::maths::{hypot, max};
 
@@ -64,6 +64,35 @@ impl Land {
         (west..=east).contains(&x)
             && (north..=south).contains(&z)
             && (!self.flagged(x, z, CLOSED) || self.deck(x, z, feet).is_some())
+    }
+
+    /// A low floor by itself says nothing about water. A shore may cut across a
+    /// triangle whose nearest sample is dry, so check all three of its vertices.
+    fn flooded(&self, x: f64, z: f64) -> bool {
+        let ([column, row], [east, south]) = self.square(x, z);
+        let nw = row * self.across + column;
+        let third = if east + south <= 1. { nw } else { nw + self.across + 1 };
+        let flags = self.flags[nw + 1] | self.flags[nw + self.across] | self.flags[third];
+        flags & WATER != 0 && self.bed(x, z) < WADE
+    }
+
+    /// A hull can straddle several survey samples. At each contact, a closed sample
+    /// can stand for a cliff on the *other* triangle or a shore already out of water.
+    /// Keep hard closures, including authored indoor edges, independent of terrain.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn drivable(&self, x: f64, z: f64, ceiling: f64) -> bool {
+        let [west, north, east, south] = self.corners();
+        if !(west..=east).contains(&x) || !(north..=south).contains(&z) {
+            return false;
+        }
+        let flags = self.flags[self.nearest(x, z)];
+        if flags & CLOSED != 0 && flags & (GRADE | WATER) == 0 || self.flooded(x, z) {
+            return self.deck(x, z, ceiling).is_some_and(|top| top >= WADE);
+        }
+        if flags & GRADE == 0 {
+            return true;
+        }
+        hypot(&self.slope(x, z)) <= SCRAMBLE || self.deck(x, z, ceiling).is_some()
     }
 
     /// Whether going from one point to another is over the side of the deck a body at `feet` is on, to more than `drop`

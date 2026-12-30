@@ -158,6 +158,7 @@ pub(crate) const fn mass(kind: Kind) -> f64 {
 impl Run {
     /// Bursts a charge at a point. Walls do not shelter a creature from one this size.
     pub(crate) fn strike_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge, army: Option<Side>) {
+        self.blast_works([x, y + 0.6, z], charge.edge);
         self.blast_land([x, y + 0.6, z], charge.edge);
         self.pummel([x, y, z], Blow::of(charge.fells, charge.core, charge.edge));
         if let Some(side) = army {

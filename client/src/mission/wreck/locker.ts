@@ -178,7 +178,7 @@ export function drawRack(
   const { t: time, frags, frag } = run;
   const { broken, supply, slots, near, taken } = rack;
   const stocked = broken < 0 && frags === 0 && (!frag || frag.age >= fragClock.fuse);
-  drawGate(g, art.storedFrag, supply, stocked, broken, time, steady);
+  drawGate(g, art.storedFrag, supply, stocked, broken, time, steady, rack.opening);
   if (broken < 0 || !slots.length) return;
   const revision = slots.map((b) => [b.x, b.z, b.weapon, b.variant].join('/')).join(',') + ':' + taken;
   g.cache(
