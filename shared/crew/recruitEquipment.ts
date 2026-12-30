@@ -9,7 +9,7 @@ const grenades = Object.keys(throwables).filter(isThrowable);
 
 /** Save this choice at draw time. Removing a neighbor or keeping a pin must never change the offer. */
 export function recruitPair(key: string, faction: Foundry, waiting: readonly Applicant[]) {
-  const frames = FOUNDRY_MODELS[faction].map((_, model) => model * 2);
+  const frames = FOUNDRY_MODELS[faction].map((_model, i) => i * 2);
   const first = Math.floor(roll(key, 'throwable') * grenades.length);
   for (let i = 0; i < grenades.length; i++) {
     const thrown = grenades[(first + i) % grenades.length]!;

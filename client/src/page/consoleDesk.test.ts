@@ -360,6 +360,7 @@ test('on a pad the one pack there is turns to nobody, and the bumpers leave what
     roster.credits = 0;
     const gone = roster.soldiers.pop()!;
     roster.guns = roster.guns.filter((gun) => gun['issuedTo'] !== gone.id);
+    roster.goods = roster.goods!.filter(({ where }) => where !== 'armor-' + gone.id);
     roster.squad = [roster.soldiers[0]!.id];
     Object.assign(roster.soldiers[0]!, { recoveryUntil: now + 3_600_000, injury: 'Broken arm' });
     assert.ok(keepManned(roster, now));

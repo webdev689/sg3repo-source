@@ -15,6 +15,8 @@ import { gearCount, storageLimit, stow, stowStock } from './storage.ts';
 
 function fixture() {
   const desk = aboard(2, (crew) => {
+    // The recruit's own signing armor goes first.
+    crew.goods = [];
     for (const kind of ['siegeVest', 'fieldHelm', 'scoutVest', 'siegeVest'] as const)
       stow(crew, { item: kind, tier: 4, count: 1 });
     for (const item of materials) addCargo(crew, item, 0, 100);

@@ -340,6 +340,8 @@ function round(seed: number, doing: Doing, told = true) {
   const below = (most: number) => Math.floor(chance() * most);
   const pick = <T>(all: readonly T[]) => all[below(all.length)]!;
   const { crew, board, works, gear, launch, settles, have } = aboard(1 + below(3), (crew) => {
+    // A report that names no gear cannot say what was worn.
+    if (doing === 'nothing') crew.goods = [];
     for (const { item, tier } of kinds) if (chance() < 0.3) addCargo(crew, item, tier, 1 + below(9));
     for (let left = 2 + below(6); left--;)
       findGun(crew, below(5), chance() < 0.7 ? { under: { item: pick(['grip', 'laser']), tier: 3 + below(2) } } : {});

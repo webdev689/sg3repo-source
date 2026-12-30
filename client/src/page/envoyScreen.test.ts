@@ -171,7 +171,7 @@ test('a question about the crew as it was closes as the crew changes elsewhere',
 test('a catalogue that does not load is asked for again, though a card was open as its first weapons came', async () => {
   globalThis.fetch = () => Promise.resolve(new Response('no catalogue'));
   const { page, press, elsewhere } = await openDesk({ market: { id: 'Jovian' } }, (roster) =>
-    Object.assign(roster, newRoster(roster.commander)),
+    Object.assign(roster, newRoster(roster.commander), { goods: [] }),
   );
   await press('#sfOpen');
   await elsewhere((roster) => Object.assign(roster, pledge(roster, 'Jovian', Math.floor(now / 86_400_000), now)));

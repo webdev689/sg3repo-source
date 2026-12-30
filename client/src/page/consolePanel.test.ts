@@ -100,7 +100,7 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
     'its rarity’s colour, and none for a gun with no record',
   );
   assert.match(rolls, />Isotope<\/b> · Level 1/, 'and its name, for who cannot tell the colours apart');
-  assert.match(gunName(board, book, issued!), /^Sentry · /);
+  assert.match(gunName(board, book, issued!), /^Sentry “[^”]+” · /);
   assert.doesNotMatch(own, /Brought home/);
   const report = { id: 'm1', at: now, place: 'Relay', objective: 'Operation', primary: true, credits: 100 };
   const flown = { ...report, success: true, results: [], saved: [], found: { variant: 1, tier: 2 } };
