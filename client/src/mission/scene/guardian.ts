@@ -126,11 +126,13 @@ export function awakenGuardian(t: number, e?: Host) {
   const base: Point = e ? [e.x, bulwarkBase(e), e.z] : [0, 0, -70];
   const yaw = (e?.bearing ?? 0) * ease((t - 0.82) / 0.73);
   const m = shell.awaken(t);
-  draw(shell, m, yaw, base);
-  return [m.left, m.right, m.core].map((p) => worldNode(p, base, yaw, scale));
+  const palms: Point[] = [];
+  draw(shell, m, yaw, base, undefined, palms);
+  const points = [m.left, m.right, m.core].map((p) => worldNode(p, base, yaw, scale));
+  return { points, palms, yaw };
 }
 
-function draw(shell: Shell, m: ReturnType<typeof sculpt>, yaw: number, base: Point, e?: Host) {
+function draw(shell: Shell, m: ReturnType<typeof sculpt>, yaw: number, base: Point, e?: Host, palms?: Point[]) {
   const s = sin(yaw) * scale,
     c = cos(yaw) * scale;
   const hit = e ? guardianFlash(e, prefs.steady) : 0;
@@ -147,9 +149,11 @@ function draw(shell: Shell, m: ReturnType<typeof sculpt>, yaw: number, base: Poi
     }
   });
   const shadow = (p: V, w: number, d: number, height: number) => {
-    const [x, , z] = worldNode(p, base, yaw, scale);
+    const point = worldNode(p, base, yaw, scale);
+    const [x, , z] = point;
     const weight = clamp(1 - height / 28);
     if (weight > 0.09) groundStamp(pad, x, groundAt(x, z) + 0.039, z, w * weight, d * weight, -yaw);
+    return point;
   };
   shadow([0, 0, 0], 2.9, 1.83, 0);
   for (const a of m.legs) {
@@ -158,10 +162,10 @@ function draw(shell: Shell, m: ReturnType<typeof sculpt>, yaw: number, base: Poi
   }
   for (const a of m.arms) {
     const at = handPrint(m, a);
-    shadow(at, 0.9, 0.57, at[1]);
-    if (e && (e.wind || (e.status === 'attack' && !e.dealt))) {
+    const u = shadow(at, 0.9, 0.57, at[1]);
+    palms?.push(u);
+    if (e && e.hp > 0 && (e.wind || (e.status === 'attack' && !e.dealt))) {
       if (e.mask === (a.s < 0 ? 1 : 2)) continue;
-      const u = worldNode(at, base, yaw, scale);
       const color = e.form === 'tyrant' ? '#cf88ff' : e.form === 'ravager' ? '#4fdfe4' : '#ff5734';
       g.glow(...u, 0.79, color, 0.48 * (m.lift + m.drive));
     }

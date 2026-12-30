@@ -55,12 +55,26 @@ impl Run {
     /// round the hulls before it: the corner of one that the shortest walk round them all begins with. The place itself
     /// where no hull is in the way or it is inside one, and nothing where no way leads round them.
     pub(crate) fn round_hulls(&self, from: [f64; 2], to: [f64; 2], feet: f64, wide: f64) -> Option<[f64; 2]> {
+        self.round_hulls_on(from, to, feet, wide, None)
+    }
+
+    /// A road with a required clearance must still have it after skipping a point under a vehicle.
+    /// Check both the shortcut and the last leg from a corner, as well as the walk to each corner.
+    pub(crate) fn round_hulls_on(
+        &self,
+        from: [f64; 2],
+        to: [f64; 2],
+        feet: f64,
+        wide: f64,
+        room: Option<f64>,
+    ) -> Option<[f64; 2]> {
         let Some(land) = self.land.as_deref() else { return Some(to) };
         let level = |car: &&Vehicle| car.meets([car.x, car.z], land.floor_by(car.x, car.z, feet));
         let near = |car: &&Vehicle| car.gap(from[0], from[1]) < HULLS;
         let hulls: Vec<_> = self.vehicles.iter().filter(near).filter(level).collect();
         let clear = |from: [f64; 2], to: [f64; 2]| !hulls.iter().any(|car| car.bars(from, to, wide));
-        if clear(from, to) || hulls.iter().any(|car| car.covers(to[0], to[1], 0.)) {
+        let joins = |a, b| clear(a, b) && room.is_none_or(|pad| land.straight(a, b, pad));
+        if joins(from, to) || hulls.iter().any(|car| car.covers(to[0], to[1], 0.)) {
             return Some(to);
         }
         let out = wide + ROUND;
@@ -83,7 +97,7 @@ impl Run {
                 if far < corner.far
                     && leg > CORNER
                     && clear(last.0, corner.at)
-                    && land.straight(last.0, corner.at, RADIUS)
+                    && land.straight(last.0, corner.at, room.unwrap_or(RADIUS))
                 {
                     (corner.far, corner.first) = (far, last.2.unwrap_or(corner.at));
                 }
@@ -91,7 +105,7 @@ impl Run {
             let whole = |corner: &Corner| corner.far + apart(corner.at, to);
             let left = corners.iter_mut().filter(|corner| !corner.done && corner.far.is_finite());
             let next = left.min_by(|a, b| whole(a).total_cmp(&whole(b)))?;
-            if clear(next.at, to) {
+            if joins(next.at, to) {
                 return Some(next.first);
             }
             next.done = true;

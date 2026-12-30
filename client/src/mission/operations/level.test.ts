@@ -10,7 +10,7 @@ import { colony, type Colony } from './colony.ts';
 import { cityLot, sight, townLot } from './drawnForTests.ts';
 import { drawCoverPanel } from './impactArt.ts';
 import { drawWork } from './outpostArt.ts';
-import { one, parts } from './outpostsForTests.ts';
+import { outposts, parts } from './outpostsForTests.ts';
 import { gatehouse } from './gatehouse.ts';
 import { capture } from './meshForTests.ts';
 import { checkpoint as post } from './relief.ts';
@@ -224,11 +224,23 @@ test('Conquest cover caps, bunker posts and hangar rims own their visible surfac
     );
     assert.equal(area, 0, 'barricade at ' + hp + ' HP');
   }
-  for (const kind of ['hangar', 'bunker', 'cabin', 'relay', 'freight'] as const) {
-    const work = one(kind);
-    const area = fighting((g) => drawWork(g, work, 0, false), work.y, true);
-    assert.equal(area, 0, kind);
-  }
+  for (const kind of ['hangar', 'bunker', 'cabin', 'relay', 'freight'])
+    assert.ok(
+      outposts.some((work) => work.kind === kind),
+      kind,
+    );
+  for (const work of outposts)
+    for (const stage of [0, 1, 2] as const)
+      for (const far of [false, true]) {
+        const area = fighting((g) => drawWork(g, work, stage, far), work.y, true);
+        assert.equal(area, 0, [work.id, stage, far].join('/'));
+        if (work.kind === 'freight' && !stage && !far)
+          assert.equal(
+            fighting((g) => drawWork(g, work, stage, far, undefined, true), work.y, true),
+            0,
+            'burnt carrier',
+          );
+      }
 });
 
 test('crystal highlights share edges with the facets around them', () => {
@@ -253,7 +265,7 @@ test('Expedition fittings, walkways and moving platforms have a single exposed f
     });
   } as unknown as typeof OffscreenCanvas;
   const plan = planExpedition(1, 1);
-  for (const kind of ['rack', 'pillar', 'tank'] as const) {
+  for (const kind of ['rack', 'pillar', 'tank', 'bank', 'crate', 'pipe'] as const) {
     const owner = plan.rooms.find((r) => r.cover.some((c) => c.kind === kind && !c.pier))!;
     const fitting = owner.cover.find((c) => c.kind === kind && !c.pier)!;
     const area = fighting((g) => stores(g, fitting, owner, plan.site, 42), 0, true);
@@ -278,4 +290,15 @@ test('Expedition fittings, walkways and moving platforms have a single exposed f
     0,
     'low pier',
   );
+  const cave = planExpedition(2, 1);
+  const sump = cave.rooms.find((r) => r.role === 'sump' && r.cover.some((c) => c.pier && c.h < r.h))!;
+  const supports = sump.cover.filter((c) => c.pier && c.h < sump.h);
+  assert.ok(supports.length > 0);
+  for (const column of supports) {
+    assert.equal(
+      fighting((g) => pier(g, column, sump, cave, sump.cover.indexOf(column)), 0, true),
+      0,
+      'rock under the metal cap at ' + column.h,
+    );
+  }
 });

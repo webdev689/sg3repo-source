@@ -13,6 +13,7 @@ import { cityItem, citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
 import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../mission/scene/gear.ts';
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
+import type { View } from '../gpu/raumPath.ts';
 import type { Person } from '../gpu/raumData.ts';
 import { shopDoor, shopDesk, shopWidth, shopLane, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
@@ -248,6 +249,7 @@ export function street(
   guide: CourtGuide,
   signal: Signal,
   motion?: UiMotion,
+  view?: View,
 ) {
   const {
     left,
@@ -259,7 +261,7 @@ export function street(
     tapeY,
   } = courtStrip(city.view);
   const dest = destinations[city.target];
-  const route = dest ? guide.follow(player, city.target) : null;
+  const route = dest ? guide.follow(player, city.target, view) : null;
   const center = left + span / 2;
   const mid = y + height / 2;
   const here = area(guide, player, district);
@@ -286,7 +288,7 @@ export function street(
   const faceSpeaker =
     route?.arrived &&
     (city.target < 4 || (city.target >= 6 && city.target !== 9 && city.target !== 10)) &&
-    Math.abs(route.angle) > 0.66;
+    (route.turn ?? Math.abs(route.angle) > 0.66);
   const pin =
     route && (!route.arrived || faceSpeaker)
       ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, focus: true }]

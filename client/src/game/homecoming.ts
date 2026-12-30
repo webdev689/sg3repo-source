@@ -14,7 +14,7 @@ import { drawPrompt } from '../mission/scene/prompt.ts';
 import { gestureStamp, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
-import { courtUse } from './courtUse.ts';
+import { courtSeat, courtUse } from './courtUse.ts';
 import { standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
@@ -35,8 +35,7 @@ import {
   type Body,
 } from './arrivalShots.ts';
 import { CourtCrowd } from './courtCrowd.ts';
-import { courtCaption } from './courtCaption.ts';
-import type { Overheard } from './homeSpeech.ts';
+import { courtCaption, CourtDispatch } from './courtCaption.ts';
 import type { Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
@@ -129,9 +128,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   let sitting: Seat | undefined;
   let gesture: HomeFrame['gesture'],
     began = 0,
-    lastBulletin = '',
-    nextCable = 0,
-    cable: Overheard | undefined;
+    radio = new CourtDispatch();
   let names: HomeFrame['archive'];
   const dispatch: Person = {
     id: 'court-dispatch',
@@ -143,9 +140,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   };
   function reset() {
     sitting = gesture = undefined;
-    lastBulletin = '';
-    nextCable = 0;
-    cable = undefined;
+    radio = new CourtDispatch();
     names = undefined;
     scene.engrave([]);
     motion.clear();
@@ -281,18 +276,17 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         }
       }
     }
-    const action =
-      awake && !near && !talking && !frame.reading ? courtUse(player, sitting, others, selfId, scene.sight) : undefined;
-    if (action && frame.use) {
-      if (action.kind === 'seat') {
-        sitting = action.seat;
+    const canUse = awake && !near && !talking && !frame.reading && !frame.welcome && (frame.city?.cursor ?? -1) < 0;
+    const seat = canUse ? courtSeat(player, sitting, others, selfId, scene.sight) : undefined;
+    if (seat && frame.use) {
+      if (seat.kind === 'seat') {
+        sitting = seat.seat;
         Object.assign(player, sitting, { pitch: 0, bob: 0 });
         gesture = undefined;
-      } else if (action.kind === 'stand' && sitting) {
+      } else if (sitting) {
         Object.assign(player, standFrom(sitting));
         sitting = undefined;
-      } else if (action.kind === 'inspect') frame.visitPlace?.('inspect', action.id);
-      else if (action.kind === 'board' || action.kind === 'memorial') frame.visitPlace?.(action.kind);
+      }
     }
     const walking =
       !desk && frame.departure === undefined && t >= cover + blinkAt
@@ -325,6 +319,14 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       : fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
     const local = walking?.figure;
     const figures = actors.figures(desk ? [] : others, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
+    const visible = figures.map((figure) => figure.person);
+    const visit = canUse && !seat ? courtUse(player, visible, scene.sight, cam, w / h) : undefined;
+    if (visit && frame.use) {
+      if (visit.kind === 'inspect') frame.visitPlace?.('inspect', visit.id);
+      else frame.visitPlace?.(visit.kind);
+    }
+    const action = visit ?? (frame.use ? undefined : seat);
+    if ((!action && !near) || frame.use) motion.forget('speak');
     if (cam.hull && frame.registry) scene.fitCarrier(Keel.hullAtlas(frame.registry));
     const cast = local ? [local, ...figures] : figures;
     scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, cast, conversationStart, people);
@@ -339,12 +341,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     // The directory stays above the retreating street HUD. Keep sound, input and
     // route changes outside the paint callbacks, which can outlive this frame.
     try {
-      if (frame.reading) return;
-      if (
-        browsing ||
-        frame.welcome ||
-        (frame.use && action && ['inspect', 'memorial', 'board'].includes(action.kind))
-      ) {
+      if (frame.reading || browsing || frame.welcome || (frame.use && visit)) {
+        radio.follow(t, frame.pulse?.bulletin, false);
         frame.speech?.stop();
         return;
       }
@@ -362,14 +360,11 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         t >= 59.95 &&
         t - entered >= 3.1 &&
         wardAt(player.x, player.z) === district;
-      if (!freeCaption || !story) cable = undefined;
-      else if (t > 63 && t >= nextCable && story !== lastBulletin) {
-        lastBulletin = story;
-        cable = { text: story, born: t, end: t + Math.max(4.5, story.length * 0.077) };
-        nextCable = t + 39;
-      }
-      // One voice owns the caption area. A radio bulletin takes priority over the street.
-      const air = cable && t < cable.end ? cable : undefined;
+      // Never start a report that cannot be captioned between the controls.
+      const report = radio.follow(t, story, freeCaption);
+      const plate = report && courtCaption(ctx, w, h, report, frame, dispatch.name);
+      if (report && !plate) radio.follow(t, story, false);
+      const air = plate && report;
       const heard =
         awake &&
         !cam.figure &&
@@ -382,23 +377,17 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           scene.sight,
           freeCaption && !air,
         );
-      const voice = air || heard;
-      const voicePlate = voice ? courtCaption(ctx, w, h, voice, frame, air ? dispatch.name : undefined) : undefined;
+      const voicePlate = plate ?? (heard ? courtCaption(ctx, w, h, heard, frame) : undefined);
       if (presence && awake && !cam.figure && !talking) {
         const avoid = (near || action) && hud ? [promptBounds(hud, w)] : [];
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
         if (voicePlate) avoid.push(voicePlate);
-        plates.draw(
-          ctx,
-          w,
-          h,
-          cam,
-          scene.sight,
-          figures.map((figure) => figure.person),
-          selfId,
-          t,
-          { touch, steady, avoid, ...(frame.safe ? { safe: frame.safe } : {}) },
-        );
+        plates.draw(ctx, w, h, cam, scene.sight, visible, selfId, t, {
+          touch,
+          steady,
+          avoid,
+          ...(frame.safe ? { safe: frame.safe } : {}),
+        });
       }
       if (!talking && !cam.figure) headings(ctx, w, h, t, frame.touch);
       if (!awake || cam.figure) {
@@ -434,7 +423,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       }
       voicePlate?.paint();
       if (desk) return;
-      if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion);
+      if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion, cam);
       if (hud && gesture) gestureStamp(ctx, hud, w, h, gesture, mode);
       if (talking) {
         const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Host } from '../run.ts';
-import type { Model } from '../render/g.ts';
+import type { Model, Point } from '../render/g.ts';
 import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
 import { setFrame, type Frame } from './frame.ts';
-import { REF_SCREEN } from './screen.ts';
+import { edges, REF_SCREEN } from './screen.ts';
 
 /** The blurs that were set, on the layer and on the canvases kept beside it. */
 const blurs: unknown[] = [];
@@ -51,6 +51,7 @@ registerHooks({
 const { Vault } = await import('./vault.ts');
 
 const { drawGuardian } = await import('./guardian.ts');
+const { guardianClock } = await import('./bulwark.ts');
 
 const warden = () =>
   ({
@@ -72,19 +73,27 @@ const warden = () =>
     hurt: 0,
   }) as unknown as Host;
 
-test('the dormant body, awakening and live Vault fight draw an articulated guardian', () => {
+test('the Vault uses the same articulated guardian from awakening through both collapses', () => {
   const boss = warden();
   const models: Model[] = [];
+  const meshes: Float32Array[] = [];
+  const chips: Point[] = [];
+  const prints: Point[] = [];
   const g = {
     cam: {},
-    tile() {},
+    tile(_: unknown, a: Point, _b: Point, c: Point) {
+      prints.push([(a[0] + c[0]) / 2, 0, (a[2] + c[2]) / 2]);
+    },
     glow() {},
     light() {},
-    box() {},
+    box(x: number, y: number, z: number) {
+      chips.push([x, y, z]);
+    },
     rod() {},
     model(body: Model) {
       assert.ok(body.vertices.length > 24000 && body.vertices.every(Number.isFinite));
       models.push(body);
+      meshes.push(body.vertices.slice());
     },
   };
   setFrame({
@@ -95,10 +104,32 @@ test('the dormant body, awakening and live Vault fight draw an articulated guard
     screen: REF_SCREEN,
   } as unknown as Frame);
   Vault.reveal(0, true);
+  Vault.reveal(2.75, false);
+  const palms = prints.slice(-2);
+  assert.ok(chips.length > 0);
+  for (const [x, , z] of chips)
+    assert.ok(
+      palms.some(([u, , v]) => Math.hypot(x - u, z - v) < 0.36),
+      'debris missed the palm',
+    );
   Vault.reveal(4.05, false);
   drawGuardian(boss, boss.bearing!, 'idle', 0);
-  assert.equal(models.length, 3);
-  assert.equal(models[1], models[2]);
+  assert.ok(
+    meshes[2]!.every((v, i) => v === meshes[3]![i]),
+    'a pose jumped when control returned',
+  );
+  for (const firstBreak of [0, 1]) {
+    const dead = { ...boss, hp: 0, mask: 3, age: 4.05, firstBreak };
+    const [action, age] = guardianClock(dead, 6);
+    assert.equal(action, firstBreak ? 'deathR' : 'death');
+    drawGuardian(dead, dead.bearing!, action, age);
+  }
+  assert.equal(models.length, 6);
+  assert.ok(models.slice(2).every((model) => model === models[1]));
+  assert.ok(
+    meshes[4]!.some((v, i) => v !== meshes[5]![i]),
+    'the two collapse tracks were identical',
+  );
 });
 
 test('the opening title, vulnerability, pod and health use the field faces without a blurred name layer', () => {
@@ -106,6 +137,7 @@ test('the opening title, vulnerability, pod and health use the field faces witho
   const run = {
     t: 65,
     step: 'boss',
+    dead: false,
     age: 9,
     p: { x: 0, z: -60, yaw: 0 },
     host: [boss],
@@ -134,8 +166,17 @@ test('the opening title, vulnerability, pod and health use the field faces witho
   assert.match(labels.get('SHOOT POD')!, /Space/);
   assert.match(labels.get('100%')!, /DM/);
   labels.clear();
-  Vault.meter(boss, 1, 0.5);
+  run.dead = true;
+  Vault.meter(boss);
   assert.equal(labels.has('SHOOT POD'), false);
+  run.dead = false;
+  run.step = 'exit';
+  run.age = 0.5;
+  labels.clear();
+  Vault.meter(Vault.falling()!, 1, run.age);
+  assert.equal(labels.has('SHOOT POD'), false);
+  run.age = 0.92;
+  assert.equal(Vault.falling(), undefined);
   assert.deepEqual(blurs, []);
 });
 
@@ -166,4 +207,61 @@ test('returning from the wrist gives an active dodge warning full contrast immed
   Vault.fight(boss);
   fieldMotion.end();
   assert.deepEqual(warnings, [1]);
+});
+
+test('the Vault plates fit between the compass, controls and radio with asymmetric safe insets', () => {
+  for (const screen of [
+    REF_SCREEN,
+    { width: 768, height: 576, safe: [9, 37, 14, 29] as const },
+    { width: 935, height: 432, safe: [4, 22, 18, 54] as const },
+  ]) {
+    const edge = edges(screen);
+    const p = { x: 0, z: -60, stam: 50 };
+    const volley = { phase: 3, radius: 1, start: 64, finish: 65.25, tracks: [[p, p]] };
+    const boss = { ...warden(), wind: true, volley } as unknown as Host;
+    const frame = {
+      run: {
+        t: 65,
+        step: 'boss',
+        p,
+        host: [boss, { hp: 1, broodId: 1 }],
+        brood: [{ born: 64, hatch: 66, hatched: null, cancelled: null }],
+      },
+      ctx: pen(screen.width, screen.height),
+      screen,
+      prefs: { steady: true },
+      touchMode: true,
+    } as unknown as Frame;
+    const { ctx } = frame;
+    let origin = { x: 0, y: 0, scale: 1 };
+    const stack: (typeof origin)[] = [];
+    ctx.save = () => {
+      stack.push({ ...origin });
+    };
+    ctx.restore = () => {
+      origin = stack.pop()!;
+    };
+    ctx.translate = (x, y) => {
+      origin.x += x * origin.scale;
+      origin.y += y;
+    };
+    ctx.scale = (x) => {
+      origin.scale *= x;
+    };
+    const labels = new Map<string, [number, number]>();
+    ctx.fillText = (word, x, y) => {
+      labels.set(word, [origin.x + origin.scale * x, origin.y + y]);
+    };
+    setFrame(frame);
+    Vault.meter(boss);
+    const [left, title] = labels.get('BULWARK')!,
+      [right] = labels.get('100%')!;
+    assert.ok(left > edge.l + 231 && right < edge.r + 514);
+    assert.ok(title - 17 > edge.t + 32, 'title covered the compass');
+    const [jump, line] = labels.get('JUMP')!;
+    assert.ok(jump < right && line > title + 20 && line + 12 < edge.t + 119, 'warning covered the radio caption');
+    const [side, pods] = labels.get('SHOOT POD')!,
+      [, adds] = labels.get('SKITTERLING')!;
+    assert.ok(side > right && pods > edge.t && adds + 7 < edge.t + 61, 'brood covered Pause');
+  }
 });

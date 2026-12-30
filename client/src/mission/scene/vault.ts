@@ -54,7 +54,7 @@ function camera(p: Player, t: number, steady: boolean): Camera {
 }
 
 function reveal(t: number, sleep: boolean) {
-  const points = awakenGuardian(t, sleep ? undefined : run.host[0]);
+  const { points, palms, yaw } = awakenGuardian(t, sleep ? undefined : run.host[0]);
   const rise = ramp(t, 0.55, 1.5),
     throb = prefs.steady ? 0 : 0.46 * hit(t, 0.42, 0.37) + 0.59 * hit(t, 1.65, 0.42) + 0.34 * hit(t, 2.75, 0.45);
   const life = sleep ? 0 : ramp(t, 0.23, 0.65) * (1 - ramp(t, 3.48, 4.1));
@@ -93,15 +93,18 @@ function reveal(t: number, sleep: boolean) {
       );
       if (i % 5 === 0) g.glow(a, b, z, r * 10, '#fb421e', fire * 0.72);
     }
-    // Fragments kick outward from the heels as the wrists hit the floor.
+    // The soldier can enter off axis. Throw debris from the same prints as the wrist shadows.
+    const palm = palms[side < 0 ? 0 : 1]!;
     for (let j = 0; j < 24; j++) {
       const q = clamp(t - 2.665 - 0.13 * hashFloat(j)),
         a = hashFloat(j + 13 * side),
         v = hashFloat(j - 41);
       if (q <= 0 || q >= 0.85) continue;
-      const x = side * (1.68 + q * (0.65 + v * 2.23)),
+      const dx = side * q * (0.65 + v * 2.23),
+        dz = (v - 0.4) * q * 2.71,
+        x = palm[0] + dx * cos(yaw) + dz * sin(yaw),
         y = max(0.028, 0.15 + q * (1.22 + 3.9 * a) - q * q * 8.2),
-        z = -69.66 + (v - 0.4) * q * 2.71;
+        z = palm[2] + dz * cos(yaw) - dx * sin(yaw);
       const w = (0.023 + 0.031 * a) * (1 - ramp(q, 0.53, 0.85));
       g.box(x, y, z, w * 1.6, w, 0.89 * w, j % 3 ? '#61524c' : '#af3346', j + q * 6, q * 12);
     }
@@ -142,10 +145,16 @@ function rail(e: Host, y: number, appear = 1) {
   }
 }
 
+const fadeEnd = 0.91;
+function falling() {
+  const boss = run.step === 'exit' && run.age < fadeEnd ? run.host?.[0] : undefined;
+  return boss?.kind === 'bulwark' ? boss : undefined;
+}
+
 function meter(e: Host, appear = 1, death = -1) {
   const { label, tone, position, reading } = guardianStatus(e);
   ctx.save();
-  if (death >= 0) ctx.globalAlpha *= 1 - ramp(death, 0.21, 0.91);
+  if (death >= 0) ctx.globalAlpha *= 1 - ramp(death, 0.21, fadeEnd);
   ctx.save();
   stripPlate(123, 36, 34);
   rect(-120, 5, 2, 15, tone);
@@ -154,7 +163,7 @@ function meter(e: Host, appear = 1, death = -1) {
   text(reading, 114, 16, 12, tone, 'right');
   rail(e, 23, appear);
   ctx.restore();
-  if (death < 0) {
+  if (death < 0 && e.hp > 0 && !run.dead) {
     objective(e);
     brood();
   }
@@ -254,4 +263,4 @@ function fight(e: Host, shown = true) {
 }
 
 /** The vault's camera, reveal, title card and meter. */
-export const Vault = { camera, reveal, intro, meter, fight };
+export const Vault = { camera, reveal, intro, meter, fight, falling };

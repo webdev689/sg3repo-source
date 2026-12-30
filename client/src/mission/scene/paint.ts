@@ -47,6 +47,7 @@ import { touchHud } from './touch.ts';
 import { axisFades } from './axisFilm.ts';
 import { departBars } from './departFilm.ts';
 import { Vault } from './vault.ts';
+import { fieldLockBottom } from './lockHud.ts';
 import { paintWorld } from './world.ts';
 import { reels, stageOf } from '../../platform/introStage.ts';
 
@@ -135,7 +136,10 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
   }
   if (!stage.play || stage.screen === 'hub')
     return { ...span, anchor: (stage.inPerson ? 393 : 360) + edge.b, above: true };
-  if (touchMode || (stage.combat && !stage.boss)) {
+  const vault = stage.boss || !!Vault.falling();
+  if (touchMode || (stage.combat && !vault)) {
+    const lock = fieldLockBottom();
+    const top = vault ? 119 : missionOf(run) || stage.mounted ? 75 : 56;
     const tab = open ? orbitalLayout(edge, touchMode, orbitalSlots({ ...run, profile })) : null;
     const left = edge.l + 231;
     // A touch screen's Pause begins at 715.
@@ -147,8 +151,8 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
       right: mid + width / 2,
       center,
       size,
-      compact: stage.boss,
-      anchor: edge.t + (stage.boss ? 119 : missionOf(run) || stage.mounted ? 75 : 56),
+      compact: vault || !!lock,
+      anchor: edge.t + Math.max(top, lock + 4),
       above: false,
     };
   }
@@ -158,9 +162,9 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
     right: center + width / 2,
     center,
     size,
-    compact: stage.boss,
+    compact: vault,
     above: true,
-    anchor: (stage.boss && profile.boostPack ? 320 : 335) + edge.b,
+    anchor: (vault && profile.boostPack ? 320 : 335) + edge.b,
   };
 }
 
@@ -331,7 +335,8 @@ export function paint(frame: Frame): Shown {
   drivenOut = s === 'depart' ? u > reels[s]! - 0.2 : drivenOut && s === 'chase';
   if (s === 'axis') axisFades(u);
   if (s === 'awaken') Vault.intro(u);
-  if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
+  const falling = Vault.falling();
+  if (falling) Vault.meter(falling, 1, u);
   if (stageOf(s).play && frame.wrist?.active) {
     const boss = stageOf(s).boss && run.host.find((host) => host.kind === 'bulwark' && host.hp > 0 && host.t >= 0);
     if (boss) Vault.fight(boss, false);

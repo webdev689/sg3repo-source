@@ -192,6 +192,12 @@ export function pier(g: G, c: Cover, r: Room, plan: ExpeditionPlan, index: numbe
   const { w, d, x, z, h } = c;
   const { block, mat } = wallKit(g, x, z);
   const cave = plan.site === 'cave';
+  const capped = h < r.h,
+    rimY = h - 0.048,
+    rimHeight = 0.14;
+  // The corner facets return flush to the collider. Stop the rock at the underside
+  // of the cap so only the metal owns the outer faces along the top of a low pier.
+  const rockHeight = capped ? rimY - rimHeight / 2 : h;
   block(0, h / 2, 0, w - 0.08, h, d - 0.08, dark);
   for (const [i, side] of sides.entries()) {
     const face = wallKit(g, x, z, side);
@@ -201,7 +207,7 @@ export function pier(g: G, c: Cover, r: Room, plan: ExpeditionPlan, index: numbe
       depth = (i % 2 === 0 ? d : w) / 2 - 0.032;
     const id = r.id + index * 3 + i;
     if (cave) {
-      fissure(face, span, h, depth, plan, id, inside);
+      fissure(face, span, rockHeight, depth, plan, id, inside);
       // Drill racks are bolted to the exposed return of a wide rock pier.
       if (inside && span >= 4 && h > 3 && (r.role === 'drill' || r.role === 'store')) {
         const u = (id % 2 ? 1 : -1) * (span * 0.5 - 1.23);
@@ -211,7 +217,7 @@ export function pier(g: G, c: Cover, r: Room, plan: ExpeditionPlan, index: numbe
       }
     } else cladding(face, span, h, depth, plan, id, inside, r);
   }
-  if (h < r.h) {
+  if (capped) {
     const n = Math.ceil(w / 3),
       m = Math.ceil(d / 3);
     for (let i = 0; i < n; i++)
@@ -227,8 +233,8 @@ export function pier(g: G, c: Cover, r: Room, plan: ExpeditionPlan, index: numbe
         );
       }
     for (const s of pair) {
-      block(s * (w / 2 - 0.065), h - 0.048, 0, 0.132, 0.14, d, brass);
-      block(0, h - 0.048, s * (d / 2 - 0.065), w - 0.262, 0.14, 0.13, steel);
+      block(s * (w / 2 - 0.065), rimY, 0, 0.132, rimHeight, d, brass);
+      block(0, rimY, s * (d / 2 - 0.065), w - 0.262, rimHeight, 0.13, steel);
     }
   }
 }

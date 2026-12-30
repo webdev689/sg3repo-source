@@ -5,7 +5,10 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { cityGuide, clear, CourtGuide, courtStep, wardAt, goals } from './courtGuide.ts';
 import { courtSeats, departures, standFrom } from '../gpu/courtAnnex.ts';
-import { courtUse } from './courtUse.ts';
+import { lens } from '../gpu/raumPath.ts';
+import { visibleCommanders } from './courtActors.ts';
+import { CommanderLens, courtClearance } from './commanderLens.ts';
+import { courtSeat, courtUse } from './courtUse.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -147,6 +150,27 @@ if (stage)
     const board = departures;
     assert.ok(!clear(city.blocks, board.x, board.z));
     assert.ok(courtObstructed(sight, board.x, board.z + 2, board.x, board.z - 2));
+    for (const side of [-1, 1]) {
+      const yaw = side === 1 ? 0 : Math.PI;
+      const peer = { x: board.x, z: board.z - side, id: 'far', account: 'far', name: 'Far', level: 1 };
+      const player = { x: board.x, z: board.z + side * 0.54, yaw, y: 1.65, pitch: 0 };
+      const shoulder = new CommanderLens().place(
+        player,
+        0,
+        false,
+        (from, to) => courtClearance(from, to, city.blocks, sight, false),
+        0,
+        true,
+        true,
+      );
+      assert.ok(shoulder);
+      for (const eye of [player, shoulder]) {
+        const camera = lens([eye.x, eye.y, eye.z], eye.yaw, eye.pitch, 0, 1.095);
+        assert.deepEqual(visibleCommanders([peer], 'self', camera.eye, camera, 16 / 9, sight), []);
+        assert.equal(courtUse(player, [peer], sight, camera, 16 / 9)?.kind, 'board');
+        assert.equal(guide.follow(player, 11, camera)?.turn, false);
+      }
+    }
     assert.ok(!courtObstructed(sight, 0, 20, 0, 4), 'memorial in sight on arrival');
     for (let z = guide.goal(12)!.z; z <= 20; z += 0.25) assert.ok(clear(city.blocks, 0, z));
     for (const [x, , z, width, height, name] of city.flora) {
@@ -174,8 +198,10 @@ if (stage)
         assert.equal(player.x, nextX);
         assert.equal(player.z, nextZ);
       }
-      if (index === 11 || index === 12)
-        assert.equal(courtUse(player, undefined, [], '', sight)?.kind, index === 11 ? 'board' : 'memorial');
+      if (index === 11 || index === 12) {
+        const camera = lens([player.x, 1.65, player.z], player.yaw, 0, 0, 1.095);
+        assert.equal(courtUse(player, [], sight, camera, 16 / 9)?.kind, index === 11 ? 'board' : 'memorial');
+      }
       if (index === 4 || index === 5 || index >= 9) return;
       const speaker = city.people.find(({ id }) =>
         index < 4 ? envoyIndex(id) === index : marketFor(id) === counters[index - goals.length],
@@ -190,6 +216,9 @@ if (stage)
     for (let index = 0; index < goals.length + counters.length + 4; index++) walk(index);
     // The narrow south workshop aisle, lookout rail and north gate all
     // constrain diagonal turns that look clear from grid endpoints alone.
+    walk(11, { x: 0, z: 5.5 });
+    walk(11, { x: 8, z: 11.5 });
+    walk(12, { x: departures.x, z: departures.z + 3 });
     walk(6, { x: -9.25, z: 54.5 }, 0.084);
     walk(7, goals[5], 0.067);
     walk(8, goals[0], 0.084);
@@ -203,7 +232,7 @@ if (stage)
       const { x, z } = standFrom(seat);
       assert.ok(clear(city.blocks, seat.x, seat.z), 'seated at ' + [seat.x, seat.z].join(', '));
       assert.ok(clear(city.blocks, x, z), 'standing at ' + [x, z].join(', '));
-      const use = courtUse({ x, z, yaw: seat.yaw + Math.PI }, undefined, [], '', sight);
+      const use = courtSeat({ x, z, yaw: seat.yaw + Math.PI }, undefined, [], '', sight);
       assert.ok(use?.kind === 'seat' && use.seat === seat);
     }
     // Approach from the delivery lane, cross between neighbouring shops,

@@ -5,7 +5,7 @@ import { coal, iron, steel, glow, metal, amber, frost, brass, sides, slate, soli
 
 export const tribute = ['SOL COURT', 'WE REMEMBER', 'THE FALLEN'];
 // World metres. The north mesh reverses Z, but the guide and prompts use world coordinates.
-export const departures = { x: 3, z: 7.5, width: 4.4, depth: 0.4 };
+export const departures = { x: 3, y: 1.93, z: 7.5, width: 4.4, height: 2.1, depth: 0.4 };
 const rise = 2.45;
 const landing = 9.5;
 const slopeLength = 8.5;
@@ -214,17 +214,17 @@ export function courtAnnex(mesh: DistrictMesh) {
 
   // Both faces serve the central walk. Keep the gardener's crossing and
   // the view from Arrivals to the memorial clear of the freestanding board.
-  const { x, z, width, depth } = departures;
+  const { x, y, z, width, height, depth } = departures;
   solid(mesh, x, -z, width, 0.24, depth, iron);
-  mesh.box(x, 1.93, -z, width, 2.1, 0.24, iron, metal);
+  mesh.box(x, y, -z, width, height, 0.24, iron, metal);
   for (const side of sides) {
     mesh.box(x + side * (width / 2 - 0.18), 1.6, -z, 0.16, 2.84, 0.36, brass, metal);
-    mesh.box(x, 1.93, -z + side * 0.13, width - 0.52, 1.86, 0.04, coal);
-    mesh.sign(x, 2.49, -z + side * 0.16, 3.74, 0.42, 'DEPARTURES', cream, side > 0);
+    mesh.box(x, y, -z + side * 0.13, width - 0.52, height - 0.24, 0.04, coal);
+    mesh.sign(x, y + 0.56, -z + side * 0.16, 3.46, 0.52, 'DEPARTURES', cream, side > 0);
     for (let i = 0; i < 3; i++) {
-      const y = 1.99 - i * 0.32;
-      mesh.box(x + side * 1.67, y, -z + side * 0.16, 0.14, 0.14, 0.03, frost, glow);
-      mesh.box(x, y, -z + side * 0.16, 2.78 - i * 0.32, 0.09, 0.03, steel, metal);
+      const row = y + 0.06 - i * 0.32;
+      mesh.box(x + side * 1.67, row, -z + side * 0.16, 0.14, 0.14, 0.03, frost, glow);
+      mesh.box(x, row, -z + side * 0.16, 2.78 - i * 0.32, 0.09, 0.03, steel, metal);
     }
   }
   mesh.lamp(x, 3.3, -z, 4, frost, 0.62);

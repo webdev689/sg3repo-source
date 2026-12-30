@@ -1,4 +1,6 @@
+import { departureFace } from './courtUse.ts';
 import { departures } from '../gpu/courtAnnex.ts';
+import type { View } from '../gpu/raumPath.ts';
 import type { City } from '../gpu/raumData.ts';
 import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
@@ -155,6 +157,7 @@ export interface Guidance {
   angle: number;
   distance: number;
   arrived: boolean;
+  turn?: boolean;
 }
 /** Lazily bake a half-metre occupancy map from the same swept-body test as walking.
  *  A destination owns a reverse path tree, so walking off course needs no rebuild. */
@@ -318,11 +321,18 @@ export class CourtGuide {
     if (deviation < 0.00001) return true;
     return deviation <= 0.16 && this.free(player, b);
   }
-  follow(player: CourtPoint & { yaw: number }, destination: number): Guidance | null {
+  follow(player: CourtPoint & { yaw: number }, destination: number, view?: View): Guidance | null {
     const goal = this.goal(destination);
     if (!goal || !Number.isFinite(player.x + player.z + player.yaw)) return null;
+    const speaker = this.stops[destination]?.speaker;
+    // Both sides are usable. Never lead someone at the rear around to
+    // Arrivals, or tell them to back away after they reach the board.
+    if (speaker === departures) {
+      const panel = departureFace(player, view);
+      if (panel)
+        return { angle: panel.aimed ? 0 : bearing(player, panel), distance: 0, arrived: true, turn: !panel.aimed };
+    }
     if (distance(player, goal) < 1.15 && this.free(player, goal)) {
-      const speaker = this.stops[destination]?.speaker;
       return { angle: speaker ? bearing(player, speaker) : 0, distance: 0, arrived: true };
     }
     if (destination !== this.active) {

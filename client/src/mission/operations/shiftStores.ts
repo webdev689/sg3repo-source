@@ -28,11 +28,12 @@ function crate(
     medical = site === 'wreck' && ['ward', 'release', 'arrival', 'freight'].includes(role);
   block(0, h / 2, 0, w - 0.09, h - 0.075, d - 0.08, black);
   block(0, h / 2, 0, w - 0.04, h - 0.21, d - 0.05, col);
-  block(0, h - 0.12, 0, w, 0.14, d, dark);
+  // Seat the lid behind the raised straps and corner guards on all four sides.
+  block(0, h - 0.12, 0, w - 0.024, 0.14, d - 0.024, dark);
   mat(stamp(4), 0, h - 0.025, 0, w * 0.59, d * 0.83);
   for (const s of pair) {
     block(w * 0.33 * s, h / 2, 0, 0.155, h, d, iron);
-    block(w * 0.33 * s, h - 0.01, 0, 0.079, 0.025, d, edge);
+    block(w * 0.33 * s, h - 0.01, 0, 0.079, 0.025, d - 0.02, edge);
     for (const end of pair) {
       block((w * 0.5 - 0.11) * s, h / 2, (d * 0.5 - 0.11) * end, 0.22, h, 0.22, steel);
       block(w * 0.33 * s, h * 0.54, (d * 0.5 + 0.01) * end, 0.21, 0.46, 0.069, black);
@@ -66,8 +67,8 @@ function crate(
 function cabinet({ block, panel, mat }: Kit, w: number, d: number, h: number, roll: boolean, id: number) {
   const face = d * 0.5;
   block(0, h * 0.4, 0, w - 0.18, h * 0.8, d - 0.12, dark);
-  block(0, h - 0.22, -0.06, w, 0.44, d - 0.17, iron);
-  block(0, 0.15, 0, w, 0.3, d, black);
+  block(0, h - 0.22, -0.06, w - 0.03, 0.44, d - 0.17, iron);
+  block(0, 0.15, 0, w - 0.036, 0.3, d - 0.04, black);
   mat(skin('seam', 2), 0, h + 0.005, 0, w * 0.87, d * 0.6);
   for (const s of pair) {
     block(s * w * 0.287, 0.76, face - 0.09, w * 0.368, 1.01, 0.176, plate);
@@ -206,7 +207,7 @@ function table({ block, bar, mat }: Kit, w: number, d: number, h: number, role: 
 }
 
 function manifold({ block, bar, panel }: Kit, w: number, d: number, h: number, col: string, site: Site) {
-  block(0, h * 0.29, 0, w, h * 0.58, d - 0.12, dark);
+  block(0, h * 0.29, 0, w - 0.048, h * 0.58, d - 0.12, dark);
   for (const s of pair) {
     const y = h - 0.436,
       v = s * d * 0.243;
@@ -214,13 +215,13 @@ function manifold({ block, bar, panel }: Kit, w: number, d: number, h: number, c
     // The inspection cap leaves a dark annulus at the pipe end.
     for (const side of pair) {
       const x = (side * w) / 2;
-      bar([x, y, v], [x + side * 0.024, y, v], 0.284, black, 8);
-      bar([x + side * 0.024, y, v], [x + side * 0.042, y, v], 0.19, iron, 6);
+      bar([x - side * 0.014, y, v], [x + side * 0.024, y, v], 0.284, black, 8);
+      bar([x + side * 0.012, y, v], [x + side * 0.042, y, v], 0.19, iron, 6);
     }
     for (const a of [-1, -0.5, 0.5, 1]) {
       const u = a * (w / 2 - 0.14);
       bar([u - 0.08, y, v], [u + 0.08, y, v], 0.435, iron, 6);
-      block(u, h * 0.32, v, 0.16, h * 0.67, 0.82, edge);
+      block(u, h * 0.32, v, 0.136, h * 0.67, 0.82, edge);
     }
   }
   const face = d / 2;

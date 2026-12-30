@@ -139,16 +139,18 @@ test('a mounted, throwing or reviving soldier is never told to jump', () => {
     assert.deepEqual(draw([boss()], patch), ['LOW SWEEP', '0.3s', 'MOVE']);
 });
 
-test('the vault keeps the remaining target visible through temporary armor', () => {
-  for (const [mask, target] of [
-    'Break both shoulders',
-    'Break right shoulder',
-    'Break left shoulder',
-    'Shoot the core',
-  ].entries()) {
-    const objectiveAt = (shattered: number) => draw([{ hp: 54, mask, shattered }], {}, true);
-    assert.deepEqual(objectiveAt(1.1), [target]);
-    if (mask) assert.deepEqual(objectiveAt(0.5), [target + '    /    75% less damage']);
+test('the Vault identifies the same target from both sides through temporary armor', () => {
+  for (const bearing of [0, Math.PI]) {
+    for (const [mask, target] of [
+      'Break both shoulders',
+      'Break last shoulder',
+      'Break last shoulder',
+      'Shoot the core',
+    ].entries()) {
+      const objectiveAt = (shattered: number) => draw([{ hp: 54, mask, shattered, bearing }], {}, true);
+      assert.deepEqual(objectiveAt(1.1), [target]);
+      if (mask) assert.deepEqual(objectiveAt(0.5), [target + '    /    75% less damage']);
+    }
   }
 });
 

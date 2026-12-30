@@ -258,10 +258,10 @@ impl Conquest {
         let next = on(at).unwrap_or(post);
         let feet = land.height(at[0], at[1]);
         if !run.vehicles.is_empty() || self.on_works(run, next, feet) {
-            let mut path = core::iter::successors(Some(next), |&point| on(point)).take(crate::vehicle::round::SKIPS);
+            let path = core::iter::successors(Some(next), |&point| on(point)).take(crate::vehicle::round::SKIPS);
             let free = |&point: &[f64; 2]| Self::off_hulls(run, point) && !self.on_works(run, point, feet);
-            let past = path.find(free).unwrap_or(next);
-            if let Some(by) = run.round_hulls(at, past, feet, crate::vehicle::driver::ELBOW)
+            let around = |past| run.round_hulls_on(at, past, feet, crate::vehicle::driver::ELBOW, Some(RESERVE_RADIUS));
+            if let Some(by) = path.filter(free).find_map(around)
                 && by != next
             {
                 return by;

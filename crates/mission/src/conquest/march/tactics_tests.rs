@@ -602,10 +602,20 @@ fn a_section_staggers_its_magazine_changes_under_cover_and_forgoes_them_under_a_
 fn a_section_rounds_a_gap_too_narrow_for_a_rifleman_and_a_parked_tank() {
     let walls = [-6.3, 6.3].map(|x| (1, [x, FLOOR, -8.], [12., 5., 1.], 0.));
     let skew = [(1, [0., FLOOR, -8.], [11.4, 5., 1.], 0.45)];
-    for (solids, tank) in [(&walls[..], false), (&skew[..], false), (&[][..], true)] {
+    // A tank beside a wall can hide a bend in the road. The first clear point beyond it may be
+    // behind the wall, or the inside pair of hull corners may be too close to the wall to follow.
+    let bend = [(1, [-5., FLOOR, -8.], [12., 5., 1.], 0.)];
+    let tight = [(1, [-6., FLOOR, -8.], [12., 5., 1.], 0.)];
+    for (solids, tank) in [
+        (&walls[..], None),
+        (&skew[..], None),
+        (&[][..], Some([0., -6.])),
+        (&bend[..], Some([3.7, -8.])),
+        (&tight[..], Some([3., -8.])),
+    ] {
         let mut run = field(solids);
-        if tank {
-            run.vehicles.push(Vehicle::new(500, Frame::Meerkat, None, [0., FLOOR, -6.], 0.));
+        if let Some([x, z]) = tank {
+            run.vehicles.push(Vehicle::new(500, Frame::Meerkat, None, [x, FLOOR, z], 0.));
         }
         change(&mut run, |fight, run| {
             // Keep the order fixed on the north post. Only the soldiers decide how to get there.
@@ -626,7 +636,7 @@ fn a_section_rounds_a_gap_too_narrow_for_a_rifleman_and_a_parked_tank() {
                 }
             }
             for ally in &fight.friends {
-                assert!(ally.z < -24., "held at {:?} by {solids:?}, tank {tank}", [ally.x, ally.z]);
+                assert!(ally.z < -24., "held at {:?} by {solids:?}, tank {tank:?}", [ally.x, ally.z]);
             }
         });
     }

@@ -197,6 +197,8 @@ personal fire and their own support strikes. Service points follow the existing 
   deaths. Tests hold the poses, clips and clock to the three tables. The 82 frames of v3.3.1's awakening move
   that same rig from its folded pose to idle (`mission/hostiles/guardianAwakening.ts`). The opening title and
   three-channel damage meter use the field faces, guardian status and dodge strip (`mission/scene/vault.ts`).
+  The last shoulder callout refers to its amber light so the instruction holds when the Warden turns.
+  Dodge warnings take precedence over the radio caption. Pod orders end with the fight.
 
 ## Limits
 
