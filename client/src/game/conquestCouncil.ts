@@ -250,7 +250,7 @@ function panel(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Bound
   const head = short ? 24 : tight ? 28 : small ? 49 : 86;
   const actionHeight = tight ? 36 : small ? 43 : 54;
   const actionY = y + h - pad - actionHeight;
-  const footer = tight ? 50 : small ? 68 : 137;
+  const footer = short ? 44 : tight ? 50 : small ? 68 : 137;
   const top = y + head;
   const bottom = actionY - gap - footer;
   const clock = vote.expired ? 'Closed' : timeLeft(vote.round.ends - state.theater!.hour) + ' left';

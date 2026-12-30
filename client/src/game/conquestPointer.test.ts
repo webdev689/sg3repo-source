@@ -16,7 +16,7 @@ const touch = (id: number, phase: Extract<InputEvent, { kind: 'pointer' }>['phas
   type: 'touch',
   button: 0,
 });
-const placed = (x: number) => ({ kind: 'move', x, y: 100, dx: 0, dy: 0 });
+const placed = (x: number): ChartEvent => ({ kind: 'move', x, y: 100, dx: 0, dy: 0 });
 
 test('single finger release clears hover, lost capture and cancellation disarm activation', () => {
   const cursor = new ChartPointer();
@@ -275,4 +275,36 @@ test('a second tap in one input batch cannot activate a newly revealed Warp comm
   assert.deepEqual([state.world.id, state.course, navigation.closed], ['tern', undefined, false]);
   navigation.input(tap(630), pick, 1280, 720);
   assert.deepEqual([state.course, navigation.closed], ['tern', true]);
+});
+
+test('leaving the projection ends a touch gesture before the deck can rotate or select a world', () => {
+  const { input, state } = chart();
+  const move = (x: number): ChartEvent => ({ kind: 'move', x, y: 320, dx: 0, dy: 0 });
+  const press = (down: boolean): ChartEvent => ({ kind: 'press', touch: true, down });
+  const yaw = state.yaw;
+  input(move(190), press(true), move(-19));
+  assert.deepEqual([state.hover, state.yaw], ['', yaw]);
+  input(move(190), press(false));
+  assert.deepEqual([state.world.id, state.yaw], ['nacre', yaw]);
+  input(move(190), press(true), press(false));
+  assert.equal(state.world.id, 'tern');
+});
+
+test('a right-stick scroll follows the visible ring after a touch release outside the sheet', () => {
+  const { input, state } = chart();
+  const cursor = new ChartPointer();
+  const pad = new GalaxyPad();
+  input(placed(-1));
+  const events = pad.read([], { standard: true, axes: [0, 0, 0, -1], buttons: [], pressed: [] }, [], 0.016, {
+    width: 1280,
+    height: 720,
+    ratio: 1,
+  });
+  assert.ok(pad.visible);
+  assert.deepEqual(
+    events.map(({ kind }) => kind),
+    ['move', 'wheel'],
+  );
+  input(...cursor.read(events));
+  assert.equal(state.zoom, 1.23);
 });

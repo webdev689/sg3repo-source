@@ -67,8 +67,9 @@ On a touch screen SALUTE and WAVE stand under the chat button, or beside it on g
 A seated commander keeps a clear presence point in front of the bench. The camera and the remote figure
 use the same point over the seat slats. The ship and city share the cached native pose renderer.
 On the raised decks, `courtHeight` places the feet and nameplate together. The vessel uses its own deck
-height. These poses have no effect on the commander's saved file. The square's departures board and
-another commander's public service record both open Social ([[Friends and Companies]]).
+height. These poses have no effect on the commander's saved file. Another commander's public service
+record opens Social, and the Group Finder on the Sol Memorial's terminals finds a Company
+([[Friends and Companies]], [[Sol Court Market Walk]]).
 
 ## Limits
 

@@ -673,6 +673,9 @@ test('a zoomed keyboard selection follows the new planet and zoom cannot compoun
     if (level) activate('open-system');
     activate('zoom-in');
     input(move(240, 250), press(true), move(1600, -680), press(false));
+    assert.deepEqual([state.panX, state.panY], [0, 0], 'leaving the projection cancels the drag');
+    input(move(180, 610), press(true), move(1120, 90), press(false));
+    assert.deepEqual([state.panX, state.panY], [1280 * 0.65, -720 * 0.65], 'an in-bounds drag reaches both limits');
     keys('+');
     assert.equal(state.panX, 1280 * 0.65);
     assert.equal(state.panY, -720 * 0.65);

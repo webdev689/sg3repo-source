@@ -6,6 +6,7 @@ import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import type { DesktopAsk, DesktopBridge, DesktopInfo } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
+import { deliveryMail, type MailSaid } from '../platform/mail.ts';
 import type { ToGame } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
 import { hearPageFaults, type HostParts, PageHost } from './host.ts';
@@ -453,4 +454,31 @@ test('Sol Court forwards a visit and its cancellation to the private reader and 
   host.heard({ kind: 'say', line: 'updated', ends: true });
   host.heard(request);
   assert.equal(done.filter((line) => line === 'menus courtRecords').length, 2);
+});
+
+test('the host passes campaign reports and delivery receipts intact to the inbox until shutdown', async () => {
+  const seen: MailSaid[] = [];
+  const { host } = hostWith({
+    menus: {
+      heard(message) {
+        if (message.kind === 'mail') seen.push(message);
+      },
+    },
+  });
+  await started(host);
+  const delivery = deliveryMail(2, {
+    alias: 'Iron',
+    receipts: [{ id: 'supply', at: 1000, subject: 'Supply', body: 'For the watch.', credits: 0, alloy: 2, shards: 0 }],
+  });
+  const report: MailSaid = {
+    kind: 'mail',
+    slot: 1,
+    alias: 'Wren',
+    letters: [{ id: 'war/1', kind: 'conquest', at: 2000, subject: 'Defense held', body: 'Tern', sender: 'Command' }],
+  };
+  host.heard(report);
+  host.heard(delivery);
+  host.heard({ kind: 'say', line: 'updated', ends: true });
+  host.heard(report);
+  assert.deepEqual(seen, [report, delivery]);
 });

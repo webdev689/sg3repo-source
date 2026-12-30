@@ -39,7 +39,8 @@ export class GalaxyPad {
       return Math.sign(a) * clamp((Math.abs(a) - 0.18) / 0.82) ** 1.5;
     };
     const stickX = axis(0),
-      stickY = axis(1);
+      stickY = axis(1),
+      wheel = axis(3) * dt * 430;
     const w = view.width / view.ratio,
       h = view.height / view.ratio;
     const x = this.across * w,
@@ -53,7 +54,9 @@ export class GalaxyPad {
     this.across = clamp(this.across + (stickX * dt * h) / w, (left + inset) / width, 1 - (right + inset) / width);
     this.downward = clamp(this.downward + stickY * dt, (top + inset) / height, 1 - (bottom + inset) / height);
     const move = { x: this.across * w, y: this.downward * h };
-    if (stickX || stickY || tapped(0) || this.down || (this.visible && (move.x !== x || move.y !== y))) {
+    // A right-stick scroll is targeted at the controller ring, even if the
+    // previous pointer was a finger or a mouse outside the projected sheet.
+    if (stickX || stickY || wheel || tapped(0) || this.down || (this.visible && (move.x !== x || move.y !== y))) {
       this.visible = true;
       input.push({ kind: 'move', ...move, dx: move.x - x, dy: move.y - y });
     }
@@ -61,7 +64,7 @@ export class GalaxyPad {
       this.down = !!pressed[0];
       input.push({ kind: 'pointer', id: -1, type: 'mouse', button: 0, phase: this.down ? 'down' : 'up', ...move });
     }
-    if (axis(3)) input.push({ kind: 'wheel', dx: 0, dy: axis(3) * dt * 430 });
+    if (wheel) input.push({ kind: 'wheel', dx: 0, dy: wheel });
     for (const [i, name] of [
       [1, 'Escape'],
       [2, 'm'],

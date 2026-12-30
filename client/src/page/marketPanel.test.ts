@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import { ART } from '../platform/art.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { counters, isSupply, marketFor, marketKey, marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import { counters, isSupply, marketKey, marketNames, type MarketId } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { enlist } from '../../../shared/crew/crewForTests.ts';
@@ -62,9 +62,6 @@ test('only the Atelier and the four district envoys serve Sol Court', () => {
     ['Shard Atelier', ...factions.map((id) => marketNames[id])],
   );
   for (const id of counters) assert.ok(finish[id] && marks[id]);
-  assert.equal(marketFor('vendor-2'), undefined);
-  assert.equal(marketFor('vendor-3'), undefined);
-  assert.equal(marketFor('vendor-atelier'), 'atelier');
 });
 
 test('the counter says where a purchase went, and when an outfit can be worn', () => {

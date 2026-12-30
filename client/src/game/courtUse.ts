@@ -1,4 +1,5 @@
-import { courtSeats, departures, type Seat } from '../gpu/courtAnnex.ts';
+import { courtSeats, type Seat } from '../gpu/courtAnnex.ts';
+import { terminals } from '../gpu/courtMonument.ts';
 import { courtFrustum } from '../gpu/courtFigures.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import type { City } from '../gpu/raumData.ts';
@@ -9,7 +10,7 @@ import type { CourtPresence } from './homecoming.ts';
 type Player = { x: number; z: number; yaw: number };
 type Roster = ReturnType<CourtPresence['roster']>;
 type Seating = { name: string; kind: 'seat'; seat: Seat } | { name: string; kind: 'stand' };
-type Visit = { name: string; kind: 'board' | 'memorial' } | { name: string; kind: 'inspect'; id: string };
+type Visit = { name: string; kind: 'terminal' } | { name: string; kind: 'inspect'; id: string };
 
 function face({ x, z, yaw }: Player, a: number, b: number, range: number, aim: number) {
   const distance = Math.hypot(a - x, b - z);
@@ -48,20 +49,32 @@ export function courtSeat(
   return seat ? { name: 'Sit down', kind: 'seat', seat } : undefined;
 }
 
-// Both the compass and Use follow the whole face of the panel, even at
-// arm's length. Keep a player beside the end cap on the walking route.
-export function departureFace({ x, z, yaw }: Player, view?: View) {
-  const half = departures.width / 2;
-  const offset = z - departures.z;
-  if (Math.abs(x - departures.x) > half + 0.65 || Math.abs(offset) >= 4.5 || Math.abs(offset) < 0.5) return;
-  const plane = departures.z + (Math.sign(offset) * departures.depth) / 2;
-  // In third person the lens sits over the right shoulder. Either the
-  // centre of the view or the commander's heading can point at the board.
-  const slope = Math.tan(yaw);
-  let hit = x + (z - plane) * slope;
-  if (view && Math.abs(hit - departures.x) > half) hit = view.eye[0] + (view.eye[2] - plane) * slope;
-  const aimed = offset * Math.cos(yaw) > 0 && Math.abs(hit - departures.x) <= half;
-  return { x: aimed ? hit : departures.x, z: plane, aimed };
+// Check the screen plane in the panel's local frame. The player or over-the-shoulder
+// lens can aim the entire width. A terminal behind the visitor cannot steal Use.
+export function terminalFace({ x, z, yaw }: Player, view?: View) {
+  let best;
+  let distance = Infinity;
+  const lookX = Math.sin(yaw),
+    lookZ = -Math.cos(yaw);
+  for (const panel of terminals) {
+    const { nx, nz, width } = panel;
+    const depth = (x - panel.x) * nx + (z - panel.z) * nz;
+    const across = (x - panel.x) * nz - (z - panel.z) * nx;
+    if (depth < 0.16 || depth >= 3.5 || Math.abs(across) > width / 2 + 0.95) continue;
+    const approach = -(lookX * nx + lookZ * nz);
+    const hit = (a: number, b: number) => a * nz - b * nx + ((a * nx + b * nz) * (lookX * nz - lookZ * nx)) / approach;
+    let offset = hit(x - panel.x, z - panel.z);
+    if (view && Math.abs(offset) > width / 2) offset = hit(view.eye[0] - panel.x, view.eye[2] - panel.z);
+    const aimed = approach > 0.12 && Math.abs(offset) <= width / 2;
+    const range = Math.hypot(across, depth);
+    if (best && (best.aimed !== aimed ? best.aimed : range >= distance)) continue;
+    // Stay in front of the glass so the opaque sight slice doesn't hit the
+    // terminal itself, including when looking across the bevel at arm's length.
+    const along = aimed ? Math.max(-1, Math.min(1, offset)) : 0;
+    best = { ...panel, x: panel.x + nz * along + nx * 0.045, z: panel.z - nx * along + nz * 0.045, aimed };
+    distance = range;
+  }
+  return best;
 }
 
 // The same visible rigs own inspections and nameplates. A commander under
@@ -83,14 +96,12 @@ export function courtUse(
     best = Math.hypot(x - peer.x, z - peer.z);
   }
   if (nearest) return nearest;
-  const board = departureFace(player, view);
+  const screen = terminalFace(player, view);
   if (
-    board?.aimed &&
-    courtFrustum(view, aspect)(board.x, departures.y, board.z, 0, departures.height / 2) &&
-    !courtObstructed(sight, view.eye[0], view.eye[2], board.x, board.z)
+    screen?.aimed &&
+    courtFrustum(view, aspect)(screen.x, screen.y, screen.z, 0, screen.height / 2) &&
+    !courtObstructed(sight, view.eye[0], view.eye[2], screen.x, screen.z)
   )
-    return { name: 'Company departures', kind: 'board' };
-  if (face(player, 0, 0, 6.65, 0.8) && courtFrustum(view, aspect)(0, 2.14, 0, 0, 2.14))
-    return { name: 'Visit memorial', kind: 'memorial' };
+    return { name: 'Sol Memorial terminal', kind: 'terminal' };
   return undefined;
 }

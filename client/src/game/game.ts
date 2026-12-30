@@ -1,4 +1,6 @@
+import { campaignPost } from './campaignMail.ts';
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
+import { RelayStation } from './relayStation.ts';
 import { CrewConsole } from './crewConsole.ts';
 import { badgeBusy } from './courtRoster.ts';
 import { CrewDesk } from './crewDesk.ts';
@@ -113,13 +115,11 @@ export async function runGame(
   const lines = roomLines(platform.say.bind(platform));
   const said = { line: lines.campaign, outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;
-  // The settings the run has, in the page as in the room: those its join carried, then each an act sets.
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
 
   const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
-  // Online, the city is shared; alone, no one else walks it.
   const court: CourtLink | undefined =
     place.kind === 'online' && accounts
       ? new CourtLink(
@@ -144,6 +144,7 @@ export async function runGame(
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
+  const relay = new RelayStation(platform, ARMORY, Crew.body);
   const watch = new FirstWatch(platform, slot);
   const range = new FiringRange(platform, ARMORY, mission.separate, {
     slot,
@@ -153,7 +154,8 @@ export async function runGame(
     visited: () => watch.visitRange(),
     vessel: () => company?.aboardOf ?? null,
   });
-  const reports = new CourtReports(war, () => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
+  const mail = campaignPost(war, (said) => platform.menus(said));
+  const reports = new CourtReports(() => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
   const city = () => createHomecoming(device, Crew.body, court, stamps);
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
@@ -218,8 +220,7 @@ export async function runGame(
     last = null;
   });
 
-  // Court travel uses real time. A slow fixed-step clock must not replay the orbit fade
-  // once the transfer has finished, even if the deck has advanced by only a few ticks.
+  // Use real time so a slow fixed-step clock cannot replay the orbit fade.
   let courtArrival = false;
   let sparks: Particle[] = [];
   const landed = ({ run, events }: Step, odds: number) => {
@@ -287,7 +288,6 @@ export async function runGame(
 
   let started = false;
   link.onStart(({ saved, seed, options }) => {
-    // Joined as whoever this browser is now.
     if (accounts) shell.commanders.session(accounts.revision, true);
     social?.read();
     const file = fileIn(saved);
@@ -344,8 +344,7 @@ export async function runGame(
   let showing: Showing = { screenHidden: true, bridgeHidden: true };
   let cursor = '';
   let screen = REF_SCREEN;
-  // A paused or fallen run, or Sol Court behind a menu, is painted again once its layers are sized or cleared anew,
-  // which leaves them blank.
+  // Repaint paused runs and Sol Court after resizing clears their layers.
   let resized = false;
   let orbitalWrist = 0;
   startFrames(
@@ -396,7 +395,8 @@ export async function runGame(
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
             if (!navigating) {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
-              const past = crewConsole.step(shell, screen, left, choices.length > 0);
+              const cleared = relay.step(shell, screen, left, choices.length > 0 || warp.active || transfer >= 0);
+              const past = crewConsole.step(shell, screen, cleared, choices.length > 0);
               const rest = range.step(shell, screen, past, choices.length > 0 || warp.active || transfer >= 0);
               if (range.active) navigating = true;
               else hear(shell, missions.pads.step(shell, screen, rest, choices.length > 0), platform.view, now / 1000);
@@ -410,6 +410,8 @@ export async function runGame(
         const votes = shell.commanders.username !== null || shell.commanders.discord;
         const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
         if (deck) galaxy.tell(theater, missions.call);
+        const own = shell.commanders.crewSlot;
+        if (own !== null && (deck || home.showsHome)) mail(own, shell.run?.profile, votes);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
@@ -551,7 +553,7 @@ export async function runGame(
             screen,
           });
           if (shown.deckCamera)
-            for (const station of [operations, crewConsole, range]) station.lens(galaxy.lens(shown.deckCamera));
+            for (const station of [operations, crewConsole, relay, range]) station.lens(galaxy.lens(shown.deckCamera));
           if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
@@ -572,9 +574,8 @@ export async function runGame(
               trackWatch(watch, deckMotion, layers.ctx, platform.view, screen.width, shell.touchMode, shell.padMode);
             galaxy.deckPrompt(layers.ctx, screen, shell, deckMotion);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon, deckMotion);
-            for (const station of [crewConsole, missions.pads])
+            for (const station of [crewConsole, missions.pads, ...(warp.active || transfer >= 0 ? [] : [relay, range])])
               station.deckPrompt(layers.ctx, screen, shell, deckMotion);
-            if (!warp.active && transfer < 0) range.deckPrompt(layers.ctx, screen, shell, deckMotion);
           }
           deckMotion.end();
           showing = shown;

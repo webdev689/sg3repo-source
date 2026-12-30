@@ -1,7 +1,6 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
-import { transferCut, packingBench } from '../gpu/courtTransfers.ts';
+import { transferCut } from '../gpu/courtTransfers.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { shopPoint, atelierPlot } from '../gpu/marketPlan.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +8,8 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
 import { expandCourt } from '../gpu/districts.ts';
+import { DistrictMesh } from '../gpu/districtMesh.ts';
+import { memorialRing } from '../gpu/courtMonument.ts';
 import { clear } from './courtGuide.ts';
 import { courtSight } from '../gpu/courtSight.ts';
 import { resident, type City, type Person } from '../gpu/raumData.ts';
@@ -104,7 +105,6 @@ const quiet: CourtPulse = {
   alert: false,
   damage: 0,
   wards: [0, 0, 0, 0],
-  bulletin: '',
   decorated: false,
   mourning: false,
 };
@@ -128,6 +128,25 @@ function watches() {
   city.parts.push({ id: 'Watch Mess and east gallery', first: 0, count: 0, min: [0, 0, 0], max: [0, 0, 0], track: [] });
   return new CourtCrowd(city);
 }
+
+test('both timed memorial visits clear the terminal footings between steps, including the return to the pad', () => {
+  const city = street();
+  memorialRing(new DistrictMesh(city, 'north', () => [0, 0, 1, 1]));
+  const crowd = watches();
+  crowd.sample(57, [], undefined, quiet);
+  const arrivals = crowd.sample(65, [], undefined, { ...quiet, mourning: true });
+  for (const id of ['watch-honour', 'watch-shore-leave']) {
+    const { track } = arrivals.find(({ person }) => person.id === id)!.person;
+    assert.ok(
+      track.some((frame) => frame[3] === 'salute'),
+      id,
+    );
+    for (const [i, [x, z]] of track.entries()) {
+      const [a, b] = track.at(i - 1)!;
+      assert.ok(clear(city.blocks, (x + a) / 2, (z + b) / 2, Math.abs(x - a) / 2, Math.abs(z - b) / 2), id);
+    }
+  }
+});
 
 test('a relief shift walks both districts and the mess, with no early arrivals or involuntary prompts', () => {
   const crowd = watches();
@@ -215,10 +234,8 @@ test('a decorated commander receives a local greeting in step with the gate salu
   assert.equal(speech.follow([greeting], listener, 58.7)?.text, greeting.remark);
   speech.follow([greeting], listener, 58.74);
   assert.equal(calls.length, 1);
-  const dispatch = { ...post, id: 'court-dispatch' };
-  assert.equal(speech.follow([greeting], listener, 59, dispatch, 'Watch the east gate.'), undefined);
-  const bulletin = calls.at(-1);
-  assert.ok(bulletin?.kind === 'blurb' && bulletin.line?.channel === 'radio');
+  const greetingVoice = calls[0];
+  assert.ok(greetingVoice?.kind === 'blurb' && greetingVoice.line?.channel === 'near');
   assert.equal(crowd.sample(60.8, [], player, quiet)[0]!.remark, undefined);
 });
 
@@ -260,42 +277,18 @@ test('a transmat clips from the floor with a stable pivot and no seams', () => {
   assert.deepEqual(transferCut([2, 8, 40, 20, 20, 60], 1), [2, 8, 40, 20, 20, 60]);
 });
 
-test('only a confirmed Atelier order is handed over after dismissal', () => {
-  const vendors = ['envoy-1', 'envoy-2', 'vendor-atelier'].map((id) => ({ ...post, id }));
-  const crowd = new CourtCrowd(street(...vendors));
-  const signal = { kind: 'envoy', action: 'stock', ahead: 0, id: 'atelier' } as const;
-  const receipt = { ...signal, prepared: 'outfit' } as const;
-  assert.ok(!crowd.sample(57, [], undefined, quiet, signal).some((row) => row.packing));
-  assert.ok(!crowd.sample(58, [], undefined, quiet, receipt, true).some((row) => row.packing));
-  const handoff = crowd.sample(63, [], undefined, quiet).filter((row) => row.packing);
-  assert.equal(handoff.length, 1);
-  assert.equal(handoff[0]!.person.id, 'vendor-atelier');
-  assert.equal(handoff[0]!.pose.action, 'work');
-  assert.deepEqual(handoff[0]!.packing, { age: 0, counter: atelierPlot, reclaim: false });
-  const contents = crowd.sample(64.5, [], undefined, quiet)[2]!.packing!;
-  const centres: number[][] = [];
-  packingBench(contents, (centre) => centres.push(centre), false);
-  const [x, , z] = shopPoint(atelierPlot, 0, 0, -0.13);
-  assert.ok(
-    centres.every(([boxX, boxY, boxZ]) => Math.abs(boxX! - x) < 0.18 && boxY! > 1.128 && Math.abs(boxZ! - z) < 0.28),
-  );
-  assert.ok(!crowd.sample(66.3, [], undefined, quiet, receipt).some((row) => row.packing));
-});
-
-test('each envoy reads only their own receipt and never packs it in the square', () => {
+test('each envoy reads only their own receipt, once the desk is dismissed', () => {
   for (const [index, id] of factions.entries()) {
-    const actors = ['vendor-atelier', ...factions.map((_key, i) => 'envoy-' + i)];
-    const crowd = new CourtCrowd(street(...actors.map((id) => ({ ...post, id }))));
+    const crowd = new CourtCrowd(street(...factions.map((_key, i) => ({ ...post, id: 'envoy-' + i }))));
     const signal = { kind: 'envoy', action: 'stock', ahead: 0, id, prepared: 'sale' } as const;
-    crowd.sample(58, [], undefined, quiet, signal, true);
+    assert.ok(!crowd.sample(58, [], undefined, quiet, signal, true).some((row) => row.pose.action === 'read'));
     const receipt = crowd.sample(60, [], undefined, quiet);
-    assert.ok(!receipt.some((row) => row.packing));
     assert.deepEqual(
       receipt.filter((row) => row.pose.action === 'read').map((row) => row.person.id),
       ['envoy-' + index],
     );
-    assert.equal(crowd.sample(62.5, [], undefined, quiet)[index + 1]!.pose.action, 'glanceLeft');
-    assert.equal(crowd.sample(64, [], undefined, quiet)[index + 1]!.pose.action, 'idle');
+    assert.equal(crowd.sample(62.5, [], undefined, quiet)[index]!.pose.action, 'glanceLeft');
+    assert.equal(crowd.sample(64, [], undefined, quiet)[index]!.pose.action, 'idle');
   }
 });
 

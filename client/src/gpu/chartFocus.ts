@@ -20,7 +20,7 @@ export function chartCollapse(progress: number) {
   };
 }
 
-/** Contract along the *table's* two axes in homogeneous coordinates.
+/** Contract along the projection's two axes in homogeneous coordinates.
  *  Preserve the same vanishing points on an oblique approach. The four
  *  spare Zs carry the lens position, order, energy and alpha to the shader. */
 export function gatherChart(corners: Float32Array, progress: number) {
@@ -83,8 +83,7 @@ struct Pane {
   let echo = 1. - smoothstep(0.,.007,abs(delta - .056));
   let wave = 1. - smoothstep(0.,.138,abs(delta));
   let light = vec3f(.19,.68,1.) * (.22*wave + .53*crest + .22*echo);
-  // Occlude the idle map until the wave reaches the far corners, then expose
-  // the emitter through the chart, reversing exactly on the way out.
+  // Reinforce the lifting sheet until the wave reaches its far corners.
   let backing = (1. - ink.a) * (1. - smoothstep(.67,.91,t));
   return vec4f(ink.rgb + light + backing * vec3f(.008,.022,.039), ink.a + backing) * reveal;
 }
@@ -133,7 +132,7 @@ export class ChartFocus {
   }
 
   // Allocate once for a flight. No canvas copies or persistent full-size layer.
-  private surface({ width, height, format }: GPUTexture) {
+  private surface({ width, height }: Pick<GPUTexture, 'width' | 'height'>, format: GPUTextureFormat) {
     if (this.held?.texture.width === width && this.held.texture.height === height) return this.held;
     this.release();
     const texture = this.device.createTexture({
@@ -157,8 +156,9 @@ export class ChartFocus {
     points: Float32Array<ArrayBuffer>,
     paint: (surface: GPUTexture) => void,
     timestamps?: GPURenderPassTimestampWrites,
+    size: Pick<GPUTexture, 'width' | 'height'> = target,
   ) {
-    const { texture, group } = this.surface(target);
+    const { texture, group } = this.surface(size, target.format);
     paint(texture);
     this.device.queue.writeBuffer(this.corners, 0, points);
     const encoder = this.device.createCommandEncoder();

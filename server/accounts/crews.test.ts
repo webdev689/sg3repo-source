@@ -668,3 +668,43 @@ test('concurrent partial sales pay once and replaying the mission cannot restore
   await pay(deps.database, id, savedGame(0), receipt);
   assert.equal(await read(), sold);
 });
+
+test('only Shard Atelier takes the exact current vessel seat, including the checkout write', async () => {
+  const { deps, id, crew, buying, hiring, clock } = await world();
+  await deps.database.prepare('DELETE FROM places WHERE account_id=?1').bind(id).run();
+  const credit = {
+    alias: file.alias,
+    credits: 0,
+    alloy: 0,
+    shards: 80,
+    sortie: sortie('s1', [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]),
+  };
+  await pay(deps.database, id, savedGame(0), JSON.stringify(credit));
+  const saved = (await crew()).body['crew'];
+  const order = buying(saved, 'outfit');
+  assert.equal((await crew(order)).status, 409);
+  await deps.database
+    .prepare(
+      `INSERT INTO orbits (account_id,ship,planet,copy,place,callsign,vessel,livery,slot,until)
+ VALUES (?1,?1,'Raum',0,0,'Mariner','Iron Vow',0,1,?2)`,
+    )
+    .bind(id, clock.now + 100000)
+    .run();
+  assert.equal((await crew(order)).status, 409);
+  await deps.database.prepare('UPDATE orbits SET slot=0 WHERE account_id=?1').bind(id).run();
+  assert.equal((await crew(hiring(saved))).status, 409);
+  assert.equal((await crew(buying(saved))).status, 409);
+  // The previous slot can still have a fresh orbit lease as its owner lands
+  // in the Court with a different commander. Both checkout gates must agree.
+  const pending = crewOf(deps.database, id, 0, clock.now, order);
+  await stay(deps.database, 0, [{ account: id, network: 'home', slot: 1 }], [id], clock.now);
+  assert.ok((await pending).refused);
+  assert.equal((await crew(order)).status, 409);
+  assert.equal((await crew()).body['crew'], saved);
+  await stay(deps.database, 0, [], [], clock.now);
+  const bought = await crew(order);
+  assert.equal(bought.body['refused'], null);
+  assert.equal((JSON.parse(bought.body['crew'] as string) as Roster).market?.outfits.length, 1);
+  clock.now += 110000;
+  assert.equal((await crew(order)).status, 409);
+});

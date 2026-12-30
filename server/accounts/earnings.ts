@@ -5,6 +5,7 @@
  * of it twice, whichever is written last.
  */
 
+import type { Receipt } from '../../shared/crew/deliveries.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import { countDeeds, deedsOf, recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
 import { addCurrency } from '../../shared/loot.ts';
@@ -30,6 +31,7 @@ interface Fire {
   readonly bonus: number;
 }
 export interface Earnings extends Gains, MissionEarnings {
+  readonly deliveries?: readonly Receipt[];
   /** When the last missions that gave them anything were flown, and what each gave. A row from before has none. */
   readonly flown?: readonly (Gains & Times & { readonly fire?: readonly Fire[] })[];
   /** A compact history survives removal of settled manifests from the queue. */
@@ -164,6 +166,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...pending, kept],
+      ...(had.deliveries && { deliveries: had.deliveries }),
       receipts,
       ...(closedThrough !== undefined && { closedThrough }),
       titles: deeds ? countDeeds(titles, deeds) : titles,

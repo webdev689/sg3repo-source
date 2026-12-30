@@ -4,15 +4,7 @@
 import type { Foundry } from '../../../shared/armory.ts';
 import { frontAt } from '../../../shared/war/cause.ts';
 import { type Holder, PLANETS, planetOf, type Terrain } from '../../../shared/war/galaxy.ts';
-import {
-  type Control,
-  control,
-  FACTIONS,
-  type Front,
-  holderOf,
-  isContest,
-  type News,
-} from '../../../shared/war/war.ts';
+import { type Control, control, FACTIONS, type Front, holderOf, isContest } from '../../../shared/war/war.ts';
 import type { CouncilActions, Reported, WarLink } from '../net/warLink.ts';
 import { onlySides, sideOf } from './frontWords.ts';
 
@@ -120,18 +112,6 @@ export function barred({ war, pledge }: Theater, region: string): string | undef
   if (!front) return 'No fighting here';
   if (sideOf(front, pledge)) return undefined;
   return pledge ? onlySides(front) : 'Join a faction first';
-}
-
-/** What has happened since `was` that a commander should hear of on the deck: the Axis coming or going, and land their
- *  faction took or lost. The newest first, and no more than two. */
-export function tidings(was: Reported, { war, pledge }: Theater): readonly News[] {
-  const heard = new Set(was.news.map(({ at: hour, place, what }) => `${hour} ${place} ${what}`));
-  return war.news
-    .filter(({ at: hour, place, what }) => !heard.has(`${hour} ${place} ${what}`))
-    .filter(({ what, by: winner, from }) =>
-      what === 'took' || what === 'saved' ? pledge !== null && (winner === pledge || from === pledge) : what !== 'held',
-    )
-    .slice(0, 2);
 }
 
 /** Whose a region is, as the globe's shader knows them: 0 nobody, the factions from 1, then the Lattice; and of an

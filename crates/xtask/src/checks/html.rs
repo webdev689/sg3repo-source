@@ -28,6 +28,10 @@ const BRIDGE: &[&str] = &[
     // work, over a stage that holds the canvas, kept in their own markup and style.
     "client/src/page/menu.ts",
     "client/src/page/menuForms.ts",
+    "client/src/page/menuStage.ts",
+    // Court and vessel terminals share native dialog focus, live mail announcements and a scrollable reader.
+    "client/src/page/solRelay.ts",
+    "client/src/page/relayReader.ts",
     "client/src/page/registryForm.ts",
     "client/src/page/operationsDesk.ts",
     "client/src/page/menuAccount.ts",

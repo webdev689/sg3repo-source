@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters } from '../../../shared/crew/market.ts';
 import { RANGE_DOOR } from '../mission/keel/rangeDoor.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
 import type { MenuSaid, Paused } from '../platform/messages.ts';
 import type { Store } from '../platform/platform.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { chart } from './conquestJourneyForTests.ts';
-import { CourtDirectory, departuresTarget, destinations, shopTarget } from './courtDirectory.ts';
+import { CourtDirectory, destinations, memorialTarget } from './courtDirectory.ts';
 import { consoleWall, CrewConsole } from './crewConsole.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
@@ -23,7 +22,6 @@ const profile = fileOf({
   pledge: 'Dorset',
   intro: { seed: 2026, commander: true, vessel: 'Ash', livery: 0 },
 });
-const speaker = counters.indexOf('atelier');
 const keys = { touch: false };
 const place = { target: -1 };
 function fixture(saved?: string) {
@@ -69,21 +67,20 @@ test('the meeting and the landing share one read, including while a saved skip i
   }
 });
 
-test('a commander without a pledge can follow a chosen hall, browse freely and skip both optional stops', async () => {
+test('a commander without a pledge can follow a chosen hall, browse freely and skip the optional range', async () => {
   const { make, records } = fixture('supplies');
   const file = { ...profile, pledge: null };
   const watch = make();
   watch.follow(file);
   await Promise.resolve();
-  const atelier = shopTarget('atelier');
-  assert.match(watch.objective(keys, { target: atelier, speaker: atelier })!.detail, /Shards/);
-  watch.meet(speaker, true);
+  assert.match(watch.objective(keys, { target: memorialTarget, speaker: memorialTarget })!.detail, /Shards/);
+  watch.visitTerminal();
   assert.ok(watch.objective(keys, { target: 2 })!.hint.includes(destinations[2]!.title));
   assert.match(watch.objective(keys, { target: 2 })!.detail, /ID & gear/);
   assert.match(watch.objective(keys, { target: 2, speaker: 2 })!.detail, /Trade & requests/);
-  assert.ok(watch.meet(2, false));
-  assert.equal(watch.destination, departuresTarget);
-  assert.match(watch.objective({ touch: true }, { target: departuresTarget })!.detail, /Hold Vessel/);
+  assert.ok(watch.meet(2));
+  assert.equal(watch.destination, -1);
+  assert.match(watch.objective({ touch: true }, place)!.hint, /Hold Vessel/);
   watch.deck(file);
   assert.equal(watch.station, 'range');
   watch.deck(file, { operations: true });
@@ -188,11 +185,11 @@ test('real deck stations take the commander from boarding to Intel with no order
   assert.match(stationHint('table', false, true, actor), /press A/);
   const { state, activate } = chart();
   watch.deck(profile, { chart: state });
-  assert.equal(watch.objective(keys)?.step, 10);
+  assert.equal(watch.objective(keys)?.step, 9);
   const back = make();
   back.deck(profile);
   await Promise.resolve();
-  assert.equal(back.objective(keys)?.step, 10);
+  assert.equal(back.objective(keys)?.step, 9);
   activate('cell-tern', 'details');
   back.deck(profile, { chart: state, briefing: true });
   assert.ok(back.active);
@@ -238,7 +235,7 @@ test('pausing in Sol Court consumes the closing press and restores this exact st
   assert.equal(shell.route, '');
   assert.equal(home.transferAge, -1);
   assert.equal(watch.active, false);
-  watch.meet(3, false);
+  watch.meet(3);
   assert.deepEqual([...records.values()], ['paused/envoy']);
   home.stop();
   const resumed = make();
@@ -268,15 +265,15 @@ test('opt in from old saves, skip unavailable stations, and give mission pads pr
       assert.equal(watch.present(other, file), other);
     }
     assert.ok(watch.change('start', file));
-    assert.equal(watch.objective(keys, place)?.total, 7);
-    watch.meet(speaker, true);
-    watch.meet(1, false);
+    assert.equal(watch.objective(keys, place)?.total, 6);
+    watch.visitTerminal();
+    watch.meet(1);
     watch.deck(file, { assigned: true });
     assert.equal(watch.station, undefined);
     assert.equal(watch.objective(keys), undefined);
     watch.deck(file);
     assert.equal(watch.station, 'table');
-    assert.equal(watch.objective(keys)?.step, 6);
+    assert.equal(watch.objective(keys)?.step, 5);
   }
 });
 
@@ -289,7 +286,7 @@ test('a paused tour releases its automatic pin and leaves a manual choice alone'
   open('Tab');
   open('Enter');
   const manual = dir.snapshot(VIEW).target;
-  assert.equal(manual, shopTarget('atelier'));
+  assert.equal(manual, memorialTarget);
   dir.guide(manual);
   dir.releaseGuide();
   assert.equal(dir.snapshot(VIEW).target, manual);
@@ -381,4 +378,16 @@ test('a completed Intel hint stays with its original report when the selected pl
   watch.deck(profile, { chart: state });
   assert.equal(state.firstWatch, undefined);
   assert.equal(said.filter((msg) => msg.kind === 'news').length, 1);
+});
+
+test('legacy Departures saves resume at boarding without repeating the terminal or envoy', async () => {
+  for (const saved of ['departures', 'paused/departures']) {
+    const { make } = fixture(saved);
+    const watch = make();
+    watch.follow(profile);
+    await Promise.resolve();
+    if (saved.startsWith('paused')) assert.ok(watch.change('resume', profile));
+    assert.equal(watch.destination, -1);
+    assert.match(watch.objective(keys, place)!.title, /Board/);
+  }
 });

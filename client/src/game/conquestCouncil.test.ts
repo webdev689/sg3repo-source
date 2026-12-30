@@ -1,3 +1,4 @@
+import { campaignMail } from './campaignMail.ts';
 import { projection } from './conquestDisplay.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -112,6 +113,8 @@ test('real region, holdings, timed public counts, outcome and all targets fit th
     [320, 568],
     [500, 280],
     [568, 320],
+    [528, 270],
+    [595, 270],
     [640, 360],
     [844, 390],
     [768, 1024],
@@ -204,7 +207,8 @@ test('touch opens, inspects and confirms through safe-area coordinates. A drag c
   const size = { width: 1400, height: 760, ratio: 2, safe: [10, 32, 10, 28] as const };
   const width = 640,
     height = 360;
-  assert.ok(map.tell(theater).some((line) => line.includes('War Council open')));
+  assert.deepEqual(map.tell(theater), []);
+  assert.ok(campaignMail({ ...theater, hour: report.hour }).some((line) => line.body.includes('War Council open')));
   assert.deepEqual(map.tell({ ...theater, war: { ...report } }), []);
   map.open('tern');
   const tap = (box: Bounds, drag = false) => {
@@ -245,7 +249,8 @@ test('touch opens, inspects and confirms through safe-area coordinates. A drag c
   const mine = { opened: HOUR_NOW, region: choices[1]!.region, counted: false, faction: 'Dorset' } as const;
   assert.deepEqual(map.tell({ ...theater, war: { ...report, ballot: mine } }), []);
   const counted = { ...theater, war: { ...report, ballot: { ...mine, counted: true } } };
-  assert.ok(map.tell(counted).some((line) => line.includes('counted your vote')));
+  assert.deepEqual(map.tell(counted), []);
+  assert.ok(campaignMail({ ...counted, hour: report.hour }).some((line) => line.body.includes('counted your vote')));
   assert.deepEqual(map.tell({ ...counted, war: { ...counted.war } }), []);
 });
 

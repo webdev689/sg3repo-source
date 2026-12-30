@@ -1,5 +1,5 @@
 {
-  "revision": "2026-12-30.2",
+  "revision": "2026-12-30.3",
   "coverage": {
     "pr-441": ["The Last Shift", "ice"],
     "pr-438": ["Reconnects and late mission pay", "return"],
@@ -125,7 +125,7 @@
         ],
         [
           "Take First Watch",
-          "Start the tour from the welcome letter in Sol Court. Follow the compass to the Shard Atelier and your envoy. You can replay the tour under Gameplay in Settings."
+          "Start the tour from the welcome letter in Sol Court. Follow the compass to the Sol Memorial and your envoy. You can replay the tour under Gameplay in Settings."
         ],
         [
           "Equip the squad",
@@ -200,7 +200,7 @@
         ],
         [
           "Spend Shards",
-          "Look for the glowing Shard over the west arcade. Mira Venn sells outfits, banner glyphs and weapon finishes at the Shard Atelier."
+          "Open Cosmetic Shop at a Sol Memorial terminal or aboard your vessel. The Shard Atelier sells outfits, banner glyphs and weapon finishes."
         ]
       ],
       "related": "company"
@@ -218,7 +218,7 @@
         ],
         [
           "Find an open seat",
-          "At the Departures board in Sol Court, post a mission type and difficulty or volunteer for a seat. The leader sends the invitation."
+          "Open Group Finder at the Sol Memorial or aboard your vessel. Post a mission type and difficulty or volunteer for a seat. The leader sends the invitation."
         ],
         [
           "Board the vessel",

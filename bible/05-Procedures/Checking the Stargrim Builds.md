@@ -131,8 +131,8 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   current planet and the exterior still draws alone.
 - Walk up to the chart from the passage. Face the glass and try a tap, the prompt, E, M and controller A.
   Turn away or walk to either side or behind it. The prompt must disappear and all opening inputs must fail.
-  Return to the front and watch the chart fill the screen. Check for blank frames, upside-down
-  text and a jump when the chart takes over. Back out halfway, resize while moving, then return
+  Return to the front and watch the chart rise from the lens and settle above the table. Check for blank frames,
+  upside-down text and a jump when the chart takes over. Back out halfway, resize while moving, then return
   from a planet view. Reduced motion should switch directly in both directions. Drag across the glass
   to look around instead of opening it. Inspect Vesper, Nacre and Breakwater.
   Check the world index, center, projection and zoom at phone, tablet, desktop and ultrawide sizes.

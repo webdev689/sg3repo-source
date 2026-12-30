@@ -1,6 +1,8 @@
+import { relayColors } from '../platform/relay.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { courtAnnex, departures } from './courtAnnex.ts';
+import { memorialRing, terminals } from './courtMonument.ts';
+import { courtAnnex } from './courtAnnex.ts';
 import { DistrictMesh } from './districtMesh.ts';
 import { cutDistrictPaths } from './districtCut.ts';
 import { avenues, courtBoundary, expandCourt } from './districts.ts';
@@ -129,7 +131,7 @@ test('train clears the north walking lanes and the courier keeps its plumes duri
   assert.deepEqual(city.movers[2]!.pts, [[1, 2, 10]]);
 });
 
-test('the three bronze strips and both Departures faces have a floor-standing base matching their collision', () => {
+test('all terminals share three live tribute rows, each with a solid plinth and no detached board', () => {
   const city = court();
   const signs: string[] = [];
   const mesh = new DistrictMesh(city, 'north', (text) => {
@@ -137,25 +139,56 @@ test('the three bronze strips and both Departures faces have a floor-standing ba
     return [0, 0, 1, 1];
   });
   courtAnnex(mesh);
+  memorialRing(mesh);
   const vertices = mesh.finish();
-  assert.deepEqual(
-    signs.filter((sign) => sign.startsWith('REMEMBRANCE')),
-    ['REMEMBRANCE 00', 'REMEMBRANCE 01', 'REMEMBRANCE 02'],
-  );
-  assert.equal(signs.filter((sign) => sign === 'DEPARTURES').length, 2);
-  const board = city.blocks.find((b) => b.x === departures.x && b.z === departures.z)!;
-  assert.ok(board.w > 3.36 && board.w === departures.width);
-  const foot = city.blocks.find((b) => !b.x && b.z > 2 && b.z < 3.2)!;
-  for (const base of [foot, board]) {
-    assert.ok(base);
+  assert.ok(vertices.every(Number.isFinite));
+  assert.equal(terminals.length, 8);
+  assert.equal(signs.includes('DEPARTURES'), false);
+  for (let i = 0; i < 3; i++)
+    assert.equal(signs.filter((sign) => sign === 'REMEMBRANCE 0' + i).length, terminals.length);
+  for (const { x, z } of terminals) {
+    const block = city.blocks.find((b) => Math.hypot(x - b.x, z - b.z) < 0.2)!;
+    assert.ok(block);
     for (const side of [-1, 1]) {
-      const x = base.x + (side * base.w) / 2;
-      const z = base.z + base.d / 2;
+      const edgeX = block.x + (side * block.w * block.c + block.d * block.s) / 2;
+      const edgeZ = block.z + (-side * block.w * block.s + block.d * block.c) / 2;
       const heights: number[] = [];
       for (let i = 0; i < vertices.length; i += 12)
-        if (Math.abs(vertices[i]! - x) < 1e-5 && Math.abs(vertices[i + 2]! - z) < 1e-5) heights.push(vertices[i + 1]!);
+        if (Math.abs(vertices[i]! - edgeX) < 1e-5 && Math.abs(vertices[i + 2]! - edgeZ) < 1e-5)
+          heights.push(vertices[i + 1]!);
       assert.equal(Math.min(...heights), 0, 'base reaches pavement on both sides');
-      assert.ok(Math.max(...heights) >= (base === foot ? 0.365 : 0.18), 'uprights meet the base');
+      assert.ok(Math.max(...heights) >= 0.18, 'uprights meet the base');
     }
+  }
+});
+
+test('four illuminated keys on every terminal match the quadrant order even on diagonal approaches', () => {
+  const mesh = new DistrictMesh(court(), 'north', () => [0, 0, 1, 1]);
+  memorialRing(mesh);
+  const vertices = mesh.finish();
+  for (const station of terminals) {
+    const found = new Map<string, number>();
+    for (let i = 0; i < vertices.length; i += 12) {
+      if (vertices[i + 11] !== 11 || vertices[i + 4] !== 1 || Math.abs(vertices[i + 1]! - 1.1115) > 0.001) continue;
+      const x = vertices[i]!,
+        z = vertices[i + 2]!;
+      const across = x * station.nz - z * station.nx,
+        depth = x * station.nx + z * station.nz;
+      if (across < 0.7 || across > 0.9 || depth < 4.9 || depth > 5.1) continue;
+      const key = Number(across > 0.8) + Number(depth > 5) * 2;
+      const color =
+        '#' +
+        [6, 7, 8]
+          .map((index) =>
+            Math.round(vertices[i + index]! * 255)
+              .toString(16)
+              .padStart(2, '0'),
+          )
+          .join('');
+      assert.equal(color, relayColors[key]);
+      found.set(color, (found.get(color) ?? 0) + 1);
+    }
+    assert.equal(found.size, 4);
+    assert.ok([...found.values()].every((count) => count === 6));
   }
 });

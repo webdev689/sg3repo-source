@@ -166,11 +166,15 @@ export function courtLife(city: City): void {
     5,
     -1,
     [-14.36, -shopLane, 'left', 'load'],
-    [-10.2, -4.85, 'via'],
+    [-8.41, -4.84, 'via'],
+    [-4.08, -5.69, 'via'],
+    [4.08, -5.69, 'via'],
     [10.2, -4.85, 'via'],
     [14.42, -shopLane, 'right', 'unload', 'glanceRight', 'read'],
     [8.72, -5.18, 'via'],
-    [-9.47, -5.18, 'via'],
+    [4.08, -5.76, 'via'],
+    [-4.08, -5.76, 'via'],
+    [-8.18, -4.95, 'via'],
   );
   route(
     9,

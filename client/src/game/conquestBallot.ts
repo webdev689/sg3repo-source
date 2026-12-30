@@ -4,7 +4,6 @@ import { available, COUNCIL_HOURS, type Proposal } from '../../../shared/war/cou
 import { planetOf } from '../../../shared/war/galaxy.ts';
 import type { ChartState, World } from './conquestTypes.ts';
 import type { Theater } from './conquestWar.ts';
-import { named } from './conquestLog.ts';
 
 export interface Candidate {
   readonly order: Proposal;
@@ -124,26 +123,4 @@ export function launched(theater: Theater | null | undefined, reserve = false): 
     theater.hour < front.ends
     ? order.region
     : null;
-}
-
-/** Once when the round opens, then when the account hears its pending choice was counted. */
-export function councilNews(state: ChartState, before: Theater | null | undefined): string[] {
-  const { theater } = state;
-  const round = theater && slate(theater);
-  if (!theater?.council || !round || theater.hour >= round.ends) return [];
-  const news = [launched(theater), launched(theater, true)]
-    .filter((region): region is string => !!region && region !== launched(before) && region !== launched(before, true))
-    .map((region) => 'War Council attack at ' + named(state, region) + '. View the front at the council.');
-  const mine = theater.war.ballot,
-    prior = before?.war.ballot;
-  if (mine?.opened === round.opened) {
-    if (mine.counted && prior && !prior.counted && prior.opened === mine.opened)
-      news.push('War Council counted your vote for ' + named(state, mine.region) + '.');
-    return news;
-  }
-  if (news.length) return news;
-  if (before?.council && before.pledge === theater.pledge && slate(before)?.opened === round.opened) return [];
-  return candidates(state, theater).some(({ legal }) => legal)
-    ? ['War Council open. Vote for the next attack on the galaxy map.']
-    : [];
 }

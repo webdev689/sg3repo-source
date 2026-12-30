@@ -1,3 +1,4 @@
+import { isDeliveries, type Deliveries } from '../../../shared/crew/deliveries.ts';
 // The game's side of the accounts: the player's session, made a guest's on first need, and a one-time ticket before
 // each join of a room. The token is kept in the game's own store under the accounts' origin, and is sent only there,
 // only as a bearer token: never to the rooms, never in an address.
@@ -11,6 +12,8 @@ import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { AccountSaid, DiscordCame } from '../platform/accountMessages.ts';
 import type { Store } from '../platform/platform.ts';
+
+type CrewAnswer = Omit<CrewSaid, 'kind' | 'slot' | 'ask'> & { readonly deliveries?: Deliveries };
 
 /** How long an ask of the accounts may go unanswered, milliseconds, before it is given up. */
 export const PATIENCE_MS = 10_000;
@@ -210,15 +213,16 @@ export class AccountLink {
   /** The crew of the commander in `slot`, after doing `order` where one is given: its JSON, or null for one who has
    *  none, how far their titles are, and why the order was not done, in words. Only the words where the accounts said
    *  nothing of the crew. Throws as `social` does. */
-  async crew(slot: number, order?: CrewOrder): Promise<Omit<CrewSaid, 'kind' | 'slot' | 'ask'>> {
+  async crew(slot: number, order?: CrewOrder): Promise<CrewAnswer> {
     const answer = await this.send('POST', '/v1/crew', { slot, ...(order && { order }) }, await this.token());
-    const { crew, refused, now, titles, error } = answer.body;
+    const { crew, refused, now, titles, error, deliveries } = answer.body;
     if (answer.status === 200 && (typeof crew === 'string' || crew === null))
       return {
         ...{ crew, refused: typeof refused === 'string' ? refused : null },
         ...(typeof now === 'number' && { now }),
         // Accounts from before the tasks say nothing of them.
         ...(isTitleRecord(titles) && { titles }),
+        ...(isDeliveries(deliveries) && { deliveries }),
       };
     if (typeof error === 'string') return { refused: error };
     throw new SignInDown('the accounts did not answer');

@@ -47,8 +47,10 @@ What a commander can use aboard is in [[The Vessel's Stations]].
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
   use the commander's position and look. E, M, controller A, a tap on
   the glass or the Galaxy Map control moves the lens in over 0.82 seconds.
-  The lens looks across the real glass. As the chart lifts, the glass becomes an emitter. The chart keeps its
-  native pixel coordinates over the bridge, which refreshes at 15 Hz while the lens is settled. Only the approach
+  The lens looks across the real glass. The aperture in its middle projects the chart up over the table, and the
+  chart settles inside a margin with the bridge in sight around it (`projectionLayout` in `galaxyTable.ts`). Presses,
+  the pad and the shader share that one area. The chart keeps its native pixel coordinates over the bridge, which
+  refreshes at 15 Hz while the lens is settled. Only the approach
   and return use an intermediate chart texture. Returning reverses from the current lens position over 0.70 seconds.
   Escape or B during approach reverses from the current position. Reduced motion switches directly.
   The ship and chart share the world atlas. The mission keeps the player's step, position, camera and orbit.

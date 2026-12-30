@@ -1,5 +1,4 @@
-import { shopPoint } from './marketPlan.ts';
-import { fade, plus, scaled, type V, type View } from './raumPath.ts';
+import { plus, scaled, type V, type View } from './raumPath.ts';
 import type { Rect, ResidentFrame } from './raumData.ts';
 import type { ActorCut } from './courtSeat.ts';
 import { residentPixel } from './courtSeat.ts';
@@ -34,40 +33,4 @@ export function arrivalBeam(cast: readonly ResidentFrame[], cam: View, card: Car
       card(tip, scaled(right, 0.014), [0, y, 0], full, 16, scaled(teal, energy * 0.29));
     }
   }
-}
-
-/** A clerk slides a strapped case out for issue, or feeds scrap through
- * the assay die. The illuminated lid sweeps the parcel once before handoff. */
-export function packingBench(
-  { counter, age, reclaim }: NonNullable<ResidentFrame['packing']>,
-  card: Card,
-  steady: boolean,
-) {
-  const slide = steady ? 0.65 : fade(0, 1, age) - fade(2.6, 3.2, age);
-  const depth = 0.24 - 0.37 * slide;
-  // The shared weigh plate has its receipt at (0, 1.128, -0.13).
-  const lip = 1.128;
-  const stroke = steady ? 0.5 : fade(0.9, 1.38, age) - fade(1.9, 2.25, age);
-  const height = reclaim ? 0.19 - 0.13 * fade(1.08, 1.42, age) : 0.135;
-  const tint: V = reclaim ? [0.98, 0.5, 0.19] : [0.35, 0.88, 0.76];
-  const steel: V = [0.24, 0.27, 0.32];
-  const dark: V = [0.106, 0.122, 0.159];
-  const face = (x: number, y: number, z: number) => shopPoint(counter, x, y, depth + z);
-  const box = (x: number, y: number, w: number, h: number, length: number, colour: V) => {
-    const across: V = [0, 0, w / 2],
-      up: V = [0, h / 2, 0],
-      deep: V = [length / 2, 0, 0];
-    const side = counter < 2 ? -1 : 1;
-    for (const edge of [-1, 1]) {
-      card(face(x + (w * edge) / 2, y, 0), deep, up, full, 10, colour, [0, 0, side * edge]);
-      card(face(x, y, (length * edge) / 2), across, up, full, 10, colour, [side * edge, 0, 0]);
-    }
-    card(face(x, y + h / 2, 0), across, deep, full, 10, colour);
-  };
-  box(0, lip + height / 2, 0.48, height, 0.31, steel);
-  box(0, lip + height + 0.013, 0.49, 0.026, 0.318, dark);
-  for (const side of [-1, 1]) box(side * 0.15, lip + height / 2 + 0.02, 0.031, height + 0.038, 0.328, dark);
-  if (reclaim) box(0, lip + 0.27 - stroke * 0.169, 0.26, 0.048, 0.28, steel);
-  card(face(0, lip + 0.042, -0.158), [0, 0, 0.064], [0, 0.013, 0], full, 11, tint);
-  card(face(0, lip + height + 0.032, stroke * 0.24 - 0.12), [0, 0, 0.119], [0.013, 0, 0], full, 11, tint);
 }

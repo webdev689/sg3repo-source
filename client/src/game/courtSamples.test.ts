@@ -119,10 +119,9 @@ test('the fitted sample follows the viewer and recovers when an in-flight clock 
   await new Promise((resolve) => setImmediate(resolve));
   rack.follow(look);
   assert.deepEqual(panels, [samples.uniform, samples.uniform, '', samples.uniform]);
-  assert.equal(rack.changed, false);
   rack.reset();
   rack.follow(look);
-  assert.equal(rack.changed, true);
+  assert.equal(panels.length, 5, 'shown again on the next arrival');
 });
 
 test('a failed shelf image retries in place without blanking or losing the other shipment art', async (context) => {

@@ -33,9 +33,6 @@ export class HomeRoute {
   private readonly input = new HomeInput(this.hear);
   private readonly speech: CourtSpeech;
   private readonly view: CourtView;
-  private get memorial() {
-    return this.view.memorial;
-  }
   private scene: Arrival | null = null;
   private pending = false;
   private source: 'meeting' | 'orbit' | null = null;
@@ -142,9 +139,7 @@ export class HomeRoute {
 
   get canChat(): boolean {
     const { active, free, crossing, envoy, watch, frame } = this;
-    return (
-      active && free && !this.memorial.active && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0
-    );
+    return active && free && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0;
   }
 
   /** Who is in the city now, for the menu open over it; null out of it. */
@@ -154,8 +149,7 @@ export class HomeRoute {
 
   /** Whether the commander can go to a friend's city: from the bridge at Raum, as by its key, or from the city. */
   canVisit(shell: Shell): boolean {
-    if (this.active)
-      return this.free && !this.memorial.active && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
+    if (this.active) return this.free && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
     const run = shell.run;
     return !!run && !run.dead && courtAccess(run, this.vessel.berth);
   }
@@ -225,7 +219,6 @@ export class HomeRoute {
   /** Keep the clock still while the page's audio context is suspended. */
   shown(hidden: boolean): void {
     this.hidden = hidden;
-    if (hidden) this.memorial.suspend();
     this.leaveDeckInput();
     this.input.reset(this.frame?.touch, this.platform.pad);
   }
@@ -296,8 +289,8 @@ export class HomeRoute {
     this.view.poll();
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
     this.scene?.presence?.frame(
-      this.blocked || (this.memorial.active && !this.memorial.honoring) || !!this.watch?.modal,
-      this.memorial.active || badgeBusy(shell),
+      this.blocked || !!this.watch?.modal,
+      badgeBusy(shell),
       shell.run?.profile.title ?? noTitle,
     );
     if (this.blocked) {
@@ -386,12 +379,6 @@ export class HomeRoute {
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
     let openPause = false;
-    const reading = this.memorial.active;
-    if (reading) {
-      this.memorial.step(events, this.platform.pad, this.platform.view, elapsed);
-      this.input.waits(events, this.frame?.touch, this.platform.pad);
-      if (!this.memorial.active) shell.handBack(true);
-    }
     const atDesk = this.envoy;
     const landed = this.time >= HOME_TIMING.control;
     const arriving = landed && (this.frame?.time ?? 0) < HOME_TIMING.control;
@@ -401,7 +388,7 @@ export class HomeRoute {
       if (this.platform.pad?.pressed.some(Boolean)) [shell.touchMode, shell.padMode] = [false, true];
     }
     const mode = !wasOpen && this.frame ? this.frame : { touch: shell.touchMode, padMode: shell.padMode };
-    const letter = this.free && landed && !atDesk && !reading && this.watch?.welcome(shell.prefs, choices, mode);
+    const letter = this.free && landed && !atDesk && this.watch?.welcome(shell.prefs, choices, mode);
     if (letter) {
       if (!wasOpen) {
         [shell.touchMode, shell.padMode] = [mode.touch, !!mode.padMode];
@@ -429,15 +416,15 @@ export class HomeRoute {
       this.input.waits(events, this.frame?.touch, this.platform.pad);
     }
     const frame = this.input.pull(
-      inTransit || reading || atDesk || letter ? [] : events,
-      reading || atDesk || letter || (inTransit === 'up' && this.crossing) ? null : this.platform.pad,
+      inTransit || atDesk || letter ? [] : events,
+      atDesk || letter || (inTransit === 'up' && this.crossing) ? null : this.platform.pad,
       this.platform.view,
       {
         time: this.time,
         suggestion: this.watch?.suggestion ?? -1,
         guided: !!this.watch?.active,
         dt: elapsed,
-        desk: atDesk || reading,
+        desk: atDesk,
         steady: shell.prefs.steady,
         sens: shell.prefs.sens,
         padSens: shell.prefs.padSens ?? 1,
@@ -461,13 +448,13 @@ export class HomeRoute {
         skip,
       },
     );
-    if (reading || atDesk || letter) this.input.waits([], frame.touch, this.platform.pad);
+    if (atDesk || letter) this.input.waits([], frame.touch, this.platform.pad);
     const [listed, lists] = [this.frame, frame].map((shown) => (shown?.city?.cursor ?? -1) >= 0);
     if (lists && !listed) {
       shell.release();
       this.platform.lock(false);
     }
-    if (frame.city && !openPause && !reading) {
+    if (frame.city && !openPause) {
       this.watch?.city(frame.city);
       const text = directoryAnnouncement(frame.city, this.frame?.city);
       if (text) {
@@ -497,31 +484,37 @@ export class HomeRoute {
         text: landingAnnouncement(frame),
       });
     const largeCaptions = !!shell.prefs.largeCaptions;
+    // A finished stop hands its pin to the next. Any other pin is the commander's own.
+    const pinNext = (stop: number | undefined) => {
+      const pin = frame.city?.target ?? -1;
+      if (pin < 0 || pin === stop) this.input.guide(this.watch?.destination ?? -1);
+    };
     this.frame = {
       ...frame,
       commander: this.commander,
-      ...this.view.state(reading),
-      ...(!reading &&
-        !atDesk &&
+      ...this.view.state(),
+      ...(!atDesk &&
         !letter &&
         this.free && {
-          visitPlace: (place, id) => {
-            if (this.memorial.active || this.envoy || shell.route) return;
+          visitPlace: (place, id, outfits) => {
+            if (this.envoy || shell.route) return;
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             this.speech.stop();
             shell.release();
             this.input.waits([], frame.touch, this.platform.pad);
-            if (place === 'memorial') {
-              this.platform.lock(false);
-              this.memorial.open(this.platform.pad);
-            } else {
-              if (place === 'board' && this.watch?.visitDepartures()) this.input.releaseGuide();
-              this.blocked = true;
-              shell.togglePause(undefined, {
-                ...courtRoster(frame.alias, this.scene?.presence),
-                ...(id ? { inspectId: id } : { openBoard: true }),
-              });
+            if (place === 'terminal') {
+              const stop = this.watch?.suggestion;
+              if (this.watch?.visitTerminal()) pinNext(stop);
             }
+            this.blocked = true;
+            shell.togglePause(
+              undefined,
+              {
+                ...courtRoster(frame.alias, this.scene?.presence),
+                ...(id && { inspectId: id }),
+              },
+              place === 'terminal' ? { outfits: outfits ?? [] } : undefined,
+            );
           },
         }),
       ...(letter && { touch: mode.touch, padMode: !!mode.padMode }),
@@ -531,26 +524,21 @@ export class HomeRoute {
       largeCaptions,
       ...(atDesk && { visitingEnvoy: !exit, nextLine: next, back: exit }),
       ...(!atDesk &&
-        !reading &&
         !letter &&
         this.free &&
         profile && {
-          meet: (index, name, lines, market) => {
+          meet: (index, name, lines) => {
             if (this.envoy) return;
             this.envoy = true;
-            const before = this.watch?.destination;
-            const reviewRequests = this.watch?.meet(index, !!market);
-            if (this.watch && this.watch.destination !== before) {
-              const pin = frame.city?.target ?? -1;
-              if (pin < 0 || pin === before || pin === this.watch.suggestion) this.input.guide(this.watch.destination);
-            }
+            const stop = this.watch?.suggestion;
+            const reviewRequests = this.watch?.meet(index);
+            if (reviewRequests) pinNext(stop);
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);
             this.input.waits([], frame.touch, this.platform.pad);
             const data = envoyMenu(
               { index, name, lines, localCrew: shell.localCrew, steady: frame.steady, largeCaptions },
-              market,
               profile,
             );
             this.platform.menus({ kind: 'envoy', data: reviewRequests ? { ...data, reviewRequests } : data });

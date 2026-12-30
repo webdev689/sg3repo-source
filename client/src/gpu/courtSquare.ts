@@ -12,19 +12,19 @@ export function squareLife(city: City): void {
 
   // The fitter checks the memorial drive while the runner collects parts.
   // They meet on the eastern side of the memorial walk once per trip.
-  // Keep the handoffs on the plaza side of the jambs, between the two doors.
+  // Keep the handoffs on the plaza side of the terminals, clear of the screens.
   const [fitter, runner] = pairedTracks(
     city,
     -1,
     [
       [2.07, 6.51, 'right', 'talk', 'glanceLeft', 'listen'],
-      [1.52, 3.91, 'near', 'work', 'read', 'work'],
-      [0, 4.91, 'via'],
-      [-1.42, 4.54, 'near', 'glanceRight', 'read'],
-      [-1.53, 3.92, 'near', 'work', 'glanceLeft', 'work'],
-      [-0.19, 5.08, 'via'],
-      [1.52, 4.81, 'near', 'point', 'read'],
-      [2.08, 3.67, 'near', 'work', 'glanceRight'],
+      [1.52, 5.88, 'near', 'work', 'read', 'work'],
+      [0, 6.05, 'via'],
+      [-1.42, 5.94, 'near', 'glanceRight', 'read'],
+      [-1.53, 5.79, 'near', 'work', 'glanceLeft', 'work'],
+      [-0.19, 6.17, 'via'],
+      [1.52, 6.05, 'near', 'point', 'read'],
+      [2.08, 5.87, 'near', 'work', 'glanceRight'],
     ],
     [
       [3.81, 6.51, 'left', 'listen', 'glanceRight', 'talk'],
@@ -33,7 +33,7 @@ export function squareLife(city: City): void {
       [12.35, -0.95, 'right', 'wave', 'read', 'load'],
       [11.62, 3.07, 'via'],
       [5.58, 3.47, 'via'],
-      [3.75, 5.44, 'left', 'unload', 'read'],
+      [3.85, 5.44, 'left', 'unload', 'read'],
     ],
     179,
   );

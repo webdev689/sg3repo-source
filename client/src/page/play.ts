@@ -1,3 +1,4 @@
+import { clearDeliveries, fileMail } from './mailbox.ts';
 import { courtArchive } from './courtArchive.ts';
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
 // pointer's lock and the title film sent to it, and what it says done on the page.
@@ -41,6 +42,7 @@ export function play(
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   let evidenceLost = false;
+  let mailLost = false;
   let unwatchCourt: (() => void) | undefined;
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
@@ -76,6 +78,7 @@ export function play(
     stopChat: () => chat.stop(),
     stopWatch: () => {
       watch.close();
+      clearDeliveries();
       unwatchCourt?.();
       unwatchCourt = undefined;
     },
@@ -85,6 +88,17 @@ export function play(
         if (said.kind === 'readWatch') {
           const { commander, localCrew, slot } = said;
           return watch.read(said, commander ? menus.crewBook({ alias: commander, localCrew }, slot) : null);
+        }
+        if (
+          (said.kind === 'playing' && said.where === 'title') ||
+          (said.kind === 'menu' && said.menu?.kind === 'commanders')
+        )
+          clearDeliveries();
+        if (said.kind === 'mail') {
+          const lost = !fileMail(() => localStorage, said);
+          if (lost && !mailLost) notice.news('Check browser storage to save mail.');
+          mailLost = lost;
+          return;
         }
         if (said.kind === 'courtRecords') {
           unwatchCourt?.();
@@ -163,6 +177,10 @@ export function play(
     undefined,
     desktop,
   );
+  menus.terminalAudio = {
+    sound: (cue) => sound.panel(cue),
+    voice: (line) => sound.run([{ kind: 'blurb', line, offset: 0 }]),
+  };
   menus.crews.progress.announce = (changes) => notice.promote(promotionCards(changes));
   let restoreLock = false;
   const chat = new ChatPanel(
