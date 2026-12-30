@@ -45,7 +45,7 @@ export function courtSeat(
     seat = candidate;
     best = range;
   }
-  if (seat) return { name: 'Sit down', kind: 'seat', seat };
+  return seat ? { name: 'Sit down', kind: 'seat', seat } : undefined;
 }
 
 // Both the compass and Use follow the whole face of the panel, even at
@@ -92,4 +92,5 @@ export function courtUse(
     return { name: 'Company departures', kind: 'board' };
   if (face(player, 0, 0, 6.65, 0.8) && courtFrustum(view, aspect)(0, 2.14, 0, 0, 2.14))
     return { name: 'Visit memorial', kind: 'memorial' };
+  return undefined;
 }
