@@ -148,8 +148,14 @@ takes 15 seconds, and neither the push guard nor the tests beside the changed fi
   win does not show that a won mission can end.
 - **A change across the page, the rooms and the accounts** gets a test for each thing one of them must still know after
   another reconnects or restarts.
+- **The tests run before a push** are those of what changed and of what uses it: where an exported function gives
+  another result, the tests beside its callers run too.
+- **A check outlasts the limit it is about**: one on a lost connection stays longer than the 30 seconds after which a
+  silent player is let go. A shorter one says which limit it did not reach.
+- **A live check names what the picture must show, and looks for it.** No errors is not the same as the right picture:
+  where the picture is black or was not drawn, the report says so.
 
-[[Four Lessons From Building the War Become Rules]] is why.
+[[Four Lessons From Building the War Become Rules]] and [[Four Lessons on Checking Become Rules]] are why.
 
 ## The repo checks
 
