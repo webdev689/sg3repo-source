@@ -31,7 +31,8 @@ function finish(color: string, lit = false) {
 
 export function afterbody(g: G, split: Point[]) {
   const hull = commandHull(0);
-  const vertices = [...new Set(hull.faces.flatMap(({ a, b, c }) => [a, b, c]))];
+  // By place: the bay repeats two corners of the joint, and the rim takes each once.
+  const vertices = [...new Map(hull.faces.flatMap(({ a, b, c }) => [a, b, c]).map((v) => [v.join(), v])).values()];
   // The first complete station aft of amidships. The bay and the cabin forward of this
   // joint are gone. Order the corners from the port chine over the crown to starboard.
   const cut = Math.max(...vertices.map(([x]) => (x < 0 ? x : -Infinity)));

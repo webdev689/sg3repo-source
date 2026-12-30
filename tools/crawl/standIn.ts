@@ -213,15 +213,49 @@ function court() {
     colour: [0.9, 0.9, 0.9],
     material: 11,
   });
+  const plate = { id: 'Plates', first: 0, count: mesh.corners.length, track: [], min: [0, 0.4, -31], max: [4, 3, -29] };
+  // A Keel on its way over, with two such plates: the fleet's own code welds them, turns them and brings them to size.
+  const keel = ([x, y, z]: Point): Point => [z * 19.5, y * 19.5, -x * 19.5];
+  const hull = [0.03, 4].map((shade) => ({ colour: [shade, shade, shade] as const, material: 21 }));
+  mesh.face(keel([-1.2, 3, -28.6]), keel([4.1, 0, 1.7]), keel([0.3, 2.9, 0]), [0, 0, 1, 1], hull[0]!);
+  mesh.face(keel([-0.07, 4.015, -28.175]), keel([2.05, 0, 0.85]), keel([0.12, 1.16, 0]), [0, 0, 1, 1], hull[1]!);
+  // Its lettering, which no passing ship shows.
+  for (let i = 0; i < 4; i++)
+    mesh.face(keel([-1, 3 + i / 2, -28]), keel([1, 0, 0]), keel([0, 1, 0]), [0, 0, 1, 1], hull[0]!);
+  const count = mesh.corners.length - plate.count;
+  const carrier = {
+    id: 'Iron Vow',
+    first: plate.count,
+    count,
+    track: [],
+    min: keel([4, 3, -29]),
+    max: keel([-2, 6, -26]),
+  };
+  const passing = {
+    id: 'Flight / Dart 16',
+    first: 0,
+    count: 0,
+    track: [[0, 0, 0, 0]],
+    min: [-2, 3, -29],
+    max: [4, 6, -26],
+  };
   const numbers = Float32Array.from(
     mesh.corners.flatMap(({ at, normal, uv, more }) => [...at, ...normal, ...more.colour, ...uv, more.material]),
   );
-  const part = { id: 'Plates', first: 0, count: mesh.corners.length, track: [], min: [0, 0.4, -31], max: [4, 3, -29] };
   const nothing = { clips: [], periods: {}, aliases: {}, once: [], samples: '', poses: '' };
   const names = ['glyph', 'fern.', 'mallow.', 'trailing.'].flatMap((kind) => [0, 1, 2, 3].map((i) => kind + String(i)));
   const tex = Object.fromEntries(names.map((name, i) => [name, [2 + (i % 8) * 132, 2 + (i >> 3) * 132, 128, 128]]));
   for (let i = 0; i < 4; i++) tex['copper.' + i] = [813 + i * 216, 1314, 212, 192];
-  const city = { parts: [part], tex, lights: [], glows: [], flora: [], movers: [], blocks: [], people: [] };
+  const city = {
+    parts: [plate, carrier, passing],
+    tex,
+    lights: [],
+    glows: [],
+    flora: [],
+    movers: [],
+    blocks: [],
+    people: [],
+  };
   const text = new TextEncoder().encode(JSON.stringify({ ...city, cutData: nothing }));
   const start = 4 + Math.ceil(text.length / 4) * 4;
   const bytes = new Uint8Array(start + numbers.byteLength);

@@ -76,7 +76,7 @@ struct Surface {
  let xy=vec2f(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz))/u.up.w;
  // Where two faces lie in one plane the brighter wins, and lamps and signs before either: a trim on its wall. Left
  // equal, rounding picks one at each small step of the eye, and the whole face flickers between the two.
- let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.);
+ let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.||model[0].w>0.);
  // A person's card stands upright: the light alone reads what its normal holds there.
  let facing=select(normal,vec3f(n.x,0.,n.z),isPerson(material));
  return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,material,vec4f(local,select(select(0.,1.,model[0].w>0.&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);

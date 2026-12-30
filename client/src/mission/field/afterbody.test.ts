@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { commandHull } from '../keel/commandHull.ts';
-import type { G, Picture } from '../render/g.ts';
-import { stranded } from './afterbody.ts';
+import type { G, Picture, Point } from '../render/g.ts';
+import { afterbody, stranded } from './afterbody.ts';
 import { beached } from './beached.ts';
 import { rand, reseed } from './kit.ts';
+import { surface } from './surface.ts';
 import { survey } from './survey.ts';
 import { weather } from './weather.ts';
 
@@ -62,4 +63,37 @@ test('the split clears the survey rail and leaves the lock, breach and seeded sc
     const distance = Math.hypot(Math.max(0, Math.abs(x) - 18), Math.max(0, -32 - z, z - 23));
     assert.ok(distance > 12);
   }
+});
+
+test('the emblem and the pressure bays on the starboard side are fixed to the hull behind the split', () => {
+  const faces: Point[][] = [];
+  const sink = { tri: (...at: Point[]) => void faces.push(at.slice(0, 3)), quad() {}, rod() {} } as unknown as G;
+  const split = Array.from({ length: 9 }, (_, i): Point => [14 * Math.cos((i * Math.PI) / 8), 10, -32]);
+  const { width } = afterbody(sink, split);
+  /** The outermost plate at `y`, `z`, or nothing where the hull has none. */
+  const flank = (y: number, z: number) =>
+    Math.max(
+      ...faces.map(([a, b, c]) => {
+        const area = (p: Point, q: Point) => (p[1] - y) * (q[2] - z) - (q[1] - y) * (p[2] - z);
+        const [u, v, w] = [area(b!, c!), area(c!, a!), area(a!, b!)];
+        const whole = u + v + w;
+        if (Math.abs(whole) < 1e-9 || Math.min(u / whole, v / whole, w / whole) < 0) return -Infinity;
+        return (u * a![0] + v * b![0] + w * c![0]) / whole;
+      }),
+    );
+  assert.ok(Math.abs(width + 0.044 * (-19 + 86) - flank(9.1, -19)) < 0.01, 'the emblem lies on its plate');
+
+  let bays = 0;
+  const bay = {
+    ...Object.fromEntries(['tri', 'rod', 'box', 'tile', 'sprite', 'glow'].map((name) => [name, () => {}])),
+    quad(a: Point, b: Point, c: Point) {
+      // Each bay's back plate faces starboard, 1.98 by 4.24 m.
+      if (Math.abs(b[1] - a[1] - 4.24) > 0.01 || Math.abs(c[2] - b[2] - 1.98) > 0.01) return;
+      const [y, z] = [(a[1] + c[1]) / 2, (a[2] + c[2]) / 2];
+      bays++;
+      if (z > -32) assert.ok(a[0] - flank(y, z) < 0.6, `a bay hangs ${a[0] - flank(y, z)} m off the hull at z ${z}`);
+    },
+  } as unknown as G;
+  surface(bay);
+  assert.ok(bays > 0);
 });
