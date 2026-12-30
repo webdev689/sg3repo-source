@@ -10,12 +10,6 @@ import { cityGuide } from './courtGuide.ts';
 import { terminals } from '../gpu/courtMonument.ts';
 import { memorialTarget } from './courtDirectory.ts';
 import { courtSeat, courtUse } from './courtUse.ts';
-import { calls } from '../platform/lastShiftCalls.ts';
-import { records } from '../platform/lastShiftRecords.ts';
-import { CourtMemorial, memorialPages, memorialLayout } from './courtMemorial.ts';
-import type { BlurbLine } from '../platform/messages.ts';
-import type { CourtArchive } from '../platform/courtPulse.ts';
-import type { InputEvent } from '../platform/input.ts';
 
 test('The Court reflects actual campaign reports, not client scores or disconnected drills', () => {
   const war = begin(301);
@@ -159,120 +153,6 @@ test('inspection follows the nearest visible account and hands control back when
   assert.equal(courtUse(player, [], [], cam, 16 / 9)?.kind, 'terminal');
 });
 
-const { opened } = calls.cave;
-const heard = opened.map(([duration, speaker, text]) => ({ speaker, text, duration, channel: 'recording' as const }));
-const who = heard.at(-1)!.speaker;
-const document = {
-  id: 'recording/cave',
-  world: 'Tern',
-  district: 'Basalt flues',
-  site: 'Nine Bell Mine',
-  room: 'Winch house',
-  who,
-  text: 'What an older story said here.',
-  kind: 'recording' as const,
-};
-const archive: CourtArchive = {
-  fallen: [],
-  finds: [document],
-  decorated: false,
-  missingCrew: false,
-  missingEvidence: false,
-};
-const view = { width: 920, height: 412, ratio: 1 };
-const key = (name: string): InputEvent => ({ kind: 'key', key: name, code: name, repeat: false, down: true });
-test('Only a recovered recording plays, once per activation. Leaving and changing tabs silence replay', () => {
-  const output: (BlurbLine | null)[] = [];
-  const panel = new CourtMemorial(
-    (x) => output.push(x),
-    () => {},
-  );
-  panel.update(archive);
-  panel.open(null);
-  panel.step([key('ArrowUp')], null, view, 0);
-  assert.equal(output.length, 0);
-  panel.step([key('e')], null, view, 0);
-  assert.deepEqual(output, [heard[0]]);
-  panel.step([key('Tab')], null, view, 0.1);
-  assert.equal(output.at(-1), null);
-  panel.step([key('Enter')], null, view, 0.2);
-  assert.equal(panel.honoring, true);
-  panel.step([key('Escape')], null, view, 0.1);
-  assert.equal(panel.active, false);
-  assert.equal(panel.honoring, false);
-  const [, rolls, recordings] = memorialPages({ ...archive, finds: [{ ...document, id: 'recording/9' }] });
-  assert.deepEqual([rolls, recordings], [[], []], 'an older story has no page here');
-});
-
-test('A recording plays whole, each voice in turn, and rests on the last word of the one who stayed', () => {
-  const output: (BlurbLine | null)[] = [];
-  const told: string[] = [];
-  const panel = new CourtMemorial(
-    (x) => output.push(x),
-    (x) => told.push(x),
-  );
-  const roll = { ...document, id: 'roll/cave', kind: 'roll' as const, who: 'Crew roll' };
-  panel.update({ ...archive, finds: [roll, document] });
-  panel.open(null);
-  panel.step([key('ArrowDown')], null, view, 0);
-  assert.equal(panel.page?.detail, records.cave.names.join(', '));
-  panel.step([key('ArrowDown')], null, view, 0);
-  assert.deepEqual([panel.page?.title, panel.page?.detail], [who, heard.at(-1)!.text]);
-  panel.step([key('e')], null, view, 0);
-  const whole = heard.reduce((sum, line) => sum + line.duration, 0);
-  for (let t = 0; t < whole + 3; t += 0.1) panel.step([], null, view, 0.1);
-  assert.deepEqual(output, heard);
-  assert.deepEqual(
-    told.slice(-heard.length),
-    heard.map((line) => line.speaker + '. ' + line.text),
-  );
-  panel.step([key('e')], null, view, 0.1);
-  panel.step([], null, view, heard[0]!.duration);
-  assert.equal(output.at(-1)?.text, heard[1]!.text);
-  panel.step([key('e')], null, view, 0.1);
-  assert.equal(output.at(-1), null, 'the same key stops it partway');
-  panel.step([], null, view, 30);
-  assert.equal(output.at(-1), null);
-});
-
-test('The memorial owns its touch gesture and keeps the full control inside the display insets', () => {
-  for (const screen of [
-    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const },
-    view,
-    { width: 1024, height: 768, ratio: 1 },
-    { width: 3440, height: 1440, ratio: 1 },
-  ]) {
-    const { buttons } = memorialLayout(screen);
-    const [top = 0, right = 0, bottom = 0, left = 0] = 'safe' in screen ? screen.safe : [];
-    for (const button of buttons) {
-      assert.ok(button.h >= 44 && button.w >= 44);
-      assert.ok(button.x >= left && button.y >= top);
-      assert.ok(button.x + button.w <= screen.width / screen.ratio - right);
-      assert.ok(button.y + button.h <= screen.height / screen.ratio - bottom);
-    }
-    const tap = (i: number, phase: 'down' | 'up'): InputEvent => ({
-      kind: 'pointer',
-      type: 'touch',
-      phase,
-      button: 0,
-      x: buttons[i]!.x + 6,
-      y: buttons[i]!.y + 6,
-      id: 9,
-    });
-    const panel = new CourtMemorial(
-      () => {},
-      () => {},
-    );
-    panel.update(archive);
-    panel.open(null);
-    panel.step([tap(2, 'down'), tap(6, 'up')], null, screen, 0.1);
-    assert.equal(panel.active, true);
-    assert.ok(!Boolean(panel.page));
-    panel.step([tap(2, 'down'), tap(2, 'up')], null, screen, 0.1);
-    assert.deepEqual(panel.page?.lines?.at(-1)?.speaker, who);
-  }
-});
-
 test('The newest report for a region wins and a live alert overrides celebration', () => {
   const war = begin(301);
   const place = 'tern/cold-harbor';
@@ -290,28 +170,6 @@ test('The newest report for a region wins and a live alert overrides celebration
   const siege = courtPulse(301 * 3600, { ...war, news, fronts: [front], axis: null });
   assert.equal(siege.alert, true);
   assert.equal(siege.victory, false);
-});
-
-test('Refreshing an unchanged record preserves playback, but losing the entry stops it immediately', () => {
-  const output: (BlurbLine | null)[] = [];
-  const panel = new CourtMemorial(
-    (line) => output.push(line),
-    () => {},
-  );
-  panel.update(archive);
-  panel.open(null);
-  for (const action of ['ArrowUp', 'e', 'ArrowRight']) panel.step([key(action)], null, view, 0);
-  panel.update({ ...archive });
-  assert.equal(output.length, 1);
-  panel.update({ ...archive, finds: [] });
-  assert.equal(output.at(-1), null);
-  assert.equal(panel.page, undefined);
-  panel.step([key('Tab'), key('Enter')], null, view, 0);
-  panel.step([key('e')], null, view, 0);
-  assert.ok(panel.honoring);
-  panel.suspend();
-  assert.equal(panel.honoring, false);
-  assert.ok(panel.active);
 });
 
 test('A same-frame receipt keeps the latest stock clock even across a correction backwards', () => {

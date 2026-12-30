@@ -466,15 +466,10 @@ export function wireSocial(
     if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
   });
   const unsubscribe = host?.subscribe?.(refresh);
-  if (fallback.openBoard || fallback.inspectId)
+  const { inspectId } = fallback;
+  if (inspectId)
     queueMicrotask(() => {
-      if (disposed || page.hidden || dialog.open) return;
-      if (fallback.inspectId) find(fallback.inspectId, 'game')?.click();
-      else {
-        const board = page.querySelector<HTMLElement>('[data-group="union"]');
-        board?.scrollIntoView({ block: 'nearest' });
-        board?.querySelector<HTMLElement>('button:enabled,[tabindex="-1"]')?.focus({ preventScroll: true });
-      }
+      if (!disposed && !page.hidden && !dialog.open) find(inspectId, 'game')?.click();
     });
   refresh();
   return {

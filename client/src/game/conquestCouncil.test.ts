@@ -113,6 +113,8 @@ test('real region, holdings, timed public counts, outcome and all targets fit th
     [320, 568],
     [500, 280],
     [568, 320],
+    [528, 270],
+    [595, 270],
     [640, 360],
     [844, 390],
     [768, 1024],

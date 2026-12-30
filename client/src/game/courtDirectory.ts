@@ -1,16 +1,12 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import type { MarketId } from '../../../shared/crew/market.ts';
-import { factions } from '../../../shared/crew/portrait.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 
 // The memorial is one physical stop, whichever service the visitor needs.
 export const memorialTarget = 6,
   messTarget = 7,
   galleryTarget = 8;
-export const shopTarget = (id: MarketId) =>
-  id === 'atelier' ? memorialTarget : factions.findIndex((name) => name === id);
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,

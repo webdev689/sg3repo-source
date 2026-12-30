@@ -1,8 +1,6 @@
 import { districts } from '../../../shared/crew/districts.ts';
 import type { MarketId } from './market.ts';
 
-export const atelierClerk = 'Mira Venn';
-
 export const finish = {
   atelier: ['#182532', '#254552', '#bc8d52', '#9cf4df'],
   Crimson: ['#271b1d', '#65272a', districts[0].trim, districts[0].light],

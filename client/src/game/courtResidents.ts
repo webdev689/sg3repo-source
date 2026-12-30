@@ -2,9 +2,7 @@ import { districts } from '../../../shared/crew/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
-import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
-import { marketNames, marketFor } from '../../../shared/crew/market.ts';
-import { marketStock } from './marketStock.ts';
+import { marketNames } from '../../../shared/crew/market.ts';
 import type { Person } from '../gpu/raumData.ts';
 
 // What each envoy says at the desk. These stand in for the longer lines the scene's art carries.
@@ -50,25 +48,21 @@ const welcome: Record<RecruitFaction, string> = {
   Dorset: 'You’re on the watch bill, Commander. Need a hand picking your crew?',
 };
 
-const artisan = 'The cloth is cut here. The dyes come from all four districts.';
-
 // Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,
 // never when the scene first loads.
-export function counterLines(person: Person, timeMs: number, pledge?: RecruitFaction | null): readonly string[] {
+export function counterLines(person: Person, pledge?: RecruitFaction | null): readonly string[] {
   const envoy = envoyIndex(person.id);
   if (pledge && envoy >= 0) {
     const home = factions.indexOf(pledge);
     const first = envoy === home ? welcome[pledge] : `We can trade here. For recruits, visit ${districts[home]!.name}.`;
     return [first, ...person.lines.slice(1)];
   }
-  const id = marketFor(person.id);
-  if (!id) return person.lines;
-  return [vendorGreeting(id, marketStock(id, timeMs, { pledge: pledge ?? null }).items), artisan];
+  return person.lines;
 }
 
-/** Only the five staffed counters and verified squad members can take an interaction. */
+/** Only the four staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
-  if (envoys.has(person.id) || marketFor(person.id)) return true;
+  if (envoys.has(person.id)) return true;
   return (
     'soldier' in person &&
     typeof person.soldier === 'string' &&
@@ -84,8 +78,6 @@ export function courtResident(person: Person): Person {
     const faction = factions[envoyIndex(person.id)]!;
     return { ...person, role: marketNames[faction], lines: [...desk] };
   }
-  const id = marketFor(person.id);
-  if (id) return { ...person, role: marketNames[id], lines: [artisan] };
   if (canAddress(person)) return person;
   // Keep just the street line for the authored exchange. Errands and desk branches never enter the crowd.
   const lines = person.lines.slice(0, 1);

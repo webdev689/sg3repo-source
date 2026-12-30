@@ -43,7 +43,6 @@ export interface SocialPlayer {
   readonly canRequest?: boolean;
 }
 export interface CourtSocial {
-  readonly openBoard?: boolean;
   readonly inspectId?: string;
   readonly departures?: Board | null;
   readonly postedBy?: string;

@@ -212,6 +212,9 @@ export class Piece extends EventTarget {
   get disabled() {
     return this.marks.has('disabled');
   }
+  set disabled(off: boolean) {
+    this.toggleAttribute('disabled', off);
+  }
   get hidden() {
     return this.marks.has('hidden');
   }

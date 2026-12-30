@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2026-12-22
-status: in force
+status: replaced
 ---
 # One Session at a Time Integrates ChatGPT's Work
+
+Replaced by [[Sessions May Share ChatGPT's Work Once They Tell Each Other]].
 
 Asked whether only one Claude session at a time should integrate ChatGPT's work, after two sessions had overlapped on
 its pull requests and a merge had failed because another session had just changed the same lines:

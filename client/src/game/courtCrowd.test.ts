@@ -1,7 +1,6 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
-import { transferCut, packingBench } from '../gpu/courtTransfers.ts';
+import { transferCut } from '../gpu/courtTransfers.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { shopPoint, atelierPlot } from '../gpu/marketPlan.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -278,42 +277,18 @@ test('a transmat clips from the floor with a stable pivot and no seams', () => {
   assert.deepEqual(transferCut([2, 8, 40, 20, 20, 60], 1), [2, 8, 40, 20, 20, 60]);
 });
 
-test('only a confirmed Atelier order is handed over after dismissal', () => {
-  const vendors = ['envoy-1', 'envoy-2', 'vendor-atelier'].map((id) => ({ ...post, id }));
-  const crowd = new CourtCrowd(street(...vendors));
-  const signal = { kind: 'envoy', action: 'stock', ahead: 0, id: 'atelier' } as const;
-  const receipt = { ...signal, prepared: 'outfit' } as const;
-  assert.ok(!crowd.sample(57, [], undefined, quiet, signal).some((row) => row.packing));
-  assert.ok(!crowd.sample(58, [], undefined, quiet, receipt, true).some((row) => row.packing));
-  const handoff = crowd.sample(63, [], undefined, quiet).filter((row) => row.packing);
-  assert.equal(handoff.length, 1);
-  assert.equal(handoff[0]!.person.id, 'vendor-atelier');
-  assert.equal(handoff[0]!.pose.action, 'work');
-  assert.deepEqual(handoff[0]!.packing, { age: 0, counter: atelierPlot, reclaim: false });
-  const contents = crowd.sample(64.5, [], undefined, quiet)[2]!.packing!;
-  const centres: number[][] = [];
-  packingBench(contents, (centre) => centres.push(centre), false);
-  const [x, , z] = shopPoint(atelierPlot, 0, 0, -0.13);
-  assert.ok(
-    centres.every(([boxX, boxY, boxZ]) => Math.abs(boxX! - x) < 0.18 && boxY! > 1.128 && Math.abs(boxZ! - z) < 0.28),
-  );
-  assert.ok(!crowd.sample(66.3, [], undefined, quiet, receipt).some((row) => row.packing));
-});
-
-test('each envoy reads only their own receipt and never packs it in the square', () => {
+test('each envoy reads only their own receipt, once the desk is dismissed', () => {
   for (const [index, id] of factions.entries()) {
-    const actors = ['vendor-atelier', ...factions.map((_key, i) => 'envoy-' + i)];
-    const crowd = new CourtCrowd(street(...actors.map((id) => ({ ...post, id }))));
+    const crowd = new CourtCrowd(street(...factions.map((_key, i) => ({ ...post, id: 'envoy-' + i }))));
     const signal = { kind: 'envoy', action: 'stock', ahead: 0, id, prepared: 'sale' } as const;
-    crowd.sample(58, [], undefined, quiet, signal, true);
+    assert.ok(!crowd.sample(58, [], undefined, quiet, signal, true).some((row) => row.pose.action === 'read'));
     const receipt = crowd.sample(60, [], undefined, quiet);
-    assert.ok(!receipt.some((row) => row.packing));
     assert.deepEqual(
       receipt.filter((row) => row.pose.action === 'read').map((row) => row.person.id),
       ['envoy-' + index],
     );
-    assert.equal(crowd.sample(62.5, [], undefined, quiet)[index + 1]!.pose.action, 'glanceLeft');
-    assert.equal(crowd.sample(64, [], undefined, quiet)[index + 1]!.pose.action, 'idle');
+    assert.equal(crowd.sample(62.5, [], undefined, quiet)[index]!.pose.action, 'glanceLeft');
+    assert.equal(crowd.sample(64, [], undefined, quiet)[index]!.pose.action, 'idle');
   }
 });
 

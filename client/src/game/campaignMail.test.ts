@@ -34,6 +34,23 @@ test('backfill includes reversals in the same hour and all relevant opening orde
   assert.match(letters[4]!.subject, /East Pier on Nacre/);
   assert.deepEqual(campaignMail({ ...theater, hour: hour + 2 }), []);
 });
+test('an attack the council launched is dated by the hour its front opened, not by the round', () => {
+  const plain = warWith();
+  const round = plain.councils!.Dorset;
+  const { region, defender } = round.choices[0]!;
+  const opened = round.opened + 9;
+  const previous = { region, status: 'launched', opened: round.opened - 24, votes: 3, total: 5 } as const;
+  const launch = {
+    ...warWith({ region, attacker: 'Dorset', defender, opened, ends: opened + 48 }),
+    news: [],
+    hour: opened + 1,
+    councils: { ...plain.councils!, Dorset: { ...round, previous } },
+  };
+  const council = { busy: false, back: () => {} };
+  const letters = campaignMail({ war: launch, hour: opened + 1.2, pledge: 'Dorset', council });
+  const attack = letters.find((letter) => letter.subject === 'Council operation');
+  assert.equal(attack?.at, opened * 3600000);
+});
 test('the campaign link posts on a snapshot or commander change, never from practice or a missing war', () => {
   const received: MailSaid[] = [];
   const link = { ...theater, war: war as typeof war | null };

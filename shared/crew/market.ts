@@ -65,10 +65,8 @@ export interface MarketStock {
   readonly resetsAt: number;
 }
 
-// District envoys already have permanent actors. Only the Atelier stands in the square.
+// The Atelier is a terminal at the Sol Relay; each district's envoy keeps the other counters.
 export const counters: readonly [MarketId, ...MarketId[]] = ['atelier', ...factions];
-export const marketFor = (personId: string): MarketId | undefined =>
-  personId === 'vendor-atelier' ? 'atelier' : undefined;
 export const districtMarket = (id: MarketId): id is Foundry => factions.some((key) => key === id);
 
 // A stock key identifies a frame, never a position in a daily list.

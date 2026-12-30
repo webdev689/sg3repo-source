@@ -199,9 +199,9 @@ export class FirstWatch {
       this.advance('supplies');
   }
 
-  meet(index: number, shop: boolean) {
+  meet(index: number) {
     if (!this.active) return false;
-    if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
+    if (this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
       this.advance('board');
       return true;
     }

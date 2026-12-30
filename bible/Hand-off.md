@@ -8,9 +8,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## How the work goes
 
-- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each, one session at a time
-  ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]], [[One Session at a Time Integrates ChatGPT's Work]],
-  [[Integrating a ChatGPT Pull Request]]).
+- The owner builds in ChatGPT and sends its pull requests over; Claude integrates each, and sessions that share the
+  work tell each other who takes which ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]],
+  [[Sessions May Share ChatGPT's Work Once They Tell Each Other]], [[Integrating a ChatGPT Pull Request]]).
 - Follow [[Stargrim Release Law]], [[Stargrim Reuse Law]] and [[Stargrim UI Consistency Law]] on each change. Reconcile
   the private ledger and push log with GitHub's heads and main, work that exists only in a review package included.
 - Stargrim is a competitive PvE shared experience, designed in the owner's [[Game Design]], which arrives a revision
@@ -83,8 +83,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   friendly troops, and enemies cross the roads** ([[Operations]]). Not yet known: how hard Normal is with Medpatches
   this rare, alone and with four.
 - **The four faction envoys trade, ask for two deliveries a day and hand out crates, soldiers wear armor and headgear,
-  and the Shard Atelier is the one shop left in the square, with four more outfits and three weapon finishes that
-  move** ([[The Economy]], [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
+  and the Shard Atelier sells four more outfits and three weapon finishes that move** ([[The Economy]],
+  [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
   play, and how a trade and a moving finish go on a real phone.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
@@ -111,9 +111,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.
-- **Sol Court has districts, a memorial and a Departures board that finds a Company** ([[The Shared City]],
-  [[Friends and Companies]]), **and the galaxy map opens on the bridge's glass** ([[The Keel and Its Galaxy Map]]). Not
-  yet known: how the board and the pings to a squad go with real players, and how the city and the map run on a phone.
+- **Sol Court has districts and a memorial ringed by eight terminals, and every vessel has one: each opens the Group
+  Finder, the Cosmetic Shop, the Memorials and a Mailbox** ([[Sol Court Market Walk]], [[Friends and Companies]]),
+  **and the galaxy map rises out of the bridge's table** ([[The Keel and Its Galaxy Map]]). Mail brings Conquest reports
+  and what the owner sends a commander. No operator is bound to send a delivery yet ([[Accounts]]). Not yet known: how
+  the finder and the pings to a squad go with real players, and how the terminals and the map go on a real phone and
+  with a pad.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks

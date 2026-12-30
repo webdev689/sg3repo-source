@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { directory, street } from './courtHud.ts';
+import { conversationPrompt, directory, street } from './courtHud.ts';
 import { cityGuide, wardAt } from './courtGuide.ts';
-import { memorialTarget } from './courtDirectory.ts';
+import { destinations, memorialTarget, routeOrder } from './courtDirectory.ts';
 import { courtCaption } from './courtCaption.ts';
 import { gestureBoxes, HomeInput } from './homeInput.ts';
 import { kit } from '../platform/kitSurface.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 
-test('the memorial carries its directory art through the compass and terminal turn cue', (t) => {
+test('a stop carries its directory art through the compass, turn cue and speaking prompt', (t) => {
   const images: OffscreenCanvas[] = [];
   const labels: string[] = [];
   // Capture the callsign and Signal reads separately so a menu font can't pass for the field font.
@@ -68,6 +69,8 @@ test('the memorial carries its directory art through the compass and terminal tu
   };
   directory(ink, view.width, view.height, { ...city, cursor: shop }, mode, art);
   const slot = images[1 + shop]!;
+  const hall = factions.indexOf('Dorset');
+  const hallArt = images[1 + routeOrder.indexOf(hall)]!;
   const glyph = (slot as unknown as { inner: OffscreenCanvas[] }).inner[0];
   assert.ok(glyph);
   walk(0, 20, 0);
@@ -88,6 +91,11 @@ test('the memorial carries its directory art through the compass and terminal tu
   walk(goal.x, goal.z, 0);
   assert.equal(images.length, 1);
   assert.ok(!glyphs.join('').includes('SOL MEMORIAL'));
+  const envoy = { id: 'envoy-' + hall, name: 'Orin Vale', role: '', outfit: 0, lines: [], track: [] };
+  conversationPrompt(ink, view.width, city, mode, art, envoy, signal);
+  assert.ok(labels.includes('ORIN VALE'));
+  assert.equal(images.at(-1), hallArt);
+  assert.ok(glyphs.join('').includes(destinations[hall]!.role.toUpperCase()));
 });
 
 test('nearby voices use compact captions across walking layouts', () => {

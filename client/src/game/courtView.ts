@@ -1,5 +1,4 @@
 import type { Choice } from '../platform/messages.ts';
-import { CourtMemorial } from './courtMemorial.ts';
 import { courtPulse } from './courtConditions.ts';
 import type { CourtReply, CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
 import type { WarLink, Reported } from '../net/warLink.ts';
@@ -36,7 +35,6 @@ export interface Arrival {
 // travel route keeps control of time, menus and the room connection.
 export class CourtView {
   readonly controlsMotion = new UiMotion();
-  readonly memorial: CourtMemorial;
   private readonly platform: Platform;
   private readonly war: WarLink | null;
   private visitId = 0;
@@ -46,17 +44,11 @@ export class CourtView {
   constructor(platform: Platform, war: WarLink | null) {
     this.platform = platform;
     this.war = war;
-    this.memorial = new CourtMemorial(
-      (line) => platform.sound.score({ kind: 'blurb', line, offset: 0 }),
-      (text) => platform.menus({ kind: 'announce', text }),
-    );
   }
   subscribe(alias = '', localCrew = false) {
-    this.memorial.close();
     this.archive = undefined;
     this.report = null;
     this.cached = undefined;
-    this.memorial.update();
     this.controlsMotion.clear();
     this.platform.menus({ kind: 'courtRecords', alias, localCrew, visit: ++this.visitId });
   }
@@ -64,14 +56,13 @@ export class CourtView {
     if (choice.visit !== this.visitId || choice.alias !== alias) return;
     this.archive = choice.archive;
     this.cached = undefined;
-    this.memorial.update(choice.archive);
   }
   poll() {
     this.war?.frame(true);
   }
   // Rebuild the district balance on report changes. Between
   // reports the slow sky and clock only need ten updates per second.
-  state(reading: boolean) {
+  state() {
     const stamp = this.war ? this.war.hour * 3600 : Date.now() / 1000;
     const report = this.war?.war ?? null;
     if (!this.cached || this.report !== report || Math.abs(stamp - this.cached.clock) >= 0.1) {
@@ -81,15 +72,6 @@ export class CourtView {
     return {
       pulse: this.cached,
       ...(this.archive && { archive: this.archive }),
-      ...(reading && {
-        x: 0,
-        z: 0,
-        use: false,
-        turn: 0,
-        tilt: 0,
-        reading: this.memorial.active,
-        honoring: this.memorial.honoring,
-      }),
     };
   }
   /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. Behind a menu
@@ -141,17 +123,6 @@ export class CourtView {
           },
           signal,
         );
-        if (this.memorial.active) {
-          this.controlsMotion.draw(
-            ctx,
-            'memorial',
-            () => this.memorial.paint(ctx, target.width, view, frame.touch, !!frame.padMode, frame.largeCaptions),
-            5,
-          );
-          this.controlsMotion.end();
-          return;
-        }
-        this.controlsMotion.draw(ctx, 'memorial', null);
         if (frame.time >= HOME_TIMING.control && showControls()) {
           input.paint(ctx, view, target.width, free && scene.canBoard(), signal, this.controlsMotion);
           if (city && scene.canBoard())

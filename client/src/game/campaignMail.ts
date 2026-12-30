@@ -60,10 +60,11 @@ export function campaignMail(theater: Theater): Letter[] {
   const { opened } = round;
   const sender = pledge + ' War Council';
   for (const area of [launched(theater), launched(theater, true)]) {
-    if (area)
+    const front = war.fronts.find(({ region }) => region === area);
+    if (area && front)
       letters.push(
         dispatch(
-          opened,
+          front.opened,
           'attack/' + pledge + '/' + area,
           'Council operation',
           'War Council attack at ' + location(area) + '. View the front at the council.',

@@ -410,7 +410,8 @@ export async function runGame(
         const votes = shell.commanders.username !== null || shell.commanders.discord;
         const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
         if (deck) galaxy.tell(theater, missions.call);
-        if (deck || home.showsHome) mail(slot(), shell.run?.profile, votes);
+        const own = shell.commanders.crewSlot;
+        if (own !== null && (deck || home.showsHome)) mail(own, shell.run?.profile, votes);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
@@ -573,9 +574,8 @@ export async function runGame(
               trackWatch(watch, deckMotion, layers.ctx, platform.view, screen.width, shell.touchMode, shell.padMode);
             galaxy.deckPrompt(layers.ctx, screen, shell, deckMotion);
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon, deckMotion);
-            for (const station of [crewConsole, relay, missions.pads])
+            for (const station of [crewConsole, missions.pads, ...(warp.active || transfer >= 0 ? [] : [relay, range])])
               station.deckPrompt(layers.ctx, screen, shell, deckMotion);
-            if (!warp.active && transfer < 0) range.deckPrompt(layers.ctx, screen, shell, deckMotion);
           }
           deckMotion.end();
           showing = shown;

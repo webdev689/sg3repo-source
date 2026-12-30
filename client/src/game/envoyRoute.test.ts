@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters } from '../platform/market.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
@@ -16,7 +15,7 @@ const speaker = { index: 2, name: 'Mara Solis', lines: ['The first tray.', 'A cu
 
 // Exercise the game worker's real Shell, HomeInput and HomeRoute. Only the
 // renderer stands in for the physical counter on the other end of frame.meet.
-async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market?: EnvoyMenu['market'], seed?: number) {
+async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, seed?: number) {
   const first = step === 'meeting';
   const profile = fileOf({
     cleared: true,
@@ -68,8 +67,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, market
       canBoard: () => true,
       draw(_target, _ctx, current) {
         frame = current;
-        if (current.use)
-          current.meet?.(market ? counters.indexOf(market.id) : speaker.index, speaker.name, speaker.lines, market);
+        if (current.use) current.meet?.(speaker.index, speaker.name, speaker.lines);
       },
     }),
   );
@@ -137,7 +135,7 @@ test('the Court opens the addressed envoy for a commander alone or online and pr
 
 test('a commander brings the recovered recruit to an envoy, alone or online', async () => {
   for (const online of [false, true]) {
-    const { draw, messages } = await visit('orbit', online, undefined, 83544);
+    const { draw, messages } = await visit('orbit', online, 83544);
     draw([key('e')]);
     assert.equal(messages[0]?.commander, 'Heron');
     assert.deepEqual(messages[0]?.survivor, { seed: 83544, points: 0, kills: 17 });
@@ -208,25 +206,9 @@ test('reconnection dismisses the open envoy exactly once and clears the conversa
   assert.equal(messages[3], null);
 });
 
-test('all market counters pass through the same interaction route and say whether this browser keeps the crew', async () => {
-  for (const id of counters)
-    for (const online of [false, true]) {
-      const market = { id };
-      const { draw, messages } = await visit('orbit', online, market);
-      draw([key('e')]);
-      assert.equal(messages[0]?.market?.id, id);
-      assert.equal(messages[0]?.localCrew, !online);
-      assert.ok(draw()?.visitingEnvoy);
-      assert.ok(draw([], [leave])?.back);
-      assert.equal(messages[1], null);
-    }
-});
-
 test('the street and the desk use the same large-caption preference', async () => {
-  for (const market of [undefined, { id: counters[0] }]) {
-    const { shell, draw, messages } = await visit('orbit', false, market);
-    shell.prefs = { ...shell.prefs, largeCaptions: true };
-    assert.equal(draw([key('e')])?.largeCaptions, true);
-    assert.equal(messages.at(-1)?.largeCaptions, true);
-  }
+  const { shell, draw, messages } = await visit('orbit');
+  shell.prefs = { ...shell.prefs, largeCaptions: true };
+  assert.equal(draw([key('e')])?.largeCaptions, true);
+  assert.equal(messages.at(-1)?.largeCaptions, true);
 });

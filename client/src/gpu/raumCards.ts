@@ -1,6 +1,6 @@
 import { courtHeight } from './courtAnnex.ts';
 import { incoming, shiftLights, vapour } from './courtFlights.ts';
-import { arrivalBeam, packingBench, transferCut } from './courtTransfers.ts';
+import { arrivalBeam, transferCut } from './courtTransfers.ts';
 import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
 import { hemRow, sitting, seatPanels, residentPixel, type ActorCut } from './courtSeat.ts';
 import { wake } from './raumWake.ts';
@@ -321,9 +321,6 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         (ahead < limit + 1.3 && Math.abs(dot(direction, cam.right)) < 1.15)
       );
     };
-    if (ground && crowd) {
-      for (const { packing } of crowd) if (packing) packingBench(packing, card, steady);
-    }
     // Cast the body range itself.
     const cut = k / 12;
     const cell: ActorCut = [0, 0, 48, 64, 24, 64];
@@ -345,7 +342,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     if (ground) {
       const people: readonly ResidentFrame[] =
         crowd ?? city.people.map((person) => ({ person, pose: resident(person, t) }));
-      for (const { person: npc, pose: a, transfer, wounded, packing } of people) {
+      for (const { person: npc, pose: a, transfer, wounded } of people) {
         const { outfit } = npc;
         if (occludes(a.x, a.z)) continue;
         const seat = npc.seat && sitting({ person: npc, pose: a });
@@ -356,7 +353,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         if (distance < 0.55 || -alongX * front[0] - alongZ * front[2] < -4.5) continue;
         const axis: V = [alongZ / distance, 0, -alongX / distance];
         const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
-        const talk = npc.id === speaking && !packing;
+        const talk = npc.id === speaking;
         const pose = residentFrame(
           city.cutData,
           outfit,

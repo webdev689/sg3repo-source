@@ -3,17 +3,24 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { breaches, termsOf } from '../../../tools/words/breaches.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { counters } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import { courtCommands } from './courtControls.ts';
-import { memorialTarget, destinations, courtStrip, courtLayout, type Box } from './courtDirectory.ts';
+import {
+  memorialTarget,
+  messTarget,
+  destinations,
+  routeOrder,
+  courtStrip,
+  courtLayout,
+  type Box,
+} from './courtDirectory.ts';
 import { chart } from './conquestJourneyForTests.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
-import { HOME_TIMING } from './homeInput.ts';
+import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 import { fileOf, key, PREFS, shellAt, VIEW } from './shellForTests.ts';
 import { belowTracker, drawObjective, trackerBounds, trackWatch } from './watchTracker.ts';
 
@@ -44,6 +51,9 @@ function fixture() {
     lock() {},
     pad: null,
     sound: { score() {} },
+    fault(error: unknown) {
+      throw error;
+    },
   } as unknown as Platform;
   return { platform, said, records, make: (slot = 0) => new FirstWatch(platform, () => slot) };
 }
@@ -181,13 +191,12 @@ test('the staffed desks, stations and Intel advance exactly one tour', async () 
     assert.equal(watch.objective(keys, city)?.step, 1);
     const target = destinations.find((place) => place.title === 'Sol Memorial')!.target;
     watch.city({ ...city, target });
-    watch.meet(index, false);
-    watch.meet(counters.indexOf(pledge), true);
+    watch.meet(index);
     assert.equal(watch.objective(keys, city)?.step, 2);
     watch.visitTerminal();
     assert.equal(watch.destination, index);
     assert.ok(watch.objective(keys, city)!.hint.includes(districts[index]!.name));
-    watch.meet((index + 1) % 4, false);
+    watch.meet((index + 1) % 4);
     watch.deck(file, { chart: chart().state });
     assert.equal(watch.objective(keys)?.step, 3);
     assert.equal(
@@ -198,7 +207,7 @@ test('the staffed desks, stations and Intel advance exactly one tour', async () 
     resume.follow(file);
     await Promise.resolve();
     assert.equal(resume.destination, index);
-    resume.meet(index, false);
+    resume.meet(index);
     assert.equal(resume.objective(keys, city)?.step, 4);
     assert.equal(resume.destination, -1);
     assert.equal(resume.objective(keys, city)?.total, 9);
@@ -330,7 +339,7 @@ test('a drill or practice session cannot complete a previous commander’s tour'
   watch.welcome(PREFS, [], keys);
   watch.welcome(PREFS, [start], keys);
   watch.visitTerminal();
-  watch.meet(factions.indexOf('Dorset'), false);
+  watch.meet(factions.indexOf('Dorset'));
   watch.deck({ ...profile, practice: true }, { chart: chart().state });
   assert.equal(watch.active, false);
   assert.equal(
@@ -374,7 +383,7 @@ test('the final tutorial text fits every faction and control scheme, including s
       review();
       watch.deck(file, { berth: 'Raum' });
       review();
-      watch.meet(Math.max(0, district), false);
+      watch.meet(Math.max(0, district));
       review(-1);
       watch.deck(file);
       review();
@@ -493,6 +502,51 @@ test('visiting the terminal and the envoy advances the route without a purchase 
   assert.equal(said.filter((msg) => msg.kind === 'news').length, 1);
 });
 
+const pen: unknown = new Proxy({}, { get: (_pen, name) => (name === 'width' ? 0 : () => pen), set: () => true });
+test('a terminal moves on only the pin of its own stop, never another the commander set by hand', async () => {
+  const hall = factions.indexOf('Dorset');
+  for (const [pledge, pinned, then] of [
+    ['Dorset', messTarget, messTarget],
+    ['Dorset', memorialTarget, hall],
+    ['Dorset', -1, hall],
+    [null, memorialTarget, -1],
+  ] as const) {
+    const { platform, make } = fixture();
+    const { shell } = shellAt('meeting', { age: 19, profile: { ...profile, pledge }, paused: true }, false);
+    let pin = -1;
+    let visit = false;
+    const scene = {
+      canBoard: () => true,
+      draw(_target: GPUTexture, _ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame) {
+        pin = frame.city!.target;
+        if (visit) frame.visitPlace!('terminal', undefined, []);
+      },
+    };
+    const route = new HomeRoute(platform, () => Promise.resolve(scene), undefined, make());
+    const look = (...keys: string[]) => {
+      for (const code of keys) route.step(shell, 0.02, [key(code)]);
+      route.step(shell, 0.02, []);
+      route.draw({ width: 768, height: 432 } as GPUTexture, pen as OffscreenCanvasRenderingContext2D, { glyphs: {} });
+      return pin;
+    };
+    route.enter(shell);
+    await Promise.resolve();
+    route.step(shell, 0, []);
+    route.step(shell, 57, []);
+    route.step(shell, 0.02, [], [start]);
+    if (pinned >= 0) {
+      const down = routeOrder.indexOf(pinned) - routeOrder.indexOf(memorialTarget);
+      assert.equal(look('Tab', ...Array<string>(down).fill('ArrowDown'), 'Enter'), pinned);
+    }
+    visit = true;
+    look();
+    visit = false;
+    route.step(shell, 0.02, [], [{ kind: 'resume' }]);
+    assert.equal(look(), then, pledge + ' / ' + pinned);
+    route.stop();
+  }
+});
+
 test('the terminal can be visited without a pin and repeated visits cannot skip the envoy', async () => {
   const { make } = fixture();
   const watch = make();
@@ -517,7 +571,7 @@ test('compact cards retain the way past optional stops and yield to the live sta
   watch.welcome(PREFS, [], mode);
   watch.welcome(PREFS, [start], mode);
   watch.visitTerminal();
-  watch.meet(factions.indexOf('Dorset'), false);
+  watch.meet(factions.indexOf('Dorset'));
   const view = { width: 568, height: 320, ratio: 1 };
   const box = trackerBounds(view, view.width);
   assert.equal(box.h, 57);

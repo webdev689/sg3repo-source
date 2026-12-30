@@ -6,7 +6,6 @@ import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
-import { marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
@@ -23,7 +22,6 @@ import {
   memorialTarget,
   galleryTarget,
   messTarget,
-  shopTarget,
   type CityHud,
 } from './courtDirectory.ts';
 
@@ -327,9 +325,7 @@ export function conversationPrompt(
   signal: Signal,
 ) {
   const { x, y, b, height, width, unit } = speakerPlate(city);
-  const market = marketFor(near.id);
-  const index = market ? shopTarget(market) : envoyIndex(near.id);
-  const place = destinations[index];
+  const index = envoyIndex(near.id);
   const cells = [fieldCell(mode.touch ? '' : mode.padMode ? 'A' : 'E', mode.touch ? 'TAP' : 'SPEAK', C.ice)];
   const action = stripWidth(cells);
   const panel = Math.round(b / unit) - action - 3;
@@ -338,7 +334,7 @@ export function conversationPrompt(
   ctx.translate(x, y + height / 2 - 18 * unit);
   ctx.scale(unit, unit);
   ctx.imageSmoothingEnabled = false;
-  streetBadge(ctx, signal, art, index, panel, near.name, (market ? place?.title : place?.role) ?? near.role);
+  streetBadge(ctx, signal, art, index, panel, near.name, destinations[index]?.role ?? near.role);
   ctx.translate(panel + 3, mode.touch ? 4 : 6);
   drawFieldStrip(fieldPen(ctx, signal), { cells, width: action, height: mode.touch ? 29 : 24 });
   ctx.restore();

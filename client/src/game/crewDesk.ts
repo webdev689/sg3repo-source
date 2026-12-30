@@ -1,9 +1,9 @@
-import { deliveryMail } from '../platform/mail.ts';
 // The player's crew online, and their titles with it: read from the accounts as the commander's file calls for it, and
 // what Sol Court's counters ask of it done there. One ask at a time, so no answer overtakes a newer.
 import { titleNews, type TitleRecord } from '../../../shared/crew/titleTasks.ts';
 import type { AccountLink } from '../net/accounts.ts';
 import type { CrewAsk } from '../platform/crewSaid.ts';
+import { deliveryMail } from '../platform/mail.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
 import { accountsFailed } from './accountDesk.ts';
 

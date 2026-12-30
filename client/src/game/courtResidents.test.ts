@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Person } from '../gpu/raumData.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
-import { marketStock } from './marketStock.ts';
-import { counters, marketFor, marketNames } from '../../../shared/crew/market.ts';
+import { counters } from '../../../shared/crew/market.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { stockFor, vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
@@ -21,7 +20,7 @@ function npc(id: string): Person {
   };
 }
 
-test('the Atelier is the only trader in the square and the previous four IDs are retired', () => {
+test('nobody sells in the square, and the traders who once did are only passers-by', () => {
   for (let i = 0; i < 24; i++) {
     const resident = courtResident(npc('local-' + i));
     assert.equal(canAddress(resident), false);
@@ -36,27 +35,13 @@ test('the Atelier is the only trader in the square and the previous four IDs are
     'vendor-3',
     'vendor-4',
     'vendor-02',
+    'vendor-atelier',
     'envoy-4',
     'visitor-1',
     'toString',
   ]) {
     assert.equal(canAddress({ ...npc(key), role: 'Crimson representative' }), false);
   }
-  const midnight = Date.UTC(2026, 11, 21);
-  const seller = courtResident(npc('vendor-atelier'));
-  const id = marketFor(seller.id);
-  assert.equal(id, 'atelier');
-  assert.equal(canAddress(seller), true);
-  assert.equal(seller.role, marketNames[id]);
-  const prior = counterLines(seller, midnight - 1);
-  const today = counterLines(seller, midnight);
-  const stock = marketStock(id, midnight);
-  assert.equal(today[0], vendorGreeting(id, stock.items));
-  assert.equal(prior[0], vendorGreeting(id, marketStock(id, midnight - 1).items));
-  assert.ok(stock.items.some((item) => today[0]!.includes(item.name)));
-  assert.notEqual(prior[0], today[0]);
-  assert.equal(seller.lines.length, 1);
-  assert.equal(today[1], seller.lines[0]);
 });
 
 test('the four envoys say their own three lines and point at landmarks instead of named citizens', () => {
@@ -77,7 +62,7 @@ test('every line at a desk or counter is one breath, whatever the day’s stock 
       for (const id of counters) said(vendorGreeting(id, stockFor(id, day * 86_400_000, { pledge }).items));
   for (const index of factions.keys()) {
     const envoy = courtResident(npc('envoy-' + index));
-    for (const pledge of [null, ...factions]) counterLines(envoy, 0, pledge).forEach(said);
+    for (const pledge of [null, ...factions]) counterLines(envoy, pledge).forEach(said);
   }
 });
 
@@ -109,13 +94,13 @@ test('the four recruiting halls recognize their commander and direct other crews
   for (const [index, faction] of factions.entries()) {
     const envoy = courtResident(npc('envoy-' + index));
     for (const [other, pledge] of factions.entries()) {
-      const lines = counterLines(envoy, 0, pledge);
+      const lines = counterLines(envoy, pledge);
       assert.deepEqual(lines.slice(1), envoy.lines.slice(1));
       assert.doesNotMatch(lines.join(' '), /pledge|allegiance/i);
       if (pledge === faction) welcomes.add(lines[0]!);
       else assert.ok(lines[0]!.includes(districts[other]!.name));
     }
-    assert.deepEqual(counterLines(envoy, 0, null), envoy.lines);
+    assert.deepEqual(counterLines(envoy, null), envoy.lines);
   }
   assert.equal(welcomes.size, 4);
 });

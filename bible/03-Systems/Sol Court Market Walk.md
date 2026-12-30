@@ -157,7 +157,7 @@ commander where they stood. The bridge table is for galactic navigation.
   finish cost Shards. Previewing an item leaves the balance alone.
 - **Memorials** shows the commander's fallen, crew rolls and recordings from the field.
 - **Mailbox** collects developer deliveries and Galactic Conquest dispatches. Open a message to
-  read it. A delivery with a reward has a separate claim action.
+  read it. A delivery's reward is already in the balance, so there is nothing to claim.
 
 Follow the four painted paths to the district halls for trade, supply requests and recruiting.
 

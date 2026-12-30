@@ -142,7 +142,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     });
     return pipeline;
   };
-  // Six tapered light shafts share one depth-tested additive draw. They
+  // The projector's fan and its five rays share one depth-tested additive draw. They
   // reuse the deck pass and its uniform without an offscreen light buffer.
   const add: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one' };
   const [room, sky, { buffer: geometry, corners }, steel, worlds, body, light, shafts] = await Promise.all([

@@ -20,7 +20,7 @@ export function chartCollapse(progress: number) {
   };
 }
 
-/** Contract along the *table's* two axes in homogeneous coordinates.
+/** Contract along the projection's two axes in homogeneous coordinates.
  *  Preserve the same vanishing points on an oblique approach. The four
  *  spare Zs carry the lens position, order, energy and alpha to the shader. */
 export function gatherChart(corners: Float32Array, progress: number) {
