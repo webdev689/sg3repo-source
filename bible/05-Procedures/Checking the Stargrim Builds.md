@@ -225,7 +225,28 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory ../sg3-launcher
 - Save volume and mouse speed. Start a fresh game, check both values in Settings, change one there and
   reopen the launcher settings. Check the graphics retry on a device without WebGPU.
 
-## Check the website
+## Check the featured film
+
+Stage the shared assets with the website and launcher steps in [[Deploying]]. Volume 24, `beyond-sol-r4`, joins
+40 parts from the pinned media commit. Copy only its `static/` contents into the static site. Check the original
+357,877,614 bytes and SHA-256 before splitting the movie. The upload uses two objects of 178,938,807 bytes
+in `stargrim-art`, under `film/beyond-sol-r4.mp4.01` and `film/beyond-sol-r4.mp4.02`.
+
+```sh
+python3 -B tools/stargrim/check_site.py target/served \
+  --stream "$RUNNER_TEMP/website/beyond-sol-r4/film/beyond-sol-r4.mp4"
+```
+
+The site Worker serves the film by byte range. A plain static server can show the poster but cannot serve that route.
+
+- Start with an empty cache. Open the homepage, the launcher's first slide and Videos. Each should lead to
+  Beyond Sol at 3:19. Wait for a click before fetching the movie. Enable English captions and seek to Conquest.
+- Request bytes 0–1 and 178938806–178938807 of `/film/beyond-sol-r4.mp4`. Expect status 206 and two bytes each.
+  Compare each pair with the original. The second request reads a byte from each object.
+- Open `/#watch/beyond-sol/198`, `/#watch/ship/109` and `/#watch/trailer/59`. Each should cue the requested film
+  paused. Make sure `/#watch/beyond-sol/199` stays out of the player.
+
+## Check the original website pack
 
 The standalone site in [[ChatGPT Designs Stargrim's Website]] uses the website-v2 pack. Stage it separately.
 Choose a fresh output path. Use the same cache as the game and omit `--fetch` for a local archive.

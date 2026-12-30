@@ -14,6 +14,7 @@ code:
   - site/sitemap.xml
   - tools/stargrim/atlas.mjs.in
   - tools/stargrim/check_site.py
+  - server/site/film.ts
   - server/site/_headers
   - tools/site/pictures.ts
   - eslint.config.js
@@ -26,15 +27,23 @@ gameplay, its universe, its factions and its media, and says where its developme
 
 - **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its five scripts load in order and share
   what each declares at its top, so the lint reads them without types, as ChatGPT wrote them.
-- **Its media** come from three verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
-  `website-v2`, overlays `signal-r2` and `field-films-r1`, then overlays the tracked page code ([[Deploying]]).
+- **Its media** come from four verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
+  `website-v2`, overlays `signal-r2`, `field-films-r1` and `beyond-sol-r4`, then overlays the tracked page code
+  ([[Deploying]]).
   The second pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins
   four parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
   [[The Launcher]] reads the same film from `/film/`. Bring Them Home remains in the archive.
+- **Beyond Sol** is the featured film on both pages. The website’s first watch button, the first marquee tile and
+  the full-width card in Films & art open the same Devlog 01. The tile and card use the still without lettering
+  so the title stays legible. Hold the Signal and the four earlier films each keep a card below it. The poster,
+  wide still and English captions are static files. The site streams `/film/beyond-sol-r4.mp4` from the
+  `stargrim-art` R2 bucket through the `DOWNLOADS` binding. The Worker joins two equal objects on demand.
+  It checks the size and ETag of each requested part before sending any data. A seek can cross the join.
 - **The films** share `field.js` with [[The Launcher]]. The third pack contains From Ship to Field, Cold Harbor,
   Search Four and The Ice House, their English captions and thirteen stills. The game tour supplies the five muted
   mission excerpts and the four carbine jumps. The Ice House is marked as an earlier build with spoilers. Links of the
-  form `#watch/ship/109` cue a known film at a time in seconds. Playback waits for a click on a shared link.
+  form `#watch/beyond-sol/60` or `#watch/ship/109` cue a known film at a time in whole seconds. The displayed runtime
+  is rounded to the nearest second. Links are checked against the exact duration and open with playback paused.
 - **The Last Shift** shows just the opening log from each Expedition site. The site test compares all three
   names and lines with the game. The rolls and recordings stay in the game. The four mission types under the
   atlas give examples of how a mission can change the next one in the region.

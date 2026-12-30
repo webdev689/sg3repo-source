@@ -7,12 +7,21 @@ import re
 from zipfile import ZipFile
 
 if __package__:
-    from .intake import safe_name
+    from .intake import check_file, safe_name
 else:
-    from intake import safe_name
+    from intake import check_file, safe_name
 
 
-def check(root):
+MOVIE = {"file": "film/beyond-sol-r4.mp4", "bytes": 357877614,
+         "sha256": "7289131f1cfa230f793c10fb11ea9a0c8452bbf4e927325fee16ff5acb5cbef5"}
+
+
+def check(root, stream):
+    # The movie goes to R2. No file in the static deploy may bypass its size limit.
+    if not stream.is_file() or (root / MOVIE["file"]).exists() or root.resolve() in stream.resolve().parents:
+        raise ValueError("Stage Beyond Sol outside the static website")
+    check_file(stream, MOVIE)
+
     def asset(name, expected=None):
         path = root / safe_name(name)
         if not path.is_file() or not path.stat().st_size:
@@ -23,13 +32,18 @@ def check(root):
         return path
 
     catalog = json.loads(asset("files.json").read_text(encoding="utf-8"))
+    video = catalog["groups"].get("Video & motion", [])
+    if [row[2] for row in video if row[1] == MOVIE["file"]] != [MOVIE["bytes"]]:
+        raise ValueError("Beyond Sol press entry is missing or has the wrong size")
     kit = asset("Stargrim-Press-Kit.zip", catalog["size"])
     with ZipFile(kit) as archive:
         images = 0
         for group, entries in catalog["groups"].items():
             for _, name, size, preview in entries:
-                path = asset(name, size)
                 asset(preview)
+                if group == "Video & motion" and name == MOVIE["file"]:
+                    continue
+                path = asset(name, size)
                 if group != "Video & motion":
                     member = f"Stargrim/{group}/{path.name}"
                     if archive.read(member) != path.read_bytes():
@@ -43,6 +57,11 @@ def check(root):
     asset("field.js")
     if 'src="../field.js"' not in asset("launcher/index.html").read_text(encoding="utf-8"):
         raise ValueError("Launcher is missing the shared film catalogue")
+    asset("film/beyond-sol-r4.jpg")
+    asset("film/beyond-sol-wide-r4.jpg")
+    text = asset("film/beyond-sol-r4.vtt").read_text(encoding="utf-8")
+    if not text.startswith("WEBVTT") or text.count(" --> ") != 64:
+        raise ValueError("Missing captions for Beyond Sol")
     for key in ("ship", "harbor", "search", "ice"):
         stem = f"film/{key}-r1"
         asset(stem + ".mp4")
@@ -65,10 +84,12 @@ def check(root):
     copy = asset("index.html").read_text(encoding="utf-8")
     if not count or not re.search(rf"\b{regions} regions across {count} planets\b", copy):
         raise ValueError("The website and the current campaign disagree on playable territory")
-    print(f"Verified {images} press images, four films, trailer, music and {regions} regions on {count} planets.")
+    print(f"Verified {images} press images, five films, trailer, music and {regions} regions on {count} planets.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    check(parser.parse_args().root)
+    parser.add_argument("--stream", type=Path, required=True, help="The original Beyond Sol MP4 staged for R2")
+    args = parser.parse_args()
+    check(args.root, args.stream)

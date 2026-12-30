@@ -21,15 +21,17 @@ code:
 ---
 # The Launcher
 
-`stargrim.com/launcher/` is ChatGPT's launcher ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]): four
-rotating stories, searchable field guides and update notes, the soundtrack, five films, the pregame
-settings, and Play, which opens the game at `/play/`.
+ChatGPT's launcher at `stargrim.com/launcher/` ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]) opens
+on Beyond Sol. Four more stories rotate through the carousel. The launcher includes searchable field guides and
+update notes, the soundtrack, six films and the pregame settings. Play opens the game at `/play/`.
 
 - **Its code is in `site/launcher/`**, plain HTML, CSS and scripts with no build step, linted as the website's are
   ([[The Website]]).
-- **Its feed is `dispatch.json`**: the stories, the four featured, and ChatGPT's own update notes, written by hand, a
-  revision each time it changes. The launcher reads it as it opens and every few minutes, and keeps the last good
-  copy; the domain serves it to be asked again each time.
+- **Its feed** `dispatch.json` holds the guides, four featured stories, an optional `leadFeature` and
+  ChatGPT's own update notes. Every change gets a revision. On opening and every few minutes, the launcher checks
+  for updates and saves the last good feed as received. The kit and older launchers still read four entries in
+  `features`. The carousel puts the lead film first when it is in the shared catalogue. Older saved feeds use
+  the startup copy's lead.
 - **Its update notes fill themselves** from each merged pull request's patch notes, which Claude writes
   ([[Claude Fills In the Update Notes From the Patch Notes, as No Shores Writes Them]], [[Patch Notes]]). Each deploy
   writes the newest 12 into its own copy of the feed, before ChatGPT's notes and newest first by day, with a revision
@@ -45,9 +47,11 @@ settings, and Play, which opens the game at `/play/`.
   The deploy stages the kit with `launcher.py`, which puts `site/launcher/` over the kit's own code and has the kit's
   checker check the feed, patch notes and all, and write its startup copy, and serves it under `/launcher/`
   ([[Deploying]]). The six chapters in Hold the Signal share a video, captions and art with [[The Website]] via
-  the `signal-r2` pack at `/film/`. The four other films use `field-films-r1` and the same `field.js` as the website.
-  A feature points to a film and a guide. A note can point to a film or one of its named chapters. The music
-  pauses while the film player is open. The server supports byte ranges for video and music.
+  the `signal-r2` pack at `/film/`. Four other films use `field-films-r1`. The carousel uses the wide still from
+  `beyond-sol-r4`. Watch devlog and Videos both open Beyond Sol, the first film in the website's shared `field.js`
+  catalogue. Video and captions load only on request. A feature points to a film and a guide. A note can point to a
+  film or one of its named chapters. The music pauses while the film player is open. The server supports byte ranges
+  for video and music.
 - **Its settings are the game's**: on the same domain, it reads and writes the browser's copy of the game's settings
   (`stargrim.hollow-orbit.3.mix`), the battery saver included ([[Touch Screens Get a Battery Saver]]), and keeps its
   own story timer, soundtrack volume and caption preferences beside them.

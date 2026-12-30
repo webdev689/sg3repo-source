@@ -80,6 +80,8 @@
       ["Profile cover", "art/Profile-Cover-960x540.png", 104930, "art/Profile-Cover-960x540.png"]
     ],
     "Video & motion": [
+      ["Beyond Sol · Devlog 01", "film/beyond-sol-r4.mp4", 357877614, "film/beyond-sol-r4.jpg"],
+      ["Beyond Sol · English captions", "film/beyond-sol-r4.vtt", 4535, "film/beyond-sol-r4.jpg"],
       ["From Ship to Field · Film", "film/ship-r1.mp4", 24251764, "film/ship-r1.jpg"],
       ["From Ship to Field · English captions", "film/ship-r1.vtt", 5744, "film/ship-r1.jpg"],
       ["Cold Harbor · Film", "film/harbor-r1.mp4", 19858917, "film/harbor-r1.jpg"],
