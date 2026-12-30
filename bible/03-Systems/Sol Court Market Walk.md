@@ -126,7 +126,7 @@ At a desk the dialogue button shows the line number and total. Both use Large Ca
 ## Walk the city
 
 Keep the memorial in sight from Arrivals. On the left, look for a luminous Shard over the west arcade.
-Mira Venn runs Shard Atelier, the only shop in the square. Her daily outfit, banner glyph and weapon finish
+Mira Venn runs Shard Atelier, the only shop in the square. Her daily outfit, banner glyph, field finish and animated finish
 cost Shards. Follow the four painted paths to the district halls for trade, supply requests and recruiting.
 
 ## A visit during the war

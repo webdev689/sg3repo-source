@@ -1,6 +1,7 @@
 // The kit separates the whole aimed attachment, including its shoe, from the receiver.
 // Keep that projection and the maker's range marks. Only its centre is interchangeable.
-import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { isMovingSkin, type WeaponSkin } from '../../../../shared/armory.ts';
+import { coatSight, finishFilm, type Film } from './finishFilm.ts';
 import { wrapMap } from '../keel/ink.ts';
 import { SHADE } from './fieldFinish.ts';
 import type { Firearm, GunAtlas } from './firearmAtlas.ts';
@@ -11,6 +12,7 @@ import type { Sight } from './sights.ts';
 
 export interface OpticPlate {
   frame: OffscreenCanvas;
+  film?: Film;
   glass: OffscreenCanvas;
   x: number;
   y: number;
@@ -123,8 +125,8 @@ export function splitOptic(
   const frame = new Uint8ClampedArray(16 * w * h);
   refineReady(pixels, w, h, frame, mask);
   const metal = new Uint32Array(frame.buffer);
-  inkHousing(metal, metal, 2 * w, false, finish);
-  return { frame, glass: new Uint8ClampedArray(lens.buffer), across, down };
+  const housing = inkHousing(metal, metal, 2 * w, false, finish);
+  return { frame, mask: housing, glass: new Uint8ClampedArray(lens.buffer), across, down };
 }
 
 export function prepareOptic(
@@ -142,14 +144,32 @@ export function prepareOptic(
   if (cx < 5 || cy < 5 || cx + 5 > w || cy + 7 > h) return;
   const stage = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
   stage.drawImage(sheet, u, t, w, h, 0, 0, w, h);
-  const { frame, glass, across, down } = splitOptic(s, stage.getImageData(0, 0, w, h).data, w, h, cx, cy, finish);
-  return { frame: wrapMap(frame, 2 * w, 2 * h), glass: wrapMap(glass, w, h), x: -cx, y: -cy, across, down };
+  const { frame, mask, glass, across, down } = splitOptic(
+    s,
+    stage.getImageData(0, 0, w, h).data,
+    w,
+    h,
+    cx,
+    cy,
+    isMovingSkin(finish) ? undefined : finish,
+  );
+  const film = isMovingSkin(finish) && finishFilm(finish, new Uint32Array(frame.buffer), mask, 2 * w, tile[1], tile[2]);
+  return {
+    ...(film && { film }),
+    frame: wrapMap(frame, 2 * w, 2 * h),
+    glass: wrapMap(glass, w, h),
+    x: -cx,
+    y: -cy,
+    across,
+    down,
+  };
 }
 
 let lit: Pen | undefined;
-export function drawOptic(g: Pen, plate: OpticPlate, shade: number, lamp: string, cast: number) {
+export function drawOptic(g: Pen, plate: OpticPlate, shade: number, lamp: string, cast: number, step = 0) {
   const { frame, glass, x, y } = plate;
   const { width: w, height: h } = frame;
+  if (plate.film) coatSight(frame, plate.film, step);
   let image = frame;
   if (shade || cast) {
     if (!lit || lit.canvas.width !== w || lit.canvas.height !== h) lit = new OffscreenCanvas(w, h).getContext('2d')!;

@@ -1,3 +1,5 @@
+import { isMovingSkin, type Foundry } from '../../../shared/armory.ts';
+import { paintFinish } from './finishPreview.ts';
 import { activeControl } from './pageMotion.ts';
 import {
   gridSize,
@@ -104,6 +106,14 @@ export function openWorkshop(
       Array.from(dialog.querySelectorAll<HTMLDetailsElement>('details[open]'), (element) => element.dataset['trait']),
     );
     dialog.innerHTML = workshopPanel(board, book, state);
+    const rack = dialog.querySelector<HTMLElement>('[data-paint]');
+    const skin = rack?.dataset['paint'];
+    if (rack && isMovingSkin(skin)) {
+      const [maker, index, key] = rack.dataset['fit']!.split('/');
+      const model = book.founders[maker as Foundry].arms[Number(index)]!;
+      const data = book.fits?.[model + '/' + key];
+      if (data) void paintFinish([rack.querySelector<HTMLElement>('.mkGun')!], data, skin, model).catch(() => {});
+    }
     if (same)
       for (const trait of dialog.querySelectorAll<HTMLDetailsElement>('details[data-trait]'))
         trait.open = expanded.has(trait.dataset['trait']);

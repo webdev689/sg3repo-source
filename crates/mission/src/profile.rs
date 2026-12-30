@@ -384,6 +384,16 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     if !file.has_headwear(file.look[5]) {
         file.look[5] = 0;
     }
+    // Old commanders used two positions for Envoy. Migrate the receipt as well as the look.
+    // Never clamp a faction uniform or malformed look to the last purchasable coat.
+    if file.bought[1] & (1 << 3) != 0 {
+        file.bought[1] = (file.bought[1] & !(1 << 3)) | (1 << 2);
+    }
+    file.look[6] = match raw.get("look").and_then(|look| look.get("outfit")).and_then(unsigned) {
+        Some(3) => 2,
+        Some(id) if id < LOOK_OPTIONS[6].1 => id,
+        _ => file.uniform(),
+    };
     if !file.has_outfit(file.look[6]) {
         file.look[6] = file.uniform();
     }

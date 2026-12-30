@@ -1,6 +1,6 @@
 // The guns in the hand, drawn in code by tools/guns and baked by its mission.cjs: one sheet of tiles for each gun, and
 // a view of it for each sight. Only the chosen gun's sheet is decoded, in the finish it wears.
-import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { isMovingSkin, type WeaponSkin } from '../../../../shared/armory.ts';
 import { enamelPicture, finishMetal } from '../../platform/weaponEnamel.ts';
 import { skinned } from '../../platform/armory.ts';
 import { prepareOptic, type OpticPlate } from './opticPlate.ts';
@@ -114,12 +114,18 @@ function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin, colour =
   g.drawImage(plain, 0, 0);
   // A gun has a few hundred colours, each worked out once. What is clear stays clear.
   const worn = new Map([[0, 0]]);
+  const animated = isMovingSkin(finish);
   for (const [x, y, w, h] of boxes) {
     const cut = g.getImageData(x, y, w, h);
     const pixels = new Uint32Array(cut.data.buffer);
     let from = 0,
       to = 0;
     for (let i = 0; i < pixels.length; i++) {
+      if (animated) {
+        const scale = w <= 64 ? 2 : 1;
+        pixels[i] = colour(pixels[i]!, finish, (i % w) * scale, Math.floor(i / w) * scale);
+        continue;
+      }
       if (pixels[i] !== from) {
         from = pixels[i]!;
         to = worn.get(from) ?? colour(from, finish);
@@ -150,10 +156,18 @@ let requested: Chosen = { weapon: '', finish: undefined },
   retryAt = 0;
 // The prepared fittings belong to these exact view objects. Reloading an atlas under
 // the same weapon name invalidates their keys along with the tile coordinates.
-const ready = () =>
-  active?.weapon === requested.weapon &&
-  active.finish === requested.finish &&
-  active.at === atlas?.[requested.weapon]?.at;
+function ready() {
+  if (!active || active.weapon !== requested.weapon || active.at !== atlas?.[requested.weapon]?.at) return false;
+  if (active.finish === requested.finish) return true;
+  // All moving finishes use the unmodified weapon sheet and identical masks.
+  // Keep the gun drawn when cycling paints, even if the choice changed during decode.
+  const { finish } = requested;
+  if (!isMovingSkin(finish) || !isMovingSkin(active.finish)) return false;
+  for (const film of active.ready?.films?.values() ?? []) film.finish = finish;
+  for (const plate of active.optics.values()) if (plate.film) plate.film.finish = finish;
+  active.finish = finish;
+  return true;
+}
 async function decode(art: GunAtlas) {
   decoding = true;
   try {
@@ -163,9 +177,10 @@ async function decode(art: GunAtlas) {
       active?.sheet.close();
       active = undefined;
       const [plain, film] = await Promise.all([image(gun.sheet), openRelief(gun.relief)]);
-      const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
+      // Animated coatings use the original masked surfaces and leave the sheet intact.
+      const sheet = finish && !isMovingSkin(finish) ? coat(plain, ownBoxes(gun), finish) : plain;
       const fine = await prepareReady(sheet, gun, finish, plain, weapon, film);
-      if (finish) plain.close();
+      if (plain !== sheet) plain.close();
       const optics = new Map<Firearm, OpticPlate>();
       for (const [i, view] of gun.views.entries()) {
         const plan = sightFor(weapon, view, i === 0);
@@ -179,10 +194,10 @@ async function decode(art: GunAtlas) {
   }
 }
 /** An offline field study owns a fresh worker with one staged gun and no inventory screen. */
-export async function primeFirearm(data: GunAtlas, weapon: string) {
+export async function primeFirearm(data: GunAtlas, weapon: string, finish?: WeaponSkin) {
   if (atlas || decoding || !data[weapon]?.views[0]) throw new Error('Expected a fresh worker with its field weapon');
   atlas = data;
-  requested = { weapon, finish: undefined };
+  requested = { weapon, finish };
   await decode(data);
   return data[weapon].views[0];
 }

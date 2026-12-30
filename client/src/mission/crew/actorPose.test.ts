@@ -2,13 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ART } from '../../platform/art.ts';
+import { ART, artAt } from '../../platform/art.ts';
+import { movingSkins, type WeaponSkin } from '../../../../shared/armory.ts';
 import type { Firearm, GunAtlas } from '../arms/firearmAtlas.ts';
 import type { ArmoryState } from '../../platform/armory.ts';
-import { actions, actorIndex, decodeActor, type ActorBank } from './actorBank.ts';
+import { actions, actorBank, actorIndex, decodeActor, type ActorBank } from './actorBank.ts';
 import { actorKey, actorPose } from './actorPose.ts';
 import { fieldFrame } from './fieldPose.ts';
-import type { Ramp } from './look.ts';
+import { style, type Ramp } from './look.ts';
+import type { G } from '../render/g.ts';
+import type { Run } from '../run.ts';
+import { Paper, shown } from './figuresForTests.ts';
 
 const arm: ArmoryState = {
   foundry: 'Dorset',
@@ -68,6 +72,17 @@ test('actors match the active foundry, optic and Marshal cylinder without taking
   assert.equal(actorKey(null, arm), undefined);
 });
 
+test('the moving finish stays with its equipped serial through every firing stance', () => {
+  for (const skin of movingSkins) {
+    const armory = { ...arm, skin };
+    const ready = { ...rest, armory };
+    assert.equal(take(ready).finish, skin);
+    assert.equal(take({ ...ready, action: 'fire', aim: 1, armory: { ...armory, shot: 0 } }).finish, skin);
+    assert.equal(take({ ...ready, action: 'reload' }).finish, skin);
+    assert.equal(actorPose({ ...field, gun: 'Crimson' }, ready, false, undefined, () => bank)?.finish, undefined);
+  }
+});
+
 test('room shot age, rapid fire hold, steady and proportional reload survive a camera switch', () => {
   const fire = { ...rest, action: 'fire' as const, act: 0.25, armory: { ...arm, shot: 0.045 } };
   assert.equal(take(fire).index, 2);
@@ -94,6 +109,76 @@ test('an invalid or truncated R5 range table cannot select another sight', () =>
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
+  test('a stationary squadmate reuses the posed body and stops the paint clock in steady mode', async (t) => {
+    globalThis.OffscreenCanvas = Paper as unknown as typeof OffscreenCanvas;
+    const { fieldActor } = await import('./fieldPlayer.ts');
+    const { load } = await import('./atlas.ts');
+    const { loadTravel } = await import('./combat.ts');
+    const { loadBlade } = await import('../arms/blade.ts');
+    const bytes = readFileSync(join(stage, ART['mission/crew/armory'][0]));
+    t.mock.method(globalThis, 'fetch', (url: string, init: RequestInit) => {
+      if (url === artAt('mission/crew/armory')) {
+        const range = new Headers(init.headers).get('Range')!;
+        const [start, end] = range.slice(6).split('-').map(Number);
+        return Promise.resolve(new Response(bytes.subarray(start, end! + 1), { status: 206 }));
+      }
+      const name = (
+        [
+          'mission/crew/rig',
+          'mission/crew/skin',
+          'mission/arms/blade',
+          'mission/crew/field',
+          'mission/crew/travel',
+        ] as const
+      ).find((key) => artAt(key) === url);
+      assert.ok(name, url);
+      return Promise.resolve(new Response(readFileSync(join(stage, ART[name][0]))));
+    });
+    await Promise.all([load(), loadBlade(), loadTravel()]);
+    // Stay in the same turn so the fitted view cannot arrive between samples. Crouching then
+    // goes through a second bank with its own palette and independent movement clock.
+    const fallback = fieldActor();
+    const paint = (low: boolean, time: number, skin?: WeaponSkin, steady = false) => {
+      const motion = low ? { kind: 'ground', tick: 0, crouch: 1, low: true } : undefined;
+      const run = { ...rest, p: { ...rest.p, motion }, t: time, armory: { ...arm, skin } } as unknown as Run;
+      return shown(fallback(run, style({}), steady, false, Math.PI / 2)).texels;
+    };
+    for (const low of [false, true]) {
+      const plain = paint(low, 0);
+      const first = paint(low, 0, 'nebula');
+      assert.notDeepEqual(first, plain);
+      assert.notDeepEqual(paint(low, 1.75, 'nebula'), first);
+      assert.deepEqual(paint(low, 2, 'nebula', true), first);
+      assert.notDeepEqual(paint(low, 2, 'solar'), first);
+      assert.deepEqual(paint(low, 2), plain);
+    }
+    const key = actorKey(rest.gun, arm)!;
+    for (let i = 0; i < 500 && !actorBank(key); i++) await new Promise((done) => setTimeout(done, 10));
+    const atlas = actorBank(key)!;
+    const decode = t.mock.method(atlas, 'cell');
+    const actor = fieldActor();
+    let sends = 0;
+    const g = { dirty: () => sends++ } as unknown as G;
+    const draw = (time: number, steady = false, skin: WeaponSkin = 'nebula') => {
+      const run = { ...rest, t: time, armory: { ...arm, skin } } as unknown as Run;
+      return actor(run, style({}), steady, false, Math.PI / 2, g);
+    };
+    const first = shown(draw(0));
+    draw(0.08);
+    assert.equal(sends, 1);
+    const later = shown(draw(1.55));
+    assert.equal(later.readBack, 0);
+    assert.notDeepEqual(later.texels, first.texels);
+    assert.deepEqual(shown(draw(1.56, true)), first);
+    draw(3, true);
+    assert.equal(sends, 3);
+    assert.equal(decode.mock.callCount(), 1);
+    draw(3, false, 'solar');
+    draw(4, false, 'solar');
+    assert.equal(sends, 4);
+    assert.equal(decode.mock.callCount(), 2);
+  });
+
   test('the staged 54 views and both Marshal cylinders retain R5 contacts, recoil and the custom Commander head', async () => {
     const bytes = readFileSync(join(stage, ART['mission/crew/armory'][0]));
     const directory = actorIndex(new Uint8Array(bytes.subarray(0, 2048)).buffer, bytes.length);

@@ -38,7 +38,10 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
       dialog.close();
   });
   dialog.addEventListener('keydown', (event) => {
-    if (['#so', '#ev', '#ti'].includes(prefix) && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+    if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && dialog.querySelector('.mkSamples:not([hidden])')) {
+      event.preventDefault();
+      dialog.querySelectorAll<HTMLButtonElement>('.mkSamples button')[event.key === 'ArrowLeft' ? 0 : 1]?.click();
+    } else if (['#so', '#ev', '#ti'].includes(prefix) && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(REACHED));
       const index = controls.indexOf(event.target as HTMLButtonElement);
@@ -87,7 +90,10 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
     const parts = Array.from(card.querySelectorAll<HTMLElement>('.cgReading, .wkMain main, .wkStock, .wkVeil section'));
     const read = parts.find((part) => part.offsetWidth && !part.closest('[inert]')) ?? card;
     read.scrollTop += read.clientHeight * (tap(4) ? -0.65 : 0.65);
-  } else if (['cgCard', 'ccCard', 'soCard', 'evCard', 'tiCard'].includes(card.id) || card.querySelector('.sfFitting')) {
+  } else if (
+    ['cgCard', 'ccCard', 'soCard', 'evCard', 'tiCard'].includes(card.id) ||
+    card.querySelector('.sfFitting,.mkSamples:not([hidden])')
+  ) {
     const stops = Array.from(card.querySelectorAll<HTMLElement>(REACHED + ', summary'));
     const focused = card.ownerDocument.activeElement;
     const index = Math.max(0, stops.indexOf(focused as HTMLElement));

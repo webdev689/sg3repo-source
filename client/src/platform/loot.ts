@@ -1,4 +1,6 @@
 // The same pictures and rarity ink are used in the live feed, the field HUD and the inventory.
+import { isMovingSkin, type MovingSkin } from '../../../shared/armory.ts';
+import { finishCan } from './finishCan.ts';
 import { artAt } from './art.ts';
 import { supplyTier } from './supplyGrades.ts';
 
@@ -29,7 +31,7 @@ export type ItemArt = LootLabel['kind'] | Throwable | 'repair';
 /** Logical cell size in the HUD. The deployed sheet can be higher resolution. */
 export const itemSide = 48;
 // First cell in derive_items.py. Each graded supply uses three consecutive frames, one a grade.
-const cells: Record<Exclude<ItemArt | ItemKey, Protection | Reward>, number> = {
+const cells: Record<Exclude<ItemArt | ItemKey, Protection | Reward | MovingSkin>, number> = {
   credits: 0,
   alloy: 1,
   shards: 2,
@@ -84,7 +86,7 @@ const findsWidth = 17 * itemSide;
 export const itemColumns = sheetWidth / itemSide;
 
 /** Offset across both sheets. Only the first sheet is used in the HUD. */
-export function itemCell(kind: Exclude<ItemArt | ItemKey, Protection | Reward>, tier: number): number {
+export function itemCell(kind: Exclude<ItemArt | ItemKey, Protection | Reward | MovingSkin>, tier: number): number {
   return (
     itemSide * (cells[kind] + (cells[kind] >= cells.medkit && cells[kind] < cells.material ? supplyTier(tier) : 0))
   );
@@ -92,6 +94,7 @@ export function itemCell(kind: Exclude<ItemArt | ItemKey, Protection | Reward>, 
 
 /** An item's picture, for a page. It is clipped to its own cell, as a wide slot shows more than the cell. */
 export function lootIcon({ kind, tier }: { readonly kind: ItemArt | ItemKey; readonly tier: number }): string {
+  if (isMovingSkin(kind)) return finishCan(kind);
   if (isProtection(kind) || isReward(kind)) return issueIcon(kind, gradeInk[tier] ?? gradeInk[0], tier);
   const offset = itemCell(kind, tier);
   const finds = offset >= sheetWidth;
