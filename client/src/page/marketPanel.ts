@@ -1,3 +1,4 @@
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { archetypeName, archetypeOf, type Foundry } from '../../../shared/armory.ts';
 import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
 import { fittedArt, partIcon } from './fittedArt.ts';
@@ -195,7 +196,7 @@ export function inspector(
         ? 'Values include permanent upgrades and fitted parts.'
         : frame.note;
     return weaponDossier({
-      name: item.name,
+      name: weaponLabel(item.name, weapon),
       family: frame.family,
       faction: item.id,
       intrinsic: maker.intrinsic,
@@ -274,7 +275,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
       const { item: entry } = each;
       const active = index === selected;
       const title =
-        text(each.item.name) +
+        text(weaponLabel(each.item.name, each.weapon)) +
         ' · ' +
         summary(each, book) +
         (each.owned
@@ -293,7 +294,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
  <div>${clock}Refresh <time></time></div></div>
  ${board.items.length > 1 ? `<div class="mkStrip" role="group" aria-label="Stock">${cards}</div>` : ''}
  <section class="mkProduct">
- <div class="mkLine" id="mkOffer"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
+ <div class="mkLine" id="mkOffer"><div><h3>${text(weaponLabel(item.name, offer.weapon))}</h3><small>${summary(offer, book)}</small></div>
  ${offer.price && !offer.owned ? `<b class="mkPrice">${full(offer.price)} ${purse.name}</b>` : ''}</div>
  ${artBox(offer, book, board.pledge)}${values(offer, book)}
  </section>
@@ -322,7 +323,10 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
   let gives = `This goes to your ${collection(item)}.`;
   if (item.kind === 'weapon') {
     if (!item.roll) return '';
-    label = [item.name, lootTier(item.roll.tier), archetypeName(item.roll.archetype)].join(' · ');
+    label = weaponLabel(
+      [item.name, lootTier(item.roll.tier), archetypeName(item.roll.archetype)].join(' · '),
+      offer.weapon,
+    );
     gives = 'This is today’s only copy of this roll. ' + gives;
   } else if (item.kind === 'protection') {
     label = lootTier(item.tier) + ' ' + label;

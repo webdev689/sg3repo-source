@@ -1,6 +1,7 @@
 // Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { occupied, type CargoGrid } from '../../../shared/cargo.ts';
 import { protectionSummary } from '../../../shared/crew/protection.ts';
 import { storageLimit } from '../../../shared/crew/storage.ts';
@@ -141,10 +142,13 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
     issued = (kind: ItemArt, tier: number, count: number, name: string) =>
       `<div><i class="brLoot" aria-hidden="true">${lootIcon({ kind, tier })}</i><b>${count}</b><small>${name}</small></div>`,
+    held = record ? utilityOf(record) : 'medkit',
     slot =
-      record && utilityOf(record) === 'repairTool'
-        ? issued('repair', 0, 1, utilities.repairTool)
-        : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
+      held === 'none'
+        ? `<div><small>${utilities.none}</small></div>`
+        : held === 'repairTool'
+          ? issued('repair', 0, 1, utilities.repairTool)
+          : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
     // Another commander's own supplies are not told here, so theirs shows the grade it was brought at.
     thrown = record ? issuedThrow(record, spot.mate ? { ...supplies, inferno: 0, vortex: 0 } : supplies) : null,
     grenades = thrown?.kind ?? 'frag',
@@ -163,7 +167,12 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     ).replace(' fire rate', ''),
     names = second ? made + ' + ' + second : made,
     reading = second ? '−25% reserves' : label,
-    description = second ? [names, type, label, reading].filter(Boolean).join(' · ') : type;
+    primary = weaponLabel(made, grade),
+    description = second
+      ? [primary + ' + ' + second, type, label, reading].filter(Boolean).join(' · ')
+      : primary === made
+        ? type
+        : [primary, type].filter(Boolean).join(' · ');
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
  <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}${protection}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;

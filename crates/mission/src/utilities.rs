@@ -132,7 +132,7 @@ impl Run {
     }
 
     fn spare_patches(&self) -> [u32; 3] {
-        if self.soldier.mends() { [0; 3] } else { self.spares("medkit") }
+        if self.soldier.medkit() { self.spares("medkit") } else { [0; 3] }
     }
 
     /// Issued patches go first. The pack's next usable grade is checked again on contact.
@@ -145,7 +145,7 @@ impl Run {
     }
 
     fn patch_bin(&self, grade: Medpatch) -> Option<usize> {
-        if !self.utility_ready() || !self.wounded() || self.steel() {
+        if self.soldier.empty_utility() || !self.utility_ready() || !self.wounded() || self.steel() {
             return None;
         }
         // Older saves show the last three bins together. Spend from one actual bin, preserving the rest.
@@ -226,6 +226,10 @@ impl Run {
 
     /// The controlled soldier's slot, as the page's field HUD reads it, and the heal it confirmed.
     pub(crate) fn write_utility(&self, out: &mut Writer<'_>) {
+        if self.soldier.empty_utility() {
+            out.flag("utilityEmpty", true);
+            return;
+        }
         let taken = self.write_tool(out);
         let bins = &self.profile.haul.field.medkit;
         let spares = self.spare_patches();

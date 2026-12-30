@@ -1,3 +1,5 @@
+import { familiarCalls, serviceCalls, tradeCalls } from './serviceCalls.ts';
+
 // Identity and independent random streams from Sol Court Recruits v2, studio/crew/roster-text.ts.
 // Separate random streams keep a portrait or a line of dialogue from changing a medical result.
 export function roll(...parts: (string | number)[]): number {
@@ -52,6 +54,30 @@ const trades = [
 
 export const callKey = (value: string) => value.normalize('NFKC').replace(/’/g, "'").toLowerCase();
 
+export const recruitCalls = [...calls, ...familiarCalls, ...Object.keys(serviceCalls)];
+
+/** Only new personnel draw from the expanded bank. A saved call is never regenerated. */
+export function drawCall(seed: string, trade: string, taken: ReadonlySet<string>, name: string) {
+  const own = new Set(name.split(' ').map(callKey));
+  const clear = (call: string) => !taken.has(callKey(call)) && !own.has(callKey(call));
+  const work = tradeCalls[trade];
+  if (work && roll(seed, 'work call') < 0.28) {
+    const candidate = work[Math.floor(roll(seed, 'crew nickname') * work.length)]!;
+    if (clear(candidate)) return candidate;
+  }
+  const size = recruitCalls.length;
+  const first = Math.floor(roll(seed, 'radio call') * size);
+  const direction = roll(seed, 'radio order') < 0.5 ? 1 : size - 1;
+  // Exhaust every plain call before ever reusing one with a spoken number.
+  for (let step = 0; step <= taken.size + own.size; step++) {
+    const base = recruitCalls[(first + step * direction) % size]!;
+    const round = Math.floor(step / size);
+    const candidate = round ? base + '-' + (round + 1) : base;
+    if (clear(candidate)) return candidate;
+  }
+  throw Error('No unused call sign.');
+}
+
 // Both portrait renderers use the same 22 faces. Reserve one additional slot
 // for a helmet. Only reroll the portrait seed, never the candidate or traits.
 export function portraitSeed(seed: number, others: readonly number[], allow?: (probe: number) => boolean) {
@@ -88,13 +114,16 @@ export function biography(
     if (cycle) name += ' ' + (cycle + 1);
     if (!names.has(name)) break;
   }
-  const start = Math.floor(roll(seed, 'callsign') * calls.length);
+  // The Hollow Orbit survivor is reconstructed from the original story stream on every load.
   let call = '';
-  for (let step = 0; step <= taken.size; step++) {
-    const n = start + step;
-    call = calls[n % calls.length]! + (step < calls.length ? '' : '-' + (1 + Math.floor(step / calls.length)));
-    if (!taken.has(call.toLowerCase())) break;
-  }
+  if (reserved) {
+    const start = Math.floor(roll(seed, 'callsign') * calls.length);
+    for (let step = 0; step <= taken.size; step++) {
+      const n = start + step;
+      call = calls[n % calls.length]! + (step < calls.length ? '' : '-' + (1 + Math.floor(step / calls.length)));
+      if (!taken.has(callKey(call))) break;
+    }
+  } else call = drawCall(seed, trade, taken, name);
   return {
     name,
     call,

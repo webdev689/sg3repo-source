@@ -1,5 +1,6 @@
 // What the vessel's crew console draws: the commander's currencies, the Starfarers aboard, the vessel's armory with who
 // carries each gun, and its stores.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armory.ts';
 import { partIcon } from './fittedArt.ts';
 import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
@@ -59,9 +60,9 @@ export const modelOf = (
   name: book.founders[pledge!].arms[Math.floor(variant / 2)]!,
   frame: archetypeName(archetype ?? archetypeOf(variant)),
 });
-export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant'>) {
+export function gunName(board: GearBoard, book: Catalog, gun: Pick<CrewGun, 'variant' | 'weapon'>) {
   const { name, frame } = modelOf(board, book, gun);
-  return `${name} · ${frame}`;
+  return `${weaponLabel(name, gun.weapon)} · ${frame}`;
 }
 const item = (board: GearBoard, book: Catalog, gun: CrewGun) =>
   ({ kind: 'weapon', id: board.pledge!, variant: gun.variant, name: modelOf(board, book, gun).name }) as const;
@@ -139,7 +140,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       const carrier = each.carrier && people.get(each.carrier);
       const held = carrier ? text(carrier.call) + (each.slot === 'secondary' ? ' · 2' : '') : 'Spare';
       const { name, frame } = modelOf(board, book, each);
-      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame.replace(' fire rate', ''))} · ${held}</small></button>`;
+      return `<button type="button" class="mkTile" data-gun="${each.id}" title="${text(gunName(board, book, each))}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame.replace(' fire rate', ''))} · ${held}</small></button>`;
     })
     .join('');
   const { patch } = board.supplies;
@@ -261,7 +262,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Weapon workshop</button>
  <dialog id="wk" aria-label="Weapon workshop"></dialog>${manifest}${weapon}
  <div class="mkStrip" role="group" aria-label="Weapons">${guns}</div>
- ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? (choices.length ? 'One utility, one throwable' : 'Choose one utility') : '')}<div class="cnStores">${supplies}</div>
+ ${rail(person ? `${text(person.call)} carries` : 'Each soldier carries', person && !person.loan ? (holds === 'none' ? utilities.none : choices.length ? 'One utility, one throwable' : 'Choose one utility') : '')}<div class="cnStores">${supplies}</div>
  ${lastMission(life)}${found}${overflow}${memorial(life)}`;
 }
 

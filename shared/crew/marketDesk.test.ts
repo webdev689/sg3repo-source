@@ -158,7 +158,8 @@ test('an envoy issues one rolled serial per lot independently of recruit equipme
   });
   assert.equal(hire.credits, board.credits - 100);
   assert.equal(saved().soldiers[0]!.weapon, saved().guns[1]!.id);
-  assert.equal(saved().guns[1]!.type, 0);
+  assert.equal(saved().guns[1]!.type, board.candidates[0]!.frame);
+  assert.equal(saved().guns[1]!.nameMark, board.candidates[0]!.kit.nameMark);
   assert.deepEqual(saved().guns[0], gun);
   assert.notEqual(saved().guns[1]!.id, gun.id);
   assert.equal(selectedStarfarer(localCrew(open, owner), owner)?.id, board.candidates[0]!.id);

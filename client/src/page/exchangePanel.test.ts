@@ -208,15 +208,19 @@ test('a full stack blocks a delivery or crate before confirmation and removes th
 });
 
 test('selling upgraded armor shows the exact grade, upgrade and serial before it leaves the vessel', async () => {
+  let serial = '';
   const { page, press, crew } = await openDesk(visit, (roster) => {
     addCargo(roster, 'siegeVest', 4, 1);
-    roster.goods!.find((slot) => slot.kind === 'siegeVest')!.plus = 10;
+    // A recruit can wear another Siege vest. Only the new, stowed serial is for sale.
+    const vest = roster.goods!.at(-1)!;
+    vest.plus = 10;
+    serial = vest.id;
   });
-  const serial = crew.crew().goods!.find((slot) => slot.kind === 'siegeVest')!.id;
   await press('.cgSlot[data-kind=siegeVest]');
   await press('#mkBuy');
   assert.match(page.find('#evQuestion').textContent, /Isotope Siege vest \+10/i);
   assert.ok(page.find('.evConfirm').textContent.includes('Serial ' + serial));
   await press('#evCancel');
   assert.equal(countCargo(crew.crew(), 'siegeVest', 4), 1);
+  assert.ok(crew.crew().goods!.some((piece) => piece.id === serial && piece.plus === 10));
 });

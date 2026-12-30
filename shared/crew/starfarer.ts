@@ -92,7 +92,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
     ...(person.protection && { protection: person.protection }),
     ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
-    ...(utility === 'repairTool' && { utility }),
+    ...(utility !== 'medkit' && { utility }),
     ...(throwable !== 'frag' && {
       throwable,
       ...(person.brought?.kind === throwable && { brought: person.brought.tier }),
