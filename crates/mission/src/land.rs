@@ -198,6 +198,7 @@ impl Land {
     }
 
     /// The north-west corner of the square and how far east and south a point lies in it.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn square(&self, x: f64, z: f64) -> ([usize; 2], [f64; 2]) {
         let along = |at: f64, count: usize| {
             let at = clamp(at / self.step, 0., (count - 1) as f64);
@@ -218,6 +219,7 @@ impl Land {
 
     /// How high the ground stands, before any crater and under any deck. A square is the two triangles it is drawn as,
     /// split from its north-east corner to its south-west one, so whoever stands on it stands on what is seen.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn bed(&self, x: f64, z: f64) -> f64 {
         let [[east, south], [nw, ne], [sw, se]] = self.over(x, z);
         if east + south <= 1. {

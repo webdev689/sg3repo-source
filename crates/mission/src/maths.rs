@@ -28,6 +28,7 @@ pub fn min(a: f64, b: f64) -> f64 {
 
 /// Intersection of a disc and a rectangle. Each distance is the offset from the nearest
 /// face along a local axis, negative inside. Tangency leaves room to slide past.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn disc_meets(dx: f64, dz: f64, radius: f64) -> bool {
     dx < radius && dz < radius && (dx <= 0. || dz <= 0. || dx * dx + dz * dz < radius * radius)
 }

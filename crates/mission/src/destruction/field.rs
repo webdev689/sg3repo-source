@@ -131,7 +131,8 @@ impl Part {
         self.state.hp > 0 && self.may_meet([[x, z]; 2], reach) && self.over(x, z, reach)
     }
     /// Whether a disc of radius `pad` about a point meets its footprint.
-    pub(crate) fn over(self, x: f64, z: f64, pad: f64) -> bool {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(crate) fn over(&self, x: f64, z: f64, pad: f64) -> bool {
         let [x, _, z] = self.local([x, 0., z]);
         let (dx, dz) = (x.abs() - self.bounds.wx, z.abs() - self.bounds.wz);
         (pad == 0. && dx <= 0. && dz <= 0.) || crate::maths::disc_meets(dx, dz, pad)

@@ -44,6 +44,7 @@ impl Plan {
     }
 
     /// The shortest way out of another box: which way, and how far.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn way_out(&self, other: &Self) -> Option<([f64; 2], f64)> {
         let mut least = ([0.; 2], f64::INFINITY);
         for along in self.axes.into_iter().chain(other.axes) {
@@ -59,6 +60,7 @@ impl Plan {
         Some(least)
     }
 
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn corners(&self) -> [[f64; 2]; 4] {
         [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]].map(|[a, b]| {
             let (x, y) = (a * self.half[0], b * self.half[1]);
@@ -73,7 +75,8 @@ impl Plan {
 
     /// Clip each of our four edges to the other footprint. A narrow flight crossing a hull
     /// can miss every corner of both, so include the points where their edges cross.
-    fn clipped(&self, other: &Self, mut visit: impl FnMut([f64; 2])) {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn clipped(&self, other: &Self, visit: &mut impl FnMut([f64; 2])) {
         let corners = self.corners();
         let local = corners.map(|point| other.local(point));
         'edge: for i in 0..4 {
@@ -103,11 +106,15 @@ impl Plan {
 
     /// A flight's height relative to the tilted hull is linear. Its extremes on the
     /// shared footprint therefore occur at the vertices of the overlap.
-    fn flight(&self, other: &Self, part: Part, sill: impl Fn([f64; 2]) -> f64) -> Flight {
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    fn flight(&self, other: &Self, part: Part, sill: Sill<'_>) -> Flight {
         let mut span = Flight { low: [0., f64::INFINITY, 0.], high: [0., f64::NEG_INFINITY, 0.] };
         let mut measure = |[x, z]: [f64; 2]| {
             let [base, top] = part.section(x, z);
-            let y = sill([x, z]);
+            let y = match sill {
+                Sill::Level(y) => y,
+                Sill::Tilted(car) => car.sill([x, z]),
+            };
             if base - y < span.low[1] {
                 span.low = [x, base - y, z];
             }
@@ -116,7 +123,7 @@ impl Plan {
             }
         };
         self.clipped(other, &mut measure);
-        other.clipped(self, measure);
+        other.clipped(self, &mut measure);
         span
     }
 
@@ -125,7 +132,8 @@ impl Plan {
             return false;
         }
         let other = Self::of(part);
-        self.way_out(&other).is_some() && (!part.flight() || self.flight(&other, part, |_| y).overlaps(clear, high))
+        self.way_out(&other).is_some()
+            && (!part.flight() || self.flight(&other, part, Sill::Level(y)).overlaps(clear, high))
     }
 
     /// About where two boxes that overlap touch: the middle of the corners each has inside the other.
@@ -147,6 +155,12 @@ impl Plan {
         let (x, y) = (clamp(x, -self.half[0], self.half[0]), clamp(y, -self.half[1], self.half[1]));
         core::array::from_fn(|i| self.at[i] + self.axes[0][i] * x + self.axes[1][i] * y)
     }
+}
+
+/// A planned route and a moving vehicle share one clipping pass, including on a bank.
+enum Sill<'a> {
+    Level(f64),
+    Tilted(&'a Vehicle),
 }
 
 struct Flight {
@@ -211,6 +225,7 @@ impl Vehicle {
     }
 
     /// How high its hull is over a point of its own plan, tilt and all.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn sill(&self, point: [f64; 2]) -> f64 {
         let [across, ahead] = self.local(point[0], point[1]);
         self.y + ahead * libm::sin(self.motion.pitch) + across * libm::sin(self.motion.roll)
@@ -279,7 +294,7 @@ impl<'a> Ground<'a> {
             let other = Plan::of(part);
             if plan.way_out(&other).is_some() {
                 let gap = if part.flight() {
-                    let floor = plan.flight(&other, part, |at| car.sill(at)).low[1];
+                    let floor = plan.flight(&other, part, Sill::Tilted(car)).low[1];
                     if floor < high - 0.6 {
                         continue;
                     }
@@ -350,7 +365,7 @@ impl<'a> Ground<'a> {
                 continue;
             }
             let at = if part.flight() {
-                let span = plan.flight(&other, part, |at| car.sill(at));
+                let span = plan.flight(&other, part, Sill::Tilted(car));
                 if !span.overlaps(clear, high) {
                     continue;
                 }
