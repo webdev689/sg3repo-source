@@ -58,6 +58,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[First Contact]], [[Sol Court Market Walk]]). A visit changes nothing but the tour's step and this device's best
   scores. Not yet known: how the drills feel in a person's hands, with a pad and on a real phone, and whether the tips
   come too often over a long mission.
+- **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
+  utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
+  Medpatches goes down with players.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.

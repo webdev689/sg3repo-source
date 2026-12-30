@@ -231,6 +231,9 @@ function decode(raw: string, commander: string | null): { crew: Roster; aged: bo
     for (const person of crew.soldiers) {
       person.memories ??= [];
       person.injuries ??= {};
+      // A hire by the version before these fields left them on the soldier.
+      delete person.arrivalFrame;
+      delete person.signingMark;
     }
     const pacedCrew = paced(crew);
     const aged = migrateCargo(crew) || pacedCrew;

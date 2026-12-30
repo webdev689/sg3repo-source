@@ -31,6 +31,8 @@ code:
   - client/src/page/envoyPledge.ts
   - shared/crew/mastery.ts
   - shared/crew/recruitRoster.ts
+  - shared/crew/recruitEquipment.ts
+  - shared/crew/weaponNames.ts
   - shared/crew/supplies.ts
   - shared/missionPay.ts
   - server/accounts/earnings.ts
@@ -318,13 +320,24 @@ catalog uses the flat side view with all fitted hardware where available. Missin
 separately at the model's sockets. On Crimson, the feed changes the cooling bank. On Longwatch, the
 stock scope belongs to Long Range, and the empty slot shows the bare rail.
 
-A recruit's card shows the kit that comes with the hire, with a utility and a throwable rolled
-for them. Their weapon and each of zero to three parts
-roll grades independently. Pins survive the one free manual refresh per UTC day. The 24 recruit traits
+A recruit's card shows the kit that comes with the hire (`recruitEquipment.ts`): one of the foundry's five guns with
+zero to three parts, a throwable, a utility or none (one in three has none), and for about half of them a vest,
+worn from the day they join. No two waiting recruits share both gun and throwable. The gun, its
+parts and the armor roll grades independently. A hire that needs two gear slots is refused before it costs anything.
+Someone who was waiting before this keeps the carbine they showed. An empty utility slot stays empty through a mission
+and its resupply until the crew console fills it for nothing, and its soldier cannot use a Medpatch.
+Pins survive the one free manual refresh per UTC day. The 24 recruit traits
 are grouped by handling, skill, habit and conditioning. Each recruit rolls at most one from each group.
 A weapon gets one distinct trait per rarity above Common. They activate at levels 5, 10, 15 and 20.
 All weapons draw from eight common traits. Rare and better Crimson weapons can roll one of three
 heat traits in place of a common trait.
+
+### Weapon names
+
+Each gun has one of 578 nicknames, shown after its model as in Claret “Lucky Crow” (`weaponNames.ts`). The save keeps a
+number, so a name never changes and no saved text is ever shown. The name an offer or a find shows is the one that
+comes aboard. A gun from before this takes its name from its serial. Only add names at the end, in a block of their
+own.
 
 ### Weapon upgrades
 

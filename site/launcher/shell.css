@@ -1821,7 +1821,7 @@ body.steady *:after {
     gap: clamp(10px, 1.65vw, 32px);
   }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1240px) {
   nav svg {
     display: none;
   }

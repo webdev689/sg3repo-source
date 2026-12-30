@@ -1558,6 +1558,7 @@ dialog .toast {
   .guide-card {
     flex-direction: row;
     align-items: center;
+    justify-content: flex-start;
   }
   .guide-card img {
     width: 34%;
