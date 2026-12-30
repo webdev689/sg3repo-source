@@ -175,7 +175,7 @@ test("signing in to another account joins again at once, from that account's fil
     [null, AT_THE_BREACH],
   );
   await play(clock, 120, [mover]);
-  assert.deepEqual(mover.said, [null, 'rejoining', null], 'and plays on alike');
+  assert.deepEqual(mover.said, [null, null], 'and plays on alike, with no lost room to tell of');
 });
 
 test('the settings an act changes are the ones the next join makes the run with', async () => {
@@ -188,7 +188,7 @@ test('the settings an act changes are the ones the next join makes the run with'
   await play(clock, 120, [mover]);
   assert.deepEqual(mover.dialled, [OPTIONS, steadier]);
   assert.deepEqual(mover.mission.state()?.options, steadier, 'the page made its run with them');
-  assert.deepEqual(mover.said, [null, 'rejoining', null], 'as the room made its own');
+  assert.deepEqual(mover.said, [null, null], 'as the room made its own');
 });
 
 test('settings changed while a join is under way leave the run with those the join carried, as the room has it', async () => {

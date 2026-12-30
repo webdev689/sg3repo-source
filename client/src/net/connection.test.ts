@@ -149,9 +149,9 @@ test('a room that says nothing for five seconds is let go and joined again', asy
   const { clock, channels, said, last } = connected();
   await settled();
   last().heard.message(welcomeBytes());
-  clock.advance(QUIET_DROP_MS - 1);
+  await wait(clock, QUIET_DROP_MS / 1000 - 1);
   assert.equal(last().closed, false);
-  clock.advance(1);
+  clock.advance(1000);
   assert.equal(last().closed, true);
   assert.deepEqual(said, [null, 'rejoining']);
   await wait(clock, 1);
@@ -234,9 +234,9 @@ test('the network back joins a lost room at once, but not before a wait the acco
 test('a socket opened that never answers is let go after five seconds and tried again', async () => {
   const { clock, channels, said } = connected();
   await settled();
-  clock.advance(QUIET_DROP_MS - 1);
+  await wait(clock, QUIET_DROP_MS / 1000 - 1);
   assert.deepEqual(said, []);
-  clock.advance(1);
+  clock.advance(1000);
   assert.deepEqual(said, ['rejoining']);
   await wait(clock, 1);
   assert.equal(channels.length, 2);
@@ -385,7 +385,7 @@ test('a room that disagreed with the page is joined again at once, and one that 
   assert.equal(channels.length, 3, 'but after the waits that grow');
 });
 
-test('joining again leaves the room and joins it at once, with the settings the run has now', async () => {
+test('joining again on purpose leaves the room and joins it at once, and tells the player of no lost room', async () => {
   const { channels, connection, said, last, setOptions } = connected();
   await settled();
   last().heard.message(welcomeBytes());
@@ -398,10 +398,15 @@ test('joining again leaves the room and joins it at once, with the settings the 
   assert.deepEqual(
     channels.map(({ options }) => options),
     [OPTIONS, { assist: false, story: true, steady: true }],
+    'with the settings the run has now',
   );
-  assert.deepEqual(said, [null, 'rejoining']);
+  assert.deepEqual(said, [null]);
   left.heard.closed(1000, '');
   assert.equal(channels.length, 2, 'what the room left says is no news');
+  last().heard.closed(1006, '');
+  assert.deepEqual(said, [null, 'rejoining'], 'one lost on the way back is told of');
+  connection.joinAgain('disagreed');
+  assert.deepEqual(said, [null, 'rejoining', 'disagreed'], 'and so is a reason the player is to know');
 });
 
 test('a room the game cannot reach once joined is lost and joined again; before the welcome, nothing is lost', async () => {
@@ -417,27 +422,19 @@ test('a room the game cannot reach once joined is lost and joined again; before 
   assert.deepEqual(said, [null, 'rejoining']);
 });
 
-test('a delayed local watchdog lets a queued reply through after shader compilation', async () => {
-  const { clock, last, channels, said } = connected();
-  await settled();
-  clock.advance(QUIET_DROP_MS + 2200);
-  assert.equal(last().closed, false);
-  last().heard.message(welcomeBytes());
-  clock.advance(1500);
-  assert.equal(last().closed, false);
-  assert.deepEqual(said, [null]);
-  assert.equal(channels.length, 1);
-  clock.advance(QUIET_DROP_MS + 500);
-  assert.equal(last().closed, false);
-  clock.advance(1000);
-  assert.equal(last().closed, true, 'a dead local worker still times out');
-});
-
-test('a delayed online watchdog still expires immediately', async () => {
-  const { clock, last, said } = connected(undefined, true);
-  await settled();
-  last().heard.message(welcomeBytes());
-  clock.advance(QUIET_DROP_MS + 2200);
-  assert.equal(last().closed, true);
-  assert.deepEqual(said, [null, 'rejoining']);
-});
+for (const online of [false, true])
+  test(`${online ? 'online' : 'alone'}, a page held up hears what waits for it before it takes the room for lost`, async () => {
+    const { clock, last, channels, said } = connected(undefined, online);
+    await settled();
+    last().heard.message(welcomeBytes());
+    // The game's thread makes a landing's ground, or a cold GPU pipeline, for longer than a room may be quiet.
+    clock.advance(QUIET_DROP_MS + 2200);
+    assert.equal(last().closed, false);
+    last().heard.message(welcomeBytes());
+    await wait(clock, QUIET_DROP_MS / 1000 - 1);
+    assert.deepEqual([last().closed, channels.length], [false, 1]);
+    assert.ok(!said.includes('rejoining'));
+    await wait(clock, 1);
+    assert.equal(last().closed, true, 'a room that says nothing to a page that listens is lost all the same');
+    assert.equal(said.at(-1), 'rejoining');
+  });

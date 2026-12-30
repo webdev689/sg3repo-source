@@ -148,13 +148,14 @@ export class Connection {
     if (this.welcomed) this.lost('rejoining');
   }
 
-  /** Leaves the room and joins it again at once, as the player signed in to another account. */
-  joinAgain(): void {
+  /** Leaves the room and joins it again at once, by the game's own choice: the player signed in to another account, or
+   *  was paid for a mission. No room was lost, so nothing is said of it but a `line` the player is to know. */
+  joinAgain(line?: Line): void {
     if (this.stopped) return;
     this.stopWaiting();
     [this.away, this.waitingFree] = [false, false];
     this.letGo();
-    this.told.said('rejoining');
+    if (line) this.told.said(line);
     this.join();
   }
 
@@ -264,17 +265,13 @@ export class Connection {
     else this.told.said(outcome.line, true);
   }
 
-  /** (Re)starts the wait that lets a silent channel go. */
-  private watchQuiet(): void {
+  /** (Re)starts the wait that lets a silent channel go. It counts seconds the page could hear in: one held up by a
+   *  landing's ground or a cold GPU pipeline spends one, however long it was, then hears what waited for it. */
+  private watchQuiet(seconds = QUIET_DROP_MS / 1000): void {
     this.stopQuiet();
-    const due = this.clock.now() + QUIET_DROP_MS;
-    this.stopQuiet = this.clock.after(QUIET_DROP_MS, () => {
-      // A cold GPU pipeline can block the game thread for longer than this timer.
-      // Only a late local timer gets one turn to drain the room port before teardown.
-      // The next room message cancels this grace. Online sockets keep their deadline.
-      if (!this.dial.online && this.clock.now() - due >= 100) {
-        this.stopQuiet = this.clock.after(1000, () => this.lost('rejoining'));
-      } else this.lost('rejoining');
+    this.stopQuiet = this.clock.after(1000, () => {
+      if (seconds > 1) this.watchQuiet(seconds - 1);
+      else this.lost('rejoining');
     });
   }
 

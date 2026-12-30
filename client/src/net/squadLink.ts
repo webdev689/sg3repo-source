@@ -202,7 +202,7 @@ export class SquadLink {
     console.error('The shared mission came out otherwise than the room has it, and is begun again.');
     const { start, seat, ground } = this.flown!;
     rules.join(ground!, start.manifest, start.seed, seat);
-    this.connection?.joinAgain();
+    this.connection?.joinAgain('disagreed');
   }
 
   private rallied(rally: Rally): void {
