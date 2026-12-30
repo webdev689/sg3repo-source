@@ -331,3 +331,47 @@ test('Conquest radio clears the impact warning, reticle, deployment, and touch c
         }
   }
 });
+
+test('command’s radio stays above the choice of who fights on', async () => {
+  const { OrbitDialogue } = await import('../dialogue.ts');
+  const p = { x: 3, z: 0, hp: 70, most: 90 };
+  const squad = {
+    me: 0,
+    charges: 0,
+    fall: { state: 'down', age: 1 },
+    mates: [{ slot: 1, p, out: false, away: false }],
+  };
+  const theater = { event: 2, serial: 12, started: 8, ends: 32, target: 2, x: 0, z: 0 };
+  for (const screen of [REF_SCREEN, { width: 844, height: 390, safe: [0, 47, 21, 47] as const }])
+    for (const touchMode of [true, false])
+      for (const largeCaptions of [true, false]) {
+        const edge = edges(screen);
+        const f = scene('operation');
+        const run = {
+          ...f.run,
+          conquest: { t: 9, ours: 'Jovian', won: null, outcome: null, theater },
+          p: { ...f.run.p, x: 3, z: 0 },
+          support: { selected: 0, available: [] },
+          squad,
+        };
+        const { note } = new OrbitDialogue().read(run as unknown as SpeechRun, false);
+        let top = 0;
+        const ink = {
+          ...ctx,
+          translate: (_x: number, y: number) => void (top = y),
+          // LAST STAND begins 45 pixels over the first soldier.
+          lineTo: (_x: number, y: number) => assert.ok(top + y <= 203 + edge.y, `the caption reaches ${top + y}`),
+        };
+        setFrame({
+          ...f,
+          screen,
+          ctx: ink,
+          touchMode,
+          prefs: { ...f.prefs, largeCaptions },
+          run: { ...run, note },
+        } as unknown as Frame);
+        annunciate(false);
+        assert.equal(labels[0], 'JOVIAN COMMAND');
+        assert.ok(top > edge.t);
+      }
+});

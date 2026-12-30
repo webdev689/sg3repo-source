@@ -49,6 +49,7 @@ import { axisFades } from './axisFilm.ts';
 import { departBars } from './departFilm.ts';
 import { Vault } from './vault.ts';
 import { fieldLockBottom } from './lockHud.ts';
+import { standTop, successors } from './squadHud.ts';
 import { paintWorld } from './world.ts';
 import { reels, stageOf } from '../../platform/introStage.ts';
 
@@ -150,7 +151,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
         right: Math.min((tab?.left ?? Infinity) - 8, (touchMode ? 526 : 576) + edge.r),
         center,
         size,
-        anchor: deploymentTop - 6 + edge.b,
+        anchor: successors(run.squad).length ? standTop + edge.y : deploymentTop - 6 + edge.b,
         above: true,
       };
     }
