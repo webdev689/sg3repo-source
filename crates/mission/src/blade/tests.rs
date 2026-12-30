@@ -557,11 +557,11 @@ fn every_melee_pattern_uses_its_own_windup_damage_recovery_and_contact_boundary(
             for n in 1..=80 {
                 advance(&mut run, 1, Held::default());
                 advance(&mut miss, 1, Held::default());
-                let p = f64::from(n) * DT * 1000. / stroke.ms;
-                let hp = if p < super::IMPACT { 5. } else { expected };
+                let progress = f64::from(n) * DT * 1000. / stroke.ms;
+                let hp = if progress < super::IMPACT { 5. } else { expected };
                 assert!((run.host[inside].hp - hp).abs() < 1e-8, "{pattern:?} {cut:?} tick {n}");
                 assert_eq!(miss.host[outside].hp, 5., "{pattern:?} {cut:?} out of range");
-                assert_eq!(run.blade.moving(), p + 1e-9 < 1., "{pattern:?} {cut:?} tick {n}");
+                assert_eq!(run.blade.moving(), progress + 1e-9 < 1., "{pattern:?} {cut:?} tick {n}");
             }
             let contacts =
                 run.drain().iter().filter(|event| matches!(event, Event::Fx { name: "bladeImpact", .. })).count();

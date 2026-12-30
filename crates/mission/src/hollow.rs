@@ -171,7 +171,7 @@ impl Run {
     pub(crate) fn hollow_target(&self) -> (f64, f64) {
         let Some(story) = self.hollow else { return (LOCKER.x, LOCKER.z) };
         if story.battle()
-            && let Some(foe) = self.host.iter().filter(|f| f.hp > 0.).min_by(|a, b| {
+            && let Some(foe) = self.host.iter().filter(|host| host.hp > 0.).min_by(|a, b| {
                 (a.t < 0.).cmp(&(b.t < 0.)).then_with(|| self.near(a.x, a.z).total_cmp(&self.near(b.x, b.z)))
             })
         {
