@@ -4,6 +4,12 @@ import { fieldMotion } from '../hudMotion.ts';
 import { C } from '../arms/painter.ts';
 import type { Ctx } from './frame.ts';
 import { fieldPen } from './gear.ts';
+import type { Edges } from './screen.ts';
+
+/** The shared lane above the command strip, between equipment and the right thumb. */
+export function fieldLane(edge: Edges, touch: boolean) {
+  return { center: 384 + edge.x, left: 233 + edge.l, right: (touch ? 511 : 584) + edge.r };
+}
 
 export interface PromptLook {
   /** Where the plate is centered, and the room it keeps to. */

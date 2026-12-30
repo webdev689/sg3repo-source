@@ -1,17 +1,20 @@
 // A single channel strip leaves the crosshair, captions, equipment and touch controls free.
 import { fieldMotion } from '../hudMotion.ts';
-import { callClock } from '../ordnance/clock.ts';
-import { gold, rect, text, white } from './draw.ts';
+import { strikes } from '../ordnance/clock.ts';
+import { C } from '../arms/painter.ts';
+import { callPlate, drawDeployment } from './deploymentHud.ts';
+import { orbitalReady } from './quickOrbitals.ts';
+import { rect, text, white } from './draw.ts';
 import { ctx, edge, field, g, near, prefs, run, touchMode } from './frame.ts';
 import { soil } from './level.ts';
 import { abs, angle, atan2, clamp, sin } from './shared.ts';
 import { feedBounds, feedVisible } from './pickups.ts';
 import { fieldCalls, supportCue } from './supportCue.ts';
 import { stageOf } from '../../platform/introStage.ts';
+import { callSeconds } from './strikeCue.ts';
 import { strikeHud, strikesRead, strikeWarnings } from './strikeHud.ts';
 
-const mint = '#79f2d6',
-  hazard = '#ff8159';
+const { teal: mint, warn: hazard } = C;
 function marker(x: number, z: number, slot: number, crate: boolean, open: boolean) {
   const kinetic = slot === 3;
   const visible = !crate || (!run.support?.crate?.near && run.aim <= 0.5);
@@ -40,8 +43,7 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
   ctx.save();
   if (!kinetic) ctx.globalAlpha *= alpha;
   ctx.translate(px - inset, py);
-  rect(-43, -10, 86, 19, '#07131eef');
-  rect(-43, -10, 2, 19, tone);
+  callPlate(-43, -10, 86, 19, tone);
   text(kinetic ? 'STRIKE' : slot === 4 ? 'BOOST' : crate ? 'SUPPLY' : 'DROP', -35, 3, 9.5, tone, 'left', 'Space');
   text(Math.ceil(d) + ' M', 36, 3, 9, white, 'right');
   const bob = prefs.steady ? 0 : 1.5 * sin(5 * run.t);
@@ -91,44 +93,27 @@ export function supportHud(open = false, orbitalWrist = 0) {
   const crate = s?.crate;
   const cue = supportCue(run);
   const { target, elapsed, danger, slot, remaining } = cue;
-  // Another commander's shell on its way to where the player stands is said before the player's own strike.
-  const strike = strikesRead() && !(elapsed !== null && danger);
-  // What is marked in the world comes first, so that a strike's warning lies over it.
-  if (target && !strike) marker(target.x, target.z, slot, false, open);
-  else if (crate) marker(crate.x, crate.z, 2, true, open);
-  const warned = strikeWarnings(strike, open);
-  if (strike) return strikeHud(open, orbitalWrist, warned);
   const relay = stageOf(run.step).relay && s?.available[3];
   const calls = fieldCalls(run.step) || relay || s?.selected === 4;
   const inFlight = elapsed !== null;
-  // The orbital tab carries readiness and the cast key. Reserve this band for active targeting and flight warnings.
-  if (!inFlight && (!calls || !s || !slot)) return;
+  // An earlier strike can keep its result above the sights without hiding a newer drop below.
+  const delivery = !strikes(slot) && (inFlight || !!(calls && s && slot));
+  if (target && delivery) marker(target.x, target.z, slot, false, open);
+  else if (crate) marker(crate.x, crate.z, 2, true, open);
+  const strike = strikesRead();
+  const warned = strikeWarnings(strike && !delivery, open);
+  if (strike) strikeHud(open, !delivery && orbitalWrist <= 0.15, warned);
   // Keep the dial clear during the handoff. Blast warnings always take priority.
-  if (orbitalWrist > 0.15 && !danger) return;
-  const tint = danger ? hazard : slot === 3 ? gold : mint;
-  const caption = danger ? (inFlight ? 'GET CLEAR' : 'TOO CLOSE') : cue.name;
-  const right = inFlight
-    ? (Math.ceil(remaining * 10) / 10).toFixed(1) + ' s'
-    : s?.available[slot - 1]
-      ? 'READY'
-      : 'WAIT';
-  const message = () => {
-    ctx.save();
-    ctx.translate(384 + edge.x, 343 + edge.b);
-    rect(-115, 0, 230, 19, danger ? '#39151aef' : '#07121df0');
-    rect(-115, 0, 2, 19, tint);
-    rect(-111, 2, 48, 14, danger ? '#792923' : '#243840');
-    text(cue.detail, -87, 12.5, 8.8, tint, 'center');
-    text(caption, -56, 12.7, 10, white, 'left', 'Space');
-    text(right, 106, 12.5, 9.5, tint, 'right');
-    if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);
-    ctx.restore();
-  };
-  if (danger) {
-    // Never dim an impact warning or keep one after the soldier is clear.
-    fieldMotion.forget('support');
-    message();
-  } else fieldMotion.draw(ctx, 'support', message, 5);
+  if (!delivery || (orbitalWrist > 0.15 && !danger)) return;
+  const ready = orbitalReady(run, slot);
+  drawDeployment({
+    slot,
+    state: danger ? (inFlight ? 'GET CLEAR' : 'TOO CLOSE') : cue.detail,
+    tone: danger ? hazard : slot === 3 ? C.gold : mint,
+    left: inFlight ? callSeconds(remaining) : ready ? 'READY' : 'WAIT',
+    full: inFlight ? 1 - remaining / cue.duration : Number(ready),
+    urgent: danger,
+  });
   if (inFlight && target && danger) {
     // Stay visible if the player has turned away from the planted beacon.
     const yaw = angle(atan2(target.x - run.p.x, run.p.z - target.z) - run.p.yaw);

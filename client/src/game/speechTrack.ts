@@ -2,7 +2,7 @@
 // Raw room announcements also contain earlier versions of the dialogue and visor prompts.
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { present, reading, type Presented } from '../mission/crew/reading.ts';
-import { commandRadio, liveCaption, type Performed } from '../mission/dialogue.ts';
+import { liveCaption, type Performed } from '../mission/dialogue.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
 
@@ -75,9 +75,7 @@ export class SpeechTrack {
   follow(run: MissionState, hidden: boolean): void {
     const { t } = run;
     if (run.dead || !Number.isFinite(t)) return this.stop();
-    const active = liveCaption(run.note, t);
-    // Conquest already displays a live countdown. Its fixed radio script never replaces the HUD.
-    const cue = active && !active.voice ? active : (commandRadio(run) ?? active);
+    const cue = liveCaption(run.note, t);
     if (run.note && !cue) return this.stop();
     if (hidden || !cue) {
       if (this.held && (t >= this.held.note.end || t < this.held.note.born - 1e-6)) return this.stop();

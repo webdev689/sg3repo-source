@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import type { SpeechRun } from '../fieldSpeech.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import type { Roles } from '../crew/meet.ts';
 import type { Step } from '../run.ts';
@@ -270,5 +271,63 @@ test('a radio caption clears the Vault and local guardian warnings, then recover
         assert.equal(positions[1]![1], edge.t + 75);
       }
     }
+  }
+});
+
+test('Conquest radio clears the impact warning, reticle, deployment, and touch controls', async () => {
+  const { OrbitDialogue } = await import('../dialogue.ts');
+  const { deploymentTop } = await import('./deploymentHud.ts');
+  for (const screen of [
+    REF_SCREEN,
+    { width: 934, height: 432, safe: [3, 48, 21, 48] as const },
+    { width: 768, height: 576, safe: [8, 0, 12, 0] as const },
+    { width: 1024, height: 432, safe: [0, 0, 0, 0] as const },
+    { width: 768, height: 432, safe: [10, 50, 35, 22] as const },
+  ]) {
+    const edge = edges(screen);
+    for (const touchMode of [true, false])
+      for (const open of [true, false])
+        for (const largeCaptions of [true, false]) {
+          const f = scene('operation');
+          const theater = { event: 2, serial: 12, started: 8, ends: 32, target: 2, x: 0, z: 0 };
+          const run = {
+            ...f.run,
+            conquest: { t: 9, ours: 'Jovian', won: null, outcome: null, theater },
+            p: { ...f.run.p, x: 3, z: 0 },
+            support: { selected: 0, available: [] },
+            brought: [{ slot: 20 }],
+          };
+          const { note } = new OrbitDialogue().read(run as unknown as SpeechRun, false);
+          assert.ok(note?.command);
+          let left = 0;
+          let top = 0;
+          const ink = {
+            ...ctx,
+            translate(x: number, y: number) {
+              left = x;
+              top = y;
+              assert.ok(x >= edge.l + 163);
+              assert.ok(y > 216 + edge.y + 12, 'below the reticle and escape arrow');
+            },
+            lineTo(x: number, y: number) {
+              assert.ok(top + y < deploymentTop + edge.b);
+              assert.ok(left + x <= (touchMode ? 526 : 576) + edge.r);
+              if (open) assert.ok(left + x < orbitalLayout(edge, touchMode, [20]).left);
+            },
+          };
+          setFrame({
+            ...f,
+            screen,
+            ctx: ink,
+            touchMode,
+            padMode: !touchMode,
+            prefs: { ...f.prefs, largeCaptions },
+            run: { ...run, note },
+          } as unknown as Frame);
+          annunciate(open);
+          assert.equal(labels[0], 'JOVIAN COMMAND');
+          assert.equal(labels.slice(1).join(' '), 'Fleetfall C. Clear 30 m before impact');
+          assert.equal(images.length, 0);
+        }
   }
 });
