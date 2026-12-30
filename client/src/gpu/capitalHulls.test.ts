@@ -59,9 +59,9 @@ test('drive plates can go dark without extinguishing the bridge or running light
 });
 
 test('no broad end plate lies in one plane with another of a different colour, or they would flicker', () => {
-  /** Along the hull, over zero where `p` is on the face; at its middle, two thirds of the face's area. */
+  /** Along the hull, over zero where the point is on the face; at its middle, two thirds of the face's area. */
   const inside = ([, y, z]: Point, { a, b, c }: HullFace) => {
-    const turn = (p: Point, q: Point) => (q[1] - p[1]) * (z - p[2]) - (q[2] - p[2]) * (y - p[1]);
+    const turn = (from: Point, end: Point) => (end[1] - from[1]) * (z - from[2]) - (end[2] - from[2]) * (y - from[1]);
     const turns = [turn(a, b), turn(b, c), turn(c, a)];
     return Math.max(Math.min(...turns), -Math.max(...turns));
   };
@@ -72,7 +72,7 @@ test('no broad end plate lies in one plane with another of a different colour, o
       );
       for (const face of ends) {
         const { a, b, c } = face;
-        const middle = a.map((v, i) => (v + b[i]! + c[i]!) / 3) as Point;
+        const middle = a.map((along, i) => (along + b[i]! + c[i]!) / 3) as Point;
         // From three square units a plate is broad enough to be seen from where the hulls pass.
         if (inside(middle, face) < 2) continue;
         for (const other of ends)
