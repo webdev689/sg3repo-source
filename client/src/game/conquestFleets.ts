@@ -3,6 +3,7 @@ import { fleetName, type Fleet, type Order, type Orbit } from '../../../shared/w
 import { supportFor } from '../../../shared/war/supply.ts';
 import { drawRates, watchLines } from './fleetReadout.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
+import { fleetIcon } from './chartHulls.ts';
 import { target } from './conquestBallot.ts';
 import { chartAction, clamp, mast } from './conquestBars.ts';
 import { emblem } from './conquestFronts.ts';
@@ -84,7 +85,8 @@ function course(ui: Paint, state: ChartState, fleet: Fleet, box: Bounds) {
       ui.line(start, mid, finish, mid, index === 1 ? tint : '#718ca5', 2);
       ui.image('icon-forward', (start + finish) / 2, mid, 12, 16, text);
       if (index === 1) {
-        ui.image('icon-ship', (start + finish) / 2, mid - 16, 19, 19, ice);
+        const icon = fleetIcon(fleet);
+        if (icon) ui.image(icon, (start + finish) / 2, mid - 16, 19, 19, ice);
       }
     }
     ui.planet(world, center, mid, radius, 0, 0.2, state.time, 0, groundBits(state.theater, id));
@@ -132,11 +134,14 @@ function activity(ui: Paint, state: ChartState, fleet: Fleet, { x, y, w, h }: Bo
   if (route.length) course(ui, state, fleet, field);
   else if (place && place.world.id === fleet.at) {
     targetPortrait(ui, state, place.world, place.site, field);
+    const icon = fleetIcon(fleet);
     const mark = min(field.h * 0.14, w * 0.1, 39);
     const mid = field.y + field.h * 0.35;
     const side = left + span * 0.85;
-    ui.circle(side, mid, mark * 0.85, '#071320de');
-    ui.image('icon-ship', side, mid, mark, mark, holderColor(faction));
+    if (icon) {
+      ui.circle(side, mid, mark * 0.85, '#071320de');
+      ui.image(icon, side, mid, mark, mark, holderColor(faction));
+    }
   }
   ui.gradient(x, y, w, head, ...kit.nav);
   const tint = holderColor(faction);

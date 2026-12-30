@@ -6,10 +6,12 @@ import { TEXTURE_USAGE } from '../../gpu/usage.ts';
 import type { RecruitFaction } from '../../../../shared/crew/recruitRoster.ts';
 import { type DeckCamera, look } from './frame.ts';
 
-/** Another player's vessel. */
+/** A commander vessel or one of the Foundry fleets in the same sky. */
 export interface Neighbour {
   /** What tells it from the rest, for as long as it is there. */
   readonly id: string;
+  /** Only the command berth of an NPC fleet carries a capital hull. */
+  readonly capital?: RecruitFaction;
   /** Where it is from the middle of the bridge, metres: to the right, up, and astern. */
   readonly at: readonly [number, number, number];
   /** How far its bow is turned to the right of the player's own, radians. */
@@ -44,11 +46,10 @@ export function sitting({ at: [x, y, z], heading }: Pick<Neighbour, 'at' | 'head
 /** A vessel's picture, and what it was drawn of. */
 interface Kept {
   readonly picture: GPUTexture;
-  fit: string;
+  fit?: Neighbour;
 }
 
 export const far = ({ at }: Neighbour) => Math.hypot(...at);
-const fitOf = ({ vessel, livery, modules, pledge }: Neighbour) => `${vessel}/${livery}/${modules}/${pledge}`;
 
 export class HullPictures {
   private readonly kept = new Map<string, Kept>();
@@ -66,9 +67,22 @@ export class HullPictures {
     [this.device, this.format, this.smaller] = [device, format, smaller];
   }
 
-  /** The picture of the vessel `id`, once it is drawn. */
-  of(id: string): GPUTexture | undefined {
-    return this.kept.get(id)?.picture;
+  /** An orbit berth can change hands while the painter is resting. Never show the previous
+   *  hull under the new name. Drift and approach leave the same fit in the same berth. */
+  of(ship: Neighbour): GPUTexture | undefined {
+    const kept = this.kept.get(ship.id);
+    if (!kept?.fit) return;
+    const fit = kept.fit;
+    if (fit.capital !== ship.capital) return;
+    if (
+      ship.capital ||
+      (fit.vessel === ship.vessel &&
+        fit.livery === ship.livery &&
+        fit.modules === ship.modules &&
+        fit.pledge === ship.pledge)
+    )
+      return kept.picture;
+    return undefined;
   }
 
   /** Each frame: lets go of the pictures of those gone, and has `paint` draw the nearest of `ships` that lacks its own,
@@ -87,7 +101,7 @@ export class HullPictures {
     }
     const began = now();
     if (began < this.restsTill) return;
-    const lacking = ships.filter((ship) => this.kept.get(ship.id)?.fit !== fitOf(ship));
+    const lacking = ships.filter((ship) => !this.of(ship));
     const [next] = lacking.sort((one, other) => far(one) - far(other));
     if (!next) return;
     let kept = this.kept.get(next.id);
@@ -98,11 +112,11 @@ export class HullPictures {
         mipLevelCount: levels(PICTURE.width, PICTURE.height),
         usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.renderAttachment,
       });
-      kept = { picture, fit: '' };
+      kept = { picture };
       this.kept.set(next.id, kept);
     }
     paint(next, kept.picture);
-    kept.fit = fitOf(next);
+    kept.fit = { ...next };
     const encoder = this.device.createCommandEncoder();
     this.smaller(encoder, kept.picture);
     this.device.queue.submit([encoder.finish()]);

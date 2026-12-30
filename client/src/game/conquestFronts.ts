@@ -3,6 +3,7 @@
 import { type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
+import { fleetIcon } from './chartHulls.ts';
 import type { Bounds, ChartState, Paint, World, XY } from './conquestTypes.ts';
 import type { Clash, Fight, Standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
@@ -360,7 +361,10 @@ type Plot = { box: Bounds; obstacles: Bounds[] };
 // first, then a ship alone if the overview is too crowded for the names.
 // The Fleets instrument always lists every force and its location.
 function squadron(paint: Paint, fleets: Fleets, { x, y, globe, mini, world }: Spot, plot?: Plot) {
-  const forces = stationed(fleets, world.id);
+  const forces = stationed(fleets, world.id).flatMap((who) => {
+    const icon = fleetIcon(fleets[who]);
+    return icon ? [{ who, icon }] : [];
+  });
   if (!forces.length) return;
   const size = mini ? 11 : 15;
   const span = (mini ? 0 : globe) + size;
@@ -392,8 +396,9 @@ function squadron(paint: Paint, fleets: Fleets, { x, y, globe, mini, world }: Sp
         1.5,
       );
       paint.rect(a, b, w, h, DEEP + 'e0');
-      paint.image('icon-ship', left, top, size, size, '#e4e7e8');
-      if (count) forces.forEach((who, i) => emblem(paint, who, left + (i + 1) * size, top, size));
+      const icon = forces.length === 1 ? forces[0]!.icon : 'icon-ship';
+      paint.image(icon, left, top, size, size, '#e4e7e8');
+      if (count) forces.forEach(({ who }, i) => emblem(paint, who, left + (i + 1) * size, top, size));
       return;
     }
   }

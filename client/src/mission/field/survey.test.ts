@@ -7,7 +7,7 @@ import { stances } from '../crew/figuresForTests.ts';
 import type { G, Picture } from '../render/g.ts';
 import { fronts, combatant, facing, hipSocket, firefight, sideFrom } from './fronts.ts';
 import { height } from './ground.ts';
-import { airframe } from './conflict.ts';
+import { airframe } from './conflictClock.ts';
 
 test('the opening survey frames all four fronts separately from above the cruiser screen', () => {
   for (const t of [0, 0.9, 2.9]) {

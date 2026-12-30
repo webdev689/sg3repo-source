@@ -2,7 +2,8 @@
 // vehicle on its way down from orbit, and the war along the horizon.
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
-import { burst, escortHull } from '../field/conflict.ts';
+import { skyVessel } from '../field/airTraffic.ts';
+import { burst } from '../field/conflict.ts';
 import { plume } from '../field/drift.ts';
 import { cos, hypot, PI, sin, sm } from '../field/kit.ts';
 import type { Camera, Colour, FieldG, G, Point } from '../render/g.ts';
@@ -68,20 +69,24 @@ export function horizon(g: G, cam: Camera, t: number, steady: boolean, omen = 0)
     }
   }
   for (let i = 0; i < 4; i++) {
-    const run = ((t * (17 + 5 * i) + i * 390) % 1500) - 750;
-    // Opposing patrols break away in sequence. Bank the actual escort mesh and lift its nose.
+    // Opposing patrols break away in sequence. Bank the capital and lift its nose.
     const direction = i % 2 ? 1 : -1;
     const scatter = sm((omen - i * 0.082) / 0.7);
-    const x = cam.x + direction * (run + scatter * 240);
+    // Wrap the course after the acceleration, so neither end of a lane ever falls
+    // inside the eye's 620 m horizon during the breakaway.
+    const run = ((t * (17 + 5 * i) + i * 390 + scatter * 240) % 1500) - 750;
+    const x = cam.x + direction * run;
     const y = 215 + i * 17 + scatter * (182 + i * 49);
     const z = cam.z + 250 - i * 170 + direction * scatter * 156;
     if (hypot(x - cam.x, z - cam.z) > 620) continue;
     const k = 1.5 + (i % 3) * 0.5;
     const pitch = 0.51 * scatter;
     const roll = (steady ? 0.17 : 0.17 + 0.09 * sin(t * 0.27 + i)) + 0.63 * direction * scatter;
-    escortHull(
+    skyVessel(
       g,
-      t,
+      cam,
+      'capital',
+      i,
       (u, v, w) => {
         const h = v * cos(roll) + w * sin(roll);
         return [
@@ -91,10 +96,7 @@ export function horizon(g: G, cam: Camera, t: number, steady: boolean, omen = 0)
         ];
       },
       k,
-      i,
-      '#d99768',
-      true,
-      steady,
+      steady ? 0 : t,
     );
   }
 }

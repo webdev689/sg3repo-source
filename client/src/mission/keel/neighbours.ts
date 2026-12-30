@@ -112,14 +112,14 @@ export class Neighbours {
 
   /** Hangs those of `ships` that have a picture in the sky of `pass`, the farthest first, once its walls are drawn. */
   hang(pass: GPURenderPassEncoder, ships: readonly Neighbour[]): void {
-    const drawn = ships.filter(({ id }) => this.pictures.of(id)).sort((one, other) => far(other) - far(one));
+    const drawn = ships.filter((ship) => this.pictures.of(ship)).sort((one, other) => far(other) - far(one));
     this.hung = drawn.map(({ id }) => id);
     if (!drawn.length) return;
     this.device.queue.writeBuffer(this.places, 0, new Float32Array(drawn.flatMap(({ at }) => at)));
     pass.setPipeline(this.pipeline);
     pass.setVertexBuffer(0, this.places);
-    drawn.forEach(({ id }, index) => {
-      const picture = this.pictures.of(id)!;
+    drawn.forEach((ship, index) => {
+      const picture = this.pictures.of(ship)!;
       if (!this.groups.has(picture)) this.groups.set(picture, this.group(picture));
       pass.setBindGroup(0, this.groups.get(picture)!);
       pass.beginOcclusionQuery(index);

@@ -11,6 +11,13 @@ code:
   - crates/mission/src/conquest.rs
   - client/src/game/conquestFleets.ts
   - client/src/game/fleetShips.ts
+  - client/src/gpu/capitalHulls.ts
+  - client/src/gpu/courtFleet.ts
+  - client/src/mission/keel/commandHull.ts
+  - client/src/mission/keel/flagship.ts
+  - client/src/mission/field/airTraffic.ts
+  - client/src/mission/field/afterbody.ts
+  - client/src/game/chartHulls.ts
   - client/src/game/fleetReadout.ts
   - client/src/net/fleetReply.ts
   - client/src/platform/relayWords.ts
@@ -22,6 +29,24 @@ code:
 Each Foundry keeps one First Fleet in [[The War]]. Its flagship and two escorts have individual hull integrity.
 A commander can look up all four fleets on the galaxy map with Fleets (L), locate their orders and see the ships
 in orbit. The ships fly their Foundry colours. A disabled hull disappears from the formation.
+
+## Recognising ships
+
+Only the command berth carries a Foundry capital. In the opening, in orbit and from the ground, look for
+Crimson’s industrial carrier, Jovian’s reservoir hauler, Saturnian’s twin-drum ark and Dorset’s military
+cutter. The guards are Keels. Losing a flagship leaves the surviving guards at their own stations.
+The same pledge on a player ship never changes its hull, name, paint, fittings or berth.
+
+Use the opening kit v8 fleet geometry for capital ships and the Yard exterior for commander vessels.
+The bridge and overhead views share the Keel portrait pass. Reduced models for passing formations
+keep their original sections and drive positions. The survey, pursuit, Conquest and [[Sol Court Market Walk]]
+draw from those same vessel families. Ambient traffic does not report a fleet arrival or change the war.
+The chart traces its markers from the same meshes. A lone fleet shows its capital while the flagship
+is intact. A guard on its own, a group of contacts, a commander and the deck marker use the Keel profile.
+When a ship loses thrust, the drive plates go dark. Bridge windows and running lights have separate power.
+The stranded Deep Reach wreck retains the Yard’s aft plates, bridge and four cold drives behind the
+rupture. Its lock, walkable interior and breach still belong to the mission. The Fletcher is a tactical
+aircraft with its own ordnance mounts.
 
 ## Orders
 

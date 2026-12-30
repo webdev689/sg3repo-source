@@ -98,7 +98,7 @@ function draw(
   firefight(g, infantry[0]!, t, combat);
   // Only the far, opening survey uses the looping convoy. In play
   // leave the road clear until the real formation enters.
-  conflict(g, t, counterattack === undefined);
+  conflict(g, t, counterattack === undefined, steady);
   if (counterattack !== undefined && counterattack >= 0) assault(g, motors.panther, counterattack, steady, t);
   drift(g, t);
   gust(g, t, strafe, steady);

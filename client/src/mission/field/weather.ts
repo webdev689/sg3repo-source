@@ -1,11 +1,11 @@
 // The hull's weathered upper works: the raked heat shield, the bow's torn side plates, the door's arches, the plough
-// ribs, the nacelles, the arcing cables and the ribs behind the rupture.
+// ribs, the arcing cables and the ribs behind the rupture.
 import type { G } from '../render/g.ts';
 import { DeepReach } from '../wreck/wreck.ts';
 import { crystal } from './terrain.ts';
-import { cos, lerpPoint, PI, pick, R, sin, tau, type V } from './kit.ts';
+import { lerpPoint, PI, pick, R, sin, type V } from './kit.ts';
 
-/** The frigate's heat shield, bow plates, door, ribs, nacelles and breach cables. */
+/** The frigate's heat shield, bow plates, door, ribs and breach cables. */
 export function weather(g: G): void {
   // Raked heat shield on foredeck. Absent plates expose a ribbed radiator
   // along starboard; the forwardmost section tore into the peat on impact.
@@ -93,23 +93,6 @@ export function weather(g: G): void {
       f[0] += 0.081;
       g.rod(e, f, 0.124, j === 7 ? brass : ink, 4);
     }
-  }
-  // A pair of battered nacelles, cantilevered over the collapsed afterbody.
-  for (const s of [-1, 1]) {
-    const p = (u: number, v: number, w: number): V => [3 + s * (13 + u), 18 + v + 0.13 * w, w];
-    g.rod(p(0, 0, -7), p(0, 0, 22), 5.07, metal, 8);
-    g.rod(p(0, 0, -8), p(0, 0, -6), 4.25, ink, 8);
-    g.rod(p(0, 0, -8.27), p(0, 0, -8), 3.51, abyss, 8);
-    for (let j = 0; j < 11; j++) {
-      const q = (tau * j) / 11;
-      g.rod(p(sin(q) * 1.13, cos(q) * 1.13, -8.3), p(sin(q + 0.28) * 3.45, cos(q + 0.28) * 3.45, -8.3), 0.31, steel, 4);
-    }
-    for (let j = 0; j < 5; j++) {
-      g.rod(p(0, 0, -5.3 + j * 5.4), p(0, 0, -4.28 + j * 5.4), 5.33, j === 1 ? brass : ink, 8);
-      g.rod(p(5.17, 0.25, -4.2 + j * 5.4), p(5.17, 0.25, -0.6 + j * 5.4), 0.31, plate, 4);
-    }
-    g.rod(p(0, 0, 21), p(0, 0, 23), 5.23, ink, 8);
-    g.rod(p(0, 0, 22), p(0, 0, 24), 4.35, abyss, 8);
   }
   // Arcing cables remain attached to the rupture itself. Hot ferroceramic
   // chips surround a dark aperture, preserving silhouette on the final shot.

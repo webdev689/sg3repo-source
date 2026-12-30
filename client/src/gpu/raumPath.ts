@@ -161,7 +161,7 @@ function course(t: number) {
 }
 
 // Sample the same path for the airframe and material shed by the leading edges.
-// A short preview of the turn rolls the wing before the heading changes.
+// A short preview of the turn banks the hull before the heading changes.
 // The nose rides above the velocity vector to present the belly shield to the flow.
 export function kestrel(t: number): Pose {
   const [x, y, z] = velocity(t);
@@ -202,7 +202,7 @@ function descent(t: number, shake: number) {
   // Leave the boom. The shuttle drops away while the lens coasts to a stop
   // above the bridge, with no pan or zoom during the last four seconds.
   const blend = fade(41.25, 44.8, t);
-  // Ease vertically a little longer so the wing clears the lower matte.
+  // Ease vertically a little longer so the hull clears the lower matte.
   const eye: V = [
     camera.eye[0] * (1 - blend),
     mix(camera.eye[1], 245, fade(41.25, 46.65, t)),
