@@ -422,3 +422,25 @@ test('a receipt lookup names the slot and flight and needs explicit confirmation
   confirmed = true;
   assert.equal(await link.paid(2, 'return'), true);
 });
+
+test('authenticated crew replies accept only complete delivery receipts', async () => {
+  const receipts = [
+    {
+      id: 'thank-you',
+      at: 1000,
+      subject: 'For the crew',
+      body: 'Supplies delivered.',
+      credits: 0,
+      shards: 10,
+      alloy: 4,
+    },
+  ];
+  let deliveries: unknown = { alias: 'Kestrel', receipts };
+  const ask = () => Promise.resolve(Response.json({ crew: '{}', deliveries }));
+  const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
+  assert.deepEqual((await link.crew(1)).deliveries, deliveries);
+  deliveries = { alias: 'Kestrel', receipts: [{ ...receipts[0], shards: -10 }] };
+  assert.equal((await link.crew(1)).deliveries, undefined);
+  deliveries = { alias: 'Kestrel', receipts: [{ ...receipts[0], at: null }] };
+  assert.equal((await link.crew(1)).deliveries, undefined);
+});

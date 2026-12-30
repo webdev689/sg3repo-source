@@ -15,6 +15,8 @@ code:
   - client/src/net/warLink.ts
   - client/src/net/warReport.ts
   - client/src/game/frontWords.ts
+  - client/src/game/campaignMail.ts
+  - client/src/page/mailbox.ts
   - client/src/game/galaxyRoute.ts
   - client/src/game/conquestWar.ts
   - client/src/game/conquestFronts.ts
@@ -67,7 +69,11 @@ when extraction fails. Personnel and the recorder must come home.
   an Operation, a Defense or an Expedition ([[Expeditions Send Four Soldiers Inside]]) where the Lattice does.
 - **When a mission ends** the results screen says how far the front moved, and shows it in gold on the front's bar, or
   that it is settled and whose the region is (`toldNews` in `frontWords.ts`, `outcomeFront` in `menuOutcome.ts`).
-- **On deck** a line tells of the Axis coming or going, and of land the player's faction has won or lost.
+- **Mailbox** at the Sol Court memorial and on the vessel receives Axis and territory reports,
+  accessible front openings and [[War Council]] notices. The account's verified report supplies
+  up to 24 hours of recent events on first contact. Each browser retains 64 campaign messages per
+  commander, separate from developer deliveries ([[Accounts]]). The map still shows the live war.
+  An invalidated landing still interrupts the pilot, and mission results still display at debrief.
 
 ## Fronts
 
@@ -164,7 +170,8 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
   commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
   counts once, however often it is told.
 - **A front that closed while a mission flew** is moved by nothing, and the page says so.
-- **The page** asks for the war on deck, at the galaxy map and on a mission, each minute, and again after a mission.
+- **The page** asks for the war in Court, on deck, at the galaxy map and on a mission, each minute, and again
+  after a mission.
   Until it is heard, or signed out, the map says there is no report, every landing site has missions, and nothing
   counts.
 

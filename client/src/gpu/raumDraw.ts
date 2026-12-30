@@ -1,4 +1,4 @@
-import { tribute } from './courtAnnex.ts';
+import { engraveRow, nameRows } from './courtMonument.ts';
 import { courtLights } from './courtLamps.ts';
 import { movingSurfaces } from './courtIndustry.ts';
 import { fitFleet, preserveFleetPlates } from './courtFleet.ts';
@@ -397,7 +397,7 @@ export async function raumDraw(
     poses.clear();
     draws.length = 0;
     city.parts.forEach((part, i) => {
-      const pose = motion(part, t, cam, steady);
+      const pose = motion(part, t, cam);
       if (!pose) return;
       // A lamp or a halo that rides the part reaches further than the part does.
       poses.set(part.id, pose);
@@ -524,33 +524,26 @@ export async function raumDraw(
     mipmaps(encoder, sheet);
     device.queue.submit([encoder.finish()]);
   };
-  let lastNames = JSON.stringify(tribute);
+  let lastNames = nameRows([]);
   function engrave(names: readonly string[]) {
-    const visible = names.length ? names.slice(0, 3) : tribute;
-    const stamp = JSON.stringify(visible);
-    if (stamp === lastNames) return;
-    for (let i = 0; i < 3; i++) {
+    const visible = nameRows(names);
+    let painted = false;
+    for (const [i, title] of visible.entries()) {
+      if (lastNames[i] === title) continue;
       const cell = city.tex['lettering.REMEMBRANCE 0' + i];
       if (!cell) continue;
       const [x, y, w, h] = cell;
       const panel = new OffscreenCanvas(w, h);
-      const ink = panel.getContext('2d')!;
-      ink.font = 'bold 40px DM, monospace';
-      ink.textAlign = 'center';
-      ink.textBaseline = 'middle';
-      const name = (visible[i] ?? '').toUpperCase();
-      ink.fillStyle = '#281c14';
-      ink.fillText(name, w / 2, h / 2 + 2, w - 12);
-      ink.fillStyle = '#ffe6b9';
-      ink.fillText(name, w / 2, h / 2 - 1, w - 12);
+      engraveRow(panel.getContext('2d')!, i, title, w, h);
+      painted = true;
       device.queue.copyExternalImageToTexture(
         { source: panel },
         { texture: surfaceArt, origin: [x, y], premultipliedAlpha: true },
         [w, h],
       );
     }
-    rebake(surfaceArt);
-    lastNames = stamp;
+    if (painted) rebake(surfaceArt);
+    lastNames = visible;
   }
   const exhibit = (samples: CounterArt) => {
     refreshDisplays(device.queue, surfaceArt, city.tex, samples);

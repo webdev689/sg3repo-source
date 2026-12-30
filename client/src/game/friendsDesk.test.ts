@@ -179,7 +179,8 @@ test('Court departure notices and private replies follow the current room roster
   assert.deepEqual(here.departures?.notices, [row]);
   assert.deepEqual(here.game[1]?.service, inspected);
   assert.equal(withTies(CITY, { ...ties, blocked: ['Rey'] }, true).game[1]?.service, undefined);
-  assert.equal(withTies(DECK, ties, true).departures, undefined);
+  assert.deepEqual(withTies(DECK, ties, true).departures?.notices, []);
+  assert.deepEqual(withTies({ ...CITY, place: 'orbit' }, ties, true).departures?.notices, [row]);
   const { friends, asked, told } = desk({ username: 'Kes', board, inspected });
   friends.opens(paused('city', CITY));
   await settled();

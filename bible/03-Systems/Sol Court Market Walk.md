@@ -16,18 +16,17 @@ code:
   - client/src/page/operationsDesk.ts
   - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
-  - client/src/gpu/atelier.ts
-  - client/src/gpu/atelierCanopy.ts
-  - client/src/gpu/marketFronts.ts
-  - client/src/gpu/marketStalls.ts
+  - client/src/gpu/courtMonument.ts
+  - client/src/game/courtGuide.ts
+  - client/src/game/courtUse.ts
+  - client/src/game/relayOutfits.ts
+  - client/src/game/relayStation.ts
+  - client/src/page/solRelay.ts
+  - client/src/page/mailbox.ts
   - client/src/gpu/raumDraw.ts
   - client/src/gpu/courtLamps.ts#courtLights
   - shared/crew/marketDesk.ts
   - shared/crew/marketStock.ts
-  - client/src/gpu/marketFixtures.ts
-  - client/src/gpu/marketPlan.ts
-  - client/src/gpu/marketRoofs.ts
-  - client/src/gpu/marketService.ts
   - client/src/gpu/courtArcades.ts
   - client/src/gpu/marketSigns.ts
   - shared/crew/factionDesk.ts
@@ -49,25 +48,23 @@ The meeting saves the orbit checkpoint before the flight. Wait until the command
 Court to show the welcome letter. Skipping the flight still leads to the letter. A reload into orbit
 points back to Sol Court. Escape or B focuses Skip tutorial for confirmation.
 
-1. Open the directory and track Shard Atelier, or walk straight to the west arcade.
-2. Speak to Mira Venn. Preview the daily outfit for free. Outfits, banner glyphs and finishes
-   cost Shards. The compass then points to the pledged faction's hall.
+1. Track Sol Memorial in the directory or walk straight to the monument from Arrivals.
+2. Use any of the eight terminals. Opening the relay advances the guide to the pledged faction's
+   hall. Every service is optional. A player can close the relay without placing an order.
 3. Meet that faction's envoy. A commander without a pledge can pin any hall and meet its envoy.
    ID & gear shows a recruit's kit before hiring. On this visit, choosing Trade & requests opens
    Daily requests. Subsequent visits start on Trade.
-4. Optionally read the Departures board. It opens Social without joining a group. A connection
-   is needed to find a Company. Everyone can board directly.
-5. Hold the boarding control to leave from anywhere in the Court. Wait for the command deck.
-6. Open Crew in the passage. The guided visit explains what a Starfarer can equip and the risk
+4. Hold the boarding control to leave from anywhere in the Court. Wait for the command deck.
+5. Open Crew in the passage. The guided visit explains what a Starfarer can equip and the risk
    to worn gear and pack contents, including locked items. It distinguishes a loan from an
    empty roster. Commanders without a pledge skip this stop unless the foundry is still waiting
    for their answer. The guide waits for the confirmed pledge before deciding whether Crew is open.
-7. Optionally face the firing range door opposite Crew and use it to enter. Entering counts even
+6. Optionally face the firing range door opposite Crew and use it to enter. Entering counts even
    without finishing a round. Facing Operations shows the other option. Turning away restores
    the range bearing. Opening Operations directly also moves the tour forward.
-8. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
-9. Open the bridge map all the way from the passage side of the table.
-10. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify. The
+7. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
+8. Open the bridge map all the way from the passage side of the table.
+9. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify. The
     report keeps the next step in view until it closes or the planet changes. This accounts for
     Company leadership, the leader's chosen site, faction access and the vessel's location.
 
@@ -84,7 +81,8 @@ elsewhere, the player needs to return to Raum or ask the Company leader to retur
 
 The device store keeps the pending letter, task, paused task, skip or completion under the commander's
 slot, alias and intro seed. The meeting and the flight share a pending read for that commander.
-Stops are stored by name so earlier saves keep their progress. Saves
+Stops are stored by name. A save at the retired Departures board resumes at boarding, including
+a paused visit. Saves
 without the opening voyage skip the range waypoint and Operations. A commander with no record
 may opt in. Practice and drills stay quiet. The tour changes no account saves or rewards.
 
@@ -101,9 +99,12 @@ guide searches in quarter-metre steps nearby to join it. The same shoulder must 
 
 The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass, orbital tab and action
 strip. The location takes the place of the soldier. The upper right tab returns to the vessel. The lower right strip
-changes the view and opens the directory and pause menu. Reuse the shop signs and ID card insignia. The directory lists
-Shard Atelier, four faction halls, the square, the north lookout, the Watch Mess, East Gallery, departures board and
-memorial. `game/courtGuide.ts` reads the clerk’s position once the shop is in place. On a short landscape screen, the
+changes the view and opens the directory and pause menu.
+The directory has nine stops. Sol Memorial, the central square, the north lookout, Watch Mess,
+East Gallery and the four faction halls share the location icons and the commander’s faction art.
+A single pin serves the ring. The guide builds one route tree from every open approach and uses
+the same screen planes as the interaction check, including the over-the-shoulder view.
+On a short landscape screen, the
 directory groups destinations into three columns. The arrow keys and D-pad move between the visible columns. A single
 pin points to the next clear turn. The guide reuses each unobstructed straight stretch and checks the route again at a
 corner or after a detour. The distance follows the walk around obstructions. At a desk the pin helps the player face the
@@ -146,26 +147,34 @@ At a desk the dialogue button shows the line number and total. Both use Large Ca
 
 ## Walk the city
 
-Keep the memorial in sight from Arrivals. On the left, look for a luminous Shard over the west arcade.
-Mira Venn runs Shard Atelier, the only shop in the square. Her daily outfit, banner glyph, field finish and
-animated finish cost Shards. Follow the four painted paths to the district halls for trade, supply requests and
-recruiting.
+From Arrivals, walk to the turning solar model in the square. The eight terminals around the
+base share a single Sol Relay. Face a screen and use E, A or the touch prompt. A separate wall
+station in the vessel passage opens the same four panels. Closing the interface leaves the
+commander where they stood. The bridge table is for galactic navigation.
+
+- **Group Finder** opens Company listings. A connection is needed to post or volunteer.
+- **Cosmetic Shop** opens Shard Atelier. The daily outfit, banner glyph, field finish and animated
+  finish cost Shards. Previewing an item leaves the balance alone.
+- **Memorials** shows the commander's fallen, crew rolls and recordings from the field.
+- **Mailbox** collects developer deliveries and Galactic Conquest dispatches. Open a message to
+  read it. A delivery's reward is already in the balance, so there is nothing to claim.
+
+Follow the four painted paths to the district halls for trade, supply requests and recruiting.
 
 ## A visit during the war
 
 The Court remains optional. The Company can assemble here but still chooses its deployment from the vessel.
-Face either side of the Departures board just east of the central walk, or open Social. A solo player or
+Open Group Finder on the relay. A solo player or
 a leader with open seats can publish a mode and unlocked difficulty for ten minutes. Volunteering asks for an
-invitation. The Company still chooses whom to invite. The guide stops on the side you approach. A commander
-you can see under the reticle takes priority over the board behind them. Aim at one to inspect the public service
+invitation. The Company still chooses whom to invite. A visible commander under the reticle
+takes priority over a terminal behind them. Aim at one to inspect the public service
 record and selected field kit. See [[Friends and Companies]] and [[The Shared City]].
 
-Walk to the central plinth. The three bronze strips show names from this commander's memorial when available.
+Each station has three bronze strips for names from the active commander’s memorial.
 Interact to read the full memorial and recovered crew rolls and replay recovered recordings. Only exact matches
 to an authored recording can play. The gallery is read only, scoped to the active commander and storage service.
 Closing the reader, leaving the page or losing the selected recording stops playback. Records stay private.
-Tab changes collection, arrows turn pages, E pays respects or controls playback and Escape
-leaves. The controls also accept a gamepad and touch. When the crew has at least five wins or three rescues,
+When the crew has at least five wins or three rescues,
 guards can recognize the commander during their salute.
 
 On the street G salutes and H waves. Use the D-pad or the two touch controls on other devices. Walk up to an
@@ -179,12 +188,10 @@ watch the lamp highlights, runoff and surface ripples in the open and compare th
 Reflections approximate sky and lamp light. The scenery uses a static overhead depth map for shelter.
 Reduced motion suppresses the moving rain and extra flights.
 
-Dispatch uses the field radio caption for a war report. The name, channel and message share the field
-fonts. A report keeps its wording through a feed change. Opening a directory or a record cuts the voice
-and text together. An interrupted item can air again after the usual 39 second gap. Bystanders wait for
-the radio, and player nameplates stay outside the caption. A salute or wave has its own short prompt.
+Galactic reports go to the commander’s private mailbox. Civilian conversations and local reactions
+continue on the street. A salute or wave has its own short prompt.
 
-The public address and district signals use the existing war service. A missing or stale report leaves the
+District signals use the existing war service. A missing or stale report leaves the
 Court in ordinary operation. The latest report for each location takes precedence. A live alert postpones
 celebrations. News from the last twelve hours and open front pressure influence local banners,
 lights and workers. A Lattice takeover brings evacuees. Fleet damage, contested fronts and displaced people
@@ -208,7 +215,7 @@ hall down the street. The original counter and the named envoy are inside, about
 | Near left, The Terraces | Seed trays, cisterns and the aqueduct | Mara Solis at Saturnian Collective |
 | Near right, Bastion Row | Watch towers, gallery and drill ground | Orin Vale at Dorset Consortium |
 
-These four envoys and Mira are the five staffed counters (`game/courtResidents.ts`). Check the illuminated
+These four envoys staff the remaining counters (`game/courtResidents.ts`). Check the illuminated
 TRADE / RECRUITS plate below the faction name at each gate.
 
 The workshop is the original part from the published `raum/scene` asset. `gpu/districtAlley.ts` gives the hall
@@ -229,21 +236,16 @@ At most sixteen lamps light the court at a time, the nearest in view (`gpu/raumD
 place to one ahead, unless the walker stands well inside its light, and the furthest of them fade, so none comes on or
 goes off at once in front of the walker.
 
-`gpu/courtArcades.ts` clears the four baked kiosks and all former shop staff. The new `vendor-atelier`
-uses the west clerk’s rig and work cycle. The other three bays and service passages are open to walkers.
-The festoon lights hang from the Atelier’s mast and the original service piers.
+`gpu/courtArcades.ts` clears the four baked kiosks, their vendors, counter lights and spray.
+All four bays and service passages are open to walkers. The standalone Atelier, its floating
+Shard and the separate notice board have no scene instance, collider or prompt.
 
-`gpu/marketPlan.ts` anchors the clerk, aisle, collision boxes and handoff at the same southwest plot.
-Five brass bows carry a teal canopy with raised corners and folds between the ribs
-(`gpu/atelierCanopy.ts`). Look for a cut Shard suspended in a winged brass ring above the entrance.
-It turns once every twelve seconds and stays still under reduced motion. The two side signs face
-the approaches from the arcades. Follow the diamond runner between the gathered curtains, past the
-uniforms and pennants to Mira’s cloth samples and medal trays (`gpu/atelier.ts`). The daily stock
-board uses the city atlas (`gpu/marketSigns.ts`).
-
-Walk from Arrivals and the service lane into the Atelier. Check the seller's prompt at the counter and from
-both sides of the aisle. The door posts, cabinets and worktop should stop movement. Check that the central
-passage remains open and that no shop prompt appears through a side wall or a closed loading door.
+`gpu/courtMonument.ts` scales the solar model and its three moving rings by 46 percent,
+including the culling bounds and attached lights. The new plinth has eight computer stations
+with keyboards, inset displays and tribute panels. All eight monitors reuse one service decal,
+one set of daily samples and the same three name rows in the original city atlas. The draw
+updates those rows from the commander's archive and refreshes the stock when the day changes.
+The freight route bends around the north side of the plinth. The fitter checks the south side.
 
 `gpu/courtLife.ts` runs the original local cast across the plaza and four avenues, and assigns each original local
 once. Check the cargo returns empty, the pairs take turns speaking, the gate centres stay open and the four pad
@@ -261,12 +263,12 @@ existing district arrival title, walk controls and hold to board. There is no se
 | Area | Who works there | What to look for |
 | --- | --- | --- |
 | Each of four districts | Four workers, a gate guard, a patrol, an officer, a runner and the envoy | A salute on approach, rounds in the workshop and a report to the officer at the counter |
-| Square and promenades | Sixteen civilians and one Atelier clerk | Repairs, deliveries, garden work, supply pickups and a pair watching incoming ships |
+| Square and promenades | Sixteen civilians | Repairs, deliveries, garden work, supply pickups and a pair watching incoming ships |
 | North span and deck | A lamplighter, a porter and two observers | Lamp inspections, replacement parts and an exchange at the east rail |
 | Benches | Three garden visitors, two workers on the promenades and one in the Terraces | Sit down, check a wrist display, watch the crowd, stand and stretch or walk |
 
 The six on the benches rest on the original garden benches, promenade seats and orchard rim.
-The 63 permanent actors exclude players and their party. Additional workers, shift relief, meal breaks,
+The 62 permanent actors exclude players and their party. Additional workers, shift relief, meal breaks,
 evacuees and casualty teams are scheduled in `game/courtWatches.ts`. Ordinary passersby remain anonymous. The
 original 24 civilians keep their identities and work
 clothes. `gpu/courtSquare.ts` reuses the civilian wardrobe for additional jobs. `gpu/courtDetail.ts` selects
@@ -281,10 +283,9 @@ visitor once until they leave and reapproach. Independent walkers pause for the 
 and resume their stride when the lane clears. A conversation partner stays on the shared clock. These
 reactions are local presentation and have no effect on room state, spending or assignment of soldiers.
 
-Two residents near the player can talk about the war (`game/courtTalk.ts`, `game/courtReports.ts`): the squad's last
-mission first, then a front open now that their faction is in. They name only the planet and the place. Each is told
-once, and only once the answer is heard: walking off, a menu or a wall in between leaves it for later. How the voices
-sound and show is in [[The Score and the Sounds]].
+Two residents can discuss the squad’s last mission (`game/courtTalk.ts`, `game/courtReports.ts`).
+Walking off, a menu or a wall in between leaves the exchange for later. Galactic reports stay
+in the mailbox. For voices, see [[The Score and the Sounds]].
 
 ## Seating and civilian faces
 
@@ -324,7 +325,7 @@ the grade breakdown when a slot combines several stacks. Keep unknown slots free
 
 ## Stock and authority
 
-`game/courtSamples.ts` shows the Atelier’s live public stock on the shelf. Stage the four original
+`game/courtSamples.ts` shows the Atelier’s live public stock beside each screen. Stage the four original
 homecoming images and scene, Commander v5 rig and skins, Pause v2 unframed glyph sheet and mission
 item icons from [[Checking the Stargrim Builds]]. The Commander rig models the outfit. The glyph and finish
 come from their original sheets. Balances and purchase history stay out of the display.
@@ -351,8 +352,8 @@ Its contents survive a reload and a change of day (`shared/crew/factionDesk.ts`)
 `shared/crew/market.ts` identifies the live counters. Former square orders fail without charging the crew.
 `shared/crew/marketStock.ts` supplies the scene, page and order check. Daily stock, limits and requests
 refresh at midnight UTC. Reopen a confirmation after a refresh. `shared/crew/marketDesk.ts` checks the crew,
-day, pledge, standing, ownership, balances and remaining stock again at confirmation. The clerk or envoy
-acknowledges a confirmed order when the panel closes. Cancelling or being refused leaves the desk idle.
+day, pledge, standing, ownership, balances and remaining stock again at confirmation. A faction envoy
+acknowledges a confirmed trade when the panel closes. Cancelling or being refused leaves the desk idle.
 
 The crew's armory takes every frame of the pledged foundry, its handguns among them. Those purchases become unassigned
 guns with serials, and a handgun bought before the armory took them becomes one at the crew's next purchase or change.
@@ -369,7 +370,8 @@ racks. A locked piece can be tried on, never worn.
 
 Online the counters work as they do alone, on the crew the accounts keep ([[Accounts]]). `shared/crew/crewOrder.ts`
 holds what a counter may be asked; the page sends it, and the accounts do it at their own clock and prices, for a
-commander whom the city's room says is there. `page/crewBook.ts` is where the counters and the Commander ID read the
+commander whose presence the room confirms. Cosmetics are also available aboard the vessel. `page/crewBook.ts`
+is where the counters and the Commander ID read the
 crew, from this browser for a commander who plays alone and from the accounts online. Each answer of the accounts has
 their time with it, by which the page tells the day of the stock and the applicants, and who is back on duty, however
 far off the device's own clock is. A desk does one order at a time. What came of it, or why it was refused, is read in
@@ -416,7 +418,8 @@ the other.
 
 Run the First Watch, watchDeck, watchChart, galaxyRoute, envoyScreen and consolePanel tests.
 On a first landing, pause at the envoy, reload in orbit, resume and follow the return prompt.
-Try an unmarked hall before the pledged one. Open Trade & requests, then visit Departures.
+Approach the terminals from all four districts in both camera views. Verify all four panels
+on the ground and aboard. Try an unmarked hall before the pledged one and open Trade & requests.
 Board, check Crew, enter the firing range and return to Operations. Approach the table from the
 windows. Close the map early, reopen it, inspect Raum, then open Intel on Tern. Check that only
 the last action completes the tour and that no order was issued. Replay, boarding directly from
@@ -440,4 +443,4 @@ Keep holding through arrival, then release and hold again. Only the fresh hold s
 
 - Recruiting and buying online were tried on one machine: a Starfarer hired in a local browser on a software GPU, with
   local rooms and accounts, and the Frag pouch and a Medpatch grade bought at the counters' own screens in a page
-  outside the game. The updated stalls still need live checks with a gamepad, touch controls and Safari.
+  outside the game. The new terminals still need live checks with a gamepad, touch controls and Safari.

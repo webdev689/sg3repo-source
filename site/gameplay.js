@@ -273,7 +273,7 @@ function mountAtlas(planets) {
         almanac,
         'p',
         p.kind === 'Home'
-          ? 'Recruit Starfarers at your Foundry’s desk, find a Company at Departures or visit the memorial.'
+          ? 'Recruit Starfarers at your Foundry’s desk, find a Company in Group Finder or visit the memorial.'
           : 'There is no ground to land on here. Choose a planet with a surface to see its regions.',
       );
       return;

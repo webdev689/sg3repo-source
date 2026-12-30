@@ -6,7 +6,6 @@ import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { edges, REF_SCREEN } from '../mission/scene/screen.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
-import { marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
@@ -14,17 +13,15 @@ import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../m
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
 import type { View } from '../gpu/raumPath.ts';
 import type { Person } from '../gpu/raumData.ts';
-import { shopDoor, shopDesk, shopWidth, atelierPlot, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
 import type { HomeFrame } from './homeInput.ts';
 import {
   courtLayout,
   courtStrip,
   destinations,
-  atelierTarget,
+  memorialTarget,
   galleryTarget,
   messTarget,
-  shopTarget,
   type CityHud,
 } from './courtDirectory.ts';
 
@@ -201,13 +198,9 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
 function area(guide: CourtGuide, player: CourtPoint, district: number) {
   if (district === 4) {
     if (Math.abs(player.x) < 5.5 && player.z >= 16) return { title: 'Arrivals', target: -1 };
-    const goal = guide.goal(atelierTarget);
-    if (goal && goal.x * player.x > 0) {
-      const depth = Math.abs(player.x) - shopDesk;
-      if (depth >= shopDoor && depth <= 0 && Math.abs(player.z - counterLane(atelierPlot)) < shopWidth)
-        return destinations[atelierTarget]!;
-      if (Math.hypot(goal.x - player.x, goal.z - player.z) < 5) return { title: 'West arcade', target: -1 };
-    }
+    if (guide.goal(memorialTarget) && Math.hypot(player.x, player.z) < 7.8) return destinations[memorialTarget]!;
+    if (Math.abs(player.x) > 13 && Math.abs(player.z) < 5)
+      return { title: player.x < 0 ? 'West arcade' : 'East arcade', target: -1 };
   }
   return destinations[district]!;
 }
@@ -332,9 +325,7 @@ export function conversationPrompt(
   signal: Signal,
 ) {
   const { x, y, b, height, width, unit } = speakerPlate(city);
-  const market = marketFor(near.id);
-  const index = market ? shopTarget(market) : envoyIndex(near.id);
-  const place = destinations[index];
+  const index = envoyIndex(near.id);
   const cells = [fieldCell(mode.touch ? '' : mode.padMode ? 'A' : 'E', mode.touch ? 'TAP' : 'SPEAK', C.ice)];
   const action = stripWidth(cells);
   const panel = Math.round(b / unit) - action - 3;
@@ -343,7 +334,7 @@ export function conversationPrompt(
   ctx.translate(x, y + height / 2 - 18 * unit);
   ctx.scale(unit, unit);
   ctx.imageSmoothingEnabled = false;
-  streetBadge(ctx, signal, art, index, panel, near.name, (market ? place?.title : place?.role) ?? near.role);
+  streetBadge(ctx, signal, art, index, panel, near.name, destinations[index]?.role ?? near.role);
   ctx.translate(panel + 3, mode.touch ? 4 : 6);
   drawFieldStrip(fieldPen(ctx, signal), { cells, width: action, height: mode.touch ? 29 : 24 });
   ctx.restore();

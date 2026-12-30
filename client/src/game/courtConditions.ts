@@ -1,22 +1,9 @@
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { Reported } from '../net/warLink.ts';
 import type { CourtPulse } from '../platform/courtPulse.ts';
-import { frontTitle, newsWords } from './frontWords.ts';
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
-const place = (id: string) =>
-  id
-    .split('/')
-    .reverse()
-    .map((part) =>
-      part
-        .split('-')
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' '),
-    )
-    .join(' on ');
-
 // The sky and the water follow one clock across visits, even on a quiet front.
 // Sample adjacent four-minute weather cells with zero slope at their join.
 function weather(clock: number) {
@@ -74,12 +61,6 @@ export function courtPulse(clock: number, report: Reported | null, mourning = fa
     );
     return Math.max(-1, Math.min(1, news + pressure));
   });
-  const stories = wires.slice(0, 4).map((n) => newsWords(n, place(n.place)));
-  if (axis && war?.axis) stories.unshift('The Axis is over ' + place(war.axis.planet) + '.');
-  for (const front of fronts)
-    stories.push(
-      place(front.region) + '. ' + frontTitle(front, axis && front.region.startsWith(war?.axis?.planet + '/')) + '.',
-    );
   return {
     ...weather(clock),
     axis,
@@ -91,6 +72,5 @@ export function courtPulse(clock: number, report: Reported | null, mourning = fa
     wards,
     decorated,
     mourning,
-    bulletin: stories.length ? stories[Math.floor(clock / 45) % stories.length]! : '',
   };
 }

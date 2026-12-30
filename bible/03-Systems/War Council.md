@@ -15,6 +15,7 @@ code:
   - client/src/net/warLink.ts
   - client/src/net/councilReply.ts
   - client/src/game/conquestBallot.ts
+  - client/src/game/campaignMail.ts
   - client/src/game/conquestCouncil.ts
   - client/src/game/expedition.ts
 ---
@@ -31,7 +32,8 @@ there are and whose turn it is. A vote changes no soldier, reinforcement, influe
 3. Start a mission for that faction on any live front open to the squad. The player must participate for at least
    half the mission, complete the primary objective and extract, standing or carried. Mixed squads can do this
    together against the Lattice. Each commander keeps their own choice.
-4. On deck the account confirms the vote. Once the attack launches, select its order to find the front. F opens
+4. The account confirms the vote on the chart. The mailbox in Court and on the vessel records the
+   confirmation for a commander pledged to the voting faction. Select a launched order to find the front. F opens
    the latest attack and R opens a launched reserve. The player still chooses whether to travel or land.
 
 ## One account, one vote each UTC day

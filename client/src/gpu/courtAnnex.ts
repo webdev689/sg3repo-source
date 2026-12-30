@@ -1,11 +1,8 @@
 // In north-deck coordinates the water lies along +Z. The same grade supplies
 // walking height, sprite feet, downward travel, camera and rails on both wings.
 import type { DistrictMesh } from './districtMesh.ts';
-import { coal, iron, steel, glow, metal, amber, frost, brass, sides, slate, solid } from './industrialFrame.ts';
+import { coal, iron, steel, glow, metal, amber, frost, brass, sides, slate } from './industrialFrame.ts';
 
-export const tribute = ['SOL COURT', 'WE REMEMBER', 'THE FALLEN'];
-// World metres. The north mesh reverses Z, but the guide and prompts use world coordinates.
-export const departures = { x: 3, y: 1.93, z: 7.5, width: 4.4, height: 2.1, depth: 0.4 };
 const rise = 2.45;
 const landing = 9.5;
 const slopeLength = 8.5;
@@ -201,31 +198,4 @@ export function courtAnnex(mesh: DistrictMesh) {
     mesh.lamp(side * 9.5, 0.8, 75, 4, tone, 0.82);
   }
   mess(mesh);
-  // Seat the plinth through the outer step down to pavement. The lower edge
-  // of each upright and the back of each bronze strip overlap their support.
-  solid(mesh, 0, -2.93, 2.56, 0.38, 0.4, iron);
-  mesh.box(0, 0.87, -2.93, 2.42, 1.01, 0.15, coal, metal);
-  for (const side of sides) mesh.box(side * 1.17, 0.88, -3.03, 0.062, 1.03, 0.08, brass, metal);
-  for (let i = 0; i < 3; i++) {
-    const y = 1.18 - i * 0.295;
-    mesh.box(0, y, -3.02, 2.27, 0.27, 0.04, '#705143', metal);
-    mesh.sign(0, y, -3.05, 2.11, 0.204, 'REMEMBRANCE 0' + i, cream);
-  }
-
-  // Both faces serve the central walk. Keep the gardener's crossing and
-  // the view from Arrivals to the memorial clear of the freestanding board.
-  const { x, y, z, width, height, depth } = departures;
-  solid(mesh, x, -z, width, 0.24, depth, iron);
-  mesh.box(x, y, -z, width, height, 0.24, iron, metal);
-  for (const side of sides) {
-    mesh.box(x + side * (width / 2 - 0.18), 1.6, -z, 0.16, 2.84, 0.36, brass, metal);
-    mesh.box(x, y, -z + side * 0.13, width - 0.52, height - 0.24, 0.04, coal);
-    mesh.sign(x, y + 0.56, -z + side * 0.16, 3.46, 0.52, 'DEPARTURES', cream, side > 0);
-    for (let i = 0; i < 3; i++) {
-      const row = y + 0.06 - i * 0.32;
-      mesh.box(x + side * 1.67, row, -z + side * 0.16, 0.14, 0.14, 0.03, frost, glow);
-      mesh.box(x, row, -z + side * 0.16, 2.78 - i * 0.32, 0.09, 0.03, steel, metal);
-    }
-  }
-  mesh.lamp(x, 3.3, -z, 4, frost, 0.62);
 }

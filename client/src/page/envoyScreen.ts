@@ -20,6 +20,7 @@ import { cardPad, inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import {
+  atelierStage,
   applicants,
   confirmation,
   deskTime,
@@ -35,12 +36,13 @@ type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
 const STOPS = ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)';
 
 // The physical counter supplies the speaker. The commander's crew is read and changed through its book alone.
-function openDesk(
+export function openDesk(
   data: EnvoyMenu,
   choose: (action: Choice) => void,
   sound: (cue: PanelCue) => void,
   crew: CrewBook,
   switchDesk: (menu: EnvoyMenu) => void,
+  relay = false,
 ) {
   const faction = factions[data.index]!,
     ward = districts[data.index]!;
@@ -59,7 +61,8 @@ function openDesk(
   root.toggleAttribute('data-steady', data.steady);
   root.toggleAttribute('data-large-captions', !!data.largeCaptions);
   root.toggleAttribute('data-console', !!data.console);
-  root.innerHTML = data.console ? consoleStage(data) : envoyStage(data);
+  if (relay) root.dataset['relay'] = '';
+  root.innerHTML = relay ? atelierStage() : data.console ? consoleStage(data) : envoyStage(data);
   const style = document.createElement('style');
   style.textContent =
     envoyStyle + (counter || data.console ? marketStyle : '') + (data.console ? consoleStyle : '') + exchangeStyle;

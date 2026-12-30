@@ -43,11 +43,13 @@ test('the sign reuses only the removed sky and respects decks with their own sig
   const wall = { x: 774, y: 2, w: 32, h: 32 };
   const deck = { groups: [], atlas: { tiles: { sky, wall } } };
   const { atlas } = joinedDeck(deck);
-  assert.deepEqual(atlas.tiles, { wall, litRange: { x: 2, y: 2, w: 71, h: 7 } });
+  const litSolRelay = { x: 2, y: 18, w: 288, h: 150 };
+  assert.deepEqual(atlas.tiles, { wall, litSolRelay, litRange: { x: 2, y: 2, w: 71, h: 7 } });
   assert.deepEqual(deck.atlas.tiles, { sky, wall });
   const litRange = { x: 2, y: 330, w: 71, h: 7 };
   assert.deepEqual(joinedDeck({ groups: [], atlas: { tiles: { sky, wall, litRange } } }).atlas.tiles, {
     wall,
+    litSolRelay,
     litRange,
   });
 });

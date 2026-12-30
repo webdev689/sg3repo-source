@@ -116,6 +116,7 @@ export function look({
 
 // The old command bay's sky is no longer drawn. Its slot can hold the new
 // door sign without moving a single baked UV on the rest of the deck.
+export const relaySign = { w: 288, h: 150 } as const;
 const title = 'FIRING RANGE';
 export const rangeSign = { title, w: title.length * 6 - 1, h: 7 } as const;
 
@@ -129,6 +130,9 @@ export function joinedDeck<
   const sky = deck.atlas.tiles['sky'];
   const { w, h } = rangeSign;
   if (sky && sky.w >= w && sky.h >= h) tiles['litRange'] ??= { x: sky.x, y: sky.y, w, h };
+  // The service display and range header share the retired sky slot, with separate mip gutters.
+  if (sky && sky.w >= relaySign.w && sky.h >= 16 + relaySign.h)
+    tiles['litSolRelay'] ??= { x: sky.x, y: sky.y + 16, ...relaySign };
   return {
     ...deck,
     atlas: { ...deck.atlas, tiles },

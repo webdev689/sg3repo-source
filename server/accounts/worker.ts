@@ -1,6 +1,8 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { handle } from './api.ts';
 import { crewOf } from './crews.ts';
+import { deliver, type Recipient } from './deliveries.ts';
+import type { Parcel } from '../../shared/crew/deliveries.ts';
 import { pay } from './earnings.ts';
 import { glyphsOf } from './glyphs.ts';
 import { sweep } from './housekeeping.ts';
@@ -87,6 +89,13 @@ export class ForBot extends WorkerEntrypoint<Env> {
 
   pledges(discordIds: string[]): ReturnType<typeof linkedPledges> {
     return linkedPledges(this.env.DB, discordIds);
+  }
+}
+
+// Only an operator's separate service binding may address this entrypoint. No HTTP route or room can grant mail.
+export class ForDeliveries extends WorkerEntrypoint<Env> {
+  deliver(recipient: Recipient, parcel: Parcel) {
+    return deliver(this.env.DB, recipient, parcel, Date.now());
   }
 }
 

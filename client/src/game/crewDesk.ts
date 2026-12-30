@@ -3,6 +3,7 @@
 import { titleNews, type TitleRecord } from '../../../shared/crew/titleTasks.ts';
 import type { AccountLink } from '../net/accounts.ts';
 import type { CrewAsk } from '../platform/crewSaid.ts';
+import { deliveryMail } from '../platform/mail.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
 import { accountsFailed } from './accountDesk.ts';
 
@@ -32,9 +33,11 @@ export class CrewDesk {
       .then(() => (revision === this.accounts.revision ? this.accounts.crew(slot, choice?.order) : changed))
       .catch((error: unknown) => ({ refused: accountsFailed(error) }))
       .then((said) => {
-        const answer = revision === this.accounts.revision ? said : changed;
+        const { deliveries, ...answer }: Awaited<ReturnType<Accounts['crew']>> =
+          revision === this.accounts.revision ? said : changed;
+        if (deliveries) this.menus(deliveryMail(slot, deliveries));
         this.menus({ kind: 'crew', slot, ...answer, ...(choice && { ask: choice.ask }) });
-        if ('titles' in answer && answer.titles) this.record(slot, revision, answer.titles);
+        if (answer.titles) this.record(slot, revision, answer.titles);
       });
   }
 

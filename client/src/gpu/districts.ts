@@ -1,13 +1,9 @@
 import { colours, northFracture } from './courtIndustry.ts';
-import { courtAnnex, onWing, tribute } from './courtAnnex.ts';
+import { courtAnnex, onWing } from './courtAnnex.ts';
 import { districts } from '../../../shared/crew/districts.ts';
-import { marketNames } from '../../../shared/crew/market.ts';
-import { furnishCounter } from './marketStalls.ts';
-import { pendant } from './atelierCanopy.ts';
-import { atelierPlot, pendantName } from './marketPlan.ts';
-import { marketFront } from './marketFronts.ts';
+import { engraveRow, memorialRing, raiseMemorial } from './courtMonument.ts';
 import { relocateWorkshop } from './districtAlley.ts';
-import { clearMarket } from './courtArcades.ts';
+import { arcadeLights, clearMarket } from './courtArcades.ts';
 import { promenade } from './courtPromenade.ts';
 import { northDeck, onLookout, openShore } from './courtLookout.ts';
 import { courtLife } from './courtLife.ts';
@@ -182,13 +178,12 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
     courtAnnex(wing);
     install(wing, 'Watch Mess and east gallery');
   }
-  if (city.parts.some((part) => part.id === 'High market')) {
-    const display = new DistrictMesh(city, atelierPlot, lettering, true);
-    furnishCounter(display);
-    marketFront(city, display);
-    install(display, marketNames.atelier);
-    const stone = new DistrictMesh(city, 'north', lettering);
-    install(stone, pendantName, pendant(stone));
+  if (city.parts.some((part) => part.id === 'Sol memorial')) {
+    raiseMemorial(city, vertices);
+    const ring = new DistrictMesh(city, 'north', lettering);
+    memorialRing(ring);
+    if (city.parts.some((part) => part.id === 'High market')) arcadeLights(ring);
+    install(ring, 'Memorial terminals');
   }
   courtLife(city);
   return { chunks, total };
@@ -265,7 +260,12 @@ export function districtAssets(scene: { city: City; vertices: Float32Array }, at
       y = 1600 + Math.floor(slot / 4) * 56 + 2;
     const memorial = text.startsWith('REMEMBRANCE ');
     const w = memorial ? 504 : Math.min(504, Math.ceil(ctx.measureText(text).width) + 2);
-    ctx.fillText(memorial ? (tribute[Number(text.at(-1))] ?? '') : text, x + w / 2, y + 26, 502);
+    if (memorial) {
+      ctx.save();
+      ctx.translate(x, y);
+      engraveRow(ctx, Number(text.at(-1)), '', w, 52);
+      ctx.restore();
+    } else ctx.fillText(text, x + w / 2, y + 26, 502);
     const region: Rect = [x / 2048, y / 2048, w / 2048, 52 / 2048];
     signs.set(text, region);
     scene.city.tex['lettering.' + text] = [x, y, w, 52];

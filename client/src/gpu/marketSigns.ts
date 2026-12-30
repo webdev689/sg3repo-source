@@ -3,6 +3,7 @@
 import { districts } from '../../../shared/crew/districts.ts';
 import type { MovingSkin } from '../../../shared/armory.ts';
 import { finishCanLayers } from '../platform/finishCan.ts';
+import { panels, relayColors } from '../platform/relay.ts';
 import { marketNames } from '../platform/market.ts';
 import { atelierPlot } from './marketPlan.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
@@ -126,6 +127,54 @@ function plinth(pen: Pen) {
   crest(pen, 72, 15, accent);
 }
 
+// Reclaim the west bay's retired inset for the public interface. All eight
+// terminals read this one patch and the same separately refreshed samples.
+function services(pen: Pen) {
+  const paint = enamel(pen);
+  const teal = '#8bebda';
+  paint('#0b1f2b', 0, 0, 224, 128);
+  for (let row = 0; row < 128; row += 4) paint('#102c37', 0, row, 224, 1);
+  label(pen, 'SOL MEMORIAL', 112, 9, 2, cream, 7);
+  for (const x of [13, 211]) star(paint, x, 16, 8, teal);
+  const insets = ['#143538', '#302640', '#3b2e27', '#16314b'];
+  for (const [i, title] of panels.entries()) {
+    const x = 4 + (i % 2) * 110,
+      y = i < 2 ? 32 : 80;
+    const tone = relayColors[i]!,
+      inset = insets[i]!;
+    paint(inset, x, y, 106, 44);
+    paint(tone, x, y + 4, 2, 36);
+    paint(tone, x + 2, y + 2, 12, 2);
+    paint(tone, x + 96, y + 40, 8, 2);
+    const centerX = x + 53,
+      centerY = y + 15;
+    if (i === 0) {
+      // One commander in front of two shoulders.
+      for (const offset of [-10, 10]) {
+        paint(tone, centerX + offset - 2, centerY - 5, 5, 5);
+        paint(tone, centerX + offset - 3, centerY + 2, 7, 4);
+      }
+      paint(tone, centerX - 3, centerY - 8, 7, 7);
+      paint(inset, centerX - 2, centerY - 6, 5, 2);
+      paint(tone, centerX - 5, centerY + 1, 11, 6);
+    } else if (i === 1) crest(pen, centerX, centerY, tone);
+    else if (i === 2) {
+      star(paint, centerX, centerY - 2, 9, tone);
+      for (const side of [-1, 1]) {
+        paint(tone, centerX + side * 10 - 1, centerY - 7, 2, 10);
+        for (let j = 0; j < 4; j++) paint(tone, centerX + side * (10 - j) - 1, centerY + 3 + j, 2, 2);
+      }
+      paint(tone, centerX - 8, centerY + 8, 17, 2);
+    } else {
+      paint(tone, centerX - 12, centerY - 7, 25, 16);
+      paint(inset, centerX - 10, centerY - 5, 21, 12);
+      for (let column = -10; column <= 10; column++)
+        paint(tone, centerX + column, centerY + 1 - Math.floor(Math.abs(column) * 0.7), 1, 2);
+    }
+    label(pen, title.toUpperCase(), centerX, y + 30, 1, tone, 7);
+  }
+}
+
 export function marketSigns(pen: Pen, tex: City['tex']) {
   // The four original workshop desks have a baked pledge instruction. Preserve
   // each colored rim while replacing its lettering with the gate’s services.
@@ -135,6 +184,7 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
       pen.fillRect(0, 2, width, height - 4);
       label(pen, factionServices, width / 2, (height - 7) / 2, 1, cream, 8);
     });
+  panel(pen, tex['market.back0'], () => services(pen));
   panel(pen, tex['market.awning' + atelierPlot], () => fascia(pen));
   panel(pen, tex['market.counter' + atelierPlot], () => plinth(pen));
   panel(pen, tex['market.back' + atelierPlot], () => fittings(pen));

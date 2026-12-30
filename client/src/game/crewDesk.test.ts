@@ -109,3 +109,26 @@ test('each task done and title earned is told once, and nothing of what a comman
   accounts.revision = 2;
   assert.deepEqual(await read({ ...done, earned: [9, 12, 21] }), [], 'and another account’s');
 });
+
+test('a developer deposit reaches the commander shelf through a crew refresh and is never sent as an order', async () => {
+  const letters: MenuSaid[] = [];
+  const deliveries = {
+    alias: 'Avi',
+    receipts: [
+      { subject: 'From headquarters', body: 'Thank you.', id: 'march', credits: 10, shards: 4, alloy: 0, at: 9000 },
+    ],
+  };
+  const crew = (_slot: number, order?: CrewOrder) => {
+    assert.equal(order, undefined);
+    return Promise.resolve({ crew: '{}', refused: null, deliveries });
+  };
+  new CrewDesk({ crew, revision: 0 }, (message) => letters.push(message), nobody).ask(2);
+  await settled();
+  const first = letters[0];
+  assert.ok(first?.kind === 'mail');
+  assert.equal(first.alias, deliveries.alias);
+  assert.equal(first.slot, 2);
+  assert.equal(first.letters[0]?.sender, 'Vestige Studios');
+  assert.match(first.letters[0].body, /Deposited.*10 Credits.*4 Shards/);
+  assert.deepEqual(letters[1], { kind: 'crew', slot: 2, crew: '{}', refused: null });
+});

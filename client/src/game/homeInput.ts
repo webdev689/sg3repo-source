@@ -1,5 +1,5 @@
 import type { CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
-import type { EnvoyMenu, MarketSignal } from '../platform/envoys.ts';
+import type { MarketSignal } from '../platform/envoys.ts';
 // A frame of input for the first arrival and every later visit. Presentation only.
 // The room keeps ticking the authoritative mission while the player explores.
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -24,9 +24,7 @@ export interface HomeFrame {
   readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;
-  readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;
-  readonly reading?: boolean;
-  readonly honoring?: boolean;
+  readonly visitPlace?: (place: 'terminal' | 'inspect', id?: string, outfits?: readonly ImageData[]) => void;
   readonly gesture?: 'salute' | 'wave';
   readonly stock?: MarketSignal;
   readonly marketPledge?: MissionFile['pledge'];
@@ -34,7 +32,7 @@ export interface HomeFrame {
   readonly welcome?: boolean;
   readonly largeCaptions?: boolean;
   readonly city?: CityHud;
-  readonly meet?: (index: number, name: string, lines: readonly string[], market?: EnvoyMenu['market']) => void;
+  readonly meet?: (index: number, name: string, lines: readonly string[]) => void;
   readonly visitingEnvoy?: boolean;
   readonly nextLine?: boolean;
   /** Seconds since warp. The view changes under cover at 52.5, then settles on the player. */

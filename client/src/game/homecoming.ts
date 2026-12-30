@@ -2,10 +2,9 @@ import { loadPanther } from '../mission/field/pantherRig.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
-import { counters, marketFor } from '../../../shared/crew/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { envoyView } from './envoyView.ts';
-import { defaults, options } from '../../../shared/crew/look.ts';
+import { relayOutfits } from './relayOutfits.ts';
 import { CourtRack, courtSamples } from './courtSamples.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
@@ -18,7 +17,7 @@ import { courtSeat, courtUse } from './courtUse.ts';
 import { standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
-import { departuresTarget, shopTarget } from './courtDirectory.ts';
+import { galleryTarget, memorialTarget, messTarget } from './courtDirectory.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
@@ -35,7 +34,7 @@ import {
   type Body,
 } from './arrivalShots.ts';
 import { CourtCrowd } from './courtCrowd.ts';
-import { courtCaption, CourtDispatch } from './courtCaption.ts';
+import { courtCaption } from './courtCaption.ts';
 import type { Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
@@ -127,20 +126,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     last = -1;
   let sitting: Seat | undefined;
   let gesture: HomeFrame['gesture'],
-    began = 0,
-    radio = new CourtDispatch();
+    began = 0;
   let names: HomeFrame['archive'];
-  const dispatch: Person = {
-    id: 'court-dispatch',
-    name: 'Dispatch',
-    role: 'Sol Court',
-    outfit: 0,
-    lines: [],
-    track: [],
-  };
   function reset() {
     sitting = gesture = undefined;
-    radio = new CourtDispatch();
     names = undefined;
     scene.engrave([]);
     motion.clear();
@@ -166,8 +155,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
     last = t;
     const pledge = frame.marketPledge === undefined ? frame.registry?.pledge : frame.marketPledge;
-    const clock = rack.follow(frame.look, frame.stock);
-    if (rack.changed && talking && marketFor(talking.id)) conversation = counterLines(talking, clock, pledge);
+    rack.follow(frame.look, frame.stock);
     readyToBoard = false;
     ctx.clearRect(0, 0, w, h);
     const start = t < HOME_TIMING.control;
@@ -191,11 +179,9 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
     const before = { x: player.x, z: player.z };
     if (gesture && (t - began >= gestureDuration(gesture) || frame.x || frame.z)) gesture = undefined;
-    if (awake && !sitting && !talking && (frame.gesture || frame.honoring)) {
-      if (!frame.honoring || !gesture) {
-        gesture = frame.gesture ?? 'salute';
-        began = t;
-      }
+    if (awake && !sitting && !talking && frame.gesture) {
+      gesture = frame.gesture;
+      began = t;
     }
     if (awake) {
       player.yaw += frame.turn;
@@ -239,10 +225,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           : [];
       })
       .sort((a, b) => a.dist - b.dist)[0]?.person;
-    if (frame.guideActive && frame.city && near) {
-      const shop = marketFor(near.id);
-      frame.city.speaker = shop ? shopTarget(shop) : envoyIndex(near.id);
-    }
+    if (frame.guideActive && frame.city && near) frame.city.speaker = envoyIndex(near.id);
     if (talking && (frame.back || near !== talking)) talking = undefined;
     let desk = frame.visitingEnvoy && talking;
     if (desk && frame.nextLine && conversation.length) line = (line + 1) % conversation.length;
@@ -253,30 +236,16 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       } else {
         talking = near;
         conversationStart = t;
-        conversation = counterLines(near, clock, pledge);
+        conversation = counterLines(near, pledge);
         line = 0;
-        const shop = marketFor(near.id);
-        const index = shop ? counters.indexOf(shop) : envoyIndex(near.id);
+        const index = envoyIndex(near.id);
         if (index >= 0 && frame.meet) {
           desk = near;
-          // The Commander rig reuses one canvas. Snapshot the garments once, including the next UTC change.
-          const outfits =
-            shop === 'atelier'
-              ? options.outfit.map((_name, outfit) => {
-                  const actor = body({ ...defaults, ...frame.look, outfit }, 0, 'idle');
-                  return actor.getContext('2d')!.getImageData(0, 0, actor.width, actor.height);
-                })
-              : undefined;
-          frame.meet(
-            index,
-            near.name,
-            conversation,
-            shop ? { id: shop, ...(outfits && { outfits, worn: frame.look?.outfit ?? defaults.outfit }) } : undefined,
-          );
+          frame.meet(index, near.name, conversation);
         }
       }
     }
-    const canUse = awake && !near && !talking && !frame.reading && !frame.welcome && (frame.city?.cursor ?? -1) < 0;
+    const canUse = awake && !near && !talking && !frame.welcome && (frame.city?.cursor ?? -1) < 0;
     const seat = canUse ? courtSeat(player, sitting, others, selfId, scene.sight) : undefined;
     if (seat && frame.use) {
       if (seat.kind === 'seat') {
@@ -321,10 +290,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const figures = actors.figures(desk ? [] : others, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     const visible = figures.map((figure) => figure.person);
     const visit = canUse && !seat ? courtUse(player, visible, scene.sight, cam, w / h) : undefined;
-    if (frame.guideActive && frame.city && visit?.kind === 'board') frame.city.speaker = departuresTarget;
+    if (frame.guideActive && frame.city && visit?.kind === 'terminal') frame.city.speaker = memorialTarget;
     if (visit && frame.use) {
       if (visit.kind === 'inspect') frame.visitPlace?.('inspect', visit.id);
-      else frame.visitPlace?.(visit.kind);
+      else frame.visitPlace?.('terminal', undefined, relayOutfits(body, frame.look));
     }
     const action = visit ?? (frame.use ? undefined : seat);
     if ((!action && !near) || frame.use) motion.forget('speak');
@@ -342,13 +311,11 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     // The directory stays above the retreating street HUD. Keep sound, input and
     // route changes outside the paint callbacks, which can outlive this frame.
     try {
-      if (frame.reading || browsing || frame.welcome || (frame.use && visit)) {
-        radio.follow(t, frame.pulse?.bulletin, false);
+      if (browsing || frame.welcome || (frame.use && visit)) {
         frame.speech?.stop();
         return;
       }
       const words = talking ? (conversation[line] ?? '') : '';
-      const story = frame.pulse?.bulletin;
       const freeCaption =
         awake &&
         !cam.figure &&
@@ -361,24 +328,9 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         t >= 59.95 &&
         t - entered >= 3.1 &&
         wardAt(player.x, player.z) === district;
-      // Never start a report that cannot be captioned between the controls.
-      const report = radio.follow(t, story, freeCaption);
-      const plate = report && courtCaption(ctx, w, h, report, frame, dispatch.name);
-      if (report && !plate) radio.follow(t, story, false);
-      const air = plate && report;
       const heard =
-        awake &&
-        !cam.figure &&
-        frame.speech?.follow(
-          people,
-          player,
-          t,
-          air ? dispatch : talking,
-          air?.text ?? words,
-          scene.sight,
-          freeCaption && !air,
-        );
-      const voicePlate = plate ?? (heard ? courtCaption(ctx, w, h, heard, frame) : undefined);
+        awake && !cam.figure && frame.speech?.follow(people, player, t, talking, words, scene.sight, freeCaption);
+      const voicePlate = heard ? courtCaption(ctx, w, h, heard, frame) : undefined;
       if (presence && awake && !cam.figure && !talking) {
         const avoid = (near || action) && hud ? [promptBounds(hud, w)] : [];
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
@@ -412,9 +364,9 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
           ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
           ward?.name.toUpperCase() ??
-            (district === 9
+            (district === messTarget
               ? 'WATCH MESS'
-              : district === 10
+              : district === galleryTarget
                 ? 'EAST GALLERY'
                 : district === 5
                   ? 'NORTH LOOKOUT'

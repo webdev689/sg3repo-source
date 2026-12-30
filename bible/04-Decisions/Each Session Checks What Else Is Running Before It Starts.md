@@ -16,4 +16,5 @@ else was running first, a rule that never came over:
   running sessions, and where one names the same branch, plan or work, it stops and asks. `CLAUDE.md` holds it.
 
 Links: [[No Shores' Toolkit and Checks Come Over to Stargrim]], [[Using the Toolkit]],
-[[One Session at a Time Integrates ChatGPT's Work]], [[Four Lessons From Building the War Become Rules]]
+[[Sessions May Share ChatGPT's Work Once They Tell Each Other]],
+[[Four Lessons From Building the War Become Rules]]

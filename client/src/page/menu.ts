@@ -1,4 +1,6 @@
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
+import { type solRelay, terminalOf } from './solRelay.ts';
+
 import { vesselBook } from './evidenceBook.ts';
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
@@ -7,8 +9,8 @@ import { openCreate, openHistory, noteSettings, refreshReturn, updateSetting } f
 import { wireBindings, wireCommander, wireSettings, wireSocial, wireStarfarer, wireWeapon } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, withVolume } from '../platform/preferences.ts';
-import { faces } from '../platform/fonts.ts';
-import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
+import { mountStage } from './menuStage.ts';
+import { stageControl, pausePages, visible } from './menuLook.ts';
 import { cardPad } from './inspect.ts';
 import { bindInventory, flipMute, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
 import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
@@ -33,11 +35,11 @@ import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { repacked } from './pauseInventory.ts';
-import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
-import { playingLabels, completeCard, defeatCard, freshPrefs, readPrefs } from './menuText.ts';
+import { turnMenu, depart, steadyPage } from './pageMotion.ts';
+import { playingLabels, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 // The page handles crew storage, conversations and dedicated screens before forwarding menu events.
-type PageEvent = 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
+type PageEvent = 'mail' | 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
 type Heard = Exclude<MenuSaid, { kind: PageEvent | 'envoy' | 'briefing' | 'news' | 'evidence' }>;
 
 export class Menus implements Panel {
@@ -60,6 +62,8 @@ export class Menus implements Panel {
   private readonly app: AppPart | null;
   private deviceSettings: boolean | undefined;
   private settingGroup = 'audio';
+  terminalAudio: Pick<Parameters<typeof solRelay>[0], 'sound' | 'voice'> = { voice: () => {}, sound: () => {} };
+  private relay: ReturnType<typeof solRelay> | undefined;
   private readonly edges = new PadEdges();
   /** Shows the pack in the open pause menu as the game last said it, where there is one. */
   private cargo: ReturnType<typeof bindCargo>;
@@ -97,38 +101,17 @@ export class Menus implements Panel {
   ) {
     [this.page, this.canvas, this.send, this.gesture, this.storage] = [page, canvas, send, gesture, storage];
     this.app = desktop && new AppPart(page, desktop);
-    const stage = page.createElement('main');
-    stage.id = 'stage';
-    stage.setAttribute('aria-label', 'Stargrim · The Hollow Orbit');
-    canvas.before(stage);
-    stage.append(canvas);
-    stage.insertAdjacentHTML('beforeend', MARKUP);
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(STYLE);
-    page.adoptedStyleSheets = [...page.adoptedStyleSheets, sheet];
-    for (const face of faces()) {
-      page.fonts.add(face);
-      face.load().catch(() => {});
-    }
+    const { prefs, touchScreen, unavailable } = mountStage(page, canvas, storage);
+    this.prefs = prefs;
+    this.touchScreen = touchScreen;
+    if (unavailable) this.deviceSettings = false;
     this.panel = this.part('panel');
     this.overlay = this.part<HTMLCanvasElement>('overlay');
     this.foreground = this.part<HTMLCanvasElement>('foreground');
-    const view = page.defaultView ?? window;
-    let kept: string | null = null;
-    try {
-      kept = this.storage().getItem(PREFS_KEY);
-    } catch {
-      this.deviceSettings = false;
-    }
-    const system = view.matchMedia('(prefers-reduced-motion: reduce)');
-    watchMotion(page, system);
-    this.prefs = readPrefs(kept, system.matches);
-    steadyPage(page, this.prefs.steady);
-    this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
     this.send({ kind: 'prefs', prefs: this.prefs });
     this.panel.addEventListener('keydown', (event) => {
       this.gesture(event);
-      recordKeys(this, event);
+      if (!this.relay) recordKeys(this, event);
     });
     // What came of the crew while a card was open is drawn as the card closes, once its button has the focus again.
     this.panel.addEventListener('close', () => setTimeout(() => this.behind && this.redraw()), true);
@@ -136,7 +119,6 @@ export class Menus implements Panel {
       if (this.route === 'welcome' && !(event.target as Element).closest('button'))
         this.part('beginWatch').focus({ preventScroll: true });
     });
-    // Carry the menu input method into the HUD before the player touches the canvas.
     for (const part of [this.panel, this.part('skip')]) {
       part.addEventListener('pointerdown', (event) => {
         this.panel.removeAttribute('data-pad');
@@ -206,7 +188,7 @@ export class Menus implements Panel {
     this.account?.frame(performance.now(), this.edges.held(0));
     this.operations?.frame(performance.now(), !!tap?.(0), this.edges.held(0));
     if (!tap || !this.route) return;
-    // The operations viewer owns its pad controls, both inline and enlarged.
+    if (this.relay) return this.relay.pad(tap);
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]:not(.opFilm)');
     if (card) cardPad(card, tap);
     else menuPad(this, tap);
@@ -216,7 +198,6 @@ export class Menus implements Panel {
     if (!found) throw new Error(`the menus have no #${id}`);
     return found as Element;
   }
-  /** Tells the game what the player chose. */
   choose(choice: Choice): void {
     if (choice.kind === 'commander' && choice.action === 'play') {
       this.slot = choice.slot;
@@ -334,6 +315,8 @@ export class Menus implements Panel {
   }
   /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
   private letGo(): void {
+    this.relay?.dispose();
+    this.relay = undefined;
     this.foundry?.dispose();
     this.roster?.dispose();
     this.operations?.dispose();
@@ -393,6 +376,10 @@ export class Menus implements Panel {
         openHistory(this, menu);
         break;
       case 'paused':
+        if (menu.terminal) {
+          this.relay = terminalOf(this, menu, this.social);
+          return;
+        }
         this.openPaused(menu, again);
         break;
       case 'clear':
@@ -589,6 +576,7 @@ export class Menus implements Panel {
     event.stopPropagation();
     const target = event.target as Element;
     if (!this.panel.contains(target)) this.gesture(event);
+    if (this.relay) return this.relay.key(event);
     if (event.metaKey) this.commanders?.key(event);
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (target.matches?.('input, select, textarea') && event.key !== 'Escape') return;

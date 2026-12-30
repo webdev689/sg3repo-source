@@ -1,13 +1,12 @@
-import { departureFace } from './courtUse.ts';
-import { departures } from '../gpu/courtAnnex.ts';
+import { terminalFace } from './courtUse.ts';
+import { terminals } from '../gpu/courtMonument.ts';
 import type { View } from '../gpu/raumPath.ts';
 import type { City } from '../gpu/raumData.ts';
 import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
 import { avenues, courtBoundary } from '../gpu/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { messTarget, galleryTarget, departuresTarget, memorialTarget, shopTarget } from './courtDirectory.ts';
-import { marketFor } from '../platform/market.ts';
+import { messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
 
 type Block = City['blocks'][number];
 const shoulder = 0.34;
@@ -109,10 +108,11 @@ type Clear = (x: number, z: number, halfX?: number, halfZ?: number) => boolean;
 interface Stop {
   goal: CourtPoint;
   speaker?: CourtPoint;
+  approaches?: readonly CourtPoint[];
 }
 const landmarks: readonly Stop[] = goals.map((goal) => ({ goal }));
 
-/** Bind the guide after the workshops and market have moved to their playable positions.
+/** Bind the guide after the workshops have moved to their playable positions.
  * The first pose faces the public side of a desk, as in the conversation camera. */
 export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
   // Bucket static walls by half-metre row once. Half the sum of the sides
@@ -124,32 +124,23 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
     clear(walls[Math.round(2 * z) + north] ?? city.blocks, x, z, halfX, halfZ);
   const stops = landmarks.slice();
   for (const person of city.people) {
-    const market = marketFor(person.id);
-    const index = market ? shopTarget(market) : envoyIndex(person.id);
+    const index = envoyIndex(person.id);
     const pose = person.track[0];
     if (index < 0 || !pose) continue;
     const [x, z, heading] = pose;
     if (!Number.isFinite(x + z + heading) || !courtBoundary(x, z)) continue;
-    // Keep the authored workshop approaches. Snap a market approach 2.5 m in
-    // front of its seller to the same half-metre grid the walking guide uses.
-    const goal = goals[index] ?? point(cell(x + 2.5 * Math.sin(heading), z + 2.5 * Math.cos(heading)));
+    const goal = goals[index]!;
     if (walkable(goal.x, goal.z)) stops[index] = { goal, speaker: { x, z } };
   }
   for (const [index, x, z] of [
     [messTarget, -21.5, -76.5],
     [galleryTarget, 22, -76.5],
-    [departuresTarget, departures.x, departures.z + 3],
-    [memorialTarget, 0, 5.5],
   ] as const)
-    if (walkable(x, z))
-      stops[index] = {
-        goal: { x, z },
-        ...(index === departuresTarget
-          ? { speaker: departures }
-          : index === memorialTarget
-            ? { speaker: { x: 0, z: 0 } }
-            : {}),
-      };
+    if (walkable(x, z)) stops[index] = { goal: { x, z } };
+  // Seed one reverse path tree from all eight stations. A visitor from the north
+  // gallery can use the nearest open face without crossing the square first.
+  const approaches = terminals.map(({ nx, nz }) => point(cell(nx * 7, nz * 7))).filter(({ x, z }) => walkable(x, z));
+  if (approaches.length) stops[memorialTarget] = { goal: approaches[0]!, approaches };
   return new CourtGuide(walkable, stops);
 }
 
@@ -182,7 +173,7 @@ export class CourtGuide {
   goal(index: number): Readonly<CourtPoint> | undefined {
     return this.stops[index]?.goal;
   }
-  private prepare(goal: CourtPoint) {
+  private prepare(goals: readonly CourtPoint[]) {
     if (!this.tiles) {
       const map = new Uint8Array(count);
       for (let index = 0; index < count; index++) {
@@ -194,12 +185,14 @@ export class CourtGuide {
     const next = this.next,
       open = this.tiles;
     next.fill(-1);
-    const start = cell(goal.x, goal.z);
-    if (!open[start]) return;
     const queue = new Int32Array(count);
-    queue[0] = start;
-    next[start] = start;
-    let end = 1;
+    let end = 0;
+    for (const goal of goals) {
+      const start = cell(goal.x, goal.z);
+      if (!open[start]) continue;
+      next[start] = start;
+      queue[end++] = start;
+    }
     for (let read = 0; read < end; read++) {
       const here = queue[read]!;
       for (const step of [1, -1, width, -width]) {
@@ -330,10 +323,9 @@ export class CourtGuide {
     const goal = this.goal(destination);
     if (!goal || !Number.isFinite(player.x + player.z + player.yaw)) return null;
     const speaker = this.stops[destination]?.speaker;
-    // Both sides are usable. Never lead someone at the rear around to
-    // Arrivals, or tell them to back away after they reach the board.
-    if (speaker === departures) {
-      const panel = departureFace(player, view);
+    // Any terminal completes this route, even if the visitor picked the reverse approach.
+    if (destination === memorialTarget) {
+      const panel = terminalFace(player, view);
       if (panel)
         return { angle: panel.aimed ? 0 : bearing(player, panel), distance: 0, arrived: true, turn: !panel.aimed };
     }
@@ -342,7 +334,7 @@ export class CourtGuide {
     }
     if (destination !== this.active) {
       this.active = destination;
-      this.prepare(goal);
+      this.prepare(this.stops[destination]?.approaches ?? [goal]);
       this.anchor = undefined;
     }
     if (!this.onRoute(player)) {

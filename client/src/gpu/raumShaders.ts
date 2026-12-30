@@ -1,3 +1,4 @@
+import { memorialScale } from './courtMonument.ts';
 import { COURT_GRADE } from './courtAnnex.ts';
 import { WORKS } from './courtIndustry.ts';
 import { COURT_RAIN, COURT_AIR } from './courtWeather.ts';
@@ -93,6 +94,8 @@ fn courtContact(p:vec3f,step:vec2f)->f32{
  var original=p.xz;
  if(loc.y<26.&&loc.x<26.){
   if(loc.x>11.8&&abs(loc.y-13.)<8.35){return 1.;}
+  // Exclude the four retired booths and the shadow falloff around their feet.
+  if(loc.x>14.1&&loc.x<21.1&&loc.y<=4.65){return 1.;}
  }else if(loc.y>59.4&&loc.y<71.4&&abs(loc.x-15.5)<8.35){
   original=sign(p.xz)*vec2f(loc.y-47.6,28.5-loc.x);
  }else{return 1.;}
@@ -330,8 +333,9 @@ fn surface(a:Surface)->vec4f{
    col=processColour(mat,base,p,st);
  }else if(mat==11||mat==12||mat==56) {
   col*=select(1.03,1.22,mat==11);
-  if(mat==11 && length(p-vec3f(0.,3.36,0.))<1.){
-   col+=vec3f(.06,.18,.116)*(.9+.46*sin(p.y*24.+sin(p.z*11.+t*.74)*2.+p.x*8.)+.5*cos(.7854*t));
+  let solar=p/${memorialScale};
+  if(mat==11 && length(solar-vec3f(0.,3.36,0.))<1.){
+   col+=vec3f(.06,.18,.116)*(.9+.46*sin(solar.y*24.+sin(solar.z*11.+t*.74)*2.+solar.x*8.)+.5*cos(.7854*t));
   }
  }else{
   var occlusion=1.;

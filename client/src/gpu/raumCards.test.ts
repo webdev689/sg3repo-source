@@ -7,8 +7,6 @@ import { ART } from '../platform/art.ts';
 import { promenade } from './courtPromenade.ts';
 import { terracePlants } from './districtGardens.ts';
 import { DistrictMesh } from './districtMesh.ts';
-import { shopDesk, shopDoor } from './marketPlan.ts';
-import { marketFront } from './marketFronts.ts';
 import { residentFrame, sprites } from './raumCards.ts';
 import type { City } from './raumData.ts';
 import { lens } from './raumPath.ts';
@@ -138,7 +136,7 @@ test('rail vines keep both upper corners attached while their lower tips flex al
   assert.deepEqual(original(64), original(64, true));
 });
 
-test('the greenhouse, Atelier and waterfront fit vines to the rails and keep low orchard growth inside the seat', () => {
+test('the greenhouse and waterfront fit vines to the rails and keep low orchard growth inside the seat', () => {
   const city = { movers: [], flora: [], blocks: [], lights: [], tex: {}, glows: [] } as unknown as City;
   const mesh = new DistrictMesh(city, 2, () => [0, 0, 1, 1]);
   terracePlants(city, mesh);
@@ -150,16 +148,14 @@ test('the greenhouse, Atelier and waterfront fit vines to the rails and keep low
     assert.ok(Math.hypot(x - centreX, z - centreZ) + w / 2 < 0.99);
   }
   promenade(city, mesh, 2, { trim: '#eeeeee', light: '#ffcc55' });
-  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true));
   const vines = city.flora.filter((row) => row[5].startsWith('trailing.'));
-  assert.equal(vines.length, 60);
+  assert.equal(vines.length, 56);
   for (const [x, y, z, w, h, , angle] of vines) {
     assert.ok(Number.isFinite(angle));
     assert.ok(w < h && y > 0);
     const anchor = y + h;
     if (z > 30) assert.ok(Math.abs(anchor - 7.28) < 1e-6 || Math.abs(anchor - 10.58) < 1e-6);
-    else if (x < -18) assert.ok(Math.abs(anchor - 0.59) < 1e-6);
-    else assert.ok(Math.abs(x + shopDesk + shopDoor + 0.36 - 1.045) < 1e-6);
+    else assert.ok(x < -18 && Math.abs(anchor - 0.59) < 1e-6);
   }
 });
 

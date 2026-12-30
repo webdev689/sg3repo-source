@@ -115,7 +115,7 @@ export class CourtSpeech {
         speaker: voiceSeed(person),
         text,
         duration,
-        channel: person.id === 'court-dispatch' ? 'radio' : 'near',
+        channel: 'near',
         ...(identity && { identity }),
         ...(mood && { mood, take: this.take++ }),
         ...(obstruction && { obstruction }),

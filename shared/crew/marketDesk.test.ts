@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Foundry } from '../armory.ts';
 import { enlist } from './crewForTests.ts';
-import { counters, marketFor, marketNames, marketKey, priceOf, type MarketId } from './market.ts';
+import { counters, marketNames, marketKey, priceOf, type MarketId } from './market.ts';
 import { localMarketGlyphs, marketDesk, type MarketBoard, type MarketOrder } from './marketDesk.ts';
 import { cap } from './marketLimits.ts';
 import { stockFor } from './marketStock.ts';
@@ -115,12 +115,9 @@ test('an Inferno or a Vortex is bought once by grade, the better standing for th
   );
   assert.deepEqual(suppliesOf(saved().market), { pouch: false, patch: 0, inferno: 1, vortex: 2 });
 });
-test('one square seller and four district desks reject retired counter orders', () => {
+test('the Atelier and four district desks reject retired counter orders', () => {
   assert.deepEqual(counters, ['atelier', 'Crimson', 'Jovian', 'Saturnian', 'Dorset']);
   assert.equal(marketNames.atelier, 'Shard Atelier');
-  assert.equal(marketFor('vendor-atelier'), 'atelier');
-  for (const id of ['vendor-0', 'vendor-1', 'vendor-2', 'vendor-3', 'vendor-4', 'envoy-0'])
-    assert.equal(marketFor(id), undefined);
   const { pledge, show, saved, writes } = setup();
   pledge();
   const before = saved();

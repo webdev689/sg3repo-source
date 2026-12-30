@@ -170,6 +170,7 @@ export class PageHost {
         else this.said(message.line);
         return;
       case 'menu':
+      case 'mail':
       case 'readWatch':
       case 'courtRecords':
       case 'enlist':

@@ -17,26 +17,41 @@ import type { Refusal } from './friends.ts';
 const keys = JSON.stringify(Array.from({ length: SLOTS }, (_unused, i) => savedGame(i)));
 const unavailable = 'That notice is no longer available.';
 const lifetime = 10 * 60_000;
-const peers = `WITH nearby AS (
- SELECT visitor.account_id AS id, visitor.slot, accounts.username AS name, members.company_id AS team,
+// Local lists keep the visibility of the Court or orbit copy. A new Court lease takes
+// precedence during handoff, when the previous orbit heartbeat may still be fresh.
+// Resolve the reader first in each branch. Joining the global union of both rosters to itself would
+// build a temporary list of every connected player three times per Group Finder refresh.
+const peers = `WITH seats AS (
+ SELECT seat.account_id, seat.slot, seat.copy, NULL AS planet
+ FROM places AS me JOIN places AS seat ON seat.copy = me.copy
+ WHERE me.account_id = ?1 AND me.until > ?2 AND me.slot BETWEEN 0 AND ${SLOTS - 1} AND seat.until > ?2
+ UNION ALL
+ SELECT seat.account_id, seat.slot, seat.copy, seat.planet
+ FROM orbits AS me JOIN orbits AS seat ON seat.planet = me.planet AND seat.copy = me.copy
+ WHERE me.account_id = ?1 AND me.until > ?2 AND me.slot BETWEEN 0 AND ${SLOTS - 1} AND seat.until > ?2
+ AND NOT EXISTS (SELECT 1 FROM places WHERE account_id = ?1 AND until > ?2)
+ AND NOT EXISTS (SELECT 1 FROM places WHERE account_id = seat.account_id AND until > ?2)
+), nearby AS (
+ SELECT visitor.account_id AS id, visitor.slot, visitor.planet, visitor.copy, accounts.username AS name, members.company_id AS team,
  companies.leader_id AS leader, coalesce((SELECT count(*) FROM company_members AS mates WHERE mates.company_id = members.company_id),0) AS size
- FROM places AS me JOIN places AS visitor ON visitor.copy = me.copy
+ FROM seats AS visitor
  JOIN accounts ON accounts.id = visitor.account_id
  LEFT JOIN company_members AS members ON members.account_id = visitor.account_id
  LEFT JOIN companies ON companies.id = members.company_id
- WHERE me.account_id = ?1 AND me.until > ?2 AND visitor.until > ?2 AND accounts.username IS NOT NULL
- AND me.slot BETWEEN 0 AND ${SLOTS - 1} AND visitor.slot BETWEEN 0 AND ${SLOTS - 1}
+ WHERE accounts.username IS NOT NULL AND visitor.slot BETWEEN 0 AND ${SLOTS - 1}
  AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocker_id = ?1 AND blocked_id = visitor.account_id)
  AND NOT EXISTS (SELECT 1 FROM blocks WHERE blocked_id = ?1 AND blocker_id = visitor.account_id)
 )`;
 const leads = `(leader IS NULL OR leader = id) AND size < ${COMPANY_MOST}`;
 const open = `FROM nearby JOIN departures AS post ON post.host = nearby.id
- WHERE post.until > ?2 AND ${leads}
+ WHERE post.planet IS nearby.planet AND post.until > ?2 AND ${leads}
  AND (nearby.id = ?1 OR nearby.team IS NULL OR nearby.team IS NOT (SELECT team FROM nearby WHERE id = ?1))`;
 
 interface Leader {
   allowed: number;
   slot: number;
+  copy: number;
+  planet: string | null;
   file: string | null;
   earnings: string | null;
 }
@@ -44,7 +59,7 @@ interface Leader {
 function leader(database: Db, own: string, now: number) {
   return database
     .prepare(
-      `${peers} SELECT ${leads} AS allowed, nearby.slot, saves.body AS file, earnings.body AS earnings
+      `${peers} SELECT ${leads} AS allowed, nearby.slot, nearby.copy, nearby.planet, saves.body AS file, earnings.body AS earnings
     FROM nearby LEFT JOIN saves ON saves.account_id=nearby.id AND saves.game=json_extract(?3,'$[' || nearby.slot || ']')
     LEFT JOIN earnings ON earnings.account_id=saves.account_id AND earnings.game=saves.game
     WHERE nearby.id=?1`,
@@ -81,6 +96,7 @@ export async function departures(database: Db, own: string, now: number): Promis
       .prepare(
         `${peers} SELECT name FROM nearby JOIN volunteers ON visitor = nearby.id
       JOIN departures ON departures.host=volunteers.host WHERE departures.host=?1 AND departures.until>?2
+       AND departures.planet IS nearby.planet
        AND nearby.team IS NULL AND NOT EXISTS(SELECT 1 FROM company_invites WHERE from_id=?1 AND to_id=nearby.id AND created_at>=?3)
        ORDER BY volunteers.rowid`,
       )
@@ -110,16 +126,16 @@ export async function post(database: Db, own: string, choice: unknown, now: numb
     return 'Select a mode and difficulty.';
   const pilot = await leader(database, own, now).first<Leader>();
   const difficulty = Number(choice[2]);
-  if (!pilot) return 'Visit Sol Court to post a notice.';
+  if (!pilot) return 'Connect to a terminal in Sol Court or aboard your vessel.';
   if (difficulty > hardest(pilot)) return `That difficulty opens at commander level ${difficultyLevels[difficulty]}.`;
   const made = await database
     .prepare(
-      `${peers} INSERT OR REPLACE INTO departures(host,mode,difficulty,until)
-    SELECT id,?3,?4,?5 FROM nearby WHERE id=?1 AND slot=?6 AND ${leads}`,
+      `${peers} INSERT OR REPLACE INTO departures(host,mode,difficulty,until,planet)
+    SELECT id,?3,?4,?5,planet FROM nearby WHERE id=?1 AND slot=?6 AND copy=?7 AND planet IS ?8 AND ${leads}`,
     )
-    .bind(own, now, Number(choice[0]), difficulty, now + lifetime, pilot.slot)
+    .bind(own, now, Number(choice[0]), difficulty, now + lifetime, pilot.slot, pilot.copy, pilot.planet)
     .run();
-  return made.meta.changes ? null : 'Only leaders with open seats in Sol Court can post.';
+  return made.meta.changes ? null : 'Only leaders with open seats can post.';
 }
 
 export async function interest(database: Db, own: string, them: string, now: number): Promise<Refusal> {
@@ -127,7 +143,7 @@ export async function interest(database: Db, own: string, them: string, now: num
     .prepare(
       `${peers} INSERT OR REPLACE INTO volunteers(visitor,host)
     SELECT ?1,nearby.id ${open} AND nearby.id=?3 AND NOT EXISTS (SELECT 1 FROM company_members WHERE account_id=?1)
-    AND NOT EXISTS(SELECT 1 FROM departures WHERE host=?1 AND until>?2)
+    AND NOT EXISTS(SELECT 1 FROM departures WHERE host=?1 AND until>?2 AND planet IS nearby.planet)
     AND NOT EXISTS(SELECT 1 FROM company_invites WHERE from_id=?3 AND to_id=?1 AND created_at>=?4)`,
     )
     .bind(own, now, them, now - INVITE_MS)

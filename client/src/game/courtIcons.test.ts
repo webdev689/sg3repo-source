@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { C, painter, type Painter } from '../mission/arms/painter.ts';
-import { atelierTarget, messTarget } from './courtDirectory.ts';
-import { marks, finish } from '../platform/marketSigns.ts';
+import { memorialTarget, messTarget } from './courtDirectory.ts';
 import { citySymbol } from './courtIcons.ts';
 
 type Run = [number, number, number, number, string];
@@ -13,19 +12,16 @@ function draw(paint: (pen: Painter) => void) {
   return runs;
 }
 
-test('the Atelier shows the same Shard crest on its counter and in the guide', () => {
-  const symbol = draw((pen) => citySymbol(pen, atelierTarget));
-  const stamp = symbol.filter(
-    ([, , w, h, color]) => w === 2 && h === 2 && (color === finish.atelier[3] || color === C.teal),
+test('the terminal and memorial use the same solar emblem', () => {
+  assert.deepEqual(
+    draw((pen) => citySymbol(pen, memorialTarget)),
+    draw((pen) => citySymbol(pen, 4)),
   );
-  const bits = Array<number>(11).fill(0);
-  for (const [x, y] of stamp) bits[(y - 1) / 2]! |= 1 << ((x - 1) / 2);
-  assert.deepEqual(bits, marks.atelier);
 });
 
-test('the chart, landmarks and shop symbols have distinct, shaded silhouettes inside a single 24-pixel cell', () => {
+test('the chart and landmarks have distinct, shaded silhouettes inside a single 24-pixel cell', () => {
   const silhouettes = new Set<string>();
-  for (const target of [-1, 4, 5, atelierTarget, messTarget]) {
+  for (const target of [-1, 5, memorialTarget, messTarget]) {
     const cells = Array<string>(24 * 24).fill('');
     for (const [x, y, w, h, ink] of draw((pen) => citySymbol(pen, target))) {
       assert.ok([x, y, w, h].every(Number.isInteger));
@@ -37,5 +33,5 @@ test('the chart, landmarks and shop symbols have distinct, shaded silhouettes in
     assert.ok(cells.filter(Boolean).length > 85);
     silhouettes.add(cells.map((pixel) => (pixel ? '1' : '0')).join(''));
   }
-  assert.equal(silhouettes.size, 5);
+  assert.equal(silhouettes.size, 4);
 });

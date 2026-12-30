@@ -4,7 +4,7 @@ import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } 
 import { noTitle } from '../../../shared/crew/titles.ts';
 import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { titleList } from './titleBand.ts';
-import { handleNotice, newNotice } from './departureBoard.ts';
+import { departureBoard, handleNotice, newNotice } from './departureBoard.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
 
 const home = soloRoster('Mercer', 'mission', 'Raum Relay');
@@ -247,6 +247,14 @@ test('Company controls distinguish incoming invitations from leadership and seat
   assert.equal(options(false, true).invite, '');
   const blocked = socialView({ ...home, friends: [{ ...online, blocked: true }] });
   assert.equal(socialOptions(blocked, '1', true).join, 'Blocked');
+});
+
+test('an empty Group Finder reads the same aboard a vessel as in the Court', () => {
+  const departures = { notices: [], volunteers: [], canPost: true, hardest: 1 };
+  for (const place of ['space', 'orbit'] as const) {
+    const view = socialView({ ...soloRoster('Mercer', place, 'Iron Vow'), departures });
+    assert.match(departureBoard(view, newNotice()), /<p>No open departures here\.<\/p>/);
+  }
 });
 
 test('Service data is only displayed for the matching account currently in this Court', () => {

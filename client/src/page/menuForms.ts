@@ -237,7 +237,8 @@ export function wireSocial(
 ) {
   const page = root.querySelector<HTMLElement>('#pauseView2')!;
   const box = root.querySelector<HTMLElement>('#soBody')!;
-  const tab = root.querySelector<HTMLButtonElement>('#pauseTab2')!;
+  const finder = root.id === 'rlMount';
+  const tab = root.querySelector<HTMLButtonElement>(finder ? '#rlBack' : '#pauseTab2')!;
   let selected = '',
     group = '',
     message = '',
@@ -269,7 +270,7 @@ export function wireSocial(
       )
         throw new Error('Owner changed');
       owner ??= entry.postedBy;
-      const view = equippedRoster(entry, banner, titles);
+      const view = equippedRoster(finder ? { departures: null, ...entry } : entry, banner, titles);
       binding = entry.selfId;
       return view;
     } catch {
@@ -284,7 +285,13 @@ export function wireSocial(
   const dialog = inspect(root, '#so', undefined, () => find(selected, group) ?? tab);
   const close = root.querySelector<HTMLButtonElement>('#soClose')!;
   dialog.addEventListener('close', () => {
-    if (!disposed && !dialog.open && current.place === 'space' && selected.startsWith('@') && connected())
+    if (
+      !disposed &&
+      !dialog.open &&
+      (current.place === 'space' || (current.place === 'orbit' && !!current.departures)) &&
+      selected.startsWith('@') &&
+      connected()
+    )
       void ask('inspect', '');
   });
   const updateCard = () => {
@@ -313,8 +320,10 @@ export function wireSocial(
     const waits =
       active.friends.filter((person) => person.asking || person.inviting).length +
       (active.departures?.volunteers.length ?? 0);
-    tab.toggleAttribute('data-waits', waits > 0);
-    tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
+    if (!finder) {
+      tab.toggleAttribute('data-waits', waits > 0);
+      tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
+    }
     if (page.hidden) return;
     const prior = panelFocus(),
       focusId = prior?.dataset['player'];
@@ -325,7 +334,7 @@ export function wireSocial(
       const section = page.querySelector<HTMLElement>('[data-group="' + key + '"]')!;
       const list = section.querySelector<HTMLElement>('.soList')!;
       const scroll = list.scrollTop;
-      section.querySelector<HTMLElement>('.soHeading')!.innerHTML = groupHeading(current, key);
+      section.querySelector<HTMLElement>('.soHeading')!.innerHTML = groupHeading(current, key, finder);
       const contents = groupList(current, key, draft);
       if (rendered.get(key) !== contents) {
         list.innerHTML = contents;
@@ -376,7 +385,7 @@ export function wireSocial(
     close.focus({ preventScroll: true });
     const player = playerById(current, id);
     if (
-      current.place === 'space' &&
+      (current.place === 'space' || (current.place === 'orbit' && !!current.departures)) &&
       id.startsWith('@') &&
       connected() &&
       player &&
@@ -457,15 +466,10 @@ export function wireSocial(
     if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
   });
   const unsubscribe = host?.subscribe?.(refresh);
-  if (fallback.openBoard || fallback.inspectId)
+  const { inspectId } = fallback;
+  if (inspectId)
     queueMicrotask(() => {
-      if (disposed || page.hidden || dialog.open) return;
-      if (fallback.inspectId) find(fallback.inspectId, 'game')?.click();
-      else {
-        const board = page.querySelector<HTMLElement>('[data-group="union"]');
-        board?.scrollIntoView({ block: 'nearest' });
-        board?.querySelector<HTMLElement>('button:enabled,[tabindex="-1"]')?.focus({ preventScroll: true });
-      }
+      if (!disposed && !page.hidden && !dialog.open) find(inspectId, 'game')?.click();
     });
   refresh();
   return {

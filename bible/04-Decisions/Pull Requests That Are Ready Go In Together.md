@@ -22,7 +22,7 @@ together, instead of one at a time, so that changes go live sooner:
 |---|---|
 | One that is not ready is left out, and never holds the others up. | [[Integrating a ChatGPT Pull Request]] |
 | Each keeps its own commits, so that one can be taken out again without the others. | [[Integrating a ChatGPT Pull Request]] |
-| Ready ones in two sessions stay in two pull requests, one after the other. | [[One Session at a Time Integrates ChatGPT's Work]] |
+| Ready ones in two sessions stay in two pull requests, one after the other. | [[Sessions May Share ChatGPT's Work Once They Tell Each Other]] |
 | How big such a batch may be was not asked: the toolkit still warns past 100 files. | `tools/claude-toolkit/pr-state.sh` |
 
 Links: [[Claude Merges and Deploys Without Asking]], [[Integrating a ChatGPT Pull Request]]

@@ -77,7 +77,6 @@ export class CourtRack {
   private worn: HomeFrame['look'];
   private dirty = true;
   private retry = Infinity;
-  changed = false;
   constructor(samples: Samples, exhibit: (art: CounterArt) => void, body: Body) {
     this.samples = samples;
     if (missing(samples)) this.retry = Date.now() + retryMs;
@@ -98,7 +97,6 @@ export class CourtRack {
     const now = Math.max(0, device + this.ahead);
     const resetsAt = (Math.floor(now / marketDay) + 1) * marketDay;
     const { samples, worn } = this;
-    this.changed = false;
     if (this.pending && this.pending !== resetsAt) {
       this.ticket++;
       this.pending = null;
@@ -110,15 +108,12 @@ export class CourtRack {
       this.dirty = true;
       this.retry = missing(samples) ? device + retryMs : Infinity;
     }
-    if (this.failed && device < this.retry && changed) return now;
+    if (this.failed && device < this.retry && changed) return;
     if (!this.pending && (changed || device >= this.retry)) {
       const ticket = ++this.ticket;
       this.pending = resetsAt;
-      if (changed) {
-        this.changed = true;
-        // Clear the previous samples while new decals load.
-        this.exhibit({ uniform: '', emblem: '', glyph: null, outfit: null, swatch: null, finishName: '' });
-      }
+      // Clear the previous samples while new decals load.
+      if (changed) this.exhibit({ uniform: '', emblem: '', glyph: null, outfit: null, swatch: null, finishName: '' });
       void courtSamples(now).then(
         (fresh) => {
           if (ticket !== this.ticket) return;
@@ -144,7 +139,7 @@ export class CourtRack {
         },
       );
     }
-    if (changed) return now;
+    if (changed) return;
     if (
       this.dirty ||
       (look !== worn &&
@@ -161,9 +156,7 @@ export class CourtRack {
         look && samples.outfitId !== undefined ? this.body({ ...look, outfit: samples.outfitId }, 0, 'idle') : null;
       this.exhibit({ ...samples, outfit });
       this.dirty = false;
-      this.changed = true;
       this.worn = look && { ...look };
     }
-    return now;
   }
 }

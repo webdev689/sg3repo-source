@@ -1,5 +1,6 @@
 import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { KeyPreset, OrdnanceMode } from './keyBindings.ts';
+import type { MailSaid } from './mail.ts';
 import type { CourtReply, CourtRequest } from './courtPulse.ts';
 import type { AttackCue } from './attackCue.ts';
 import type { FieldCargo } from '../../../shared/fieldCargo.ts';
@@ -233,8 +234,14 @@ export interface CargoView extends FieldCargo {
   readonly medkit: readonly number[];
 }
 
+/** A visit to a Sol Relay terminal: the commander drawn in each outfit the shop can sell. */
+export interface RelayVisit {
+  readonly outfits: readonly ImageData[];
+}
+
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface Paused extends Partial<ServiceReadings> {
+  readonly terminal?: RelayVisit;
   /** The pack of a deployment, while its soldier is up. */
   readonly cargo?: CargoView;
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
@@ -493,6 +500,7 @@ export type ToGame =
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
   | CourtRequest
+  | MailSaid
   | ChatState
   | ChatAnswer
   | Enlist

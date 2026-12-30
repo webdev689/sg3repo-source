@@ -8,6 +8,8 @@ code:
   - server/accounts/places.ts#copyFor
   - server/accounts/migrations/0006_friends.sql
   - server/accounts/migrations/0021_departures.sql
+  - server/accounts/migrations/0022_relay.sql
+  - client/src/page/solRelay.ts
   - server/accounts/departures.ts#departures
   - client/src/page/departureBoard.ts#departureBoard
   - client/src/page/menuForms.ts#wireSocial
@@ -57,28 +59,21 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - **On the page** the game's thread holds the link and the menu asks it ([[The Game Thread]]). In the city a player is
   known by their account's username, which the room says of all but guests ([[Messages]]).
 
-## Court departures and service records
+## Group Finder and service records
 
-Open Departures at the square or in Social in [[The Shared City]]. Named players in the same Court copy
-can post for Operation, Defense, Expedition or Conquest. A solo commander or Company leader chooses a
-difficulty unlocked by their visiting commander. The accounts use the same settled earnings and unlock
-levels as the briefing. Open seats come from Company membership. Marking interest lets the leader invite
-that player. They still have to accept. The leader picks the actual mission on the vessel.
+Open Sol Relay at any computer around Sol Memorial or on the starboard side of the forward passage. Group Finder
+uses the same Company actions and service cards as Social. The first column lists local openings. Each post is
+visible within one Sol Court copy or one orbit copy around one planet. The current player can post a mode and
+an unlocked difficulty for ten minutes or answer another leader. Interest alone never changes membership.
 
-A notice lasts ten minutes at most. Closing it, boarding, changing commander or copy, handing over command
-or filling the Company clears it. The room roster filters out departed players between account reads.
-Only the leader sees the list of interested commanders. Blocks work both ways. Writes share the existing
-60 social actions per account per hour. A visible city menu or a leader recruiting in the Court refreshes
-the board every eight seconds.
+The account service checks live attendance, the exact slot, leadership, seats, difficulty and blocks. The client
+also checks the local roster before showing a name. A current Court seat takes priority during a transfer.
+Changing rooms, changing commander, leaving, handing over command and expiry end a listing. On the vessel,
+the relay reads the visiting commander's records. A Company leader cannot read a guest’s private mail or crew.
+Inspect asks for the public record only while the player is still present.
 
-Select a commander in the Court or their Social card to read their settled mission, win, kill and rescue
-totals. Where available, the card shows the equipped weapon and rarity, utility and throwable of the first
-member of their selected squad. The accounts read the visiting slot and return only these public readings
-and faction. The roster, inventory, serials, funds, incidents and medical information stay private.
-No record appears for guests, blocked accounts, absent commanders or unreadable crews.
-
-Apply migration 0021 before serving the new accounts code. Regenerate the protocol from both schemas and
-deploy matching room, WebAssembly and client builds.
+Apply accounts migration 0022 before serving this revision. It preserves current listings while changing the
+foreign keys to support orbit attendance and retains Company membership and invitation cleanup.
 
 ## Text chat
 
