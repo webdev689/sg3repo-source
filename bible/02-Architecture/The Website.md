@@ -33,12 +33,16 @@ gameplay, its universe, its factions and its media, and says where its developme
   [[The Launcher]] reads the same film from `/film/`. Bring Them Home remains in the archive.
 - **The films** share `field.js` with [[The Launcher]]. The third pack contains From Ship to Field, Cold Harbor,
   Search Four and The Ice House, their English captions and thirteen stills. The game tour supplies the five muted
-  mission excerpts and the four carbine jumps. The Ice House is marked as a preview with spoilers. Links of the
+  mission excerpts and the four carbine jumps. The Ice House is marked as an earlier build with spoilers. Links of the
   form `#watch/ship/109` cue a known film at a time in seconds. Playback waits for a click on a shared link.
+- **The Last Shift** shows just the opening log from each Expedition site. The site test compares all three
+  names and lines with the game. The rolls and recordings stay in the game. The four mission types under the
+  atlas give examples of how a mission can change the next one in the region.
 - **Latest updates** reads the first three entries of the launcher's deployed feed, including merged patch notes.
-  Missing feed data leaves the path to the launcher available. The page does not mark updates read.
+  Each opens its own entry in the launcher. Missing data leaves the archive link available. Reading on the
+  website leaves the launcher's unread count alone.
 - **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
-  builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
+  builds `film/planets.json` with `atlas.mjs.in`. It takes climate from the landing province. The game owns the front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,
   captions and the contents of the press kit before publishing.
 - **The Archive's five clips and some of its stills** show early builds and their words. Recording them again from the

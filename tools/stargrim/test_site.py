@@ -25,8 +25,27 @@ class SiteTests(unittest.TestCase):
         self.assertEqual(sum(len(w.get("regions", [])) for w in worlds), 164)
         for world in worlds:
             self.assertNotIn("holder", world)
+            if "regions" in world:
+                self.assertTrue(world["climate"])
+            else:
+                self.assertNotIn("climate", world)
+        self.assertEqual(next(w["climate"] for w in worlds if w["name"] == "Nacre"), "rain")
+        for world in worlds:
             self.assertEqual("regions" in world, world["kind"] not in {"Gas giant", "Home"})
             self.assertEqual("points" in world, world["name"] != "Raum")
+
+    def test_expedition_logs(self):
+        # Only the first entry appears in the preview. Rolls and recordings belong in the game.
+        script = """
+import { records } from './client/src/platform/lastShiftRecords.ts';
+import { siteNames } from './client/src/mission/operations/expeditionPlan.ts';
+console.log(JSON.stringify(Object.keys(records).map(key => [siteNames[key], ...records[key].log])));
+"""
+        logs = json.loads(subprocess.check_output(["node", "--input-type=module"], input=script.encode(), cwd=ROOT))
+        page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        shown = re.findall(r'<figure data-site="([^"]+)"[^>]*>\s*<figcaption class="micro">([^<]+)</figcaption>'
+                           r'\s*<blockquote>([^<]+)</blockquote>', page)
+        self.assertCountEqual(shown, [tuple(entry) for entry in logs])
 
     def test_same_chapters(self):
         script = (ROOT / "site/gameplay.js").read_text(encoding="utf-8")

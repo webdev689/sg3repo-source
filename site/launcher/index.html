@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0b0e13" />
     <meta
       name="description"
-      content="Watch Stargrim footage, check the latest updates, set your controls and play the early build."
+      content="Read Stargrim field guides, browse updates and films, set your controls and play the early build."
     />
     <link rel="icon" href="art/S-32.png" />
     <link rel="preload" href="fonts/BarlowCondensed_700Bold.ttf" as="font" type="font/ttf" crossorigin />
@@ -28,6 +28,7 @@
         <button id="brand" aria-label="Stargrim home"><img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" /></button>
         <nav aria-label="Launcher">
           <button data-view="news" aria-current="page"><i data-icon="radio"></i>What’s new</button>
+          <button data-view="guides"><i data-icon="book"></i>Guides</button>
           <button data-view="notes"><i data-icon="file"></i>Updates<span id="unread-total" hidden></span></button>
           <button data-view="archive"><i data-icon="archive"></i>Archive</button>
         </nav>
@@ -74,6 +75,17 @@
               </button>
             </div>
           </div>
+        </section>
+        <section id="guides" class="pane" aria-labelledby="guides-heading" hidden>
+          <div class="archive-top">
+            <h1 id="guides-heading">Field guides</h1>
+            <label class="search"
+              ><i data-icon="search"></i>
+              <input type="search" id="guide-query" placeholder="Search guides" aria-label="Search guides" />
+            </label>
+          </div>
+          <div id="guide-count" class="meta" role="status"></div>
+          <div id="guide-list"></div>
         </section>
         <section id="notes" class="pane" hidden aria-label="Update notes">
           <aside id="index">
