@@ -52,6 +52,9 @@ test('a confirmed shot survives skipped frames and cools. Breaking the hull reti
   particles = sparked(particles, state, { ...state, t: 1.1 }, []);
   assert.equal(draw(1.1), 1);
   assert.equal(draw(7), 1);
+  // A Company's clock steps back a little when the room takes a late turn: the wall keeps its marks.
+  particles = sparked(particles, { ...state, t: 1.1 }, { ...state, t: 1.08, trace: null }, []);
+  assert.equal(draw(7), 1);
   assert.equal(dust.data[13], 13);
   assert.ok(dust.data[15]! > 5);
   assert.equal(draw(8, 7.5), 0);

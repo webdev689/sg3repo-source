@@ -13,9 +13,9 @@ use std::process::Command;
 /// share space with navigation, fitted weapons and squad fire. The 47 enemy moves add about 55 KB for
 /// decisions, collision, recovery, squad effects and snapshots. The intro's forked road, suspension,
 /// interceptors, wheel damage and falling spans run in both builds. The measured releases leave
-/// about 10 KB each for compiler variation. With fixed-grade melee and the opening ward,
-/// the room measures 2,071,787 bytes and the mission 2,100,922.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_082_000), ("mission-wasm", "mission", 2_111_000)];
+/// about 10 KB each for compiler variation. With fixed-grade melee, the opening ward, fitted contacts
+/// and breaches, the room measures 2,044,529 bytes and the mission 2,073,479.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_055_000), ("mission-wasm", "mission", 2_084_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

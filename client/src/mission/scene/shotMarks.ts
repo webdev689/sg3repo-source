@@ -94,8 +94,7 @@ class Contacts {
 
 const records = new WeakMap<Particle[], Contacts>();
 export function trackHits(previous: Particle[], now: Particle[], s: MissionState, clear: boolean) {
-  const old = records.get(previous);
-  const contacts = old && !clear && old.time <= s.t ? old : new Contacts();
+  const contacts = (!clear && records.get(previous)) || new Contacts();
   if (contacts.time < s.t) contacts.take(s);
   records.set(now, contacts);
 }
