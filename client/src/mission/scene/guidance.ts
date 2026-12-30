@@ -7,7 +7,8 @@ import { runs } from '../passages.ts';
 import type { Projected } from '../render/g.ts';
 import type { Edges } from './screen.ts';
 import { angle, clamp, ease, mix } from './shared.ts';
-import type { Host, Step } from '../run.ts';
+import type { Host, Run, Step } from '../run.ts';
+import type { Hands } from './heavyHint.ts';
 
 export const rifleZ = 294;
 export const powerExit = 190.3;
@@ -22,7 +23,9 @@ export const bow = { inner: 2.5, flank: 13, front: -87.7, rear: -86.7 } as const
 /** The marks on the collar match Run::in_drop_lane. A committed beacon stays in range. */
 export const dropLane = { near: -47.25, far: -52.9 } as const;
 export function dropReturn(step: Step, z: number, drill: boolean) {
-  return step === 'throw' && !drill && z > dropLane.near ? 'Return to the amber drop zone' : undefined;
+  return step === 'throw' && !drill && (z > dropLane.near || z < dropLane.far)
+    ? 'Return to the amber drop zone'
+    : undefined;
 }
 
 /** The room keeps the ring offline until the last patrol member is down.
@@ -157,4 +160,71 @@ export function routeMarker(
   // Keep both markers readable when the two routes meet at the same door.
   const dx = touch ? (x > 661 + edge.r ? -28 : 28) : 0;
   return { off, x, y, dx, left: x + Math.min(-10, dx - 17), right: x + Math.max(10, dx + 17) };
+}
+
+export const binding = (mode: Hands, keys: string, pad: string, touch: string) =>
+  mode === 'touch' ? touch : mode === 'pad' ? pad : keys;
+
+/** Walk, fire and navigate when the wreck's own script calls for it. The field plate owns timing and priority. */
+export function openingLesson(
+  run: Run,
+  mode: Hands,
+  secondary: boolean,
+  tracked: number,
+): [string, string] | undefined {
+  const { step, p, armory } = run;
+  const codex = binding(mode, 'M', 'View', 'Codex');
+  if (step === 'search') {
+    if (p.z < 420 && p.z > 360) return ['route', codex + '   Follow the amber route'];
+    if (p.z <= 360 && p.z > 318 && !run.sprint && !p.motion?.low)
+      return [
+        'walk',
+        binding(
+          mode,
+          'Space   Jump     C   Crouch',
+          'LB   Jump     R3   Crouch',
+          'Jump   Clear obstacles     Low   Crouch',
+        ),
+      ];
+    return;
+  }
+  if (step === 'breach' && run.contactClosed && (!armory || armory.shot < 0))
+    return [
+      'fire',
+      binding(
+        mode,
+        'Hold right click   Aim     Left click   Fire',
+        'LT   Aim     RT   Fire',
+        'AIM   Steady the gun     FIRE   Shoot',
+      ),
+    ];
+  if (
+    step === 'breach' &&
+    p.z < 275 &&
+    p.z > 232 &&
+    !run.frag &&
+    !run.host.some((enemy) => enemy.hp > 0 && enemy.t >= 0)
+  )
+    return [
+      'sprint',
+      binding(
+        mode,
+        'Shift   Sprint     C   Slide while sprinting',
+        'L3   Sprint     R3   Slide while sprinting',
+        'Drag forward to sprint. Tap Slide.',
+      ),
+    ];
+  if (
+    (step === 'breach' || step === 'survivors') &&
+    tracked < 0 &&
+    !unbriefed(step, run.furthestZ ?? p.z) &&
+    run.sites.length === 2 &&
+    run.sites.every((site) => !site.linked) &&
+    !run.contactClosed
+  )
+    return ['pin', codex + '   Pin a route to a station'];
+  if (step === 'vault' && secondary) return ['swap', binding(mode, 'X', 'Y', 'Swap') + '   Switch weapons'];
+  if (step === 'pad' && run.support?.available[1])
+    return ['supply', binding(mode, 'Hold Q', 'Hold D-pad ↑', 'Orbitals') + '   Call Field supplies'];
+  return;
 }

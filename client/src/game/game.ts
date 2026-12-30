@@ -19,7 +19,8 @@ import { Keel } from '../mission/keel/keel.ts';
 import { worldAtlas } from '../gpu/conquestAtlas.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle } from '../mission/run.ts';
-import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
+import { startWorld } from './startWorld.ts';
+import { FiringRange } from './firingRange.ts';
 import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
@@ -33,12 +34,12 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { SAVES_REFUSED, SAVES_UNREAD } from '../platform/accountMessages.ts';
+import { gameMenu } from './gameMenus.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
 import { loadMission } from '../rules/mission.ts';
-import { bootParts, fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
+import { fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
@@ -97,20 +98,7 @@ export async function runGame(
   const timer = meter && GpuTimer.forDevice(device, (milliseconds) => meter.gpuTook(milliseconds));
   meter?.timeWith(timer);
   const stamps = () => timer?.writes();
-  const blood = platform.prefs?.blood !== false;
-  const booted = Promise.all([
-    renderer(device, () => layers.world, stamps),
-    bootParts(),
-    Keel.prepare(device, layers.bridge.format, stamps),
-    loadAftermath(blood),
-  ]);
-  const [world, [mission, poster]] = await booted.catch((error: unknown) => {
-    const why = error instanceof Error ? error.message : String(error);
-    platform.menus({ kind: 'loading', loading: { kind: 'failed', why } });
-    throw error;
-  });
-  followBlood(blood, 'Dorset');
-
+  const { world, mission, poster } = await startWorld(device, layers, stamps, platform);
   const bound = askedMission(platform.search);
   const place = placeOf(platform.search);
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
@@ -146,7 +134,7 @@ export async function runGame(
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
   const life = new DeckLife(platform.sound, company);
-  const inMenu = () => badgeBusy(shell, crewConsole.active);
+  const inMenu = () => badgeBusy(shell, crewConsole.active || range.active);
   const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
@@ -157,6 +145,14 @@ export async function runGame(
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
   const watch = new FirstWatch(platform, slot);
+  const range = new FiringRange(platform, ARMORY, mission.separate, {
+    slot,
+    get fit() {
+      return life.fit;
+    },
+    visited: () => watch.visitRange(),
+    vessel: () => company?.aboardOf ?? null,
+  });
   const reports = new CourtReports(war, () => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
   const city = () => createHomecoming(device, Crew.body, court, stamps);
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
@@ -164,23 +160,7 @@ export async function runGame(
     {
       watch,
       land: () => home.enter(shell),
-      menus: (said) => {
-        // A sign-in that lapsed, or saves the browser did not give back, are said on the commander screen, whose slots
-        // are a guest's or empty then, and under the account form, as the accounts' refusals are.
-        const lost = platform.store.unread ? SAVES_UNREAD : (accounts?.said ?? null);
-        const menu = said.kind === 'menu' ? said.menu : null;
-        if (!bound && menu?.kind === 'outcome') reports.remember(shell.run?.sent?.at, menu);
-        if (said.kind === 'menu' && menu?.kind === 'commanders')
-          return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
-        platform.menus(
-          said.kind === 'menu' && menu?.kind === 'paused' && friends
-            ? { ...said, menu: friends.opens(company?.over(menu) ?? menu) }
-            : said,
-        );
-        // Alone, the form promises that the browser keeps the campaign, so it says where the browser will not.
-        const why = lost ?? (!accounts && platform.store.keepsNothing ? SAVES_REFUSED : null);
-        if (menu?.kind === 'account' && why) platform.menus({ kind: 'accountRefused', why });
-      },
+      menus: (said) => gameMenu(said, platform, shell, accounts, friends, company, bound ? null : reports),
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),
       film: (play) => platform.playFilm(play),
@@ -232,6 +212,7 @@ export async function runGame(
     galaxy.shown(hidden);
     missions.shown(hidden);
     home.shown(hidden);
+    range.hidden(shell, hidden);
     if (!home.active) shell.shown(hidden);
     last = null;
   });
@@ -330,6 +311,7 @@ export async function runGame(
       home.stop();
       deckMotion.clear();
       crewConsole.leave();
+      range.leave(shell);
       shell.made(run, mission.events());
     }
     const now = optionsOf(shell.prefs);
@@ -398,8 +380,11 @@ export async function runGame(
         if (docked) galaxy.station(planet, !!company?.guest, social?.ties);
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
+        if (visiting || crossing || !docked || missions.briefing.active || warp.active || transfer >= 0)
+          range.leave(shell);
         if (visiting) home.step(shell, elapsed, events, choices);
         else if (crossing) shell.hearLock(events);
+        else if (range.holds(shell, screen, seconds, events, choices)) navigating = true;
         else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices))) {
           navigating = true;
           shell.hearLock(events, true);
@@ -411,7 +396,9 @@ export async function runGame(
             if (!navigating) {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
               const past = crewConsole.step(shell, screen, left, choices.length > 0);
-              hear(shell, missions.pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
+              const rest = range.step(shell, screen, past, choices.length > 0 || warp.active || transfer >= 0);
+              if (range.active) navigating = true;
+              else hear(shell, missions.pads.step(shell, screen, rest, choices.length > 0), platform.view, now / 1000);
               for (const choice of choices) shell.choose(choice);
             }
           } else galaxy.stop();
@@ -430,7 +417,7 @@ export async function runGame(
           watch.aboard(shell, galaxy, warp.berth, crewConsole.active, missions.called, missions.briefing.active);
         Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
-          const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
+          const free = !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
           const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
@@ -459,7 +446,7 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const away = visiting || home.active || navigating || crossing;
-        walking.frame(events, holderOf(shell, visiting || home.active || crossing, navigating));
+        walking.frame(events, holderOf(shell, visiting || home.active || crossing || range.active, navigating));
         const held = away ? {} : controls(shell, platform.pad);
         if (!away) {
           const { raised } = shell.wrist;
@@ -504,6 +491,17 @@ export async function runGame(
         const shownShip = home.active || !joined ? undefined : profile;
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
         const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
+        if (range.active && shell.paused && !painting && !resized) {
+          layers.draw(showing, stamps, -1, shell.prefs.steady);
+          return;
+        }
+        if (range.draw(world, layers.ctx, screen, shell, profile?.intro?.interior)) {
+          deckMotion.clear();
+          showing = { screenHidden: false, bridgeHidden: true };
+          layers.draw(showing, stamps, -1, shell.prefs.steady);
+          resized = false;
+          return;
+        }
         const shot = home.commander.bridge(shell, life.gaps, aboard);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
@@ -552,7 +550,7 @@ export async function runGame(
             screen,
           });
           if (shown.deckCamera)
-            for (const station of [operations, crewConsole]) station.lens(galaxy.lens(shown.deckCamera));
+            for (const station of [operations, crewConsole, range]) station.lens(galaxy.lens(shown.deckCamera));
           if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
@@ -575,6 +573,7 @@ export async function runGame(
             operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon, deckMotion);
             for (const station of [crewConsole, missions.pads])
               station.deckPrompt(layers.ctx, screen, shell, deckMotion);
+            if (!warp.active && transfer < 0) range.deckPrompt(layers.ctx, screen, shell, deckMotion);
           }
           deckMotion.end();
           showing = shown;

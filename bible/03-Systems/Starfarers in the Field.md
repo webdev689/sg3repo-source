@@ -17,12 +17,34 @@ code:
   - client/src/platform/fieldEffects.test.ts
   - client/src/platform/armoryReadout.ts
   - client/src/mission/scene/well.ts
+  - client/src/mission/scene/fieldGuide.ts
+  - client/src/mission/scene/fieldGuide.test.ts
 ---
 # Starfarers in the Field
 
 What a soldier's traits, drills, bionic limbs and passing effects do on a mission, and what the perks of their gun do
 ([[Training, Injuries and Bionics Are Wired In, and Every Trait and Perk Works]]). How they come by drills, limbs and
 effects is in [[The Crew Between Missions]].
+
+## Field controls
+
+The short field lessons from [[First Contact]] continue on deployments. On a mission, hold a ready
+Orbital row while aiming, then release it to throw. On touch, drag from that row. The opening throws
+on selection. On a controller, hold RB for the rows after the first four. A spent Fletcher can go
+back to rearm.
+
+With a crew, tap T or D-pad down to refill from a pack. Holding the same control gives orders to
+the soldier’s own crew. The fourth order changes from Revive to Carry when the squad runs out of charges.
+
+A Medpatch prompt needs a wound it can treat and a patch in the utility slot. A drawn Honorblade
+allows a patch between strikes. During a swing, climb or throw, optional field lessons wait.
+Reload and vent prompts use the room’s count after a reload. An exhausted weapon points to the
+next usable weapon by name, even when two guns share a foundry.
+
+Defense guidance reads the gate kits and the breaker. Pack guidance counts new finds,
+including supplies stacked with those brought from the vessel. The soldier must extract with
+personal finds. One escape shares Alloy and Shards.
+The final call to enter the ring takes priority over nearby equipment.
 
 ## How it works
 

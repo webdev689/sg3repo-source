@@ -49,9 +49,16 @@ async function slice({ start, length }: Span) {
 }
 
 let index: Map<string, Span> | undefined;
-export async function loadActorIndex() {
-  const header = await slice({ start: 0, length: prefix });
-  index = actorIndex(await header.arrayBuffer(), ART[name][2]);
+let opening: Promise<void> | undefined;
+export function loadActorIndex() {
+  return (opening ??= slice({ start: 0, length: prefix })
+    .then(async (header) => {
+      index = actorIndex(await header.arrayBuffer(), ART[name][2]);
+    })
+    .catch((error: unknown) => {
+      opening = undefined;
+      throw error;
+    }));
 }
 
 export async function decodeActor(key: string, part: Blob) {

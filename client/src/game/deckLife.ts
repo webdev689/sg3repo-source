@@ -63,6 +63,7 @@ export class DeckLife {
   private readonly speech: CourtSpeech;
   private motors = pressureMotors();
   private crew: ReturnType<typeof recruit>[] = [];
+  fit: readonly WatchMember[] = empty;
   private read: readonly WatchMember[] | null = null;
   private readAt = 0;
   private nextFit = Infinity;
@@ -85,6 +86,7 @@ export class DeckLife {
     this.previous = this.speaker = undefined;
     this.read = null;
     this.crew = [];
+    this.fit = empty;
     this.posts = [];
   }
 
@@ -112,6 +114,7 @@ export class DeckLife {
       );
     });
     for (const member of onDuty.values()) this.crew.push(recruit(member));
+    this.fit = this.crew.map(({ member }) => member);
   }
 
   /** Only an active command deck can request recruits. A scripted visit has no watch. */
