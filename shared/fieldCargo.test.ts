@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fieldSkins, movingSkins } from './armory.ts';
 import {
   type CargoGrid,
   type CargoMove,
@@ -328,6 +329,8 @@ test('each commander gets four independent container weapon records at ordinary 
         [1, 1, 2, 2, 3],
       );
     }
-    for (const kind of [...scrap, ...trinkets, ...skins]) assert.ok(full.supplies.some((slot) => slot.kind === kind));
+    for (const kind of [...scrap, ...trinkets, ...fieldSkins])
+      assert.ok(full.supplies.some((slot) => slot.kind === kind));
+    for (const kind of movingSkins) assert.ok(!full.supplies.some((slot) => slot.kind === kind));
   }
 });

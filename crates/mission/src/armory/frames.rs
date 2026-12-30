@@ -198,6 +198,9 @@ pub(super) enum Skin {
     Dusk,
     Glacier,
     Solar,
+    Nebula,
+    Faultline,
+    Undertow,
 }
 
 impl Skin {
@@ -206,6 +209,9 @@ impl Skin {
             "dusk" => Some(Self::Dusk),
             "glacier" => Some(Self::Glacier),
             "solar" => Some(Self::Solar),
+            "nebula" => Some(Self::Nebula),
+            "faultline" => Some(Self::Faultline),
+            "undertow" => Some(Self::Undertow),
             _ => None,
         }
     }
@@ -215,6 +221,9 @@ impl Skin {
             Self::Dusk => "dusk",
             Self::Glacier => "glacier",
             Self::Solar => "solar",
+            Self::Nebula => "nebula",
+            Self::Faultline => "faultline",
+            Self::Undertow => "undertow",
         }
     }
 }

@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
+import { finishCan } from '../platform/finishCan.ts';
+import { movingSkins } from '../../../shared/armory.ts';
+import { itemName } from '../../../shared/crew/cargo.ts';
 import { atelierPlot } from './marketPlan.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import { expandCourt } from './districts.ts';
@@ -49,6 +52,61 @@ test('the Atelier advertises the daily cosmetic rotation at the door', () => {
     const cell = fascia.slice(25, 32).flatMap((row) => row.slice(x, x + 5));
     assert.equal(cell.includes(finish.atelier[3]), letter !== ' ', letter);
   }
+});
+
+test('the daily display uploads both tins together, drawing the animated label from its inventory paths', (context) => {
+  const oldCanvas = globalThis.OffscreenCanvas;
+  const oldPath = globalThis.Path2D;
+  context.after(() => {
+    globalThis.OffscreenCanvas = oldCanvas;
+    globalThis.Path2D = oldPath;
+  });
+  const layers: string[] = [];
+  const swatch = {} as OffscreenCanvas;
+  let uploads = 0;
+  let field = 0;
+  const pen = {
+    fillStyle: '',
+    fillRect() {},
+    save() {},
+    restore() {},
+    translate(x: number, y: number) {
+      assert.deepEqual([x, y], [177, 84]);
+    },
+    scale(x: number, y: number) {
+      assert.deepEqual([x, y], [32 / 48, 32 / 48]);
+    },
+    fill({ path }: { path: string }) {
+      layers.push(`<path fill="${this.fillStyle}" d="${path}"/>`);
+    },
+    drawImage(image: OffscreenCanvas, ...rect: number[]) {
+      assert.equal(image, swatch);
+      assert.deepEqual(rect, [128, 84, 32, 32]);
+      field++;
+    },
+  };
+  globalThis.Path2D = class {
+    readonly path: string;
+    constructor(path: string) {
+      this.path = path;
+    }
+  } as unknown as typeof Path2D;
+  globalThis.OffscreenCanvas = class {
+    readonly getContext = () => pen;
+  } as unknown as typeof OffscreenCanvas;
+  const queue = { copyExternalImageToTexture: () => uploads++ } as unknown as GPUQueue;
+  for (const id of movingSkins) {
+    const animated = { id, name: itemName(id) };
+    refreshDisplays(
+      queue,
+      {} as GPUTexture,
+      { ['market.back' + atelierPlot]: [0, 0, 224, 128] },
+      { outfit: null, glyph: null, swatch, uniform: '', emblem: '', finishName: 'Glacier', animated },
+    );
+    assert.deepEqual(layers.splice(0), finishCan(id).match(/<path [^>]+>/g));
+  }
+  assert.equal(field, movingSkins.length);
+  assert.equal(uploads, movingSkins.length);
 });
 
 test('each original faction desk keeps its rim and points to trade and recruits', () => {

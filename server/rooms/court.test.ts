@@ -27,7 +27,7 @@ function court(files: Record<string, unknown> = {}, door = openCourtDoor()) {
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
   const { host, clock } = court({
-    one: { alias: 'Kestrel', pledge: 'Jovian', haul: { bank: { credits: 435 } } },
+    one: { alias: 'Kestrel', pledge: 'Jovian', haul: { bank: { credits: 435 } }, wardrobe: { outfit: 1 << 1 } },
     two: { alias: 'Harrow', pledge: null },
   });
   const [first, second] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
@@ -72,6 +72,38 @@ test('commanders in the city see each other by the name and Foundry their files 
     },
   ]);
   assert.deepEqual(second.people(), first.people());
+});
+
+test('the court and vessel show only this visitor’s issued uniform or bought outfits, including old Envoy receipts', async () => {
+  for (const places of [COURT_PLACES, 4]) {
+    const { host, clock } = court(
+      {
+        one: { save: 'orbit', intro: {}, wardrobe: { outfit: (1 << 5) | (1 << 8) } },
+        two: { wardrobe: { outfit: 1 << 3 } },
+      },
+      openCourtDoor(places),
+    );
+    const first = await joined(host, 'a', 'one');
+    const second = await joined(host, 'b', 'two');
+    for (const [choice, a, b] of [
+      [8, 8, 4],
+      [5, 5, 4],
+      [3, 0, 2],
+      [2, 0, 2],
+      [6, 0, 4],
+      [9, 0, 4],
+    ] as const) {
+      const look = [1, 0, 2, 0, 3, 1, choice];
+      for (const page of [first, second]) host.message(page, walkBytes({ look }));
+      clock.advance(TICK_MS);
+      for (const page of [first, second]) {
+        assert.deepEqual(
+          page.people().map((person) => person.look),
+          [a, b].map((id) => [...look.slice(0, 6), id]),
+        );
+      }
+    }
+  }
 });
 
 test('Sol Court and the vessel accept only glyphs granted to the player who wears them', async () => {

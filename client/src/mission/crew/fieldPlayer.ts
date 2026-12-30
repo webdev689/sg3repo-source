@@ -1,5 +1,8 @@
 // A soldier seen from outside, moved by the same state that moves the player. The paired lift, carry and set-down
 // have their own two-person depth pass in rescueCarry.
+import { isMovingSkin } from '../../../../shared/armory.ts';
+import { finishStep } from '../../platform/weaponMotion.ts';
+import { equip } from '../arms/firearmMotion.ts';
 import { actorPose } from './actorPose.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { bladeSoldier, beltHilt } from '../arms/blade.ts';
@@ -68,6 +71,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
   let sight: ReturnType<typeof sightSample> | undefined;
   let hold: Hold | undefined;
   let joints: Int16Array | undefined;
+  let held: FieldCell | undefined;
   return (
     run: Run,
     look: Look,
@@ -93,6 +97,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
     if (run.blade && f.gun && !f.kneel) {
       sight = hold = undefined;
       previous = '';
+      held = undefined;
       onCell?.(undefined);
       return (blade ??= bladeSoldier())(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
     }
@@ -100,13 +105,20 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
     hold = holdSample(run, hold);
     const state = soldierPose(f, run, steady, sight, hold);
     const pack = run.heavy?.pack;
-    const cell = JSON.stringify([key, state ?? f, boostPack, pack, !!g]);
-    if (cell !== previous) {
+    // The fitted view can still be loading or give way to a traversal pose. Keep the same
+    // issued finish on the native rifle for that foundry, never on a pickup or ordnance.
+    const finish = state && ('finish' in state ? state.finish : equip(state.gun, run.armory)?.skin);
+    const cell = JSON.stringify([key, state ?? f, finish, boostPack, pack, !!g]);
+    const phase = isMovingSkin(finish) ? finishStep(run.t, steady) : 0;
+    // At rest reuse the dressed body. The pack and hilt still cover the metal after every repaint.
+    const advanced = cell === previous && held?.repaint?.(phase);
+    if (cell !== previous || advanced) {
       if (state) {
         const head = heads[state.dir]!;
         const tones = skins[kit.tone]!;
-        const sprite =
-          'atlas' in state
+        const sprite = advanced
+          ? held!
+          : 'atlas' in state
             ? bankOf(state).cell(
                 state.key,
                 state.clip,
@@ -117,10 +129,23 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
                 tones,
                 visibleHead,
                 dress,
-                'finish' in state ? state.finish : undefined,
+                finish,
+                phase,
               )
             : 'step' in state
-              ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead, dress)
+              ? combat.cell(
+                  state.gun,
+                  state.clip,
+                  state.dir,
+                  state.step,
+                  state.index,
+                  head,
+                  tones,
+                  visibleHead,
+                  dress,
+                  finish,
+                  phase,
+                )
               : ('travel' in state ? state.travel : travel).cell(
                   state.gun,
                   state.clip,
@@ -130,7 +155,10 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
                   tones,
                   visibleHead,
                   dress,
+                  finish,
+                  phase,
                 );
+        held = sprite.repaint ? sprite : undefined;
         onCell?.(sprite);
         fill(deck, (native) => {
           native.set(sprite.pixels);
@@ -158,6 +186,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
           if ('atlas' in state && !isOwn(state.gun)) beltHilt(native, run, state);
         });
       } else {
+        held = undefined;
         onCell?.(undefined);
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);

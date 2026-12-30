@@ -17,7 +17,13 @@ export const FOUNDRY_MODELS = {
   Dorset: ['Sentry', 'Barrage', 'Longwatch', 'Breacher', 'Marshal'],
 } as const satisfies Record<Foundry, readonly string[]>;
 
-export type WeaponSkin = 'dusk' | 'glacier' | 'solar';
+export const fieldSkins = ['dusk', 'glacier', 'solar'] as const;
+export const movingSkins = ['nebula', 'faultline', 'undertow'] as const;
+export type MovingSkin = (typeof movingSkins)[number];
+export type WeaponSkin = (typeof fieldSkins)[number] | MovingSkin;
+export function isMovingSkin(skin: unknown): skin is MovingSkin {
+  return movingSkins.some((key) => key === skin);
+}
 export type Archetype = 'low' | 'medium' | 'high' | 'burst';
 
 /** The names of a gun's shot and of its reload in the sound sheet: its art key's, but where a cadence that shares the

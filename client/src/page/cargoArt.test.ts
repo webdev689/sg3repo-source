@@ -1,19 +1,10 @@
+import { fieldSkins } from '../../../shared/armory.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import type { Foundry } from '../../../shared/armory.ts';
-import {
-  materials,
-  parts,
-  salvage,
-  skins,
-  trinkets,
-  scrap,
-  resale,
-  itemName,
-  rewards,
-} from '../../../shared/crew/cargo.ts';
+import { materials, parts, salvage, trinkets, scrap, resale, itemName, rewards } from '../../../shared/crew/cargo.ts';
 import { protection } from '../../../shared/crew/protection.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { ART, artAt } from '../platform/art.ts';
@@ -27,7 +18,7 @@ import { fittedArt, partIcon } from './fittedArt.ts';
 test('all loose goods use separate sheet cells in storage, on a rack and when inspected', () => {
   const seen = new Set<number>();
   const book = { founders: {} } as Catalog;
-  for (const kind of [...parts, ...materials, ...salvage, ...skins, ...trinkets, ...scrap]) {
+  for (const kind of [...parts, ...materials, ...salvage, ...fieldSkins, ...trinkets, ...scrap]) {
     const item = { kind, id: kind, count: 1, x: 0, y: 0, tier: 0 };
     const locker = { name: 'Field loot', key: 'source', grid: { width: 5, height: 4, items: [item] } };
     const panel = { lockers: [locker] };

@@ -16,6 +16,22 @@ export type Look = Record<Field, number> & { officer: boolean };
 /** A look as a caller hands one in: any field may be missing or wrong, and each falls back to its default alone. */
 export type Config = Readonly<Partial<Record<Field | 'officer', unknown>>> | null | undefined;
 
+// Profiles store these positions, so keep old slots in place. Rust's LOOK_OPTIONS counts the same slots.
+export const courtCut = { breach: 5, guard: 6, reach: 7, scout: 8 } as const;
+const envoyNote = 'Cream wool coat with teal trim and a teal sash.';
+const outfits = [
+  ['Fleet officer', 'Dark blue dress coat with gold shoulder boards and brass buttons.'],
+  ['Flight jacket', 'Brown suede jacket with a pale fleece collar.'],
+  ['Envoy', envoyNote],
+  ['Envoy', envoyNote], // Index 3 predates the Commander rig and remains an alias for old saves.
+  ['Militia fatigues', 'Patched green canvas with a leather chest strap.'],
+  ['Breach crew', 'Orange rescue suit with a black harness and reflective bands.'],
+  ['Honor guard', 'Claret dress coat with a braided gold cord and ivory sash.'],
+  ['Deep Reach', 'Ink blue longcoat with a pale mantle and signal embroidery.'],
+  ['Dust scout', 'Sand canvas jacket with a teal scarf and a field satchel.'],
+] as const;
+export const outfitDescription = (id: number) => outfits[id]?.[1] ?? '';
+
 /** The choices of each field, by name, in the order a look's indices count them. */
 export const options: Readonly<Record<Field, readonly string[]>> = {
   skin: ['Tone 01', 'Tone 02', 'Tone 03', 'Tone 04', 'Tone 05', 'Tone 06'],
@@ -23,8 +39,7 @@ export const options: Readonly<Record<Field, readonly string[]>> = {
   hair: ['Bald', 'Crop', 'Side part', 'Curls', 'Swept back', 'Tied back'],
   beard: ['Clean', 'Stubble', 'Mustache', 'Goatee', 'Boxed', 'Full'],
   color: ['Black', 'Brown', 'Auburn', 'Sand', 'Silver', 'White'],
-  // Index 3 predates the Commander rig and remains the Envoy alias for old saves.
-  outfit: ['Fleet officer', 'Flight jacket', 'Envoy', 'Envoy', 'Militia fatigues'],
+  outfit: outfits.map(([name]) => name),
   face: ['Angular', 'Fine', 'Broad', 'Round'],
 };
 
@@ -33,12 +48,32 @@ export const options: Readonly<Record<Field, readonly string[]>> = {
 export const attireFrom = options.outfit.length;
 const ATTIRES = 4;
 
+/** The historical fourth slot was another copy of Envoy. No counter or equipped look needs a second one. */
+export const canonicalOutfit = (id: number) => (id === 3 ? 2 : id);
+export function outfitBits(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 0xffffffff) return 0;
+  const bits = value & ((1 << attireFrom) - 1);
+  return bits & (1 << 3) ? (bits & ~(1 << 3)) | (1 << canonicalOutfit(3)) : bits;
+}
+
+/** Check receipt indices before shifting. JavaScript wraps shifts modulo 32. */
+export const outfitReceipt = (id: number) =>
+  Number.isInteger(id) && id >= 0 && id < attireFrom && id !== defaults.outfit;
+
+/** The checkpoints past the ring where the room issues an officer's uniform (steps.rs). */
+export const officer: readonly string[] = ['boarding', 'create', 'history', 'foundries', 'orbit'];
+export const uniformOf = (save: unknown, intro: unknown) =>
+  intro && typeof save === 'string' && officer.includes(save) ? commander.outfit : defaults.outfit;
+
 /** Add receipts to the campaign's wardrobe before the room reads it, online or alone.
  *  Each piece uses one bit, as read by Profile::has_outfit in crates/mission/src/profile.rs. */
 export function withOutfits(save: string, bought: readonly number[]): string {
-  if (!bought.length) return save;
+  let receipts = 0;
+  if (Array.isArray(bought))
+    for (const id of bought) if (typeof id === 'number' && outfitReceipt(id)) receipts |= 1 << canonicalOutfit(id);
+  if (!receipts) return save;
   const file = JSON.parse(save) as { wardrobe?: { headset: number; outfit: number } };
-  const outfit = bought.reduce((bits, id) => bits | (1 << id), file.wardrobe?.outfit ?? 0);
+  const outfit = outfitBits(file.wardrobe?.outfit) | receipts;
   return JSON.stringify({ ...file, wardrobe: { headset: 0, ...file.wardrobe, outfit } });
 }
 
@@ -83,7 +118,11 @@ export const suits: readonly Ramp[]=[
  ['#0e141a','#181e27','#28343e','#435663','#71828a','#ae8350','#edd5a5'],
  ['#180f0f','#291a17','#4b2e21','#744e37','#ac7753','#bca78a','#e8d4ad'],
  envoy, envoy,
- ['#101516','#252926','#45493b','#6d6b52','#918967','#64523d','#bbab86']
+ ['#101516','#252926','#45493b','#6d6b52','#918967','#64523d','#bbab86'],
+ ['#110f0f','#522518','#a43f1d','#dc6430','#ff9c50','#252b32','#fff1c7'],
+ ['#130d15','#411522','#812539','#b44148','#df6a58','#be8544','#fff1cc'],
+ ['#070d15','#111d2e','#20354a','#35516b','#508e9f','#bfd0ce','#93eddf'],
+ ['#201814','#664b34','#a47e51','#d0ac73','#f5da99','#166062','#71c1ae']
 ];
 
 /** The comms gear's palette. */
@@ -98,7 +137,7 @@ export const mix=(a:string,b:string,t:number)=>'#'+[1,3,5].map(i=>Math.round(par
 export function style(v:Config):Look{
  const o={...defaults,officer:v?.officer===true}
  for(const k of Object.keys(options) as Field[]){
-  const a=k==='outfit'&&v?.outfit===3?2:v?.[k]
+  const a=k==='outfit'&&typeof v?.outfit==='number'?canonicalOutfit(v.outfit):v?.[k]
   const most=options[k].length+(k==='outfit'?ATTIRES:0)
   if(typeof a==='number'&&Number.isInteger(a)&&a>=0&&a<most)o[k]=a
  }

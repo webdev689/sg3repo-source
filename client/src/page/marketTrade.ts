@@ -1,3 +1,4 @@
+import { isMovingSkin } from '../../../shared/armory.ts';
 import { addCurrency } from '../../../shared/loot.ts';
 import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
 import type { MarketItem } from '../../../shared/crew/market.ts';
@@ -59,7 +60,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
     case 'part':
       return [reading('Mount', slots[hardware[item.id][1]]), reading('Grade', lootTier(item.tier)), owned];
     case 'skin':
-      return [reading('Type', 'Weapon skin'), reading('Uses', 1), owned];
+      return [reading('Type', isMovingSkin(item.id) ? 'Animated skin' : 'Weapon skin'), reading('Uses', 1), owned];
     case 'material':
       return [reading('Per order', '× 1'), owned, stock];
     case 'exchange':
