@@ -126,7 +126,7 @@ test('locked Credits keep their full count on recovery past the supply limit', (
   }
 });
 
-test('the complete Pawn and scrap inventory keeps field limits, rotated sizes, prices and salvage separate', () => {
+test('the complete salvage and scrap inventory keeps field limits, rotated sizes, prices and salvage separate', () => {
   const goods = [
     // Key, pack limit, width, height, resale price and Materials.
     ['rationTin', 5, 1, 1, 1, 0],

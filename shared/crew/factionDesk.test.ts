@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addCargo, countCargo, isReward, spareCargo, STACK_MOST } from './cargo.ts';
 import { crewOf, now } from './crewForTests.ts';
-import { orderOf, runOrder } from './crewOrder.ts';
+import { orderOf, runOrder, type CrewOrder } from './crewOrder.ts';
 import { marketKey, currencyOf, type MarketId } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
 import { cap, marketDay } from './marketLimits.ts';
@@ -231,11 +231,11 @@ test('the sole square seller charges Shards for cosmetics, honors prior ownershi
 
 test('old access keys, invalid ledgers, and orders against a locked service award are refused', () => {
   const { have, crew, board, send, open, owner } = setup();
-  for (const id of ['black', 'convenience', 'tailor'] as const) {
-    const { revision } = board(id);
-    const order = { desk: 'market', id, order: { revision, key: 'throwable/Frag' } } as const;
+  const { revision } = board();
+  for (const id of ['black', 'convenience', 'tailor']) {
+    const order = { desk: 'market', id, order: { revision, key: 'throwable/Frag' } };
     assert.equal(orderOf(order), null);
-    assert.throws(() => runOrder(open, owner, order, now), /current/);
+    assert.throws(() => runOrder(open, owner, order as CrewOrder, now), /current/);
   }
   send('material/material');
   const before = crew();

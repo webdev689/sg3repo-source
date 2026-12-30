@@ -15,6 +15,7 @@ const limits = new Map<string, number>([
   ['anomalous', 1],
   ['refine', 4],
   ['distill', 1],
+  // Only an old save counts this one: the surplus part of a shop that has closed.
   ['surplus', 1],
   ['finish', 1],
   ['firstGun', 1],
@@ -62,7 +63,6 @@ export function validTrade(trade: PersonalMarket['trade'], lastPurchase: number)
 
 function limited(id: MarketId, item: MarketItem | string) {
   if (typeof item === 'string') return id + '/' + item;
-  if (id === 'black' && item.kind === 'part') return item.surplus ? 'surplus' : undefined;
   if (item.kind === 'part' || item.kind === 'protection') return id + '/' + item.id;
   if (item.kind === 'skin') return 'finish';
   if (item.kind === 'material') return item.id;

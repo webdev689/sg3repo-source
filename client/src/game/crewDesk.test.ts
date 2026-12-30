@@ -7,7 +7,7 @@ import { SignInDown } from '../net/accounts.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
 import { CrewDesk } from './crewDesk.ts';
 
-const order: CrewOrder = { desk: 'market', id: 'black', order: { revision: '1', key: 'throwable/Frag' } };
+const order: CrewOrder = { desk: 'market', id: 'Jovian', order: { revision: '1', key: 'throwable/Frag' } };
 
 test("the page's asks go to the accounts one at a time, for the commander played, and the rest are the game's", async () => {
   const asked: unknown[] = [];

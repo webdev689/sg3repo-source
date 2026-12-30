@@ -73,7 +73,7 @@ test('what is no order is none: a pledge above all, which only the room takes', 
     { ...recruit, action: { ...action, mode: 'gift' } },
     { ...recruit, action: { ...action, id: 7 } },
     { desk: 'market', id: 'toString', order: { revision: '1', key: 'throwable/Frag' } },
-    { desk: 'market', id: 'black', order: { revision: '1' } },
+    { desk: 'market', id: 'Jovian', order: { revision: '1' } },
   ])
     assert.equal(orderOf(none), null, JSON.stringify(none));
 });

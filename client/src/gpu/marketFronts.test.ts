@@ -10,7 +10,6 @@ import { courtObstructed, courtSight } from './courtSight.ts';
 import { DistrictMesh } from './districtMesh.ts';
 import { marketFront } from './marketFronts.ts';
 import { furnishCounter } from './marketStalls.ts';
-import { pressHead } from './pawnWorks.ts';
 import { resident, motion, type City, type Part } from './raumData.ts';
 
 // One support triangle and a few of the original scene's particle cards suffice
@@ -71,8 +70,8 @@ function market() {
   const first = support.length / 12;
   const id = 'atelier';
   const mesh = new DistrictMesh(city, atelierPlot, () => [0, 0, 1, 1], true);
-  furnishCounter(mesh, id);
-  marketFront(city, mesh, id);
+  furnishCounter(mesh);
+  marketFront(city, mesh);
   const vertices = mesh.finish();
   const count = vertices.length / 12;
   city.parts.push({ id, first, count, track: [], min: [-25, 0, -5], max: [25, 8, 6] });
@@ -147,13 +146,13 @@ test('the side exhibits and shutter locks fit the existing outer wall clearance 
       id = 'atelier';
     const mesh = new DistrictMesh(city, index, () => assert.fail('unexpected street lettering'), true);
     const [, , edge] = mesh.world(side * wall, 0, 0);
-    for (const first of [true, false]) streetCase(mesh, id, side * wall, first ? -2.04 : -0.52, first);
+    for (const first of [true, false]) streetCase(mesh, side * wall, first ? -2.04 : -0.52, first);
     const cases = mesh.finish();
     for (let i = 0; i < cases.length; i += 12) {
       assert.ok(Math.abs(cases[i + 2]! - edge) < 0.25, id + ' street clearance');
       assert.ok(cases[i + 1]! < 1.9, id + ' sign clearance');
     }
-    freightLock(mesh, id, 2.01);
+    freightLock(mesh, 2.01);
     const points = mesh.finish();
     assert.ok(points.length > cases.length && cases.length > 0);
     for (let i = cases.length; i < points.length; i += 12)
@@ -204,44 +203,17 @@ test('market lamps rise with their cord and the roof reuses only the nursery spr
   assert.ok(!city.movers.some(({ name }) => name === 'market.steam'));
 });
 
-test('the Atelier keeps the receipt clear and displays no old field supplies', () => {
-  const { city } = market();
-  for (const id of ['black', 'convenience', 'tailor', 'atelier'] as const) {
-    const mesh = new DistrictMesh(city, atelierPlot, () => [0, 0, 1, 1], true);
-    furnishCounter(mesh, id);
-    const points = mesh.finish();
-    const [, , centre] = mesh.world(0, 0, 0);
-    let capVertices = 0;
-    for (let i = 0; i < points.length; i += 12) {
-      const height = points[i + 1]!;
-      if (height <= 1.15) continue;
-      const across = points[i + 2]! - centre;
-      assert.ok(Math.abs(across) > 0.3, 'keep the desk centre clear above the receipt');
-      if (id === 'atelier') {
-        assert.ok(Math.abs(across) >= 0.85, 'leave the daily samples visible over the receipt');
-        assert.ok(Math.abs(across) <= 1.93, 'all exhibits sit on the worktop');
-      }
-      // Count the upward faces of the three lever caps.
-      if (points[i + 4] === 1 && height === Math.fround(1.583)) capVertices++;
-    }
-    assert.equal(capVertices / 6, id === 'convenience' ? 3 : 0, id);
-  }
-});
-
-test('the old press still animates in isolation without an active clerk or door', () => {
-  const { city } = market();
-  const mesh = new DistrictMesh(city, 2, () => [0, 0, 1, 1], true);
-  const track = pressHead(mesh);
+test('the Atelier keeps the receipt clear', () => {
+  const mesh = new DistrictMesh(market().city, atelierPlot, () => [0, 0, 1, 1], true);
+  furnishCounter(mesh);
   const points = mesh.finish();
-  const bottom = Math.min(...points.filter((_value, index) => index % 12 === 1));
-  assert.equal(track.length, 64);
-  assert.equal(track[0]![1], track.at(-1)![1]);
-  assert.ok(
-    track.every(([x, y, z, yaw]) => x === 0 && z === 0 && yaw === 0 && bottom + y >= 1.1969 && bottom + y <= 2.015),
-  );
-  assert.ok(Math.abs(bottom + Math.min(...track.map((pose) => pose[1])) - 1.197) < 0.0001);
-  assert.ok(points.every((value, index) => index % 12 !== 0 || value > 16));
-  assert.equal(city.people.filter(({ track }) => track[0]![0] > 0).length, 0);
+  const [, , centre] = mesh.world(0, 0, 0);
+  for (let i = 0; i < points.length; i += 12) {
+    if (points[i + 1]! <= 1.15) continue;
+    const across = Math.abs(points[i + 2]! - centre);
+    assert.ok(across >= 0.85, 'leave the daily samples visible over the receipt');
+    assert.ok(across <= 1.93, 'all exhibits sit on the worktop');
+  }
 });
 
 test('the brass lips and both rack colliders leave the Saturnian walking lane clear', () => {

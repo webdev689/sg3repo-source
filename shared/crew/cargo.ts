@@ -191,12 +191,6 @@ export function resale(key: ItemKey) {
   const item = trade.find((entry) => entry === key);
   return item && goods[item][2];
 }
-export function sellable(crew: Roster) {
-  return trade.flatMap((item) => {
-    const count = spareCargo(crew, item);
-    return count ? [{ item, tier: 0, count, credits: resale(item)! }] : [];
-  });
-}
 
 /** What a weapon breaks down to. */
 export function yieldFor(tier: number): [Material, number][] {

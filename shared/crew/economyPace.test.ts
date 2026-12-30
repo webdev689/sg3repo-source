@@ -68,7 +68,7 @@ test('a gun asks for Materials that a crew of four has to go looking for, and ha
   assert.ok(found > 4 * costs.material && found < 8 * costs.material, `${Math.round(found)} Materials`);
 });
 
-test('no day at the Black Market sells the best gun for less than several missions', () => {
+test('the best gun costs more than several missions pay', () => {
   const price = (tier: number) =>
     priceOf({ kind: 'weapon', id: 'Dorset', name: '', variant: 0, roll: { tier, archetype: 'low', lot: 'firstGun' } });
   assert.deepEqual([1, 2, 3, 4].map(price), [450, 750, 1200, 2000]);

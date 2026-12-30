@@ -45,7 +45,7 @@ export async function courtSamples(timeMs: number) {
       uniform: uniform?.name ?? '',
       outfitId: uniform?.kind === 'outfit' ? uniform.id : undefined,
       emblem: patch?.name ?? '',
-      resetsAt: tailored.resetsAt!,
+      resetsAt: tailored.resetsAt,
     };
   } finally {
     marks?.close();

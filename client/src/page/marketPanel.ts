@@ -6,7 +6,6 @@ import { compatible } from '../../../shared/crew/weaponKit.ts';
 import { capacityOf } from './cargoLoadout.ts';
 import { cargoIcon } from './cargoIcon.ts';
 import {
-  category,
   reading,
   isTrade,
   tradeDetails,
@@ -33,7 +32,7 @@ import {
   type MarketItem,
 } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
-import { issueOf, throwables } from '../../../shared/crew/supplies.ts';
+import { issueOf } from '../../../shared/crew/supplies.ts';
 import { fabric } from './commanderBanner.ts';
 import { lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { medpatchPercent } from '../platform/supplyGrades.ts';
@@ -43,13 +42,6 @@ import { rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 import { mark, weaponMeters, weaponDossier, baseReference } from './weaponInspection.ts';
-
-const racks: Partial<Record<MarketId, string>> = {
-  atelier: 'Daily cosmetics',
-  black: 'Daily shipment',
-  convenience: 'Supply counter',
-  tailor: 'Trading post',
-};
 
 const heading: Partial<Record<MarketItem['kind'], string>> = {
   outfit: 'Commander outfit',
@@ -69,13 +61,7 @@ const packed = (item: MarketItem, held?: number) => {
 };
 
 export function vendorLabel(id: MarketId) {
-  if (districtMarket(id)) return 'Faction exchange';
-  if (id === 'atelier') return 'Outfits, banner glyphs &amp; finishes';
-  return {
-    black: 'Weapons, parts &amp; skins',
-    tailor: 'Materials &amp; salvage',
-    convenience: 'Supplies &amp; cosmetics',
-  }[id];
+  return districtMarket(id) ? 'Faction exchange' : 'Outfits, banner glyphs &amp; finishes';
 }
 
 export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, pledge?: Foundry | null) {
@@ -260,7 +246,7 @@ export function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard
     item.kind === 'sale'
       ? blocked
         ? 'Wallet full'
-        : `${item.serial ? 'Sell' : 'Sell all'} <span>${payment(item)}</span>`
+        : `Sell <span>${payment(item)}</span>`
       : item.kind === 'exchange'
         ? !blocked
           ? 'Trade'
@@ -273,28 +259,19 @@ export function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard
     `<button type="button" id="mkBuy" class="evPrimary" aria-haspopup="dialog" aria-describedby="mkOffer"${blocked ? ' disabled' : ''}>${label}</button>`
   );
 }
-/** What fits under a tile, whose picture and frame already say the rest. */
-function tileName(item: MarketItem) {
-  if (item.kind === 'utility') return lootTier(item.tier);
-  return item.kind === 'grenade' ? throwables[item.id] : item.name;
-}
 export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, book?: Catalog) {
-  const id = data.market!.id;
   const offer = board.items[selected];
-  if (!offer || (offer.item.kind === 'weapon' && (id !== 'black' || !offer.item.roll)))
-    return '<p class="evProblem">Stock unavailable.</p>';
+  if (!offer) return '<p class="evProblem">Stock unavailable.</p>';
   const { item } = offer;
   const worn = item.kind === 'outfit' && data.market!.worn === item.id;
   const purse = money(item);
   const held = board[currencyOf(item)];
-  const { tabs, same } = category(id, board, item);
   const maker = board.pledge ?? 'Unpledged';
   const manifest = `<div class="evManifest"><span class="mkOwner">${board.pledge ? factionGlyph(maker) : ''}${maker}</span>
  <span class="evFunds">${purse.icon}<b>${full(held)}</b> ${purse.name}</span></div>`;
   const cards = board.items
     .map((each, index) => {
       const { item: entry } = each;
-      if (!same(entry)) return '';
       const active = index === selected;
       const title =
         text(each.item.name) +
@@ -308,14 +285,12 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
               ? ' · ' + full(each.price) + ' ' + money(entry).name
               : '');
       const quote =
-        id === 'atelier' && !each.owned && each.remaining !== 0
-          ? `<span class="mkShardPrice">${purse.icon}${full(each.price)}</span>`
-          : '';
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : 'surplus' in entry && entry.surplus ? ' data-stock="Surplus"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}${quote}<b>${text(tileName(entry))}</b></button>`;
+        !each.owned && each.remaining !== 0 ? `<span class="mkShardPrice">${purse.icon}${full(each.price)}</span>` : '';
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : 'surplus' in entry && entry.surplus ? ' data-stock="Surplus"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}${quote}<b>${text(entry.name)}</b></button>`;
     })
     .join('');
-  return `${manifest}${tabs}<div class="evRail${isSupply(item) ? ' mkPermanent' : ''}"><h3>${racks[id]}</h3><i></i>
- ${board.resetsAt && !isSupply(item) ? `<div>${clock}Refresh <time></time></div>` : `<div>In stock</div>`}</div>
+  return `${manifest}<div class="evRail"><h3>Daily cosmetics</h3><i></i>
+ <div>${clock}Refresh <time></time></div></div>
  ${board.items.length > 1 ? `<div class="mkStrip" role="group" aria-label="Stock">${cards}</div>` : ''}
  <section class="mkProduct">
  <div class="mkLine" id="mkOffer"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
@@ -346,7 +321,7 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
   let label = item.name;
   let gives = `This goes to your ${collection(item)}.`;
   if (item.kind === 'weapon') {
-    if ((id !== 'black' && !districtMarket(id)) || !item.roll) return '';
+    if (!item.roll) return '';
     label = [item.name, lootTier(item.roll.tier), archetypeName(item.roll.archetype)].join(' · ');
     gives = 'This is today’s only copy of this roll. ' + gives;
   } else if (item.kind === 'protection') {

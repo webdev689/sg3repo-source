@@ -42,7 +42,9 @@ test('all loose goods use separate sheet cells in storage, on a rack and when in
     assert.ok(ink.includes(`viewBox="${left} 0 ${itemSide} ${itemSide}"`));
     const credits = resale(kind);
     if (credits)
-      assert.ok(art({ kind: 'sale', id: kind, tier: 0, count: 1, name: itemName(kind), credits }).includes(ink));
+      assert.ok(
+        art({ kind: 'sale', id: kind, serial: 'i1', tier: 0, count: 1, name: itemName(kind), credits }).includes(ink),
+      );
     assert.equal(ink, lootIcon(item));
     assert.equal(ink, partIcon(book, 'Sentry', kind, 0));
     assert.ok(cells(panel, locker, 0).includes(ink));

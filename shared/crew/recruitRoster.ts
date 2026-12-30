@@ -452,7 +452,7 @@ export function requireGunSpace(crew: Roster) {
   if (!hasGunSpace(crew)) throw Error('Make room in the armory first.');
 }
 
-/** Honor outstanding paid receipts on old crew files. Current Black Market purchases
+/** Honor outstanding paid receipts on old crew files. Current purchases
  * issue their rolled serial directly and leave these receipts alone. */
 export function storePurchases(crew: Roster) {
   for (const receipt of crew.market?.weapons ?? []) {
