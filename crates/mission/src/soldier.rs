@@ -71,6 +71,9 @@ pub struct Soldier {
     pub(crate) secondary: Option<crate::armory::Loadout>,
     /// Max HP and stamina from the room's two equipped pieces at launch. No appearance data.
     protection: [i8; 2],
+    /// Only the fixed pattern follows this soldier. A missing legacy slot means Honorblade.
+    pub(crate) melee: crate::blade::Melee,
+    pub(crate) melee_tier: u32,
     /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
     mends: bool,
     /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
@@ -134,6 +137,13 @@ impl Soldier {
                 (f64::from(n) == value && (low..=high).contains(&n)).then_some(n)
             };
             soldier.protection = [points("hp", -3, 50)?, points("stamina", -12, 43)?];
+        }
+        if let Some(id) = raw.get("melee") {
+            soldier.melee = crate::blade::Melee::read(id.text()?)?;
+        }
+        if raw.get("meleeTier").is_some() {
+            raw.get("melee")?;
+            soldier.melee_tier = crate::events::whole(raw.get("meleeTier"), 4)?;
         }
         if let Some(kit) = raw.get("secondary") {
             if !soldier.has(Mark::H7) {

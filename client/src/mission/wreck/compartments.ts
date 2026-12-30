@@ -3,6 +3,7 @@
 import type { G } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { section } from '../passages.ts';
+import { drawSignal, readPulse } from './hollowSignal.ts';
 import { endplate, monitor } from './cabinet.ts';
 import { spike } from './crystal.ts';
 import { black, cold, copper, dark, edge, iron, roomLight, seed, steel, warm, wire } from './kit.ts';
@@ -47,7 +48,7 @@ function ward(g: G, { x, z, d, w }: Solid, y: number) {
       for (const k of [-1, 1]) g.box(x + 0.26, y + 0.49, a + k * 0.76, 1.02, 0.1, 0.24, iron, 0, 0, -0.3);
       g.box(x - 0.27, y + 0.11, a, 0.82, 0.16, 1.18, '#4b6166');
     }
-    // Jointed theatre lamp and an EKG whose final trace has gone flat.
+    // One silent bed. The other still has a pulse on its monitor.
     g.rod([x, y + 3.91, a], [x + 0.43, y + 3.32, a + 0.43], 0.065, edge);
     g.rod([x + 0.43, y + 3.32, a + 0.43], [x, y + 2.71, a - 0.23], 0.055, iron);
     g.rod([x, y + 2.71, a - 0.23], [x, y + 2.55, a - 0.23], 0.41, steel, 8);
@@ -185,9 +186,14 @@ export function compartments(g: G, run: Run, steady: boolean) {
       g.cache('dr-surgery', () => ward(g, solid, v.y));
       const dim = steady ? 1 : 1 - 0.76 * Math.pow(Math.max(0, Math.sin(run.t * 2.47)), 32);
       roomLight(g, x + 0.66, v.y + 2.46, z + 1.46, cold, 0.66 * dim, 5.9);
-      const sweep = steady ? 0.76 : (run.t * 0.55) % 1;
-      g.box(x + 0.705, v.y + 1.86, z + 1.02 - sweep * 0.335, 0.006, 0.028, 0.024, theatre);
+      const pulse = readPulse(steady ? 0.59 : run.t);
+      const h = v.y + 1.89 + (0.5 - pulse.y / 56) * 0.44;
+      const depth = z + 0.68 + (0.5 - pulse.x / 96) * 0.72;
+      g.box(x + 0.705, h, depth, 0.006, 0.028, 0.024, cold);
+      g.glow(x + 0.735, h, depth, 0.54, theatre, 0.11 + 0.46 * pulse.peak);
       g.glow(x, v.y + 2.51, z + 1.41, 1.47, cold, 0.22 * dim);
+    } else if (z === 364.5 || z === 335) {
+      drawSignal(g, solid, v.y, run.t, steady);
     } else if (z === 143) {
       g.cache('dr-specimens', () => isolation(g, solid, v.y));
       roomLight(g, x + 1.22, v.y + 1.65, z + 1.6, cold, 0.73, 5.4);

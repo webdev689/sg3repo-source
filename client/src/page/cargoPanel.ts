@@ -21,6 +21,8 @@ import { full, pawnQuote, stackBadge } from './quantity.ts';
 import { artwork, cargoName, facts } from './cargoArt.ts';
 import { capacityOf, fitButtons, paired, plateDetails, type Loadout } from './cargoLoadout.ts';
 import { isProtection, protectionSlot, type ProtectionSlot } from '../../../shared/crew/protection.ts';
+import { isMelee } from '../../../shared/crew/melee.ts';
+import { meleeReadings, meleeComparison } from './meleeView.ts';
 import type { WeaponSlot } from '../../../shared/crew/gearDesk.ts';
 export { cargoName };
 import {
@@ -50,6 +52,7 @@ export interface Locker {
   readonly fixed?: boolean;
   readonly position?: WeaponSlot;
   readonly protection?: ProtectionSlot;
+  readonly melee?: boolean;
 }
 export interface CargoPanel {
   readonly lockers: readonly Locker[];
@@ -114,7 +117,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
       return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
-      ${slot.kind === 'weapon' ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
+      ${slot.kind === 'weapon' || isMelee(slot.kind) ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
       ${stackBadge(slot.count)}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
     })
     .join('');
@@ -211,6 +214,7 @@ function categoryOf(slot: CargoSlot, supply?: string) {
   const { kind } = slot;
   if (isCurrency(kind)) return 'Currency';
   if (kind === 'weapon') return '';
+  if (isMelee(kind)) return 'Melee';
   if (isSupplyKind(kind)) return supply;
   if (isProtection(kind)) return protectionSlot(kind) === 'armor' ? 'Armor' : 'Headgear';
   if (isReward(kind)) return 'Faction reward';
@@ -230,7 +234,8 @@ export function inspectCargo(
   const { width, height } = footprint(slot, slot.turned);
   const { kind, locked } = slot;
   const destination = !from.fixed && !isReward(kind) && data.lockers.find((bay) => bay !== from && !bay.fixed);
-  const limit = kind === 'weapon' || isProtection(kind) || isCurrency(kind) ? undefined : stackLimit(slot);
+  const gear = kind === 'weapon' || isProtection(kind) || isMelee(kind);
+  const limit = gear || isCurrency(kind) ? undefined : stackLimit(slot);
   const stack = isReward(kind)
     ? 'Vessel only'
     : !limit
@@ -260,7 +265,7 @@ export function inspectCargo(
         ? splitBlocked(slot, destination.key, data.gearUsed)
           ? '<p class="cgNoSpace">Gear full. Merge stacks or sell a spare item before splitting this stack.</p>'
           : '<p class="cgNoSpace">No space for this item. Move another item first.</p>'
-        : kind === 'weapon' || isProtection(kind)
+        : gear
           ? ''
           : previewTotal(slot, transfer);
   const { attachments = {}, skin } = slot.weapon ?? {};
@@ -289,17 +294,19 @@ export function inspectCargo(
           ? 'Stow aboard to sell at a faction desk.'
           : 'Stow aboard to use this item at a shop or workshop.'
         : '';
-  const info = isProtection(kind)
-    ? plateDetails(data, from, slot)
-    : isReward(kind)
-      ? `<p>${itemInfo(kind)}</p><p>Choose Rewards at ${kind === 'badge' ? 'any faction desk' : 'the issuing faction desk'} in Sol Court.</p>`
-      : kind === 'weapon'
-        ? weaponInfo(slot, data, !!from.fixed)
-        : isSupplyKind(kind)
-          ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? (data.kit ? 'Issuing a tool leaves this spare in storage.' : 'Equip a Repair Tool at the crew console.') : 'Used after issued supplies run out.'}</p>`
-          : isCurrency(kind) && details
-            ? `<p>${destinationText}</p><details class="cgUses"><summary>${text(details.purpose)}</summary><p>${text(details.summary)}</p></details>`
-            : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier, slot.plus) : text(details?.summary ?? '')}</p>${quote ? '<p>' + pawnQuote(quote, slot.count) + '</p>' : ''}${destinationText ? '<p>' + destinationText + '</p>' : ''}`;
+  const info = isMelee(kind)
+    ? `<small>Serial ${text(slot.id)} · Fixed stats</small>${meleeReadings(kind, slot.tier)}${meleeComparison(data, kind, slot.tier)}`
+    : isProtection(kind)
+      ? plateDetails(data, from, slot)
+      : isReward(kind)
+        ? `<p>${itemInfo(kind)}</p><p>Choose Rewards at ${kind === 'badge' ? 'any faction desk' : 'the issuing faction desk'} in Sol Court.</p>`
+        : kind === 'weapon'
+          ? weaponInfo(slot, data, !!from.fixed)
+          : isSupplyKind(kind)
+            ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? (data.kit ? 'Issuing a tool leaves this spare in storage.' : 'Equip a Repair Tool at the crew console.') : 'Used after issued supplies run out.'}</p>`
+            : isCurrency(kind) && details
+              ? `<p>${destinationText}</p><details class="cgUses"><summary>${text(details.purpose)}</summary><p>${text(details.summary)}</p></details>`
+              : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier, slot.plus) : text(details?.summary ?? '')}</p>${quote ? '<p>' + pawnQuote(quote, slot.count) + '</p>' : ''}${destinationText ? '<p>' + destinationText + '</p>' : ''}`;
   const spare = isPart(kind) && slot.count > 1;
   const dismantle = spare ? 'Dismantle one' : 'Dismantle';
   const cost = spare
@@ -342,7 +349,7 @@ export function inspectCargo(
           ? 'In pack · Shared haul'
           : 'In pack · Extract to keep'
         : from.fixed
-          ? from.protection
+          ? from.protection || from.melee
             ? 'Equipped · ' + from.name
             : from.position === 'secondary'
               ? 'Equipped · Secondary'
@@ -352,13 +359,17 @@ export function inspectCargo(
             : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
   const category = categoryOf(slot, details?.category);
-  const lockAdvice = inField
-    ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'
-    : isProtection(kind)
-      ? 'Unlock to upgrade or sell. A lock cannot prevent loss in the field.'
-      : isReward(kind)
-        ? 'Unlock this reward to use it.'
-        : 'Unlock to spend or dismantle this item.';
+  const lockAdvice = isMelee(kind)
+    ? inField
+      ? 'Unlock to put this blade back. Extract to keep it.'
+      : 'Unlock and stow this blade to sell it. Extract to keep it.'
+    : inField
+      ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'
+      : isProtection(kind)
+        ? 'Unlock to upgrade or sell. A lock cannot prevent loss in the field.'
+        : isReward(kind)
+          ? 'Unlock this reward to use it.'
+          : 'Unlock to spend or dismantle this item.';
   return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${from.fixed ? 'Equipped' : width + ' × ' + height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>

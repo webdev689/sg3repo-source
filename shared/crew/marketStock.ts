@@ -1,6 +1,7 @@
 // The stall, inspection panel and local order check use the same schedule.
 import { itemName, parts, skins, materials } from './cargo.ts';
 import { armor, headgear } from './protection.ts';
+import { meleeIds } from './melee.ts';
 import { marketDay } from './marketLimits.ts';
 import { roll } from './recruitIdentity.ts';
 import { archetypesFor, FOUNDRY_MODELS, variantFor, type Foundry } from '../armory.ts';
@@ -129,6 +130,13 @@ function district(id: Foundry, day: number, { pledge }: MarketCollection): Marke
   const offset = factionKeys.indexOf(id);
   const shift = day + offset;
   const lots = military(shift, pledge === id ? id : null);
+  // Stagger adjacent districts by one grade. A five-day cycle covers each pattern.
+  // Every recruit already has the Common Honorblade, so never charge for that issue.
+  for (const [index, blade] of meleeIds.entries()) {
+    const tier = (shift + index) % 5;
+    if (blade === 'honorblade' && !tier) continue;
+    lots.push({ kind: 'melee', id: blade, name: itemName(blade), tier });
+  }
   for (const [index, group] of [armor, headgear].entries()) {
     const grades = (index + shift) % 2 ? [0, 2, 4] : [0, 1, 3];
     for (const [i, tier] of grades.entries()) {
@@ -144,6 +152,7 @@ export function requiredLevel(item: MarketItem) {
     case 'weapon':
       return item.roll?.lot === 'secondGun' ? item.roll.tier + 1 : 1;
     case 'protection':
+    case 'melee':
     case 'grenade':
     case 'part':
       return item.tier + 1;

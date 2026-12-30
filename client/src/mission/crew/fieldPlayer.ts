@@ -90,17 +90,17 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
       melee = bladeOutfit(rig, kit, body, heads);
       dressed = key;
     }
-    if (run.blade && f.gun && !f.kneel) {
+    if (run.blade && f.bladeHeld) {
       sight = hold = undefined;
       previous = '';
       onCell?.(undefined);
-      return (blade ??= bladeSoldier())(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
+      return (blade ??= bladeSoldier())(run, run.blade, f, kit.tone, steel, steady, boostPack, melee, g);
     }
     sight = sightSample(run, sight);
     hold = holdSample(run, hold);
     const state = soldierPose(f, run, steady, sight, hold);
     const pack = run.heavy?.pack;
-    const cell = JSON.stringify([key, state ?? f, boostPack, pack, !!g]);
+    const cell = JSON.stringify([key, state ?? f, boostPack, pack, !!g, run.melee]);
     if (cell !== previous) {
       if (state) {
         const head = heads[state.dir]!;

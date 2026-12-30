@@ -12,6 +12,7 @@ import {
   yieldFor,
 } from './crew/cargo.ts';
 import { currencyStackLimit, isCurrency } from './loot.ts';
+import { fixedMelee, isMelee } from './crew/melee.ts';
 import { isProtection, protectionCap, protectionSlot } from './crew/protection.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
@@ -36,7 +37,7 @@ export interface CargoItem {
 /** One deployment slot per weapon, protection piece or stack of consumable supplies. */
 export const gearLimit = 300;
 export function countsAsGear(kind: CargoItem['kind']) {
-  return kind === 'weapon' || isProtection(kind) || isSupplyKind(kind);
+  return kind === 'weapon' || isMelee(kind) || isProtection(kind) || isSupplyKind(kind);
 }
 export interface CargoSlot extends CargoItem {
   readonly x: number;
@@ -108,7 +109,7 @@ const packing: Partial<Record<CargoItem['kind'], { stack?: number; width?: numbe
 
 /** A single limit for placement, the launch manifest and both stores. Guns keep their own serials. */
 export function stackLimit(item: Graded, hold = 'pack'): number {
-  if (item.kind === 'weapon' || isProtection(item.kind)) return 1;
+  if (item.kind === 'weapon' || isMelee(item.kind) || isProtection(item.kind)) return 1;
   if (isCurrency(item.kind)) return currencyStackLimit;
   if (hold === vessel) return STACK_MOST;
   // Service rewards never go down. A zero field limit also brings preexisting packed awards home on import.
@@ -124,6 +125,7 @@ const frames = [
   [2, 1],
 ] as const;
 function sizeOf(item: CargoItem) {
+  if (isMelee(item.kind)) return [2, 1] as const;
   if (isProtection(item.kind)) return [2, protectionSlot(item.kind) === 'armor' ? 2 : 1] as const;
   if (item.kind === 'weapon') return frames[(item.variant ?? 0) >> 1] ?? frames[0];
   const rule = packing[item.kind];
@@ -208,6 +210,7 @@ function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
       !slot ||
       !(kinds.has(slot.kind) || validStack(slot.kind, slot.tier, slot.count)) ||
       !serial(slot.id) ||
+      (isMelee(slot.kind) && !fixedMelee(slot)) ||
       (slot.plus !== undefined && (!isProtection(slot.kind) || !coordinate(slot.plus) || slot.plus > protectionCap)) ||
       (slot.locked !== undefined && typeof slot.locked !== 'boolean') ||
       slot.count > stackLimit(slot, vessel) ||

@@ -11,7 +11,7 @@ export const striking = (key: number) => (key >= 4 && key <= 29) || (key >= 52 &
 
 // These are the lit cutting-edge texels at the first held impact. During a lunge the
 // advancing point stays on the sight. The plunge continues down past the contact.
-const contact: Partial<Record<number, Target>> = {
+export const contact: Partial<Record<number, Target>> = {
   6: [71, 66],
   15: [101, 56],
   24: [88, 60],
@@ -50,7 +50,7 @@ function dock(key: number): Target {
   return [1, 1];
 }
 
-export function bladeView(edge: Screen, key: number) {
+export function bladeView(edge: Screen, key: number, bladeContact?: Target) {
   if (!striking(key) || key === 11 || key === 28 || key === 72 || key === 81 || key === 92) {
     const width = 192 * READY,
       height = 108 * READY;
@@ -61,7 +61,7 @@ export function bladeView(edge: Screen, key: number) {
   const unit = Math.min(READY, reach(edge.h) + (wind ? 0.25 : 0));
   const width = Math.round(192 * unit);
   const height = Math.round(108 * unit);
-  const aim = contact[key];
+  const aim = bladeContact ?? contact[key];
   if (aim) {
     const [cx, cy] = target(edge, key >= 77 && key <= 79);
     const x = cx - Math.round(((aim[0] + 0.5) * width) / 192);

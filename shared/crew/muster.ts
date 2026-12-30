@@ -5,7 +5,7 @@ import type { ArmoryChoice } from '../armory.ts';
 import type { CargoGrid } from '../cargo.ts';
 import { crossTrained, squadFirst } from './gearDesk.ts';
 import { type Down, downOf } from './losses.ts';
-import { isProtection, protectionSlots, protectionTotal } from './protection.ts';
+import { isProtection, wornSlots, protectionTotal } from './protection.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { reservedGear, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -25,7 +25,7 @@ export interface Mustered {
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly pack?: CargoGrid;
-  /** The settlement record includes the pack, worn protection and both issued weapons, excluding loans. */
+  /** The settlement record includes the pack, worn gear and both issued weapons, excluding loans. */
   readonly down?: readonly Down[];
   readonly unfit: 'Clear storage' | 'Recovering' | 'No weapon' | null;
 }
@@ -112,7 +112,7 @@ export function mustered(crew: Roster, now: number): Muster | null {
       const other = gun && member.secondary && crossTrained(person) && fitted(member.secondary);
       const back = member.recoveryUntil > now ? member.recoveryUntil : null;
       const pack = grids[person.id]!;
-      const worn = protectionSlots.flatMap((slot) => grids[slot + '-' + person.id]?.items ?? []);
+      const worn = wornSlots.flatMap((slot) => grids[slot + '-' + person.id]?.items ?? []);
       const pieces = worn.flatMap((item) => (isProtection(item.kind) ? [{ ...item, kind: item.kind }] : []));
       const down = downOf([
         ...pack.items,

@@ -476,10 +476,13 @@ export function bindInventory(menu: Menus, run: Paused): void {
   const { equipment, bag } = fieldInventory(run);
   const original = bag.slice();
   const details = menu.panel.querySelector<HTMLButtonElement>('#sfItemOpen');
-  const openItem = details ? itemInspector(menu.part('pause')) : undefined;
+  const openItem = details
+    ? itemInspector(menu.part('pause'), run.primary?.foundry ?? run.pledge, run.meleeTier)
+    : undefined;
   if (details)
     details.onclick = () => {
-      if (selected.inspection) openItem?.(selected.inspection, details);
+      const reading = selected.inspection ?? selected.melee;
+      if (reading) openItem?.(reading, details);
     };
   const action = menu.part<HTMLButtonElement>('packAction');
   const inspect = menu.panel.querySelector<HTMLButtonElement>('#inspectBuffs');
@@ -510,7 +513,7 @@ export function bindInventory(menu: Menus, run: Paused): void {
     menu.part('itemInfo').innerHTML = inspectItem(item);
     for (const element of menu.panel.querySelectorAll<HTMLElement>('[data-item]'))
       element.setAttribute('aria-pressed', String(element.dataset['item'] === item.id));
-    if (details) details.hidden = !item.inspection;
+    if (details) details.hidden = !item.inspection && !item.melee;
     action.hidden = !item.action;
     action.textContent = item.action === 'reload' ? 'Reload' : 'Equip';
     if (reveal) action.parentElement?.scrollIntoView({ block: 'nearest' });
@@ -518,8 +521,9 @@ export function bindInventory(menu: Menus, run: Paused): void {
   function bindSlot(id: string, item: Item) {
     const target = menu.part<HTMLButtonElement>(id);
     menu.click(id, () => {
-      select(item, !item.inspection);
-      if (item.inspection) openItem?.(item.inspection, target);
+      const reading = item.inspection ?? item.melee;
+      select(item, !reading);
+      if (reading) openItem?.(reading, target);
     });
   }
   function grid() {

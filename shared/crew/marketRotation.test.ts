@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { addCargo, countCargo, isPart, skins, STACK_MOST } from './cargo.ts';
 import { crewOf, now } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
+import { gearDesk } from './gearDesk.ts';
 import { marketKey, priceOf, type MarketId } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
-import { marketDay } from './marketLimits.ts';
+import { cap, marketDay } from './marketLimits.ts';
 import { stockFor } from './marketStock.ts';
 import { isProtection } from './protection.ts';
 import { gearCount, saveGrids, storageLimit, storageOf } from './storage.ts';
@@ -71,6 +72,10 @@ test('a full gear allowance protects purchases and rolled crates without blockin
     assert.ok(offer.storageFull);
     assert.throws(() => ask(marketKey(offer.item), 'Jovian', board.revision), /armory|Gear full/);
   }
+  const district = read('Saturnian');
+  const blade = district.items.find(({ item, level }) => item.kind === 'melee' && level === 1)!;
+  assert.ok(blade.storageFull);
+  assert.throws(() => ask(marketKey(blade.item), 'Saturnian', district.revision), /Gear full/);
   assert.throws(() => ask('open', 'Jovian', board.revision), /Gear full/);
   assert.deepEqual(crew(), before);
   const spare = read('Dorset');
@@ -192,4 +197,94 @@ test('envoys share the refinery limit but each keeps their own protection and re
     assert.deepEqual(next.contents, before.contents);
     assert.equal(next.items.find(({ item }) => marketKey(item) === material)!.remaining, 10);
   }
+});
+
+test('each faction rotates every paid melee grade in five days, with no Shard or free-issue sales', () => {
+  for (const district of ['Jovian', 'Crimson', 'Saturnian', 'Dorset'] as const) {
+    const seen = new Set<string>();
+    for (let day = 0; day < 5; day++) {
+      const time = now + day * marketDay;
+      const list = stockFor(district, time).items.filter((item) => item.kind === 'melee');
+      assert.equal(new Set(list.map((item) => item.id)).size, list.length);
+      assert.equal(
+        stockFor('atelier', time).items.some((item) => item.kind === 'melee'),
+        false,
+      );
+      for (const item of list) {
+        assert.equal(priceOf(item), [100, 180, 340, 600, 1000][item.tier]);
+        assert.equal(marketKey(item), 'melee/' + item.id + '/' + item.tier);
+        seen.add(marketKey(item));
+      }
+    }
+    for (const blade of ['honorblade', 'shiv', 'cleaver', 'estoc'])
+      for (let tier = 0; tier < 5; tier++)
+        assert.equal(seen.has('melee/' + blade + '/' + tier), blade !== 'honorblade' || tier > 0);
+  }
+});
+
+test('a faction sells one exact blade per shipment. A stale bid cannot sell its equipped serial or a spare twice', () => {
+  const { have, read, ask, crew, open, owner } = counter();
+  have((roster) => {
+    roster.credits = 4000;
+    addCargo(roster, 'estoc', 0, 1, true);
+  });
+  const district = 'Saturnian';
+  const before = read(district);
+  const offer = before.items.find(({ item }) => item.kind === 'melee' && item.id === 'estoc')!;
+  const key = marketKey(offer.item);
+  assert.equal(key, 'melee/estoc/0');
+  assert.equal(offer.level, 1);
+  assert.equal(offer.held, 1);
+  assert.equal(offer.remaining, 1);
+  const gated = before.items.find(({ item }) => item.kind === 'melee' && item.tier === 4)!;
+  assert.equal(gated.level, 5);
+  assert.throws(() => ask(marketKey(gated.item), district), /level 5/);
+  assert.throws(() => ask(key, district, before.revision, now + marketDay), /changed/);
+  ask(key, district);
+  const first = read(district);
+  assert.equal(first.credits, before.credits - 100);
+  assert.equal(first.gearCount, before.gearCount! + 1);
+  assert.equal(first.items.find(({ item }) => marketKey(item) === key)!.remaining, 0);
+  assert.throws(() => ask(key, district, before.revision), /changed/);
+  assert.throws(() => ask(key, district), /Sold out/);
+  const spares = first.vessel!.items.filter(({ kind }) => kind === 'estoc');
+  assert.equal(spares.length, 2);
+  const serial = spares.find(({ locked }) => !locked)!.id;
+  const bid = 'sale/' + serial;
+  const id = crew().soldiers[0]!.id;
+  const board = () => gearDesk(open, owner.alias)!;
+  const wear = (melee: string, item?: string) => {
+    const order = orderOf({ desk: 'gear', order: { revision: board().revision, id, melee, ...(item && { item }) } });
+    assert.ok(order);
+    runOrder(open, owner, order, now);
+  };
+  wear('estoc', serial);
+  assert.equal(board().storage['melee-' + id]!.items[0]!.id, serial);
+  assert.throws(() => ask(bid, district, first.revision), /changed/);
+  assert.equal(
+    read(district).items.some(({ item }) => item.kind === 'sale' && item.id === 'estoc'),
+    false,
+  );
+  wear('honorblade');
+  const sale = read(district);
+  ask(bid, district);
+  assert.equal(read(district).credits, sale.credits + 25);
+  assert.throws(() => ask(bid, district, sale.revision), /changed/);
+  assert.equal(countCargo(crew(), 'estoc', 0), 1);
+  assert.ok(crew().goods!.find((item) => item.kind === 'estoc')!.locked);
+  have((roster) => {
+    roster.market!.factions = { [district]: { points: cap, opened: 0 } };
+  });
+  assert.ok(gated.item.kind === 'melee');
+  const premium = gated.item;
+  const wallet = read(district).credits;
+  assert.throws(() => ask('melee/' + premium.id + '/0', district), /not available/);
+  ask(marketKey(premium), district);
+  const paid = read(district);
+  assert.equal(paid.credits, wallet - gated.price);
+  const rare = paid.vessel!.items.find((slot) => slot.kind === premium.id && slot.tier === 4)!;
+  wear(premium.id, rare.id);
+  assert.equal(board().crew.find((person) => person.id === id)!.meleeTier, 4);
+  const next = read(district, now + marketDay * 5);
+  assert.equal(next.items.find(({ item }) => marketKey(item) === key)!.remaining, 1);
 });

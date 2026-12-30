@@ -1,3 +1,4 @@
+import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../shared/armory.ts';
 // How the mission runs in the page: its own WebAssembly (`crates/mission-wasm`), one run per instance, made from the
 // saved file, the settings and a seed, and stepped a tick at a time at the rules' 60 Hz, the same to the bit as the
@@ -80,6 +81,27 @@ export interface IntroFile {
   readonly rack?: number;
   /** Returned refits override the seeded kit for that variant. */
   readonly rackFits?: readonly ArmoryChoice[];
+}
+
+/** Search through the wreck. The room owns each interaction, hit and change of objective. */
+export interface HollowState {
+  readonly taken: boolean;
+  readonly pickup: boolean;
+  readonly canCut: boolean;
+  readonly signal?: string;
+  readonly cuts: number;
+  readonly threats: number;
+  readonly beat: number;
+  readonly since: number;
+  readonly target: { x: number; z: number };
+  readonly seals: readonly {
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+    /** Mission time of the cut. Negative while intact. */
+    broken: number;
+  }[];
 }
 
 /** Only revealed wall mounts cross the simulation boundary. */
@@ -256,7 +278,10 @@ export interface MissionState extends MotorState, OrdnanceState {
   /** What blasts have dug out of the open ground. */
   readonly craters: readonly Crater[];
   readonly rack?: RackState;
+  readonly hollow?: HollowState;
   readonly blade?: BladeState;
+  readonly melee?: MeleeId;
+  readonly meleeTier?: number;
   readonly armory?: ArmoryState;
   /** The holstered conventional gun. While a support weapon is in hand, armory retains the last selected gun. */
   readonly otherArmory?: ArmoryState;

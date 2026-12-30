@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { crewOf, now } from '../../shared/crew/crewForTests.ts';
+import { stow } from '../../shared/crew/storage.ts';
 import { gearDesk } from '../../shared/crew/gearDesk.ts';
 import { storeGun } from '../../shared/crew/recruitRoster.ts';
-import { SILENT } from '../../shared/rooms/rally.ts';
+import { SILENT, toldOf } from '../../shared/rooms/rally.ts';
 import { equipmentOf } from './missionSeats.ts';
 import { arrivedOf, flownFile, goneOf, goersOf, manifestOf } from './missionWords.ts';
 
@@ -149,4 +150,47 @@ test('only the room sees worn serials, and swapping identical protection invalid
     ['i2', 'i3'],
   );
   assert.equal(await changed(), false);
+});
+
+test('a different blade on a selected pad requires review and travels with its owner', async () => {
+  const { open, owner, crew, have } = crewOf(2);
+  have((roster) => {
+    for (const tier of [2, 4]) stow(roster, { item: 'estoc', tier, count: 1 });
+  });
+  const { alias } = owner;
+  const [lead, reserve] = crew().soldiers;
+  const read = () => JSON.stringify({ slot: 0, file: JSON.stringify({ alias }), crew: JSON.stringify(crew()) });
+  const arrived = arrivedOf(read(), now);
+  const say = { ...SILENT, squad: [reserve!.id] };
+  const seat = { ...arrived, account: 'ada', options: 0, say, goers: goersOf(arrived, say.squad) };
+  const changed = async () =>
+    (
+      await equipmentOf(
+        [seat],
+        () => Promise.resolve(read()),
+        () => now,
+      )
+    )();
+  const issue = (id: string) =>
+    gearDesk(open, alias, {
+      revision: gearDesk(open, alias)!.revision,
+      id,
+      melee: 'estoc',
+      item: gearDesk(open, alias)!.storage.vessel!.items.find((one) => one.kind === 'estoc')!.id,
+    });
+  issue(lead!.id);
+  assert.equal(await changed(), false);
+  issue(reserve!.id);
+  assert.equal(await changed(), true);
+  assert.equal(await changed(), false);
+  const selected = seat.goers[0]!;
+  assert.equal(toldOf(selected.soldier).melee, 'estoc');
+  const team = [{ ...selected, seat: 0 }];
+  const sent = JSON.parse(manifestOf([seat], team, 7, 1, [])) as { soldiers: { melee: unknown }[] };
+  assert.equal(sent.soldiers[0]!.melee, 'estoc');
+  assert.equal(toldOf(selected.soldier).meleeTier, 4);
+  const worn = goneOf([seat], team)[0]!.down!.filter((one) => one.worn);
+  assert.equal(worn.length, 1);
+  assert.equal(worn[0]!.kind, 'estoc');
+  assert.ok(!JSON.stringify(sent).includes('"' + worn[0]!.id + '"'));
 });

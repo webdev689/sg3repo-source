@@ -220,3 +220,39 @@ test('selling upgraded armor shows the exact grade, upgrade and serial before it
   await press('#evCancel');
   assert.equal(countCargo(crew.crew(), 'siegeVest', 4), 1);
 });
+
+test('a Sol Court faction sells a fixed-grade blade and quotes only the purchased serial', async () => {
+  const id = 'Saturnian';
+  const { page, press, crew, orders } = await openDesk({ index: 2, market: { id } }, (roster) => {
+    roster.credits = 1000;
+  });
+  const read = () => marketDesk(crew.open, crew.owner.alias, id, now);
+  const index = (tier: number) => read().items.findIndex(({ item }) => item.kind === 'melee' && item.tier === tier);
+  await press('[data-group="5"]');
+  await press(`[data-item="${index(4)}"]`);
+  assert.match(page.find('.fxFocus').textContent, /Isotope.*Unlock at faction level 5/s);
+  assert.equal(page.querySelector('#mkBuy'), null);
+  await press(`[data-item="${index(0)}"]`);
+  assert.match(page.find('.fxFocus').textContent, /Common.*Estoc.*Quick cut.*32.*Heavy.*74.*Fixed stats/s);
+  await press('#sfOpen');
+  assert.match(page.find('dialog[open]').textContent, /3\.8 m.*520 ms.*4\.2 m.*980 ms/s);
+  assert.doesNotMatch(page.find('dialog[open]').textContent, /\+10|upgrade|weapon XP/i);
+  await press('#sfClose');
+  await press('#mkBuy');
+  assert.match(page.find('.evConfirm').textContent, /Buy Common Estoc.*900 Credits/s);
+  await press('#evCancel');
+  assert.equal(orders.length, 0);
+  await press('#mkBuy');
+  await press('[data-pay]');
+  assert.equal(read().credits, 900);
+  assert.match(page.find('.fxFocus').textContent, /Sold out today/);
+  const piece = read().vessel!.items.find(({ kind }) => kind === 'estoc')!;
+  assert.equal(piece.tier, 0);
+  await press('.fxHold .cgSlot[data-kind=estoc]');
+  assert.ok(page.find('.fxFocus').textContent.includes('Serial ' + piece.id));
+  await press('#mkBuy');
+  assert.match(page.find('.evConfirm').textContent, /Common Estoc.*25 Credits/s);
+  await press('[data-pay]');
+  assert.equal(read().credits, 925);
+  assert.equal(page.querySelector('.fxHold .cgSlot[data-kind=estoc]'), null);
+});

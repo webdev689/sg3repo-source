@@ -21,13 +21,23 @@ fn an_unarmed_reconnect_keeps_the_open_intake_and_meets_the_scouts_at_the_weld()
     impossible.intro.as_mut().unwrap().livery = 2;
     assert!(impossible.normalized().is_none());
     assert_eq!(rig.run.player.z, 430.);
-    rig.run.player.z = 304.;
-    rig.run.player.pitch = -0.18;
-    rig.tick(IDLE);
+    // Fly the new lane on the actual controls. The locker stays empty while a patient
+    // survives, even if somebody runs straight through the aperture to reach it.
+    let mut pilot = mission::agreement::Pilot::new();
+    core::mem::swap(&mut pilot.run, &mut rig.run);
+    while pilot.run.player.z > 304.1 {
+        assert!(pilot.turns < 60 * 90 && pilot.fly() && !pilot.run.dead, "stalled at {:?}", pilot.run.player);
+        rig.log.take(&mut pilot.run);
+    }
+    core::mem::swap(&mut pilot.run, &mut rig.run);
+    assert_eq!(rig.run.kills, 5);
+    assert!(rig.run.host.iter().all(|foe| foe.hp <= 0.));
     assert!(rig.run.can_frag());
     rig.command(Command::Frag);
     rig.until(3., IDLE, |run| run.rack_at.is_some());
-    assert!(rig.log.last_save().intro.unwrap().intake_open);
+    let retired = rig.log.last_save().intro.unwrap();
+    assert!(retired.intake_open);
+    assert_eq!(retired.kills, rig.run.kills);
     let inventory =
         |run: &Run| mission::json::parse(&run.state_json()).unwrap().get("rack").unwrap().get("slots").unwrap().clone();
     let weapons = inventory(&rig.run);

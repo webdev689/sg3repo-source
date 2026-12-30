@@ -231,7 +231,14 @@ function trail(dst: Uint32Array, src: Uint32Array, ramp: Uint32Array, key: numbe
   }
 }
 
-export function paintCut(dst: Uint32Array, src: Uint32Array, key: number, ramp: Uint32Array, metal: boolean) {
+export function paintCut(
+  dst: Uint32Array,
+  src: Uint32Array,
+  key: number,
+  ramp: Uint32Array,
+  metal: boolean,
+  originalPoint = true,
+) {
   dst.fill(0);
   for (let y = 0; y < 108; y++) {
     const start = at(0, y);
@@ -240,7 +247,7 @@ export function paintCut(dst: Uint32Array, src: Uint32Array, key: number, ramp: 
   }
   trail(dst, src, ramp, key);
   const section = points[key];
-  if (section) point(dst, src, ramp, section);
+  if (section && originalPoint) point(dst, src, ramp, section);
   if (key === 6 || key === 55 || key === 24 || key === 65) {
     // The fingertips curl back under the handle.
     const [lo, hi] = spanAt(src, false, key === 65 ? 101 : key === 24 ? 108 : 125);

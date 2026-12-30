@@ -123,10 +123,11 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
       };
     }
     case 'part':
+    case 'melee':
     case 'protection':
     case 'skin':
     case 'material': {
-      const held = countCargo(crew, item.id, item.kind === 'part' || item.kind === 'protection' ? item.tier : 0);
+      const held = countCargo(crew, item.id, 'tier' in item ? item.tier : 0);
       return { owned: 0, held, ...(held >= STACK_MOST && { storageFull: true }) };
     }
   }
@@ -154,7 +155,8 @@ function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): Marke
       price: priceOf(item),
       ...(district && { level: requiredLevel(item) }),
       ...holding(crew, item, now),
-      ...(full && (item.kind === 'weapon' || item.kind === 'protection') && { storageFull: true }),
+      ...(full &&
+        (item.kind === 'weapon' || item.kind === 'protection' || item.kind === 'melee') && { storageFull: true }),
       ...(left !== undefined && { remaining: left }),
     };
   });
@@ -225,7 +227,7 @@ function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offe
   if (offer.owned) throw Error('Already owned.');
   if (item.kind === 'weapon') requireGunSpace(crew);
   if (offer.storageFull) {
-    if (item.kind === 'protection') throw Error('Gear full: sell a spare first.');
+    if (item.kind === 'protection' || item.kind === 'melee') throw Error('Gear full: sell a spare first.');
     throw Error('Storage limit reached for this item.');
   }
   const purse = currencyOf(item),
@@ -268,10 +270,11 @@ function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offe
       addCargo(crew, item.id, 0, 1);
       break;
     case 'part':
+    case 'melee':
     case 'protection':
     case 'skin':
     case 'material':
-      addCargo(crew, item.id, item.kind === 'part' || item.kind === 'protection' ? item.tier : 0, 1);
+      addCargo(crew, item.id, 'tier' in item ? item.tier : 0, 1);
       break;
   }
 }

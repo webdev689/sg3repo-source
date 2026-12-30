@@ -21,6 +21,10 @@ code:
   - tools/stargrim/derive_flicker.py
   - tools/stargrim/derive_flicker_voice.py
   - crates/mission/src/rescue.rs
+  - crates/mission/src/hollow.rs
+  - crates/mission/tests/hollow.rs
+  - client/src/mission/wreck/hollow.ts
+  - client/src/mission/scene/hollowGuide.ts
   - crates/mission/agreed.txt
   - crates/mission-wasm/src/lib.rs
   - client/src/rules/mission.ts
@@ -68,7 +72,9 @@ without naming the uncreated commander.
 | Part | What the player does | Resume point |
 | --- | --- | --- |
 | Search Four | Follow the landing, wake as the recruit and answer the radio. | Survey, then Search |
-| Triage | Carry Hale and attempt the revive. Follow the signal to the sealed intake. | Search remembers the rescue |
+| Triage | Carry Hale and attempt the revive. Take his Honorblade. | Search remembers the rescue. |
+| Ward | Cut two membranes. Find the source of a distress call. | Resume by Hale until the intake opens. |
+| Observatory | Cut through the glassy growth and survive the breach. | The demolition lesson follows. |
 | Intake | Blast the weld, choose a primary and swap it at either wall. | Search remembers the blast. The last primary stays with the recruit. |
 | Pumps and archive | Survive the vents, restore power, meet the Flicker, copy both recordings. | Breach and Survivors |
 | Vault | Call in the Gatling before crossing the pressure ring. Break the shoulders and destroy the exposed core. | Vault, then Exit |
@@ -128,6 +134,15 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[The Soldier's Body and Moves]]), the aperture, the voices and the sound in the bay, where Hale's
   breathing is a recording ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas
   comes from the 1.84.0 master through `tools/stargrim/derive_rescue.py`.
+- **The ward** starts after the failed revive. Use takes the Common Honorblade beside Hale. The first
+  cut teaches distance. A second membrane closes off the rising passage into the ward. Beyond it two
+  patients stir. The suit records Hale's pulse at 68 beats a minute, six hours before the crash.
+  Across the observatory, the stars keep time with him. The last cut releases three more hosts.
+  The visor carries the transmissions while the existing voices play. The route markers, live host
+  count, physical barriers and contact sparks all take their state from the room.
+  With the way clear, the locker supplies the demolition lesson. Reloading Search before the blast
+  returns the recruit to the pickup after triage. The open intake retires this encounter. The blade
+  is standard issue and the mission gives no saleable copy. See [[The Armory and the Honorblade]].
 - **Raum** (`mission/field/`), the planet's exterior: its static batch cached and built from the reference's seed, the
   convoy and the smoke by the camera, the strike's clock, and two atlases from [[The Art]]. Held call for call and
   pixel for pixel until #56, which added a broken drive and deck frames outside the relay apron

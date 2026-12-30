@@ -2,6 +2,8 @@ import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { isGoods } from '../../../shared/crew/cargo.ts';
+import { isMelee } from '../../../shared/crew/melee.ts';
+import { meleeArt } from '../platform/meleeArt.ts';
 import { goodsName, itemFacts } from '../platform/itemFacts.ts';
 import { lootIcon } from '../platform/loot.ts';
 import { cargoIcon } from './cargoIcon.ts';
@@ -19,6 +21,7 @@ export function cargoName({ foundry }: CargoPanel, item: CargoSlot) {
 }
 export function artwork(data: CargoPanel, item: CargoSlot) {
   const { kind, tier } = item;
+  if (isMelee(kind)) return meleeArt(kind, data.foundry, tier);
   if (kind === 'weapon') {
     const { book, foundry } = data;
     const name = cargoName(data, item);

@@ -1,5 +1,6 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
 // its own level, perks and upgrades, for nothing. Model mastery costs Credits.
+import { isMelee, meleeSlot, type MeleeId } from './melee.ts';
 import type { CargoOrder } from '../cargo.ts';
 import { type Cargo, takeCargo, vessel } from './cargo.ts';
 import { isProtection, protectionSlot, protectionCost } from './protection.ts';
@@ -18,6 +19,7 @@ export { crossTrained, type WeaponSlot };
 export type GearOrder = { readonly revision: string; readonly id: string } & (
   | { readonly gun: string; readonly slot?: WeaponSlot }
   | { readonly gun: null; readonly slot: 'secondary' }
+  | { readonly melee: MeleeId; readonly item?: string }
   | { readonly utility: Utility }
   | { readonly throwable: Throwable }
   | { readonly cargo: CargoOrder }
@@ -65,7 +67,12 @@ export function squadFirst(crew: Roster): readonly Starfarer[] {
   const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
   return aboard(crew)
     .sort((first, second) => place(first) - place(second))
-    .flatMap((person) => starfarerRecord(person, crew.commander) ?? []);
+    .flatMap((person) => {
+      const blade = crew.goods?.find((item) => item.where === meleeSlot(person.id));
+      return (
+        starfarerRecord(blade ? { ...person, melee: blade.kind, meleeTier: blade.tier } : person, crew.commander) ?? []
+      );
+    });
 }
 
 /** The board for `crew`, whose revision is every desk's of the console: an order names the one it was given on. */
@@ -165,6 +172,30 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   }
   if ('cargo' in order) {
     handleCargo(crew, shown.storage, person.id, order.cargo);
+    file.write(crew);
+    return boardOf(crew);
+  }
+  if ('melee' in order) {
+    if (!isMelee(order.melee)) throw Error('Unknown melee weapon.');
+    saveGrids(crew, shown.storage);
+    const slot = meleeSlot(person.id);
+    const piece = crew.goods?.find((one) => one.id === order.item);
+    if (order.item === undefined) {
+      if (order.melee !== 'honorblade') throw Error('Choose an owned melee weapon.');
+    } else if (!piece || piece.kind !== order.melee || !(piece.where === person.id || piece.where === vessel))
+      throw Error('Select a melee weapon in this pack or vessel storage.');
+    const previous = crew.goods?.find((one) => one.where === slot);
+    if (previous) {
+      delete previous.where;
+      delete previous.x;
+      delete previous.y;
+      delete previous.turned;
+    }
+    if (piece) {
+      Object.assign(piece, { where: slot, x: 0, y: 0 });
+      delete piece.turned;
+    }
+    saveGrids(crew, storageOf(crew));
     file.write(crew);
     return boardOf(crew);
   }

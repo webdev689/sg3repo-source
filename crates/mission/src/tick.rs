@@ -96,6 +96,7 @@ impl Run {
         if self.dead {
             return;
         }
+        self.hollow_tick();
         self.advance_corridor(dt);
         self.signal_contact(prev);
         self.tick_squad(held.interact, dt);

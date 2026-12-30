@@ -1,4 +1,6 @@
 // The room owns these readings. The HUD, renderer and paused loadout all use the same projection.
+import type { MeleeId } from './crew/melee.ts';
+
 export type Foundry = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset';
 
 /** Each foundry's faction, as players read its name. */
@@ -169,6 +171,7 @@ export interface WeaponEdge {
 }
 
 export interface BladeState {
+  readonly melee?: MeleeId;
   readonly drawn: boolean;
   /** Fixed 60 Hz ticks toward low guard (0 to 12). Omitted at rest. */
   readonly lower?: number;

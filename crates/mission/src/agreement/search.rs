@@ -1,5 +1,6 @@
 //! Fly the opening on the same sticks and commands available to the recruit.
 use super::{Command, Held, Pilot, clip};
+use crate::hollow::Beat;
 use crate::rescue::{HALE, Phase, SHELTER};
 
 impl Pilot {
@@ -29,6 +30,26 @@ impl Pilot {
         if me.z > 429.9 {
             // Clear the crash seat before cutting back into the aisle.
             return self.drive(-1.4, 429., false);
+        }
+        if let Some(story) = self.run.hollow {
+            let (x, z) = self.run.hollow_target();
+            let distance = self.run.near(x, z);
+            match story.beat {
+                Beat::Pickup if self.run.near_blade() => self.command(Command::Use),
+                Beat::Pickup => return self.drive(x, z, false),
+                Beat::First | Beat::Second | Beat::Observatory if distance < 2.55 => {
+                    return Held { fire: true, z: 0., ..self.drive(x, z, false) };
+                }
+                Beat::Patients | Beat::Answer => {
+                    let mut held = self.drive(x, z, false);
+                    if distance < 2.1 {
+                        held.z = 0.;
+                    }
+                    held.fire = distance < 3.2;
+                    return held;
+                }
+                _ => {}
+            }
         }
         if me.z > 305.6 {
             return self.march();

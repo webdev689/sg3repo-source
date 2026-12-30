@@ -46,6 +46,7 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
       person.serial > 0 &&
       person.id.endsWith('-' + person.serial.toString(36)),
   );
+  check(person.meleeTier === undefined && person.melee === undefined);
   check(person.brought === undefined || isBrought(person.brought));
   check(
     person.secondary === undefined ||

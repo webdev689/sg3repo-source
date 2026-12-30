@@ -1,6 +1,7 @@
 import { activeControl } from './pageMotion.ts';
 import { vessel } from '../../../shared/crew/cargo.ts';
 import { protectionSlots } from '../../../shared/crew/protection.ts';
+import { meleeSlot } from '../../../shared/crew/melee.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { equippedKey, gearCount, packSize, storageLimit } from '../../../shared/crew/storage.ts';
 import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
@@ -31,6 +32,8 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
       grid = grids[key];
     if (grid) lockers.push({ key, name: slot === 'armor' ? 'Armor' : 'Headgear', grid, fixed: true, protection: slot });
   }
+  const key = meleeSlot(id);
+  if (grids[key]) lockers.push({ key, name: 'Melee', grid: grids[key], fixed: true, melee: true });
   const used = Math.max(gearCount(grids), board.gearUsed ?? 0);
   const excess = used - storageLimit;
   const notice =

@@ -1,6 +1,7 @@
 // Only the current UTC shipment is persisted, including each district's task receipts.
 import { parts } from './cargo.ts';
 import { protection } from './protection.ts';
+import { meleeIds } from './melee.ts';
 import { factions } from './portrait.ts';
 import type { MarketId, MarketItem } from './market.ts';
 import type { PersonalMarket } from './recruitRoster.ts';
@@ -22,7 +23,8 @@ const limits = new Map<string, number>([
   ['secondGun', 1],
 ]);
 for (const faction of factions) {
-  for (const line of [...parts, ...protection, 'request/0', 'request/1']) limits.set(faction + '/' + line, 1);
+  for (const line of [...parts, ...protection, ...meleeIds, 'request/0', 'request/1'])
+    limits.set(faction + '/' + line, 1);
 }
 
 export function validFactions(records: PersonalMarket['factions']) {
@@ -63,7 +65,7 @@ export function validTrade(trade: PersonalMarket['trade'], lastPurchase: number)
 
 function limited(id: MarketId, item: MarketItem | string) {
   if (typeof item === 'string') return id + '/' + item;
-  if (item.kind === 'part' || item.kind === 'protection') return id + '/' + item.id;
+  if (item.kind === 'part' || item.kind === 'protection' || item.kind === 'melee') return id + '/' + item.id;
   if (item.kind === 'skin') return 'finish';
   if (item.kind === 'material') return item.id;
   if (item.kind === 'exchange') return item.id === 'highGrade' ? 'refine' : 'distill';

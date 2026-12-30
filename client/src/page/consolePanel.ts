@@ -2,7 +2,8 @@
 // carries each gun, and its stores.
 import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armory.ts';
 import { partIcon } from './fittedArt.ts';
-import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
+import { isGraded } from './cargoIcon.ts';
+import { itemName, yieldFor } from '../../../shared/crew/cargo.ts';
 import { isProtection, protectionInfo, protectionSlots } from '../../../shared/crew/protection.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { issuedPair } from './cargoLoadout.ts';
@@ -39,6 +40,8 @@ import { gradeInk, rarityFrame } from './rarityFrame.ts';
 import { factionGlyph } from './starfarerArt.ts';
 import { identityCard, idIcon, plainText as text } from './starfarerCard.ts';
 import { mark, progress } from './weaponInspection.ts';
+import { isMelee, meleeOf } from '../../../shared/crew/melee.ts';
+import { meleeArt } from '../platform/meleeArt.ts';
 
 export function consoleStage({ name, index }: EnvoyMenu) {
   const glyph = factionGlyph(factions[index]!);
@@ -175,7 +178,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       loot
         .map(
           ({ item, tier, count }) =>
-            `<div><span>${partIcon(book, models?.[item === 'scope' ? 2 : 0] ?? '', item, tier)}</span><span>${isPart(item) || isProtection(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
+            `<div><span>${isMelee(item) ? meleeArt(item, board.pledge ?? undefined, tier) : partIcon(book, models?.[item === 'scope' ? 2 : 0] ?? '', item, tier)}</span><span>${isGraded(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
         )
         .join('') +
       '</div></details>'
@@ -194,10 +197,16 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     )
     .join('');
   const pack = person && board.storage[person.id];
+  const blade = person && meleeOf(person.melee, person.meleeTier);
+  const melee =
+    person && blade && pack && !person.loan
+      ? `<button type="button" class="cnStore" id="cnMelee" aria-haspopup="dialog" aria-controls="cgCard" aria-label="Change melee · ${lootTier(blade.tier)} ${text(blade.name)}">
+    ${meleeArt(blade.id, board.pledge ?? undefined, blade.tier)}<div><small style="color:${gradeInk[blade.tier]}">Melee · ${lootTier(blade.tier)}</small><b>${text(blade.name)}</b></div></button>`
+      : '';
   const storage =
     pack && person
       ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)}</small></div>
-  <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button></div>`
+  ${melee}<button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button></div>`
       : '';
   const review = data.console?.reviewLoadout;
   const advice = !review
@@ -207,7 +216,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       : person.loan
         ? 'Starfarers on loan keep their faction’s gear.'
         : pack
-          ? 'Check weapons, armor, headgear, Utility and Throw in Storage &amp; loadout. If extraction fails, you lose worn gear and pack contents, even locked items.'
+          ? 'Check firearms, melee weapons, armor, headgear, Utility and Throw in Storage &amp; loadout. If extraction fails, you lose worn gear and pack contents, even locked items.'
           : '';
   const worn = person
     ? protectionSlots
@@ -288,6 +297,10 @@ export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pau
 #envoy[data-console] .evActions{padding-bottom:.6em;flex-wrap:wrap}
 #envoy[data-console] .evStrip+.evActions{margin-top:.6em}
 #envoy .cnGun{margin-right:auto}
+#envoy[data-console] .evActions #cnMelee{font:1em var(--label);padding:.3em .9em;gap:.8em;text-align:left}
+#envoy #cnMelee svg{width:5.5em;height:2.5em}
+#envoy #cnMelee small{display:block;color:var(--muted);font:.95em var(--label)}
+#envoy #cnMelee b{font:1.45em var(--title)}
 #envoy .cnGun h3{font-size:1.72em;color:var(--gold);margin-bottom:.2em}
 #envoy .cnMastery{margin-bottom:.8em}
 #envoy .cnMastery>div:last-of-type{min-height:3.2em}

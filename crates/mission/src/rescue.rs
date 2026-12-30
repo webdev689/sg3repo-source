@@ -181,6 +181,7 @@ impl Run {
                     // Only Hale's failed attempt opens the route and commits the checkpoint.
                     self.rescue = Some(Rescue::Loss(0));
                     self.profile.rescue_done = true;
+                    self.start_hollow();
                     self.checkpoint(crate::Step::Search);
                 } else {
                     self.rescue = Some(Rescue::Aid(action));

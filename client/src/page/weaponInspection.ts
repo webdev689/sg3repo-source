@@ -45,7 +45,7 @@ const stat = (name: string, reading: string | number) => `<div><small>${name}</s
 
 // Bar lengths compare to the catalogue. Reload speed is the inverse of time.
 // Always show the actual value, including boosts above the catalogue peak.
-function meter(label: string, reading: string, ratio: number, hint: string) {
+export function meter(label: string, reading: string, ratio: number, hint: string) {
   return `<div class="sfReading" title="${hint}"><small>${label}</small><b>${reading}</b>
   <i aria-hidden="true"><em style="width:${width(ratio)}"></em></i></div>`;
 }

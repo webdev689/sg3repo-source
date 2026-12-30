@@ -149,6 +149,18 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause .pToolName strong{font:1.29em/1.1 var(--title);letter-spacing:0;text-transform:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pause .pTool b{flex:none;margin-left:auto;text-align:right;font:1.12em var(--reading)}
 #pause .pTool .pSymbol{height:min(2.7em,62%)}
+#pause .pGear:has(#equipMelee){grid-template-columns:repeat(6,minmax(0,1fr))}
+#pause .pGear[data-paired]:has(#equipMelee) .pPrimary{grid-column:span 3}
+#pause .pGear:has(#equipMelee) .pTool{grid-column:span 2;container-type:inline-size;gap:.48em;padding-inline:.55em}
+#pause .pGear:has(#equipMelee) .pToolName{min-width:0}
+#pause .pGear:has(#equipMelee) .pToolName small{line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+#pause .pTool .pLoot.mlBlade{width:42%;aspect-ratio:auto}
+#pause #itemInfo .pLoot.mlBlade{width:5.8em;aspect-ratio:auto}
+#pause .siArt.mlBlade>svg{width:90%}
+@container (max-width:13em){
+ #pause .pGear:has(#equipMelee) .pTool .pLoot{display:none}
+ #pause .pGear:has(#equipMelee) .pToolName strong{font-size:1.15em}
+}
 #pause button.pEmpty{border:1px dashed #405466;background:repeating-linear-gradient(-45deg,#0d1825 0 4px,#101c2a 4px 8px);color:#94aabc}
 #pause .pWeapon.pEmpty .pSymbol{height:min(2.7em,90%)}
 #pause button.pEquip[aria-pressed=true],#pause button.pSlot[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:repeating-linear-gradient(-55deg,#ffe7b805 0 1px,transparent 1px 7px),linear-gradient(112deg,#4b3d2e,#29282a)}

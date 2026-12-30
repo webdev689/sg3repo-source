@@ -8,6 +8,7 @@ code:
   - crates/mission/src/armory/tests.rs
   - crates/mission/src/outgoing.rs
   - crates/mission/src/blade.rs
+  - crates/mission/src/blade/stats.rs
   - crates/mission/src/blade/contact.rs
   - crates/mission/src/blade/tests.rs
   - shared/armory.ts
@@ -22,6 +23,7 @@ code:
   - client/src/page/fittedLayers.ts
   - client/src/game/reloadTrack.ts
   - client/src/game/reloadTrack.test.ts
+  - client/src/game/meleeDeployment.test.ts
   - client/src/game/bladeInput.test.ts
   - client/src/game/fieldLoadout.test.ts
   - client/src/mission/arms/firearms.ts
@@ -59,6 +61,9 @@ code:
   - client/src/mission/scene/feedback.ts
   - client/src/mission/scene/weaponFire.ts
   - client/src/mission/scene/weaponFire.test.ts
+  - client/src/mission/arms/bladeProfile.ts
+  - client/src/mission/arms/bladeProfile.test.ts
+  - client/src/platform/meleeArt.ts
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/bladeReach.ts
   - client/src/mission/arms/bladeMargin.ts
@@ -93,9 +98,9 @@ code:
 ---
 # The Armory and the Honorblade
 
-The player fits a primary weapon from a foundry and fights up close with the Honorblade. The twenty guns are the ones
-drawn in code ([[How a Gun Is Drawn in Code]]), and so is the blade in the hand; the sounds, the soldiers' bodies and
-the blade they carry are from ChatGPT's Armory v13 Handguns R5.
+A recruit carries a firearm and a blade. The twenty guns and the blades are drawn in code
+([[How a Gun Is Drawn in Code]]). The sounds, the soldiers' bodies and the original Honorblade come from
+ChatGPT's Armory v13 Handguns R5.
 
 ## How it works
 
@@ -215,7 +220,17 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   the same for every gun, and `firearmMotion.ts` shifts the gun by those pixels, one walk or sprint cycle per step.
   In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
   sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
-- **The Honorblade.** Every attack is on one key ([[One Key for Every Melee Attack]]): **B**, a tap of B on a pad, or
+- **Melee.** Choose the balanced Honorblade, the fast Shank, the heavy Cleaver or the long Estoc in the
+  recruit's inventory. Each has fixed damage, reach and timing for every move. The inventory reads
+  `shared/crew/meleeStats.ts` and the room compiles the same table into `blade/stats.rs`. The choice travels
+  with the recruit. Each pattern uses the same hand poses and its own edge, guard and point in both views.
+  The Shank closes further on a lunge so a follow-up cut can reach.
+  Common, Uncommon, Rare, Legendary and Isotope blades deal 100, 107, 115, 125 and 138 percent of
+  the listed damage, rounded to the nearest integer. Grade leaves reach and timing alone.
+  Each of the twenty combinations is a fixed item. It cannot gain levels or take attachments.
+  The opening recruit takes Hale's Common Honorblade on the way into the ward. A deployed crew
+  carries the grade and pattern chosen in [[The Crew Between Missions]].
+  Every attack uses one key ([[One Key for Every Melee Attack]]). Press **B**, tap B on a pad or use
   the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
   strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
   on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
@@ -245,10 +260,12 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway, drawn
   as the second third. The gun stride and landing tracks move the whole grip, and a thrust continues from the lowered
   position without delaying contact. The metal takes the foundry's colours and the hand its skin's.
-  From outside, the soldier keeps R5's blade and moves. In the three rear views the body hides the parts of a strike
+  From outside, the soldier uses the R5 moves with the equipped blade. In the three rear views the body hides the
+  parts of a strike
   that pass in front of it. The free hand follows the guard and recovery. Both views still use the same contact times
-  and combo transitions. Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory
-  units. A fresh Skitterling falls on the second light strike. A standard Husk or soldier falls on the third.
+  and combo transitions. For the Honorblade, quick deals 36, cross 32, return 36, rising 52, heavy 84,
+  lunge 54 and plunge 66 in armory units. A fresh Skitterling falls on the second light strike. A standard Husk or
+  soldier falls on the third.
   Secondary targets in the sweep take 55% of the primary damage. On lethal hits, including sweeps, the room selects
   the soldier's anatomical fall or records the Husk or Skitterling's cut direction (`bladeCut`) and the attacker's
   bearing (`downYaw`). The client separates the affected part on the existing death frames and lands it on the deck.

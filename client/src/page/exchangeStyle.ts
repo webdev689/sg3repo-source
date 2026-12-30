@@ -63,8 +63,11 @@ export const exchangeStyle = `
 #envoy .fxTypes button{flex:1 0 auto;font:.97em var(--label);min-height:max(30px,2.45em);background:#0b1623;padding:.12em .46em}
 #envoy .fxGrid,#envoy .fxRead,#envoy .fxHold .cgScroll,#envoy .fxTasks>section{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#638799 #08111c}
 #envoy .fxGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:8.6em;gap:.45em;padding:.2em}
-#envoy .fxGrid .fxTile{display:grid;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto;gap:.08em;padding:.38em .3em;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--grade) 15%,#1b2b39),#0b1420 83%);border-color:color-mix(in srgb,var(--grade) 50%,#162434);border-bottom:2px solid var(--grade)}
+#envoy .fxGrid .fxTile{display:grid;font:inherit;grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto auto;gap:.08em;padding:.38em .3em;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--grade) 15%,#1b2b39),#0b1420 83%);border-color:color-mix(in srgb,var(--grade) 50%,#162434);border-bottom:2px solid var(--grade)}
 #envoy .fxGrid .fxTile[data-wide]{grid-column:span 2}
+@container (min-width:550px){
+ #envoy .fxGrid[data-section-name=Melee]{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 #envoy .fxGrid .fxTile:has(>b){grid-template-rows:minmax(0,1fr) auto auto auto}
 #envoy .fxTile>b{font:.88em/1 var(--label);color:var(--grade)}
 #envoy .fxTile i{min-height:0;width:100%;height:100%;display:grid;grid-template:minmax(0,1fr)/100%;place-items:center}

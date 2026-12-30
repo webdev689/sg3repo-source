@@ -13,6 +13,8 @@ import { inspector } from './marketPanel.ts';
 import { full } from './quantity.ts';
 import { rarityFrame } from './rarityFrame.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
+import { isMelee } from '../../../shared/crew/melee.ts';
+import { meleeReadings } from './meleeView.ts';
 import { mark } from './weaponInspection.ts';
 
 function guidance(id: Foundry, slot: CargoSlot, needed?: Foundry) {
@@ -42,7 +44,8 @@ export function heldItem(id: Foundry, board: MarketBoard, slot: CargoSlot, book?
   const image = artwork(data, slot);
   const bay = `<div class="mkBay" data-kind="${kind}">${kind === 'weapon' ? image : '<div class="mkCargo">' + image + '</div>'}${rarityFrame(isGraded(kind) ? tier : undefined)}</div>`;
   const serial = isGraded(kind) ? `<p>Serial ${text(slot.id)}</p>` : '';
-  const terms = `${serial}<p>${text(about)}</p><p class="fxWarning">${text(help)}</p>`;
+  const factsOf = isMelee(kind) ? meleeReadings(kind, tier) : '<p>' + text(about) + '</p>';
+  const terms = `${serial}${factsOf}<p class="fxWarning">${text(help)}</p>`;
   const gun =
     weapon && pledge && variant !== undefined && book
       ? inspector({ item: { kind: 'weapon', id: pledge, variant, name }, weapon, price: 0, owned: 1 }, book)

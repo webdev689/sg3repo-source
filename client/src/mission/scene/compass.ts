@@ -4,6 +4,7 @@ import { fieldMotion } from '../hudMotion.ts';
 import { inkOf, type PostHolder } from '../../platform/postMark.ts';
 import { compassPin } from './compassPin.ts';
 import { intakeGuide } from './intake.ts';
+import { hollowGuide } from './hollowGuide.ts';
 import type { Run } from '../run.ts';
 import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
@@ -94,7 +95,12 @@ export function navigation(run: Run, target = -1, drill = false) {
     });
   };
   const travel = transit(s, p.z, complete, clear, run.furthestZ, !!run.rack);
-  if (travel) add(0, travel.z, 0, false, true);
+  const hollow = hollowGuide(run, false, false);
+  if (hollow) {
+    const nearest = run.hollow?.threats && live.slice().sort((a, b) => distance(a.x, a.z) - distance(b.x, b.z))[0];
+    if (nearest) threat(nearest, 'contact');
+    else if (!hollow.waiting) add(hollow.x, hollow.z, 0, false, true);
+  } else if (travel) add(0, travel.z, 0, false, true);
   else if (s === 'search' && run.rack) {
     const guide = intakeGuide(run, false, false);
     ready = run.rack.near >= 0;

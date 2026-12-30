@@ -81,6 +81,8 @@ export interface Squadmate {
   /** Their Repair Tool is running on a hull. */
   readonly repairing?: true;
   readonly blade?: MissionState['blade'];
+  readonly melee?: MissionState['melee'];
+  readonly meleeTier?: number;
   /** The Boost pack currently worn by this soldier, even when somebody else called it. */
   readonly boostPack?: true;
   /** The Ordnance Pack on their back, and the pressure behind a Flamethrower's trigger. */

@@ -48,7 +48,7 @@ export class SoundTracks {
   }
 
   // The encounter clock owns Fletcher, including late joins and pauses.
-  effect(run: FieldRun | null, name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
+  effect(run: FieldRun | null, name: string, pan = 0, voice: string | null = name, spot?: Spot, rate?: number): void {
     if (spot && run) this.ear.open(run);
     if (!voice || voice === 'strafe') return;
     const report = gunReport(voice) ? run : null;
@@ -60,7 +60,15 @@ export class SoundTracks {
       spot &&
       voice.startsWith('fire') &&
       (name === 'crimsonShot' || name === 'jovianShot' || name === 'saturnianShot' || name === 'dorsetShot');
-    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...(field && { gain: 0.2 }), ...shot });
+    this.send({
+      kind: 'fx',
+      voice,
+      pan,
+      ...(spot && { at: spot }),
+      ...(field && { gain: 0.2 }),
+      ...(rate && { rate }),
+      ...shot,
+    });
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {

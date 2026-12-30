@@ -193,7 +193,7 @@ export const cargoStyle = `
 #cgCard .cgActions:not(:has(p)) button[data-do=lock]:nth-child(3):last-child,#cgCard .cgActions button:only-child{grid-column:1/-1}
 #cgCard .cgActions button{display:flex;align-items:center;justify-content:center;min-height:max(2.65em,34px);padding:.42em .55em;box-shadow:var(--raised);font:1em var(--label);border:1px solid #577081;background:var(--plate);color:var(--text)}
 #cgCard .cgActions button:disabled{opacity:.72;cursor:not-allowed;box-shadow:none}
-#cgCard .cgActions :is([data-do=transfer],[data-fit]){border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});color:${kit.actionText};text-shadow:0 1px 1px #021016}
+#cgCard .cgActions :is([data-do=transfer],[data-fit],[data-issue]:enabled){border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});color:${kit.actionText};text-shadow:0 1px 1px #021016}
 #cgCard .cgActions :is([data-do=dismantle],[data-do=confirm]){color:#ffc2a0;border-color:#805951}
 #cgCard .cgActions :is(p,:nth-child(odd):has(+p)){grid-column:1/-1}
 #cgCard .cgActions [data-do=transfer]:enabled:after{content:'';width:.9em;height:.72em;background:currentColor;margin-left:.55em;clip-path:polygon(0 40%,58% 40%,58% 0,100% 50%,58% 100%,58% 60%,0 60%)}
@@ -398,4 +398,97 @@ export const cargoStyle = `
  #cgCard .cgKit{padding-block:.24em}
 }
 @media(max-width:355px){#cgCard .sfTop h2{font-size:1.64em}#cgCard .cgActions button{font-size:.95em}}
+#cgCard .cgMount[data-mount=melee] strong{color:var(--grade)}
+#cgCard .cgMount[data-mount=melee] svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px #050c13)}
+#cgCard .cgKit .cgMounts .cgMount:nth-child(3)[data-mount=melee]{grid-column:1/-1;grid-template:1fr 1fr / minmax(0,1fr) 57%;height:max(3.65em,36px)}
+#cgCard .cgMount:nth-child(3)[data-mount=melee] .cgProfile{grid-area:1/2/3/3}
+#cgCard .mlRack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;margin-bottom:.55em}
+#cgCard .mlRack button.cgIssue{border-bottom:2px solid var(--grade);margin:0;position:relative;grid-template:minmax(0,1fr) auto/minmax(0,1fr);font:1em var(--label);height:4.6em;padding:.24em .65em;gap:.08em}
+#cgCard .mlRack button.cgIssue[aria-pressed=true]{background:var(--grain),linear-gradient(109deg,${kit.slot[0]},${kit.slot[1]});color:var(--gold)}
+#cgCard .mlRack button.cgIssue:focus-visible{outline:2px solid var(--ice);outline-offset:-3px}
+#cgCard .mlRack button span{position:absolute;bottom:.35em;right:.5em;color:var(--ice);font:1.15em/1 var(--label)}
+#cgCard .mlRack button strong{padding-right:1em}
+#cgCard .mlRack button[data-missing]{border-bottom-color:#526270}
+#cgCard .mlRack button[data-missing] svg{opacity:.55}
+#cgCard .mlRack button[data-missing]:not([aria-pressed=true]) strong{color:var(--muted)}
+#cgCard .mlCopies{display:flex;gap:.37em;overflow-x:auto;scrollbar-width:thin;margin-bottom:.35em}
+#cgCard .mlCopies:empty{display:none}
+#cgCard .mlCopies button{font:1em var(--label);flex:1 0 auto;white-space:nowrap;padding:.36em .6em;min-height:30px;color:var(--grade);background:var(--plate);border:1px solid #536879;box-shadow:var(--raised)}
+#cgCard .mlCopies button[aria-pressed=true]{background:color-mix(in srgb,var(--grade) 12%,#091622);border-color:var(--grade)}
+#cgCard .mlCopies button .cgLock{position:relative;display:inline-block;top:auto;right:auto;margin-left:.6em}
+#cgCard .mlCopies button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#cgCard .mlMissing{color:var(--gold);margin-bottom:.45em}
+#cgCard .mlVs{margin-top:.6em;font:.95em/1.35 var(--label);color:var(--muted);overflow-wrap:anywhere}
+#cgCard .mlVs b{display:block}
+#cgCard .cgMelee .cgPhoto{height:4em;margin-bottom:.2em;padding:.14em 1.5em}
+#cgCard .cgMelee h3{font-size:1.8em}
+:is(#cgCard,#pause,#envoy) .mlStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+#cgCard .mlStats{margin-top:.48em;border-top:1px solid #3c5262;padding-top:.5em}
+:is(#cgCard,#pause,#envoy) .mlStats h4{color:var(--gold);font:1.35em/1 var(--title);margin:0}
+:is(#cgCard,#pause,#envoy) .mlStats section{display:grid;gap:.46em}
+#cgCard .mlStats .sfReading{grid-template-columns:minmax(0,1fr) auto;gap:.29em}
+#envoy .mkProduct .mlStats,#envoy .mkInspect .mlStats{margin-top:.6em;gap:1em}
+#envoy .fxFocus .mkProduct .mlStats{padding:0 .68em .68em}
+#envoy :is(.mkProduct,.mkInspect) .mlStats section{min-width:0;padding:0}
+#envoy .mkSplit .mlStats h4{font:1.35em/1 var(--title);margin:0;color:var(--gold)}
+#envoy .fxFocus .mlStats .sfReading{row-gap:.1em;grid-template-columns:1fr}
+#envoy .fxFocus .mlStats .sfReading b{font-size:.96em}
+#envoy .fxFocus .mlStats .sfReading small{font-size:.92em}
+#envoy .fxFocus .mlStats .sfReading i{height:.25em}
+@container (min-width:800px){
+ #envoy .fxFocus .mlStats .sfReading{grid-template-columns:minmax(0,1fr) auto;gap:.2em}
+ #envoy .fxFocus .mlStats .sfReading small{letter-spacing:normal}
+}
+#cgCard .mlStats .sfReading small{font-size:.9em;letter-spacing:normal}
+#cgCard .mlStats .sfReading b{font-size:.95em}
+#cgCard .mlStats .sfReading i{height:.26em}
+@media(max-width:820px){
+ #cgCard .mlStats{gap:.6em}
+ #cgCard .mlRack button.cgIssue{padding-inline:.42em}
+ #cgCard .mlRack button strong{font-size:1.1em;padding-right:.65em}
+ #cgCard .mlRack button span{right:.23em}
+}
+@media(max-height:550px),(orientation:portrait) and (max-width:900px){
+ #cgCard .cgMelee .cgPhoto,#cgCard .cgMelee h3,#cgCard .cgMelee p{display:none}
+ #cgCard .mlCopies button{padding:.17em .45em;min-height:28px}
+ #cgCard .mlCopies{margin-bottom:.1em}
+ #cgCard .mlVs{margin-top:.3em}
+ #cgCard .mlRack{gap:.3em;margin-bottom:.4em}
+ #cgCard .mlRack button.cgIssue{height:3.7em;padding-block:.23em}
+ #cgCard .mlStats section{gap:.25em}
+ #cgCard .mlStats{margin-top:.1em;padding-top:.33em}
+ #cgCard .mlStats .sfReading{gap:.15em}
+}
+@media(max-height:430px) and (orientation:landscape),(orientation:portrait) and (max-height:740px){
+ #cgCard .cgMelee .cgLocation{display:none}
+}
+@media(orientation:portrait) and (max-width:900px){
+ #cgCard .mlRack{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:670px) and (orientation:landscape),(orientation:portrait) and (max-width:900px){
+ #cgCard .mlRack button span{top:.18em;bottom:auto}
+ #cgCard .mlRack button strong{padding-right:0}
+ #cgCard .mlRack button:has(span) svg{width:86%}
+}
+@media(max-height:405px),(orientation:portrait) and (max-width:900px){
+ #cgCard .mlRack{gap:.22em;margin-bottom:.28em}
+ #cgCard .mlRack button.cgIssue{height:3.3em;padding-block:.15em}
+ #cgCard .mlStats section{gap:.17em}
+ #cgCard .mlStats .sfReading{gap:.07em}
+}
+@media(max-height:340px),(orientation:portrait) and (max-height:690px){
+ #cgCard .mlVs{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.6em}
+ #cgCard .mlStats section{gap:0}
+ #cgCard .mlStats h4{font-size:1.2em}
+ #cgCard .mlCopies button{min-height:26px}
+ #cgCard .mlStats .sfReading i{display:none}
+}
+@media(max-width:670px) and (orientation:landscape){
+ #cgCard .mlStats{grid-template-columns:minmax(0,1fr) 4.5em;gap:.75em}
+ #cgCard .mlStats>section+section small{position:absolute;clip-path:inset(50%)}
+ #cgCard .mlStats>section+section b{grid-column:2}
+ #cgCard .mlStats h4{text-align:right}
+ #cgCard .mlStats .sfReading i{display:none}
+ #cgCard .mlRack button.cgIssue{height:2.75em;padding-block:.14em;gap:0}
+}
 `;

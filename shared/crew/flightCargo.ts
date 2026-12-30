@@ -4,6 +4,7 @@ import type { Foundry } from '../armory.ts';
 import { type CargoGrid, type CargoItem, footprint, stackLimit, salvage, supplyKinds, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
 import { materials, salvage as goods, parts, skins, scrap, trinkets } from './cargo.ts';
+import { meleeIds } from './melee.ts';
 import { protection } from './protection.ts';
 import { contents } from './fieldCargo.ts';
 import { packSize } from './storage.ts';
@@ -36,6 +37,7 @@ const kinds = [
   ...scrap,
   ...skins,
   ...protection,
+  ...meleeIds,
 ] as const;
 const blanks = [
   ...kinds.map((kind) => fitted({ id: 'field', kind, count: 1, tier: 0 })),
