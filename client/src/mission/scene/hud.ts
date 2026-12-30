@@ -6,6 +6,7 @@ import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { dropReturn, fieldClock, roadBearing, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { takesRows } from '../dialogue.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
@@ -65,7 +66,7 @@ function mark(x: number, y: number, z: number, open: boolean, color = red) {
     dx,
   } = routeMarker(edge, a, dir, {
     touch: touchMode,
-    radio: Boolean(run.note),
+    radio: takesRows(run.note),
     armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
     hostile: true,
   });
@@ -323,7 +324,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
         )[s],
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
-  else if (!ordersOpen && !orbitalsOpen && !full && !run.note) {
+  else if (!ordersOpen && !orbitalsOpen && !full && !takesRows(run.note)) {
     const tip = guide.hint(run, profile, mode, !!state.secondary, target, !!bracketed, prefs);
     if (tip) hint(tip);
   }

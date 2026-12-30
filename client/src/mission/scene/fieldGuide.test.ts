@@ -278,6 +278,21 @@ test('the heavy primer also observes the boundary, captures, live grenades and e
   assert.match(guide(equipped)!, /Lob a grenade/);
 });
 
+test('command’s radio leaves the help for a beacon up, and a squadmate’s line still takes its place', () => {
+  const armed = {
+    step: 'operation',
+    sortie,
+    brought: [{ slot: 7, ready: true }],
+    action: 'throw',
+    ordnance: 'ready',
+    support: { ...support, selected: 7, target: { x: 0, z: 0 } },
+  };
+  const line = { who: 'Dorset command', text: 'Fleetfall. Get clear.', born: 19, end: 22 };
+  const command = { ...line, command: { serial: 1, distress: false } };
+  assert.match(callGuide(scene({ ...armed, note: command }), file, 'keys', false)!, /to throw/);
+  assert.equal(callGuide(scene({ ...armed, note: line }), file, 'keys', false), undefined);
+});
+
 test('the live lesson follows the device preset and menu mode independently', () => {
   const hint = (more: object, keyPreset: 'close' | 'classic') =>
     new FieldGuide().hint(scene(more), file, 'keys', false, -1, false, { keyPreset, ordnanceMode: 'hold' });

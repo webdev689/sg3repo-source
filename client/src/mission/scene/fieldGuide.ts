@@ -7,6 +7,7 @@ import { isHeavy } from '../../rules/ordnance.ts';
 import { nextWeapon } from '../arms/weaponSlots.ts';
 import { liveThrow } from '../demolition.ts';
 import { missionOf } from '../activeMission.ts';
+import { takesRows } from '../dialogue.ts';
 import { PIECE } from '../ordnance/clock.ts';
 import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
@@ -29,7 +30,7 @@ function quiet(run: Run, file: Profile) {
     !run.squad?.out &&
     !run.ride &&
     !run.returnToArea &&
-    !run.note &&
+    !takesRows(run.note) &&
     !run.utility?.held &&
     !liveThrow(run) &&
     run.blade?.ready !== false &&

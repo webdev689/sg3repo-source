@@ -140,6 +140,11 @@ test('boost shortcut follows the same exhaustion gate as movement', () => {
   assert.equal(shortcut(), 'PAUSE');
   run.p.tired = false;
   assert.equal(shortcut(), 'BOOST');
+  const line = { who: 'Dorset command', text: 'Fleetfall. Get clear.', born: 0, end: 3 };
+  run.note = { ...line, command: { serial: 1, distress: false } };
+  assert.equal(shortcut(), 'BOOST');
+  run.note = line;
+  assert.equal(shortcut(), 'PAUSE');
 });
 
 test('the intro keeps supply counts and points to pause without offering inaccessible inventory shortcuts', () => {

@@ -1,4 +1,5 @@
 // A single channel strip leaves the crosshair, captions, equipment and touch controls free.
+import { takesRows } from '../dialogue.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { strikes } from '../ordnance/clock.ts';
 import { C } from '../arms/painter.ts';
@@ -32,9 +33,9 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
   const off = p.depth <= 0 || p.x < lo || p.x > hi;
   const left = angle(atan2(x - run.p.x, run.p.z - z) - run.p.yaw) < 0;
   const px = off ? (left ? lo : hi) : p.x;
-  const caption = run.note && stageOf(run.step).combat;
+  const caption = takesRows(run.note) && stageOf(run.step).combat;
   // Three rows of large caption reach 11 pixels farther down.
-  const large = run.note && prefs.largeCaptions && (touchMode || caption) ? 11 : 0;
+  const large = takesRows(run.note) && prefs.largeCaptions && (touchMode || caption) ? 11 : 0;
   const top = (touchMode || caption ? 137 + large : open ? 120 : 78) + edge.t;
   const center = abs(px - 384 - edge.x) < 109;
   const py = off ? 176 + edge.t : clamp(p.y - 18, top, center ? 133 + large + edge.y : 255 + edge.b);

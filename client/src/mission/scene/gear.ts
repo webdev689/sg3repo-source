@@ -10,6 +10,7 @@ import { grenadeReady, liveThrow } from '../demolition.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
+import { takesRows, type Performed } from '../dialogue.ts';
 import { drawItem } from '../itemArt.ts';
 import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
@@ -25,7 +26,7 @@ type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade'
 type StripState = BladeState &
   Deployment &
   Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
-    note: { who: string } | null;
+    note: Pick<Performed, 'who' | 'command'> | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'utilityEmpty' | 'weaponEffects'>;
 
@@ -69,7 +70,7 @@ export function equipment(run: State, file: File) {
 
 function movement(run: StripState, file: File) {
   const m = run.p.motion;
-  if (!m || run.note || run.aim > 0.5) return '';
+  if (!m || takesRows(run.note) || run.aim > 0.5) return '';
   if (m.ledge > 0) return 'CLIMB';
   return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }

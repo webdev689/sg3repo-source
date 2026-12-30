@@ -21,6 +21,9 @@ export type Performed = Line & {
 };
 type Cue = readonly [number, number, string, string];
 
+/** Whether a spoken line takes the rows of the help and the markers. Command's radio has a row of its own. */
+export const takesRows = (note: Pick<Performed, 'command'> | null) => !!note && !note.command;
+
 export function liveCaption(note: Performed | null, t: number): Performed | null {
   return note && note.end > note.born && Number.isFinite(note.end - note.born) && t >= note.born - 1e-6 && t < note.end
     ? note

@@ -1,5 +1,6 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
+import { takesRows } from '../dialogue.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import {
   called,
@@ -237,7 +238,7 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
   }
   const time = run.t - since.at;
   if (time >= WORDS && time < WORDS + 3) return [`${key('V', 'D-pad →', 'VIEW')}   Camera     ${out}`];
-  if (!run.note && !run.returnToArea) {
+  if (!takesRows(run.note) && !run.returnToArea) {
     const sight = sightGuide(car, ride, time, touchMode ? 'touch' : padMode ? 'pad' : 'keys');
     if (sight) return [time < WORDS ? sight + '     ' + out : sight];
   }
