@@ -189,7 +189,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
 
   function rallyFor(commander: Commander): Rally {
     const seat = seatOf(commander),
-      receipt = paid.get(commander.account);
+      slip = paid.get(commander.account);
     const all = atPads(),
       away = [...there.values()].filter((each) => !all.includes(each));
     const chief = (each: Commander) => Number(each.account === leader());
@@ -205,9 +205,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, locked, refused, told },
       ...{ count: count === null ? null : Math.ceil(count / TICK_HZ), start: flown?.start ?? null },
       wait: late && late < LATE * TICK_HZ ? Math.ceil(LATE - late / TICK_HZ) : null,
-      ...(receipt && ownsSeat(receipt.seat, commander)
-        ? { paid: receipt.number, paidReceipt: receipt.id }
-        : { paid: 0 }),
+      ...(slip && ownsSeat(slip.seat, commander) ? { paid: slip.number, paidReceipt: slip.id } : { paid: 0 }),
     };
   }
 

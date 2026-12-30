@@ -60,11 +60,10 @@ import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
 import { orbitalRaise } from './quickCall.ts';
-import { Settlement } from './settlement.ts';
+import { roomRecovery } from './roomRecovery.ts';
 import { roomLines } from './roomLines.ts';
 import { looksBehind } from './seatControls.ts';
 import { Shell } from './shell.ts';
-import { crewUpdates } from './foundry.ts';
 import { FoundryPlayer } from './foundryPlayer.ts';
 import { ShipPainter } from './shipPainter.ts';
 import { shipProfiles } from './shipProfiles.ts';
@@ -249,19 +248,10 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
-  const settlement =
-    accounts &&
-    new Settlement(
-      () => {
-        const file = mission.profile();
-        return JSON.stringify([accounts.revision, slot(), file?.alias, file?.intro?.seed]);
-      },
-      (seat, receipt) => accounts.paid(seat, receipt),
-      () => {
-        crew?.ask(slot());
-        link.rejoin();
-      },
-    );
+  const { settlement, enlist } = roomRecovery({
+    ...{ accounts, mission, slot, crew, platform },
+    ...{ link, war, court, company, squad },
+  });
   const missions = new Expedition({
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
     load: async () => {
@@ -361,18 +351,6 @@ export async function runGame(
     }));
   });
 
-  // Online the accounts keep the crew, and the page has it from them; alone the page keeps it.
-  const enlist = crewUpdates((owner, slot) => {
-    if (crew) crew.ask(slot);
-    else platform.menus({ kind: 'enlist', slot, owner });
-  });
-  addEventListener('online', () => {
-    settlement?.networkBack();
-    war?.stale();
-    // A failed first read left the crew unknown. Let the next frame ask again for the current slot.
-    if (crew) enlist(undefined, slot());
-    [link, court, company, squad].forEach((room) => room?.networkBack());
-  });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   const vessel = new ShipPainter(device, layers.bridge.format);
   let steps = new FixedStep();

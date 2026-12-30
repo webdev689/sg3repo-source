@@ -87,7 +87,7 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   join takes the latest settings and file.
 - **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
-  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way. Each message
+  is opened, with the ticket in hand, so a socket that never answers is let go and tried again. Each message
   moves the deadline forward by 5 seconds. If the check runs at least 100 ms late, the game gives queued replies
   one more second to arrive, online or alone. The next timer or frame checks that limit even if it too is late.
 - **Stopped.** Where the table says the game stops, the page ends the game's thread and its sound under the line
