@@ -114,6 +114,11 @@ export function look({
   return { eye: [...eye], yaw: Math.atan2(x, -z), pitch: Math.atan2(y, Math.hypot(x, z)), hfov };
 }
 
+// The old command bay's sky is no longer drawn. Its slot can hold the new
+// door sign without moving a single baked UV on the rest of the deck.
+const title = 'FIRING RANGE';
+export const rangeSign = { title, w: title.length * 6 - 1, h: 7 } as const;
+
 /** Keep the passage, crew recess, Operations and hangar at their authored coordinates.
  *  The first threshold feet are at -5.126, the old bay furniture starts at -5.78.
  *  The bay's glazing alone showed the painted sky, the dearest tile of the atlas, so that is not painted either. */
@@ -121,6 +126,9 @@ export function joinedDeck<
   T extends { groups: Group[]; blocks?: readonly { z: number }[]; atlas: { tiles: Readonly<Record<string, Slot>> } },
 >(deck: T) {
   const tiles = Object.fromEntries(Object.entries(deck.atlas.tiles).filter(([key]) => key !== 'sky'));
+  const sky = deck.atlas.tiles['sky'];
+  const { w, h } = rangeSign;
+  if (sky && sky.w >= w && sky.h >= h) tiles['litRange'] ??= { x: sky.x, y: sky.y, w, h };
   return {
     ...deck,
     atlas: { ...deck.atlas, tiles },

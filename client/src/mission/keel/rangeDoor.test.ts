@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Group, shown, VERTEX_BYTES } from './frame.ts';
+import { type Group, joinedDeck, shown, VERTEX_BYTES } from './frame.ts';
 import { deckPieces } from './hangarPieces.ts';
 import { HANGAR } from './kit.ts';
 import { rangeDoor, RANGE_DOOR } from './rangeDoor.ts';
@@ -31,10 +31,25 @@ test('the marked interlock is built into the existing port airlock, opposite Cre
     const central = Math.abs(z - station.z) <= 0.47;
     assert.ok(u <= (central ? -1.262 : -1.398) + 1e-6 || (u <= x + 1e-6 && y > 2.1));
     if (view.getUint8(at + 19) !== 255 || u < -1.341) continue;
-    if (y > 2.2) sign++;
+    if (y > 2.2 && Math.abs(z - station.z) < 0.85) sign++;
     else if (central) sight++;
   }
-  assert.ok(sign > 500 && sight > 250);
+  assert.equal(sign, 6, 'the illuminated lettering shares a single filtered quad');
+  assert.ok(sight > 250);
+});
+
+test('the sign reuses only the removed sky and respects decks with their own sign slot', () => {
+  const sky = { x: 2, y: 2, w: 768, h: 320 };
+  const wall = { x: 774, y: 2, w: 32, h: 32 };
+  const deck = { groups: [], atlas: { tiles: { sky, wall } } };
+  const { atlas } = joinedDeck(deck);
+  assert.deepEqual(atlas.tiles, { wall, litRange: { x: 2, y: 2, w: 71, h: 7 } });
+  assert.deepEqual(deck.atlas.tiles, { sky, wall });
+  const litRange = { x: 2, y: 330, w: 71, h: 7 };
+  assert.deepEqual(joinedDeck({ groups: [], atlas: { tiles: { sky, wall, litRange } } }).atlas.tiles, {
+    wall,
+    litRange,
+  });
 });
 
 test('a touch on the recessed reader still passes through the interlock plane on approach', () => {

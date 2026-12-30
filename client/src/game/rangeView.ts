@@ -244,7 +244,7 @@ function hud(
     const y = Math.max(top + 66, Math.min(h / 2 - 66, info - 143));
     pen.bevel(mid - 158, y, 316, 132, 8, C.ink, C.glass, true);
     pen.box(mid - 126, y + 66, 252, 1, C.teal);
-    label(ctx, drills.newBest ? 'NEW PERSONAL BEST' : 'DRILL COMPLETE', mid, y + 15, 13, C.gold, 275, 'DM', 'center');
+    label(ctx, drills.newBest ? 'PERSONAL BEST' : 'DRILL COMPLETE', mid, y + 15, 13, C.gold, 275, 'DM', 'center');
     label(ctx, drills.points + ' PTS', mid, y + 43, 37, C.hot, 280, 'Barlow', 'center');
     label(ctx, detail, mid, y + 84, 14, C.ice, 287, 'Space', 'center');
     label(

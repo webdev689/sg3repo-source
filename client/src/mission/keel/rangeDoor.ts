@@ -2,7 +2,7 @@
 // Its new fittings sit on that seal. The doorway, the invite and the guide share the same position.
 import type { Piece } from './hullPieces.ts';
 import type { Kit, Point } from './kit.ts';
-import { glyphs } from './pixels.ts';
+import { rangeSign } from './frame.ts';
 
 const socket = { x: -1.281, z: 0.16, reach: 3.24 };
 export const RANGE_DOOR = {
@@ -19,31 +19,19 @@ export const RANGE_DOOR = {
   station: socket,
 } as const;
 
-/** Light each stroke of the Keel's own lettering on a black strip, keeping the
- *  plate legible past the crew console without changing the ship's baked UVs. */
+// One filtered face keeps thin strokes steady when looking along the passage.
 function marquee(kit: Kit) {
-  const title = 'FIRING RANGE';
   const size = 0.023;
   const height = 2.455;
   const { z } = socket;
   kit.block([-1.365, height, z], [0.114, 0.355, 2.07], 'brushed', 0.024);
   kit.block([-1.313, height, z], [0.032, 0.295, 1.995], 'black');
-  for (let k = 0; k < title.length; k++) {
-    const code = glyphs[title[k]!]!;
-    for (let j = 0; j < 7; j++) {
-      const bits = parseInt(code.slice(2 * j, 2 * j + 2), 16);
-      for (let i = 0; i < 5; i++) {
-        if (!(bits & (16 >> i))) continue;
-        const centre: Point = [-1.294, height + (3 - j) * size, z + (title.length * 3 - 1 - k * 6 - i) * size];
-        kit.inlay(centre, [0, 0, -size], [0, -size, 0], 'litWhite');
-      }
-    }
-  }
+  kit.inlay([-1.294, height, z], [0, 0, -rangeSign.w * size], [0, -rangeSign.h * size, 0], 'litRange');
   for (const side of [-1, 1]) {
     kit.lamp([-1.299, height, z + 0.911 * side], [0.026, 0.18, 0.054], 'litAmber');
     kit.block([-1.443, 1.52, z + 1.241 * side], [0.079, 1.78, 0.114], 'rib');
     for (const y of [0.98, 1.54, 2.1])
-      kit.lamp([-1.413, y, z + 1.241 * side], [0.022, 0.453, 0.036], y < 1 ? 'litAmber' : 'litBlue');
+      kit.lamp([-1.413, y, z + 1.241 * side], [0.022, 0.453, 0.036], y < 1 ? 'litAmber' : 'litDim');
   }
 }
 
