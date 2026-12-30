@@ -56,15 +56,7 @@ export function envoyStage(data: EnvoyMenu) {
   const mark = district ? factionGlyph(district) : shop ? marketMark(shop) : factionGlyph(factions[data.index]!);
   const address = district ? districts[factions.indexOf(district)]!.name : shop ? 'Town square' : ward.name;
   const name = shop ? marketNames[shop] : ward.faction;
-  const job = district
-    ? 'Faction supply'
-    : shop === 'atelier'
-      ? 'Cosmetics'
-      : shop
-        ? { black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[
-            shop as 'black' | 'tailor' | 'convenience'
-          ]
-        : 'Faction envoy';
+  const job = district ? 'Faction supply' : shop ? 'Cosmetics' : 'Faction envoy';
   if (district)
     return `<section class="fxDesk">
   <header class="fxHeader"><div class="fxCrest">${mark}</div><div><small>${address} &nbsp; / &nbsp; ${text(data.name)}</small><h1 id="envoyName">${name}</h1></div>

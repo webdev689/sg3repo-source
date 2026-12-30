@@ -58,10 +58,16 @@ impl Crew {
         if !car.intact() {
             return 0;
         }
+        // A captured Panther can resume autonomous orders after its commander
+        // leaves. The original crew's bailout flag stays set to prevent a second
+        // dismount, even when the new side has taken over the controls.
+        let commanded = run.gunners_pad(car.id).is_some();
+        let autonomous = !self.out
+            || (car.running && !commanded && self.abandoned.is_none() && self.empty.is_none() && run.t >= self.handoff);
         let mut seats = 0;
-        if !self.out || run.gunners_pad(car.id).is_some() {
+        if autonomous || commanded {
             seats |= 1 << Chair::Wheel as u32;
-            if car.frame == Frame::Panther && !car.racked() && !self.out {
+            if car.frame == Frame::Panther && !car.racked() && autonomous {
                 seats |= 1 << Chair::Gun as u32;
             }
         }

@@ -35,6 +35,97 @@ fn drawn() -> Run {
     run
 }
 
+fn at_ledge(x: f64, z: f64, yaw: f64) -> Run {
+    let mut file = Profile::new_file();
+    file.starter = Some(Gun::Crimson);
+    let mut run = Run::new(file, None, Options::default(), 17);
+    run.start(Step::Breach);
+    run.host.clear();
+    run.reset_player(z, x);
+    run.player.yaw = yaw;
+    run
+}
+
+#[test]
+fn a_grab_frees_both_hands_but_keeps_the_blade_selected() {
+    let trigger = Input { held: Held { fire: true, aim: true, ..Held::default() }, ..Input::default() };
+    for (z, kind, ticks) in [(196.45, Travel::Mantle, 30), (197.44, Travel::Climb, 50)] {
+        let mut run = at_ledge(-9.15, z, -core::f64::consts::FRAC_PI_2);
+        run.profile.boost_pack = kind == Travel::Climb;
+        let rounds = run.rounds(Gun::Crimson).unwrap();
+        run.command(Command::Blade);
+        advance(&mut run, 29, Held::default());
+        run.sprint = kind == Travel::Climb;
+        advance(&mut run, 12, Held::default());
+        let guard = run.blade.lower;
+        run.command(Command::Jump);
+        for tick in 1..ticks {
+            run.tick(&trigger);
+            assert_eq!(run.player.motion.kind, kind);
+            assert!(run.blade.drawn && !run.blade.moving(), "{kind:?} tick {tick}");
+            assert_eq!(run.blade.lower, guard);
+            run.command(Command::Quick);
+            run.command(Command::Blade);
+        }
+        assert!(run.state_json().contains(r#""blade":{"drawn":true"#));
+        run.tick(&trigger);
+        assert_eq!(run.player.motion.kind, Travel::Ground);
+        assert_eq!(run.blade.swing.unwrap().cut, Move::Cross);
+        assert_eq!(run.aim, 0.);
+        assert_eq!(run.rounds(Gun::Crimson), Some(rounds));
+    }
+}
+
+#[test]
+fn grabbing_cancels_the_swing_and_its_followup_without_reversing_a_weapon_change() {
+    for (draw, command, kept) in [
+        (false, Command::Quick, false),
+        (false, Command::Blade, true),
+        (true, Command::Blade, false),
+        (true, Command::Quick, true),
+    ] {
+        let mut run = at_ledge(-9.15, 196.45, -core::f64::consts::FRAC_PI_2);
+        if draw {
+            run.command(Command::Blade);
+            advance(&mut run, 29, Held::default());
+        }
+        run.command(command);
+        if draw && command == Command::Quick {
+            advance(&mut run, 12, Held::default());
+            run.command(Command::Quick);
+            assert_eq!(run.blade.queued, Some(Move::Cross));
+        }
+        run.command(Command::Jump);
+        run.tick(&Input::default());
+        assert_eq!(run.player.motion.kind, Travel::Mantle);
+        for _ in 1..30 {
+            run.tick(&Input::default());
+        }
+        assert_eq!(run.player.motion.kind, Travel::Ground);
+        assert_eq!(run.blade, Blade { drawn: kept, ..Blade::default() });
+    }
+}
+
+#[test]
+fn an_airborne_catch_interrupts_the_plunge_without_banking_another_strike() {
+    let mut run = at_ledge(19.5, 196., 0.);
+    run.command(Command::Blade);
+    advance(&mut run, 29, Held::default());
+    run.command(Command::Jump);
+    for _ in 0..4 {
+        run.tick(&Input::default());
+    }
+    run.command(Command::Quick);
+    assert_eq!(run.blade.swing.unwrap().cut, Move::Plunge);
+    run.tick(&Input { held: Held { x: 1., fire: true, ..Held::default() }, ..Input::default() });
+    assert_eq!(run.player.motion.kind, Travel::Mantle);
+    for _ in 1..30 {
+        run.tick(&Input::default());
+    }
+    assert_eq!(run.player.motion.kind, Travel::Ground);
+    assert_eq!(run.blade, Blade { drawn: true, ..Blade::default() });
+}
+
 #[test]
 fn quick_returns_to_gun_and_only_strikes_once_at_contact() {
     let mut run = range();

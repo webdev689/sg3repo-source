@@ -149,13 +149,13 @@ test('a lost limb is replaced for nothing, and a bionic one lost again is mended
   assert.deepEqual([person().bionics, person().injury], [['left arm'], 'Bionic repair, left arm']);
 });
 
-test('a lost Black Market gun is replaced with standard issue and its daily lot stays sold', () => {
+test('a lost gun from an envoy is replaced with standard issue and its daily lot stays sold', () => {
   const { open, crew, fly, have } = crewOf(1);
   have((all) => (all.credits = 2000));
-  const shop = () => marketDesk(open, 'Mariner', 'black', now);
+  const shop = () => marketDesk(open, 'Mariner', 'Jovian', now);
   const wanted = shop().items.find(({ item }) => item.kind === 'weapon')!;
   const key = marketKey(wanted.item);
-  const buy = () => marketDesk(open, 'Mariner', 'black', now, { revision: shop().revision, key });
+  const buy = () => marketDesk(open, 'Mariner', 'Jovian', now, { revision: shop().revision, key });
   buy();
   const board = gearDesk(open, 'Mariner')!;
   const lead = crew().soldiers[0]!;

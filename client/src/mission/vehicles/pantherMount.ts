@@ -95,7 +95,7 @@ export interface WheelPose {
 }
 
 export function mountPanther(
-  g: Drawer,
+  g: Drawer | undefined,
   rig: PantherRig,
   a: PantherPose,
   wheel: (index: number) => WheelPose,
@@ -105,6 +105,15 @@ export function mountPanther(
   const body = compose(turn(yaw), compose(tilt(a.pitch), bank(a.roll)));
   const base: Point = [x, y, z];
   const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
+  const traverse = compose(body, turn(a.gunYaw));
+  const pivot = move(body, socket, base);
+  pivot[1] -= a.sag;
+  const joint = move(traverse, [0, ROOF_JOINT[1] - socket[1], ROOF_JOINT[2] - socket[2]], pivot);
+  const gun = compose(traverse, tilt(a.gunPitch));
+  // The roof optic needs the exact same aim and chassis as the field. Skip all
+  // tyre placement and contact probes when the exterior is hidden.
+  const pose = { hull, gun, joint, body, base };
+  if (!g) return pose;
   const ground = (u: number, w: number): V => {
     const at = x + u * cos(yaw) - w * sin(yaw),
       v = z + u * sin(yaw) + w * cos(yaw);
@@ -158,13 +167,8 @@ export function mountPanther(
     const rolls = wornAs(wear, WORN.panther, WORN.wheel);
     place(g, rig[id], compose(axle, spin), pos, tint, [u, tyreRadius, w], rolls);
   }
-  const traverse = compose(body, turn(a.gunYaw));
-  const pivot = move(body, socket, base);
-  pivot[1] -= a.sag;
   if (a.rack) place(g, a.rack, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   else place(g, rig.turret, traverse, pivot, tint, socket);
-  const joint = move(traverse, [0, ROOF_JOINT[1] - socket[1], ROOF_JOINT[2] - socket[2]], pivot);
-  const gun = compose(traverse, tilt(a.gunPitch));
   if (!a.rack) place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, ROOF_JOINT);
-  return { hull, gun, joint };
+  return pose;
 }

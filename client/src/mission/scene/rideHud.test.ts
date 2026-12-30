@@ -155,3 +155,54 @@ test('the Meerkat diamond follows its rotating joint on a bank and range stays r
   assert.ok(Math.abs(Math.hypot(...side) - Math.hypot(...leaned)) < 1e-6);
   assert.equal(rangeFrom({ x: 5, z: -8 }, { x: 2, z: -4 }), 5);
 });
+
+test('the roof sight and ballistic sight keep their direction cue through a cutout, behind cover and off-screen', async () => {
+  const { crosshair } = await import('./rideHud.ts');
+  const skip = () => undefined;
+  const marks: number[][] = [];
+  const rings: number[][] = [];
+  const labels: [string, number, number][] = [];
+  const ctx = {
+    save: skip,
+    restore: skip,
+    fillRect: skip,
+    beginPath: skip,
+    translate: skip,
+    lineTo: skip,
+    stroke: skip,
+    moveTo: (x: number, y: number) => marks.push([x, y]),
+    arc: (x: number, y: number, r: number) => rings.push([x, y, r]),
+    fillText: (text: string, x: number, y: number) => labels.push([text, x, y]),
+  };
+  const hit = { x: 0, y: 216, depth: 10 };
+  const g = {
+    cam: { x: 0, y: 0, z: 0 },
+    project: (x: number) => (x === 1 ? hit : { x: 384, y: 216, depth: 40 }),
+  };
+  const screen = { ...REF_SCREEN, safe: [0, 42, 21, 38] };
+  setFrame({ ctx, g, run: { p: { yaw: 0, pitch: 0 } }, prefs: { steady: true }, screen } as unknown as Frame);
+  const seat = { target: [0, 0, -60], falls: [1, 0, -60], rounds: [0, 240], close: 0 };
+  for (const sight of [crosshair, ballisticSight]) {
+    const car = { x: 0, z: 0, frame: sight === crosshair ? 'panther' : 'mastiff', turret: { locked: true, heat: 1 } };
+    const draw = (x: number, y: number, depth = 10) => {
+      marks.length = rings.length = labels.length = 0;
+      Object.assign(hit, { x, y, depth });
+      sight(...([car, seat] as unknown as Parameters<typeof ballisticSight>));
+      assert.ok(labels.some(([label]) => label === 'NO AMMO'));
+      assert.ok(!labels.some(([label]) => label === 'OVERHEATED'));
+    };
+    draw(54, 216);
+    assert.ok(marks.some(([x, y]) => x === 331 && y === 216));
+    assert.equal(rings.length, 0);
+    draw(815, 216, -1);
+    assert.ok(marks.some(([x, y]) => x === 437 && y === 216));
+    if (sight === ballisticSight) assert.ok(labels.some(([label, x]) => label === '60 M' && x < 384));
+    draw(384, 440);
+    assert.ok(marks.some(([x, y]) => x === 384 && y === 252));
+    draw(390.5, 216);
+    assert.ok(rings.some(([x, y, r]) => x === 390.5 && y === 216 && (r ?? Infinity) <= 3));
+    draw(384, 186);
+    assert.ok(rings.some(([x, y]) => x === 384 && y === 186));
+    assert.ok(labels.some(([label, , y]) => label === 'NO AMMO' && y === (sight === crosshair ? 34 : 250)));
+  }
+});

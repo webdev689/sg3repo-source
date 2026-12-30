@@ -199,6 +199,8 @@ export interface Mustered {
 
 /** A mission under way. */
 export interface Start {
+  /** Stable across reconnects, even if a new room later reuses the flight number. Absent on older rooms. */
+  readonly receipt?: string;
   /** Which of the room's missions it is. */
   readonly number: number;
   readonly planned: Planned;
@@ -232,6 +234,7 @@ export interface Rally {
   readonly refused: 'ground' | 'war' | Barred | null;
   /** The number of the last mission the page's commander has been paid for, 0 for none. */
   readonly paid: number;
+  readonly paidReceipt?: string;
   /** What the last mission did for the war, once the accounts have counted it. */
   readonly told: Told | null;
 }

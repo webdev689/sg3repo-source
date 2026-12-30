@@ -1,11 +1,10 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
-import { addCurrency } from '../loot.ts';
 import type { CargoGrid } from '../cargo.ts';
 import { factionBoard, factionOrder, type FactionBoard } from './factionDesk.ts';
 import { bids, sell } from './marketSales.ts';
 import { saveGrids, storageLimit, storageOf, type Storage } from './storage.ts';
 import type { Foundry } from '../armory.ts';
-import { addCargo, countCargo, itemName, sellable, spareCargo, STACK_MOST, takeCargo } from './cargo.ts';
+import { addCargo, countCargo, spareCargo, STACK_MOST, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
 import { awardGun } from './workshop.ts';
 import {
@@ -51,7 +50,7 @@ export interface MarketBoard extends Partial<FactionBoard> {
   shards: number;
   items: readonly MarketOffer[];
   revision: string;
-  resetsAt: number | null;
+  resetsAt: number;
 }
 export interface MarketOrder {
   revision: string;
@@ -148,11 +147,6 @@ function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): Marke
   const services = district ? factionBoard(crew, id, now) : undefined;
   const full = services && services.gearCount >= storageLimit;
   if (vessel) rack.push(...bids(crew, vessel));
-  if (id === 'tailor') {
-    for (const { item, count, credits, tier } of sellable(crew)) {
-      rack.push({ kind: 'sale', id: item, count, credits, tier, name: itemName(item) });
-    }
-  }
   const items: MarketOffer[] = rack.map((item) => {
     const left = remaining(market, id, item, now);
     return {
@@ -205,7 +199,7 @@ export function marketDesk(
   if (!crewLabel(commander)) throw Error('Choose a commander.');
   const file = recruitFile(open, commander);
   const crew = file.crew ?? newRoster(commander.trim());
-  const grids = order && (districtMarket(id) || id === 'atelier') ? storageOf(crew) : undefined;
+  const grids = order && storageOf(crew);
   const board = offers(id, now, crew, grids);
   if (order === undefined) return board;
   if (!order || order.revision !== board.revision || now < (crew.market?.lastPurchase ?? 0)) throw Error(stale);
@@ -213,7 +207,7 @@ export function marketDesk(
   if (grids) saveGrids(crew, grids);
   const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
   const offer = board.items.find((entry) => marketKey(entry.item) === order.key);
-  if (order.quantity !== undefined && (offer?.item.kind !== 'sale' || !districtMarket(id)))
+  if (order.quantity !== undefined && offer?.item.kind !== 'sale')
     throw Error('Quantity applies only to a vessel sale.');
   if (!offer && districtMarket(id)) factionOrder(crew, stores, id, now, order.key);
   else if (offer) trade(crew, id, now, board, offer, order.quantity);
@@ -260,21 +254,15 @@ function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offe
       stores.glyphs.push(item.id);
       break;
     case 'weapon': {
-      if (id !== 'black' && id !== item.id) throw Error('This weapon is unavailable for purchase.');
+      if (id !== item.id) throw Error('This weapon is unavailable for purchase.');
       const { tier, archetype } = weaponLot(item);
       const seed = stockSeed(crew, item.variant, now);
       awardGun(crew, item.variant, tier, seed, `Purchased from ${marketNames[id]}.`, archetype);
       crew.guns.at(-1)!['purchased'] = true;
       break;
     }
-    case 'sale': {
-      if (board.vessel) return sell(crew, board.vessel, item.serial, quantity);
-      if (item.id === 'weapon') throw Error('This weapon cannot be sold here.');
-      const credits = addCurrency(crew.credits, item.credits * item.count);
-      takeCargo(crew, item.id, item.tier, item.count);
-      crew.credits = credits;
-      break;
-    }
+    case 'sale':
+      return sell(crew, board.vessel!, item.serial, quantity);
     case 'exchange':
       takeCargo(crew, item.cost, 0, item.amount);
       addCargo(crew, item.id, 0, 1);

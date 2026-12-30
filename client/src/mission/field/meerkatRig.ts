@@ -166,58 +166,64 @@ export function mountMeerkat(
   const body = compose(grown, compose(turn(a.yaw), compose(tilt(a.pitch), bank(a.roll))));
   const base: Point = [a.x, a.y, a.z];
   const hull = (u: number, v: number, w: number) => move(body, [u, v, w], base);
-  // A live contact shadow belongs to the grounded shoes. The hangar still takes its single quad.
-  if (a.down === undefined)
-    g.quad(
-      hull(-1.05, 0.008, -1.42),
-      hull(1.05, 0.008, -1.42),
-      hull(1.05, 0.008, 1.42),
-      hull(-1.05, 0.008, 1.42),
-      '#251e20',
-    );
-  const [plate, rolls, top] = [WORN.hull, WORN.wheel, WORN.turret].map((part) => wornAs(a.wear, WORN.meerkat, part));
-  place(g, rig.hull, body, base, tint, undefined, plate);
-  for (const [k, [side, far, rim, cog, tail, arm]] of (
-    [
-      [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL, rig.armL],
-      [1, a.right / SCALE, rig.wheelR, rig.sprocketR, rig.idlerR, rig.armR],
-    ] as const
-  ).entries()) {
-    const x = side * track;
-    const lifts = a.springs && stations.map((_, i) => a.springs![2 * i + k] ?? 0);
-    // Spin about the baked axle. Suspension moves the axle's destination, never the pivot in the mesh.
-    const spin = (mesh: Model, f: number, y: number, r: number, own = f, lift = 0) =>
-      place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y + lift, -f), tint, [x, y, -own], rolls);
-    // One wheel and its arm, baked amidships, stand at all five stations. The arm swings until it meets the hub.
-    for (const [i, f] of stations.entries()) {
-      const lift = lifts?.[i] ?? 0;
-      spin(rim, f, hub, wheel, 0, lift);
-      if (a.down !== undefined && a.down & (1 << (2 * i + k))) {
-        const pressure = shoeLoad(lift * SCALE);
-        g.contact?.(...hull(x, lift + 0.01, -f), 0.68, 0.68, 0.35 + 0.42 * pressure);
-      }
-      place(g, arm, compose(body, strut(lift)), hull(x, hung, -f - behind), tint, [x, hung, -behind], rolls);
-    }
-    spin(cog, ...sprocket);
-    spin(tail, ...idler);
-    for (const [f, y, way] of shoes(far, lifts)) {
-      // A shoe's plate was baked facing up, so it darkens as the belt turns it under.
-      const shade = 0.66 + 0.34 * cos(way);
-      const tone: Point = [tint[0] * shade, tint[1] * shade, tint[2] * shade];
-      place(g, rig.link, compose(body, tilt(way)), hull(x, y, -f), tone, undefined, rolls);
-    }
-  }
   const lean = wrecked ? compose(tilt(-0.06), bank(0.1)) : undefined;
   const mount = lean ? compose(body, lean) : body;
   const traverse = compose(mount, turn(a.turret));
   const pivot = hull(ring[0], ring[1] + (wrecked ? 0.05 : 0), ring[2]);
-  place(g, rig.turret, traverse, pivot, tint, ring, top);
-  place(g, rig[`${arms}Kit`], traverse, pivot, tint, ring, top);
   const onTop = (at: Point) => move(traverse, [at[0] - ring[0], at[1] - ring[1], at[2] - ring[2]], pivot);
-  const lifted = compose(traverse, tilt(LID * (a.lid ?? 0)));
-  place(g, rig.hatch, lifted, onTop(hatch), tint, hatch, top);
-  const eyes = onTop(head);
-  place(g, rig.head, a.sight && !wrecked ? looks(mount, eyes, a.sight) : traverse, eyes, tint, head, top);
+  const top = wornAs(a.wear, WORN.meerkat, WORN.turret);
+  // The periscope needs only the bearing, tube and sight. Skip the entire
+  // running gear, including the individual belt poses and contact shadows.
+  if (!optic) {
+    // A live contact shadow belongs to the grounded shoes. The hangar still takes its single quad.
+    if (a.down === undefined)
+      g.quad(
+        hull(-1.05, 0.008, -1.42),
+        hull(1.05, 0.008, -1.42),
+        hull(1.05, 0.008, 1.42),
+        hull(-1.05, 0.008, 1.42),
+        '#251e20',
+      );
+    const plate = wornAs(a.wear, WORN.meerkat, WORN.hull);
+    const rolls = wornAs(a.wear, WORN.meerkat, WORN.wheel);
+    place(g, rig.hull, body, base, tint, undefined, plate);
+    for (const [k, [side, far, rim, cog, tail, arm]] of (
+      [
+        [-1, a.left / SCALE, rig.wheelL, rig.sprocketL, rig.idlerL, rig.armL],
+        [1, a.right / SCALE, rig.wheelR, rig.sprocketR, rig.idlerR, rig.armR],
+      ] as const
+    ).entries()) {
+      const x = side * track;
+      const lifts = a.springs && stations.map((_, i) => a.springs![2 * i + k] ?? 0);
+      // Spin about the baked axle. Suspension moves the axle's destination, never the pivot in the mesh.
+      const spin = (mesh: Model, f: number, y: number, r: number, own = f, lift = 0) =>
+        place(g, mesh, compose(body, tilt(-far / (r + belt / 2))), hull(x, y + lift, -f), tint, [x, y, -own], rolls);
+      // One wheel and its arm, baked amidships, stand at all five stations. The arm swings until it meets the hub.
+      for (const [i, f] of stations.entries()) {
+        const lift = lifts?.[i] ?? 0;
+        spin(rim, f, hub, wheel, 0, lift);
+        if (a.down !== undefined && a.down & (1 << (2 * i + k))) {
+          const pressure = shoeLoad(lift * SCALE);
+          g.contact?.(...hull(x, lift + 0.01, -f), 0.68, 0.68, 0.35 + 0.42 * pressure);
+        }
+        place(g, arm, compose(body, strut(lift)), hull(x, hung, -f - behind), tint, [x, hung, -behind], rolls);
+      }
+      spin(cog, ...sprocket);
+      spin(tail, ...idler);
+      for (const [f, y, way] of shoes(far, lifts)) {
+        // A shoe's plate was baked facing up, so it darkens as the belt turns it under.
+        const shade = 0.66 + 0.34 * cos(way);
+        const tone: Point = [tint[0] * shade, tint[1] * shade, tint[2] * shade];
+        place(g, rig.link, compose(body, tilt(way)), hull(x, y, -f), tone, undefined, rolls);
+      }
+    }
+    place(g, rig.turret, traverse, pivot, tint, ring, top);
+    place(g, rig[`${arms}Kit`], traverse, pivot, tint, ring, top);
+    const lifted = compose(traverse, tilt(LID * (a.lid ?? 0)));
+    place(g, rig.hatch, lifted, onTop(hatch), tint, hatch, top);
+    const eyes = onTop(head);
+    place(g, rig.head, a.sight && !wrecked ? looks(mount, eyes, a.sight) : traverse, eyes, tint, head, top);
+  }
   const joint = onTop(trunnion);
   const gun: Axes = compose(traverse, tilt(wrecked ? -0.16 : a.gun));
   const { muzzle, recoil } = guns[arms];
@@ -228,5 +234,5 @@ export function mountMeerkat(
   const pen = optic ?? g;
   place(pen, rig[`${arms}Mount`], sight?.gun ?? gun, sight?.joint ?? joint, tint, trunnion, top);
   place(pen, rig[`${arms}Gun`], sight?.gun ?? gun, sight?.slide ?? slide, tint, trunnion, top);
-  return { hull, gun, joint, muzzle: end, sight, slide, arms };
+  return { hull, gun, joint, muzzle: end, sight, slide, arms, body, base };
 }

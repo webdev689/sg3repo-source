@@ -5,6 +5,7 @@ import { move } from '../field/pantherRig.ts';
 import { stationGun } from '../mount.ts';
 import type { Point } from '../render/g.ts';
 import { insideOf } from '../vehicles/cabin.ts';
+import { pantherCrew } from '../vehicles/pantherCrew.ts';
 import { distantMotors } from '../vehicles/motorPool.ts';
 import { landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle, type Look } from '../vehicles/vehicle.ts';
@@ -58,7 +59,14 @@ export function fieldVehicle(
   const distant = crew && !chair && distantArmour(g, car, ride?.id);
   const inside =
     car.frame === 'panther' && car.wrecked === null && !distant && g.cam.gunner !== car.id && (chair || off < CLEAR)
-      ? insideOf(g, car, steady ? 0 : t, chair, chair === 'wheel' ? handOf(run, profile) : undefined)
+      ? insideOf(
+          g,
+          car,
+          steady ? 0 : t,
+          chair,
+          chair === 'wheel' ? handOf(run, profile) : undefined,
+          pantherCrew(run, profile, car),
+        )
       : undefined;
   const assets = conquest?.combined?.assets;
   // A bridge or deck overhead cannot receive this vehicle's wheel shadows.

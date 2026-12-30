@@ -34,7 +34,7 @@ import {
 import { C, clamp, painter } from './painter.ts';
 import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
 import { muzzle, pose, ports, rotaryIndex } from './pose.ts';
-import { grip, windFrame } from './traversal.ts';
+import { bladeGrip, grip, windFrame } from './traversal.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
@@ -274,9 +274,10 @@ export function draw(
       held(ctx, s);
       ctx.restore();
     }
-    if (s.blade && stow < 1) {
+    const fold = s.blade ? Math.max(stow, bladeGrip(s.motion)) : 1;
+    if (fold < 1) {
       ctx.save();
-      ctx.translate(0, round(stow * bladeStow(e)));
+      ctx.translate(0, round(fold * bladeStow(e)));
       drawBlade(ctx, s, e);
       ctx.restore();
     }

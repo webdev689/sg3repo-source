@@ -621,7 +621,10 @@ test('recovery opens another stack for excess and keeps locked finds separate', 
     ],
   );
   // Both desks reload the committed roster. The market counts all of it, the workshop what is not locked.
-  const shop = () => marketDesk(open, 'Mariner', 'tailor', now);
+  const factions = { Jovian: { points: 15, opened: 0 } };
+  const market = { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: 0, factions } as const;
+  have((file) => Object.assign(file, { market }));
+  const shop = () => marketDesk(open, 'Mariner', 'Jovian', now);
   const marketCount = () => shop().items.find(({ item }) => item.kind === 'material' && item.id === 'material')!.held;
   assert.equal(marketCount(), STACK_MOST + 7);
   const source = board().cargo.find(({ hold, item }) => hold === 'vessel' && item === 'material')!;
@@ -629,7 +632,7 @@ test('recovery opens another stack for excess and keeps locked finds separate', 
   workshopDesk(open, 'Mariner', { kind: 'move', from: source, to: id, units: 2, revision: board().revision });
   assert.equal(marketCount(), STACK_MOST + 5);
   assert.equal(held(board()), STACK_MOST + 7);
-  marketDesk(open, 'Mariner', 'tailor', now, { key: 'exchange/highGrade', revision: shop().revision });
+  marketDesk(open, 'Mariner', 'Jovian', now, { key: 'exchange/highGrade', revision: shop().revision });
   assert.equal(marketCount(), STACK_MOST);
   assert.equal(held(board()), STACK_MOST + 2);
   assert.equal(held(board(), 'highGrade'), 1);

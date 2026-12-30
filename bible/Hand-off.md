@@ -69,9 +69,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   friendly troops, and enemies cross the roads** ([[Operations]]). Not yet known: how hard Normal is with Medpatches
   this rare, alone and with four.
 - **The four faction envoys trade, ask for two deliveries a day and hand out crates, soldiers wear armor and headgear,
-  and the Shard Atelier is the one shop left in the square** ([[The Economy]], [[Sol Court Market Walk]]). The rules,
-  stock and stalls of the three shops before them are still in the code, and only tests reach them. Not yet known: how
-  the prices and the armor feel over weeks of play, and how a trade goes on a real phone.
+  and the Shard Atelier is the one shop left in the square** ([[The Economy]], [[Sol Court Market Walk]]). Not yet
+  known: how the prices and the armor feel over weeks of play, and how a trade goes on a real phone.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
@@ -87,10 +86,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   sweep** ([[Operations]], [[The War]]). Not yet known: how it goes in a connected Company, above all when the orders
   change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the
   new stations play the usual sounds.
-- **Every vehicle is in first person, the Mastiff has four guns to choose from, and both armies field all nine
-  vehicles** ([[First Person in Every Vehicle]], [[Called Vehicles]], [[Vehicles]]). V, D-pad right or VIEW changes to a
-  camera behind the vehicle and back. Not yet known: how the cockpits and that camera feel on a phone and with a pad,
-  and how nine kinds of vehicle balance in a battle.
+- **Every vehicle is in first person, with its hull, the Mastiff's arms and legs and the Panther's crew in view, the
+  Mastiff has four guns to choose from, and both armies field all nine vehicles** ([[First Person in Every Vehicle]],
+  [[Called Vehicles]], [[Vehicles]]). V, D-pad right or VIEW changes to a camera behind the vehicle and back. Not yet
+  known: how the cockpits and that camera feel on a phone and with a pad, and how nine kinds of vehicle balance in a
+  battle.
+- **A silent room is let go after five seconds, and mission pay that comes late reaches the player on the deck**
+  ([[The Connection]], [[The Shared Mission]]). Not yet known: how it goes on a bad network with real players.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.

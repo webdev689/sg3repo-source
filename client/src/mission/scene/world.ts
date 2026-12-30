@@ -66,7 +66,7 @@ import { drawAxis } from './axisFilm.ts';
 import { DRIVE, GAP } from './departClock.ts';
 import { brokenFence, departing } from './departFilm.ts';
 import { ringAhead } from './axisStage.ts';
-import { drawYard } from './yard.ts';
+import { drawYard, roadCrew } from './yard.ts';
 import { drawRepairs } from './repairSparks.ts';
 
 /** The world seen from `c`. */
@@ -125,7 +125,7 @@ export function paintWorld(c: Camera) {
       inductionPad(t);
       fieldDrop();
       if (s === 'depart') {
-        drawYard(departing(run));
+        drawYard(departing(run), u >= DRIVE.up);
         brokenFence(u);
       } else drawYard(run);
     }
@@ -180,7 +180,7 @@ function road(c: Camera, chase: PursuitState) {
     c.skyTime = run.t;
     g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: chaseAir(chase.omen ?? 0) }, true);
     const seen = s === 'depart' ? departing(run) : run;
-    drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
+    drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t), roadCrew());
     for (const a of run.fx) fragment(a);
     g.end();
   } else drawAxis(c, chase);

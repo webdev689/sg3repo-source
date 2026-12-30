@@ -5,7 +5,7 @@ import { backdropAxis, backdropFaces } from './outerLand.ts';
 import { cutsInto } from '../scene/fragments.ts';
 import { shelter, sheltered } from './shelters.ts';
 import { forestFloor } from './forestFloor.ts';
-import { disturbed } from './clearance.ts';
+import { disturbed, type Cleared } from './clearance.ts';
 import { dugCell, type DugCell } from './dugGround.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
@@ -24,7 +24,11 @@ import { strataOf, tone, type paintField } from './groundPaint.ts';
 export { earth, paintField, tone, worn } from './groundPaint.ts';
 
 /** A squad's glades are exact circles. They leave the neighbouring grass and the wear map alone. */
-export type Planting = ReturnType<typeof paintField> & { cleared?: (x: number, z: number) => boolean };
+export type Planting = ReturnType<typeof paintField> & { cleared?: Cleared };
+
+/** Include neighbouring orders in the tile key. Roots offset by 2.5 m, height at most 25 m,
+ *  lean up to 42% of that height and radius up to 17.2%. */
+export const crystalReach = Math.ceil(2.5 + 25 * (0.42 + 0.172));
 
 export type Raise = (x: number, z: number, span: number, high: number) => void;
 
@@ -130,7 +134,7 @@ export function growth(
       belt === 5 || (infested && cluster > 0.52) || (Math.hypot(vent.x - x, vent.z - z) < 88 && cluster > 0.32);
     if (axis && r() < 0.12 && lane > 13 && slope < 0.82) {
       const height = 3 + 14 * r() ** 2 + (infested ? 8 * q : 0);
-      if (!cleared) shadow(x, z, height * 0.4, 0.26);
+      let visible = false;
       for (let t = 0; t < 3; t++) {
         const u = x + (r() - 0.5) * 5,
           v = z + (r() - 0.5) * 5,
@@ -143,9 +147,11 @@ export function growth(
             mode.raise(u + dx / 2, v + dz / 2, Math.max(Math.abs(dx), Math.abs(dz)) / 2 + radius, op.height(u, v) + H);
           continue;
         }
-        const pen = cleared || paint.cleared?.(u, v) ? omit : spiked;
-        crystal(pen as G, u, op.height(u, v) - 0.38, v, H, radius, dx, dz, t === 0);
+        const hidden = cleared || paint.cleared?.(u, v, { x: u + dx, z: v + dz, radius });
+        visible ||= !hidden;
+        crystal(hidden ? undefined : spiked, u, op.height(u, v) - 0.38, v, H, radius, dx, dz, t === 0);
       }
+      if (visible) shadow(x, z, height * 0.4, 0.26);
       continue;
     }
     if (province.terrain === 'storm' && k % 23 === 9 && slope < 0.6) {

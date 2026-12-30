@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Camera, FieldG } from '../render/g.ts';
+import type { Camera, FieldG, Point } from '../render/g.ts';
+import { FINISH } from '../render/geometry.ts';
 import { paintField } from './ecology.ts';
 import { FieldWear } from './fieldDamage.ts';
 import { capture } from './meshForTests.ts';
@@ -17,6 +18,62 @@ const op = generateRegion(provinces[1], 1041),
   draw = operationScene(op, paintField(op), wear);
 const eye = (x: number, z: number): Camera => ({ x, y: op.height(x, z) + 1.7, z, yaw: 0, pitch: 0 });
 const idle: Partial<FieldG> = { cam: eye(0, 0), begin() {}, tri() {}, sprite() {}, end() {}, cache() {} };
+
+test('orders in a ruined town clear its leaning crystal spires and change its cached mesh at both distances', (t) => {
+  // The same batch also paints the approach road. Supply only its missing canvas in Node.
+  const original = globalThis.OffscreenCanvas;
+  t.after(() => {
+    globalThis.OffscreenCanvas = original;
+  });
+  globalThis.OffscreenCanvas = class {
+    readonly getContext = () => ({
+      createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: () => undefined,
+    });
+  } as unknown as typeof OffscreenCanvas;
+  const ruin = op.landmarks.find(({ kind }) => kind === 'overrun')!,
+    key = 'ops-landmark' + op.landmarks.indexOf(ruin),
+    square = planOf(ruin).square!,
+    { p } = siteFrame(ruin.x, ruin.y, ruin.z, ruin.angle, ruin.seed),
+    [x, , z] = p(square.x, 0, square.z - 4),
+    here = { x, z },
+    paint = paintField(op);
+  function inspect(reserved: boolean, away: number) {
+    const points: Point[] = [];
+    let revision = '';
+    const g: Partial<FieldG> = {
+      ...idle,
+      box() {},
+      rod() {},
+      patch() {},
+      quad(a, b, c, d, colour) {
+        if (typeof colour === 'number' && colour >>> 24 === FINISH.crystal) points.push(a, b, c, d);
+      },
+      tri(a, b, c, colour) {
+        if (typeof colour === 'number' && colour >>> 24 === FINISH.crystal) points.push(a, b, c);
+      },
+      cache(name, build, stamp) {
+        if (name !== key) return;
+        revision = stamp!;
+        build();
+      },
+    };
+    const draw = operationScene(op, paint, wear, reserved ? [here] : []);
+    draw(g as FieldG, { ...eye(x, z + away), y: ruin.y + 36, pitch: -0.18 }, 35, 0);
+    return { revision, points };
+  }
+  const inside = ([u, , v]: Point) => Math.hypot(x - u, z - v) <= 12;
+  for (const away of [20, 370]) {
+    const before = inspect(false, away),
+      after = inspect(true, away);
+    assert.ok(before.points.some(inside), 'the clearing goes through a real spire');
+    assert.notEqual(before.revision, after.revision);
+    assert.ok(after.points.length, 'the outlying spires survive');
+    assert.ok(!after.points.some(inside));
+    const known = new Set(before.points.map((p) => p.join()));
+    assert.ok(after.points.every((p) => known.has(p.join())));
+  }
+});
 
 /** Walks these places, and tells each batch of the town that was made over again on the way. */
 function madeAgain(way: readonly Camera[]): string[] {

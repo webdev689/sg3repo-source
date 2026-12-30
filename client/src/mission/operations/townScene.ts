@@ -2,6 +2,7 @@
 // for a whole town together, and dressed lot by lot round the eye, so nobody's step makes a town again.
 import type { Camera, G, Usage } from '../render/g.ts';
 import type { Damage } from './cityScene.ts';
+import type { Cleared } from './clearance.ts';
 import { nearRooms } from './nearRooms.ts';
 import type { Region } from './regions.ts';
 import type { Inside } from './roomArt.ts';
@@ -15,7 +16,12 @@ type Settled = Parameters<typeof drawRoomsAt>[1];
 /** What a lot of the place `name` goes by, to the rules that bring it down and among the rooms near the eye. */
 const called = (name: string, lot: number) => `${name}-lot-${lot}`;
 
-export function townScene({ province: { terrain }, landmarks, outskirts }: Region, revision: string, damage?: Damage) {
+export function townScene(
+  { province: { terrain }, landmarks, outskirts }: Region,
+  revision: string,
+  damage?: Damage,
+  cleared?: Cleared,
+) {
   const rooms = nearRooms();
   /** Every town and yard, with the name its lots go by in the damage done to them. */
   const settled: { h: Settled & { radius: number }; name: string }[] = [
@@ -55,8 +61,15 @@ export function townScene({ province: { terrain }, landmarks, outskirts }: Regio
     /** Its lots that are on their way down. Only from close by can anybody see into one. */
     fall(g: G, h: Settled, name: string, time: number) {
       if (damage)
-        drawFalls(g, h, name + '-lot-', terrain, damage, time, (lot) =>
-          rooms.at(called(name, lot)) < 0 ? 'none' : 'dressed',
+        drawFalls(
+          g,
+          h,
+          name + '-lot-',
+          terrain,
+          damage,
+          time,
+          (lot) => (rooms.at(called(name, lot)) < 0 ? 'none' : 'dressed'),
+          cleared,
         );
     },
   };

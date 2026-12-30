@@ -3,7 +3,6 @@
 import type { V } from './raumPath.ts';
 
 // Atlas slot and physical plot are independent of menu order and faction index.
-export type ShopDesign = 'black' | 'convenience' | 'tailor' | 'atelier';
 export const atelierPlot = 1;
 export const pendantName = 'Atelier / Suspended shard';
 export const atelierVendor = 'vendor-atelier';

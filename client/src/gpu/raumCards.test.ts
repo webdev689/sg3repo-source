@@ -150,7 +150,7 @@ test('the greenhouse, Atelier and waterfront fit vines to the rails and keep low
     assert.ok(Math.hypot(x - centreX, z - centreZ) + w / 2 < 0.99);
   }
   promenade(city, mesh, 2, { trim: '#eeeeee', light: '#ffcc55' });
-  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true), 'atelier');
+  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true));
   const vines = city.flora.filter((row) => row[5].startsWith('trailing.'));
   assert.equal(vines.length, 60);
   for (const [x, y, z, w, h, , angle] of vines) {

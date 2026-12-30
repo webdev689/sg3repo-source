@@ -23,6 +23,10 @@ code:
   - client/src/game/motorTrack.ts
   - client/src/mission/mount.ts
   - client/src/mission/vehicles/cabin.ts
+  - client/src/mission/vehicles/pantherCrew.ts
+  - client/src/mission/vehicles/seatedSoldier.ts
+  - client/src/mission/vehicles/gunnerDeck.ts
+  - client/src/mission/vehicles/mastiffSight.ts
   - client/src/mission/vehicles/pantherSeat.ts
   - client/src/mission/scene/gunSight.ts
   - client/src/mission/scene/vehicleOptics.ts
@@ -170,16 +174,25 @@ does. Once the tool is out, the same button takes the left seat.
 
 The driver sees the Panther's dashboard, turning wheel and their own hands. Passengers can look out from
 each occupied seat. The Panther gunner sees through the roof sight. The Meerkat has a periscope and the
-Mastiff has a framed canopy. Both leave the controls below the picture. From any seat, press V on a keyboard,
+Mastiff has a framed canopy. The Panther and Meerkat keep their full exterior scale and hull heading
+beneath the gun. Looking across the roof reveals different parts of the armour as the turret turns.
+The Mastiff pilot sees both arms on the fitted weapon. Look down to see the knees and hips beneath the cell.
+A level or raised sight stays clear through a sprint, takeoff and landing.
+The grip follows the moving receiver. A stride rocks the arms, the legs tuck in flight and the cell
+compresses on impact. Zoom damps this movement. Steady or zero camera shake removes the extra sway.
+From any seat, press V on a keyboard,
 press D-pad right on a controller or tap VIEW to switch to third person. Use the same control to return.
 The camera choice lasts until the game restarts ([[First Person in Every Vehicle]]).
 
 Each gun has two aiming marks. The crosshair is where its gunner looks, and the ring is where a round fired now
 would land, however the hull stands. The tank and walker show the horizontal range to the actual impact.
-A short round turns the ring amber even if the marks coincide. The sight shows an arrow when the impact is
-far from the center. The scale at the sides marks pitch every five degrees through both magnifications.
-A straight bar on the tank and an arc on the walker show cooling reserve or breech progress. The Panther's
-ring disappears when the gun aligns.
+A short round turns the ring amber even if the marks coincide. The sight shows an arrow when the projected impact
+leaves the usable glass, including under a corner of the visor. An aligned shot uses one mark.
+The pitch scale comes up on zoom. A straight bar on the tank and an arc on the walker show breech progress,
+low cooling reserve or a lockout. The lower panel keeps the round count and heat or loading progress visible
+between shots. Bearing and elevation sit
+above the phone's lower inset and dim before the panel slides away. An empty belt takes precedence
+over loading or heat notices.
 
 ## How it works
 
@@ -216,9 +229,9 @@ ring disappears when the gun aligns.
 - **The Panther Supply** ([[The Panther Supply Is a Panther Without a Turret]]) is the Panther's hull with a hatch and a
   rack in place of the turret (`supplyRack.ts`). `tail.rs` has who can reach the rack, from behind it as it stands, and
   each supply is a share of Field supplies. Whoever rides sees how many are left.
-- **The Panther's windows are clear** (`cabin.ts`): through them are the seats, a soldier in each one somebody has, the
-  belts of the others, the wheel as its driver turns it and the speed on the dash. Past 70 m they are dark, as the
-  parked and the enemies' are.
+- **The Panther's crew** follows the room's occupied seats. The squad sends each rider's chair so that
+  a seat change carries their face and uniform with them. Army drivers and gunners have stable appearances
+  from their side until the vehicle is abandoned or taken over. From inside, only the viewer is hidden.
 - **The Meerkat's own parts move**: the hatch lifts for whoever walks up, the sight head turns ahead of the turret, and
   each road wheel swings on its arm.
 - **Enemies fight the vehicle.** Each side of the hull gives one creature room to strike, or two on a Meerkat

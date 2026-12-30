@@ -101,6 +101,13 @@ impl Blade {
         self.drawn || self.swing.is_some()
     }
 
+    /// Both hands take the ledge. Cancel contact and the chain, keeping the chosen weapon and guard height.
+    /// Drawing selects the blade immediately. An explicit sheathe or a quick cut returns to the gun.
+    pub(crate) fn grab(&mut self) {
+        let drawn = self.drawn && self.swing.is_none_or(|swing| swing.cut != Move::Sheathe);
+        *self = Self { drawn, lower: self.lower, ..Self::default() };
+    }
+
     /// Whether the blade itself is moving: struck with, drawn or put away.
     pub(crate) fn moving(self) -> bool {
         self.swing.is_some()
@@ -232,7 +239,7 @@ impl Run {
     }
 
     pub(crate) fn advance_blade(&mut self, held: &Held) {
-        if !self.blade.active() {
+        if !self.blade.active() || self.player.motion.climbing() {
             return;
         }
         if self.blade.last.is_some_and(|(_, end)| (self.t - end) * 1000. > CHAIN_MS) {

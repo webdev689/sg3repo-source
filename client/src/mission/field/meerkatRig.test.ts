@@ -174,7 +174,8 @@ test('the hatch lifts at its hinge, and the sight head turns to the place looked
 });
 
 test('the lowered periscope keeps its mount and sliding tube without moving the field gun', () => {
-  const silent = { model() {}, quad() {} };
+  const unused = () => assert.fail('a periscope frame must skip the exterior');
+  const silent = { model: unused, quad: unused };
   for (const arms of ['auto', 'cannon', 'launcher'] as const) {
     for (const y of [2.38, 3.56]) {
       const pose = { ...still, arms, gun: 0.55, kick: 0.45 };

@@ -1,10 +1,11 @@
-//! Each gun keeps its own muzzle, physical traverse and ballistics. In the field the look starts at the
-//! optic itself. On the scripted road the same line also measures range for the chase.
+//! Each gun keeps its own muzzle, physical traverse and ballistics. The look starts at the optic
+//! both in the field and on the scripted road.
 
 use super::{Frame, Vehicle};
 use crate::events::Held;
 use crate::json::Writer;
 use crate::maths::{clamp, max, mix};
+use crate::ordnance::sight::along;
 use crate::parts::Action;
 use crate::run::Run;
 
@@ -38,37 +39,26 @@ impl Sights {
         [self.eye, way(run.player.yaw, run.player.pitch)]
     }
 
-    /// Preserve the chase's exact range calibration. The page draws from the point one arm ahead of
-    /// this origin. Another 1.4 metres along the same line is where the road starts testing for hits.
-    fn chase_boom(&self) -> [f64; 4] {
-        let [arm, side, high] =
-            [[7.2, 4.9], [0.8, 1.3], [3.15, 3.25]].map(|[hip, sights]| mix(hip, sights, self.close));
-        [arm, side, high, 0.055]
-    }
-
-    pub(crate) fn hang(
+    /// Clear the road at the roof sight itself. Raising a rear boom over the ground would lift
+    /// the optic off the Panther whenever the gunner looked up. Start testing 1.4 m along the ray.
+    pub(crate) fn chase_line(
         &mut self,
         car: &Vehicle,
         [yaw, pitch]: [f64; 2],
         close: f64,
-        floor: impl Fn(f64, f64) -> f64,
+        ground: f64,
     ) -> [[f64; 3]; 2] {
+        self.height = max(car.frame.optic(), ground + 0.55 - car.y);
+        self.eye = [car.x, car.y + self.height, car.z];
         self.close = close;
-        let [arm, side, high, tip] = self.chase_boom();
-        let (sin, cos) = (libm::sin(yaw), libm::cos(yaw));
-        let back = way(yaw, pitch - tip);
-        let pivot = [car.x + cos * side, car.y + high, car.z + sin * side];
-        let mut eye: [f64; 3] = core::array::from_fn(|i| pivot[i] - back[i] * arm);
-        eye[1] = max(eye[1], floor(eye[0], eye[2]) + 0.55);
-        (self.eye, self.marked) = (eye, None);
+        self.marked = None;
         let look = way(yaw, pitch);
-        [core::array::from_fn(|i| eye[i] + look[i] * (arm + 1.4)), look]
+        [along(self.eye, look, 1.4), look]
     }
 
-    pub(crate) fn write_chase(&self, out: &mut Writer<'_>) {
-        out.list("boom", &self.chase_boom());
-        out.list("tilt", &[DOWN, UP]);
-        self.write_mark(out);
+    /// Retain the chase's calibrated distance behind the optic for damage falloff alone.
+    pub(crate) fn chase_range_origin(&self, yaw: f64, pitch: f64) -> [f64; 3] {
+        along(self.eye, way(yaw, pitch), -mix(7.2, 4.9, self.close))
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {

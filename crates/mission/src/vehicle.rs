@@ -547,7 +547,11 @@ impl Run {
         for car in &self.vehicles {
             let seats = gunners.iter().map(|(_, gunner)| (gunner.car, gunner.chair));
             let seats = seats.chain(self.riders().map(|(_, id, chair)| (id, chair))).filter(|(id, _)| *id == car.id);
-            car.write(seats.fold(0, |crew, (_, chair)| crew | 1 << chair as u32), out);
+            let mut mask = seats.fold(0, |crew, (_, chair)| crew | 1 << chair as u32);
+            if mask == 0 && car.fielded && car.frame == Frame::Panther && car.roam.is_some() {
+                mask = self.front.as_ref().map_or(0, |front| front.motors.seats(self, car));
+            }
+            car.write(mask, out);
         }
         out.close("]");
     }

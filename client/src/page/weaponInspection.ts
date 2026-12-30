@@ -133,7 +133,7 @@ function wrap(content: string, title = 'Weapon details') {
   ${content}</dialog>`;
 }
 
-// Same bay, XP track, intrinsic and perk requirements for Black Market and Starfarer inspections.
+// Same bay, XP track, intrinsic and perk requirements for vendor and Starfarer inspections.
 export interface WeaponSheet extends Intrinsic {
   name: string;
   family: string;

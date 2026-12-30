@@ -250,7 +250,7 @@ impl Run {
         // already committed by the normal reload clock, never awarding the next magazine early.
         self.cancel_burst();
         self.pose(Action::Idle);
-        self.blade = crate::blade::Blade::default();
+        self.blade.grab();
         let rise = destination[1] - self.feet();
         let braced = price < 12.;
         let pilot = &mut self.player;

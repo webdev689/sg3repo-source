@@ -49,6 +49,8 @@ export type Wear = readonly [
 export interface Camera {
   /** Only the matching vehicle is seen from this gun station or through this cabin's glass. */
   gunner?: number;
+  /** Pilot preference for inertial travel of the gun in the mount. */
+  mountMotion?: number;
   cabin?: number;
   economy?: boolean;
   x: number;

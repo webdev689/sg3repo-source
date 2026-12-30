@@ -61,7 +61,9 @@ interface Parts {
   /** Joins the campaign again, whose file is read as it begins (`renewed`), and whether it is on the deck again. */
   readonly rejoin: () => void;
   /** A paid seat can read its settled crew while the results are still open. */
-  readonly settled?: () => void;
+  readonly settled?: (receipt?: string) => void;
+  /** They came back unpaid from the mission of `receipt`. */
+  readonly pending?: (receipt: string) => void;
   readonly aboard: () => boolean;
 }
 
@@ -169,6 +171,11 @@ export class Expedition {
     return seat !== null && start && start.number > paid && (this.early || !this.flew(start)) ? start : null;
   }
 
+  /** Neither on a mission nor on the way to or from one, nor ready for one on a pad. */
+  get idle() {
+    return !this.mission && !this.departure.active && this.route.state !== 'crossing';
+  }
+
   /** What the player hears of the Company they are in, from wherever they are but its pads. */
   private get rally(): Rally | null {
     return (this.heard !== null && this.parts.squad?.rally) || null;
@@ -235,7 +242,14 @@ export class Expedition {
     // A room that has gone on without the player has no more to say, unless the mission had ended.
     const missed = !!mission.play.company && this.parts.squad?.state === 'over' && !this.outcome;
     const next = missed ? undefined : mission.tick(input);
-    if (!next) this.returns(missed ? 'The mission ended without you.' : 'Leaving the mission.');
+    if (!next)
+      this.returns(
+        missed && this.parts.squad?.outOfStep
+          ? 'Mission ended because your game fell out of step.'
+          : missed
+            ? 'The mission ended without you.'
+            : 'Leaving the mission.',
+      );
     if (this.owner && next?.run.expedition && !next.behind) {
       const page = mission.transcript.drain();
       if (page) this.parts.platform.menus({ kind: 'evidence', ...this.owner, page });
@@ -260,7 +274,7 @@ export class Expedition {
     this.tells();
     if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
     this.pay = 'asked';
-    this.parts.settled?.();
+    this.parts.settled?.(this.mission.play.start?.receipt);
     this.parts.rejoin();
   }
 
@@ -393,6 +407,8 @@ export class Expedition {
       words,
       () => {
         this.briefing.won += Number(this.outcome === 'out');
+        const receipt = this.mission?.play.start?.receipt;
+        if (due && this.pay === 'due' && receipt) this.parts.pending?.(receipt);
         this.route.leave();
         this.music();
         // A room that has not paid them may not have heard them go, and keeps the mission of one alone for them.
