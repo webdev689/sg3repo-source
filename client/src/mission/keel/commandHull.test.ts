@@ -149,3 +149,4 @@ if (stage)
       for (const sign of [-1, 1]) original([x, y + sign * radius, z + sign * inset]);
     }
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
