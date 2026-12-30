@@ -1,0 +1,93 @@
+name: RookieGamers
+
+# An ordinary push deploys stargrim.com. Publishing a stable GitHub Release approves a separate portal build.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ROOKIEGAMERS_SLUG: ${{ vars.ROOKIEGAMERS_SLUG || 'stargrim' }}
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease &&
+      !startsWith(github.event.release.tag_name, 'sg3-handoff-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the exact revision is on main
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          cache: npm
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: wasm
+      - run: npm ci
+      - run: cargo xtask schema && cargo xtask wasm
+      - name: Test SDK events and simulated uploads
+        run: node --test client/src/page/rookieGamers.test.ts tools/deploy/rookieGamers.test.ts
+      - name: Verify the hosted assets and build the solo game
+        run: |
+          art=$(python3 -B -m tools.deploy.rookieArt)
+          sed -i "s|^export const ART_AT = '';|export const ART_AT = '$art';|" client/src/platform/art.ts
+          npm run -s build -- --mode rookiegamers
+          node tools/deploy/rookieGamers.ts check dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: rookie-${{ github.run_id }}
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+
+  upload:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/deploy
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.23.5
+          package-manager-cache: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rookie-${{ github.run_id }}
+          path: dist/
+      - name: Recheck release status and tag before sending files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" |
+            jq -e --arg tag "$TAG" '(.draft == false) and (.prerelease == false) and (.tag_name == $tag)' >/dev/null
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+      - name: Upload the hosted build without publishing
+        env:
+          ROOKIEGAMERS_API_KEY: ${{ secrets.ROOKIEGAMERS_API_KEY }}
+          ROOKIEGAMERS_VERSION: ${{ github.event.release.id }}.${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          node tools/deploy/rookieGamers.ts upload dist
+          echo "Uploaded $ROOKIEGAMERS_SLUG build $ROOKIEGAMERS_VERSION from $GITHUB_SHA. [Review on RookieGamers](https://rookiegamers.com/dev)." >> "$GITHUB_STEP_SUMMARY"

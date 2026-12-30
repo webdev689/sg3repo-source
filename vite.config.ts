@@ -97,16 +97,27 @@ const sounds = (): Plugin => ({
   transform: { filter: { id: /\/platform\/sounds\.json$/ }, handler: builtSheet },
 });
 
-// The game, or with `--mode panel` the bot's panel, which the website serves at /panel/.
-// No cross-origin isolation headers: the threads talk by messages, not shared memory, so nothing needs them.
-export default defineConfig(({ mode }) =>
-  mode === 'panel'
-    ? { root: 'site/panel', base: '/panel/', build: { outDir: '../../target/served/panel', emptyOutDir: true } }
-    : {
-        root: 'client',
-        plugins: [art(), sounds()],
-        // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
-        worker: { format: 'es', plugins: () => [sounds()] },
-        build: { outDir: '../dist', emptyOutDir: true },
-      },
-);
+// Only the RookieGamers upload uses the portal SDK and a relative base. The regular site keeps its own entry.
+export default defineConfig(({ mode }) => {
+  if (mode === 'panel')
+    return { root: 'site/panel', base: '/panel/', build: { outDir: '../../target/served/panel', emptyOutDir: true } };
+  const portal = mode === 'rookiegamers';
+  const slug = portal ? process.env['ROOKIEGAMERS_SLUG'] || 'stargrim' : '';
+  if (portal && (!/^[a-z0-9-]{1,32}$/.test(slug) || !ART_AT))
+    throw new Error('A RookieGamers build needs a valid game slug and the deployed ART_AT.');
+  const sdk: Plugin = {
+    name: 'rookiegamers',
+    transformIndexHtml: () => [
+      { tag: 'script', attrs: { src: 'https://rookiegamers.com/sdk/v1.js' }, injectTo: 'head-prepend' },
+    ],
+  };
+  return {
+    root: 'client',
+    base: portal ? './' : '/',
+    define: { __ROOKIEGAMERS__: JSON.stringify(slug) },
+    plugins: [art(), sounds(), portal && sdk],
+    // The game's thread loads its parts as it needs them, so its workers are modules that can be split.
+    worker: { format: 'es', plugins: () => [sounds()] },
+    build: { outDir: '../dist', emptyOutDir: true },
+  };
+});

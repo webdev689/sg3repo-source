@@ -3,6 +3,10 @@ type: procedure
 code:
   - .github/workflows/check.yml
   - .github/workflows/deploy.yml
+  - .github/workflows/rookiegamers.yml
+  - tools/deploy/rookieGamers.ts
+  - tools/deploy/rookieArt.py
+  - client/src/page/rookieGamers.ts
   - client/src/net/address.ts#DEPLOYED
   - server/accounts/wrangler.jsonc
   - server/rooms/wrangler.jsonc
@@ -104,6 +108,28 @@ seconds apart (`tools/deploy/retry.sh`), as a moment's trouble at Cloudflare is 
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
 never waits on its installers. A room keeps nothing, so a deploy of the rooms empties every one and its players join
 again.
+
+## Uploading an approved release to RookieGamers
+
+The owner approves a browser build by publishing a stable GitHub Release from a commit on main. Publish it after
+the normal deploy so the art service already holds that revision's assets. A merge alone, a draft, a pre-release
+and the source deliveries tagged `sg3-handoff-*` do not upload. Use the GitHub release form or a release tool whose
+token can trigger another workflow. A release made with a workflow's own `GITHUB_TOKEN` does not start this workflow.
+
+1. On [RookieGamers](https://rookiegamers.com/dev), make a developer key. Keep it in the repository's Actions
+   secret `ROOKIEGAMERS_API_KEY`. Rotate any shared key. The game and the build job receive no key.
+2. The default game slug is `stargrim`. If the existing hosted game has another slug, set the repository Actions
+   variable `ROOKIEGAMERS_SLUG` to it. With no matching game, only the default can create a hosted Stargrim draft.
+   A linked listing, a game under review or a conflicting Stargrim title needs attention in the dashboard.
+3. In Actions, run **RookieGamers** by hand on main for a test. It only builds a seven-day artifact. Serve the
+   unpacked files over localhost and open `index.html?rg_test=1` in a browser with WebGPU. Check startup, the
+   callsign, controls, pause, resume and sound. The portal uses the existing solo room and local saves. It skips
+   the opening film. The regular site keeps the accounts, multiplayer and original opening.
+4. Publish the stable release. The workflow checks the release and tag again and sends the staged files to the
+   [developer API](https://rookiegamers.com/docs), assets first and the entry page last. The run summary gives
+   the version as `releaseID.runNumber.attempt`. Review that exact version in the dashboard before publishing it.
+   Automatic uploads never call the publish endpoint. To retry a failed run, fix the cause and rerun the jobs.
+   A retry gets a new version so it cannot mix files with a partial upload.
 
 ## Getting the players' saves back
 
