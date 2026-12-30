@@ -7,9 +7,10 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { type Field, type Frame, setFrame } from './frame.ts';
 import { craterDepth } from './level.ts';
 import { REF_SCREEN } from './screen.ts';
+import { PIXELS } from '../render/repaintedForTests.ts';
 
 globalThis.OffscreenCanvas = class {
-  readonly getContext = () => ({ fillRect() {} });
+  readonly getContext = () => PIXELS;
 } as unknown as typeof OffscreenCanvas;
 
 const street = 20,

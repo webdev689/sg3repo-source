@@ -1,7 +1,7 @@
 // What is kept on the GPU, in pieces, so that a frame draws only those its eye may see, and the sun's map only those
 // that fall in it.
 import type { Camera, Point } from './g.ts';
-import { FLOATS, group, type modelPlanes, type Spec } from './geometry.ts';
+import { FLOATS, listed, type modelPlanes, type Spec } from './geometry.ts';
 
 type Planes = readonly ReturnType<typeof modelPlanes>[number][];
 /** The lowest and the highest corner of all a piece may cover. */
@@ -44,7 +44,7 @@ export function pieces(specs: readonly Spec[], data: Float32Array): readonly Pie
     const whole = data.slice(spec.off * FLOATS, (spec.off + spec.len) * FLOATS),
       faces = new Map<string, number[]>();
     for (let face = 0; face < whole.length; face += FACE)
-      group(faces, `${Math.floor(whole[face]! / SQUARE)},${Math.floor(whole[face + 2]! / SQUARE)}`).push(face);
+      listed(faces, `${Math.floor(whole[face]! / SQUARE)},${Math.floor(whole[face + 2]! / SQUARE)}`).push(face);
     let { off } = spec;
     for (const [square, held] of faces) {
       squares.set(square, [...(squares.get(square) ?? []), { ...spec, off, len: 3 * held.length }]);

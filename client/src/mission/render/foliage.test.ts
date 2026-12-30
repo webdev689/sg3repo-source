@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gradeKey, leafCell, plantSheet } from './foliage.ts';
 import { AT } from './frameUniform.ts';
-import { CAM, made, picture, type Step } from './rendererForTests.ts';
+import { CAM, drawnFrom, made, picture, type Step } from './rendererForTests.ts';
 import { scree } from '../field/understory.ts';
 import { FINISH } from './geometry.ts';
 
@@ -111,7 +111,7 @@ test('the 32 ground-cover cells use one upload, one draw and no mip smaller than
     assert.deepEqual(steps.filter((s) => 'draw' in s).slice(1), [{ draw: 32 * 6, first: 0 }]);
     const saved = steps.find((s) => 'vertices' in s);
     assert.ok(saved);
-    const data: Float32Array = saved.vertices.data;
+    const data = drawnFrom(saved.vertices);
     for (let i = 0; i < 32; i++) {
       const start = i * 48;
       assert.deepEqual(

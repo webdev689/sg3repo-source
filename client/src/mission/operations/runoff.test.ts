@@ -4,6 +4,7 @@ import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
 import { structures } from './structures.ts';
 import { horizon, seaGate } from './horizon.ts';
+import { BANK } from './fieldDamage.ts';
 import { channelTile, stageOf, streams } from './runoff.ts';
 import type { Point, Soil } from '../render/g.ts';
 import { step } from './land.ts';
@@ -45,6 +46,19 @@ test('a wet district drains downhill, changes width through a storm and leaves r
     return sum;
   }
   assert.ok(area(2) > area(0));
+  // A hole past the reach of a section's own questions leaves it be, as `FieldWear.streamKey` has it.
+  const still = { quad() {}, ground() {}, rod() {}, tri() {}, box() {} };
+  let furthest = 0;
+  for (const s of sections)
+    channelTile(still, op, { ...data, byTile: [[s]] }, 0, 2, (x, z) => {
+      const [dx, dz] = [
+        [x, s.x, s.x1],
+        [z, s.z, s.z1],
+      ].map(([v, a, b]) => Math.max(Math.min(a!, b!) - v!, v! - Math.max(a!, b!), 0));
+      furthest = Math.max(furthest, dx!, dz!);
+      return op.height(x, z);
+    });
+  assert.ok(furthest > 1 && furthest <= BANK, `${furthest} m`);
   const sources = new Set(sections.map((s) => s.x + ',' + s.z));
   const sinks = new Set(sections.map((s) => s.x1 + ',' + s.z1));
   for (const s of sections) {

@@ -17,6 +17,7 @@ import { shelterAt } from './shelter.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG, Usage } from '../render/g.ts';
+import { dugCell, dugSquares, type DugCell } from './dugGround.ts';
 import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
 import { groundCover } from './groundCover.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
@@ -126,7 +127,7 @@ export function operationScene(
     // for a neighbouring wet stand and for the offset spikes of a crystal.
     const spread = op.province.climate === 'rain' ? strewn.east : 2.5,
       ground = surface + keyAt(x - span / 2, z - span / 2, span, spread);
-    const made: { fine?: boolean; distant?: boolean; cuts?: string } = {};
+    const made: { fine?: boolean; distant?: boolean; cuts?: string; dug: ReturnType<typeof dugSquares> } = { dug: [] };
     const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
     return { id, key: 'ops-cell' + id, i, j, x, z, y, margin, ground, relief, made };
   });
@@ -143,11 +144,15 @@ export function operationScene(
     [made.fine, made.distant, made.cuts] = [fine, distant, dug];
     const draw = () =>
       withFieldSeed(op.seed + 19391 * id, () => {
-        groundTile(g, op, planting, i, j, chunk, distant, cuts, fine);
+        const apart: DugCell[] = [];
+        groundTile(g, op, planting, i, j, chunk, distant, cuts, fine, (cell) => void apart.push(cell));
+        made.dug = dugSquares(apart, ground);
         outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, cuts, cleared);
         if (!distant) roadside(g, id, cuts);
       });
     g.cache(key, draw, ground + (fine ? '-foot' : distant ? '-far' : '-near') + dug, usage);
+    for (const { key, within, revision } of made.dug)
+      g.cache(key, () => within.forEach((cell) => dugCell(g, op, cell)), revision, usage);
   };
   const towns = townScene(op, revision, damage);
   const weatherHere = surfaceWeather();
@@ -229,7 +234,7 @@ export function operationScene(
       if (usage) lay(g, cell, usage);
       else if (!made) [next, nearest] = [cell, away];
       if (usage && !distant && water.byTile[cell.id]!.length) {
-        const key = revision + '/' + flood + '/' + (damage?.streamKey(cell.id) ?? '');
+        const key = revision + '/' + flood + '/' + (damage?.streamKey(cell.id, water.byTile[cell.id]!) ?? '');
         g.cache(
           'ops-stream' + cell.id,
           () => channelTile(g, op, water, cell.id, flood, damage?.grade ?? op.height),

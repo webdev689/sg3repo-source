@@ -5,6 +5,7 @@ export const BUFFER_USAGE = {
   mapRead: 0x01,
   copySource: 0x04,
   copyDestination: 0x08,
+  index: 0x10,
   vertex: 0x20,
   uniform: 0x40,
   queryResolve: 0x200,

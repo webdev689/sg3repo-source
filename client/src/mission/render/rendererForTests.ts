@@ -1,4 +1,5 @@
 // A GPU for the renderer's tests, which records what is asked of it, and the frame and camera they draw with.
+import type { Corners } from './corners.ts';
 import type { Camera, FieldG } from './g.ts';
 import { renderer } from './renderer.ts';
 import { FRAME_FLOATS } from './frameUniform.ts';
@@ -7,6 +8,8 @@ import { FRAME_FLOATS } from './frameUniform.ts';
 export interface Buffer {
   readonly size: number;
   readonly data: Float32Array;
+  /** Where the numbers of its corners are, once it is drawn by them. */
+  corners?: Corners;
   destroyed: boolean;
 }
 export interface Texture {
@@ -20,6 +23,7 @@ interface Pipeline {
   readonly desc: GPURenderPipelineDescriptor;
   readonly mode: number;
 }
+type Written = Float32Array | Uint16Array | Uint32Array;
 /** One thing a pass was asked to do. */
 export type Step =
   | { readonly pipeline: number }
@@ -29,6 +33,13 @@ export type Step =
   | { readonly instances: number; readonly start: number; readonly count: number }
   | { readonly draw: number; readonly first: number }
   | { readonly depths: readonly [nearest: number, farthest: number] };
+
+/** The vertices a buffer is drawn as, each corner as often as it is drawn; two bytes' numbers may end in one over. */
+export function drawnFrom({ data, corners }: Buffer): Float32Array {
+  if (!corners) return data;
+  const which = new (corners.format === 'uint16' ? Uint16Array : Uint32Array)(data.buffer as ArrayBuffer, corners.at);
+  return Float32Array.from({ length: 8 * which.length }, (_, i) => data[8 * which[i >> 3]! + (i & 7)]!);
+}
 
 /** The frame's uniform, among the buffers `gpu` was asked for: the strikes make theirs first. */
 export const frameOf = (gpu: ReturnType<typeof recordingDevice>) =>
@@ -88,8 +99,9 @@ export function recordingDevice() {
     createSampler: (desc: GPUSamplerDescriptor = {}) => (samplers.push(desc), desc),
     createBindGroup: ({ entries }: { entries: { resource: unknown }[] }) => ({ entries }),
     queue: {
-      writeBuffer: (buffer: Buffer, offset: number, data: Float32Array, from = 0, count = data.length - from) => {
-        buffer.data.set(data.subarray(from, from + count), offset / 4);
+      writeBuffer: (buffer: Buffer, offset: number, data: Written, from = 0, count = data.length - from) => {
+        const { buffer: bytes, byteOffset, BYTES_PER_ELEMENT: each } = data;
+        new Uint8Array(buffer.data.buffer).set(new Uint8Array(bytes, byteOffset + from * each, count * each), offset);
         writes.push([buffer, count]);
       },
       copyExternalImageToTexture: (from: { source: unknown }, to: { texture: Texture }) => {
@@ -127,6 +139,9 @@ export function recordingDevice() {
           },
           setVertexBuffer: (slot: number, vertices: Buffer) =>
             steps.push(slot === 1 ? { poses: vertices } : { vertices }),
+          setIndexBuffer: (buffer: Buffer, format: GPUIndexFormat, at: number) =>
+            void (buffer.corners = { format, at }),
+          drawIndexed: (count: number, _instances: number, first: number) => steps.push({ draw: count, first }),
           draw: (count: number, instances = 1, first = 0, start?: number) =>
             steps.push(start === undefined ? { draw: count, first } : { count, instances, start }),
           setViewport: (_x: number, _y: number, _w: number, _h: number, farthest: number, nearest: number) =>

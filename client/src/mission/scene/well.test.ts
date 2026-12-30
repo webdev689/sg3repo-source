@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldG, Point } from '../render/g.ts';
+import { PIXELS } from '../render/repaintedForTests.ts';
 import type { Run } from '../run.ts';
 import { type Field, type Frame, setFrame } from './frame.ts';
 import { infernoBurst } from './inferno.ts';
@@ -10,7 +11,7 @@ import { REF_SCREEN } from './screen.ts';
 import { vortex } from './vortex.ts';
 import { gravityWell } from './well.ts';
 
-const brush = new Proxy({}, { get: () => () => {}, set: () => true });
+const brush = new Proxy(PIXELS, { get: (own, key): unknown => Reflect.get(own, key) ?? (() => {}), set: () => true });
 globalThis.OffscreenCanvas = class {
   getContext = () => brush;
 } as unknown as typeof OffscreenCanvas;

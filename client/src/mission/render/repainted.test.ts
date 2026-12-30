@@ -54,6 +54,13 @@ test('a crowd whose every pose changed is sent from memory, with no pass of the 
   assert.equal(sent.length, 71 * 3);
   assert.deepEqual([uploads.length, copies.length], [0, 0]);
   assert.ok(submitted.every((buffers) => buffers.length === 1));
+  // One that is seen small has every smaller copy, as one the GPU shrinks does.
+  sent.length = 0;
+  crowdOf(g, [repainted(40, 40, true)])();
+  assert.deepEqual(
+    sent.map(([, , size]) => size[0]),
+    [40, 20, 10, 5, 2, 1],
+  );
   // A picture the GPU keeps is still copied and shrunk there.
   g.begin(CAM, true);
   g.sprite(picture('drawn once'), 0, 0, -20, 1, 1);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderer } from './renderer.ts';
-import { CAM, picture, recordingDevice, screen } from './rendererForTests.ts';
+import { CAM, drawnFrom, picture, recordingDevice, screen } from './rendererForTests.ts';
 
 test('what is kept is drawn only where it may show and, wider than 512 m, in pieces: the eye sees some, the sun others', async () => {
   const { device, passes, buffers } = recordingDevice();
@@ -34,7 +34,7 @@ test('what is kept is drawn only where it may show and, wider than 512 m, in pie
   assert.deepEqual(north, [15, 15, 15, 15, 15, 6]);
   const [, south] = paint(Math.PI) as [number[], number[]];
   assert.deepEqual(south, [15, 15, 15, 15, 15], 'the tree is behind');
-  const posts = buffers.find(({ data }) => data.length === 50 * 3 * 8)!.data;
+  const posts = buffers.map(drawnFrom).find((data) => data.length === 50 * 3 * 8)!;
   assert.deepEqual(
     Array.from({ length: 50 }, (_, i) => posts[i * 24 + 2]),
     Array.from({ length: 50 }, (_, i) => -2450 + i * 100),
@@ -72,7 +72,7 @@ test('over open country the nearest cell is drawn first and whole, and the frame
     // Each cell's sign stands farther off than the next cell's post.
     for (const z of [-300, -20, -100]) g.cache(String(z), () => (post(z), sign(z - 150)));
     g.end();
-    const named = [-300, -20, -100].map((z) => buffers.find(({ data }) => data.length === 72 && data[2] === z)!);
+    const named = [-300, -20, -100].map((z) => buffers.find(({ data, corners }) => corners && data[2] === z)!);
     const drawn = passes.at(-1)!.flatMap((step) => ('vertices' in step ? [named.indexOf(step.vertices)] : []));
     assert.deepEqual(drawn, field ? [1, 2, 0, -1] : [0, 1, 2, -1]);
   }

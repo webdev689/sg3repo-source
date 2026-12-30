@@ -9,6 +9,7 @@ import type { FieldG } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { type Field, type Frame, setFrame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
+import { PIXELS } from '../render/repaintedForTests.ts';
 
 const posed: number[] = [];
 (globalThis as unknown as { posed: number[] }).posed = posed;
@@ -23,7 +24,8 @@ registerHooks({
       : next(specifier, context),
 });
 globalThis.OffscreenCanvas = class {
-  readonly getContext = () => new Proxy({}, { get: () => () => undefined, set: () => true });
+  readonly getContext = () =>
+    new Proxy(PIXELS, { get: (own, key): unknown => Reflect.get(own, key) ?? (() => undefined), set: () => true });
 } as unknown as typeof OffscreenCanvas;
 
 const { FieldWear } = await import('../operations/fieldDamage.ts');

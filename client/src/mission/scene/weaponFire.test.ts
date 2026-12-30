@@ -7,6 +7,7 @@ import type { Gun, Particle } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
 import { discharges } from './weaponFire.ts';
+import { PIXELS } from '../render/repaintedForTests.ts';
 
 // The clips come with the art; this one stands in for them.
 const still = { ms: [1000], columns: 1, durationMs: 1000, loop: false, recoilPx: [[0, 0]] as [number, number][] };
@@ -60,7 +61,7 @@ test('the displaced dust is rooted at a real hard contact and leaves organic hit
     globalThis.OffscreenCanvas = original;
   });
   globalThis.OffscreenCanvas = class {
-    getContext = () => ({ fillRect() {} });
+    getContext = () => PIXELS;
   } as unknown as typeof OffscreenCanvas;
   const smoke: Point[] = [];
   lit('Dorset', 0.18, smoke, true);

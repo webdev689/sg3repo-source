@@ -13,22 +13,25 @@ test('a crater near a corner reaches the adjacent channel, without rebuilding dr
   const crater = { x: 5, z: 5, radius: 1, depth: 0.36 };
   const place = (depth: number) => damage.take({ parts: [], craters: [{ ...crater, depth }] }, 1);
   place(crater.depth);
+  const by = (x: number, z: number) => [{ x, z, x1: x + 4, z1: z }],
+    water = by(-6, -4);
   // 128 m squares in a 2048 m survey. (8,8) holds the crater, (7,7) is across the corner.
   const cuts = damage.tileCuts(136),
-    stream = damage.streamKey(119);
+    stream = damage.streamKey(119, water);
   assert.deepEqual(cuts, [crater]);
   assert.ok(stream);
   assert.equal(damage.tileKey(119), '');
-  assert.equal(damage.streamKey(102), '');
+  assert.equal(damage.streamKey(136, by(60, 60)), '', 'a stream far from the crater stays as it is');
+  assert.equal(damage.streamKey(102, water), '');
   place(crater.depth);
   assert.equal(damage.tileCuts(136), cuts);
   place(0.42);
-  assert.notEqual(damage.streamKey(119), stream);
+  assert.notEqual(damage.streamKey(119, water), stream);
   damage.take({ parts: [], craters: [] }, 2);
-  assert.equal(damage.streamKey(119), '');
+  assert.equal(damage.streamKey(119, water), '');
   place(0.3);
   damage.reset();
-  assert.equal(damage.streamKey(119), '');
+  assert.equal(damage.streamKey(119, water), '');
   assert.equal(damage.tileCuts(136), undefined);
 });
 

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { G } from '../render/g.ts';
 import { bearing, scatter, skins } from '../scene/fragments.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
+import { PIXELS } from '../render/repaintedForTests.ts';
 
 function record(draw: (g: G) => void) {
   const batches: [string, ...unknown[]][] = [];
@@ -87,11 +88,7 @@ test('a blast uses the cached mission cloud stamps and their cooling phases', ()
   class Stamp {
     getContext = (kind: string) => {
       assert.equal(kind, '2d');
-      return {
-        fillRect() {
-          pixels++;
-        },
-      };
+      return { ...PIXELS, putImageData: () => void pixels++ };
     };
   }
   Object.defineProperty(globalThis, 'OffscreenCanvas', { configurable: true, value: Stamp });

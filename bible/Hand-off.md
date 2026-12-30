@@ -75,6 +75,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Vault's boss is the Expeditions' Bulwark from the reveal to its death, and Conquest's squads walk round cover
   and parked vehicles** ([[The Hollow Orbit's Parts]], [[Conquest]]). Not yet known: how the fight feels to a person,
   now that the boss turns to face them before it strikes.
+- **Conquest costs about half the work it did, the more so late in a battle** ([[Performance]]), **and a trip home no
+  longer says that the room was lost** ([[The Connection]]). Not yet known: how a whole battle runs on a real graphics
+  card, on a phone and with a full Company.
 - **What a mission ends with changes the next one in its region, and open Operations rotate seven orders beside the
   sweep** ([[Operations]], [[The War]]). Not yet known: how it goes in a connected Company, above all when the orders
   change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the

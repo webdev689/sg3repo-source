@@ -1,5 +1,6 @@
 // Shared stamp cache and world-space impact effects. No bound mission frame is required.
 import type { G, Picture, Point } from '../render/g.ts';
+import { fill, repainted } from '../render/repainted.ts';
 import { clamp, cos, ease, hypot, max, mix, pi, sin } from './shared.ts';
 
 /** A 2D context a stamp is painted with. */
@@ -44,9 +45,14 @@ export function drawSparks(g: G, [x, y, z]: Point, floor: number, age: number, s
 
 // The renderer uses cutout materials. Ordered holes break up smoke instead of
 // a semitransparent quad; the same noise sample is followed as each puff cools.
-/** A puff of the frag's smoke: its noise `variant`, how hot and how faded, each cut to the stamps' steps. */
+/** A puff of the frag's smoke: its noise `variant`, how hot and how faded, each cut to the stamps' steps. The first
+ *  shell of a barrage shows some sixty at once, so they are painted and sent from memory. */
 export const fragCloud = (() => {
-  const ember = [
+  /** Colours as the pixels of a picture hold them. */
+  const inks = (...colours: string[]) =>
+    colours.map((c) => (0xff000000 | parseInt(c.slice(5) + c.slice(3, 5) + c.slice(1, 3), 16)) >>> 0);
+  const puffs = new Map<number, Picture>();
+  const ember = inks(
     '#151724',
     '#2a2529',
     '#403032',
@@ -60,12 +66,12 @@ export const fragCloud = (() => {
     '#ffefa7',
     '#fff6cf',
     '#fffff1',
-  ];
-  const ash = ['#10161f', '#1e222c', '#252935', '#30333b', '#3e4146', '#4d4d4d', '#686560', '#88796a'];
+  );
+  const ash = inks('#10161f', '#1e222c', '#252935', '#30333b', '#3e4146', '#4d4d4d', '#686560', '#88796a');
   // Light the curled lower edges from the fire pocket below them. Keep the very same
   // coverage, temperature bins and cached textures as the cold ash. A world lamp still
   // reaches these cutouts through the same shader as nearby soldiers.
-  const bank = ['#17151d', '#2b2226', '#392b30', '#503836', '#64463c', '#795744', '#986f50', '#b99770'];
+  const bank = inks('#17151d', '#2b2226', '#392b30', '#503836', '#64463c', '#795744', '#986f50', '#b99770');
   const noise = (x: number, y: number, s: number) => {
     const u = Math.floor(x),
       v = Math.floor(y),
@@ -97,7 +103,12 @@ export const fragCloud = (() => {
     const id = variant % 4,
       H = Math.round(clamp(heat) * 9),
       D = Math.round(clamp(fade) * 7);
-    return floorStamp('fragCloud' + id + '_' + H + '_' + D, N, N, (b) => {
+    const key = id + 4 * (H + 10 * D),
+      known = puffs.get(key);
+    if (known) return known;
+    const puff = repainted(N, N, true);
+    puffs.set(key, puff);
+    fill(puff, (pixels) => {
       const map = field(id);
       for (let i = 0; i < N * N; i++) {
         const d = map[3 * i]!,
@@ -108,13 +119,13 @@ export const fragCloud = (() => {
         const lit = H / 9,
           up = 1 - y / N;
         const coal = clamp((d - 0.2) * 0.42 + (n - 0.5) * 0.97 - up * 0.29 + (lit - 0.24) * 1.26);
-        if (coal > 0 && H > 0) b.fillStyle = ember[Math.round(1 + 11 * coal)]!;
+        if (coal > 0 && H > 0) pixels[i] = ember[Math.round(1 + 11 * coal)]!;
         else {
           const ring = H > 0 && up + d * 0.46 < 0.41 + lit * 0.73 ? bank : ash;
-          b.fillStyle = ring[Math.round(7 * clamp(n * 0.95 + 0.37 * up - 0.34 * d - 0.13 + H * 0.014))]!;
+          pixels[i] = ring[Math.round(7 * clamp(n * 0.95 + 0.37 * up - 0.34 * d - 0.13 + H * 0.014))]!;
         }
-        b.fillRect(i % N, y, 1, 1);
       }
     });
+    return puff;
   };
 })();

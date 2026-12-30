@@ -37,8 +37,9 @@ for (const clip of Object.keys(frames) as Clip[]) {
 }
 /** Each army asked for, with its cells once they are in. One let go while they load takes them with it. */
 const sheets: Partial<Record<Army, { cells?: Spans }>> = {};
-// The largest crowd is a Total War's: at most 167 cells at once, measured at Battle Reef from over a post.
-const cels = new Cels<undefined>(width, height, 384);
+// The largest crowd is a Total War's: at most 171 cells at once, measured at Battle Reef from over a post. A look round
+// it asks for some 1,900 in all: with 384 kept, 15 were painted again a frame, and with these 5.
+const cels = new Cels<undefined>(width, height, 1024);
 
 export async function loadSoldiers(army: Army = 'Dorset') {
   const name = army.toLowerCase() as Lowercase<Army>,
