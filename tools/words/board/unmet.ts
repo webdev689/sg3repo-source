@@ -37,6 +37,13 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
       'Credits',
       'This weapon is unavailable for purchase.',
     ],
+    'shared/crew/crewOrder.ts': ['Choose a current Sol Court vendor.'],
+    'shared/crew/factionDesk.ts': [
+      'Choose a permanent recruit.',
+      'This recruit has reached Veteran.',
+      'That item is not available here.',
+      'This request is already complete.',
+    ],
     'shared/crew/marketLimits.ts': ['Sold out until the next shipment.'],
     'shared/crew/workshop.ts': [
       'Choose a faction before arming a crew.',
@@ -145,6 +152,7 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
     'client/src/gpu/courtDetail.ts': ['detail-{}-{}'],
     'client/src/mission/operations/regions.ts': ['Insertion', 'Extraction', 'Primary', 'Optional'],
     'shared/crew/supplies.ts': ['Medical cartridge'],
+    'shared/crew/factionDesk.ts': ['faction crate'],
     'server/accounts/api.ts': ['Vary', 'Origin', 'Access-Control-Allow-Origin'],
     'client/src/platform/fieldIdentity.ts': ['Invalid opening Starfarer.'],
     'client/src/net/accounts.ts': [

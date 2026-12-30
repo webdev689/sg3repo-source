@@ -36,9 +36,10 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
 ## Building it
 
 `node tools/words/board/build.ts <page folder>` makes the folder to send to claude.ai. It names each new file that has
-no section yet: give it one in `areas.ts` first. The page declares `db`. Republish it once edits are in, and before the
-owner's next pass where other changes moved the game's words. For the words of a pull request that is not in yet, build
-from a local merge with its branch, which stays unpushed, and take their edits in once it is.
+no section yet, which a test refuses too: give it one in `areas.ts` first. The page declares `db`. Republish it once
+edits are in, and before the owner's next pass where other changes moved the game's words. For the words of a pull
+request that is not in yet, build from a local merge with its branch, which stays unpushed, and take their edits in
+once it is.
 
 ## Taking the edits in
 
