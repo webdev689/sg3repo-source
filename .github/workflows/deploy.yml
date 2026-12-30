@@ -178,7 +178,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/downloads/Stargrim-Beyond-Sol-R4.zip
-          key: beyond-sol-r4-3898d06df998a8fba2c5ddf11ebd690434baefc2e5d9e907346e79847d83b01e
+          key: beyond-sol-r4-${{ hashFiles('tools/stargrim/delivery.tsv') }}
       # What the domain's Worker serves beside the game, staged into the folder it serves: the website at the root,
       # ChatGPT's launcher under /launcher/ and the Discord bot's panel under /panel/.
       - name: The website, the launcher and the panel
