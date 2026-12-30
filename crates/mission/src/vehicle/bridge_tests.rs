@@ -175,6 +175,37 @@ fn a_crew_thrown_out_with_every_door_shut_stays_under_the_bridge_it_was_under() 
 }
 
 #[test]
+fn a_crew_can_leave_and_board_on_a_steep_bank_where_its_hull_can_stand() {
+    // Every survey sample is closed for its slope alone, or, on the second bank, for good.
+    for (flag, way_out) in [(1 | 8, true), (1, false)] {
+        let bytes = ground::bytes(&Course {
+            west: -40,
+            north: -40,
+            side: 81,
+            height: &|x, _| 0.8 * x,
+            flags: &|_, _| flag,
+            sides: &[(0., 39.), (90., 39.), (180., 39.), (270., 39.)],
+            solids: &[],
+        });
+        let mut run = flat(&[]);
+        run.stand_on(Land::read(&bytes).expect("bank"));
+        for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+            for fielded in [true, false] {
+                let it = Vehicle { fielded, ..car(&run, frame, [0., 0.]) };
+                assert_eq!(Ground::about(&run, &it).bump(&it, None).is_none(), way_out, "{frame:?} stands here");
+                let exit = run.safe_exit(&it, Chair::Wheel);
+                assert_eq!(exit.is_some(), way_out, "{frame:?}, fielded {fielded}");
+                let Some([x, y, z]) = exit else { continue };
+                stands(&mut run, [x, z], y);
+                assert!(it.boarding_path(&run, &run.player), "{frame:?} takes them back");
+                let land = run.land.as_ref().expect("land");
+                assert_ne!(land.walk([x, z], x + 0.1, z, y), (x, z), "they can walk away");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_gun_sight_stays_on_its_own_floor_and_zoom_only_changes_the_lens() {
     use crate::vehicle::turret::Sights;
     let deck = (8, [0., 2.6, 0.], [14., 0.7, 30.], 0.);

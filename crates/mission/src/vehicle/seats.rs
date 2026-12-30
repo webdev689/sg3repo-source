@@ -91,7 +91,7 @@ impl Vehicle {
     pub(crate) fn boarding_path(&self, run: &Run, body: &Player) -> bool {
         (body.motion.height - self.y).abs() < 1.8
             && (!self.fielded
-                || run.land.as_deref().is_some_and(|land| land.straight([body.x, body.z], [self.x, self.z], 0.15)))
+                || run.land.as_deref().is_some_and(|land| land.straight_to_door([body.x, body.z], [self.x, self.z])))
     }
 
     /// Whether it stands still enough, or lies, for anybody to get in or out.

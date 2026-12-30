@@ -364,6 +364,12 @@ impl Land {
         self.opens(x, z, feet) && !self.field.blocked([x, feet + STEP, z], pad, BODY - STEP)
     }
 
+    /// The same for one at a vehicle's door, whose hull may stand on a bank or shore that no route crosses.
+    pub(crate) fn stands_by_door(&self, x: f64, feet: f64, z: f64, pad: f64) -> bool {
+        (self.opens(x, z, feet) || self.drivable(x, z, feet))
+            && !self.field.blocked([x, feet + STEP, z], pad, BODY - STEP)
+    }
+
     /// Whether a creature's way may go here: as `free`, and through a mission's gates whether or not they are shut.
     pub(crate) fn passable(&self, x: f64, z: f64, pad: f64) -> bool {
         let shin = self.height(x, z) + STEP;
@@ -376,7 +382,16 @@ impl Land {
     }
 
     /// Whether a creature `pad` wide can walk straight from one point to another.
-    pub(crate) fn straight(&self, [x, z]: [f64; 2], [tx, tz]: [f64; 2], pad: f64) -> bool {
+    pub(crate) fn straight(&self, from: [f64; 2], to: [f64; 2], pad: f64) -> bool {
+        self.unbroken(from, to, pad, |x, z| self.open(x, z))
+    }
+
+    /// The same between a vehicle and its door.
+    pub(crate) fn straight_to_door(&self, from: [f64; 2], to: [f64; 2]) -> bool {
+        self.unbroken(from, to, 0.15, |x, z| self.open(x, z) || self.drivable(x, z, f64::INFINITY))
+    }
+
+    fn unbroken(&self, [x, z]: [f64; 2], [tx, tz]: [f64; 2], pad: f64, open: impl Fn(f64, f64) -> bool) -> bool {
         let span = hypot(&[tx - x, tz - z]);
         if span < 0.01 {
             return true;
@@ -386,7 +401,7 @@ impl Land {
         while at <= paces {
             let t = at / paces;
             let next = [x + (tx - x) * t, z + (tz - z) * t];
-            if !self.open(next[0], next[1]) || !self.joins(last, next) {
+            if !open(next[0], next[1]) || !self.joins(last, next) {
                 return false;
             }
             (at, last) = (at + 1., next);
