@@ -1,9 +1,8 @@
 //! The enemies: logic.js's `enemy(e, dt)`, how each kind walks, strikes and keeps apart, and `kill(e)`, a death.
 
 use crate::maths::{clamp, ease, hypot, max, min, mix, unit};
-use crate::parts::{Enemy, Shock, Spot, Stain, Status};
+use crate::parts::{Enemy, Spot, Stain, Status};
 use crate::passages::edges;
-use crate::poses::{CELL, hooks_at};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{CONTACT, Kind, RECOVER, SKULL};
@@ -206,24 +205,7 @@ impl Run {
                     self.shake = 0.25;
                     self.enemy_sound("bwSlam", foe.x, foe.z);
                     if let Some(volley) = foe.volley.clone() {
-                        // The claws' ground contacts are fixed on the tick of the strike.
-                        let me = self.player;
-                        let claw_hits = hooks_at("attack", CONTACT, foe.mask).map(|[cx, cy]| {
-                            let h = Kind::Bulwark.size() / CELL[1];
-                            let (along, py) = ((cx + 0.5 - 104.0) * h, (164.0 - cy - 0.5) * h);
-                            let reach = (me.y - 0.063) / (me.y - py);
-                            let (cos, sin) = (libm::cos(me.yaw), libm::sin(me.yaw));
-                            [me.x + (foe.x + cos * along - me.x) * reach, me.z + (foe.z + sin * along - me.z) * reach]
-                        });
-                        self.shock = Some(Shock {
-                            volley: volley.clone(),
-                            born: self.t,
-                            contact_x: foe.x,
-                            contact_z: foe.z,
-                            contact_yaw: me.yaw,
-                            contact_mask: foe.mask,
-                            claw_hits,
-                        });
+                        self.guardian_shock(foe, &volley);
                         self.alarm = 0.0;
                         let caught = volley.tracks.iter().any(|[a, b]| area_dist(me.x, me.z, *a, *b) <= volley.radius);
                         // The low wave alone may be cleared vertically. Test feet, not eye bob.

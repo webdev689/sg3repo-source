@@ -129,9 +129,10 @@ Keep the memorial in sight from Arrivals. High Market's two rows face each other
 ## A visit during the war
 
 The Court remains optional. The Company can assemble here but still chooses its deployment from the vessel.
-Select Departures in the directory and face the board in the south garden, or open Social. A solo player or
+Face either side of the Departures board just east of the central walk, or open Social. A solo player or
 a leader with open seats can publish a mode and unlocked difficulty for ten minutes. Volunteering asks for an
-invitation. The Company still chooses whom to invite. Aim at a nearby commander to inspect the public service
+invitation. The Company still chooses whom to invite. The guide stops on the side you approach. A commander
+you can see under the reticle takes priority over the board behind them. Aim at one to inspect the public service
 record and selected field kit. See [[Friends and Companies]] and [[The Shared City]].
 
 Walk to the central plinth. The three bronze strips show names from this commander's memorial when available.
@@ -152,6 +153,11 @@ A daylight cycle lasts 24 minutes. The shared clock interpolates weather every f
 watch the lamp highlights, runoff and surface ripples in the open and compare the pavement under a roof.
 Reflections approximate sky and lamp light. The scenery uses a static overhead depth map for shelter.
 Reduced motion suppresses the moving rain and extra flights.
+
+Dispatch uses the field radio caption for a war report. The name, channel and message share the field
+fonts. A report keeps its wording through a feed change. Opening a directory or a record cuts the voice
+and text together. An interrupted item can air again after the usual 39 second gap. Bystanders wait for
+the radio, and player nameplates stay outside the caption. A salute or wave has its own short prompt.
 
 The public address and district signals use the existing war service. A missing or stale report leaves the
 Court in ordinary operation. The latest report for each location takes precedence. A live alert postpones

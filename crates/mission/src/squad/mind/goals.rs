@@ -42,6 +42,7 @@ pub(in crate::squad) fn beside(run: &Run, [x, feet, z]: [f64; 3], heading: f64, 
         land.past(east, south).is_none()
             && land.free(east, south, 0.4)
             && land.straight([x, z], [east, south], ROOM)
+            && !run.crosses_works([x, z], [east, south], feet)
             && !run.hulled([east, south], land.floor_at(east, south, feet, RADIUS))
     };
     places.into_iter().find(room)

@@ -33,8 +33,20 @@ export function spike(
   const brights = ['#aa3845', '#ff9271', '#e34a47', '#882037', '#af203d'];
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    g.quad(foot[i]!, waist[i]!, waist[j]!, foot[j]!, glass[i]!);
-    g.tri(waist[i]!, waist[j]!, point, brights[i]!);
+    if (i === 1) {
+      // Cut the glint into the two facets it colours. Stamping triangles over them
+      // left two colours at the same depth all the way up to the tip.
+      const ridge = mix(waist[i]!, waist[j]!, 0.13);
+      const low = mix(foot[i]!, waist[i]!, 0.25);
+      g.tri(waist[i]!, ridge, point, '#ffac82');
+      g.tri(ridge, waist[j]!, point, brights[i]!);
+      g.tri(waist[i]!, ridge, low, '#cf5249');
+      g.tri(foot[i]!, low, ridge, glass[i]!);
+      g.quad(foot[i]!, ridge, waist[j]!, foot[j]!, glass[i]!);
+    } else {
+      g.quad(foot[i]!, waist[i]!, waist[j]!, foot[j]!, glass[i]!);
+      g.tri(waist[i]!, waist[j]!, point, brights[i]!);
+    }
   }
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
@@ -43,9 +55,6 @@ export function spike(
       v = mix(waist[j]!, foot[j]!, 0.48);
     g.tri(illuminate(waist[i]!), illuminate(u), illuminate(v), tint(glass[i]!, 1.19));
   }
-  const ridge = mix(waist[1]!, waist[2]!, 0.13);
-  g.tri(waist[1]!, ridge, point, '#ffac82');
-  g.tri(waist[1]!, ridge, mix(foot[1]!, waist[1]!, 0.25), '#cf5249');
 }
 
 /** The growth at `z` on side `s` of a `w`-wide hall, rooted on the deck or, `ceiling`, hanging from it. */

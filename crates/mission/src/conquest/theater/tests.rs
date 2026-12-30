@@ -1,7 +1,7 @@
 //! The fixtures are ordinary room orders plus the same three little-endian words as conquestGround.
 use super::*;
 use crate::conquest::post::Post;
-use crate::conquest::tests::{change, conquest, deployed, land, orders, stand, ticks};
+use crate::conquest::tests::{built, change, conquest, deployed, height, land, orders, stand, ticks};
 use crate::events::Held;
 
 fn bytes(variant: i32, scars: i32) -> Vec<u8> {
@@ -427,5 +427,64 @@ fn a_bomb_debits_only_hostile_reserves_and_cannot_kill_them_twice() {
             assert_eq!(fight.armies[0].strength, initial[0]);
             assert_eq!(fight.armies[1].strength, initial[1] - 4.);
         }
+    });
+}
+
+#[test]
+fn reserve_sections_reach_their_posts_on_rolling_ground() {
+    let mut run = starting(5);
+    stand(&mut run, [0., -362.]);
+    change(&mut run, |fight, run| {
+        fight.open_reserves(run);
+        fight.theater.groups.retain(|group| group.side == Side::Ours);
+        for _ in 0..300 {
+            fight.t += 0.5;
+            fight.advance_reserves(run);
+        }
+        assert_eq!(fight.theater.groups.len(), 18);
+        let stalled: Vec<_> = fight
+            .theater
+            .groups
+            .iter()
+            .enumerate()
+            .filter_map(|(id, group)| {
+                let goal = fight.posts[group.goal].at;
+                let gap = apart(goal, group.at);
+                (gap >= 8.).then_some((id, group.at, goal, gap))
+            })
+            .collect();
+        assert!(stalled.is_empty(), "stalled sections (id, position, post, metres left): {stalled:?}");
+    });
+}
+
+#[test]
+fn a_section_on_its_way_out_of_a_post_passes_one_on_its_way_in() {
+    // Walls all round the first post, but for a passage 3 m wide.
+    let wall = |x: f64, z: f64, wide, deep| (0, [x, height(x, z) - 3., z], [wide, 9., deep], 0.);
+    let walls = [
+        wall(20., 224., 34., 1.),
+        wall(4., 241., 1., 34.),
+        wall(36., 241., 1., 34.),
+        wall(11., 254., 15., 8.),
+        wall(29., 254., 15., 8.),
+    ];
+    let mut run = deployed(&mut built(5, &walls), &bytes(5, 0));
+    stand(&mut run, [0., -362.]);
+    change(&mut run, |fight, run| {
+        fight.open_reserves(run);
+        fight.theater.groups.retain(|group| group.side == Side::Ours);
+        fight.theater.groups.truncate(2);
+        for (group, (at, goal)) in fight.theater.groups.iter_mut().zip([([20., 249.], 1), ([20., 260.], 0)]) {
+            (group.at, group.from, group.goal) = (at, at, goal);
+        }
+        let (mut out, mut arrived) = (false, false);
+        for _ in 0..60 {
+            fight.t += 0.5;
+            fight.advance_reserves(run);
+            out |= apart(fight.theater.groups[0].at, fight.posts[0].at) > 24.;
+            arrived |= apart(fight.theater.groups[1].at, fight.posts[0].at) < 8.;
+        }
+        let at = [0, 1].map(|n| fight.theater.groups[n].at);
+        assert!(out && arrived, "face to face in the entrance: {at:?}");
     });
 }

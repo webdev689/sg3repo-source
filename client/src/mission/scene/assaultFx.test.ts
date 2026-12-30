@@ -265,15 +265,13 @@ test('only the captured slot sees a release prompt, and broken grips cannot keep
   assert.equal(calls.length, 0);
 });
 
-test('the Vault billboard has three distinct approaches and reaches the right cel on every impact', () => {
+test('the Vault guardian has three distinct approaches and reaches the right cel on every impact', () => {
   const windups = new Set<number>();
   const strikes = new Set<number>();
   for (const move of ['throw', 'stomp', 'debris'] as const) {
     const sample = (age: number) => {
       const a = cast(move, age);
-      // Plain spawn in the Vault. There is no field gait, articulated mesh or arm gesture.
-      const foe: Host = { ...actor(a), kind: 'bulwark' };
-      assert.equal(foe.bearing, undefined);
+      const foe: Host = { ...actor(a), kind: 'bulwark', bearing: 0, stride: 1, travel: 0 };
       return guardianClock(foe, age);
     };
     windups.add(sample(0.275)[1]);

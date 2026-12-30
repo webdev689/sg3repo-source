@@ -2,7 +2,7 @@
 //! (`bleed`), and `collapse(e, previous)`, its fall on its sprite's clock.
 
 use crate::maths::{clamp, ease, hypot, max, min, unit};
-use crate::parts::{Discharge, Drop, Enemy, Spot, Stain, Status, Volley};
+use crate::parts::{Discharge, Drop, Enemy, Shock, Spot, Stain, Status, Volley};
 use crate::poses::points_at;
 use crate::run::Run;
 use crate::tables::{BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RUPTURE, SHOULDER, SKULL, WINDUP};
@@ -99,6 +99,25 @@ pub fn bulwark_point(foe: &Enemy, [across, high, _]: [f64; 3], yaw: f64) -> [f64
 }
 
 impl Run {
+    /// Plant the middle hooks of the strike frame once, in the same space as the sockets.
+    pub(super) fn guardian_shock(&mut self, foe: &Enemy, volley: &Volley) {
+        let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
+        let hits = if let Some(gait) = foe.gait {
+            crate::poses::hooks_at("attack", CONTACT, foe.mask).map(|[x, _]| gait.place(foe, x - 104., 42.))
+        } else {
+            [-1.7, 1.7].map(|side| [foe.x + side * libm::cos(yaw), foe.z + side * libm::sin(yaw)])
+        };
+        self.shock = Some(Shock {
+            volley: volley.clone(),
+            born: self.t,
+            contact_x: foe.x,
+            contact_z: foe.z,
+            contact_yaw: yaw,
+            contact_mask: foe.mask,
+            claw_hits: hits,
+        });
+    }
+
     /// Pick a track pattern once. Both arenas promise the same impact time, shape and damage.
     fn lock_bulwark(&mut self, foe: &mut Enemy, dist: f64, [vx, vz]: [f64; 2], target: [f64; 2], field: bool) {
         let side = libm::cos(libm::atan2(vz, vx));
@@ -159,7 +178,12 @@ impl Run {
     /// out, and otherwise closes in or waits.
     pub(super) fn bulwark(&mut self, foe: &mut Enemy, dist: f64, vx: f64, vz: f64, dt: f64) {
         let me = self.player;
-        if foe.cool <= LOCK && !foe.wind {
+        // Turn before committing. The advertised lanes and both arms then keep
+        // that heading through contact even if the soldier circles behind us.
+        let aligned = foe.wind || foe.gait.as_mut().is_none_or(|gait| gait.turn(vx, vz, dt));
+        if foe.cool <= LOCK && !aligned {
+            foe.cool = LOCK;
+        } else if foe.cool <= LOCK && !foe.wind {
             // Insert an extra attack only after a real volley. Leave the opening
             // core sequence intact until the fourth slam can call its brood.
             if foe.volley.is_some()
@@ -196,8 +220,14 @@ impl Run {
                 foe.age = 0.0;
             }
             if !idle {
+                let (x, z) = (foe.x, foe.z);
                 foe.x = clamp(foe.x + (vx * closing - vz * side) * dt * step, -5.1, 5.1);
                 foe.z = clamp(foe.z + (vz * closing + vx * side) * dt * step, -76.5, -56.2);
+                if let Some(gait) = foe.gait.as_mut()
+                    && (foe.x != x || foe.z != z)
+                {
+                    gait.walk([foe.x - x, foe.z - z]);
+                }
             }
         }
     }

@@ -13,6 +13,7 @@ import { cityItem, citySymbol } from './courtIcons.ts';
 import { fieldNameplate } from '../mission/arms/hud.ts';
 import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../mission/scene/gear.ts';
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
+import type { View } from '../gpu/raumPath.ts';
 import type { Person } from '../gpu/raumData.ts';
 import { shopDoor, shopDesk, shopWidth, shopLane, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
@@ -248,6 +249,7 @@ export function street(
   guide: CourtGuide,
   signal: Signal,
   motion?: UiMotion,
+  view?: View,
 ) {
   const {
     left,
@@ -259,7 +261,7 @@ export function street(
     tapeY,
   } = courtStrip(city.view);
   const dest = destinations[city.target];
-  const route = dest ? guide.follow(player, city.target) : null;
+  const route = dest ? guide.follow(player, city.target, view) : null;
   const center = left + span / 2;
   const mid = y + height / 2;
   const here = area(guide, player, district);
@@ -286,7 +288,7 @@ export function street(
   const faceSpeaker =
     route?.arrived &&
     (city.target < 4 || (city.target >= 6 && city.target !== 9 && city.target !== 10)) &&
-    Math.abs(route.angle) > 0.66;
+    (route.turn ?? Math.abs(route.angle) > 0.66);
   const pin =
     route && (!route.arrived || faceSpeaker)
       ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, focus: true }]
@@ -354,36 +356,27 @@ export function conversationPrompt(
   ctx.restore();
 }
 
-// Keep campaign reports readable above touch controls and inside display cutouts.
-export function dispatchCaption(ctx: Ink, hud: CityHud, w: number, h: number, text: string, large: boolean) {
+// A gesture is a local confirmation, never a radio transmission.
+export function gestureStamp(
+  ctx: Ink,
+  hud: CityHud,
+  w: number,
+  h: number,
+  gesture: NonNullable<HomeFrame['gesture']>,
+  mode: Mode,
+) {
   const strip = courtStrip(hud.view);
-  const scale = w / strip.width;
-  const center = (strip.left + strip.w / 2) * scale;
-  const limit = Math.min(610, strip.w - 42) * scale;
-  const size = (large ? 16 : 13) * scale;
-  const leading = size * 1.35;
+  const unit = (w / strip.width) * strip.scale;
+  const center = (strip.left + strip.w / 2) / strip.scale;
+  const top = Math.max(strip.top / strip.scale, Math.min((h * 0.64) / unit, promptBounds(hud, w).y / unit - 37));
   ctx.save();
-  ctx.font = size + 'px Space, sans-serif';
-  const lines: string[] = [];
-  let tail = '';
-  for (const word of text.split(' ')) {
-    const next = tail ? tail + ' ' + word : word;
-    if (tail && ctx.measureText(next).width > limit) {
-      lines.push(tail);
-      tail = word;
-    } else tail = next;
-  }
-  lines.push(tail);
-  const span = Math.min(limit, Math.max(92 * scale, ...lines.map((line) => ctx.measureText(line).width))) + 24 * scale;
-  const height = lines.length * leading + 12 * scale;
-  const y = Math.max(strip.top * scale, Math.min(h * 0.64, promptBounds(hud, w).y - 11 * scale - height));
-  ctx.fillStyle = '#0a1525ed';
-  ctx.fillRect(center - span / 2, y, span, height);
-  ctx.fillStyle = amber;
-  ctx.fillRect(center - span / 2, y, 2 * scale, height);
-  ctx.fillStyle = paper;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  lines.forEach((line, i) => ctx.fillText(line, center, y + 6 * scale + (i + 0.5) * leading, limit));
+  ctx.scale(unit, unit);
+  drawPrompt(ctx, gesture === 'salute' ? 'SALUTE' : 'WAVE', {
+    center,
+    left: strip.left / strip.scale,
+    right: (strip.left + strip.w) / strip.scale,
+    top,
+    touch: mode.touch,
+  });
   ctx.restore();
 }

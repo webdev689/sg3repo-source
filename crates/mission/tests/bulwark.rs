@@ -1,20 +1,20 @@
 //! bulwark.cjs at 60 Hz: the windup and the strike survive hits, the contact lands on its clock, and the fall plays
 //! its four cues with their stains while the player moves freely, the gate opening once on the last; then the
 //! package's v3.3: either shoulder first, its wound bleeding, the roar, and the death that shoulder picks, and every
-//! pose shot where its sprite shows the organ.
+//! pose shot where its rig shows the organ.
 
 mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, file, ticks};
-use mission::foes::{bulwark_pose, bulwark_sites};
+use mission::foes::bulwark_pose;
 use mission::parts::{Rage, Stain, Status, Volley};
 use mission::poses::{hooks_at, points_at};
-use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, Step};
+use mission::tables::{Gun, Kind, Step};
 use mission::{Act, Command, Held, Options};
 
 const DT: f64 = 1.0 / 60.0;
 
-/// The Bulwark's sprite and how far into it, now.
+/// The Bulwark's clip and how far into it, now.
 fn pose(rig: &Rig) -> (&'static str, f64) {
     bulwark_pose(&rig.run.host[0], rig.run.t)
 }
@@ -49,30 +49,21 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     }
     assert!(rig.run.shock.is_some() && rig.run.player.hp == 79.0);
     assert!((rig.run.t - charged - 0.45).abs() < DT + 1e-8);
-    // The middle claws of the strike's frame meet the deck along the look, fixed on the tick of the strike.
-    let (shock, boss, me) = (rig.run.shock.as_ref().expect("a strike"), &rig.run.host[0], rig.run.player);
-    assert_eq!((shock.contact_x, shock.contact_z, shock.contact_yaw, shock.contact_mask), (boss.x, boss.z, me.yaw, 0));
+    // The rig's middle hooks land on the deck in front of the guardian.
+    let (shock, boss) = (rig.run.shock.as_ref().expect("a strike"), &rig.run.host[0]);
+    assert_eq!((shock.contact_x, shock.contact_z, shock.contact_yaw, shock.contact_mask), (boss.x, boss.z, 0., 0));
     assert_eq!(hooks_at("attack", 0.45, 0), [[50.5, 169.25], [157.5, 169.25]]);
-    for ([cx, cy], [x, z]) in hooks_at("attack", 0.45, 0).into_iter().zip(shock.claw_hits) {
-        let h = 4.6 / 172.0;
-        let (along, py) = ((cx + 0.5 - 104.0) * h, (164.0 - cy - 0.5) * h);
-        let reach = (me.y - 0.063) / (me.y - py);
-        assert_eq!(x, me.x + (boss.x + libm::cos(me.yaw) * along - me.x) * reach);
-        assert_eq!(z, me.z + (boss.z + libm::sin(me.yaw) * along - me.z) * reach);
+    for ([cx, _], [x, z]) in hooks_at("attack", 0.45, 0).into_iter().zip(shock.claw_hits) {
+        let h = 4.6 / 172.;
+        assert_eq!(x, boss.x + (cx - 104.) * h);
+        assert_eq!(z, boss.z + 42. * h);
     }
     assert_eq!(pose(&rig).0, "attack");
 
     // One hit left, to the opened chest, mid-strike.
     let boss = &mut rig.run.host[0];
     (boss.mask, boss.parts, boss.hp) = (3, [0.0, 0.0, 1.5], 1.5);
-    let (bx, bz) = (boss.x, boss.z);
-    // The chest where the strike's frame shows it.
-    let [across, high, _] = bulwark_sites(boss, rig.run.t)[2];
-    let offset = (across - 0.5) * BULWARK_ASPECT * 4.6;
-    let me = &mut rig.run.player;
-    let range = libm::hypot(bx - me.x, bz - me.z);
-    me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(offset / range);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(range * range - offset * offset));
+    rig.aim_at_socket(2);
     rig.tick(FIRE);
     assert_eq!(rig.run.step, Step::Exit);
     assert_eq!(rig.run.host[0].hp, 0.0);
@@ -90,13 +81,11 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     assert_eq!(rig.run.door, 0.0);
     // The rupture bursts from the chest where the death's frame shows it, fixed under the look it fell under.
     rig.until(10.0, IDLE, |run| run.host[0].age >= 0.85);
-    let [ru, rv, _] = points_at("death", 0.85, 7)[2];
-    let rx = (ru - 0.5) * 4.6 * BULWARK_ASPECT;
     let (boss, burst) = (&rig.run.host[0], rig.run.discharge.expect("the rupture"));
-    let yaw = boss.down_yaw.expect("its fall's look");
-    assert!((burst.x - boss.x - rx * libm::cos(yaw)).abs() < 1e-8);
-    assert!((burst.z - boss.z - rx * libm::sin(yaw)).abs() < 1e-8);
-    assert!((burst.y - (rv - BULWARK_FOOT) * 4.6).abs() < 1e-8);
+    let [x, y, z] = common::socket(boss, 2, points_at("death", 0.85, 7)[2]);
+    assert!((burst.x - x).abs() < 1e-8);
+    assert!((burst.z - z).abs() < 1e-8);
+    assert!((burst.y - y).abs() < 1e-8);
     rig.until(10.0, IDLE, |run| run.host[0].age >= 2.8);
     assert_eq!(rig.run.door, 0.0);
     assert_eq!(rig.log.fx[said..].iter().filter(|(name, ..)| *name == "gate").count(), 0);
@@ -128,23 +117,11 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     assert_eq!(rig.run.host[0].kind, Kind::Bulwark);
 }
 
-/// The look onto the Bulwark's organ `j` where its sprite shows it now.
-fn track(rig: &mut Rig, j: usize) {
-    let boss = &rig.run.host[0];
-    let [across, high, _] = bulwark_sites(boss, rig.run.t)[j];
-    let (bx, bz) = (boss.x, boss.z);
-    let me = &mut rig.run.player;
-    let dist = libm::hypot(bx - me.x, me.z - bz);
-    let off = (across - 0.5) * BULWARK_ASPECT * 4.6;
-    me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(off / dist);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(dist * dist - off * off));
-}
-
 /// Shoots the organ `j` until it breaks, through the gun's own cadence.
 fn break_part(rig: &mut Rig, j: usize) {
     let mut frames = 0;
     while rig.run.host[0].parts[j] > 0.0 {
-        track(rig, j);
+        rig.aim_at_socket(j);
         rig.tick(FIRE);
         // Keep the actual ballistics and reload, but isolate the animation from adds
         // that otherwise walk in front of the ray during this stationary test.
@@ -181,7 +158,7 @@ fn a_fitted_weapon_whose_damage_is_uneven_fells_the_bulwark_with_its_last_organ(
             for nest in &mut rig.run.brood {
                 nest.cancelled = Some(rig.run.t);
             }
-            track(&mut rig, j);
+            rig.aim_at_socket(j);
             rig.tick(Held { aim: true, ..FIRE });
             left -= 1;
             assert!(left > 0, "organ {j} holds {:?}", rig.run.host[0].parts);
@@ -212,7 +189,7 @@ fn either_shoulder_first_bleeds_roars_and_picks_its_death() {
         let locked = rig.run.host[0].hp;
         let impacts = rig.log.damage.len();
         for _ in 0..44 {
-            track(&mut rig, 2);
+            rig.aim_at_socket(2);
             rig.tick(FIRE);
         }
         assert_eq!(rig.run.host[0].hp, locked);
@@ -263,7 +240,7 @@ fn either_shoulder_first_bleeds_roars_and_picks_its_death() {
 }
 
 #[test]
-fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
+fn every_pose_is_shot_where_its_mesh_shows_the_organ() {
     let mut rig = Rig::new(file("Scout", Some(Gun::Crimson)), Options { steady: true, ..PLAIN });
     let phases = [("idle", 44, 2.2), ("walk", 32, 1.6), ("windup", 16, 0.8), ("attack", 25, 1.22), ("hit", 7, 0.28)];
     let mut samples = 0;
@@ -271,7 +248,7 @@ fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
         for (id, count, duration) in phases.into_iter().chain([("rage", 32, 1.6)]) {
             for frame in 0..count {
                 let age = (f64::from(frame) + 0.25) * duration / f64::from(count);
-                for (j, [across, high, _]) in points_at(id, age, mask).into_iter().enumerate() {
+                for (j, site) in points_at(id, age, mask).into_iter().enumerate() {
                     if mask & (1 << j) != 0 {
                         continue;
                     }
@@ -286,6 +263,9 @@ fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
                         _ => Status::Idle,
                     };
                     (boss.mask, boss.age, boss.cool, boss.parts[j]) = (mask, age, 3.0, 1.5);
+                    if id == "walk" {
+                        boss.gait.as_mut().unwrap().stride = age / 0.8;
+                    }
                     match id {
                         "windup" => {
                             let start = shot - age / 0.8;
@@ -306,14 +286,10 @@ fn every_pose_is_shot_where_its_sprite_shows_the_organ() {
                     }
                     rig.run.gun = Some(Gun::Gatling);
                     assert_eq!(bulwark_pose(&rig.run.host[0], shot).0, id);
-                    let (bx, bz) = (rig.run.host[0].x, rig.run.host[0].z);
                     let me = &mut rig.run.player;
                     (me.z, me.x) = (-62.0, if frame % 2 == 1 { -3.9 } else { 4.3 });
-                    let (offset, y) = ((across - 0.5) * 4.6 * BULWARK_ASPECT, (high - BULWARK_FOOT) * 4.6);
-                    let dist = libm::hypot(bx - me.x, bz - me.z);
-                    me.yaw = libm::atan2(bx - me.x, me.z - bz) + libm::asin(offset / dist);
-                    me.pitch = libm::atan2(y - me.y, roots::sqrt(dist * dist - offset * offset));
-                    let (x, z) = (bx + libm::cos(me.yaw) * offset, bz + libm::sin(me.yaw) * offset);
+                    let [x, y, z] = common::socket(&rig.run.host[0], j, site);
+                    rig.aim_at([x, y, z]);
                     let mut then = rig.run.clone();
                     then.t = shot;
                     let target = then.target(&then.host[0]).expect("a target");
@@ -413,7 +389,7 @@ fn a_newly_broken_plate_absorbs_three_quarters_of_a_hit_then_falls_away() {
     rig.run.host[0].cool = 6.0;
     break_part(&mut rig, 0);
     rig.ticks(9, IDLE);
-    track(&mut rig, 1);
+    rig.aim_at_socket(1);
     rig.tick(FIRE);
     let boss = &rig.run.host[0];
     let chipped = boss.parts[1];
@@ -422,7 +398,7 @@ fn a_newly_broken_plate_absorbs_three_quarters_of_a_hit_then_falls_away() {
     assert_eq!((id, result), (boss.id, "weak"));
     assert!((amount - 1.5 * 0.25 / boss.full * 950.).abs() < 1e-8);
     rig.until(1.3, IDLE, |run| !mission::foes::braced(&run.host[0], run.t));
-    track(&mut rig, 1);
+    rig.aim_at_socket(1);
     rig.tick(FIRE);
     assert_eq!(rig.run.host[0].parts[1], chipped - 1.5);
 }

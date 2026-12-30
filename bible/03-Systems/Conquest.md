@@ -91,6 +91,11 @@ soldier it hits into the full simulation immediately, even if the nearest sectio
 a commander's blast. An army's own shells and strikes remove the individuals they catch. A transferred soldier
 leaves his position in the formation exactly once.
 
+Sections narrow their formation at a tight turn and spread out after the last blocked step. A parked vehicle
+can cover a waypoint. The detour checks the room to pass between the hull and the surrounding walls on each
+leg, including the way back to the road. Sections of one army at a post close up, whether they arrive or leave,
+so that both get through its entrance.
+
 ## Field support
 
 Your first four hardpoints keep their original order. Each commander receives four additional calls for

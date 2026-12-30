@@ -217,3 +217,58 @@ test('combat speech stays above low targets and clear of Pause and the open orbi
     }
   }
 });
+
+test('a radio caption clears the Vault and local guardian warnings, then recovers the field row', () => {
+  const screen = { width: 768, height: 432, safe: [9, 37, 14, 29] as const };
+  const edge = edges(screen);
+  for (const touchMode of [false, true]) {
+    for (const step of ['boss', 'exit', 'operation'] as const) {
+      const f = scene(step);
+      const positions: [number, number][] = [];
+      const ink = {
+        ...ctx,
+        translate(x: number, y: number) {
+          positions.push([x, y]);
+        },
+      };
+      const volley = {
+        phase: 3,
+        start: 17,
+        finish: 18.25,
+        radius: 1.25,
+        tracks: [
+          [
+            { x: 0, z: 0 },
+            { x: 0, z: 0 },
+          ],
+        ],
+      };
+      const boss = { kind: 'bulwark', hp: step === 'exit' ? 0 : 87, t: 1, wind: true, volley };
+      const note = { who: 'Unit', text: 'Hold position.', born: 17, end: 20 };
+      const run = {
+        ...f.run,
+        age: 0.2,
+        host: [boss],
+        note,
+        p: { ...f.run.p, x: 0, z: 0 },
+        expedition: step === 'operation' ? { outcome: null } : undefined,
+      };
+      setFrame({
+        ...f,
+        screen,
+        ctx: ink,
+        touchMode,
+        run,
+        prefs: { ...f.prefs, largeCaptions: true },
+      } as unknown as Frame);
+      annunciate();
+      assert.ok(positions[0]![0] >= edge.l);
+      assert.ok(positions[0]![1] > edge.t + 97);
+      if (step === 'operation') {
+        run.p.x = 10;
+        annunciate();
+        assert.equal(positions[1]![1], edge.t + 75);
+      }
+    }
+  }
+});
