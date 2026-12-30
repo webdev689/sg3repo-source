@@ -1,6 +1,6 @@
 // Street-side samples sit in the two centre bays under the long sign.
 // Nothing projects beyond its drip edge or opens onto the through lane.
-import type { MarketId } from '../platform/market.ts';
+import type { ShopDesign } from './marketPlan.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
 import { finish } from './marketSigns.ts';
@@ -8,7 +8,7 @@ import { finish } from './marketSigns.ts';
 const copper = '#c68052';
 const enamel = '#edf1d6';
 
-export function streetCase(mesh: DistrictMesh, id: MarketId, wall: number, centre: number, first: boolean) {
+export function streetCase(mesh: DistrictMesh, id: ShopDesign, wall: number, centre: number, first: boolean) {
   const [base, body, trim, light] = finish[id];
   const side = Math.sign(wall);
   const x = (out: number) => wall + side * out;
@@ -32,7 +32,17 @@ export function streetCase(mesh: DistrictMesh, id: MarketId, wall: number, centr
   }
   plate(0, 1.708, 0.195, 0.953, 0.036, 0.067, light, glow);
 
-  if (id === 'convenience') {
+  if (id === 'atelier') {
+    // Swatches and pennants are light enough to hang on the outside shutters.
+    for (const [i, tint] of ['#b15b59', '#3975a6', '#3d8267', '#815f99'].entries()) {
+      const n = (i - 1.5) * 0.222;
+      const length = 0.51 + (first ? i : 3 - i) * 0.092;
+      plate(n, 1.55 - length * 0.5, 0.16, 0.196, length, 0.064, tint, 2);
+      plate(n, 1.6 - length, 0.199, 0.196, 0.044, 0.015, trim);
+      plate(n, 1.44, 0.199, 0.054, 0.197, 0.019, enamel);
+    }
+    plate(0, 1.584, 0.156, 0.995, 0.044, 0.089, brass);
+  } else if (id === 'convenience') {
     if (first) {
       // A first-aid satchel with a carrying loop and two buckled straps.
       plate(0, 1.491, 0.146, 0.357, 0.043, 0.057, steel);
@@ -111,7 +121,7 @@ export function streetCase(mesh: DistrictMesh, id: MarketId, wall: number, centr
 
 // Closed service hatches use a continuous locking bar so their status reads
 // differently from the light-lined public entrances even from across the lane.
-export function freightLock(mesh: DistrictMesh, id: MarketId, back: number) {
+export function freightLock(mesh: DistrictMesh, id: ShopDesign, back: number) {
   const [base, body, trim, light] = finish[id];
   mesh.box(0, 1.186, back + 0.139, 2.362, 0.189, 0.052, coal, metal);
   for (const side of sides) {

@@ -56,6 +56,7 @@ test('each faction gets a distinct signed entrance and a continuous deck past th
     return [0, 0, 1, 1];
   });
   assert.equal(city.parts.length, 4);
+  assert.ok(signs.has('TRADE / RECRUITS'));
   assert.ok(vertices.every(Number.isFinite));
   const locations = [
     [-15.5, -1],

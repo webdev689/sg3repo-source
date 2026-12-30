@@ -360,3 +360,20 @@ fn the_openings_seed_and_no_practice_make_a_soldier() {
     file.practice = true;
     assert_eq!(Soldier::of(&file), Soldier::default());
 }
+
+#[test]
+fn the_room_applies_worn_equipment_on_top_of_a_soldiers_conditioning() {
+    let read = |hp, stamina| {
+        let raw = format!(
+            r#"{{"handling":"","skill":"","habit":"","conditioning":"C2","effects":[],"bionics":[],"drills":[],"protection":{{"hp":{hp},"stamina":{stamina}}}}}"#
+        );
+        Soldier::read(&parse(&raw).unwrap())
+    };
+    let siege = read(50, -12).unwrap();
+    assert_eq!((siege.max_hp(), siege.max_stamina()), (145., 103.));
+    let scout = read(-3, 43).unwrap();
+    assert_eq!((scout.max_hp(), scout.max_stamina()), (92., 158.));
+    for (hp, stamina) in [(51, 0), (0, -13), (-4, 0), (0, 44)] {
+        assert!(read(hp, stamina).is_none());
+    }
+}

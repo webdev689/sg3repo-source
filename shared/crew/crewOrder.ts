@@ -29,8 +29,10 @@ export function runOrder(
   order: CrewOrder,
   now: number,
 ): void {
-  if (order.desk === 'market') marketDesk(open, alias, order.id, now, order.order);
-  else if (order.desk === 'workshop') workshopDesk(open, alias, order.order);
+  if (order.desk === 'market') {
+    if (!counters.includes(order.id)) throw Error('Choose a current Sol Court vendor.');
+    marketDesk(open, alias, order.id, now, order.order);
+  } else if (order.desk === 'workshop') workshopDesk(open, alias, order.order);
   else if (order.desk === 'gear') gearDesk(open, alias, order.order);
   else if (order.desk === 'mastery') claimMastery(open, alias, order.order);
   else if (order.desk === 'quarters') quarters(open, alias, order.order);
@@ -54,8 +56,12 @@ export function orderOf(raw: unknown): CrewOrder | null {
   if (desk === 'market') {
     const id = counters.find((each) => each === counter);
     if (!id || !row(order)) return null;
-    const { revision, key } = order;
-    return typeof revision === 'string' && typeof key === 'string' ? { desk, id, order: { revision, key } } : null;
+    const { revision, key, quantity } = order;
+    if (typeof revision !== 'string' || typeof key !== 'string') return null;
+    if (quantity === undefined) return { desk, id, order: { revision, key } };
+    if (!key.startsWith('sale/') || typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1)
+      return null;
+    return { desk, id, order: { revision, key, quantity } };
   }
   if (desk === 'workshop') {
     const asked = row(order) && workshopOrder(order);
@@ -65,11 +71,18 @@ export function orderOf(raw: unknown): CrewOrder | null {
     if (!row(order)) return null;
     const { revision, id, gun, slot, utility, throwable } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
-    if (['gun', 'utility', 'throwable', 'cargo'].filter((key) => key in order).length !== 1) return null;
+    if (['gun', 'utility', 'throwable', 'cargo', 'protection'].filter((key) => key in order).length !== 1) return null;
     if (slot !== undefined) {
       if (slot === 'secondary' && gun === null) return { desk, order: { revision, id, gun, slot } };
       return (slot === 'primary' || slot === 'secondary') && typeof gun === 'string'
         ? { desk, order: { revision, id, gun, slot } }
+        : null;
+    }
+    if ('protection' in order) {
+      const { protection, item } = order;
+      if (typeof item !== 'string' || !item || item.length > 256) return null;
+      return protection === 'equip' || protection === 'remove' || protection === 'upgrade'
+        ? { desk, order: { revision, id, protection, item } }
         : null;
     }
     if ('cargo' in order) {

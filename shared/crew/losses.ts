@@ -3,6 +3,7 @@
 // same, and what was added since is not.
 import { type CargoItem, isSupplyKind, salvage, type SupplyKind } from '../cargo.ts';
 import { hardware, isPart, itemName, materials, validStack, vessel } from './cargo.ts';
+import { isProtection } from './protection.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { armory, type Roster } from './recruitRoster.ts';
 import type { ReturnedPack } from './recovery.ts';
@@ -12,6 +13,8 @@ import { type Fittings, readMods } from './weaponKit.ts';
 type Fitting = NonNullable<Fittings[keyof Fittings]>;
 /** One thing as it went down: what its serial stood for then, whatever it is aboard by now. */
 export interface Down extends Pick<CargoItem, 'id' | 'kind' | 'tier' | 'count'> {
+  /** A protection serial worn in a dedicated slot, outside the field grid. */
+  readonly worn?: true;
   /** The fittings of a gun. */
   readonly parts?: readonly Fitting[];
 }
@@ -48,7 +51,7 @@ export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string
   for (const { id: who, equipped, secondary, down = [] } of packs)
     for (const one of down) {
       const back =
-        one.id === equipped || one.id === secondary
+        one.id === equipped || one.id === secondary || one.worn
           ? Number(!left.has(who))
           : Math.min(one.count, home.get(one.id) ?? 0);
       const scraps = materials.map((_none, n) => home.get(`field-scrap${n}-${one.id}`) ?? 0);
@@ -151,6 +154,8 @@ export function bearLosses(
     const gone = had.reduce((sum, one) => sum + (one.of - one.count < count ? one.count : 0), 0);
     const short = Math.max(0, count - Math.max(back, gone));
     if (short || parts.length) lost.push({ id, kind, tier, count: short, of: count, ...(parts.length && { parts }) });
+    // Protection never merges. Only its own serial can be lost, never a spare of the same grade.
+    if (isProtection(kind)) continue;
     if (validStack(kind, tier, count)) {
       const rest = (now?.count ?? 0) - short;
       if (rest < 0) {

@@ -1,5 +1,5 @@
 import { packSize } from '../../../shared/crew/storage.ts';
-import { marketNames } from '../../../shared/crew/market.ts';
+import { districtMarket, marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
@@ -52,10 +52,24 @@ export function greeting(data: EnvoyMenu, line: number) {
 export function envoyStage(data: EnvoyMenu) {
   const ward = districts[data.index]!;
   const shop = data.market?.id;
-  const mark = shop ? marketMark(shop) : factionGlyph(factions[data.index]!);
-  const address = shop ? 'High Market' : ward.name;
+  const district = shop && districtMarket(shop) ? shop : undefined;
+  const mark = district ? factionGlyph(district) : shop ? marketMark(shop) : factionGlyph(factions[data.index]!);
+  const address = district ? districts[factions.indexOf(district)]!.name : shop ? 'Town square' : ward.name;
   const name = shop ? marketNames[shop] : ward.faction;
-  const job = shop ? { black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[shop] : 'Faction envoy';
+  const job = district
+    ? 'Faction supply'
+    : shop === 'atelier'
+      ? 'Cosmetics'
+      : shop
+        ? { black: 'Arms dealer', convenience: 'Outfitter', tailor: 'Pawnbroker' }[
+            shop as 'black' | 'tailor' | 'convenience'
+          ]
+        : 'Faction envoy';
+  if (district)
+    return `<section class="fxDesk">
+  <header class="fxHeader"><div class="fxCrest">${mark}</div><div><small>${address} &nbsp; / &nbsp; ${text(data.name)}</small><h1 id="envoyName">${name}</h1></div>
+  <div id="evAccess"></div><button type="button" id="evExit">${back} Leave</button></header>
+  <div id="evBoard"></div><div id="evNotice" role="status"></div></section>`;
   return `<aside class="evScene">
   <div class="evPlace">${location} Sol Court <i></i> ${address}</div>
   <div class="evSpeaker"><div class="evLabel"><i></i>${job}</div><h1 id="envoyName">${text(data.name)}</h1>
@@ -63,8 +77,9 @@ export function envoyStage(data: EnvoyMenu) {
  </aside>
  <div class="evDesk"><div class="evInner"><header class="evBanner">
  <div class="evFlag">${mark}</div>
- <div class="evOffice"><div class="evLabel">Raum &nbsp; / &nbsp; ${shop ? 'High Market' : 'Recruitment'}</div><h2>${name}</h2><div id="evAccess"></div></div>
- <span class="evGhost" aria-hidden="true">${mark}</span></header>
+ <div class="evOffice"><div class="evLabel">Raum &nbsp; / &nbsp; ${shop ? 'Town square' : 'Recruitment'}</div><h2>${name}</h2><div id="evAccess"></div></div>
+ ${shop ? '' : '<button id="evTrade" type="button">Trade &amp; requests ' + chevron + '</button>'}
+ <span class="evGhost"  aria-hidden="true">${mark}</span></header>
  <div id="evBoard"></div>
  </div></div>
  <button id="evExit" type="button">${back} Leave</button><div id="evNotice" role="status"></div>`;
@@ -173,7 +188,7 @@ function actions(board: RecruitBoard, person: RecruitCandidate) {
   const reason = full
     ? 'No open berths'
     : board.armoryFull
-      ? 'Armory full · Dismantle a spare first'
+      ? 'Armory full · Sell or dismantle a spare'
       : short
         ? 'Not enough Credits · Need ' + (person.price - board.credits).toLocaleString('en-US') + ' more'
         : '';

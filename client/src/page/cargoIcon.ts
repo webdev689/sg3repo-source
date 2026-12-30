@@ -1,12 +1,13 @@
 // Shared with pickups, the market, the workbench and the extraction report.
+import { isProtection, type Protection } from '../../../shared/crew/protection.ts';
 import type { CargoItem } from '../../../shared/cargo.ts';
 import { type ItemKey, type Part, isGoods, isPart, isSkin } from '../../../shared/crew/cargo.ts';
 import { isThrowable, type Throwable } from '../../../shared/crew/supplies.ts';
 import { gradeInk, lootColor, lootIcon } from '../platform/loot.ts';
 
 /** Whether a thing has a grade, which is written beside its name. */
-export const isGraded = (kind: CargoItem['kind']): kind is 'weapon' | 'medkit' | Throwable | Part =>
-  kind === 'weapon' || kind === 'medkit' || isThrowable(kind) || isPart(kind);
+export const isGraded = (kind: CargoItem['kind']): kind is 'weapon' | 'medkit' | Throwable | Part | Protection =>
+  kind === 'weapon' || kind === 'medkit' || isThrowable(kind) || isPart(kind) || isProtection(kind);
 /** A thing's colour in a hold or a pack: its grade's, or its kind's where it has no grade. */
 export function cargoInk(kind: CargoItem['kind'], tier: number): string {
   if (isGraded(kind)) return gradeInk[tier] ?? gradeInk[0];

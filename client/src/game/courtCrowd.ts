@@ -1,7 +1,10 @@
 import { HOME_TIMING } from './homeInput.ts';
 import type { CourtPulse } from '../platform/courtPulse.ts';
 import type { MarketSignal } from '../platform/envoys.ts';
-import { counters, marketFor } from '../platform/market.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { envoyIndex } from '../platform/envoys.ts';
+import { atelierPlot } from '../gpu/marketPlan.ts';
+import { marketFor } from '../platform/market.ts';
 import { CourtWatches } from './courtWatches.ts';
 import { conversations, flights, reaction } from './courtTalk.ts';
 import { resident, shortest, type City, type Person, type ResidentFrame } from '../gpu/raumData.ts';
@@ -121,14 +124,17 @@ export class CourtCrowd {
       const pose = walker ? walker.sample(person, t, player) : resident(person, t);
       if (watch && player) watch.react(pose, player, t, this.salute, sight);
       const frame: ResidentFrame = { person, pose };
-      if (this.sale && packingAge >= 0 && packingAge < 3.2 && marketFor(person.id) === this.sale.id) {
-        frame.packing = {
-          counter: counters.indexOf(this.sale.id),
-          age: packingAge,
-          reclaim: this.sale.prepared === 'exchange' || this.sale.prepared === 'sale',
-        };
-        pose.action = packingAge < 2 ? 'work' : 'read';
-        pose.age = packingAge < 2 ? packingAge : packingAge - 2;
+      if (this.sale && packingAge >= 0 && packingAge < 3.2) {
+        if (marketFor(person.id) === this.sale.id) {
+          frame.packing = { counter: atelierPlot, age: packingAge, reclaim: false };
+          pose.action = packingAge < 2 ? 'work' : 'read';
+          pose.age = packingAge < 2 ? packingAge : packingAge - 2;
+        } else if (factions[envoyIndex(person.id)] === this.sale.id) {
+          // The four district rigs have a manifest-reading clip, no packing clip.
+          // Reuse it at the actual desk instead of projecting a case into the square.
+          pose.action = packingAge < 2 ? 'read' : 'glanceLeft';
+          pose.age = packingAge < 2 ? packingAge : packingAge - 2;
+        }
       }
       if (pulse) {
         const remark = reaction(frame, this.conversation(frame, t, pulse), flyby, solo);

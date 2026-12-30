@@ -22,7 +22,7 @@ function street(staffed = false) {
     track: [[0, 0, 0, 'idle', 0]],
   });
   const people = Array.from({ length: 24 }, (_unused, i) => source('local-' + i, i));
-  people.push(source('vendor-0', 24), source('squad/31', 25));
+  people.push(source('vendor-atelier', 24), source('squad/31', 25));
   const city: City = {
     people,
     parts: [],
@@ -98,7 +98,7 @@ function spaced(city: City) {
   }
 }
 
-test('one cast works across the square and all four districts, with the vendors and squad kept separate', () => {
+test('one cast works across the square and all four districts, with the Atelier clerk and squad kept separate', () => {
   const city = street();
   assert.equal(city.people.length, 26);
   const counts = [0, 0, 0, 0, 0];
@@ -225,13 +225,10 @@ if (stage)
       actors.map(({ id, name, role, outfit, lines }) => ({ id, name, role, outfit, lines })),
       original,
     );
-    assert.equal(city.people.length, 65);
+    assert.equal(city.people.length, 63);
     assert.deepEqual(
-      city.people
-        .filter(({ id }) => id.startsWith('vendor-'))
-        .map(({ id }) => id)
-        .sort(),
-      ['vendor-0', 'vendor-1', 'vendor-3'],
+      city.people.filter(({ id }) => id.startsWith('vendor-')).map(({ id, name, role }) => [id, name, role]),
+      [['vendor-atelier', 'Mira Venn', 'Shard Atelier']],
     );
     const breaks = city.people.filter((person) => person.seat);
     assert.equal(breaks.length, 6);
@@ -300,6 +297,8 @@ if (stage)
     for (const { track, outfit, id } of city.people) {
       const actions = new Set(track.map((row) => seatClip(row[3]) ?? row[3]));
       if (id.endsWith('-gate')) actions.add('salute');
+      if (id.startsWith('envoy-')) actions.add('read').add('glanceLeft');
+      if (id === 'vendor-atelier') actions.add('work').add('read');
       for (const clip of actions) {
         const cells = city.cutData.clips[outfit]![clip];
         assert.ok(cells?.length && cells.length % 8 === 0, id + ' lacks ' + clip);

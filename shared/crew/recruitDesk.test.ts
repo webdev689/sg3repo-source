@@ -1,6 +1,7 @@
 import { variantFor } from '../armory.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { addCargo } from './cargo.ts';
 import { commandRecord } from './commandRecord.ts';
 import { enlist } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
@@ -501,4 +502,29 @@ test('an offline season with one pinned application advances the same serials as
   data.set(primary, before);
   show(undefined, midnight + 125 * day);
   assert.deepEqual(saved(), regular);
+});
+
+test('a vest can take the last slot before a hire, without spending the offer or stranding an injured crew', () => {
+  const { data, pledge, show, saved } = storage();
+  const board = pledge();
+  show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
+  const crew = saved();
+  while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
+  crew.offers = 1;
+  crew.soldiers[0]!.recoveryUntil = midnight + day;
+  addCargo(crew, 'badge', 0, 10);
+  addCargo(crew, 'crateCrimson', 0, 20);
+  data.set(primary, JSON.stringify(crew));
+  const before = show();
+  assert.ok(!before.armoryFull);
+  addCargo(crew, 'fieldVest', 0, 1);
+  data.set(primary, JSON.stringify(crew));
+  const next = show();
+  assert.equal(next.armoryFull, true);
+  const hire = { kind: 'hire', id: next.candidates[0]!.id, mode: 'offer' } as const;
+  assert.throws(() => show({ ...hire, revision: before.revision }), /changed/);
+  assert.throws(() => show({ ...hire, revision: next.revision }), /room in the armory/);
+  assert.deepEqual(saved(), crew);
+  assert.ok(keepManned(crew, midnight));
+  assert.equal(crew.soldiers.at(-1)!.status, 'loan');
 });

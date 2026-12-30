@@ -5,7 +5,7 @@ import { migrateCargo, saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
 import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
-import { validTrade } from './marketLimits.ts';
+import { validTrade, validFactions } from './marketLimits.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { attireFrom, defaults, style } from './look.ts';
@@ -94,6 +94,7 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(market.sling === undefined || market.sling === true);
   check(market.case === undefined || market.case === true);
   check(validTrade(market.trade, market.lastPurchase));
+  check(validFactions(market.factions));
   check(market.patch === undefined || market.patch === 1 || market.patch === 2);
   check([market.inferno, market.vortex].every((tier) => tier === undefined || isSupplyTier(tier)));
   const { glyphs, outfits, weapons } = market;

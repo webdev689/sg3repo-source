@@ -1,6 +1,6 @@
 //! A commander sends an action, never an item or a yield. The deployment manifest supplies
 //! sizes and dismantling yields directly from shared/cargo.ts. Each pack belongs to a pad.
-use super::containers::{PARTS, SCRAP};
+use super::containers::{PARTS, PROTECTION, SCRAP};
 use crate::json::{Value, Writer};
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -30,6 +30,7 @@ pub(super) struct Slot {
     /// A deployed serial and its scrap remain accountable separately from any top-ups in the field.
     found: u32,
     pub tier: u32,
+    reinforcement: u32,
     pub gain: [u32; 3],
     width: u32,
     height: u32,
@@ -65,6 +66,7 @@ impl Slot {
         let width = number(value, "width", 8)?;
         let height = number(value, "height", 8)?;
         let kind = value.get("kind")?.text()?;
+        let reinforcement = value.get("plus").map_or(Some(0), |n| count(n, 10))?;
         let currency = matches!(kind, "credits" | "alloy" | "shards");
         let units = number(value, "count", if currency { u32::MAX } else { 65535 })?;
         if width == 0 || height == 0 || units == 0 {
@@ -95,6 +97,13 @@ impl Slot {
         } else {
             0
         };
+        if PROTECTION.contains(&kind) {
+            if units != 1 || limit > 1 || width != 2 || height != if kind.ends_with("Vest") { 2 } else { 1 } {
+                return None;
+            }
+        } else if reinforcement > 0 {
+            return None;
+        }
         let [one, two, three] = rows(value, "yield")? else { return None };
         let gain = [count(one, 65535)?, count(two, 65535)?, count(three, 65535)?];
         let variant = number(value, "variant", 9);
@@ -118,6 +127,7 @@ impl Slot {
             shared: Vec::new(),
             found: 0,
             tier: number(value, "tier", 4)?,
+            reinforcement,
             gain,
             width,
             height,
@@ -201,6 +211,9 @@ impl Slot {
         out.text("id", &self.id);
         out.text("kind", &self.kind);
         out.whole("tier", self.tier);
+        if self.reinforcement > 0 {
+            out.whole("plus", self.reinforcement);
+        }
         out.whole("count", self.count);
         if self.found > 0 {
             out.whole("found", self.found);

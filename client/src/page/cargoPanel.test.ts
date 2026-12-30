@@ -9,12 +9,14 @@ import {
   itemName,
   materials,
   parts,
+  rewards,
   salvage,
   trinkets,
   scrap,
   skins,
 } from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
+import { protection } from '../../../shared/crew/protection.ts';
 import { marketNames } from '../../../shared/crew/market.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRoster.ts';
@@ -125,19 +127,19 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   assert.match(inspectCargo(field, source, grip), /Breaks down to 2 Materials.*data-do="dismantle"/);
 });
 
-test('inspection distinguishes a Pawn sale, a pile of scrap and a single spare attachment', () => {
+test('inspection distinguishes a Vendor sale, a pile of scrap and a single spare attachment', () => {
   const vessel = { ...locker, key: 'vessel' };
   const stored = { ...data, lockers: [vessel] };
   const item = { id: 'i1', x: 0, y: 0, count: 1, tier: 0 };
   const read = (kind: CargoItem['kind'], count: number) =>
     words(inspectCargo(stored, vessel, { ...item, kind, count }));
-  assert.match(read('rationTin', 1), /Trade goods .*Pack limit 5 .*Pawn · 1 Credit /);
-  assert.match(read('surveyCamera', 3), /Trade goods 2 × 1 .*Pack limit 3 .*Pawn · 36 Credits for ×3/);
-  assert.match(read('brassTelescope', 1), /Trade goods 3 × 1 .*Pack limit 1 .*Pawn · 35 Credits/);
+  assert.match(read('rationTin', 1), /Trade goods .*Pack limit 5 .*Vendor · 1 Credit /);
+  assert.match(read('surveyCamera', 3), /Trade goods 2 × 1 .*Pack limit 3 .*Vendor · 36 Credits for ×3/);
+  assert.match(read('brassTelescope', 1), /Trade goods 3 × 1 .*Pack limit 1 .*Vendor · 35 Credits/);
   for (const key of [...trinkets, ...salvage]) assert.doesNotMatch(read(key, 2), /Dismantle/);
   for (const key of scrap) {
     assert.match(read(key, 1), /Scrap .*Breaks down to/);
-    assert.doesNotMatch(read(key, 1), /Pawn|Trade goods/);
+    assert.doesNotMatch(read(key, 1), /Vendor|Trade goods/);
   }
   assert.match(read('seizedMotor', 3), /Breaks down to 6 Materials/);
   assert.match(read('brokenPump', 1), /Scrap 2 × 2 .*Breaks down to 3 Materials/);
@@ -253,7 +255,11 @@ test('a gun has its cadence, rank, fittings and finish, and the picture the rack
   assert.match(full.card, /Level 20 \/ 20 \+7 Max level/);
   assert.match(full.tile, /title="Common Rouge, 5 by 2, quantity 1, Burst, level 20 \+7"/);
   assert.notEqual(bare.art, full.art);
-  assert.match(cargoStyle, /:is\(#cgCard,#pause \.cgMini\) \.mkGun\{/, 'the picture has its size in both hosts');
+  assert.match(
+    cargoStyle,
+    /:is\(#cgCard,#pause \.cgMini,#envoy \.fxHold\) \.mkGun\{/,
+    'the picture has its size in all three hosts',
+  );
 });
 
 test('only what has a grade is given one, and the rest has the colour the workshop gives it', () => {
@@ -307,14 +313,17 @@ test('the Materials ready for an upgrade are those not locked, and one spare too
   const board = boardOf(crew);
   assert.equal(stores(board, who, book).materials, 5);
   const told = (over: number) => {
-    const items = Array.from({ length: storageLimit + over }, () => gun);
+    const items = [
+      ...Array.from({ length: storageLimit }, () => gun),
+      ...Array.from({ length: over }, () => ({ id: 'i1', kind: 'fieldHelm' as const, count: 1, tier: 3, x: 0, y: 0 })),
+    ];
     const storage = { vessel: { ...pack, items }, [who]: { ...pack, items: [] } };
     return stores({ ...board, storage }, who, book).notice;
   };
   assert.deepEqual([0, 1, 2].map(told), [
     undefined,
-    'Dismantle 1 spare item before your next mission.',
-    'Dismantle 2 spare items before your next mission.',
+    'Sell or dismantle 1 spare item before your next mission.',
+    'Sell or dismantle 2 spare items before your next mission.',
   ]);
 });
 
@@ -348,6 +357,8 @@ test('one of a thing is singular, a button is three words at most, and no text n
     ...trinkets,
     ...scrap,
     ...parts,
+    ...protection,
+    ...rewards,
   ];
   for (const kind of kinds as CargoItem['kind'][])
     for (const tier of [0, 4])
@@ -367,8 +378,7 @@ test('one of a thing is singular, a button is three words at most, and no text n
   assert.equal(fromEnd(asked!, 'dismantle'), fromEnd(question!, 'cancel'));
   for (const kind of currencies)
     assert.ok(inspectCargo(field, locker, one(kind)).includes(itemFacts(kind)!.summary), kind);
-  for (const shop of [marketNames.convenience, marketNames.black])
-    assert.match(itemFacts('shards')!.summary, new RegExp(shop));
+  assert.match(itemFacts('shards')!.summary, new RegExp(marketNames.atelier));
 });
 
 test("a finger that lands on an item scrolls the storage, and the pause's small pack is touched like any button", () => {
@@ -455,4 +465,73 @@ test('capacity deducts from the upgraded reserve of each issued gun and from the
   assert.equal(capacityOf(tuned, false, true), 125);
   assert.equal(capacityOf(tuned, true, true), 116);
   for (const heat of [true, false]) assert.equal(capacityOf(tuned, heat, false), 155);
+});
+
+test('the inspector compares the selected serial with both worn slots, skipping packed and unassigned gear', () => {
+  const person = pledge(newRoster('Kestrel'), 'Crimson', 20000, 20000 * 86400000, { seed: 74, points: 0 });
+  const who = person.soldiers[0]!.id;
+  const wear = (item: 'siegeVest' | 'siegeHelm', slot: 'armor' | 'headgear') => {
+    addCargo(person, item, 4, 1);
+    Object.assign(person.goods!.at(-1)!, { where: slot + '-' + who, x: 0, y: 0, plus: 10 });
+  };
+  wear('siegeVest', 'armor');
+  wear('siegeHelm', 'headgear');
+  addCargo(person, 'scoutVest', 0, 1);
+  addCargo(person, 'fieldVest', 3, 1);
+  addCargo(person, 'material', 0, 1, true);
+  addCargo(person, 'material', 0, 2);
+  const panel = stores(boardOf(person), who, book);
+  assert.equal(panel.gearUsed, 5);
+  const vessel = panel.lockers[0]!;
+  const item = vessel.grid.items.find((one) => one.kind === 'scoutVest')!;
+  const card = inspectCargo(panel, vessel, item);
+  assert.match(words(card), /This piece −3 \+8 Worn now \+50 −12 If fitted \+17 \+4/);
+  assert.match(words(card), /Swap Siege vest \+10 · −33 HP · \+16 stamina/);
+  assert.match(card, /data-fit="upgrade" disabled/);
+  assert.match(card, /3 Materials · 2 available/);
+  assert.match(card, /Need 1 more aboard/);
+  const armor = panel.lockers.find((bay) => bay.protection === 'armor')!;
+  const mounted = inspectCargo(panel, armor, armor.grid.items[0]!);
+  assert.match(mounted, /Fully reinforced/);
+  assert.doesNotMatch(mounted, /If fitted|data-fit="upgrade"|Weapon XP/);
+  const field = inspectCargo({ lockers: [locker] }, locker, item);
+  assert.match(field, /Equip and upgrade at the crew console/);
+  assert.doesNotMatch(field, /Worn now|If fitted/);
+});
+
+test('faction reward inspection explains where to spend it and never previews a field transfer', () => {
+  for (const kind of rewards) {
+    const item = { id: 'i7', count: 2, x: 0, y: 0, kind, tier: 0, locked: true };
+    const hold = { key: 'vessel', name: 'Vessel', grid: { ...pack, items: [item] } };
+    const panel = { lockers: [hold, locker], materials: 20 };
+    assert.equal(cargoTransfer(panel, hold, item), undefined);
+    const card = inspectCargo(panel, hold, item);
+    assert.match(card, /Vessel only/);
+    assert.match(card, /Choose Rewards/);
+    assert.match(card, /Unlock this reward/);
+    assert.doesNotMatch(card, /data-do="transfer"|No space|Pack limit/);
+  }
+});
+
+test('the gear cap still permits top-ups and whole stacks, and never previews an extra supply serial', () => {
+  const item = { id: 'i1', count: 8, x: 0, y: 0, kind: 'frag', tier: 0 } as const;
+  const hold = { key: 'vessel', name: 'Vessel', grid: { ...pack, items: [item] } };
+  const empty = { ...locker, key: 's1-c', grid: { ...pack, items: [] } };
+  const panel = { lockers: [hold, empty], materials: 20, gearUsed: storageLimit };
+  assert.equal(cargoTransfer(panel, hold, item), undefined);
+  assert.match(inspectCargo(panel, hold, item), /Gear full/);
+  const room = cargoTransfer({ ...panel, gearUsed: storageLimit - 1 }, hold, item)!;
+  assert.equal(room.left, 5);
+  const top = { ...locker, key: 's1-c', grid: { ...pack, items: [{ ...item, count: 2, id: 'i2' }] } };
+  const partial = cargoTransfer({ ...panel, lockers: [hold, top] }, hold, item)!;
+  assert.equal(partial.left, 7);
+  assert.deepEqual(
+    partial.result['s1-c']!.items.map(({ count }) => count),
+    [3],
+  );
+  const only = { ...item, count: 3 };
+  const full = { ...hold, grid: { ...pack, items: [only] } };
+  const whole = cargoTransfer({ ...panel, lockers: [full, empty] }, full, only)!;
+  assert.equal(whole.left, 0);
+  assert.equal(whole.result['s1-c']!.items[0]!.id, only.id);
 });

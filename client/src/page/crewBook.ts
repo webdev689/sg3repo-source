@@ -44,7 +44,10 @@ const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number, w
     new Promise<void>((done) => {
       if (!order) return done();
       const submit = () => runOrder(open, owner, order, Date.now());
-      if (order.desk === 'workshop' && (order.order.kind === 'upgrade' || order.order.kind === 'push'))
+      if (
+        (order.desk === 'workshop' && (order.order.kind === 'upgrade' || order.order.kind === 'push')) ||
+        (order.desk === 'market' && order.order.key.startsWith('badge/'))
+      )
         watch.local(slot, open, owner.alias, submit);
       else submit();
       done();

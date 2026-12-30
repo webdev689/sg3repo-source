@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
-import { counters } from '../platform/market.ts';
+import { atelierPlot } from './marketPlan.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import { expandCourt } from './districts.ts';
 import { marketSigns, refreshDisplays } from './marketSigns.ts';
@@ -30,57 +30,56 @@ function decal(key: string, width: number, height: number) {
 }
 
 test('each counter carries the same eleven-pixel insignia as its menu badge', () => {
-  for (const [index, id] of counters.entries()) {
-    const panel = decal('market.counter' + index, 144, 30);
-    const ink = id === 'convenience' ? '#ffebc2' : finish[id][3];
-    const rows = [];
-    for (let y = 4; y < 26; y += 2) {
-      let row = 0;
-      for (let x = 0; x < 11; x++) if (panel[y]![61 + 2 * x] === ink) row |= 1 << x;
-      rows.push(row);
-    }
-    assert.deepEqual(rows, marks[id], id);
+  const panel = decal('market.counter' + atelierPlot, 144, 30);
+  const rows = [];
+  for (let y = 4; y < 26; y += 2) {
+    let row = 0;
+    for (let x = 0; x < 11; x++) if (panel[y]![61 + 2 * x] === finish.atelier[3]) row |= 1 << x;
+    rows.push(row);
+  }
+  assert.deepEqual(rows, marks.atelier);
+});
+
+test('the Atelier advertises the daily cosmetic rotation at the door', () => {
+  const words = 'DAILY COSMETICS';
+  const fascia = decal('market.awning' + atelierPlot, 216, 40);
+  const start = Math.floor(108 - (words.length * 6 - 1) / 2);
+  for (const [i, letter] of [...words].entries()) {
+    const x = start + i * 6;
+    const cell = fascia.slice(25, 32).flatMap((row) => row.slice(x, x + 5));
+    assert.equal(cell.includes(finish.atelier[3]), letter !== ' ', letter);
   }
 });
 
-test('the Black Market advertises weapon stock and Pawn advertises material trades', () => {
-  for (const [id, words, centre, top] of [
-    ['black', 'WEAPONS • PARTS', 84, 27],
-    ['tailor', 'MATERIALS • TRADE', 108, 26],
-  ] as const) {
-    const fascia = decal('market.awning' + counters.indexOf(id), 216, 40);
-    const [base, , , accent] = finish[id];
-    const ink = id === 'black' ? base : accent;
-    const start = Math.floor(centre - (words.length * 6 - 1) / 2);
-    for (const [i, letter] of [...words].entries()) {
-      const x = start + i * 6;
-      const cell = fascia.slice(top, top + 7).flatMap((row) => row.slice(x, x + 5));
-      assert.ok(
-        cell.every((color) => color === base || color === accent || (id === 'tailor' && color === '#3d223e')),
-        letter,
-      );
-      assert.equal(cell.includes(ink), letter !== ' ', letter);
+test('each original faction desk keeps its rim and points to trade and recruits', () => {
+  const words = 'TRADE / RECRUITS';
+  for (const i of [0, 1, 2, 3]) {
+    const plaque = decal('st' + i + '-service', 150, 21);
+    for (const row of [0, 1, 19, 20]) assert.ok(plaque[row]!.every((color) => !color));
+    const start = Math.floor((150 - (words.length - 1) * 8 - 5) / 2);
+    for (const [col, letter] of [...words].entries()) {
+      const x = start + col * 8;
+      const glyph = plaque.slice(7, 14).flatMap((row) => row.slice(x, x + 5));
+      assert.equal(glyph.includes('#ffebc2'), letter !== ' ', letter);
     }
   }
 });
 
-test('only three businesses receive decals and a private trade cannot repaint the public stock', () => {
-  assert.deepEqual(counters, ['black', 'convenience', 'tailor']);
-  assert.ok(decal('market.awning3', 216, 40).every((row) => row.every((value) => !value)));
-  const key = 'market.back' + counters.indexOf('tailor');
-  const pixels = decal(key, 224, 128);
-  assert.equal(pixels[3]![111], finish.tailor[3]);
+test('retired shop plates stay untouched, including during restocks', () => {
   const queue = {
     copyExternalImageToTexture() {
-      assert.fail('private stock cannot go onto the shared atlas');
+      assert.fail('removed shops cannot display new stock');
     },
   } as unknown as GPUQueue;
-  refreshDisplays(
-    queue,
-    {} as GPUTexture,
-    { [key]: [0, 0, 224, 128] },
-    { outfit: null, glyph: null, uniform: '', emblem: '' },
-  );
+  for (const i of [0, 2, 3]) {
+    assert.ok(decal('market.awning' + i, 216, 40).every((row) => row.every((value) => !value)));
+    refreshDisplays(
+      queue,
+      {} as GPUTexture,
+      { ['market.back' + i]: [0, 0, 224, 128] },
+      { outfit: null, glyph: null, swatch: null, uniform: '', emblem: '', finishName: '' },
+    );
+  }
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
@@ -103,7 +102,7 @@ if (stage)
       },
     );
     marketSigns(pen as OffscreenCanvasRenderingContext2D, city.tex);
-    assert.ok(painted.size >= 3 * counters.length);
+    assert.equal(painted.size, 7);
     for (let i = 0; i < mesh.length; i += 36) {
       if (mesh[i + 11] !== 12 && mesh[i + 11] !== 13) continue;
       const middle = (side: number) => ((mesh[i + side]! + mesh[i + side + 12]! + mesh[i + side + 24]!) / 3) * 2048;

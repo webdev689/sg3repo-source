@@ -1,6 +1,7 @@
-import { counters, marketFor } from '../platform/market.ts';
+import { marketNames } from '../platform/market.ts';
+import { atelierClerk } from '../platform/marketSigns.ts';
 import type { City, Part } from './raumData.ts';
-import { shopPoint } from './marketPlan.ts';
+import { atelierPlot, atelierVendor, shopPoint } from './marketPlan.ts';
 import type { V } from './raumPath.ts';
 
 const stride = 12;
@@ -55,17 +56,20 @@ export function clearMarket(city: City, vertices: Float32Array) {
         Math.abs(d - 4.75) < 0.01
       ),
   );
-  // Keep Noa's original identity and voice. The pledge clerk has no counter.
-  city.people = city.people.filter((person) => person.id !== 'vendor-2');
-  for (const vendor of city.people) {
-    const id = marketFor(vendor.id);
-    if (!id) continue;
-    const [x, , z] = shopPoint(counters.indexOf(id), 0, 0, 0.84);
-    for (const pose of vendor.track) {
-      pose[0] = x;
-      pose[1] = z;
-      pose[2] = (-Math.sign(x) * Math.PI) / 2;
-    }
+  // Reuse the authored west-side clerk rig and work cycle. The four retired IDs
+  // and their baked names, errands and lines cannot be addressed in the new city.
+  const rig = city.people.find((person) => person.id === 'vendor-1');
+  city.people = city.people.filter((person) => !person.id.startsWith('vendor-'));
+  if (rig) {
+    const [x, , z] = shopPoint(atelierPlot, 0, 0, 0.84);
+    city.people.push({
+      id: atelierVendor,
+      name: atelierClerk,
+      role: marketNames.atelier,
+      outfit: rig.outfit,
+      lines: [],
+      track: rig.track.map(([, , , action, age]) => [x, z, (-Math.sign(x) * Math.PI) / 2, action, age]),
+    });
   }
   city.parts = city.parts.filter(
     (part) => !(part.id.startsWith('High market / Bench ram') || part.id === 'High market / Blue seal'),
@@ -78,8 +82,9 @@ export function clearMarket(city: City, vertices: Float32Array) {
     if (Math.abs(z) < 4.91 && festoon(x, y)) raise(point);
     return !oldShop(x, z);
   });
-  // The greenhouse irrigation and locker exhaust tracks are repositioned at
-  // their new roof fixtures. Retire only the former cooker and lathe sprays.
-  city.movers = city.movers.filter(({ name, pts }) => name !== 'market.spray' || (pts[0]![0] < -16 && pts[0]![2] > 0));
+  // The atelier keeps the rooftop planters. Remove the disused exhaust and tools.
+  city.movers = city.movers.filter(
+    ({ name, pts }) => name !== 'market.steam' && (name !== 'market.spray' || (pts[0]![0] < -16 && pts[0]![2] > 0)),
+  );
   city.flora = city.flora.filter(([x, y, z]) => !(oldShop(x, z) && y < 2.83));
 }

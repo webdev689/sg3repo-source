@@ -1,3 +1,4 @@
+import { pendantName } from './marketPlan.ts';
 import type { CourtPulse } from '../platform/courtPulse.ts';
 import { artBatch } from './artBatch.ts';
 import { districtAssets } from './districts.ts';
@@ -120,7 +121,7 @@ export function position(pose: Pose, local: V): V {
   return plus([pose[0], pose[1], pose[2]], plus(plus(scaled(x, local[0]), scaled(y, local[1])), scaled(z, local[2])));
 }
 export const rest: Pose = [0, 0, 0, 0, 0, 0];
-export function motion(part: Part, t: number, cam: View): Pose | null {
+export function motion(part: Part, t: number, cam: View, steady = false): Pose | null {
   if (part.id === shipName) return cam.hull;
   if (part.id === shuttleName) return cam.shuttle;
   if (t < 30.3) return null;
@@ -132,7 +133,7 @@ export function motion(part: Part, t: number, cam: View): Pose | null {
   )
     return null;
   if (!part.track.length) return rest;
-  const [a, b, fraction] = pair(part.track, t * 10);
+  const [a, b, fraction] = pair(part.track, steady && part.id === pendantName ? 0 : t * 10);
   const gate = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 80 ? 0 : fraction;
   return [mix(a[0], b[0], gate), mix(a[1], b[1], gate), mix(a[2], b[2], gate), shortest(a[3], b[3], gate), 0, 0];
 }

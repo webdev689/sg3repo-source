@@ -12,7 +12,8 @@ import {
   validLegacyGrid,
 } from '../cargo.ts';
 import { currencyStackLimit, isCurrency } from '../loot.ts';
-import { isPart, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
+import { isPart, isReward, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
+import { isProtection, protectionSlot, wornHold } from './protection.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { bearLosses, type Down, fatesOf, hasPart, type Lost, onePart, partsOn } from './losses.ts';
 import { gunRecord } from './marketWeapon.ts';
@@ -74,6 +75,8 @@ function validSlot(value: unknown): value is CargoSlot {
     count > (isCurrency(kind) ? currencyStackLimit : STACK_MOST)
   )
     return false;
+  // Only faction desks issue rewards and reinforcement only happens aboard.
+  if (fromField(value.id) && (isReward(kind) || (value.plus !== undefined && value.plus !== 0))) return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
   // A room that started before a stack limit shrank still reports its larger stacks. `recover` splits or stows them.
   if (validStack(kind, tier, count) && count > (materialLimit({ kind, tier: tier as number }) ?? STACK_MOST))
@@ -81,6 +84,7 @@ function validSlot(value: unknown): value is CargoSlot {
   const scrap = scrapOf(value.id);
   if (value.found !== undefined) {
     if (
+      isReward(kind) ||
       !(isSupplyKind(kind) || validStack(kind, tier, count)) ||
       typeof value.found !== 'number' ||
       !Number.isSafeInteger(value.found) ||
@@ -124,6 +128,7 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
   const ids = new Set<string>();
   const old = new Set<string>();
   const guns = new Set<string>();
+  const worn = new Set<string>();
   const seen = new Set<string>();
   for (const entry of raw as unknown[]) {
     if (!row(entry) || !label(entry.id) || !Array.isArray(entry.items) || !Array.isArray(entry.deployed)) return null;
@@ -158,7 +163,20 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
     const { down } = entry;
     if (down !== undefined) {
       const went = new Set([...deployed, equipped, secondary]);
-      if (!Array.isArray(down) || !down.every((one) => validDown(one) && went.delete(one.id))) return null;
+      if (!Array.isArray(down)) return null;
+      const slots = new Set<string>();
+      for (const piece of down as unknown[]) {
+        if (!validDown(piece)) return null;
+        if (piece.worn === undefined) {
+          if (!went.delete(piece.id)) return null;
+          continue;
+        }
+        if (piece.worn !== true || !isProtection(piece.kind) || !piece.id.startsWith('i')) return null;
+        const slot = protectionSlot(piece.kind);
+        if (slots.has(slot) || worn.has(piece.id)) return null;
+        worn.add(piece.id);
+        slots.add(slot);
+      }
     }
     packs.push({
       id,
@@ -172,6 +190,7 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
   // Each local pad must account for its own pack, and a gun cannot launch in two places.
   if (team.some(({ id }) => !id.startsWith('other-') && !ids.has(id))) return null;
   for (const gun of guns) if (old.has(gun)) return null;
+  for (const piece of worn) if (old.has(piece) || seen.has(piece)) return null;
   // New kinds of top-up require a matching departure record, even if another soldier brought them back.
   const sentItems = new Map(packs.flatMap(({ down = [] }) => down.map((item) => [item.id, item] as const)));
   for (const { items } of packs) {
@@ -260,10 +279,16 @@ export function recover(crew: Roster, sortie: Sortie) {
   const was = new Map(Object.values(grids).flatMap(({ items }) => items.map((item) => [item.id, item] as const)));
   const old = new Map<string, CargoSlot>();
   const sent = new Set(packs.flatMap(({ deployed }) => deployed));
+  // Worn equipment comes home in place, including gear moved at another desk while the squad was out.
+  for (const fate of fates.values()) if (fate.worn && !fate.back) sent.add(fate.id);
   const equipped = new Set<string>();
   for (const [where, grid] of Object.entries(grids)) {
     for (const item of grid.items) {
       if (!sent.has(item.id)) continue;
+      if (wornHold(where) && fates.get(item.id)?.back) {
+        sent.delete(item.id);
+        continue;
+      }
       old.set(item.id, item);
       if (where.startsWith('equipped-')) equipped.add(item.id);
     }

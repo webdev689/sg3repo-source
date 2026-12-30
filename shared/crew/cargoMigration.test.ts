@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { footprint, salvage, stackLimit, validGrid, validLegacyGrid } from '../cargo.ts';
-import { countCargo, parts, scrap, skins, STACK_MOST, vessel, type ItemKey } from './cargo.ts';
+import { countCargo, parts, rewards, scrap, skins, STACK_MOST, vessel, type ItemKey } from './cargo.ts';
 import { crewOf } from './crewForTests.ts';
 import { recruitFile, savedMarket } from './recruitSave.ts';
 import { crewKeys } from './starfarer.ts';
@@ -91,6 +91,7 @@ test('old pack limits return the whole stack to the vessel without changing its 
   for (const kind of [
     ...parts,
     ...skins,
+    ...rewards,
     'repairTool',
     'medkit',
     'frag',

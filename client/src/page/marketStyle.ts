@@ -15,6 +15,26 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkTabs [aria-pressed=true]{background:linear-gradient(110deg,#533c2b,#2c2630);border-color:var(--gold);box-shadow:inset 0 -.19em var(--gold);color:var(--gold)}
 #envoy .mkStrip{display:grid;grid-auto-columns:minmax(22%,1fr);grid-auto-flow:column;gap:.76em;margin:0 -.25em .72em;padding:.25em;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#baa77e #17202b}
 #envoy .mkStrip button{scroll-margin-inline:.25em}
+#envoy[data-market=atelier] .mkTile .mkShardPrice{position:absolute;left:.3em;top:.3em;display:flex;align-items:center;gap:.21em;padding:.14em .38em .14em .18em;background:#05151be8;border-left:2px solid var(--light);font:1em var(--reading);color:var(--ice)}
+#envoy[data-market=atelier] .mkTile .mkShardPrice svg{width:1.1em;height:1.1em}
+#envoy[data-market=atelier] .mkTile{background:radial-gradient(ellipse at 50% 70%,#2c555a9c,#12212e 82%),var(--plate)}
+#envoy[data-market=atelier] .mkBay{background:var(--grain),radial-gradient(ellipse at 50% 85%,#346567a8,transparent 70%),linear-gradient(154deg,#091821,#1a2c3a)}
+#envoy[data-market=atelier] .mkBay[data-kind=outfit]:after{height:.65em;border:1px solid #7ae4cd99;left:38%;right:38%;border-radius:100%;background:#70e1cf26;box-shadow:0 0 .75em #65dbc244}
+#envoy[data-market=atelier] .mkTile[data-stock]:after{color:var(--gold)}
+#envoy[data-market=atelier] .mkPrice{font-size:1.16em}
+#envoy[data-market=atelier] .evBanner{background:repeating-linear-gradient(122deg,#7cebd704 0 1px,transparent 1px 6px),linear-gradient(96deg,#1a393f,#101e2b);border-color:#528078}
+#envoy[data-market=atelier] .evManifest{border-bottom:1px solid #708d9538}
+#envoy .evConfirm p{overflow-wrap:anywhere}
+@container (max-height:400px){
+ #envoy[data-market=atelier] .mkTile .mkShardPrice{font-size:.96em}
+ #envoy[data-market] .evConfirm{padding:1em 1.2em}
+ #envoy[data-market] .evConfirm h3{font-size:1.72em;margin:.24em 0}
+ #envoy[data-market] .evConfirm .evChoices{margin-top:.8em}
+ #envoy[data-market] .evConfirm .fxTerms ul{margin:.45em 0}
+ #envoy[data-market] .evConfirm .fxTerms li{padding:.16em 0}
+ #envoy[data-market] .evConfirm .fxTerms li svg{width:2.1em;height:2.1em}
+}
+
 #envoy .mkStrip .mkTile>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #envoy .mkCargo{display:grid;place-items:center;width:95%;height:84%;min-height:0;filter:drop-shadow(0 .45em .22em #030717a8)}
 #envoy .mkCargo>*{display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}

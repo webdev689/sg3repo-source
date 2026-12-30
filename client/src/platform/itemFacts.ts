@@ -177,7 +177,7 @@ const resources: Record<Exclude<ItemId, 'Frag' | Grenade | 'medkit' | 'Repair To
     slot: 'Field pack',
     category: 'Currency',
     purpose: 'Outfits and banner glyphs',
-    summary: 'Hidden on missions. The Market takes them for outfits and glyphs. The Black Market sells weapon skins.',
+    summary: 'Hidden on missions. Spend Shards at the Shard Atelier for outfits, banner glyphs and weapon finishes.',
     stats: [stat('Pickup', 'By hand')],
     notes: [
       note('Keeping them', 'If anyone extracts, every commander receives the squad’s Shards.'),

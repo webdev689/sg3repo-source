@@ -5,6 +5,8 @@ import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
 import { countCargo } from '../../shared/crew/cargo.ts';
 import { boardOf, gearDesk } from '../../shared/crew/gearDesk.ts';
+import { badgeXP } from '../../shared/crew/factionDesk.ts';
+import { protectionCost, protectionSlot } from '../../shared/crew/protection.ts';
 import { marketKey } from '../../shared/crew/market.ts';
 import { marketDesk } from '../../shared/crew/marketDesk.ts';
 import { diagnose, HEALS } from '../../shared/crew/medical.ts';
@@ -54,10 +56,11 @@ async function world(kept: CommanderFile | null = file) {
     return { desk: 'recruit', faction: 'Jovian', action };
   };
   const buying = (body: unknown, kind: 'throwable' | 'outfit' = 'throwable'): CrewOrder => {
-    const shop = marketDesk(page(body), 'Mariner', 'convenience', made.clock.now);
+    const counter = kind === 'outfit' ? 'atelier' : 'Jovian';
+    const shop = marketDesk(page(body), 'Mariner', counter, made.clock.now);
     return {
       desk: 'market',
-      id: 'convenience',
+      id: counter,
       order: { revision: shop.revision, key: marketKey(shop.items.find(({ item }) => item.kind === kind)!.item) },
     };
   };
@@ -121,19 +124,19 @@ test('a page sets no price: free offers it was not given, and orders from outsid
   for (const slot of [undefined, 4, '0']) assert.equal((await crew(undefined, slot ?? null)).status, 400);
 });
 
-test('the account refuses retired weapon-counter orders even with a valid Black Market confirmation', async () => {
+test('the account refuses retired weapon-counter orders even with a valid Jovian confirmation', async () => {
   const { crew, clock } = await world({ ...file, haul: { bank: { credits: 2000 } } });
   const before = (await crew()).body['crew'] as string;
   const page = () => ({ getItem: () => before, setItem: () => assert.fail('no purchases during inspection') });
-  const board = marketDesk(page, 'Mariner', 'black', clock.now);
+  const board = marketDesk(page, 'Mariner', 'Jovian', clock.now);
   const lot = board.items.find(({ item }) => item.kind === 'weapon')!;
   const order = { revision: board.revision, key: marketKey(lot.item) };
-  for (const id of ['armory', 'vendor-2']) {
+  for (const id of ['armory', 'black', 'convenience', 'tailor', 'vendor-2']) {
     const stale = await crew({ desk: 'market', id, order });
     assert.equal(stale.status, 400);
     assert.equal((await crew()).body['crew'], before);
   }
-  const bought = (await crew({ desk: 'market', id: 'black', order })).body;
+  const bought = (await crew({ desk: 'market', id: 'Jovian', order })).body;
   assert.equal(bought['refused'], null);
   assert.equal(wallet(bought['crew']), wallet(before) - lot.price);
   const after = JSON.parse(bought['crew'] as string) as Roster;
@@ -498,4 +501,140 @@ test('a stored crew and a paid but unsettled pack from the old grid load togethe
   const returned = grids['vessel']!.items.find((item) => item.kind === 'frag')!;
   assert.deepEqual([returned.count, returned.tier, returned.locked], [8, 1, true]);
   assert.equal((await crew()).body['crew'], body['crew']);
+});
+
+test('the account settles field loot, faction delivery, crate, promotion and a fitted armor upgrade once', async () => {
+  const { crew, clock, deps, id: account } = await world({ ...file, soldierServicePoints: 53 });
+  const read = async () => (await crew()).body['crew'] as string;
+  const roster = (body: string) => JSON.parse(body) as Roster;
+  const desk = (body: string) =>
+    marketDesk(
+      () => ({ getItem: () => body, setItem: () => assert.fail('read only') }),
+      file.alias,
+      'Jovian',
+      clock.now,
+    );
+  const request = (body: string, key: string) => ({
+    desk: 'market',
+    id: 'Jovian',
+    order: { key, revision: desk(body).revision },
+  });
+  const transact = async (order: unknown) => {
+    const { status, body } = await crew(order);
+    assert.equal(status, 200);
+    assert.equal(body['refused'], null);
+    assert.equal(await read(), body['crew']);
+    return body['crew'] as string;
+  };
+  const initial = await read();
+  const task = desk(initial).tasks![1]!;
+  const lead = roster(initial).soldiers[0]!;
+  const { id } = lead;
+  const offer = desk(initial).items.find(({ level, item }) => level === 2 && item.kind === 'protection')!;
+  assert.ok(offer.item.kind === 'protection');
+  const buy = marketKey(offer.item);
+  const cost = protectionCost(offer.item.tier)!;
+  const where = protectionSlot(offer.item.id) + '-' + id;
+  assert.match(String((await crew(request(initial, buy))).body['refused']), /level 2/);
+  assert.match(String((await crew(request(initial, task.key))).body['refused']), /Not enough/);
+  const pack = {
+    id,
+    deployed: [],
+    items: [
+      { id: 'field-request', kind: task.item, x: 0, y: 0, tier: task.tier, count: task.count },
+      { id: 'field-metal', kind: cost.item, x: 3, y: 0, tier: 0, count: cost.count },
+    ],
+  };
+  const flight = sortie('supply-run', [sent(lead, { gun: lead.weapon, shots: 0 })], {
+    credits: 0,
+    at: clock.now,
+    cargo: [pack],
+  });
+  const receipt = JSON.stringify({ alias: file.alias, credits: 0, alloy: 0, shards: 0, sortie: flight });
+  assert.ok(await pay(deps.database, account, savedGame(0), receipt));
+  const supplied = await read();
+  assert.equal(desk(supplied).tasks![1]!.held, task.count);
+  assert.match(String((await crew(request(initial, task.key))).body['refused']), /changed/);
+  const deliver = request(supplied, task.key);
+  const races = await Promise.all([crew(deliver), crew(deliver)]);
+  assert.equal(races.filter(({ body }) => body['refused'] === null).length, 1);
+  const delivered = await read();
+  assert.equal(desk(delivered).standing!.level, 2);
+  assert.equal(desk(delivered).crates, 1);
+  assert.equal(countCargo(roster(delivered), task.item), 0);
+  assert.match(String((await crew(request(delivered, task.key))).body['refused']), /already complete/);
+  const open = request(delivered, 'open');
+  const opened = await transact(open);
+  for (const { item, tier, count } of desk(delivered).contents!) {
+    assert.equal(countCargo(roster(opened), item, tier) - countCargo(roster(delivered), item, tier), count);
+  }
+  assert.match(String((await crew(open)).body['refused']), /changed/);
+  const grant = request(opened, 'badge/' + id);
+  const honored = await transact(grant);
+  const soldier = roster(honored).soldiers[0]!;
+  assert.deepEqual([soldier.rank, soldier.points], ['Sergeant', roster(opened).soldiers[0]!.points + badgeXP]);
+  assert.equal(desk(honored).badges, 0);
+  assert.equal(desk(honored).crates, 0);
+  assert.match(String((await crew(grant)).body['refused']), /changed/);
+  const purchased = await transact(request(honored, buy));
+  assert.equal(wallet(purchased), wallet(honored) - offer.price);
+  const piece = roster(purchased).goods!.find(
+    (one) => one.kind === offer.item.id && !roster(honored).goods?.some((old) => old.id === one.id),
+  )!;
+  const dress = (body: string, protection: string) => ({
+    desk: 'gear',
+    order: { id, protection, item: piece.id, revision: boardOf(roster(body)).revision },
+  });
+  const equipped = await transact(dress(purchased, 'equip'));
+  assert.match(String((await crew(request(equipped, 'sale/' + piece.id))).body['refused']), /available/);
+  const upgrade = dress(equipped, 'upgrade');
+  const fixed = await transact(upgrade);
+  assert.equal(boardOf(roster(fixed)).storage[where]!.items[0]!.plus, 1);
+  assert.equal(countCargo(roster(equipped), cost.item) - countCargo(roster(fixed), cost.item), cost.count);
+  assert.deepEqual(roster(fixed).guns, roster(honored).guns);
+  assert.match(String((await crew(upgrade)).body['refused']), /changed/);
+  assert.equal(await read(), fixed);
+});
+
+test('concurrent partial sales pay once and replaying the mission cannot restore the sold quantity', async () => {
+  const { crew, clock, deps, id } = await world();
+  const read = async () => (await crew()).body['crew'] as string;
+  const roster = (body: string) => JSON.parse(body) as Roster;
+  const initial = await read();
+  const lead = roster(initial).soldiers[0]!;
+  const flight = sortie('salvage', [sent(lead, { gun: lead.weapon, shots: 0 })], {
+    credits: 15,
+    at: clock.now,
+    cargo: [
+      {
+        id: lead.id,
+        deployed: [],
+        items: [{ id: 'field-salvage', kind: 'wire', x: 0, y: 0, tier: 0, count: 3 }],
+      },
+    ],
+  });
+  const receipt = JSON.stringify({ alias: file.alias, credits: 15, alloy: 0, shards: 5, sortie: flight });
+  assert.ok(await pay(deps.database, id, savedGame(0), receipt));
+  const supplied = await read();
+  const before = roster(supplied);
+  assert.equal(countCargo(before, 'wire'), 3);
+  const desk = marketDesk(
+    () => ({ getItem: () => supplied, setItem: () => assert.fail('read only') }),
+    file.alias,
+    'Dorset',
+    clock.now,
+  );
+  const sale = desk.items.find(({ item }) => item.kind === 'sale' && item.id === 'wire')!.item;
+  assert.ok(sale.kind === 'sale');
+  const order = { desk: 'market', id: 'Dorset', order: { revision: desk.revision, key: marketKey(sale), quantity: 2 } };
+  const offers = await Promise.all([crew(order), crew(order)]);
+  assert.equal(offers.filter(({ body }) => body['refused'] === null).length, 1);
+  const sold = await read();
+  const after = roster(sold);
+  assert.equal(after.credits, before.credits + sale.credits * 2);
+  assert.equal(after.shards, before.shards);
+  assert.equal(countCargo(after, 'wire'), 1);
+  assert.match(String((await crew(order)).body['refused']), /changed/);
+  await pay(deps.database, id, savedGame(0), receipt);
+  assert.equal(await read(), sold);
 });

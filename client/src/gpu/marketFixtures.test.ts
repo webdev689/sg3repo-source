@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { counters, type MarketId } from '../platform/market.ts';
 import { DistrictMesh } from './districtMesh.ts';
 import { glow, sides } from './industrialFrame.ts';
 import { shopFixtures } from './marketFixtures.ts';
-import { shopWidth } from './marketPlan.ts';
+import { atelierPlot, shopWidth, type ShopDesign } from './marketPlan.ts';
 import { finish } from './marketSigns.ts';
 import type { City } from './raumData.ts';
 import { diff, dot } from './raumPath.ts';
 
-function stock(id: MarketId, width?: number) {
+const designs: readonly ShopDesign[] = ['black', 'convenience', 'tailor', 'atelier'];
+
+function stock(id: ShopDesign, width?: number) {
   const city: City = {
     parts: [],
     tex: {},
@@ -21,7 +22,8 @@ function stock(id: MarketId, width?: number) {
     people: [],
     cutData: { clips: [], periods: {}, aliases: {}, once: [], samples: '', poses: '' },
   };
-  const mesh = new DistrictMesh(city, counters.indexOf(id), () => assert.fail('stock consumed a lettering slot'), true);
+  const index = id === 'atelier' ? atelierPlot : designs.indexOf(id);
+  const mesh = new DistrictMesh(city, index, () => assert.fail('stock consumed a lettering slot'), true);
   shopFixtures(mesh, id, width);
   assert.equal(city.blocks.length, 0);
   assert.equal(city.lights.length, 0);
@@ -29,7 +31,7 @@ function stock(id: MarketId, width?: number) {
 }
 
 test('both furnished walls stay within the shop collision strips in either orientation', () => {
-  for (const id of counters)
+  for (const id of designs)
     for (const width of [undefined, 2.35]) {
       const mesh = stock(id, width);
       const points = mesh.finish();

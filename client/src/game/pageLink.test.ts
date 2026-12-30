@@ -1,13 +1,56 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ToPage } from '../platform/messages.ts';
+import { wardrobeOf } from '../platform/wardrobe.ts';
 import { described, PageLink } from './pageLink.ts';
+import { fileOf } from './shellForTests.ts';
 
 /** A link whose messages to the page are kept in `sent`. */
 function linkSending() {
   const sent: ToPage[] = [];
   return { sent, link: new PageLink((message) => sent.push(message), undefined) };
 }
+
+test('solo wardrobe purchases survive reload without changing the look, headwear or another slot', async () => {
+  const { link, sent } = linkSending();
+  const file = fileOf({ pledge: 'Jovian', wardrobe: { headset: 4, outfit: 2 } });
+  const save = JSON.stringify(file);
+  const bought = link.localWardrobe(save, 2);
+  const other = link.localWardrobe(save, 0);
+  const ask = { alias: file.alias, faction: file.pledge };
+  assert.deepEqual(sent, [
+    { kind: 'ask', name: 'outfits', id: 1, ask: { ...ask, slot: 2 } },
+    { kind: 'ask', name: 'outfits', id: 2, ask: { ...ask, slot: 0 } },
+  ]);
+  link.heard({ kind: 'answer', id: 2, answer: [] });
+  link.heard({ kind: 'answer', id: 1, answer: [2] });
+  assert.equal(await other, save);
+  const opened = await bought;
+  const dressed = JSON.parse(opened) as typeof file;
+  assert.deepEqual(dressed, { ...file, wardrobe: { headset: 4, outfit: 6 } });
+  assert.deepEqual(wardrobeOf(dressed), { outfit: [1, 2, 4], headset: [0, 2] });
+  const resumed = link.localWardrobe(opened, 2);
+  link.heard({ kind: 'answer', id: 3, answer: [2] });
+  assert.equal(await resumed, opened);
+});
+
+test('solo play resumes unchanged with an unreadable crew and skips wardrobe requests outside a campaign', async () => {
+  const { link, sent } = linkSending();
+  for (const save of [
+    '{',
+    '{}',
+    '{"alias":"Wren","practice":true}',
+    '{"alias":"Wren","drill":true}',
+    '{"alias":"Wren","intro":{"commander":false}}',
+  ]) {
+    assert.equal(await link.localWardrobe(save, 0), save);
+  }
+  assert.deepEqual(sent, []);
+  const save = JSON.stringify(fileOf());
+  const read = link.localWardrobe(save, 0);
+  link.heard({ kind: 'answer', id: 1, failed: 'Crew save unreadable.' });
+  assert.equal(await read, save);
+});
 
 test('what the page says before the game has loaded is kept for it: the view, the input, the pad', () => {
   const { link } = linkSending();

@@ -33,6 +33,15 @@ export const options: Readonly<Record<Field, readonly string[]>> = {
 export const attireFrom = options.outfit.length;
 const ATTIRES = 4;
 
+/** Add receipts to the campaign's wardrobe before the room reads it, online or alone.
+ *  Each piece uses one bit, as read by Profile::has_outfit in crates/mission/src/profile.rs. */
+export function withOutfits(save: string, bought: readonly number[]): string {
+  if (!bought.length) return save;
+  const file = JSON.parse(save) as { wardrobe?: { headset: number; outfit: number } };
+  const outfit = bought.reduce((bits, id) => bits | (1 << id), file.wardrobe?.outfit ?? 0);
+  return JSON.stringify({ ...file, wardrobe: { headset: 0, ...file.wardrobe, outfit } });
+}
+
 /** A new recruit's look. */
 export const defaults: Readonly<Record<Field, number>> = {
   face: 0,

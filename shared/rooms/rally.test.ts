@@ -44,10 +44,11 @@ test('a soldier of the Company is told of with the words of what they have', () 
   assert.deepEqual(toldOf({ ...soldier, field: null }).traits, []);
 });
 
-test('a squadmate retains their drill, throwable and second weapon on the briefing pads', () => {
+test('a squadmate retains their drill, throwable, second weapon and protection totals on the briefing pads', () => {
   const loadout: FieldRecord = {
     ...field,
     handling: 'H7',
+    protection: { hp: 26, stamina: -8 },
     secondary: { foundry: 'Jovian', variant: 8, sight: 0 },
     utility: 'repairTool',
     throwable: 'inferno',

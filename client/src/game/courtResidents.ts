@@ -3,7 +3,7 @@ import { envoyIndex } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
-import { marketNames, marketFor, type MarketId } from '../../../shared/crew/market.ts';
+import { marketNames, marketFor } from '../../../shared/crew/market.ts';
 import { marketStock } from './marketStock.ts';
 import type { Person } from '../gpu/raumData.ts';
 
@@ -13,7 +13,7 @@ const envoys = new Map<string, readonly string[]>([
     'envoy-0',
     [
       'There’s a fresh roster from the foundry floor. They keep the lights on here.',
-      'A crew that can change a hot lamp without darkening the next line.',
+      'Fill a request for the press crew and I’ll sign over a crate.',
       'Hear that double strike? Both presses are finally running again.',
     ],
   ],
@@ -21,7 +21,7 @@ const envoys = new Map<string, readonly string[]>([
     'envoy-1',
     [
       'My crews can nurse a leaking line through a week of hard vacuum.',
-      'Between a pump and the wall. Ask them how much room a wrench needs.',
+      'Check the supply list. A full order gets you a crate.',
       'Hear those pumps? A high whistle means a seal’s about to go.',
     ],
   ],
@@ -29,7 +29,7 @@ const envoys = new Map<string, readonly string[]>([
     'envoy-2',
     [
       'We planted our first tray in orbit. Today I sent cuttings to market.',
-      'You can make a new pump. Lose the last shoot, and that plant’s gone.',
+      'Bring what the growers need and a crate goes back with you.',
       'We light the seed trays all night. The night watch likes the company.',
     ],
   ],
@@ -37,24 +37,20 @@ const envoys = new Map<string, readonly string[]>([
     'envoy-3',
     [
       'Leave your weapon cold in the square, Commander. Anyone can join a watch crew.',
-      'You learn the sound of each carriage. Then you start hearing what’s different.',
+      'We’ll trade gear here. Check the requests if you’re after a crate.',
       'You hear the tram from this watch post. Two more cars and I’m off.',
     ],
   ],
 ]);
 
 const welcome: Record<RecruitFaction, string> = {
-  Crimson: 'I saw your colors from the press floor. Know what keeps that line running?',
-  Jovian: 'Welcome to the Exchange, Commander. Know where my crews spend most of their shifts?',
+  Crimson: 'I saw your colors from the press floor. We’ve got fresh gear.',
+  Jovian: 'Welcome to the Exchange, Commander. Fresh recruits came in with the shipment.',
   Saturnian: 'Our colors suit you, Commander. My crew would save the seeds before the tools.',
-  Dorset: 'Your name’s on the watch bill, Commander. Ever wonder why we listen for trams?',
+  Dorset: 'You’re on the watch bill, Commander. Need a hand picking your crew?',
 };
 
-const calls: Record<MarketId, string> = {
-  black: 'Mind the latches. They stick when the cases get cold.',
-  convenience: 'Mind the seals. If the strip’s gone gray, bring it back.',
-  tailor: 'Put your salvage on the scale. We can settle up in Credits.',
-};
+const artisan = 'The cloth is cut here. The dyes come from all four districts.';
 
 // Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,
 // never when the scene first loads.
@@ -62,18 +58,15 @@ export function counterLines(person: Person, timeMs: number, pledge?: RecruitFac
   const envoy = envoyIndex(person.id);
   if (pledge && envoy >= 0) {
     const home = factions.indexOf(pledge);
-    const first =
-      envoy === home
-        ? welcome[pledge]
-        : `Look through our files, Commander. To hire, head to ${districts[home]!.name}.`;
+    const first = envoy === home ? welcome[pledge] : `We can trade here. For recruits, visit ${districts[home]!.name}.`;
     return [first, ...person.lines.slice(1)];
   }
   const id = marketFor(person.id);
   if (!id) return person.lines;
-  return [vendorGreeting(id, marketStock(id, timeMs, { pledge: pledge ?? null }).items), calls[id]];
+  return [vendorGreeting(id, marketStock(id, timeMs, { pledge: pledge ?? null }).items), artisan];
 }
 
-/** Only the seven staffed counters and verified squad members can take an interaction. */
+/** Only the five staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
   if (envoys.has(person.id) || marketFor(person.id)) return true;
   return (
@@ -87,9 +80,12 @@ export function canAddress(person: Person): boolean {
 /** The crowd keeps its individual voice seeds, animation tracks and incidental speech. */
 export function courtResident(person: Person): Person {
   const desk = envoys.get(person.id);
-  if (desk) return { ...person, lines: [...desk] };
+  if (desk) {
+    const faction = factions[envoyIndex(person.id)]!;
+    return { ...person, role: marketNames[faction], lines: [...desk] };
+  }
   const id = marketFor(person.id);
-  if (id) return { ...person, role: marketNames[id], lines: [calls[id]] };
+  if (id) return { ...person, role: marketNames[id], lines: [artisan] };
   if (canAddress(person)) return person;
   // Keep just the street line for the authored exchange. Errands and desk branches never enter the crowd.
   const lines = person.lines.slice(0, 1);

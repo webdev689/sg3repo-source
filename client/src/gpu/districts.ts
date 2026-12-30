@@ -1,16 +1,17 @@
 import { colours, northFracture } from './courtIndustry.ts';
 import { courtAnnex, onWing, tribute } from './courtAnnex.ts';
 import { districts } from '../../../shared/crew/districts.ts';
-import { counters, marketNames } from '../../../shared/crew/market.ts';
+import { marketNames } from '../../../shared/crew/market.ts';
 import { furnishCounter } from './marketStalls.ts';
-import { pressHead } from './pawnWorks.ts';
+import { pendant } from './atelierCanopy.ts';
+import { atelierPlot, pendantName } from './marketPlan.ts';
 import { marketFront } from './marketFronts.ts';
 import { relocateWorkshop } from './districtAlley.ts';
 import { clearMarket } from './courtArcades.ts';
 import { promenade } from './courtPromenade.ts';
 import { northDeck, onLookout, openShore } from './courtLookout.ts';
 import { courtLife } from './courtLife.ts';
-import { marketSigns } from './marketSigns.ts';
+import { factionServices, marketSigns } from './marketSigns.ts';
 import { jovian } from './districtExchange.ts';
 import { dorset } from './districtBastion.ts';
 import type { City, Rect } from './raumData.ts';
@@ -77,6 +78,14 @@ function street(mesh: DistrictMesh, index: number) {
   mesh.box(0, 4.2, 0.27, 7.97, 0.072, 0.42, light, 11);
   mesh.sign(0, 5.46, 0.065, 5.16, 0.72, name.toUpperCase(), ivory);
   mesh.sign(0, 4.7, 0.065, 4.7, 0.38, faction.toUpperCase(), light);
+  // The same service plate marks every district entrance. Staff are inside
+  // their original workshops, so the avenue stays free of duplicate prompts.
+  mesh.box(0, 3.85, 0.27, 4.72, 0.57, 0.21, iron, 6);
+  mesh.sign(0, 3.85, 0.145, 4.23, 0.32, factionServices, light);
+  for (const side of [-1, 1]) {
+    mesh.box(side * 2.25, 3.85, 0.151, 0.061, 0.39, 0.032, light, 11);
+    mesh.box(side * 1.98, 4.15, 0.27, 0.11, 0.19, 0.14, metal, 6);
+  }
   // The reverse face hangs over the route back, legible from inside the district.
   mesh.box(0, 5.06, 8.51, 6.62, 1.21, 0.22, iron, 6);
   mesh.box(0, 4.48, 8.65, 6.48, 0.054, 0.07, light, 11);
@@ -174,17 +183,12 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
     install(wing, 'Watch Mess and east gallery');
   }
   if (city.parts.some((part) => part.id === 'High market')) {
-    for (const [i, shop] of counters.entries()) {
-      const display = new DistrictMesh(city, i, lettering, true);
-      furnishCounter(display, shop);
-      marketFront(city, display, shop);
-      install(display, marketNames[shop]);
-      if (shop === 'tailor') {
-        const piston = new DistrictMesh(city, i, lettering, true);
-        const track = pressHead(piston);
-        install(piston, 'Pawn / Salvage press', track);
-      }
-    }
+    const display = new DistrictMesh(city, atelierPlot, lettering, true);
+    furnishCounter(display, 'atelier');
+    marketFront(city, display, 'atelier');
+    install(display, marketNames.atelier);
+    const stone = new DistrictMesh(city, 'north', lettering);
+    install(stone, pendantName, pendant(stone));
   }
   courtLife(city);
   return { chunks, total };

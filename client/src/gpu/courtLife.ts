@@ -161,8 +161,7 @@ export function courtLife(city: City): void {
     [2.05, 36.24, 'near', 'point', 'glanceRight', 'wave'],
   );
 
-  // Carry the consignment through the two north doors without clipping
-  // their jambs. Stop just inside each threshold, clear of the counter.
+  // Keep the delivery route across the open north apron, clear of the memorial.
   route(
     5,
     -1,

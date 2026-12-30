@@ -14,5 +14,5 @@ export function creditValue(amount: number) {
 }
 
 export function pawnQuote(price: number, units: number) {
-  return 'Pawn · ' + creditValue(price * units) + (units > 1 ? ' for ×' + full(units) : '');
+  return 'Vendor · ' + creditValue(price * units) + (units > 1 ? ' for ×' + full(units) : '');
 }

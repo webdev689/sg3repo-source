@@ -25,7 +25,7 @@ const profile = fileOf({
 });
 const city = { view: VIEW, target: -1, cursor: -1 };
 const keys = { touch: false };
-const seller = counters.indexOf('convenience');
+const seller = counters.indexOf('atelier');
 const start = { kind: 'welcome', guide: true } as const;
 
 function fixture() {
@@ -77,7 +77,7 @@ test('the welcome waits for control on either landing, owns input and never answ
     assert.equal(route.canChat, true);
     assert.equal(watch.objective(keys, city)?.step, 1);
     route.step(shell, 0.01, [key('Tab')]);
-    assert.match(said.filter((msg) => msg.kind === 'announce').at(-1)!.text, /City directory. Market\./);
+    assert.match(said.filter((msg) => msg.kind === 'announce').at(-1)!.text, /City directory. Shard Atelier\./);
     assert.equal(watch.objective(keys, city)?.step, 1);
     route.step(shell, 0.01, [key('Enter')]);
     assert.equal(watch.objective(keys, city)?.step, 2);
@@ -115,12 +115,12 @@ test('touch continues from the letter through the directory and announces each c
   watch.announce(watch.objective(touch, city)!);
   const messages = () => said.filter((message) => message.kind === 'announce').map((message) => message.text);
   assert.match(messages().at(-1)!, /Drag on the left.*Tap Directory/s);
-  assert.equal(messages().filter((line) => line.includes('Find the Market')).length, 1);
+  assert.equal(messages().filter((line) => line.includes('Find Shard Atelier')).length, 1);
   route.step(shell, 0.016, tap(courtCommands(VIEW, true, false).directory));
-  const row = courtLayout(VIEW).list.find((row) => destinations[row.target]?.title === 'Market')!;
+  const row = courtLayout(VIEW).list.find((row) => destinations[row.target]?.title === 'Shard Atelier')!;
   route.step(shell, 0.016, tap(row));
   assert.equal(watch.destination, row.target);
-  assert.match(messages().at(-1)!, /Tracking Market.*Talk to the Market seller/s);
+  assert.match(messages().at(-1)!, /Tracking Shard Atelier.*Meet Mira Venn/s);
   route.stop();
 });
 
@@ -180,10 +180,10 @@ test('the staffed desks, stations and Intel advance exactly one tour', async () 
     assert.match(watch.objective({ ...keys, padMode: true }, city)!.hint, /View/);
     watch.city({ ...city, target: 0 });
     assert.equal(watch.objective(keys, city)?.step, 1);
-    const target = destinations.find((place) => place.title === 'Market')!.target;
+    const target = destinations.find((place) => place.title === 'Shard Atelier')!.target;
     watch.city({ ...city, target });
     watch.meet(index, false);
-    watch.meet(counters.indexOf('black'), true);
+    watch.meet(counters.indexOf(pledge), true);
     assert.equal(watch.objective(keys, city)?.step, 2);
     watch.meet(seller, true);
     assert.equal(watch.destination, index);
@@ -411,7 +411,7 @@ test('a delayed saved route restores the compass without replacing a new choice'
     await saved;
     route.step(shell, 0.02, [key('Tab')]);
     const last = said.filter((msg) => msg.kind === 'announce').at(-1)?.text;
-    assert.ok(last?.includes(choose ? 'Black Market' : 'Bastion Row'));
+    assert.ok(last?.includes(choose ? 'Shard Atelier' : 'Bastion Row'));
     assert.match(last ?? '', /Tracking/);
     route.stop();
   }
@@ -435,7 +435,7 @@ test('visiting both desks advances the route without a purchase or hire and wait
             frame.meet(envoy, 'Orin Vale', []);
           } else {
             assert.equal(frame.city?.target, watch.destination);
-            frame.meet(seller, 'Jun Heron', [], { id: 'convenience' });
+            frame.meet(seller, 'Mira Venn', [], { id: 'atelier' });
           }
         },
       }),
@@ -458,7 +458,7 @@ test('visiting both desks advances the route without a purchase or hire and wait
     const desk = said.filter((msg) => msg.kind === 'envoy').at(-1)?.data;
     assert.ok(desk);
     assert.equal(desk.index, step === 2 ? seller : envoy);
-    assert.equal(desk.market?.id, step === 2 ? 'convenience' : undefined);
+    assert.equal(desk.market?.id, step === 2 ? 'atelier' : undefined);
     route.step(shell, 0.02, [], [{ kind: 'envoy', action: 'leave' }]);
     assert.equal(watch.objective(keys, city)?.step, step + 1);
   }

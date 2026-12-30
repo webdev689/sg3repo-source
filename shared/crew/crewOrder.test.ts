@@ -55,11 +55,12 @@ test('an order said to the accounts and read back does what the desk does here',
     [board().returning!.id, hired!.id],
   );
   assert.throws(() => said({ desk: 'recruit', faction: 'Jovian', action: hire }), /changed/);
-  const shop = marketDesk(open, 'Mariner', 'convenience', now);
-  const order = { revision: shop.revision, key: marketKey(shop.items[0]!.item) };
-  said({ desk: 'market', id: 'convenience', order });
-  assert.equal(marketDesk(open, 'Mariner', 'convenience', now).items[0]!.owned, 1);
-  assert.throws(() => said({ desk: 'market', id: 'convenience', order }), /changed/);
+  const shop = marketDesk(open, 'Mariner', 'Jovian', now);
+  const index = shop.items.findIndex(({ item }) => item.kind === 'throwable');
+  const order = { revision: shop.revision, key: marketKey(shop.items[index]!.item) };
+  said({ desk: 'market', id: 'Jovian', order });
+  assert.equal(marketDesk(open, 'Mariner', 'Jovian', now).items[index]!.owned, 1);
+  assert.throws(() => said({ desk: 'market', id: 'Jovian', order }), /changed/);
 });
 
 test('what is no order is none: a pledge above all, which only the room takes', () => {

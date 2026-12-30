@@ -1,4 +1,5 @@
 // Sol Court's portable crew schema. This is a read-only projection, never a save.
+import type { ProtectionStats } from './protection.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import { paced } from './crewPace.ts';
 import { rankNames, rankForService } from './serviceRank.ts';
@@ -25,6 +26,8 @@ export interface Starfarer {
   traits: Trait[];
   /** Only the mustered service record includes the second gun's issued setup. */
   secondary?: ArmoryChoice;
+  /** Totals from the two equipped serials at launch. */
+  protection?: ProtectionStats;
   bionics: string[];
   drills: Trait[];
   effects: ActiveEffect[];
@@ -87,6 +90,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     ...{ handling: kind('H'), skill: kind('F'), habit: kind('T'), conditioning: kind('C'), bionics },
     drills: drills.map(({ id }) => id),
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
+    ...(person.protection && { protection: person.protection }),
     ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
     ...(utility === 'repairTool' && { utility }),
     ...(throwable !== 'frag' && {

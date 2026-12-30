@@ -1,9 +1,14 @@
 import type { ItemKey, Part, Skin, Material } from './cargo.ts';
-import type { Archetype, Foundry } from '../armory.ts';
+import { FACTION_NAMES, type Archetype, type Foundry } from '../armory.ts';
+import type { Protection } from './protection.ts';
+import { factions } from './portrait.ts';
 import type { Grenade, SupplyTier } from './supplies.ts';
 
 // A shop identifies a service at Sol Court. Its public name does not identify an ambient NPC.
 export const marketNames = {
+  atelier: 'Shard Atelier',
+  ...FACTION_NAMES,
+  // The old rack previews retain their art keys. Neither order route accepts them.
   black: 'Black Market',
   convenience: 'Market',
   tailor: 'Pawn',
@@ -30,9 +35,10 @@ export type MarketItem =
       readonly id: Foundry;
       readonly variant: number;
       readonly name: string;
-      /** Required for Black Market stock. An inspected inventory serial has no sale lot. */
+      /** Required for a firearm on sale. An inspected inventory serial has no sale lot. */
       readonly roll?: { tier: number; archetype: Archetype; lot: 'firstGun' | 'secondGun' };
     }
+  | { readonly kind: 'protection'; readonly id: Protection; readonly name: string; readonly tier: number }
   | { readonly kind: 'part'; readonly surplus?: true; readonly id: Part; readonly name: string; readonly tier: number }
   | { readonly kind: 'skin'; readonly surplus?: true; readonly id: Skin; readonly name: string }
   | { readonly kind: 'material'; readonly id: Material; readonly name: string }
@@ -45,7 +51,9 @@ export type MarketItem =
     }
   | {
       readonly kind: 'sale';
-      readonly id: ItemKey;
+      readonly id: ItemKey | 'weapon';
+      readonly serial?: string;
+      readonly plus?: number;
       readonly name: string;
       readonly tier: number;
       readonly credits: number;
@@ -61,17 +69,15 @@ export interface MarketStock {
   readonly resetsAt: number | null;
 }
 
-// Resident IDs persist independently of the current counter order. Noa Rae keeps vendor-3.
-export const counters = ['black', 'convenience', 'tailor'] as const satisfies readonly MarketId[];
-const shops = new Map<string, MarketId>([
-  ['vendor-0', 'black'],
-  ['vendor-1', 'convenience'],
-  ['vendor-3', 'tailor'],
-]);
-export const marketFor = (personId: string) => shops.get(personId);
+// District envoys already have permanent actors. Only the Atelier stands in the square.
+export const counters: readonly [MarketId, ...MarketId[]] = ['atelier', ...factions];
+export const marketFor = (personId: string): MarketId | undefined =>
+  personId === 'vendor-atelier' ? 'atelier' : undefined;
+export const districtMarket = (id: MarketId): id is Foundry => factions.some((key) => key === id);
 
 // A stock key identifies a frame, never a position in a daily list.
 export function marketKey(item: MarketItem) {
+  if (item.kind === 'sale' && item.serial) return 'sale/' + item.serial;
   const which = item.kind === 'weapon' ? '/' + item.variant : 'tier' in item ? '/' + item.tier : '';
   return item.kind + '/' + item.id + which;
 }
@@ -90,10 +96,11 @@ export function weaponLot(item: Extract<MarketItem, { kind: 'weapon' }>) {
 const materials = { material: 10, highGrade: 60, anomalous: 400 };
 /** By grade. The better a gun, the more missions it takes. */
 const guns = [300, 450, 750, 1200, 2000];
+export const weaponPrice = (tier: number) => guns[tier]!;
 export function priceOf(item: MarketItem) {
   switch (item.kind) {
     case 'weapon':
-      return guns[weaponLot(item).tier]!;
+      return weaponPrice(weaponLot(item).tier);
     case 'utility':
       return 300 * item.tier;
     case 'throwable':
@@ -102,6 +109,8 @@ export function priceOf(item: MarketItem) {
       return 300 * (item.tier + 1);
     case 'reserve':
       return item.id === 'case' ? 250 : 180;
+    case 'protection':
+      return [100, 180, 340, 600, 1000][item.tier]!;
     case 'part':
       return [60, 100, 170, 270, 420][item.tier]! * (item.surplus ? 0.8 : 1);
     case 'material':
