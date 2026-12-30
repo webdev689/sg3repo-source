@@ -181,6 +181,7 @@ impl Conquest {
                 self.theater.groups[n].from = at;
                 self.theater.groups[n].moved = self.t;
                 let moved: [f64; 2] = core::array::from_fn(|i| at[i] + (next[i] - at[i]) * part);
+                let about_a_post = self.posts.iter().any(|post| apart(at, post.at) < super::post::CIRCLE * 1.5);
                 let clear = |point: [f64; 2]| {
                     land.passable(point[0], point[1], RESERVE_RADIUS)
                         && land.straight(at, point, RESERVE_RADIUS)
@@ -190,9 +191,9 @@ impl Conquest {
                             if j == n || other.count() == 0 {
                                 return false;
                             }
-                            // Close ranks only on the final approach with friends on this same order.
-                            let file = other.side == side && other.goal == goal && distance < super::post::CIRCLE * 1.5;
-                            let spacing = if file { 1.8 } else { 3.8 };
+                            // Close ranks only about a post, with those who leave it too: at the full spacing
+                            // a section on its way out and one on its way in stand face to face in the entrance.
+                            let spacing = if other.side == side && about_a_post { 1.8 } else { 3.8 };
                             let gap = apart(other.at, point);
                             gap < spacing && apart(other.at, at) > gap
                         })
