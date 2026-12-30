@@ -4,7 +4,7 @@
 
 use company::Page;
 use mission::Input;
-use mission::json::{Drawn, Writer, parse};
+use mission::json::{Text, Writer, parse};
 use std::cell::RefCell;
 
 thread_local! {
@@ -30,14 +30,14 @@ fn tick(bytes: &[u8]) -> Option<Vec<u8>> {
 }
 
 fn events() -> String {
-    let mut text = Drawn::default();
+    let mut text = Text::default();
     let mut out = Writer::new(&mut text);
     out.open("", "[");
     for event in with_page(Page::events).unwrap_or_default() {
         event.write(&mut out);
     }
     out.close("]");
-    text.0.0
+    text.0
 }
 
 /// Joins the mission of the ground at `land`, the orders at `orders` and the squad at `manifest`, each as many bytes

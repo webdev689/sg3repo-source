@@ -210,12 +210,8 @@ test('a rescue or stranded convoy has one primary pin and leaves the radio free 
 });
 
 test('the roof and outside bank lead to the ramp, then the descent and the pump room track the nest', () => {
-  // The rules tell the page its own place back, to nine figures after the point.
-  const [entry, plan] = [
-    { x: 0, z: 28 },
-    { x: 1e-10, z: 28 + 4e-10 },
-  ];
-  const bunker = { x: 0, z: 0, floor: 10, entry: plan, rises: [28, 12], camp: 0 };
+  const entry = { x: 0, z: 28 };
+  const bunker = { x: 0, z: 0, floor: 10, entry, rises: [28, 12], camp: 0 };
   const sortie: SortieState = {
     ...base,
     order: 5,

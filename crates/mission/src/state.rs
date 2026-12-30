@@ -2,7 +2,7 @@
 //! `hitKind`, ...), and a fingerprint of the same and of what no page reads (`Writer::unseen`), every number to the
 //! bit, so the room and the page can tell they agree. One writer serves both.
 
-use crate::json::{Drawn, Fingerprint, Text, Writer};
+use crate::json::{Fingerprint, Text, Writer};
 use crate::parts::{Enemy, Frag, GrenadeKind, Mark, Pod, Thrown, Volley};
 use crate::run::Run;
 use alloc::string::String;
@@ -284,23 +284,25 @@ impl Run {
     /// The run's state as JSON, under logic.js's names.
     #[must_use]
     pub fn state_json(&self) -> String {
-        let mut text = Text::default();
-        self.write(&mut Writer::new(&mut text), true);
-        text.0
+        self.written(true)
     }
 
-    /// The same for a page that draws it (`Drawn`), and keeps the `marks` it read last: they are left out where they
-    /// are still the run's. All of them are compared, as a pool grows where it lies.
+    /// The same for a page that keeps the `marks` it read last, which it leaves out where they are still the run's.
+    /// All of them are compared, as a pool grows where it lies.
     #[must_use]
     pub fn state_after(&self, marks: &mut Vec<Mark>) -> String {
         let changed = *marks != self.marks;
         if changed {
             marks.clone_from(&self.marks);
         }
-        // Room for all of a battle's at once, in place of growing to it again each tick.
-        let mut text = Drawn(Text(String::with_capacity(96 << 10)));
-        self.write(&mut Writer::new(&mut text), changed);
-        text.0.0
+        self.written(changed)
+    }
+
+    fn written(&self, marks: bool) -> String {
+        // Room for most of them at once, in place of growing to it again each tick.
+        let mut text = Text(String::with_capacity(32 << 10));
+        self.write(&mut Writer::new(&mut text), marks);
+        text.0
     }
 
     /// A fingerprint of everything `state_json` writes and of what it leaves out, every number by its bits.

@@ -58,7 +58,7 @@ test('a run is made at the title and steps with the input a tick carries', () =>
   mission.tick({ acts: ['begin'] });
   const state = mission.state();
   assert.equal(state?.step, 'crossing');
-  assert.ok(Math.abs(state.t - 1 / 60) < 1e-9);
+  assert.equal(state.t, 1 / 60);
   assert.equal(state.p.hp, 100);
   assert.deepEqual(state.options, PLAIN);
   assert.equal(mission.profile()?.save, 'survey');
