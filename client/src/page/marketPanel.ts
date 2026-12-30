@@ -1,4 +1,6 @@
 import { archetypeName, archetypeOf, type Foundry } from '../../../shared/armory.ts';
+import { sampleControls } from './finishPreview.ts';
+import { outfitDescription } from '../../../shared/crew/look.ts';
 import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
 import { fittedArt, partIcon } from './fittedArt.ts';
 import { glassNames } from '../platform/armory.ts';
@@ -139,7 +141,7 @@ function description(item: MarketItem) {
     return `<h3>${protectionInfo(item.id, item.tier)}</h3><p>Equip at the crew console. Upgrade with materials to +10. Appearance stays the same. Worn and packed gear is lost on failed extraction.</p>`;
   if (isTrade(item)) return `<h3>${text(tradeSummary(item))}</h3><p>${text(tradeDetails(item))}</p>`;
   if (item.kind === 'outfit')
-    return '<h3>Commander outfit</h3><p>Previewed on your commander. Change clothes from your Commander ID. Your current outfit stays equipped.</p>';
+    return `<h3>Commander outfit</h3><p>${text(outfitDescription(item.id))}</p><p>Permanent unlock. Equip from your Commander ID the next time you play.</p>`;
   return '<h3>Banner glyph</h3><p>Select this design from your Commander ID. The emblem, colors and background stay together across all tabs.</p>';
 }
 export function summary({ item, weapon }: MarketOffer, book?: Catalog) {
@@ -174,7 +176,8 @@ export function summary({ item, weapon }: MarketOffer, book?: Catalog) {
 export function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
   const { item } = offer;
   const crest = item.kind === 'weapon' ? factionGlyph(item.id) : '';
-  return `<div class="mkBay" data-kind="${item.kind}"><div class="mkEmblem">${crest}</div>${art(item, book, offer.weapon, pledge)}${rarityFrame(tierOf(offer))}</div>`;
+  const preview = item.kind === 'skin' ? ` data-sample="${item.id}"` : '';
+  return `<div class="mkBay" data-kind="${item.kind}"${preview}><div class="mkEmblem">${crest}</div>${art(item, book, offer.weapon, pledge)}${rarityFrame(tierOf(offer))}</div>`;
 }
 export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : ['utility', 'throwable', 'grenade'].includes(item.kind) ? 'sfItem' : 'sf';
@@ -233,7 +236,7 @@ export function inspector(
   return `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">
  ${inspectionTitle('sf', text(item.name), mark('focus'))}
  <div class="mkSplit"><div>${comparison}${values(offer, book)}</div>
- <section>${description(item)}</section></div></dialog>`;
+ <section>${description(item)}${item.kind === 'skin' ? sampleControls : ''}</section></div></dialog>`;
 }
 export function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
   const { item, price, owned } = offer;
@@ -352,6 +355,8 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
     const detail = itemInfo(item.id, item.kind === 'part' ? item.tier : 0);
     gives = text(detail) + ' · ' + full(offer.held ?? 0) + ' → ' + full((offer.held ?? 0) + 1) + ' in vessel storage.';
   }
+  if (item.kind === 'skin') gives += ' One tin coats one weapon. Applying it removes the old finish.';
+  if (item.kind === 'outfit') gives = 'Permanent unlock. Equip it on Commander ID the next time you play.';
   const purse = money(item);
   const trade = tradeDialog(offer, board);
   const balance = board[currencyOf(item)] - price;

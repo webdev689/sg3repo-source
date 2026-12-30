@@ -1,10 +1,10 @@
 // The stall, inspection panel and local order check use the same schedule.
-import { itemName, parts, skins, materials } from './cargo.ts';
+import { itemName, parts, materials } from './cargo.ts';
 import { armor, headgear } from './protection.ts';
 import { meleeIds } from './melee.ts';
 import { marketDay } from './marketLimits.ts';
 import { roll } from './recruitIdentity.ts';
-import { archetypesFor, FOUNDRY_MODELS, variantFor, type Foundry } from '../armory.ts';
+import { fieldSkins, movingSkins, archetypesFor, FOUNDRY_MODELS, variantFor, type Foundry } from '../armory.ts';
 import { factions as factionKeys } from './portrait.ts';
 import { lootName, lootTier } from '../loot.ts';
 import {
@@ -29,8 +29,9 @@ const outfits = options.outfit.flatMap((name, id) =>
 
 function cosmetics(day: number, collection: MarketCollection): MarketItem[] {
   const outfit = outfits[day % outfits.length]!;
-  // Oathwing is the starter. The outfits' cycle and the glyphs' share no factor, so each glyph comes with every outfit.
-  const glyph = 1 + (day % (presets.length - 1));
+  // Six outfits and fifteen purchasable glyphs share a divisor. Advance the
+  // glyph rack seven places per wardrobe cycle to show all ninety pairings.
+  const glyph = 1 + ((day + Math.floor(day / outfits.length)) % (presets.length - 1));
   const { earned, outfits: owned } = collection;
   return [
     {
@@ -117,11 +118,18 @@ function supplies(): MarketItem[] {
 }
 
 function atelier(day: number, collection: MarketCollection): MarketItem[] {
-  const id = skins[day % skins.length]!;
+  const id = fieldSkins[day % fieldSkins.length]!;
+  // Offer both kinds every day. Shift the second rack after each pass so every
+  // animated design appears with every field finish, without repeating at reset.
+  const animated = movingSkins[(day + Math.floor(day / movingSkins.length)) % movingSkins.length]!;
   // A fixed day every six would discount Dusk forever. Move the sale a day later in
   // each six-day shipment so all finishes get a turn, with one sale per shipment.
-  const surplus = day % 6 === 3 + (Math.floor(day / 6) % skins.length);
-  return [...cosmetics(day, collection), { kind: 'skin', id, name: itemName(id), ...(surplus && { surplus: true }) }];
+  const surplus = day % 6 === 3 + (Math.floor(day / 6) % fieldSkins.length);
+  return [
+    ...cosmetics(day, collection),
+    { kind: 'skin', id, name: itemName(id), ...(surplus && { surplus: true }) },
+    { kind: 'skin', id: animated, name: itemName(animated) },
+  ];
 }
 
 // Each district retains standard issue. Today's five attachment grades and six pieces of protection

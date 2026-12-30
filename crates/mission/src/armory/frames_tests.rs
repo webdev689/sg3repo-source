@@ -102,3 +102,17 @@ fn even_non_divisor_capacities_spend_one_round_per_shot() {
         }
     }
 }
+
+#[test]
+fn atelier_finishes_survive_deployment_without_changing_the_gun() {
+    let plain = Loadout::new(Gun::Dorset, 0, 0).unwrap().stats();
+    for skin in ["nebula", "faultline", "undertow"] {
+        let raw = format!(r#"{{"foundry":"Dorset","variant":0,"tuning":{{}},"skin":"{skin}"}}"#);
+        let issued = Loadout::parse(&parse(&raw).unwrap()).unwrap();
+        let actual = issued.stats();
+        assert_eq!((actual.damage, actual.mag, actual.rpm), (plain.damage, plain.mag, plain.rpm));
+        let mut output = crate::json::Text::default();
+        issued.write_gear(&mut Writer::new(&mut output));
+        assert!(output.0.contains(&format!(r#""skin":"{skin}""#)));
+    }
+}

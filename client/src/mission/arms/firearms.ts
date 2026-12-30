@@ -1,5 +1,7 @@
 // The gun in the hand, drawn on the mission worker's existing 2D layer. The room supplies the firing, ammo and reload
 // clocks.
+import { isMovingSkin } from '../../../../shared/armory.ts';
+import { receiverPaint, sightPaint } from './finishFilm.ts';
 import { glint } from './bounce.ts';
 import { fouling, SHADE, shadeOn } from './fieldFinish.ts';
 import { active, lookup, selectView, type Firearm, type Tile } from './firearmAtlas.ts';
@@ -25,6 +27,7 @@ function lightLayer(
   shade: number,
   light: WeaponState['spill'],
   handPitch?: 1 | 2,
+  overlay?: OffscreenCanvas,
 ) {
   const [, , w, h] = box;
   if (!lighting || lighting.canvas.width < w || lighting.canvas.height < h) {
@@ -36,6 +39,10 @@ function lightLayer(
   const pitch = handPitch ?? 2;
   plate.globalCompositeOperation = 'copy';
   plate.drawImage(image, ...box, 0, 0, w, h);
+  if (overlay) {
+    plate.globalCompositeOperation = 'source-over';
+    plate.drawImage(overlay, 0, 0, w, h, 0, 0, w, h);
+  }
   plate.globalCompositeOperation = 'source-atop';
   if (shade) {
     plate.fillStyle = SHADE;
@@ -59,7 +66,7 @@ function drain(g: Context, texels: readonly (number | null)[], { fill, finish, s
   for (let i = 0; i < texels.length; i += 3) {
     const colour = texels[i + 2]!;
     if (colour === null || texels[i]! < fromRow * 192 || 100 * fill >= texels[i + 1]!) continue;
-    const spent = finish ? swapped(skinned(swapped(colour), finish)) : colour;
+    const spent = finish && !isMovingSkin(finish) ? swapped(skinned(swapped(colour), finish)) : colour;
     g.fillStyle = '#' + spent.toString(16).padStart(6, '0');
     g.fillRect((texels[i]! % 192) + dx, Math.floor(texels[i]! / 192) + dy, 1, 1);
   }
@@ -104,13 +111,17 @@ function local(
       const right = 107 - tile[1];
       shown.push([0, 0, 85 - tile[1], cut], [right, 0, w - right, cut]);
     }
+    const film = fine?.films?.get(tile[0]);
+    const overlay = film && (metal ? receiverPaint : sightPaint)(film, f.step);
     if (fine && box) {
-      for (const [a, b, c, d] of shown)
+      for (const [a, b, c, d] of shown) {
         g.drawImage(fine.image, box[0] + a * 2, box[1] + b * 2, c * 2, d * 2, left + a, top + b, c, d);
+        if (overlay) g.drawImage(overlay, a * 2, b * 2, c * 2, d * 2, left + a, top + b, c, d);
+      }
     } else for (const [a, b, c, d] of shown) g.drawImage(active!.sheet, u + a, t + b, c, d, left + a, top + b, c, d);
     if (fine && !metal && !handTile && (shade || (light && Math.max(...light) >= 0.018))) {
       const housing = fine.housings.get(tile[0]);
-      if (housing) lightLayer(g, fine.image, housing, left, top, shade, light);
+      if (housing) lightLayer(g, fine.image, housing, left, top, shade, light, undefined, overlay);
     }
     if (shade && metal) {
       g.globalCompositeOperation = 'source-atop';

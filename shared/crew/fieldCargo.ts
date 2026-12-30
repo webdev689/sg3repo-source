@@ -1,5 +1,6 @@
+import { fieldSkins } from '../armory.ts';
+import { parts, salvage, type ItemKey } from './cargo.ts';
 import { isMelee } from './melee.ts';
-import { parts, skins, salvage, type ItemKey } from './cargo.ts';
 import type { FindKind } from '../missionPay.ts';
 import { roll } from './recruitIdentity.ts';
 export interface Cache {
@@ -34,7 +35,7 @@ export function contents({ kind, seed }: Cache) {
     const tier = [0.43, 0.74, 0.92, 0.986, 1].findIndex((cap) => grade < cap);
     add(parts[Math.floor(pick('item') * parts.length)]!, 1, tier);
   }
-  if (pick('skin') < 0.012) add(skins[Math.floor(pick('finish') * skins.length)]!);
+  if (pick('skin') < 0.012) add(fieldSkins[Math.floor(pick('finish') * fieldSkins.length)]!);
   return parcels;
 }
 /** Preserve first-seen order. A grade is part of the stack identity, just as in vessel storage. */

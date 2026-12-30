@@ -1,6 +1,7 @@
+import { fieldSkins } from '../armory.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCargo, countCargo, isPart, skins, STACK_MOST } from './cargo.ts';
+import { addCargo, countCargo, isPart, STACK_MOST } from './cargo.ts';
 import { crewOf, now } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { gearDesk } from './gearDesk.ts';
@@ -23,22 +24,22 @@ function counter() {
   return { ...setup, read, ask };
 }
 
-test('each finish gets one discount in every eighteen days and every shipment changes at midnight UTC', () => {
-  const reduced = new Map(skins.map((id) => [id, 0]));
-  const days = skins.length * 6;
+test('each field finish gets one discount in every eighteen days and every shipment changes at midnight UTC', () => {
+  const reduced = new Map(fieldSkins.map((id) => [id, 0]));
+  const days = fieldSkins.length * 6;
   for (let day = 0; day < days; day++) {
     const start = day * marketDay;
     const stock = stockFor('atelier', start);
     assert.deepEqual(stockFor('atelier', start + marketDay - 1), stock);
     assert.equal(stock.resetsAt, start + marketDay);
     const finish = stock.items.find((item) => item.kind === 'skin')!;
-    assert.equal(finish.id, skins[day % skins.length]);
+    assert.equal(finish.id, fieldSkins[day % fieldSkins.length]);
     if (finish.surplus) reduced.set(finish.id, reduced.get(finish.id)! + 1);
     assert.equal(priceOf(finish), finish.surplus ? 32 : 40);
   }
   assert.deepEqual(
     [...reduced.values()],
-    skins.map(() => 1),
+    fieldSkins.map(() => 1),
   );
 });
 
@@ -145,7 +146,7 @@ test('the Shard Atelier has no resale grid or weapon catalog dependency, even wi
   const skin = board.items.find(({ item }) => item.kind === 'skin')!;
   assert.equal(board.vessel, undefined);
   assert.equal(board.gearCount, undefined);
-  assert.equal(board.items.length, 3);
+  assert.equal(board.items.length, 4);
   const before = crew();
   assert.throws(() => ask(marketKey(skin.item), 'atelier', board.revision, last + 1), /changed/);
   assert.deepEqual(crew(), before);

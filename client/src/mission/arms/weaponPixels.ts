@@ -138,7 +138,10 @@ export function weaponPixels(
   const colours = new Map<number, number>();
   for (let i = 0; i < dst.length; i++) {
     let light = dst[i]!;
-    if (!keys[i] || (!finish && !cuts[i] && !beam?.[i])) continue;
+    if (!keys[i]) continue;
+    const wear = keys[i]! & 7;
+    if (!wear || wear === 7) keys[i] = 0;
+    if (!finish && !cuts[i] && !beam?.[i]) continue;
     const cut = cuts[i]!;
     if (cut === 1 || cut === 2) light = table.get(src[i + (cut === 1 ? 1 : -1)]!)!.colour;
     if (cut >= 3) {
@@ -167,5 +170,8 @@ export function weaponPixels(
       light = painted;
     }
     dst[i] = light;
+    // The animated layer cannot cover the brightest worn edges or the shoulder catch.
+    if (band || cut === 5) keys[i] = 0;
   }
+  return keys;
 }

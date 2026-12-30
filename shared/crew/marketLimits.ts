@@ -1,4 +1,5 @@
 // Only the current UTC shipment is persisted, including each district's task receipts.
+import { isMovingSkin } from '../armory.ts';
 import { parts } from './cargo.ts';
 import { protection } from './protection.ts';
 import { meleeIds } from './melee.ts';
@@ -19,6 +20,7 @@ const limits = new Map<string, number>([
   // Only an old save counts this one: the surplus part of a shop that has closed.
   ['surplus', 1],
   ['finish', 1],
+  ['animatedFinish', 1],
   ['firstGun', 1],
   ['secondGun', 1],
 ]);
@@ -66,7 +68,7 @@ export function validTrade(trade: PersonalMarket['trade'], lastPurchase: number)
 function limited(id: MarketId, item: MarketItem | string) {
   if (typeof item === 'string') return id + '/' + item;
   if (item.kind === 'part' || item.kind === 'protection' || item.kind === 'melee') return id + '/' + item.id;
-  if (item.kind === 'skin') return 'finish';
+  if (item.kind === 'skin') return isMovingSkin(item.id) ? 'animatedFinish' : 'finish';
   if (item.kind === 'material') return item.id;
   if (item.kind === 'exchange') return item.id === 'highGrade' ? 'refine' : 'distill';
   if (item.kind === 'weapon') return item.roll?.lot;

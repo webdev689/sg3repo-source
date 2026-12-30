@@ -515,7 +515,7 @@ pub const STORES: [Store; 11] = [
 
 /// `Crew.options`: how many choices each part of the look has, in `Crew.defaults`'s order.
 pub const LOOK_OPTIONS: [(&str, u32); 7] =
-    [("face", 4), ("skin", 6), ("hair", 6), ("beard", 6), ("color", 6), ("headset", 4), ("outfit", 5)];
+    [("face", 4), ("skin", 6), ("hair", 6), ("beard", 6), ("color", 6), ("headset", 4), ("outfit", 9)];
 /// `Crew.defaults`, in the same order.
 pub const LOOK_DEFAULTS: [u32; 7] = [0, 2, 1, 1, 1, 0, 4];
 

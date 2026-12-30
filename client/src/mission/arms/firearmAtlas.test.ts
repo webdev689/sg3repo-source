@@ -82,6 +82,27 @@ test("a skin is laid on the gun's own tiles alone, once, as its sheet is decoded
   assert.equal((await shown()).pixels[0], steel);
 });
 
+test('changing animated finishes on one gun retains its sheet and never hides it between frames', async () => {
+  const view = { ...icon, held: [0, 0, 0], aim: null, shot: [[], []], poses: [] };
+  serve({ Study: { sheet: '', at: [[0, 0, 1, 1]], views: [view] } });
+  const decode = () => Promise.resolve(new Page(1, 1));
+  Object.assign(globalThis, { OffscreenCanvas: Page, createImageBitmap: decode });
+  await loadFirearms();
+  selectView('Study', 0, 'nebula');
+  selectView('Study', 0, 'faultline');
+  await settle();
+  assert.equal(active!.finish, 'faultline');
+  const original = active!.sheet;
+  for (const finish of ['nebula', 'undertow', 'faultline'] as const) {
+    assert.ok(selectView('Study', 0, finish));
+    assert.equal(active!.sheet, original);
+    assert.equal(active!.finish, finish);
+  }
+  assert.equal(selectView('Study', 0, 'solar'), undefined);
+  await settle();
+  assert.notEqual(active!.sheet, original, 'the static coating uses its own bake');
+});
+
 test('HUD finishes coat the housing once and leave glass, lenses and transparency intact', async () => {
   const steel = metalColour(0xff46352a);
   const glass = [rgba(81, 69, 111), rgba(233, 23, 44, 128), rgba(9, 196, 114), 0];

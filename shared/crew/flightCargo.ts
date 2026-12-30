@@ -1,9 +1,9 @@
 // Only the room and the local practice deployment issue this manifest. The input stream never carries items,
 // sizes, quantities, or rolls. The rules consume the same authored dimensions and salvage as the vessel.
-import type { Foundry } from '../armory.ts';
+import { fieldSkins, type Foundry } from '../armory.ts';
 import { type CargoGrid, type CargoItem, footprint, stackLimit, salvage, supplyKinds, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
-import { materials, salvage as goods, parts, skins, scrap, trinkets } from './cargo.ts';
+import { materials, salvage as goods, parts, scrap, trinkets } from './cargo.ts';
 import { meleeIds } from './melee.ts';
 import { protection } from './protection.ts';
 import { contents } from './fieldCargo.ts';
@@ -35,7 +35,7 @@ const kinds = [
   ...goods,
   ...trinkets,
   ...scrap,
-  ...skins,
+  ...fieldSkins,
   ...protection,
   ...meleeIds,
 ] as const;

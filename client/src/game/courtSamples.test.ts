@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isMovingSkin } from '../../../shared/armory.ts';
 import { artAt } from '../platform/art.ts';
 import { retryMs } from '../mission/fetch.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
@@ -56,7 +57,11 @@ test('public displays draw just today’s Atelier samples and never request an a
     const samples = await courtSamples(time);
     assert.deepEqual(requested.splice(0), [marksUrl, iconsUrl]);
     const skin = stock.items.find((i) => i.kind === 'skin')!;
+    assert.ok(!isMovingSkin(skin.id));
     assert.equal(samples.finishName, skin.name);
+    const second = stock.items[3]!;
+    assert.ok(second.kind === 'skin' && isMovingSkin(second.id));
+    assert.deepEqual(samples.animated, { id: second.id, name: second.name });
     assert.ok(samples.swatch);
     assert.ok(!('weapons' in samples || 'names' in samples));
     assert.equal(samples.outfitId, stock.items[0]?.id);

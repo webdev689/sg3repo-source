@@ -14,7 +14,7 @@ test('districts stock universal supplies and the square sells only rotating cosm
   assert.equal(marketNames.atelier, 'Shard Atelier');
   assert.deepEqual(
     marketStock('atelier', 0).items.map(({ kind }) => kind),
-    ['outfit', 'glyph', 'skin'],
+    ['outfit', 'glyph', 'skin', 'skin'],
   );
   assert.equal(utility.resetsAt, dayMs);
   assert.deepEqual(supplies.slice(0, 2), [
