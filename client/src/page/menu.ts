@@ -4,9 +4,9 @@ import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import { openCreate, openHistory, noteSettings, refreshReturn, updateSetting } from './menuForms.ts';
-import { wireCommander, wireSettings, wireSocial, wireStarfarer, wireWeapon } from './menuForms.ts';
+import { wireBindings, wireCommander, wireSettings, wireSocial, wireStarfarer, wireWeapon } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
-import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
+import { PREFS_KEY, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
 import { cardPad } from './inspect.ts';
@@ -34,7 +34,7 @@ import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { repacked } from './pauseInventory.ts';
 import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
-import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { playingLabels, completeCard, defeatCard, freshPrefs, readPrefs } from './menuText.ts';
 
 // The page handles crew storage, conversations and dedicated screens before forwarding menu events.
 type PageEvent = 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
@@ -52,6 +52,7 @@ export class Menus implements Panel {
   /** Whether the screen is touched, where the settings offer the battery saver. */
   private readonly touchScreen: boolean;
   private readonly canvas: HTMLCanvasElement;
+  private playing: Extract<Heard, { kind: 'playing' }>['where'] = 'title';
   private readonly send: (message: ToGame, transfer?: Transferable[]) => void;
   private readonly gesture: (event: Event) => void;
   private readonly storage: () => Storage;
@@ -190,7 +191,8 @@ export class Menus implements Panel {
       case 'loading':
         return stageControl(this, said);
       case 'playing':
-        this.canvas.setAttribute('aria-label', PLAYING[said.where]);
+        this.playing = said.where;
+        this.canvas.setAttribute('aria-label', playingLabels(this.prefs)[this.playing]);
         if (said.where !== 'title' && !this.route) this.canvas.focus({ preventScroll: true });
         return;
       case 'cursor':
@@ -198,7 +200,6 @@ export class Menus implements Panel {
         return;
     }
   }
-  /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
@@ -210,7 +211,6 @@ export class Menus implements Panel {
     if (card) cardPad(card, tap);
     else menuPad(this, tap);
   }
-  /** The element `id` on the stage. */
   part<Element extends HTMLElement = HTMLElement>(id: string): Element {
     const found = this.page.getElementById(id);
     if (!found) throw new Error(`the menus have no #${id}`);
@@ -445,6 +445,7 @@ export class Menus implements Panel {
     const settings = this.part('pauseView3');
     settings.dataset['category'] = this.settingGroup;
     wireSettings(settings);
+    wireBindings(settings, run, this, this.send);
     this.storageNote();
     for (const input of settings.querySelectorAll<HTMLInputElement>('input')) {
       input.oninput = () => this.changed(input);
@@ -562,6 +563,7 @@ export class Menus implements Panel {
     this.paused = null;
     this.settingGroup = 'audio';
     this.route = '';
+    this.canvas.setAttribute('aria-label', playingLabels(this.prefs)[this.playing]);
     if (held) this.canvas.focus({ preventScroll: true });
   }
 

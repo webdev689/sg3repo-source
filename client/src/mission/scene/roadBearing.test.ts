@@ -193,8 +193,9 @@ test('the wrist and the field hint send a pilot who backed away to the marked dr
 });
 
 test('the field plate follows the real Gatling shortcut inside the lane, and clears for flight', () => {
-  for (const [mode, binding, action] of [
-    ['keys', 'HOLD Q', 'Press 1 to call Gatling'],
+  for (const [mode, binding, action, ordnanceMode] of [
+    ['keys', 'TAP Q', 'Press 1 to call Gatling', 'toggle'],
+    ['keys', 'HOLD Q', 'Press 1 to call Gatling', 'hold'],
     ['pad', 'HOLD D-PAD ↑', 'Press A to call Gatling'],
     ['touch', 'ORBITALS', 'Tap Gatling'],
   ] as const) {
@@ -226,7 +227,7 @@ test('the field plate follows the real Gatling shortcut inside the lane, and cle
         ctx,
         screen,
         profile: { look: { skin: 1 } },
-        prefs: {},
+        prefs: { ordnanceMode },
         touchMode: mode === 'touch',
         padMode: mode === 'pad',
       };

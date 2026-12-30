@@ -13,7 +13,7 @@ export const canCall = (step: Step, drill: boolean, support: Run['support']) =>
   fieldCalls(step) ||
   (stageOf(step).relay && (support?.available[3] || support?.selected === 4));
 
-type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support' | 'squad'>;
+type Playback = Pick<Run, 'step' | 'age' | 'ordnance' | 'p' | 'support' | 'squad' | 'brought'>;
 
 /** Keep the target and warning until resolution, even when a wave or an objective
  * changes. A planted beacon stays in one place as the player runs out of its circle, whichever commander threw it. */
@@ -27,7 +27,10 @@ export function supportCue(run: Playback) {
   const target = flight ?? s?.target;
   const distance = target ? Math.hypot(target.x - run.p.x, target.z - run.p.z) : null;
   const danger = slot === 3 && distance !== null && distance < strikeRadius;
-  const remaining = elapsed === null ? 0 : Math.max(0, callClock.impact - elapsed);
+  // Field equipment and vehicles leave the hand at beacon lock. The intro, supplies and
+  // Kinetic strike remain on the support clock until impact (support.rs, advance_beacon).
+  const duration = run.brought && slot !== 2 && slot !== 3 ? callClock.land : callClock.impact;
+  const remaining = elapsed === null ? 0 : Math.max(0, duration - elapsed);
   const detail =
     elapsed === null ? 'ARMED' : elapsed < callClock.release ? 'DRAW' : elapsed < callClock.land ? 'THROWN' : 'LOCK';
   const name = (pieceOf(slot) ?? pieceOf(1)!).name.toUpperCase();
@@ -36,7 +39,7 @@ export function supportCue(run: Playback) {
     s?.crate ? Infinity : (s?.cooldown[1] ?? Infinity),
     s?.strikes ? (s.cooldown[2] ?? Infinity) : Infinity,
   );
-  return { elapsed, slot, target, distance, danger, remaining, detail, name, ready, wait };
+  return { elapsed, slot, target, distance, danger, remaining, duration, detail, name, ready, wait };
 }
 
 /** Only the piece the rules have in reach can be picked up. */

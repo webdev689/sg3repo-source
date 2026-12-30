@@ -12,6 +12,9 @@ test('a first drum tells its three tips, each once and for a few seconds', () =>
   assert.equal(heavyHint(lobber(14.1, 6), 'keys'), undefined);
   assert.equal(heavyHint(lobber(15, 5), 'keys'), undefined);
   assert.equal(heavyHint(lobber(16, 4), 'pad'), 'Hold LT   Ladder sight');
+  assert.equal(heavyHint(lobber(18, 2), 'keys'), 'B   Grenades bounce first');
+  assert.equal(heavyHint(lobber(18, 2), 'keys', { keyPreset: 'close' }), 'V   Grenades bounce first');
+  assert.equal(heavyHint(lobber(18, 2), 'keys', { keyPreset: 'classic' }), 'V   Grenades bounce first');
   assert.equal(heavyHint(lobber(18, 2), 'touch'), 'FUSE   Grenades bounce first');
   assert.equal(heavyHint(lobber(40, 6), 'keys'), undefined, 'not again with the next drum');
   assert.equal(heavyHint(lobber(3, 6), 'keys'), 'Left mouse   Lob a grenade', 'a new mission');

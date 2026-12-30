@@ -144,7 +144,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Main menu and new game': 'page/menuText page/menu page/menuLook client/index',
       'Pause menu and settings': 'page/menuPauseText page/settingsPanel platform/difficulty page/perfReadout',
       'Questions and forms': 'page/menuConfirm page/menuForms page/notice',
-      'Keys and buttons': 'page/menuKeys',
+      'Keys and buttons': 'page/menuKeys platform/keyBindings',
       'Desktop app settings': 'page/menuDesktop platform/desktop',
     },
   ],

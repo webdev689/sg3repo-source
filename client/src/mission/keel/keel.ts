@@ -23,6 +23,7 @@ import { deckLight, polishedDeck } from './deckLight.ts';
 import { built, deckFittings, emptied, fitOut } from './fittings.ts';
 import type { Gaps } from './pressureDoors.ts';
 import { deckPieces } from './hangarPieces.ts';
+import { flagship } from './flagship.ts';
 import { hullPieces } from './hullPieces.ts';
 import { HANGAR, SPACE } from './kit.ts';
 import { adaptMaterials } from './adapter.ts';
@@ -212,6 +213,10 @@ function picture(ships: readonly Neighbour[], rests = 0): void {
     ships,
     (ship, into) => {
       const [, hull, paint] = drawn();
+      if (ship.capital !== undefined) {
+        paint(flagship(factions.indexOf(ship.capital)), sitting(ship), {}, into);
+        return;
+      }
       const { vessel, livery, modules, pledge } = ship;
       exterior = fitted(hull, { intro: { vessel, livery, modules }, pledge });
       paint(exterior, sitting(ship), tiersOf(modules), into);
@@ -255,15 +260,17 @@ export const Keel = {
   /** Has the deck's windows show `ships` from now on, and answers which of them the last picture showed, by id. */
   around(ships: readonly Neighbour[]): ReadonlySet<string> {
     others = ships;
-    return sky?.seen ?? new Set();
+    const visible = new Set<string>();
+    if (sky) for (const ship of ships) if (sky.seen.has(ship.id) && sky.pictures.of(ship)) visible.add(ship.id);
+    return visible;
   },
 
   /** `ships` as a mission's sky shows them, each once its picture is drawn. */
   overhead(ships: readonly Neighbour[]): Overhead[] {
     picture(ships, MISSION_RESTS);
-    return ships.flatMap(({ id, at }) => {
-      const view = sky?.pictures.of(id);
-      return view ? { at, half: REACH, picture: view } : [];
+    return ships.flatMap((ship) => {
+      const view = sky?.pictures.of(ship);
+      return view ? { at: ship.at, half: REACH, picture: view } : [];
     });
   },
 

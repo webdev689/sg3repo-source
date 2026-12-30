@@ -81,6 +81,39 @@ test('one small control strip follows active inputs in the lower right corner', 
     }
   }
 });
+test('the field strip relabels melee actions without moving or changing their click targets', () => {
+  const run = { ...yard(), context: 'deployment' as const, gun: 'Lobber' as const };
+  const edge = edges(REF_SCREEN);
+  const keys = (keyPreset: 'standard' | 'close' | 'classic') => {
+    const strip = fieldStrip(run, {}, edge, 'keys', false, { keyPreset });
+    let x = 3;
+    return strip.cells.slice(0, 2).map((cell) => {
+      const target = stripTarget(strip, strip.x + (x + cell.width / 2) * strip.scale, strip.y + 12);
+      x += cell.width;
+      return [cell.key, target];
+    });
+  };
+  for (const keyPreset of ['standard', 'classic', 'close'] as const) {
+    const list = fieldStrip(run, {}, edge, 'keys', true, { keyPreset });
+    assert.deepEqual(
+      list.cells.map(({ label }) => label),
+      ['CODEX', 'STARFARER'],
+    );
+  }
+  assert.deepEqual(keys('standard'), [
+    ['V', 'b'],
+    ['3', 'z'],
+  ]);
+  assert.deepEqual(keys('close'), [
+    ['F', 'b'],
+    ['3', 'z'],
+  ]);
+  assert.deepEqual(keys('classic'), [
+    ['B', 'b'],
+    ['Z', 'z'],
+  ]);
+});
+
 test('the lower strip leaves orbitals to their own tab, including during a cooldown', () => {
   const run = { ...yard(), context: 'deployment' as const },
     edge = edges(REF_SCREEN);
@@ -107,6 +140,11 @@ test('boost shortcut follows the same exhaustion gate as movement', () => {
   assert.equal(shortcut(), 'PAUSE');
   run.p.tired = false;
   assert.equal(shortcut(), 'BOOST');
+  const line = { who: 'Dorset command', text: 'Fleetfall. Get clear.', born: 0, end: 3 };
+  run.note = { ...line, command: { serial: 1, distress: false } };
+  assert.equal(shortcut(), 'BOOST');
+  run.note = line;
+  assert.equal(shortcut(), 'PAUSE');
 });
 
 test('the intro keeps supply counts and points to pause without offering inaccessible inventory shortcuts', () => {

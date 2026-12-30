@@ -212,10 +212,11 @@ export function surface(g: G): void {
   }
   // Pressure bays along the starboard side. Removable equipment housings
   // leave a gap at the entry. Four panels wear the impact down to bare ribs.
+  // Those behind the split went with the plating they were bolted to.
   const skin = (z: number, y: number, v = 0): V => [14.43 + 0.044 * (z + 86) + v, y, z];
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
     const z = -86 + i * 9;
-    if (i === 4 || i === 3 || i === 7) continue;
+    if (i === 4 || i === 3) continue;
     const h = 7.71 + 0.121 * (z + 86);
     for (let j = 0; j < 3; j++) {
       const u = z + 2.4 + 2.34 * j,

@@ -1,7 +1,8 @@
 import { tribute } from './courtAnnex.ts';
 import { courtLights } from './courtLamps.ts';
 import { movingSurfaces } from './courtIndustry.ts';
-import { airLane, incoming } from './courtFlights.ts';
+import { fitFleet, preserveFleetPlates } from './courtFleet.ts';
+import { airLane, reliefSlots } from './courtFlights.ts';
 import { hoistPanther, type MotorPool } from './courtMotorPool.ts';
 import { courtUniforms, weather } from './courtWeather.ts';
 import { ACTOR_SHADOW_FORMAT, actorDepth, actorSampler } from './actorShadow.ts';
@@ -9,7 +10,7 @@ import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
-import { cityAssets, motion, rest, shipName, visible, type ResidentFrame } from './raumData.ts';
+import { cityAssets, motion, rest, shipName, visible, type Part, type ResidentFrame } from './raumData.ts';
 import { basis, type Pose, type View } from './raumPath.ts';
 import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { type Stamps, timing, unstamped } from './gpuTimer.ts';
@@ -69,11 +70,12 @@ export function carrierAtlas(
   };
 }
 
-/** The boxes on the materials' sheet of the hull's triangles, which alone read its plates: materials 21 and 22. */
-function* plated(chunks: readonly Float32Array[], sheet: GPUTexture): Generator<Box> {
-  for (const corners of chunks)
-    for (let i = 0; i < corners.length; i += 36)
-      if (corners[i + 11] === 21 || corners[i + 11] === 22) yield boxOf(corners, i, 12, 9, sheet.width, sheet.height);
+/** Every traffic UV comes from the commissioned mesh. Build its slots once,
+ * without scanning the city or counting the simplified triangles a second time. */
+function* plated(carrier: Part | undefined, corners: Float32Array, sheet: GPUTexture): Generator<Box> {
+  if (!carrier) return;
+  const end = (carrier.first + carrier.count) * 12;
+  for (let i = carrier.first * 12; i < end; i += 36) yield boxOf(corners, i, 12, 9, sheet.width, sheet.height);
 }
 
 export async function raumDraw(
@@ -138,6 +140,7 @@ export async function raumDraw(
     panther,
   ]);
   const city = art.city;
+  fitFleet(city, art.vertices, art.extra);
   const cards = sprites(city, art.actors.width, art.actors.height);
   const lights = courtLights(city.lights);
   const upload = (bitmap: ImageBitmap, copies = 1) => {
@@ -185,7 +188,7 @@ export async function raumDraw(
       chunks.reduce((bytes, chunk) => bytes + chunk.byteLength, 0),
       buffersFlag.vertex,
     ),
-    flat = pack(CARD_LIMIT * 6 * 48, buffersFlag.vertex);
+    flat = pack(CARD_LIMIT * 6 * 48, buffersFlag.vertex | buffersFlag.copySource);
   let offset = 0;
   for (const chunk of chunks) {
     device.queue.writeBuffer(mesh, offset, chunk);
@@ -215,7 +218,8 @@ export async function raumDraw(
   });
   const boxes = Object.values(city.tex).map(([x, y, w, h]): Box => [x, y, x + w, y + h]);
   const decals = slotsOf(device, surfaceArt.width, surfaceArt.height, boxes);
-  const plates = slotsOf(device, materials.width, materials.height, joined(plated(chunks, materials)));
+  const carrier = city.parts.find((part) => part.id === shipName);
+  const plates = slotsOf(device, materials.width, materials.height, joined(plated(carrier, art.vertices, materials)));
   const texture = (width: number, height: number, fmt: GPUTextureFormat, sampleCount = 1) =>
     device.createTexture({
       size: [width, height],
@@ -236,6 +240,7 @@ export async function raumDraw(
       { texture: noise, origin: [0, 0, i] },
       [cellWidth, cellHeight],
     );
+  if (carrier) preserveFleetPlates(bake, materials, flat);
   for (const sheet of [noise, surfaceArt, materials]) mipmaps(bake, sheet);
   const actors = texture(people.width, people.height, format).createView();
   const faces = bake.beginRenderPass({ colorAttachments: [{ view: actors, loadOp: 'clear', storeOp: 'store' }] });
@@ -361,9 +366,10 @@ export async function raumDraw(
     targets?.z.destroy();
     targets = undefined;
   }
-  function model(i: number, pose: Pose) {
+  function model(i: number, pose: Pose, keelScale = 0) {
     const [x, y, z] = basis(pose[3], pose[4], pose[5]);
-    transforms.set([...x, 0, ...y, 0, ...z, 0, pose[0], pose[1], pose[2], 1], i * 16);
+    // The unused fourth component selects the local Keel transform in place().
+    transforms.set([...x, keelScale, ...y, 0, ...z, 0, pose[0], pose[1], pose[2], 1], i * 16);
   }
   model(0, rest);
   // Static districts share the identity transform for every camera frame.
@@ -397,14 +403,14 @@ export async function raumDraw(
       poses.set(part.id, pose);
       if (!visible(part, pose, cam, aspect, tan)) return;
       draws.push(i);
-      if (pose !== rest) model(i + 1, pose);
+      if (pose !== rest) model(i + 1, pose, part.keelScale);
     });
     sorties.length = 0;
     relief(city.pulse, t, steady, (index, slot, pose, damage) => {
-      if (slot === 0) poses.set(incoming, pose);
+      poses.set(reliefSlots[slot]!.id, pose);
       if (!visible(city.parts[index]!, pose, cam, aspect, tan)) return;
       const id = city.parts.length + 1 + slot;
-      model(id, pose);
+      model(id, pose, city.parts[index]!.keelScale);
       // The affine transform consumes only xyz. Its spare bottom right
       // value labels the damaged shuttle without modifying the source hull.
       if (damage > 0) transforms[id * 16 + 15] = -damage;

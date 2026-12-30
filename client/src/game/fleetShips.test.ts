@@ -84,6 +84,8 @@ test('the fitted command hull and guards keep their original paint, stamp and sp
       vessel,
       modules,
     } = ship;
+    assert.equal(ship.capital, index % 3 ? undefined : pledge);
+    assert.equal(field[index]!.capital, ship.capital);
     assert.equal(liveryOf(livery).palette, pledge!.toLowerCase());
     assert.equal(patternOf(livery).id, index % 3 ? 'bands' : 'chevron');
     assert.ok(validVesselName(vessel));
@@ -127,6 +129,8 @@ test('a full orbit keeps every player and every active hull without making NPC c
   const ships = frames.at(-1)!;
   assert.equal(ships.length, ORBIT_PLACES - 1 + 12);
   assert.equal(new Set(ships.map(({ id }) => id)).size, ships.length);
+  assert.equal(ships.filter(({ capital }) => capital).length, 4);
+  assert.ok(ships.every(({ capital, id }) => !capital || id === 'orbit:' + capital + ':0'));
   assert.equal(orbit.crews().length, pilots.length);
   assert.equal(orbit.names([0, 1.6, -11.8]).length, pilots.length);
   orbit.frame('', true, true, null, watching('nacre'));
@@ -191,4 +195,18 @@ test('a route leaves both skies immediately for new viewers and plays one depart
     assert.equal(navy.frame(watching('tern', transit), 7000, true, facing).length, 0);
     assert.equal(navy.frame(watching('nacre', transit), 8000, true, facing).length, 9);
   }
+});
+
+test('the guards keep flying their own fitted Keels while the command ship is disabled', () => {
+  const navy = new FleetShips();
+  const transfer = { ...fleets, Saturnian: wing('Saturnian', 'tern', [0, 47, 100]) };
+  const guards = navy.frame(watching('tern', transfer), 0, true);
+  assert.deepEqual(
+    guards.map(({ vessel }) => vessel),
+    ['Saturnian Guard 1', 'Saturnian Guard 2'],
+  );
+  assert.ok(guards.every((ship) => !ship.capital));
+  const repaired = navy.frame(watching('tern', { ...transfer, Saturnian: wing('Saturnian', 'tern') }), 500, true);
+  assert.equal(repaired[0]!.capital, 'Saturnian');
+  assert.deepEqual(repaired.slice(1), guards);
 });

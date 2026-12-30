@@ -1,7 +1,8 @@
 // The beached frigate's hull: sagging sections, plating, the bow plate and its machinery, the insignia, the rupture
-// the rail passes through, the bridge, the dorsal sails, and the mineral growth and banks along its flank.
+// the rail passes through, the Keel afterbody, and the mineral growth and banks along its flank.
 import type { Colour, G, Point } from '../render/g.ts';
 import { DeepReach } from '../wreck/wreck.ts';
+import { afterbody } from './afterbody.ts';
 import { height } from './ground.ts';
 import { crystal, fan, rock } from './terrain.ts';
 import { abs, ground, iron, lerpPoint, pick, R, rand, sin, type V } from './kit.ts';
@@ -46,7 +47,7 @@ export function beached(g: G, skin: Skin): void {
       e = contour(z + b, w2);
     for (let i = 0; i < 8; i++) g.quad(a[i]!, e[i]!, e[i + 1]!, a[i + 1]!, c || palette[i]!);
   }
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
     const z = -86 + 9 * i,
       u = z + 9;
     // Gash centered on the starboard flank. Mats of cabling hang from
@@ -68,7 +69,7 @@ export function beached(g: G, skin: Skin): void {
           B = k(b[j]!, b[j + 1]!, 0.02),
           C = k(b[j]!, b[j + 1]!, 0.99),
           D = k(a[j]!, a[j + 1]!, 0.99);
-        g.tile(plateSet[i === 7 || i === 2 ? 2 : i % 3 === 0 ? 1 : 0]!, A, B, C, D);
+        g.tile(plateSet[i === 2 ? 2 : i % 3 === 0 ? 1 : 0]!, A, B, C, D);
       }
     }
     const f = i % 3 === 0;
@@ -114,11 +115,12 @@ export function beached(g: G, skin: Skin): void {
         g.rod(side(14.3, -7.4, 0.4), side(14.3, -8.8, 0.4), 0.32, brass, 4);
       }
       g.box(x + 6.5 * s, y + 0.24, z + 4.81, 3.9, 0.63, 7.7, f ? soot : lip, 0, -0.12, 0.045);
-      if (f || i === 7)
+      if (f)
         for (let j = 0; j < 5; j++)
           g.box(x + 6.6 * s, y + 0.93, z + 3 + j * 0.85, 3.2, 0.17, 0.44, ink, 0, -0.3, 0.048);
     }
   }
+  const { mast, width } = afterbody(g, contour(-32));
   // Bow plate, layered machinery and the transmat approach.
   const a = contour(-86);
   for (let i = 0; i < 8; i++) g.tri(a[i]!, a[i + 1]!, [0, 5, -86], i % 2 ? crust : deep);
@@ -143,8 +145,8 @@ export function beached(g: G, skin: Skin): void {
   DeepReach.mark((x, y, u, v, r, c) =>
     g.rod([x * 1.55, 6.68 + y * 1.55, -86.57], [u * 1.55, 6.68 + v * 1.55, -86.57], r * 0.79, c, 5),
   );
-  const emblem = (z: number, y: number, r: number): void => {
-    const p = (u: number, v: number): V => [14.54 + 0.044 * (z + 86 + u * r), y + v * r, z + u * r];
+  const emblem = (z: number, y: number, r: number, side = 14.54): void => {
+    const p = (u: number, v: number): V => [side + 0.044 * (z + 86 + u * r), y + v * r, z + u * r];
     g.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), deep);
     DeepReach.mark((x, v, u, w, d, c) => {
       const a = p(x, v),
@@ -155,7 +157,7 @@ export function beached(g: G, skin: Skin): void {
     });
   };
   emblem(-54, 6.5, 3.78);
-  emblem(-19, 9.1, 4.08);
+  emblem(-19, 9.1, 3.68, width + 0.08);
   // Rupture. The rail passes through this actual discontinuity.
   g.box(6, 7.8, -45.5, 0.4, 16, 11, black);
   g.box(10, 2.93, -45.5, 12, 0.7, 11, soot);
@@ -185,32 +187,10 @@ export function beached(g: G, skin: Skin): void {
   g.box(8, 5.3, -44.3, 0.35, 0.18, 2.4, '#c84b34');
   for (let i = 0; i < 8; i++)
     crystal(g, R(12, 17), 3.1, R(-44.5, -42.3), R(1, 6), R(0.22, 0.73), R(0.1, 2), R(-0.5, 0.84), true);
-  // A raised bridge and folded dorsal sails, their ends snapped by impact.
-  const tower = (x: number, y: number, z: number, w: number, h: number, d: number, c: Colour): void => {
-    const a: V[] = [
-      [x - w, y, z - d],
-      [x + w, y, z - d],
-      [x + w, y, z + d],
-      [x - w, y, z + d],
-    ];
-    const b = a.map(([u, v, t]): V => [x + (u - x) * 0.67, v + h, z + (t - z) * 0.57 + h * 0.34]);
-    for (let j = 0; j < 4; j++) g.quad(a[j]!, a[(j + 1) % 4]!, b[(j + 1) % 4]!, b[j]!, j % 2 ? c : deep);
-    g.quad(...(b as [V, V, V, V]), lip);
-  };
-  tower(3, 18, -9, 8.3, 9, 13.5, crust);
-  g.box(3.1, 27.1, -7, 13.2, 1.5, 19.3, soot);
-  g.box(3.1, 28.2, -7, 12.6, 0.84, 19.2, ink);
-  g.box(3.1, 29, -7, 13.1, 0.98, 19.3, lip);
-  for (let j = 0; j < 16; j++) g.box(9.53, 28.32, -15.7 + j * 1.12, 0.45, 0.43, 0.65, j === 5 ? teal : crust);
-  tower(3, 29, -4, 2.9, 8.7, 6.1, crust);
-  for (let i = 0; i < 5; i++)
-    g.rod([3 + i * 0.53, 36, -3 + i * 1.3], [2 + i * 0.45, 38 + R(2, 7), R(1, 5)], 0.078, ink, 5);
-  for (const i of [-1, 1]) {
-    const x = 12 * i,
-      z = 7;
-    g.rod([x * 0.87, 15, z], [x * 2.2, 28, z + 4], 1.23, ink, 5);
-    g.rod([x * 0.87, 15, z - 2], [x * 2.2, 28, z + 2], 0.55, brass, 5);
-    g.quad([x * 0.86, 18, z - 4], [x * 2.4, 32, z - 2], [x * 2.1, 31, z + 8], [x * 0.79, 17, z + 13], crust);
+  // The remaining aerials lean back from the surviving bridge.
+  for (let i = -2; i <= 2; i++) {
+    const [x, y, z] = mast;
+    g.rod([x + i * 0.51, y - 0.33, z + i * 0.75], [x + i * 0.45 - 1.1, y + R(2, 7), z + R(1, 5)], 0.09, ink, 5);
   }
   // Mineral stalks erupt between armor collars, never presented as intact
   // vessel machinery. Dry masonry radiates from the impact trench.
@@ -220,8 +200,9 @@ export function beached(g: G, skin: Skin): void {
     [-34, -2, 10],
     [-5, 7, 12],
   ] as const) {
+    const root = z === -5 ? 14.8 : h(z) - 2;
     for (let i = 0; i < 8; i++)
-      crystal(g, x + R(-3, 2), h(z) - 2, z + R(-5, 5), R(0.46, 1.4) * s, R(0.35, 1.39), R(-3, 6), R(-4, 4), i < 3);
+      crystal(g, x + R(-3, 2), root, z + R(-5, 5), R(0.46, 1.4) * s, R(0.35, 1.39), R(-3, 6), R(-4, 4), i < 3);
   }
   for (const [x, z, h] of [
     [19, -65, 9],

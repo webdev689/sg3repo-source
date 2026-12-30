@@ -265,14 +265,19 @@ test('the smoke of a damaged post is drawn only where it can be seen', async () 
     const { g, calls } = instrument();
     const post = { name: 'Mine', x: 0, z, radius: 12, holder: null, near: [0, 0], changed: null, hold: 0 };
     const conquest = {
+      ours: 'Crimson',
+      theirs: 'Dorset',
       ...{ posts: [post], friends: [], finds: [], exit: { phase: 'locked' }, won: null, outcome: null, t: 1 },
       armour: { crews: [], falls: [], shells: [] },
       theater: { roles: [0], damaged: 1, event: 0, groups: [], variant: 1, phase: 1 },
     };
     const run = { p: g.cam, t: 1, host: [], craters: [], works: [], conquest };
+    const hulls = new Set<Parameters<FieldG['model']>[0]>();
+    g.model = (model) => void hulls.add(model);
     g.quad = g.box = () => {};
     setFrame({ g, prefs: { steady: true }, screen: REF_SCREEN, run } as unknown as Frame);
     drawConquest();
+    if (z < 0) assert.equal(hulls.size, 2, 'the two fleets above the post use distinct models');
     return calls.smoke.length;
   };
   assert.ok(smoke(-200) > 0);

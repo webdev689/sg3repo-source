@@ -7,7 +7,7 @@ import { key, shellAt, VIEW } from './shellForTests.ts';
 
 const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 
-test('each quick call survives the live mission’s arm and throw checks without a second key press', () => {
+test('a tapped Q keeps the list open until each quick call passes the live mission’s arm and throw checks', () => {
   for (const row of [1, 2, 3]) {
     const mission = missionFrom(module);
     mission.make(
@@ -27,7 +27,10 @@ test('each quick call survives the live mission’s arm and throw checks without
       return run;
     };
     const code = String(row);
-    hear(shell, [key('q'), key(code), key(code, false), key('q', false)], VIEW);
+    hear(shell, [key('q'), key('q', false)], VIEW);
+    assert.equal(tick().support?.flight, null);
+    assert.equal(shell.orbitalsOpen, true);
+    hear(shell, [key(code), key(code, false)], VIEW);
     assert.equal(shell.quick.pendingCast, true);
     const armed = tick();
     assert.equal(shell.quick.pendingCast, true);

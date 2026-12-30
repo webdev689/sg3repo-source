@@ -98,15 +98,18 @@ test('Iron Vow exits bow first, with Raum behind the viewer until the camera swi
   }
 });
 
-test('the heat shield, fins and swept wings clear the cinematic matte across landscape screens', () => {
-  // Extreme points of the Kestrel mesh in local space. Match the renderer's
+test('the Keel’s prow, bridge and drives clear the cinematic matte across landscape screens', () => {
+  // Extreme points of the Keel mesh in local space. Match the renderer's
   // vertical expansion on tablets and the letterbox in the lens pass.
-  const points: V[] = [
-    [0, -1.2, -15.4],
-    [0, 3.1, -8],
-  ];
+  const points: V[] = [[0.2, 5.89, 3.22]];
   for (const side of [-1, 1]) {
-    points.push([12.24 * side, -1.67, 12.62], [6 * side, -2, 13.8], [8 * side, 6.41, 12.6]);
+    points.push(
+      [1.87 * side, -2.33, -14.73],
+      [1.24 * side, -4.23, -3.56],
+      [3.67 * side, 1.1, 8.8],
+      [0.65 * side, 1.54, 14.11],
+      [1.98 * side, 3.34, 12.87],
+    );
   }
   for (const steady of [false, true]) {
     for (let tick = 12 * 30; tick < 52.5 * 30; tick++) {

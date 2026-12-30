@@ -21,6 +21,9 @@ export type Performed = Line & {
 };
 type Cue = readonly [number, number, string, string];
 
+/** Whether a spoken line takes the rows of the help and the markers. Command's radio has a row of its own. */
+export const takesRows = (note: Pick<Performed, 'command'> | null) => !!note && !note.command;
+
 export function liveCaption(note: Performed | null, t: number): Performed | null {
   return note && note.end > note.born && Number.isFinite(note.end - note.born) && t >= note.born - 1e-6 && t < note.end
     ? note
@@ -177,6 +180,7 @@ export class OrbitDialogue {
   /** The breakers' lines still to say. */
   private talk: (typeof breakerTalk)[number][] = [];
   private last = '';
+  private lastCommand: number | undefined;
   private interrupted = false;
   private guarded = false;
 
@@ -209,6 +213,7 @@ export class OrbitDialogue {
     if (!repeat) {
       this.step = step;
       this.last = '';
+      this.lastCommand = undefined;
       this.interrupted = false;
       this.guarded = false;
       this.mask = 0;
@@ -222,15 +227,23 @@ export class OrbitDialogue {
     this.elapsed = age;
     if (this.field) {
       // Observe every tick, including a busy channel. A lost opportunity stays lost.
-      const current = liveCaption(note, t);
-      // Command uses the theater HUD. Reserve the speaker for its transmission,
-      // then release it while the longer on-screen countdown continues.
-      const occupied = behind || wrist || !!current || !!commandRadio(run);
+      // Dispatch, then command, then squad. The radio and the HUD share this
+      // one selection. The tactical countdown keeps its own, longer clock.
+      const current = liveCaption(note, t) ?? commandRadio(run);
+      const occupied = behind || wrist || !!current;
       const reaction = this.field.read(run, occupied, events);
       // Keep the last announcement through a wrist interruption or a network stall.
       // Announce a live dispatch on return only if the listener missed its start.
       if (behind || wrist || run.dead) return { note: null, say: '' };
       const spoken = current ?? reaction;
+      if (spoken?.command) {
+        // A dispatch can interrupt a command. Resume the caption and voice at the
+        // current word without repeating the screen reader's announcement.
+        const serial = spoken.command.serial;
+        const say = serial === this.lastCommand ? '' : spoken.who + ' · ' + spoken.text;
+        this.lastCommand = serial;
+        return { note: spoken, say };
+      }
       const key = spoken ? spoken.who + '/' + spoken.born + '/' + spoken.text : '';
       const say = spoken && key !== this.last ? spoken.who + ' · ' + spoken.text : '';
       this.last = key;

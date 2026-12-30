@@ -1,4 +1,6 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
+import { fieldKeys } from '../../platform/keyBindings.ts';
+import type { Prefs } from '../../platform/messages.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import type { UtilityItem } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
@@ -8,6 +10,7 @@ import { grenadeReady, liveThrow } from '../demolition.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
+import { takesRows, type Performed } from '../dialogue.ts';
 import { drawItem } from '../itemArt.ts';
 import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
@@ -23,7 +26,7 @@ type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade'
 type StripState = BladeState &
   Deployment &
   Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
-    note: { who: string } | null;
+    note: Pick<Performed, 'who' | 'command'> | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'utilityEmpty' | 'weaponEffects'>;
 
@@ -67,7 +70,7 @@ export function equipment(run: State, file: File) {
 
 function movement(run: StripState, file: File) {
   const m = run.p.motion;
-  if (!m || run.note || run.aim > 0.5) return '';
+  if (!m || takesRows(run.note) || run.aim > 0.5) return '';
   if (m.ledge > 0) return 'CLIMB';
   return file.boostPack && boostState(run) === 'armed' ? 'BOOST' : '';
 }
@@ -146,22 +149,31 @@ export function drawFieldStrip(p: Painter, strip: { cells: readonly FieldCell[];
 }
 
 // Drawing and pointer input use the very same positions, even when the available keys change.
-export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, orbitalsOpen = false) {
+export function fieldStrip(
+  run: StripState,
+  file: File,
+  e: Edges,
+  mode: Mode,
+  listOpen = false,
+  prefs?: Pick<Prefs, 'keyPreset'>,
+) {
   const pad = mode === 'pad',
     touch = mode === 'touch';
   const cells: (FieldCell & { target: Target })[] = [];
   const add = (key: string, label: string, tint: string, target: Target = null, off = false) => {
     cells.push({ ...fieldCell(key, label, tint, off), target });
   };
-  if (!run.ride && !orbitalsOpen && bladeCarried(run)) {
+  if (!run.ride && !listOpen && bladeCarried(run)) {
     // A reload, a throw or a climb dims them where they are: they never leave and come back under a finger.
     const off = !bladeAvailable(run);
-    const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
+    const keys = fieldKeys(prefs);
+    const attack = touch ? '' : pad ? 'B' : keys.melee;
+    const toggle = touch ? '' : pad ? 'HOLD B' : keys.blade;
     if (run.blade?.drawn) {
-      add(touch ? '' : 'B', strikeLabel(run), C.gold, 'b', off);
+      add(attack, strikeLabel(run), C.gold, 'b', off);
       add(toggle, 'SHEATHE', C.gold, 'z', off);
     } else {
-      add(touch ? '' : 'B', 'QUICK CUT', C.gold, 'b', off);
+      add(attack, 'QUICK CUT', C.gold, 'b', off);
       add(toggle, 'DRAW BLADE', C.gold, 'z', off);
     }
   }
@@ -233,6 +245,7 @@ export function gearSlots(
   e: Edges,
   mode: Mode,
   picture: (isThrow: boolean, x: number, y: number) => void,
+  prefs?: Pick<Prefs, 'keyPreset'>,
 ) {
   const { box, bevel, text } = p;
   for (const isThrow of [false, true]) {
@@ -266,7 +279,7 @@ export function gearSlots(
       continue;
     }
     if (mode !== 'touch' && (isThrow ? !kit.stowed : kit.inspect)) {
-      const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? 'G' : 'F';
+      const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? 'G' : fieldKeys(prefs).utility;
       keycap(p, key, x + 3, y + 3, count ? tint : C.blue, key === 'RB' ? 16 : 12);
     }
     if (drawing) box(x + 5, y + h - 3, w - 10, 2, tint);
@@ -295,14 +308,16 @@ export function drawGear(
   e: Edges,
   mode: Mode,
   secondary: boolean,
-  orbitalsOpen = false,
+  listOpen = false,
   teachThrow?: boolean,
+  prefs?: Pick<Prefs, 'keyPreset'>,
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
   if (file.boostPack) fieldMotion.draw(ctx, 'boost', () => drawBoostGauge(p, run, e, mode === 'touch', secondary));
   else fieldMotion.forget('boost');
   const kit = equipment(run, file);
+  if (kit && mode === 'keys' && listOpen) kit.inspect = false;
   if (kit && teachThrow !== undefined) {
     kit.teachThrow = teachThrow;
     kit.stowed ||= !grenadeReady(run);
@@ -310,13 +325,19 @@ export function drawGear(
   const { kind, grade } = run.utility?.item ?? { kind: 'medkit', grade: 0 };
   if (kit)
     fieldMotion.draw(ctx, 'gear', () =>
-      gearSlots(p, kit, e, mode, (isThrow, x, y) =>
-        isThrow
-          ? drawItem(ctx, run.grenade?.kind ?? 'frag', run.grenade?.grade ?? 0, x, y, 32)
-          : drawItem(ctx, pictures[kind], grade, x, y, 32),
+      gearSlots(
+        p,
+        kit,
+        e,
+        mode,
+        (isThrow, x, y) =>
+          isThrow
+            ? drawItem(ctx, run.grenade?.kind ?? 'frag', run.grenade?.grade ?? 0, x, y, 32)
+            : drawItem(ctx, pictures[kind], grade, x, y, 32),
+        prefs,
       ),
     );
-  drawControls(ctx, p, fieldStrip(run, file, e, mode, orbitalsOpen));
+  drawControls(ctx, p, fieldStrip(run, file, e, mode, listOpen, prefs));
 }
 
 export function drawControls(ctx: OffscreenCanvasRenderingContext2D, p: Painter, strip: ReturnType<typeof fieldStrip>) {

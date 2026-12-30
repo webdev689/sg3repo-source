@@ -1,6 +1,6 @@
 // Listen from the survey camera, including its four reduced-motion holds.
 // The simulation advances the same actors and flashes the picture draws.
-import { airframe, breachArc, convoyAt, groundBurst } from '../mission/field/conflict.ts';
+import { airframe, breachArc, convoyAt, groundBurst } from '../mission/field/conflictClock.ts';
 import { combatant, fronts } from '../mission/field/fronts.ts';
 import { survey, surveyTime } from '../mission/field/survey.ts';
 import type { ScoreCommand } from '../platform/messages.ts';

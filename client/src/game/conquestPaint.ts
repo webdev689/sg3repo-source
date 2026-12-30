@@ -2,6 +2,7 @@ import type { Atmosphere, Lens } from './conquestFlight.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { BODIES, type ConquestPass, type Span } from '../gpu/conquestPass.ts';
 import type { View } from '../platform/messages.ts';
+import { chartHull } from './chartHulls.ts';
 import type { Bounds, Campaign, Face, Paint, World, XY } from './conquestTypes.ts';
 
 type Frame = readonly [number, number, number, number, number, number, number, number];
@@ -425,6 +426,16 @@ export class ChartPaint implements Paint {
     this.sphere(x, y, radius, 1.45, [-palette - 1, radius, time, 0, 0, 0, 0, 0]);
   }
   image(key: string, x: number, y: number, w: number, h: number, tint = '#ffffff', radians = 0) {
+    const ship = chartHull(key);
+    if (ship) {
+      if (w <= 0 || h <= 0) return;
+      const color = packed(tint),
+        cos = Math.cos(radians),
+        sin = Math.sin(radians);
+      for (const [across, down] of ship.triangles)
+        this.point(x + cos * w * across - sin * h * down, y + sin * w * across + cos * h * down, 0, 0, color, 0);
+      return;
+    }
     const frame = this.frames[key];
     if (!frame) return;
     const [texX, texY, width, height] = frame;

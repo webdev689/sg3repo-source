@@ -15,7 +15,7 @@ function rowsOf(file: string, from: string, end: string): (readonly [string, str
 
 test("the launcher's Controls page names no key or button the game's own Controls tab does not", () => {
   const game = rowsOf('../../client/src/page/menuPauseText.ts', 'function pauseControls', '\n}');
-  const launcher = rowsOf('settings.js', 'const controls = [', '\n];');
+  const launcher = rowsOf('settings.js', 'function controlRows', '\n}');
   assert.ok(game.length > 40 && launcher.length >= 40, `${game.length} rows in the game, ${launcher.length} here`);
   const theirs = new Set(game.map(([, keys]) => keys));
   assert.deepEqual(
@@ -26,7 +26,7 @@ test("the launcher's Controls page names no key or button the game's own Control
 
 test('the launcher lists the same vessel, galaxy map and mission controls as the game', () => {
   const game = rowsOf('../../client/src/page/menuPauseText.ts', "group('Vessel', [", '\n    hint =');
-  const launcher = rowsOf('settings.js', "['Vessel'],", '\n];');
+  const launcher = rowsOf('settings.js', "['Vessel'],", '\n}');
   assert.ok(game.some(([action]) => action === 'Open Intel'));
   assert.ok(game.some(([action]) => action === 'Plan mission'));
   assert.deepEqual(launcher, game);

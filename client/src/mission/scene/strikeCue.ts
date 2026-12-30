@@ -42,7 +42,8 @@ export interface Cue {
 const ROUNDS = PASS.rounds;
 const { ceil, hypot, max, min } = Math;
 const share = (value: number) => max(0, min(1, value));
-const seconds = (left: number) => (ceil(max(0, left) * 10) / 10).toFixed(1) + ' s';
+// Strip subtraction noise at a tenth boundary, e.g. 2.39 - 1.39 = 1.0000000000000002.
+export const callSeconds = (left: number) => (ceil(max(0, left * 10 - 1e-9)) / 10).toFixed(1) + ' s';
 
 /** When the last of its harm is done, and when it says what that did. */
 function ends({ slot, salvos = SALVOS }: Pick<StrikeWork, 'slot' | 'salvos'>): number {
@@ -70,22 +71,23 @@ function working(work: StrikeWork): Cue | null {
     left,
     full: share(full),
   });
-  if (slot === PIECE.artillery) return cue('INCOMING', seconds(BOMB.hits - age), 1 - age / BOMB.hits);
+  if (slot === PIECE.artillery) return cue('INCOMING', callSeconds(BOMB.hits - age), 1 - age / BOMB.hits);
   if (slot === PIECE.strafe) {
-    if (age < PASS.opens) return cue('INCOMING', seconds(PASS.opens - age), 1 - age / PASS.opens);
+    if (age < PASS.opens) return cue('INCOMING', callSeconds(PASS.opens - age), 1 - age / PASS.opens);
     const rounds = max(0, ROUNDS - (work.fired ?? 0));
     if (!rounds && work.shots?.length) return cue('INCOMING', String(work.shots.length), work.shots.length / ROUNDS);
     return cue('FIRING', String(rounds), rounds / ROUNDS);
   }
   if (slot === PIECE.beam) {
     const left = FIRES + BURNS - age;
-    if (work.foot) return cue('FIRING', seconds(left), left / BURNS);
-    return cue('CHARGING', seconds(FIRES - age), (age - callClock.land) / (FIRES - callClock.land));
+    if (work.foot) return cue('FIRING', callSeconds(left), left / BURNS);
+    return cue('CHARGING', callSeconds(FIRES - age), (age - callClock.land) / (FIRES - callClock.land));
   }
   const opens = OPENS[slot]!;
   const waited = (age - callClock.land) / (opens - callClock.land);
-  if (slot === PIECE.railcannon) return age < opens ? cue('AIMING', seconds(opens - age), waited) : cue('FIRED', '', 0);
-  if (age < opens) return cue('FIRING IN', seconds(opens - age), waited);
+  if (slot === PIECE.railcannon)
+    return age < opens ? cue('AIMING', callSeconds(opens - age), waited) : cue('FIRED', '', 0);
+  if (age < opens) return cue('FIRING IN', callSeconds(opens - age), waited);
   const salvo = min(salvos, (work.rounds?.[0]?.salvo ?? salvos - 1) + 1);
   return cue(`SALVO ${salvo} OF ${salvos}`, '', (work.rounds?.length ?? 0) / (salvos * SHELLS));
 }
@@ -206,5 +208,5 @@ export function fireMission(work: StrikeWork, player?: Position) {
         ? 'artillery'
         : 'railcannon';
   const left = shot.hit - work.age;
-  return { ...shot, side, left, label: `${whose} ${gun}   ${seconds(left)}` };
+  return { ...shot, side, left, label: `${whose} ${gun}   ${callSeconds(left)}` };
 }

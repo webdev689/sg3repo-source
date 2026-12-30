@@ -60,16 +60,26 @@ struct Surface {
 }
 @vertex fn place(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32,@builtin(instance_index) id:u32)->Surface{
  let model=transforms[id];
- let world=foundryShift((model*vec4f(p,1.)).xyz,i32(kind));
+ var local=p;
+ var normal=n;
+ var material=i32(kind);
+ if(model[0].w>0.){
+   // Reuse Iron Vow at flight scale, bow -X to -Z. The unmarked plates
+   // receive city lighting, heat and damage independently of the registry.
+   local=vec3f(-p.z,p.y,p.x)*model[0].w;
+   normal=vec3f(-n.z,n.y,n.x);
+   material+=34;
+ }
+ let world=foundryShift((model*vec4f(local,1.)).xyz,material);
  let v=world-u.eye.xyz;
  let z=dot(v,u.front.xyz);
  let xy=vec2f(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz))/u.up.w;
  // Where two faces lie in one plane the brighter wins, and lamps and signs before either: a trim on its wall. Left
  // equal, rounding picks one at each small step of the eye, and the whole face flickers between the two.
- let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.);
+ let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.||model[0].w>0.);
  // A person's card stands upright: the light alone reads what its normal holds there.
- let facing=select(n,vec3f(n.x,0.,n.z),isPerson(i32(kind)));
- return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
+ let facing=select(normal,vec3f(n.x,0.,n.z),isPerson(material));
+ return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,material,vec4f(local,select(select(0.,1.,model[0].w>0.&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
  let q=sunPos(p);
@@ -239,8 +249,13 @@ fn surface(a:Surface)->vec4f{
   ink=surfaceAt(actors,blended,st,across,down,stripAt(a.strip));
  }else if(mat==12||mat==13||mat==17||mat==23||mat==24){
   ink=surfaceAt(atlas,blended,st,across,down,slotAt(decals,atlas,st));
- }else if(mat==21||mat==22){
-  ink=surfaceAt(tiles,blended,st,across,down,slotAt(plates,tiles,st));
+ }else if(mat==21||mat==22||mat==55||mat==56){
+  // The top two rows retain the original yard finish for service craft.
+  // Shift both the UV and the filtering limits to keep adjacent plates apart.
+  let offset=select(0.,3./5.,mat==55||mat==56);
+  let shift=vec2f(0.,offset*f32(textureDimensions(tiles).y));
+  let slot=slotAt(plates,tiles,st)-vec4f(shift,shift);
+  ink=surfaceCellAt(tiles,blended,st-vec2f(0.,offset),across,down,slot,true);
  }
  if(mat==48){
   let radius=length(st);
@@ -291,7 +306,10 @@ fn surface(a:Surface)->vec4f{
   let hull=hullPaint(tiles,st,a.skin.xyz/19.5,ink.rgb/ink.a);
   return vec4f(hull*base*select(1.36,2.14,mat==22)+reflection+vec3f(.07,.035,.019)*max(0.,dot(n,keyLight)),1.);
  }
- if(mat<10){
+ if(mat==55||mat==56){
+  cut(ink.a);
+  base*=ink.rgb/ink.a*select(1.05,1.72,mat==56);
+ }else if(mat<10){
   let size=vec2f(textureDimensions(noises));
   let grain=crispAt(st*size,(abs(across)+abs(down))*size)/size;
   let noise=textureSampleGrad(noises,wrapped,grain,mat,across,down).r;
@@ -310,7 +328,7 @@ fn surface(a:Surface)->vec4f{
   col=base*paint.rgb*mix(vec3f(1.),vec3f(.64,.73,.92),night);
  }else if((mat>=40 && mat<=44)||mat==49||mat==52||mat==53||mat==54){
    col=processColour(mat,base,p,st);
- }else if(mat==11||mat==12) {
+ }else if(mat==11||mat==12||mat==56) {
   col*=select(1.03,1.22,mat==11);
   if(mat==11 && length(p-vec3f(0.,3.36,0.))<1.){
    col+=vec3f(.06,.18,.116)*(.9+.46*sin(p.y*24.+sin(p.z*11.+t*.74)*2.+p.x*8.)+.5*cos(.7854*t));
@@ -368,22 +386,22 @@ fn surface(a:Surface)->vec4f{
   if(t<30.){col=base*(vec3f(.51,.61,.8)+incidence*vec3f(1.2,.85,.63))+.22*vec3f(.31,.67,.95)*pow(1.-abs(dot(n,v)),3.);}
  }
  if(a.skin.w<0.){
-   // The port drive on the returning Kestrel, in the hull's local metres.
+   // The port drive on the returning Keel, in the hull's local metres.
    let damage=-a.skin.w;
-   let scar=length(a.skin.xyz-vec3f(-6.,0.,10.8));
+   let scar=length(a.skin.xyz-vec3f(-1.98,.07,12.8));
    let hole=cellCode(floor(a.skin.xz*2.41));
-   let burn=(1.-smoothstep(1.7,6.7,scar+1.22*hole))*damage;
+   let burn=(1.-smoothstep(.84,3.1,scar+.63*hole))*damage;
    col=mix(col,col*.09+vec3f(.54,.12,.03)*select(0.,1.,hole>.78),burn);
  }
  if(a.skin.w>.5){
-  // Radiant heat collects on the nose, ventral tiles, cowl rims and swept leading edges.
+  // Radiant heat collects on the nose, ventral tiles, armour chines and drive housings.
   let q=a.skin.xyz;
   let span=abs(q.x);
   let lower=1.-smoothstep(-2.7,.72,q.y);
   let facing=pow(1.-abs(dot(n,v)),2.);
-  let bow=1.-smoothstep(-15.6,-8.,q.z);
-  let lip=exp(-abs(q.z+3.12)*1.58)*smoothstep(3.8,4.6,span);
-  let chine=exp(-abs(q.z-(2.05*span-15.9))*.56)*smoothstep(7.,9.,span);
+  let bow=1.-smoothstep(-14.8,-9.,q.z);
+  let lip=exp(-abs(q.z-8.7)*.98)*smoothstep(2.7,3.45,span);
+  let chine=exp(-abs(q.z-(1.45*span-15.8))*.69)*smoothstep(1.4,2.9,span);
   let leading=clamp(bow+.95*lip+.95*chine+lower*.43,0.,1.);
   let load=smoothstep(21.,22.65,t)*(1.-smoothstep(25.25,28.65,t));
   let tiles=cellCode(floor(q.xz*vec2f(1.4,2.)));

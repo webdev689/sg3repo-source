@@ -1,12 +1,17 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
 import { position, shuttleName, type Part, type Rect } from './raumData.ts';
+import { drive } from './raumWake.ts';
 import { districtPoint } from './districtMesh.ts';
 import { plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 
 export const incoming = 'Relief / Kestrel';
-const names = [shuttleName, 'Flight / Dart 16', 'Flight / Dart 31'] as const;
+export const reliefSlots = [
+  { lane: shuttleName, id: incoming },
+  { lane: 'Flight / Dart 16', id: 'Relief / Port' },
+  { lane: 'Flight / Dart 31', id: 'Relief / Starboard' },
+];
 
-/** Steer a slow banking circuit above the north channel. The arrival Kestrel
+/** Steer a slow banking circuit above the north channel. The transfer Keel
  * points down local -Z. Align it with the derivative, including the descent
  * towards the observation deck. No hidden jump at the end of the circuit. */
 export function inbound(t: number): Pose {
@@ -28,7 +33,7 @@ export function inbound(t: number): Pose {
 /** Instances reference the uploaded flight geometry by index. No aircraft is
  * cloned into the static city, the shadow map, or a second city walk mesh. */
 export function airLane(parts: readonly Part[]) {
-  const craft = names.map((name) => parts.findIndex((part) => part.id === name));
+  const craft = reliefSlots.map(({ lane }) => parts.findIndex((part) => part.id === lane));
   return (
     state: CourtPulse | undefined,
     t: number,
@@ -66,9 +71,9 @@ export function vapour(cam: View, t: number, state: CourtPulse, ret: Pose | unde
   if (ret && state.damage > 0) {
     for (let j = 24; j >= 0; j--) {
       const age = (j + ((t * 6) % 1)) * 0.156;
-      const plumeOrigin = position(inbound(t - age), [-6, 0, 13.8]);
+      const plumeOrigin = position(inbound(t - age), drive(-1));
       const spot = plus(plumeOrigin, [age * wind * 2.1, age * 2.8 + 0.47 * Math.sin(age * 13), age * wind * 0.73]);
-      const size = 2.85 + age * 1.35;
+      const size = 1.54 + age * 1.35;
       if (inFrame(...spot, size, size))
         plume(card, cam, spot, size, [0.11, 0.098, 0.14], (0.25 + state.damage * 0.61) * (1 - age / 4));
     }
@@ -121,10 +126,10 @@ export function shiftLights(
   steady: boolean,
 ) {
   if (ret && state.damage > 0) {
-    const jet = position(ret, [-6, 0, 13.8]);
+    const jet = position(ret, drive(-1));
     const load = (0.88 + 0.08 * Math.sin(t * 8)) * state.damage;
-    glow(jet, 7, scaled([1, 0.18, 0.025], load));
-    glow(jet, 2.63, scaled([1, 0.74, 0.25], load));
+    glow(jet, 3.9, scaled([1, 0.18, 0.025], load));
+    glow(jet, 1.32, scaled([1, 0.74, 0.25], load));
   }
   for (let ward = 0; ward < 4; ward++) {
     const signal = districtPoint(ward, 0, 6.18, 0.24);
