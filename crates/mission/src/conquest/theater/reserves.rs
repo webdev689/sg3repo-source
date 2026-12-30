@@ -161,11 +161,16 @@ impl Conquest {
                 continue;
             }
             let stand = self.posts[goal].at;
-            if apart(at, stand) < 8. {
-                if self.secure(side, goal) && self.posts[goal].near[side.other() as usize] == 0. {
-                    let step = if side == Side::Ours { 1 } else { 4 };
-                    self.theater.groups[n].goal = (goal + step) % 5;
-                }
+            let distance = apart(at, stand);
+            let arrived = distance < 8.;
+            if arrived && self.secure(side, goal) && self.posts[goal].near[side.other() as usize] == 0. {
+                let step = if side == Side::Ours { 1 } else { 4 };
+                self.theater.groups[n].goal = (goal + step) % 5;
+                continue;
+            }
+            // A section that stops on the near edge plugs the only way in for every file behind it.
+            // Fill from the centre out. Once inside, hold where the next step would crowd another file.
+            if distance < 2. {
                 continue;
             }
             if let Some(land) = run.land.as_ref() {
@@ -182,27 +187,34 @@ impl Conquest {
                         && self.field_clear(run, at, point, land.height(at[0], at[1]))
                         && Self::off_hulls(run, point)
                         && !self.theater.groups.iter().enumerate().any(|(j, other)| {
-                            j != n
-                                && other.count() > 0
-                                && apart(other.at, point) < 3.8
-                                && apart(other.at, at) > apart(other.at, point)
+                            if j == n || other.count() == 0 {
+                                return false;
+                            }
+                            // Close ranks only on the final approach with friends on this same order.
+                            let file = other.side == side && other.goal == goal && distance < super::post::CIRCLE * 1.5;
+                            let spacing = if file { 1.8 } else { 3.8 };
+                            let gap = apart(other.at, point);
+                            gap < spacing && apart(other.at, at) > gap
                         })
                 };
-                if clear(moved) {
+                // On the post itself each move must make room at the entrance. Allow the front file
+                // to take a shorter step or fold around a friend instead of blocking the next section.
+                let advances = |point| (!arrived || apart(point, stand) + 0.1 < distance) && clear(point);
+                if advances(moved) {
                     self.theater.groups[n].at = moved;
-                } else {
-                    // A full side step can put the section back where it started on the next pulse.
-                    // Sweep forward first. Queue behind a blocked file if neither shoulder fits.
-                    let sign = if n.is_multiple_of(2) { 1. } else { -1. };
-                    let (dx, dz) = (moved[0] - at[0], moved[1] - at[1]);
-                    let turns = [0.4, 0.85, 1.3, 1.55].into_iter().flat_map(|turn| [turn * sign, -turn * sign]);
-                    let step = |turn| {
-                        let (sin, cos) = (libm::sin(turn), libm::cos(turn));
-                        [at[0] + dx * cos + dz * sin, at[1] + dz * cos - dx * sin]
-                    };
-                    if let Some(next) = turns.map(step).find(|&point| clear(point) && apart(point, group.from) > 0.3) {
-                        self.theater.groups[n].at = next;
-                    }
+                    continue;
+                }
+                let sign = if n.is_multiple_of(2) { 1. } else { -1. };
+                let (dx, dz) = (moved[0] - at[0], moved[1] - at[1]);
+                let steps = [0., 0.4, 0.85, 1.3, 1.55].into_iter().flat_map(|turn| {
+                    let (sin, cos) = (libm::sin(turn) * sign, libm::cos(turn));
+                    [1., 0.5, 0.25].into_iter().flat_map(move |share| {
+                        [sin, -sin].map(|s| [at[0] + (dx * cos + dz * s) * share, at[1] + (dz * cos - dx * s) * share])
+                    })
+                });
+                let forward = |&point: &[f64; 2]| apart(point, group.from) > 0.3 && advances(point);
+                if let Some(next) = steps.skip(2).find(forward) {
+                    self.theater.groups[n].at = next;
                 }
             }
         }

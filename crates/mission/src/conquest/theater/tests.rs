@@ -441,9 +441,18 @@ fn reserve_sections_reach_their_posts_on_rolling_ground() {
             fight.t += 0.5;
             fight.advance_reserves(run);
         }
-        for group in &fight.theater.groups {
-            let goal = fight.posts[group.goal].at;
-            assert!(apart(goal, group.at) < 8., "stalled at {:?} on the way to {goal:?}", group.at);
-        }
+        assert_eq!(fight.theater.groups.len(), 18);
+        let stalled: Vec<_> = fight
+            .theater
+            .groups
+            .iter()
+            .enumerate()
+            .filter_map(|(id, group)| {
+                let goal = fight.posts[group.goal].at;
+                let gap = apart(goal, group.at);
+                (gap >= 8.).then_some((id, group.at, goal, gap))
+            })
+            .collect();
+        assert!(stalled.is_empty(), "stalled sections (id, position, post, metres left): {stalled:?}");
     });
 }
