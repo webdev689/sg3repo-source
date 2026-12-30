@@ -242,6 +242,7 @@ test('the battle falls quiet and the sky changes before the cut to the ring', ()
   const count = (omen: number) => {
     let flashes = 0;
     const calls: Partial<G> = {
+      model() {},
       rod() {},
       tri() {},
       quad() {},

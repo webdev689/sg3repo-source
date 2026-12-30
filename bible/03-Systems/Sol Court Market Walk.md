@@ -100,8 +100,9 @@ leave. Returning to Sol Court starts a fresh walk with no marked destination.
 
 ## Arriving and boarding
 
-The first flight shows the commissioned vessel's name, colors, pattern and confirmed insignia on the
-orbital carrier. The separate Kestrel shuttle takes the commander down to Arrivals automatically.
+The first flight shows the commissioned Keel’s name, colors, pattern and confirmed insignia.
+An unmarked transfer Keel takes the commander down to Arrivals automatically.
+High traffic uses the four [[Faction Fleets]] capital designs. Smaller routes use commander vessels.
 Hold N for 1.25 seconds anywhere in Sol Court to board the named vessel. Hold N again on the deck to transmat back
 to Arrivals. On a pad, hold Y. On touch, hold the destination button. Each trip requires a fresh hold
 (`game/travelHold.ts` and `game/boardHold.ts`). Releasing early cancels it.

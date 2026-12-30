@@ -13,6 +13,8 @@ export interface Part {
   first: number;
   count: number;
   track: Track[];
+  /** Local metres per carrier unit for flights sharing the Keel geometry. */
+  keelScale?: number;
   min: V;
   max: V;
 }
@@ -82,6 +84,7 @@ export async function cityAssets() {
     copper.close();
   }
 }
+export const courierName = 'Perimeter / Courier ascent';
 export const shuttleName = 'Flight / Kestrel 07';
 export const shipName = 'Iron Vow';
 export function shortest(a: number, b: number, fraction: number) {
@@ -135,7 +138,24 @@ export function motion(part: Part, t: number, cam: View, steady = false): Pose |
   if (!part.track.length) return rest;
   const [a, b, fraction] = pair(part.track, steady && part.id === pendantName ? 0 : t * 10);
   const gate = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 80 ? 0 : fraction;
-  return [mix(a[0], b[0], gate), mix(a[1], b[1], gate), mix(a[2], b[2], gate), shortest(a[3], b[3], gate), 0, 0];
+  const pose: Pose = [
+    mix(a[0], b[0], gate),
+    mix(a[1], b[1], gate),
+    mix(a[2], b[2], gate),
+    shortest(a[3], b[3], gate),
+    0,
+    0,
+  ];
+  // Only the launch track was authored for a +X nose. Follow the rising
+  // trajectory, hiding the reset frame when the route wraps off stage.
+  if (part.id === courierName) {
+    const deltaX = b[0] - a[0],
+      deltaZ = b[2] - a[2];
+    if (Math.hypot(deltaX, deltaZ) > 80) return null;
+    pose[3] = Math.atan2(-deltaX, -deltaZ);
+    pose[4] = Math.atan2(b[1] - a[1], Math.hypot(deltaX, deltaZ));
+  }
+  return pose;
 }
 export function visible(part: Part, pose: Pose, cam: View, aspect: number, tan: number): boolean {
   const centre = diff(position(pose, scaled(plus(part.min, part.max), 0.5)), cam.eye);

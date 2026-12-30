@@ -7,6 +7,7 @@ import { PLANETS } from '../../../shared/war/galaxy.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import type { InputEvent } from '../platform/input.ts';
+import { fleetIcon } from './chartHulls.ts';
 import { Conquest } from './conquest.ts';
 import { layout } from './conquestBars.ts';
 import { supplyCard } from './conquestSupply.ts';
@@ -105,6 +106,12 @@ function screen(state: ChartState, width = 1280, height = 720, tools = false) {
   paint.begin({ width, height, ratio: 1 }, stage, 0);
   const labels: Parameters<Paint['text']>[] = [],
     planets: Parameters<Paint['planet']>[] = [];
+  const icons: string[] = [];
+  const image = paint.image.bind(paint);
+  paint.image = (...args) => {
+    icons.push(args[0]);
+    image(...args);
+  };
   const hits = new Map<string, Bounds>();
   const hit = paint.hit.bind(paint);
   paint.hit = (id, x, y, w, h) => {
@@ -121,8 +128,46 @@ function screen(state: ChartState, width = 1280, height = 720, tools = false) {
   else {
     projection(paint, { ...state, tools }, width, height);
   }
-  return { paint, stage, brief, labels, planets, hits, words: labels.map(([text]) => text) };
+  return { paint, stage, brief, labels, planets, hits, icons, words: labels.map(([text]) => text) };
 }
+
+test('the Fleets panel uses the selected flagship both on station and on a jump', () => {
+  const { state, keys, navigation, fleets } = chart();
+  keys('l');
+  for (const { faction } of Object.values(fleets)) {
+    navigation.activate('dir-fleet-' + faction);
+    const { icons } = screen(state);
+    assert.deepEqual(
+      icons.filter((key) => key.startsWith('icon-ship-')),
+      [fleetIcon(fleets[faction])],
+    );
+  }
+});
+
+test('disable, loss and field repair change the visible hull without retiring the order', () => {
+  const { state, keys, navigation, fleets, theater, war } = chart();
+  keys('l');
+  const contact = (faction: 'Saturnian' | 'Dorset', hull: number[]) => {
+    state.theater = { ...theater, war: { ...war, fleets: { ...fleets, [faction]: { ...fleets[faction], hull } } } };
+    navigation.activate('dir-fleet-' + faction);
+    const { icons, words, paint } = screen(state);
+    assert.ok(words.includes(faction.toUpperCase() + ' FIRST FLEET'));
+    const markers = () => icons.filter((key) => key.startsWith('icon-ship'));
+    const panel = markers();
+    if (faction === 'Dorset') {
+      icons.length = 0;
+      const spot = { world: data.worlds[1]!, known: undefined, x: 200, y: 150, globe: 16, mini: false };
+      warOver(paint, state, [spot], 500);
+      assert.deepEqual(markers(), panel, 'the single fleet at Tern agrees with the panel');
+    }
+    return panel;
+  };
+  for (const faction of ['Saturnian', 'Dorset'] as const) {
+    assert.deepEqual(contact(faction, [0, 0, 80]), ['icon-ship']);
+    assert.deepEqual(contact(faction, [0, 0, 0]), []);
+    assert.deepEqual(contact(faction, [25, 0, 0]), ['icon-ship-' + faction]);
+  }
+});
 
 test('all four fleet rows, close, locate and the existing chart tools fit from portrait to ultrawide', () => {
   const { state, keys, battle } = chart();
@@ -308,7 +353,10 @@ test('the world shortcut and chart marker show only forces in orbit and prefer t
     mini: false,
   }));
   warOver(paint, state, spots, 500);
-  assert.equal(icons.filter((name) => name === 'icon-ship').length, 2);
+  assert.deepEqual(
+    icons.filter((name) => name.startsWith('icon-ship')),
+    ['icon-ship', 'icon-ship-Dorset'],
+  );
 });
 
 test('a crowded projection shifts the fleet clear of a neighbouring planet label', () => {
