@@ -13,7 +13,10 @@ export function beginSoldiers(seed: number) {
   run = mix(seed ^ 0x2f6b1d95);
 }
 
+/** Also used for unnamed soldiers operating an army vehicle. */
+export const soldierSeed = (id: number) => mix(run ^ id);
+
 export function soldierLook(id: number, rifle?: Pick<NonNullable<SoldierState['rifle']>, 'class'>): number {
   const worn = looks[rifle?.class ?? 'light'];
-  return worn[mix(run ^ id) % worn.length]!;
+  return worn[soldierSeed(id) % worn.length]!;
 }

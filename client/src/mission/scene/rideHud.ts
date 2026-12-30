@@ -25,6 +25,7 @@ import { pilot } from './fieldArms.ts';
 import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
+import { gunNotice, impactArrow, impactInView } from './gunSight.ts';
 import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
 /** On the road the range belongs to the gunner's vehicle, independent of the camera arm. */
@@ -154,9 +155,12 @@ export function crosshair(car: VehicleState, mount: Sighted) {
   const tone = hot || spent ? red : mount.marked === null ? white : gold;
   const lay = g.project(...layOf(car, mount));
   ctx.save();
-  if (lay.depth > 0 && hypot(lay.x - x, lay.y - y) > 5) {
+  const error = hypot(lay.x - x, lay.y - y);
+  if (!impactInView(car, lay.x, lay.y, lay.depth, mount.close))
+    impactArrow(x, y, lay.x - x, lay.y - y, hot || spent ? red : gold);
+  else if (error > 5) {
     ctx.beginPath();
-    ctx.arc(lay.x, lay.y, 4.5, 0, 2 * pi);
+    ctx.arc(lay.x, lay.y, clamp(error - 3.5, 2, 4.5), 0, 2 * pi);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 3;
     ctx.stroke();
@@ -186,6 +190,11 @@ export function crosshair(car: VehicleState, mount: Sighted) {
   rect(-1.5, -1.5, 3, 3, ink);
   rect(-1, -1, 2, 2, tone);
   // The barrels' heat bends round the right of it, and the whole arc blinks while the gun is locked.
+  if (hot || spent) gunNotice(spent ? 'NO AMMO' : 'OVERHEATED', 0, 0, lay.y >= y - 12, true);
+  if (spent || (!hot && turret.heat < 0.01)) {
+    ctx.restore();
+    return;
+  }
   const [from, to] = [-0.72, 0.72];
   ctx.lineWidth = 3.4;
   ctx.strokeStyle = '#07101ab0';
@@ -205,7 +214,6 @@ export function crosshair(car: VehicleState, mount: Sighted) {
     ctx.arc(0, 0, 31, to - (to - from) * clamp(turret.heat), to);
     ctx.stroke();
   }
-  if (hot || spent) text(spent ? 'NO AMMO' : 'OVERHEATED', 0, 44, 9, '#ffb09a', 'center', 'Space');
   ctx.restore();
 }
 
@@ -238,26 +246,30 @@ export function gunPanel(car: VehicleState, { rounds }: Mount, foot: number) {
   if (!rounds || arms === 'rack') return;
   const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
   const { x, hub: wide } = fieldLayout(edge);
+  const compact = g.cam.gunner === car.id;
+  const height = compact ? 25 : 42;
   const loads = loadSeconds(arms),
     share = loads ? 1 - clamp(turret.wait / loads) : clamp(turret.heat),
-    top = foot - 42;
+    top = foot - height;
   const [left, all] = rounds;
   const belt = arms === 'machine' ? beltOf(rounds) : undefined;
-  bevel(x, top, wide, 42, 5, C.ink, '#101b29ef', true);
+  bevel(x, top, wide, height, 5, C.ink, '#101b29ef', true);
   write(GUNS[arms], x + 9, top + 6);
   // The last burst still has to cool even after the Mastiff runs dry.
   const said =
     !left && !belt ? 'EMPTY' : loads ? (share < 1 ? 'LOADING' : 'READY') : turret.locked ? 'COOLING' : 'HEAT';
-  write(said, x + wide - 9, top + 6, turret.locked || said === 'EMPTY' ? C.warn : C.cloud, 1, 1);
+  const tone = belt?.tone ?? (left < all / 4 ? (left ? C.gold : C.warn) : C.hot);
+  if (compact) write(left ? `${left} / ${all}` : 'EMPTY', x + wide - 9, top + 6, tone, 1, 1);
+  else write(said, x + wide - 9, top + 6, turret.locked || said === 'EMPTY' ? C.warn : C.cloud, 1, 1);
   for (let i = 0; i < 18; i++) {
     const lit = (belt || left) && i < 18 * share - 0.01;
-    box(x + 9 + i * 8, top + 17, 6, 6, !lit ? '#394649' : loads ? C.teal : i > 13 ? C.warn : C.gold);
+    box(x + 9 + i * 8, top + 17, 6, compact ? 3 : 6, !lit ? '#394649' : loads ? C.teal : i > 13 ? C.warn : C.gold);
   }
+  if (compact) return;
   if (belt) {
     write(belt.label, x + 9, top + 30, belt.tone);
     for (let i = 0; i < 10; i++) box(x + 44 + i * 5, top + 30, 3, 7, i < belt.bars ? belt.tone : '#394649');
   } else write('AMMO', x + 9, top + 30, C.cloud);
-  const tone = belt?.tone ?? (left < all / 4 ? (left ? C.gold : C.warn) : C.hot);
   write(`${left} / ${all}`, x + wide - 9, top + 30, tone, 1, 1);
 }
 

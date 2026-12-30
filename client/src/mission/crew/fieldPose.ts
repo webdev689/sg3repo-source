@@ -11,7 +11,7 @@ import { keys, ramp } from './timing.ts';
 import { scale } from './native.ts';
 export { scale };
 type Player = Pick<Run['p'], 'x' | 'z' | 'vx' | 'vz' | 'yaw' | 'pitch' | 'bob' | 'motion'>;
-type State = Pick<Run, 'gun' | 'aim' | 'action' | 'act' | 't' | 'sprint' | 'rescue' | 'step'> & { p: Player };
+type State = Pick<Run, 'gun' | 'blade' | 'aim' | 'action' | 'act' | 't' | 'sprint' | 'rescue' | 'step'> & { p: Player };
 function blend(a: Vec, b: Vec, t: number): Vec {
   return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 }
@@ -65,7 +65,8 @@ export function fieldFrame(run: State, yaw: number, steady: boolean, aid = bayTr
     dir,
     clip,
     frame,
-    gun,
+    // The blade stays selected, but a grab uses the free-hand clip without a gun draw at either end.
+    gun: grab && run.blade ? null : gun,
     look,
     bend: kneel ? 0 : Math.round(16 * (m?.crouch ?? 0)) / 16,
     impact: steady ? 0 : Math.round(6 * (m?.impact ?? 0)),

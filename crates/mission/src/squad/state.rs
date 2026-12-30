@@ -210,10 +210,15 @@ impl Mate {
         out.whole("patches", self.patches);
         out.whole("kills", self.kills);
         out.flag("out", self.out);
-        if let Some(car) =
-            self.own.as_ref().map_or(self.seat.map(|seat| seat.car), |own| own.gunner.map(|gunner| gunner.car))
-        {
+        // Keep the actual chair separate from the commander's Company seat. A handoff
+        // or Last Stand can put a different soldier in it without changing the hull.
+        let aboard = self.own.as_ref().map_or_else(
+            || self.seat.map(|seat| (seat.car, seat.chair)),
+            |own| own.gunner.map(|gunner| (gunner.car, gunner.chair)),
+        );
+        if let Some((car, chair)) = aboard {
             out.whole("aboard", car);
+            out.text("chair", chair.name());
         }
         // In a Company, how long another commander waits before they may take them over in Last Stand.
         if let Some(held) = held.filter(|&held| held > 0.) {

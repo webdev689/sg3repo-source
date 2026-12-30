@@ -18,7 +18,7 @@ import { DRUM, fit, weapons } from './mastiffArsenal.ts';
 import { brace, ELBOW, fist, upper, WRIST } from './mastiffGun.ts';
 import { cell, foot, hatch, hips, shin, thigh } from './mastiffHull.ts';
 import { mastiffSkin, metal } from './mastiffMetal.ts';
-import { CANOPY_SCALE, canopyGun, stroke } from './mastiffSight.ts';
+import { CANOPY_SCALE, canopyGun, lowerGlass, stroke } from './mastiffSight.ts';
 
 const parts = { cell, hatch, hips, thigh, shin, foot, upper, brace, fist };
 type Rig = Record<keyof typeof parts, Model>;
@@ -76,11 +76,11 @@ export function readyMastiff(arms: Arms | readonly Arms[] = 'machine'): void {
 
 /** The bend of two equal links in the plane given by pole. The last few centimetres of travel are
  * taken by the rams when the bearing reaches the edge of its envelope. */
-function hinge(a: Point, b: Point, pole: Point, length: number) {
+function hinge(a: Point, b: Point, pole: Point, length: number, scale = 1) {
   const line = sub(b, a),
     direction = norm(line);
   const out = norm(along(pole, direction, -dot(pole, direction)));
-  return along(along(a, line, 0.5), out, Math.sqrt(max(0.0025, length * length - dot(line, line) * 0.25)));
+  return along(along(a, line, 0.5), out, Math.sqrt(max(0.0025 * scale ** 2, length * length - dot(line, line) * 0.25)));
 }
 
 /** A part runs down its local Y axis. Use its own outboard hint to keep the shield facing out. */
@@ -171,8 +171,9 @@ export interface Pose {
   lid: number;
   landed?: number | undefined;
   texture?: Picture;
-  /** The pilot sees the fitted gun and its right mounting link through the canopy. */
+  /** The pilot sees both arms on the fitted gun and the running gear below them. */
   pilot?: G | undefined;
+  motion?: number;
   /** In transit or parked, before the room gives the walker a driver. */
   arms?: MastiffArms;
   shot?: number;
@@ -185,7 +186,20 @@ export function mountMastiff(
   pen: Drawer,
   car: VehicleState,
   floor: (x: number, z: number) => number,
-  { tint, age, kick, lid, landed, texture = mastiffSkin(), fine, airborne, pilot, arms = 'machine', shot = 9 }: Pose,
+  {
+    tint,
+    age,
+    kick,
+    lid,
+    landed,
+    texture = mastiffSkin(),
+    fine,
+    airborne,
+    pilot,
+    motion = 1,
+    arms = 'machine',
+    shot = 9,
+  }: Pose,
 ) {
   const { chassis: mesh, equip } = rig(texture, fine);
   if (car.roam && isMastiffArm(car.roam.arms)) arms = car.roam.arms;
@@ -230,11 +244,33 @@ export function mountMastiff(
   const slide = load.slide * kick;
   const world = stroke(gun, joint, recoil, slide, load.bore);
   const { cradle, muzzle } = world;
-  const visor = pilot && canopyGun(pilot.cam, gun, recoil, slide, load.bore);
+  const visor =
+    pilot &&
+    canopyGun(pilot.cam, gun, recoil, slide, load.bore, {
+      sway,
+      sink,
+      crush,
+      tuck,
+      run,
+      motion,
+    });
   const damage = car.roam?.sides;
   const stain = (tone: number): Point => [tint[0] * tone, tint[1] * tone, tint[2] * tone];
   const dirt = 1 - 0.36 * (car.roam?.dirt ?? 0);
-  place(pen, mesh.hips, pelvis, hip, tint);
+  // The knees stay beneath the pressure cell. Only the gun and its arms track the pilot's
+  // look. A level or raised optic never shows the undercarriage, even on a tucked jump.
+  const glass = pilot && lowerGlass(pilot);
+  // Under a bridge the room can lower the eye into the hips. Preserve the angular
+  // size and direction of every joint by shortening all three axes about the ground
+  // contact, in proportion to the remaining eye height. Do not move the sight ray.
+  const clearance = pilot ? cl((pilot.cam.y - car.y) / 4.04) : 1;
+  const lower = (part: Model, axes: Axes, at: Point, color: Point) => {
+    if (!glass) return place(pen, part, axes, at, color);
+    if (clearance >= 1 - 1e-6) return glass.add(part, axes, at, color);
+    const scaled: Axes = [mul(axes[0], clearance), mul(axes[1], clearance), mul(axes[2], clearance)];
+    glass.add(part, scaled, along(origin, sub(at, origin), clearance), color);
+  };
+  lower(mesh.hips, pelvis, hip, tint);
   place(pen, mesh.cell, head, seat, stain(1 - 0.42 * (damage?.[0] ?? 0)));
   place(pen, mesh.hatch, compose(head, tilt(1.17 * lid * (1 - dead))), top(0, 2.35, 0.245), tint);
   const soles: Point[] = [];
@@ -248,14 +284,15 @@ export function mountMastiff(
     const bearing = move(pelvis, [side * 0.568, -0.18, 0.072], hip);
     const knee = hinge(bearing, shoe, move(body, [side * 0.23, 0, -1]), 1.19);
     const wear = 1 - 0.53 * (damage?.[side === 1 ? 1 : 3] ?? 0);
-    place(pen, mesh.thigh, link(bearing, knee, body[0]), bearing, stain(wear));
-    place(pen, mesh.shin, link(knee, shoe, body[0]), knee, stain(wear * dirt));
+    lower(mesh.thigh, link(bearing, knee, body[0]), bearing, stain(wear));
+    lower(mesh.shin, link(knee, shoe, body[0]), knee, stain(wear * dirt));
     const sole = compose(turn(car.yaw + side * 0.117), compose(tilt(car.pitch + foot.pitch), bank(car.roll)));
-    place(pen, mesh.foot, sole, shoe, stain(dirt));
+    lower(mesh.foot, sole, shoe, stain(dirt));
     soles.push([x, base, z]);
     lifts.push(lift);
   }
 
+  glass?.draw();
   const elbow = move(gun, ELBOW, cradle);
   const wrist = move(gun, WRIST, cradle);
   const shoulder = top(-1.123, 1.51, -0.115);
@@ -311,6 +348,13 @@ export function mountMastiff(
     );
   }
   if (visor) {
+    // Solve from the recoiling grip every frame so neither the knuckles nor the ram
+    // can separate during the siege gun's long stroke.
+    const handle = move(barrelAxes, WRIST, receiverAt);
+    const pivot = hinge(visor.support, handle, visor.pole, 1.98 * CANOPY_SCALE, CANOPY_SCALE);
+    place(weaponPen, mesh.upper, link(visor.support, pivot, barrelAxes[0], CANOPY_SCALE), visor.support, support);
+    place(weaponPen, mesh.brace, link(pivot, handle, barrelAxes[1], CANOPY_SCALE), pivot, support);
+    place(weaponPen, mesh.fist, barrelAxes, receiverAt, support);
     const pin = move(barrelAxes, ELBOW, receiverAt);
     place(weaponPen, mesh.upper, link(visor.shoulder, pin, barrelAxes[0], CANOPY_SCALE), visor.shoulder, weapon);
   }

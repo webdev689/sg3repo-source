@@ -28,6 +28,11 @@ test("a vehicle's clear glass goes over all there is behind it: its hull, the sk
   };
   // The first frame asks for the pipelines of wear, and the next has them.
   paint();
+  let initial = NaN;
+  for (const step of passes.at(-1)!) {
+    if ('vertices' in step) initial = step.vertices.data[3]!;
+    if ('instances' in step) assert.notEqual(initial, 1, 'no opaque fallback window');
+  }
   await new Promise(setImmediate);
   paint();
   let [pipeline, part] = [NaN, NaN];

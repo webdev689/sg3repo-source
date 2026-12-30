@@ -16,17 +16,18 @@ import { horizon, roadAir, roadLight } from '../vehicles/pursuitWorld.ts';
 import { chance, landHeight } from '../vehicles/roadLand.ts';
 import { drawRoad, fires } from '../vehicles/roadTiles.ts';
 import { outburst } from '../vehicles/turnedLand.ts';
+import { roadCabin } from '../vehicles/cabin.ts';
 import { drawVehicle, dust } from '../vehicles/vehicle.ts';
 import { drawChange } from './axisChange.ts';
 import { drawFront, drawShelter } from './axisWave.ts';
 import { shotAt } from './axisShots.ts';
-import { MARK, skyAt, STRIKE, type Who } from './axisClock.ts';
+import { MARK, skyAt, STRIKE, ways, type Who } from './axisClock.ts';
 import { groundOf, parked, passed, stanceOf, waveAt } from './axisStage.ts';
 import { fade } from './draw.ts';
 import { transmatPad } from './effects.ts';
 import { g, prefs, profile, run } from './frame.ts';
 import { clamp, cos, ease, hypot, mix, pi, sin } from './shared.ts';
-import { recruit } from './yard.ts';
+import { recruit, roadCrew } from './yard.ts';
 
 const rideOf = (at: Run, chase: PursuitState) => at.vehicles!.find((car) => car.id === chase.ride)!;
 
@@ -93,7 +94,9 @@ export function drawAxis(c: Camera, chase: PursuitState) {
       continue;
     }
     const coat = [mix(0.98, 1.15, k), mix(1.02, 0.5, k), mix(0.98, 0.52, k)] as const;
-    const mount = drawVehicle(g, at, t, steady, floor, undefined, { coat });
+    const seats = roadCrew((who) => u < ways[who][0]![0]);
+    const inside = roadCabin(g, at, steady ? 0 : t, seats);
+    const mount = drawVehicle(g, at, t, steady, floor, undefined, { coat, inside });
     if (at.roam) dust(g, at, t, floor);
     crust((across, back, up) => mount.hull(across, up, back), k);
   }

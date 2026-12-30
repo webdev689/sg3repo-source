@@ -121,6 +121,13 @@ export function lowered(act: string, t: number): number {
   return offset[Math.min(offset.length - 1, Math.max(0, Math.floor(t * 50)))]!;
 }
 
+/** Fold the taller Honorblade on the same keys as a firearm. Only the gripping hands show between transfers. */
+export function bladeGrip(m: Player['motion']) {
+  if (m?.kind !== 'mantle' && m?.kind !== 'climb') return 0;
+  const hand = stow(m);
+  return hand ? Math.min(1, Math.max(0, lowered(...hand) / raise[0]!)) : 1;
+}
+
 export function windFrame(s: WeaponState) {
   if (s.steady || s.motion?.kind !== 'boost') return null;
   const index = jumpFrame(s.motion)!.index;

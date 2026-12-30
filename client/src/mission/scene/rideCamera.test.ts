@@ -8,7 +8,7 @@ import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { rideCamera, roadDrop } from './rideCamera.ts';
 import { gunned, MASTIFF_STRIDE, mountOf } from '../mount.ts';
-import { roadY } from '../vehicles/road.ts';
+import { roadGround } from '../vehicles/road.ts';
 import { falling } from '../vehicles/rounds.ts';
 import { REF_SCREEN } from './screen.ts';
 
@@ -28,18 +28,19 @@ function riding(held: Parameters<Mission['tick']>[0]) {
   return run;
 }
 
-const hung = (run: Run) => rideCamera(run, mountOf(run)!, true, (_x, z) => roadY(run.pursuit!.road, z));
+const hung = (run: Run) => rideCamera(run, mountOf(run)!, true, (x, z) => roadGround(run.pursuit!.road, x, z));
 
-for (const held of [{}, { turn: 0.4, tilt: 0.3 }, { turn: -0.5, tilt: -0.4, aim: true }])
+for (const held of [{}, { turn: 0.4, tilt: 1 }, { turn: -0.5, tilt: -1, aim: true }, { tilt: 1, aim: true }])
   test(`the roof sight is on the exact ray the rules fire along, held ${JSON.stringify(held)}`, () => {
     const run = riding(held),
       cam = hung(run);
-    const { F } = basis(cam);
-    const arm = run.pursuit!.boom[0];
-    for (const [i, key] of (['x', 'y', 'z'] as const).entries()) {
-      const at = run.p[key] + F[i]! * arm;
-      assert.ok(Math.abs(cam[key] - at) < 1e-6, `${key} ${cam[key]} against ${at}`);
-    }
+    const chase = run.pursuit!;
+    const car = run.vehicles!.find((v) => v.id === chase.ride)!;
+    assert.deepEqual([cam.x, cam.z], [car.x, car.z]);
+    assert.ok(Math.abs(cam.y - car.y - 2.679) < 1e-6);
+    for (const key of ['x', 'y', 'z'] as const) assert.ok(Math.abs(cam[key] - run.p[key]) < 1e-6);
+    const mark = project(cam, basis(cam), ...chase.target);
+    assert.ok(mark.depth > 0 && Math.hypot(mark.x - 384, mark.y - 216) < 1e-3);
   });
 
 test('the chase turns on the roof optic between ticks and steps outside after defeat', () => {
@@ -49,10 +50,14 @@ test('the chase turns on the roof optic between ticks and steps outside after de
   const ride = run.vehicles!.find((car) => car.id === mount.id)!;
   const eye = hung(run);
   assert.equal(eye.gunner, mount.id);
-  assert.ok(Math.hypot(eye.x - ride.x, eye.z - ride.z) < 1.5);
-  for (const yaw of [-0.04, 0.02, 0.06]) {
-    const cam = hung({ ...run, p: { ...run.p, yaw: run.p.yaw + yaw } });
-    assert.ok(Math.hypot(cam.x - ride.x, cam.z - ride.z) < 1.5);
+  assert.deepEqual([eye.x, eye.z], [ride.x, ride.z]);
+  for (const [yaw, pitch] of [
+    [-0.04, 0.8],
+    [0.02, -0.52],
+    [0.06, 0],
+  ] as const) {
+    const cam = hung({ ...run, p: { ...run.p, yaw: run.p.yaw + yaw, pitch } });
+    assert.deepEqual([cam.x, cam.y, cam.z], [eye.x, eye.y, eye.z]);
     assert.equal(cam.yaw, run.p.yaw + yaw);
   }
   for (const after of [

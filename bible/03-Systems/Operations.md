@@ -545,6 +545,8 @@ loose stones (`groundCover.ts`). They are only seen: nothing of them stops a ste
   its shape and its shade as the eye turns.
 - **Kept clear** (`clearance.ts`): the footpaths, the roads, 12 m round where a squad lands, and what a mission places,
   as its jobs, camps, caches, finds, command posts, the armies' lane, gates and the way out.
+  Decorative Lattice crystals yield along their entire length and width, including tilted growths on
+  buildings. A command post protects the full 12 m capture circle, even across a terrain tile boundary.
 - **A blast** takes the plants in its crater and on the lip, and no other changes, since each is placed by its own spot
   on the ground.
 - **Reduced motion** holds them still. The weather over them goes on.

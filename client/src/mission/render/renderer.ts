@@ -48,9 +48,9 @@ import { gap, type Piece, pieces, within } from './pieces.ts';
 import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
+import { WORN } from './wornShader.ts';
 
-/** A batch on the GPU: its pieces in drawing order, and the buffer of their vertices (none when it has none), or of
- *  their corners where it is kept. */
+/** GPU pieces in drawing order, their vertex or corner buffer, and any instanced meshes. */
 interface Batch {
   readonly pieces: readonly Piece[];
   readonly buffer: GPUBuffer | null;
@@ -58,8 +58,7 @@ interface Batch {
   readonly models: Bucket['models'];
 }
 
-/** The depth buffer's format: floats, with depth reversed (near 1, far 0), keep their precision far off, where a
- * fixed-point depth made a decal and the floor under it trade places frame by frame. Sol Court's depth is the same. */
+/** Reversed floating-point depth keeps distant decals from flickering against the floor, as in Sol Court. */
 const DEPTH: GPUTextureFormat = 'depth32float';
 
 /** The one vertex: position at 0, colour at 12, texture coordinate at 24. */
@@ -370,6 +369,8 @@ export async function renderer(
     },
     model(mesh, x, y, z, origin, tint, wear) {
       if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
+      // Skip glass until blending is available. An opaque pane would hide the occupants.
+      if (wear?.[6] === WORN.glass) return;
       listed((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
     },
     tri: (p, q, r, c, settle) => face(b.plain, p, q, r, null, c, settle),
@@ -394,8 +395,7 @@ export async function renderer(
       corners.forEach((p, i) => v(batch, p, tint, ...places[i]!));
     },
     sprite(c, x, y, z, w, h, deck, sway, went, heat = 0) {
-      // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
-      // a one-based cell number instead. Zero is a whole picture from the original herbarium.
+      // Foliage uses the eye and strike fields for tint and a one-based cell. Zero means a whole picture.
       const leaves = typeof sway === 'object' ? sway : undefined;
       const cell = leaves?.cell === undefined ? 0 : leaves.cell + 1;
       if (cell) beds.add(c);

@@ -58,6 +58,15 @@ impl MotorPool {
         self
     }
 
+    /// A relief crew yields its whole cabin during a squad handoff. A stranded
+    /// or disabled vehicle has no autonomous crew at its controls.
+    pub(crate) fn seats(&self, run: &Run, car: &Vehicle) -> u32 {
+        self.teams
+            .iter()
+            .find(|team| team.crew.id == car.id && !team.disabled)
+            .map_or(0, |team| team.crew.seats(run, car))
+    }
+
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("crews", "[");
         for team in &self.teams {

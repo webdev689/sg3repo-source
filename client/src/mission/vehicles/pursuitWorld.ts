@@ -15,6 +15,8 @@ import { waterAt } from './wash.ts';
 import { chance, landHeight } from './roadLand.ts';
 import { drawRoad, fires } from './roadTiles.ts';
 import { drawFall, landing, shell, tracer } from './rounds.ts';
+import { roadCabin } from './cabin.ts';
+import type { Occupants } from './pantherCrew.ts';
 import { drawVehicle } from './vehicle.ts';
 
 /** Raum's own air over open country. `front` is how far the sky has closed over, 0 to 1. */
@@ -107,7 +109,15 @@ function beacon(g: G, road: PursuitState['road'], z: number, t: number, steady: 
 }
 
 /** What a chase shows between `begin` and `end`. `ahead` is how far off the ring is, once it is in sight. */
-export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camera, steady: boolean, ahead?: number) {
+export function drawPursuit(
+  g: FieldG,
+  run: Run,
+  chase: PursuitState,
+  cam: Camera,
+  steady: boolean,
+  ahead?: number,
+  occupants?: Occupants,
+) {
   const { t } = run,
     { road } = chase;
   const floor = (x: number, z: number) => landHeight(road, x, z) + 0.03;
@@ -132,7 +142,8 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
     const raider = chase.raiders.find((each) => each.id === car.id);
     // A defeat stops the clock: the vehicle ridden is seen as it goes up.
     const lost = mine && run.dead ? { ...car, hp: 0, wrecked: t - 0.42 } : car;
-    const mount = drawVehicle(g, lost, t, steady, floor, raider);
+    const inside = roadCabin(g, lost, steady ? 0 : t, mine ? occupants : undefined);
+    const mount = drawVehicle(g, lost, t, steady, floor, raider, { inside });
     if (raider && !steady && !run.dead && far < 140) feederDust(g, road, car, t);
     if (far < 75 && !run.dead) {
       spray(g, car, t, waterAt(road, car.x, car.z), steady);

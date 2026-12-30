@@ -69,7 +69,7 @@ export function onDeck(c: Colony, y: number, paint?: ReturnType<typeof roomLight
       ),
     tri: (a, b, d, col) => raw.tri([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], col),
   }));
-  return colony({ ...deck, p: (u, v, w) => c.p(u, v + y, w) }, c.terrain);
+  return colony({ ...deck, p: (u, v, w) => c.p(u, v + y, w) }, c.terrain, c.cleared);
 }
 
 /** Closed risers, tread nosings and handrails between the two cheeks of the stair. The collision

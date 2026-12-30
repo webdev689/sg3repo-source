@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import type { VehicleState } from '../../rules/vehicles.ts';
+import { MASTIFF_RECHARGE, type VehicleState } from '../../rules/vehicles.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
 import { type Axes, move } from '../field/pantherRig.ts';
 import { dot, sub } from '../ordnance/kit.ts';
 import type { Camera, G, Model, Point } from '../render/g.ts';
 import { basis, project } from '../render/geometry.ts';
 import { fallHeight } from './dropFrame.ts';
-import { barrel, bolt, BORE, ELBOW, receiver } from './mastiffGun.ts';
+import { barrel, bolt, BORE, brace, ELBOW, fist, receiver, upper, WRIST } from './mastiffGun.ts';
+import { foot, hips, shin, thigh } from './mastiffHull.ts';
 import { metal } from './mastiffMetal.ts';
 import { distantArmour } from './vehicleLod.ts';
 
@@ -22,7 +23,9 @@ registerHooks({
     }
     if (specifier !== './motorPool.ts') return next(specifier, context);
     const parts = ['hull', 'turret', 'barrel', 'fl', 'fr', 'rl', 'rr'];
-    const panther = JSON.stringify(Object.fromEntries(parts.map((part) => [part, { part }])));
+    const panther = JSON.stringify(
+      Object.fromEntries(parts.map((part) => [part, { part, texture: {}, vertices: [] }])),
+    );
     return { url: `data:text/javascript,export const motors={panther:${panther}}`, shortCircuit: true };
   },
 });
@@ -199,7 +202,7 @@ test('the roof flash and heat follow the baked barrel tip through recoil and wai
   assert.notDeepEqual(before, draw(1.05));
 });
 
-test('only the Panther gunner’s own shell is hidden, with the real muzzle preserved for tracers', () => {
+test('the Panther gunner sees the sprung deck and barrel without altering the world muzzle', () => {
   const car = {
     ...parked,
     yaw: 1.3,
@@ -211,7 +214,8 @@ test('only the Panther gunner’s own shell is hidden, with the real muzzle pres
     const calls: string[] = [];
     const pen = {
       cam: { ...(gunner !== undefined ? { gunner } : {}), x: car.x, y: car.y + 2.68, z: car.z, yaw: 1.6, pitch: 0.19 },
-      model: (mesh: Model) => calls.push(mesh === motors.panther.barrel ? 'barrel' : 'mesh'),
+      model: (mesh: Model) =>
+        calls.push(mesh === motors.panther.barrel ? 'barrel' : mesh === motors.panther.hull ? 'deck' : 'mesh'),
       quad: () => calls.push('shadow'),
       glow: () => calls.push('flare'),
     };
@@ -219,7 +223,7 @@ test('only the Panther gunner’s own shell is hidden, with the real muzzle pres
     return { calls, muzzle: mount.muzzle, gun: mount.gun };
   };
   const sight = shown(car.id);
-  assert.deepEqual(sight.calls, ['barrel', 'mesh', 'flare', 'flare']);
+  assert.deepEqual(sight.calls, ['deck', 'mesh', 'mesh', 'barrel', 'mesh', 'flare', 'flare']);
   const bystander = shown();
   assert.ok(bystander.calls.includes('mesh') && bystander.calls.includes('flare'));
   assert.deepEqual(shown(car.id + 1), bystander);
@@ -276,7 +280,8 @@ test('the chase roof gun cycles without driving gear and its local streak starts
 });
 
 /** Capture the actual mesh instances sent to the renderer, independently of where the pilot is looking. */
-function walker(car: VehicleState, gunner?: number, fov = 1.16, look: Partial<Camera> = {}) {
+function walker(car: VehicleState, gunner?: number, fov = 1.16, look: Partial<Camera> = {}, steady = true) {
+  const instances: { mesh: Model; axes: Axes; origin: Point }[] = [];
   const parts = new Map<Model, { axes: Axes; origin: Point }>();
   let flash = 0;
   const pen = {
@@ -290,18 +295,21 @@ function walker(car: VehicleState, gunner?: number, fov = 1.16, look: Partial<Ca
       fov,
       ...look,
     },
-    model: (mesh: Model, right: Point, up: Point, back: Point, origin: Point) =>
-      parts.set(mesh, { axes: [right, up, back], origin }),
+    model: (mesh: Model, right: Point, up: Point, back: Point, origin: Point) => {
+      const axes: Axes = [right, up, back];
+      parts.set(mesh, { axes, origin });
+      instances.push({ mesh, axes, origin });
+    },
     contact: () => {},
     glow: (_x: number, _y: number, _z: number, size: number) => (flash = Math.max(flash, size)),
   };
-  const mount = drawVehicle(pen as unknown as G, car, 1, true, () => 0);
+  const mount = drawVehicle(pen as unknown as G, car, 1, steady, () => 0);
   const { gun, muzzle } = mount;
   const visor = 'visor' in mount ? mount.visor : undefined;
-  return { parts, gun, muzzle, flash, visor, cam: pen.cam };
+  return { parts, instances, gun, muzzle, flash, visor, cam: pen.cam };
 }
 
-test('the Mastiff pilot sees the real gun traverse and recoil at either zoom, without the surrounding hull', () => {
+test('both Mastiff arms, hips and six leg links follow the same live rig at either zoom', () => {
   const frame = { ...falling({ frame: 'mastiff', side: null }, [4, 2, -7], 1.3, 0), id: 8, pitch: -0.1, roll: 0.16 };
   const outside = walker(frame);
   const meshes = [...outside.parts.keys()];
@@ -329,8 +337,27 @@ test('the Mastiff pilot sees the real gun traverse and recoil at either zoom, wi
       assert.ok(remote.parts.size > 3);
       assert.notDeepEqual(remote.gun, outside.gun);
       for (const fov of [1.16, 0.66]) {
-        const pilot = walker(car, car.id, fov);
-        assert.equal(pilot.parts.size, 4, 'the three gun parts and the right link');
+        // Look along the chassis for exact world-space coincidence, clear of either raised knee.
+        const pilot = walker(car, car.id, fov, { pitch: -0.88, yaw: car.yaw });
+        assert.equal(pilot.instances.length, 14);
+        assert.ok(pilot.visor);
+        for (const part of [foot, thigh, shin, upper, hips, brace, fist]) {
+          const mesh = meshOf(part);
+          const seen = pilot.instances.filter((i) => i.mesh === mesh);
+          assert.equal(seen.length, [hips, brace, fist].includes(part) ? 1 : 2, part.name);
+          if ([hips, thigh, shin, foot].includes(part)) {
+            const original = remote.instances.filter((i) => i.mesh === mesh);
+            for (const [index, part] of seen.entries()) {
+              assert.deepEqual(part.origin, original[index]!.origin);
+              assert.deepEqual(part.axes, original[index]!.axes);
+            }
+          }
+        }
+        const support = pilot.parts.get(meshOf(brace))!;
+        const grip = pilot.parts.get(meshOf(fist))!;
+        const wrist = move(grip.axes, WRIST, grip.origin);
+        assert.ok(Math.hypot(...sub(move(support.axes, [0, -1, 0], support.origin), wrist)) < 1e-6);
+        assert.deepEqual(grip.origin, pilot.visor.cradle);
         if (fired !== null) assert.ok(pilot.flash > 0 && pilot.flash < remote.flash);
         assert.deepEqual(pilot.gun, remote.gun);
         assert.deepEqual(pilot.muzzle, remote.muzzle);
@@ -350,6 +377,57 @@ test('the Mastiff pilot sees the real gun traverse and recoil at either zoom, wi
   }
 });
 
+test('Mastiff knees enter from below the pilot only on a downward look, even in flight and on landing', () => {
+  const frame = falling({ frame: 'mastiff', side: null }, [4, 2, -7], 0, 0);
+  for (const arms of ['machine', 'repeater', 'siege', 'salvo'] as const) {
+    const idle = { ...frame, roam: { ...parked.roam!, arms, contact: 1 } };
+    for (const car of [
+      idle,
+      { ...idle, speed: 10, left: 1.4, pitch: 0.19, roll: -0.22 },
+      { ...idle, speed: 7, left: 2.7, roam: { ...idle.roam, contact: 0, jet: MASTIFF_RECHARGE - 0.37, vy: 6 } },
+      { ...idle, left: 3, roam: { ...idle.roam, settle: 0.84, impact: 0.84, jet: MASTIFF_RECHARGE - 1.3, trod: 3 } },
+    ]) {
+      const down = walker(car, car.id, 1.16, { pitch: -0.88, yaw: 0 });
+      const legs = down.instances.slice(0, 7);
+      const compressed = walker(car, car.id, 1.16, { pitch: -0.88, yaw: 0, y: car.y + 2.38 });
+      for (const [i, part] of legs.entries()) {
+        const low = compressed.instances[i]!;
+        assert.equal(low.mesh, part.mesh);
+        const a = project(down.cam, basis(down.cam), ...part.origin);
+        const b = project(compressed.cam, basis(compressed.cam), ...low.origin);
+        if (a.depth > 0.1)
+          assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-5, 'lowered optic looks through the same lower glass');
+      }
+      const other = walker(car);
+      for (const part of legs)
+        assert.ok(
+          other.instances.some((ext) => ext.mesh === part.mesh && ext.origin.every((v, i) => v === part.origin[i])),
+        );
+      const projected = legs.slice(1).flatMap(({ mesh: { vertices }, axes, origin }) => {
+        const at = [];
+        const lens = basis(down.cam);
+        for (let i = 0; i < vertices.length; i += 8) {
+          const world = move(axes, [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], origin);
+          const p = project(down.cam, lens, ...world);
+          if (p.depth > 0.04 && p.x > 0 && p.x < 768) at.push(p.y);
+        }
+        return at;
+      });
+      assert.ok(
+        projected.some((y) => y > 216 && y < 415),
+        arms + ' lower glass',
+      );
+      for (const pitch of [-0.05, 0, 0.78])
+        for (const fov of [1.16, 0.66]) {
+          const sight = walker(car, car.id, fov, { pitch, yaw: 1.8, roll: -0.06, y: car.y + 2.58 }, false);
+          for (const { mesh } of legs) assert.ok(!sight.parts.has(mesh), arms + ' leg above sill');
+          assert.equal(sight.instances.length, down.instances.length - legs.length);
+          assert.deepEqual(sight.muzzle, down.muzzle);
+        }
+    }
+  }
+});
+
 test('all four Mastiff guns clear the sight and stay pinned to the sill through zoom, lag and recoil', () => {
   const base = falling({ frame: 'mastiff', side: null }, [0, 0, 0], 0, 0);
   for (const arms of ['machine', 'repeater', 'siege', 'salvo'] as const) {
@@ -362,10 +440,10 @@ test('all four Mastiff guns clear the sight and stay pinned to the sill through 
     ] as const) {
       const turret = { ...base.turret, yaw: yaw + lag, pitch: pitch - lag * 0.6, fired, wait: 1.7 };
       const car = { ...base, pitch: 0.2, roll: -0.21, roam, turret };
-      const { cam, parts, visor } = walker(car, car.id, fov, { yaw, pitch, roll, y: height });
+      const { cam, instances, visor } = walker(car, car.id, fov, { yaw, pitch, roll, y: height });
       assert.ok(visor);
       const m = basis(cam);
-      const link = [...parts.values()].at(-1)!;
+      const link = instances.at(-1)!;
       const pin = move(visor.gun, ELBOW, visor.cradle);
       assert.ok(Math.hypot(...sub(move(link.axes, [0, -1, 0], link.origin), pin)) < 1e-6);
       // The renderer preserves the 16:9 view on all displays. Even the taller tablet crop
@@ -383,17 +461,52 @@ test('all four Mastiff guns clear the sight and stay pinned to the sill through 
       let left = Infinity,
         top = Infinity,
         near = Infinity;
-      for (const [{ vertices }, { axes, origin }] of parts) {
+      // Only the receiver, moving parts and four arm sections use near-field depth.
+      const armsAndGun = instances.slice(arms === 'machine' ? -7 : -8);
+      for (const [
+        index,
+        {
+          mesh: { vertices },
+          axes,
+          origin,
+        },
+      ] of armsAndGun.entries()) {
         for (let i = 0; i < vertices.length; i += 8) {
           const at = move(axes, [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], origin);
           const point = project(cam, m, ...at);
-          left = Math.min(left, point.x);
+          if (index < armsAndGun.length - 4) left = Math.min(left, point.x);
           top = Math.min(top, point.y);
           near = Math.min(near, point.depth);
         }
       }
       assert.ok(near > 0.045 && left > 384 + 52 && top > 216 + 30, arms + ' extent ' + [near, left, top].join(', '));
     }
+  }
+});
+
+test('the pilot feels each stride, boost and landing without moving the shot or shaking the zoomed sight', () => {
+  const base = falling({ frame: 'mastiff', side: null }, [0, 0, 0], 0, 0);
+  const roam = { ...parked.roam!, arms: 'machine' as const, contact: 1 };
+  const idle = { ...base, roam };
+  const live = (car: VehicleState, motion = 1, fov = 1.16) =>
+    walker(car, car.id, fov, { yaw: 0, mountMotion: motion }, false);
+  const rest = live(idle);
+  const stride = { ...idle, speed: 10, left: 1.2 };
+  const opposite = { ...stride, left: 3.6 };
+  const flight = { ...stride, roam: { ...roam, contact: 0, jet: MASTIFF_RECHARGE - 0.37, vy: 6 } };
+  const landing = { ...idle, roam: { ...roam, impact: 0.84, settle: 0.84, jet: MASTIFF_RECHARGE - 1.3, trod: 3 } };
+  const centre = rest.visor!.cradle;
+  assert.ok(live(stride).visor!.cradle[0] < centre[0] && live(opposite).visor!.cradle[0] > centre[0]);
+  assert.ok(live(flight).visor!.cradle[1] < centre[1] && live(landing).visor!.cradle[1] > centre[1]);
+  for (const car of [stride, opposite, flight, landing]) {
+    const active = live(car);
+    assert.deepEqual(active.muzzle, rest.muzzle);
+    assert.notDeepEqual(active.instances[2]!.origin, rest.instances[2]!.origin);
+    assert.deepEqual(live(car, 0).visor!.cradle, centre);
+    assert.deepEqual(live(car, 1, 0.66).visor!.cradle, live(idle, 1, 0.66).visor!.cradle);
+    const m = basis(active.cam);
+    const focus = project(active.cam, m, ...active.visor!.muzzle);
+    assert.ok(focus.x > 444 && focus.y > 252 && focus.y < 397);
   }
 });
 
@@ -416,11 +529,12 @@ test('the falling and deployed Mastiff use the same selected hardware that the p
     drawFall(g as unknown as G, which, [0, 0, 0], 0, 1.83, 1.83, true, () => 0, { arms });
     const car = { ...frame, roam: { ...parked.roam!, arms, contact: 1 } };
     const ready = walker(car, car.id);
-    const [receiver, barrel, action, meter, link] = [...ready.parts.keys()];
+    // At the neutral look only the moving weapon and arm parts are submitted.
+    const [receiver, barrel, action, meter] = ready.instances.slice(0, 4).map((i) => i.mesh);
     assert.ok(receiver && barrel && action && meter);
     silhouettes.add(receiver);
     for (const mesh of ready.parts.keys()) assert.ok(fallingParts.has(mesh), arms);
-    assert.equal(ready.parts.size, 5);
+    assert.equal(ready.instances.length, 8);
     assert.ok(ready.visor);
     assert.deepEqual(ready.visor.muzzle, move(ready.visor.gun, [0, 0, -bore], ready.parts.get(barrel)!.origin));
     for (const pitch of [0, -0.88, 0.32]) {
@@ -429,7 +543,7 @@ test('the falling and deployed Mastiff use the same selected hardware that the p
       assert.ok(witness.parts.size > ready.parts.size);
       for (const zoom of [1.16, 0.66]) {
         const pilot = walker({ ...car, turret }, car.id, zoom);
-        assert.equal(pilot.parts.size, 5);
+        assert.equal(pilot.instances.length, 8);
         assert.deepEqual(pilot.muzzle, witness.muzzle);
         assert.ok(pilot.visor);
         assert.deepEqual(move(pilot.visor.gun, [0, 0, -bore], pilot.parts.get(barrel)!.origin), pilot.visor.muzzle);
@@ -441,7 +555,7 @@ test('the falling and deployed Mastiff use the same selected hardware that the p
         };
         for (const mesh of pilot.parts.keys()) {
           assert.ok(ready.parts.has(mesh) && witness.parts.has(mesh));
-          if (mesh === link) continue;
+          if (![receiver, barrel, action, meter].includes(mesh)) continue;
           const physical = offset(witness, mesh);
           offset(pilot, mesh).forEach((v, i) => assert.ok(Math.abs(v - physical[i]!) < 1e-6));
         }

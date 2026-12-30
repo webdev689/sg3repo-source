@@ -46,6 +46,15 @@ export function brace({ panel, tube, pipe, fine }: Metal) {
       for (let i = 0; i < 3; i++) panel(black, s * 0.104, -0.224 - 0.065 * i, -0.361, 0.131, 0.035, 0.024);
     }
   }
+  if (fine) {
+    // Paired inspection straps wrap the exposed back of the support arm behind the rams.
+    for (const y of [-0.29, -0.565]) {
+      panel(iron, 0, y, 0.224, 0.464, 0.064, 0.105, 0.023);
+      for (const x of [-0.169, 0.169]) tube(alloy, [x, y, 0.276], [x, y, 0.292], 0.027, 6);
+      panel(signal, 0, y, 0.28, 0.088, 0.034, 0.011);
+    }
+    tube(chrome, [0, -0.234, 0.235], [0, -0.675, 0.235], 0.029, 8);
+  }
   tube(dark, [0, -0.72, 0], [0, -0.977, 0], 0.188, 10);
   tube(alloy, [0, -0.875, 0], [0, -0.927, 0], 0.211, 10);
 }

@@ -123,6 +123,9 @@ fn a_second_recruit_runs_the_roof_but_never_shoots_from_a_rack() {
         assert_eq!(run.riders().next(), Some((1, CAR, Chair::Wheel)));
         let expected = (arms == Arms::Roof).then_some((2, CAR, Chair::Gun));
         assert_eq!(run.riders().nth(1), expected);
+        let state = run.state_json();
+        assert!(state.contains(r#""aboard":987,"chair":"wheel""#));
+        assert_eq!(state.contains(r#""aboard":987,"chair":"gun""#), expected.is_some());
         run.player.x = 10.;
         let index = run.spawn(Kind::Husk, 0., 117., 0.);
         let foe = &mut run.host[index];
