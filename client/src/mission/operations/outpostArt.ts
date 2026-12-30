@@ -142,7 +142,7 @@ function bunker(k: SiteKit, army: Outpost['army']) {
   for (const s of sides) {
     for (const z of [-2.28, 0, 2.28]) {
       box(3.68 * s, 1.59, z, 0.22, 3.18, 0.27, coal);
-      box(3.72 * s, 1.1, z, 0.24, 0.56, 0.36, paint);
+      box(3.72 * s, 1.1, z, 0.24, 0.56, 0.32, paint);
     }
     for (const y of [0.56, 2.61]) box(3.71 * s, y, 0, 0.12, 0.18, 4.42, stripe);
     // Service lights in the vestibule and a shelf inside the firing port.
@@ -164,7 +164,7 @@ function hangar(k: SiteKit, army: Outpost['army']) {
     { paint, stripe } = colours(army);
   for (const s of sides) {
     box(0, 5.19, s * 3.81, 10.65, 0.55, 0.2, paint);
-    box(0, 4.93, s * 3.77, 10.64, 0.08, 0.28, stripe);
+    box(0, 4.93, s * 3.79, 10.64, 0.08, 0.28, stripe);
     for (const z of [-2.8, 2.8]) {
       const x = s * 4.4;
       box(x, 2.49, z, 1.34, 4.96, 1.32, paint);

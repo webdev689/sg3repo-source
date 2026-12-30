@@ -64,6 +64,18 @@ impl Log {
     }
 }
 
+/// Project the authored point as the Expedition mesh does (guardianNodes.ts).
+/// Independent of Run::organ, so a change of axis, height or depth breaks a ray test.
+pub fn socket(boss: &mission::parts::Enemy, j: usize, [normalized_x, normalized_y, _]: [f64; 3]) -> [f64; 3] {
+    let yaw = boss.gait.expect("vault guardian").bearing;
+    let (cos, sin) = (libm::cos(yaw), libm::sin(yaw));
+    let scale = 4.6 / 172.;
+    let x = (normalized_x - 0.5) * 208.;
+    let y = 164. - (1. - normalized_y) * 172. + if j == 2 { 4. } else { 3. };
+    let z = if j == 2 { 35. } else { 29. };
+    [boss.x + scale * (cos * x + sin * z), boss.lift + scale * y, boss.z + scale * (cos * z - sin * x)]
+}
+
 /// A run and its log.
 #[derive(Debug)]
 pub struct Rig {
@@ -72,6 +84,17 @@ pub struct Rig {
 }
 
 impl Rig {
+    pub fn aim_at(&mut self, [x, y, z]: [f64; 3]) {
+        let me = &mut self.run.player;
+        me.yaw = libm::atan2(x - me.x, me.z - z);
+        me.pitch = libm::atan2(y - me.y, libm::hypot(x - me.x, me.z - z));
+    }
+
+    pub fn aim_at_socket(&mut self, j: usize) {
+        let boss = &self.run.host[0];
+        self.aim_at(socket(boss, j, mission::foes::bulwark_sites(boss, self.run.t)[j]));
+    }
+
     /// `createRun(profile, {options})`, at the title.
     pub fn new(profile: Profile, options: Options) -> Self {
         Self { run: Run::new(profile, None, options, SEED), log: Log::default() }

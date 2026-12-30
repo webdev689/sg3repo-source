@@ -1,5 +1,5 @@
-//! A recorder guardian is a single body in the room. Feet, weapons and moving weak points share
-//! its axes. The old vault and nest still present their original sprite square to the viewer.
+//! Expedition and vault guardians share one body in the room. Feet, weapons and moving
+//! weak points share its axes. Nest sentries retain their camera-facing sprite.
 
 use super::{bulwark_point, bulwark_sites};
 use crate::fire::Struck;

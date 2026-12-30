@@ -187,6 +187,11 @@ function locate(
 }
 /** The 3D rig and target markers must sample the same authored frame as the room. */
 export function articulatedFrame(action: string, age: number, mask: number) {
+  if (action === 'awaken') {
+    if (!awakening) throw Error('Hostiles.ready has not settled');
+    const frame = indexAt(awakening, age) - awakening.base;
+    return { action, frame, time: frame / (awakening.count - 1), sites: sockets[frame]! };
+  }
   const { page, index, clip, pose } = locate(action, age, mask);
   const frame = index - clip.base;
   return {

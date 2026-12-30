@@ -80,12 +80,12 @@ export function leftBehind(g: G, room: Room, plan: ExpeditionPlan, approach: num
   const k = wallKit(g, room.x + f.u, room.z + f.v, approach === 1 ? 'N' : 'S', deck + shaftTop);
   const { block, bar, panel, p } = k;
   const { h, d, w } = f;
-  block(0, h / 2, -d / 2 + 0.035, w, h, 0.07, dark);
+  block(0, h / 2, -d / 2 + 0.035, w - 0.168, h, 0.07, dark);
   for (const s of pair) {
     block(s * (w / 2 - 0.042), h / 2, 0, 0.084, h, d, steel);
     block(s * (w / 2 - 0.105), 1.16, -0.193, 0.044, 1.53, 0.081, edge);
   }
-  for (const y of [0.047, 0.61, 1.24, h - 0.044]) block(0, y, 0, w - 0.039, 0.089, d, iron);
+  for (const y of [0.047, 0.61, 1.24, h - 0.044]) block(0, y, 0.035, w - 0.168, 0.089, d - 0.07, iron);
   block(0, 0.309, 0.023, w - 0.14, 0.514, 0.598, edge);
   panel(enamel('PERSONAL', bone), -0.137, 0.32, 0.334, 0.86, 0.179);
   block(0.517, 0.321, 0.34, 0.208, 0.172, 0.036, dark);

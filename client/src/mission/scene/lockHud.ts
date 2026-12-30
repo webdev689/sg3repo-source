@@ -5,7 +5,7 @@ import { fieldMotion } from '../hudMotion.ts';
 import { handsFull } from '../squad.ts';
 import type { Host, Volley } from '../run.ts';
 import { braced, carapace, escape, hullAdvice, lockAdvice, STEP_WINDOW } from './bulwark.ts';
-import { gold, ice, ink, rect, text, white } from './draw.ts';
+import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { grade } from './level.ts';
 import { stripPlate } from './strip.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
@@ -13,6 +13,8 @@ import { areaDist, clamp, max } from './shared.ts';
 
 const threat = '#ff7259',
   jumpable = '#ffd36f';
+const lockTop = 73,
+  lockHeight = 24;
 function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
   ctx.save();
   ctx.strokeStyle = color;
@@ -68,11 +70,9 @@ function warning(v: Volley, cue: ReturnType<typeof advice>, mission: boolean) {
     right = 122;
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
   ctx.save();
-  if (mission) {
-    fieldMotion.forget('incident');
-    stripPlate(123, 73, 24);
-    ctx.translate(0, 11);
-  } else ctx.translate(384, 60);
+  if (mission) fieldMotion.forget('incident');
+  stripPlate(123, lockTop, lockHeight);
+  ctx.translate(0, 11);
   rect(left, -11, 244, 23, ink);
   rect(left, -11, 3, 21, color);
   rect(left + 3, -10, 111, 19, '#101821');
@@ -97,21 +97,46 @@ export function activeVolley(e: Host) {
   return e.wind || (e.status === 'attack' && !e.dealt) ? v : null;
 }
 
+function nearbyVolley(e: Host) {
+  if (e.kind !== 'bulwark') return null;
+  const v = activeVolley(e);
+  return v?.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4) ? v : null;
+}
+
+// Captions drawn after the HUD must reserve the dodge row only while it is in use.
+export function fieldLockBottom() {
+  if (run.dead || run.squad?.fall || !(run.expedition ? !run.expedition.outcome : run.front)) return 0;
+  return run.host?.some(nearbyVolley) ? lockTop + lockHeight : 0;
+}
+
 /** A volley striking this soldier outranks one nearby aimed at a teammate.
  * Keep the earliest impact in either group, regardless of spawn order. */
 export function fieldLock() {
   if (run.dead || run.squad?.fall) return false;
   let next: { volley: Volley; cue: ReturnType<typeof advice> } | undefined;
   for (const e of run.host ?? []) {
-    if (e.kind !== 'bulwark') continue;
-    const v = activeVolley(e);
-    if (!v || !v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4)) continue;
+    const v = nearbyVolley(e);
+    if (!v) continue;
     const cue = advice(v, true, e.form);
     if (!next || (next.cue.safe !== cue.safe ? !cue.safe : v.finish < next.volley.finish)) next = { volley: v, cue };
   }
   if (!next) return false;
   warning(next.volley, next.cue, true);
   return true;
+}
+
+// The Vault teaches each part separately. Both views identify the guardian,
+// its current vulnerability and the percentage from the same live record.
+export function guardianStatus(e: Host) {
+  const life = e.hp / e.full;
+  const plating = braced(e, run.t);
+  return {
+    label: (e.form ?? 'bulwark').toUpperCase(),
+    reading: Math.ceil(life * 100) + '%',
+    position: plating ? 'ARMORED' : ['SHOULDERS', 'SHOULDER', 'SHOULDER', 'CORE'][e.mask & 3]!,
+    tone: plating ? ice : e.mask === 3 ? red : gold,
+    life,
+  };
 }
 
 export function objective(e: Host) {
@@ -122,14 +147,12 @@ export function objective(e: Host) {
     return;
   }
   const armour = braced(e, run.t);
-  const target = ['Break both shoulders', 'Break right shoulder', 'Break left shoulder', 'Shoot the core'][e.mask & 3]!;
+  // A turn reverses screen left and right. Name the remaining target as the wrist does.
+  const target = e.mask === 3 ? 'Shoot the core' : e.mask ? 'Break last shoulder' : 'Break both shoulders';
   const msg = armour ? target + '    /    75% less damage' : target;
   ctx.save();
-  ctx.translate(384, 58);
-  ctx.font = '10.5px Space';
-  const width = Math.ceil(ctx.measureText(msg).width / 2) + 15;
-  rect(-width, -8, width * 2, 17, '#080e16e6');
-  if (armour) rect(-width, 8, width * 2 * clamp(1 - (run.t - e.shattered!) / carapace), 1.5, gold);
-  text(msg, 0, 3.5, 10.5, armour ? ice : gold, 'center', 'Space');
+  stripPlate(123, lockTop, 20);
+  if (armour) rect(-118, 18, 236 * clamp(1 - (run.t - e.shattered!) / carapace), 1.5, gold);
+  text(msg, 0, 13.5, 10.5, armour ? ice : gold, 'center', 'Space');
   ctx.restore();
 }

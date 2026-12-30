@@ -429,3 +429,30 @@ fn a_bomb_debits_only_hostile_reserves_and_cannot_kill_them_twice() {
         }
     });
 }
+
+#[test]
+fn reserve_sections_reach_their_posts_on_rolling_ground() {
+    let mut run = starting(5);
+    stand(&mut run, [0., -362.]);
+    change(&mut run, |fight, run| {
+        fight.open_reserves(run);
+        fight.theater.groups.retain(|group| group.side == Side::Ours);
+        for _ in 0..300 {
+            fight.t += 0.5;
+            fight.advance_reserves(run);
+        }
+        assert_eq!(fight.theater.groups.len(), 18);
+        let stalled: Vec<_> = fight
+            .theater
+            .groups
+            .iter()
+            .enumerate()
+            .filter_map(|(id, group)| {
+                let goal = fight.posts[group.goal].at;
+                let gap = apart(goal, group.at);
+                (gap >= 8.).then_some((id, group.at, goal, gap))
+            })
+            .collect();
+        assert!(stalled.is_empty(), "stalled sections (id, position, post, metres left): {stalled:?}");
+    });
+}

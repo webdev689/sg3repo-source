@@ -10,7 +10,7 @@ import { areaDist, bulwarkTime, bulwarkPose, clamp, ease, max, min, pi, sin, cos
 // windup, hit and collapse take priority, even when the last locomotion was a walk.
 export function guardianClock(foe: Host, time: number): [string, number] {
   if (foe.hp > 0 && foe.assault) {
-    // Mirror Cast::boss_pose for both the Vault billboard and the articulated field rig.
+    // Mirror Cast::boss_pose for both the Vault and the field.
     // Scoop and hold, raise and slam, or recoil between individual debris impacts.
     const { age, wind, active, end, move, hits } = foe.assault;
     const { contact, windup, recover } = bulwarkTime;

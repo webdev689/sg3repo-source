@@ -129,3 +129,19 @@ test('the three strains add distinct moving silhouettes while leaving every aime
     assert.equal(sizes.size, 3);
   }
 });
+
+test('the Vault guardian unfolds each wrist, roars and settles on Expedition idle without sliding its feet', () => {
+  const at = (i: number) => pose('awaken', i / 81, 0, native, 'bulwark');
+  const sleeping = at(0),
+    release = at(16),
+    roar = at(34),
+    impact = at(55);
+  assert.ok(-release.arms[0]!.wrist[0] > release.arms[1]!.wrist[0] + 8);
+  assert.ok(roar.head[1] > sleeping.head[1] + 40 && roar.jaw > 0.8);
+  for (const [i, arm] of roar.arms.entries()) assert.ok(arm.wrist[1] > impact.arms[i]!.wrist[1] + 50);
+  for (let frame = 1; frame < 82; frame++)
+    for (const [i, leg] of at(frame).legs.entries()) assert.deepEqual(leg.ankle, sleeping.legs[i]!.ankle);
+  const idle = pose('idle', 0, 0, native, 'bulwark');
+  assert.deepEqual(at(81).head, idle.head);
+  assert.deepEqual(at(81).arms, idle.arms);
+});

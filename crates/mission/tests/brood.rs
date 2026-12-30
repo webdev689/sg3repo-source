@@ -6,9 +6,8 @@
 mod common;
 
 use common::{FIRE, IDLE, Rig, event, file, ticks};
-use mission::foes::bulwark_sites;
 use mission::parts::{Enemy, Pod, Status};
-use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, Step};
+use mission::tables::{Gun, Kind, Step};
 use mission::{Command, Held, Options};
 use std::collections::BTreeSet;
 
@@ -91,22 +90,14 @@ impl Vault {
         self.until(seconds, done, |vault| vault.tick(IDLE));
     }
 
-    /// `aim(point, height, off)`: the look straight onto a point.
-    fn aim(&mut self, (x, z): (f64, f64), height: f64, off: f64) {
-        let me = &mut self.rig.run.player;
-        let (dx, dz) = (x - me.x, me.z - z);
-        let dist = libm::hypot(dx, dz);
-        me.yaw = libm::atan2(dx, dz) + libm::asin(off / dist);
-        me.pitch = libm::atan2(height - me.y, roots::sqrt(dist * dist - off * off));
+    fn aim(&mut self, (x, z): (f64, f64)) {
+        self.rig.aim_at([x, 0.4, z]);
     }
 
-    /// `part(j)`: the Bulwark's organ `j`, where its sprite shows it each tick, until it breaks.
+    /// `part(j)`: the Bulwark's organ `j`, where its rig shows it each tick, until it breaks.
     fn part(&mut self, j: usize) {
         let step = |vault: &mut Self| {
-            let boss = vault.boss();
-            let [across, high, _] = bulwark_sites(boss, vault.rig.run.t)[j];
-            let at = (boss.x, boss.z);
-            vault.aim(at, (high - BULWARK_FOOT) * 4.6, (across - 0.5) * BULWARK_ASPECT * 4.6);
+            vault.rig.aim_at_socket(j);
             vault.tick(FIRE);
         };
         self.until(8.0, |vault| vault.boss().parts[j] == 0.0, step);
@@ -117,7 +108,7 @@ impl Vault {
         let add = |vault: &Self| vault.rig.run.host.iter().position(|foe| foe.brood_id == Some(id)).expect("its add");
         let step = |vault: &mut Self| {
             let foe = &vault.rig.run.host[add(vault)];
-            vault.aim((foe.x, foe.z), 0.4, 0.0);
+            vault.aim((foe.x, foe.z));
             vault.tick(FIRE);
         };
         self.until(2.0, |vault| vault.rig.run.host[add(vault)].hp <= 0.0, step);
@@ -186,7 +177,7 @@ fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     let left = pod(&vault, 0);
     let story = event("All story pods")[0] / 1000.0;
     assert!((left.hatch - left.born - event("Hatch delay")[0] / 1000.0 - story).abs() < 1e-7, "story's warning");
-    vault.aim((left.x, left.z), 0.4, 0.0);
+    vault.aim((left.x, left.z));
     let shootable = event("Pod becomes shootable")[0] / 1000.0;
     let step = |vault: &mut Vault| {
         assert_eq!(vault.rig.run.target_pod(&pod(vault, 0)), None, "an unseen pod took a hit");
@@ -196,7 +187,7 @@ fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     assert!(vault.rig.run.target_pod(&pod(&vault, 0)).is_some());
     vault.wait(10.0, |vault| vault.rig.run.t >= left.born + 0.68);
     let ammo = vault.rig.run.rounds(Gun::Gatling);
-    vault.aim((left.x, left.z), 0.4, 0.0);
+    vault.aim((left.x, left.z));
     vault.tick(FIRE);
     assert_eq!(ammo.map(|rounds| rounds - 1), vault.rig.run.rounds(Gun::Gatling));
     let left = pod(&vault, 0);
@@ -209,7 +200,7 @@ fn a_broken_shoulder_seeds_a_pair_whose_pods_and_hatchlings_can_be_shot() {
     let add = vault.rig.run.host.iter().position(|foe| foe.brood_id == Some(right.id)).expect("its add");
     assert_eq!(vault.rig.run.host[add].appearance, 0.0);
     let at = |vault: &Vault| (vault.rig.run.host[add].x, vault.rig.run.host[add].z);
-    vault.aim(at(&vault), 0.4, 0.0);
+    vault.aim(at(&vault));
     assert_eq!(vault.rig.run.target(&vault.rig.run.host[add]), None, "an unseen hatchling took a shot");
     vault.wait(10.0, |vault| vault.rig.run.host[add].appearance >= 1.0);
     let foe = &vault.rig.run.host[add];

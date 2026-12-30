@@ -4,7 +4,7 @@
 use super::{PULSE, RUSH};
 use crate::foes::{area_dist, bulwark_sites};
 use crate::maths::{clamp, ease, hypot, max, mix, unit};
-use crate::parts::{Enemy, HitKind, Shock, Spot, Stain, Status, Volley};
+use crate::parts::{Enemy, HitKind, Spot, Stain, Status, Volley};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::tables::{CONTACT, Gun, Kind, LOCK, RECOVER};
@@ -277,21 +277,7 @@ impl Run {
         let shakes = |run: &mut Self| run.shake = max(run.shake, 0.25 * unit(1. - run.near(x, z) / NOTICE));
         shakes(self);
         self.others_too(shakes);
-        let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
-        let hits = if let Some(gait) = foe.gait {
-            crate::poses::hooks_at("attack", CONTACT, foe.mask).map(|[x, _]| gait.place(foe, x - 104., 42.))
-        } else {
-            [-1.7, 1.7].map(|side| [foe.x + side * libm::cos(yaw), foe.z + side * libm::sin(yaw)])
-        };
-        self.shock = Some(Shock {
-            volley: volley.clone(),
-            born: self.t,
-            contact_x: foe.x,
-            contact_z: foe.z,
-            contact_yaw: yaw,
-            contact_mask: foe.mask,
-            claw_hits: hits,
-        });
+        self.guardian_shock(foe, volley);
         for [a, b] in &volley.tracks {
             let (x, z) = (mix(a.x, b.x, 0.56), mix(a.z, b.z, 0.56));
             self.burst([x, self.floor(x, z) + 0.27, z], "#fc6b32", 16, 4.4);

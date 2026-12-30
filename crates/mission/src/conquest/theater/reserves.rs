@@ -1,6 +1,7 @@
 //! Distant sections trade fire and advance twice a second. Each section commits real soldiers
 //! near the squad. Shots and blasts reach the second line even when the active line is full.
 use super::{Conquest, Run, Side, apart, max};
+use crate::conquest::RESERVE_RADIUS;
 use crate::maths::{hypot, min};
 use crate::operation::Operation;
 use crate::ordnance::blast::vertical_gap;
@@ -160,15 +161,20 @@ impl Conquest {
                 continue;
             }
             let stand = self.posts[goal].at;
-            if apart(at, stand) < 8. {
-                if self.secure(side, goal) && self.posts[goal].near[side.other() as usize] == 0. {
-                    let step = if side == Side::Ours { 1 } else { 4 };
-                    self.theater.groups[n].goal = (goal + step) % 5;
-                }
+            let distance = apart(at, stand);
+            let arrived = distance < 8.;
+            if arrived && self.secure(side, goal) && self.posts[goal].near[side.other() as usize] == 0. {
+                let step = if side == Side::Ours { 1 } else { 4 };
+                self.theater.groups[n].goal = (goal + step) % 5;
+                continue;
+            }
+            // A section that stops on the near edge plugs the only way in for every file behind it.
+            // Fill from the centre out. Once inside, hold where the next step would crowd another file.
+            if distance < 2. {
                 continue;
             }
             if let Some(land) = run.land.as_ref() {
-                let next = land.along_road(&self.roads[goal], at).unwrap_or(stand);
+                let next = self.march_toward(run, land, goal, at, stand, 0.);
                 let next = self.field_detour(run, at, next, land.height(at[0], at[1]));
                 let pace = crate::maths::min(1.7 + (n % 5) as f64 * 0.14, apart(at, next));
                 let part = pace / max(0.01, apart(at, next));
@@ -176,26 +182,41 @@ impl Conquest {
                 self.theater.groups[n].moved = self.t;
                 let moved: [f64; 2] = core::array::from_fn(|i| at[i] + (next[i] - at[i]) * part);
                 let clear = |point: [f64; 2]| {
-                    land.passable(point[0], point[1], 0.38)
-                        && land.straight(at, point, 0.38)
+                    land.passable(point[0], point[1], RESERVE_RADIUS)
+                        && land.straight(at, point, RESERVE_RADIUS)
                         && self.field_clear(run, at, point, land.height(at[0], at[1]))
                         && Self::off_hulls(run, point)
                         && !self.theater.groups.iter().enumerate().any(|(j, other)| {
-                            j != n
-                                && other.count() > 0
-                                && apart(other.at, point) < 3.8
-                                && apart(other.at, at) > apart(other.at, point)
+                            if j == n || other.count() == 0 {
+                                return false;
+                            }
+                            // Close ranks only on the final approach with friends on this same order.
+                            let file = other.side == side && other.goal == goal && distance < super::post::CIRCLE * 1.5;
+                            let spacing = if file { 1.8 } else { 3.8 };
+                            let gap = apart(other.at, point);
+                            gap < spacing && apart(other.at, at) > gap
                         })
                 };
-                if clear(moved) {
+                // On the post itself each move must make room at the entrance. Allow the front file
+                // to take a shorter step or fold around a friend instead of blocking the next section.
+                let advances = |point| (!arrived || apart(point, stand) + 0.1 < distance) && clear(point);
+                if advances(moved) {
                     self.theater.groups[n].at = moved;
-                } else {
-                    let sign = if n % 2 == 0 { 1. } else { -1. };
-                    let side_step =
-                        |offset: f64| [at[0] + (moved[1] - at[1]) * offset, at[1] - (moved[0] - at[0]) * offset];
-                    if let Some(next) = [side_step(sign), side_step(-sign)].into_iter().find(|&point| clear(point)) {
-                        self.theater.groups[n].at = next;
-                    }
+                    continue;
+                }
+                let sign = if n.is_multiple_of(2) { 1. } else { -1. };
+                let (dx, dz) = (moved[0] - at[0], moved[1] - at[1]);
+                let steps = [0., 0.4, 0.85, 1.3, 1.55].into_iter().flat_map(|turn| {
+                    let (sin, cos) = (libm::sin(turn) * sign, libm::cos(turn));
+                    [1., 0.5, 0.25].into_iter().flat_map(move |share| {
+                        [sin, -sin].map(|side_sin| {
+                            [at[0] + (dx * cos + dz * side_sin) * share, at[1] + (dz * cos - dx * side_sin) * share]
+                        })
+                    })
+                });
+                let forward = |&point: &[f64; 2]| apart(point, group.from) > 0.3 && advances(point);
+                if let Some(next) = steps.skip(2).find(forward) {
+                    self.theater.groups[n].at = next;
                 }
             }
         }

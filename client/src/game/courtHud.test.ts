@@ -3,6 +3,11 @@ import { test } from 'node:test';
 import { conversationPrompt, directory, street } from './courtHud.ts';
 import { CourtGuide, goals, wardAt } from './courtGuide.ts';
 import { destinations } from './courtDirectory.ts';
+import { courtCaption, CourtDispatch } from './courtCaption.ts';
+import { courtPulse } from './courtConditions.ts';
+import { gestureBoxes, HomeInput } from './homeInput.ts';
+import { begin } from '../../../shared/war/war.ts';
+import { kit } from '../platform/kitSurface.ts';
 import { counters } from '../platform/market.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
@@ -108,4 +113,119 @@ test('a tracked shop carries its directory art through the compass, turn cue and
   assert.ok(labels.includes('NOA RAE'));
   assert.equal(images.at(-1), slot);
   assert.ok(glyphs.join('').includes('PAWN'));
+});
+
+test('a war bulletin uses the radio caption and stays above walking controls as the screen changes', () => {
+  const { bulletin } = courtPulse(301 * 3600, {
+    ...begin(301),
+    news: [{ at: 301, what: 'took', place: 'tern/cold-harbor', from: 'Crimson', by: 'Lattice' }],
+    axis: null,
+    fronts: [],
+  });
+  assert.match(bulletin, /Cold Harbor/);
+  const line = { text: bulletin, born: 65, end: 70 };
+  const labels: [string, string, unknown][] = [];
+  const ink = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    translate() {},
+    scale() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    measureText: (text: string) => ({ width: text.length * 9 }),
+    fillText(text: string) {
+      labels.push([text, ink.font, ink.fillStyle]);
+    },
+  } as unknown as Ink;
+  const input = new HomeInput();
+  for (const [w, h, ratio, touch] of [
+    [480, 270, 1, true],
+    [390, 844, 1, true],
+    [1136, 640, 2, true],
+    [1024, 768, 1, true],
+    [1536, 864, 1, false],
+    [1920, 800, 1, false],
+  ] as const) {
+    const view = {
+      width: w,
+      height: h,
+      ratio,
+      safe: w === 480 ? ([8, 44, 20, 44] as const) : ([0, 22, 18, 22] as const),
+    };
+    input.reset(touch);
+    const visit = input.pull([], null, view, {
+      time: 66,
+      dt: 0.04,
+      steady: true,
+      sens: 1,
+      alias: 'Kestrel',
+      pause() {},
+      skip() {},
+      mute() {},
+    });
+    const safe = input.insets(view, w);
+    const frame = { ...visit, safe, largeCaptions: true };
+    const box = courtCaption(ink, w, h, line, frame, 'Dispatch');
+    assert.ok(box);
+    assert.ok(box.x >= safe[3]! && box.x + box.w <= w - safe[1]!);
+    assert.ok(box.y >= safe[0]! && box.y + box.h <= h - safe[2]!);
+    if (touch)
+      for (const button of gestureBoxes(view, false)) {
+        assert.ok(
+          box.x >= (button.x + button.w) * ratio ||
+            box.y >= (button.y + button.h) * ratio ||
+            box.y + box.h <= button.y * ratio,
+        );
+      }
+    labels.length = 0;
+    box.paint();
+    assert.deepEqual(labels[0], ['DISPATCH', '14px Barlow', kit.ice]);
+    assert.deepEqual(labels[1], ['WAR REPORT', '9px DM', kit.muted]);
+    assert.ok(labels.slice(2).every(([, font]) => font === '15.5px Space'));
+    assert.equal(
+      labels
+        .slice(2)
+        .map(([text]) => text)
+        .join(' '),
+      bulletin,
+    );
+    const rescue = 'Crimson saved Cold Harbor on Tern from the Lattice, and holds it now.';
+    const longer = courtCaption(ink, w, h, { ...line, text: rescue }, frame, 'Dispatch');
+    assert.ok(longer && longer.y >= safe[0]! && longer.y + longer.h <= h - safe[2]!);
+    labels.length = 0;
+    longer.paint();
+    assert.equal(
+      labels
+        .slice(2)
+        .map(([text]) => text)
+        .join(' '),
+      rescue,
+    );
+    assert.equal(courtCaption(ink, w, h, line, { ...frame, time: 70 }, 'Dispatch'), undefined);
+  }
+});
+
+test('interrupted news never restarts mid-caption or displaces a later story', () => {
+  const radio = new CourtDispatch();
+  const first = 'The port is open.';
+  const second = 'Tern has fallen.';
+  assert.equal(radio.follow(60, first, true), undefined);
+  const live = radio.follow(64, first, true)!;
+  assert.equal(live.text, first);
+  assert.equal(radio.follow(65, second, true), live);
+  assert.equal(radio.follow(66, second, false), undefined);
+  assert.equal(radio.follow(67, first, true), undefined);
+  const repeat = radio.follow(103, first, true)!;
+  assert.equal(repeat.born, 103);
+  assert.equal(radio.follow(repeat.end, first, true), undefined);
+  assert.equal(radio.follow(150, first, true), undefined);
+  assert.equal(radio.follow(151, second, true)?.text, second);
+  assert.equal(radio.follow(152, undefined, true), undefined);
+  assert.equal(radio.follow(191, first, true)?.text, first);
 });
