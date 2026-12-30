@@ -33,8 +33,14 @@ export class Spans {
 
   /** Lays a cell over what `out` holds. No offscreen texture per page. */
   copy(cell: number, out: Uint32Array) {
-    this.visit(cell, (pixel, colour) => {
-      out[pixel] = colour === CLEAR ? 0 : colour;
-    });
+    const { refs, colors } = this;
+    // A run at a time, not through `visit`: a battle's crowd takes on hundreds of new cells a second.
+    for (let i = 2 * this.index[cell]!, end = 2 * this.index[cell + 1]!; i < end; i += 2) {
+      const span = refs[i]!;
+      for (let to = span & 65535, from = refs[i + 1]!, last = to + (span >>> 16); to < last; to++, from++) {
+        const colour = colors[from]!;
+        out[to] = colour === CLEAR ? 0 : colour;
+      }
+    }
   }
 }

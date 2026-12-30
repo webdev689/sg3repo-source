@@ -2,13 +2,14 @@ import { hash } from './facades.ts';
 import { habitatAt } from './biomes.ts';
 import { surfacePass } from '../render/roadFilm.ts';
 import { backdropAxis, backdropFaces } from './outerLand.ts';
-import { cutsInto, depthOf } from '../scene/fragments.ts';
+import { cutsInto } from '../scene/fragments.ts';
 import { shelter, sheltered } from './shelters.ts';
 import { forestFloor } from './forestFloor.ts';
 import { disturbed } from './clearance.ts';
+import { dugCell, type DugCell } from './dugGround.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
-import { cl, mix, sm, species, tau } from '../field/kit.ts';
+import { cl, sm, species, tau } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
 import { rock, crystal } from '../field/terrain.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
@@ -266,6 +267,8 @@ export function groundTile(
   distant = false,
   cuts?: readonly Cut[],
   fine = !distant,
+  /** Has a cell that `cuts` reach into, which is drawn with the rest unless it is kept apart. */
+  dug = (cell: DugCell) => dugCell(g, op, cell),
 ) {
   const { count, extent } = gridOf(op),
     { heights } = op;
@@ -296,48 +299,9 @@ export function groundTile(
         sv = soils[k + 1]!,
         sw = soils[k + size + 1]!,
         sq = soils[k + size + 2]!;
-      // A 2.6 m blast is smaller than the 4 m grid. Refine the two
-      // original triangles locally so even a strike between vertices cuts
-      // the visible ground. Boundary vertices sample the same height plane.
       const near = cut.length ? cut.filter((p) => cutsInto(p, x, z, x + step, z + step)) : cut;
       if (near.length) {
-        const at = (a: number, b: number): Point => {
-          const x = u[0] + a * 0.4,
-            z = u[2] + b * 0.4;
-          return [x, op.height(x, z) - depthOf(near, x, z), z];
-        };
-        // The corners' own blend across the cell's two triangles, darkened to slag by the depth of the cut.
-        const soilAt = (a: number, b: number, [x, , z]: Point): Soil => {
-          const p = a / 10,
-            q = b / 10;
-          const blend = (of: (s: Soil) => number) =>
-            p + q <= 1
-              ? of(su) * (1 - p - q) + of(sv) * p + of(sw) * q
-              : of(sq) * (p + q - 1) + of(sv) * (1 - q) + of(sw) * (1 - p);
-          const light = [0, 1, 2].map((c) => blend((s) => s.light[c]!));
-          const inset = depthOf(near, x, z);
-          const slag = tone(0x694330, 0x241e1b, Math.min(1, inset * 4), 0.91 + 0.1 * Math.sin(x * 39 + z * 134));
-          const burnt = [16, 8, 0].map((n) => ((slag >> n) & 255) / 255);
-          const amount = Math.max(0, Math.min(1, inset * 21));
-          return {
-            light: light.map((v, c) => mix(v, burnt[c]!, amount)) as [number, number, number],
-            slope: su.slope * (1 - amount),
-            sun: blend((s) => s.sun),
-            puddle: blend((s) => s.puddle ?? 0) * (1 - amount),
-          };
-        };
-        const nodes = Array.from({ length: 121 }, (_, k) => {
-          const [a, b] = [k % 11, Math.floor(k / 11)],
-            p = at(a, b);
-          return { p, s: soilAt(a, b, p) };
-        });
-        for (let b = 0; b < 10; b++)
-          for (let a = 0; a < 10; a++) {
-            const k = b * 11 + a,
-              [left, right, back, end] = [nodes[k]!, nodes[k + 1]!, nodes[k + 11]!, nodes[k + 12]!];
-            g.ground(left.p, back.p, right.p, left.s, back.s, right.s);
-            g.ground(right.p, back.p, end.p, right.s, back.s, end.s);
-          }
+        dug({ x, z, near, corners: [su, sv, sw, sq] });
         continue;
       }
       const lift = fine && op.detail?.lift[n];

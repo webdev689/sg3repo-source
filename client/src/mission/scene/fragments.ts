@@ -5,6 +5,7 @@ import { hashFloat } from './smoke.ts';
 
 type Panel = Run['cover'][number];
 type Cuts = Run['craters'];
+type Cut = Cuts[number];
 
 /** How far a point is from a cut's middle, or from the line a furrow runs along. */
 function offOf({ x: cx, z: cz, tx, tz }: Cuts[number], x: number, z: number) {
@@ -36,12 +37,45 @@ export const sameCut = (a: Cuts[number], b: Cuts[number]) =>
   a.tz === b.tz &&
   a.lip === b.lip;
 
+/** How wide the squares are that the ground is told apart by, metres, and how many lie side by side before their
+ *  numbers come round again: `Pits` in the room does the same. */
+const SQUARE = 16,
+  ROUND = 16;
+const square = (at: number) => Math.floor(at / SQUARE) & (ROUND - 1);
+/** As few cuts as this are asked one by one. */
+const FEW = 6;
+const none: Cuts = [];
+const squares = new WeakMap<Cuts, { of: number; near: Cut[][] }>();
+
+/** The cuts that may reach a point. A long battle digs a hundred, and a frame asks for thousands of points. */
+function reaching(cuts: Cuts, x: number, z: number) {
+  if (cuts.length <= FEW) return cuts;
+  let kept = squares.get(cuts);
+  if (kept?.of !== cuts.length) {
+    const near: Cut[][] = [];
+    for (const cut of cuts) {
+      const [left, top, right, bottom] = cutBounds(cut);
+      // A hand wider than it is, so that no rounding of a point at its edge puts it in a square without the cut.
+      const across = (from: number, to: number) => {
+        const first = Math.floor((from - 0.1) / SQUARE);
+        const many = Math.min(ROUND, Math.floor((to + 0.1) / SQUARE) - first + 1);
+        return Array.from({ length: many }, (_, i) => (first + i) & (ROUND - 1));
+      };
+      const columns = across(left, right);
+      for (const row of across(top, bottom))
+        for (const column of columns) (near[row * ROUND + column] ??= []).push(cut);
+    }
+    squares.set(cuts, (kept = { of: cuts.length, near }));
+  }
+  return kept.near[square(z) * ROUND + square(x)] ?? none;
+}
+
 /** Depth below grade, matching Damage in the room: below zero on the lip a strike throws up. Soil cannot erode below
  *  the basal layer. */
 export function depthOf(cuts: readonly Cuts[number][], x: number, z: number) {
   let depth = 0,
     raised = 0;
-  for (const c of cuts) {
+  for (const c of reaching(cuts, x, z)) {
     if (c.lip) {
       const out = offOf(c, x, z) / c.radius;
       if (out >= 1.3) continue;

@@ -24,18 +24,20 @@ export function shared(data: Float32Array) {
       hash = Math.imul(hash ^ bits[from + k]!, 0x9e3779b1);
       hash ^= hash >>> 15;
     }
-    let place = hash & (size - 1);
-    for (; places[place]; place = (place + 1) & (size - 1)) {
-      const to = (places[place]! - 1) * FLOATS;
+    let place = hash & (size - 1),
+      kind = places[place]!;
+    for (; kind; kind = places[(place = (place + 1) & (size - 1))]!) {
+      const to = (kind - 1) * FLOATS;
       let k = 0;
       while (k < FLOATS && bits[to + k] === bits[from + k]) k++;
       if (k === FLOATS) break;
     }
-    if (!places[place]) {
-      bits.copyWithin(kinds * FLOATS, from, from + FLOATS);
-      places[place] = ++kinds;
+    if (!kind) {
+      const to = kinds * FLOATS;
+      for (let k = 0; k < FLOATS; k++) bits[to + k] = bits[from + k]!;
+      places[place] = kind = ++kinds;
     }
-    which[i] = places[place]! - 1;
+    which[i] = kind - 1;
   }
   return { corners: data.subarray(0, kinds * FLOATS), which: kinds > 0xffff ? which : even(which) };
 }

@@ -3,6 +3,7 @@
 import { basis, zoom } from '../render/geometry.ts';
 import type { FieldG, G, Camera, Point, Colour, Usage } from '../render/g.ts';
 import { cutBounds, cutsInto, depthOf, sameCut } from '../scene/fragments.ts';
+import type { Reach } from './runoff.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { firm, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
@@ -28,7 +29,7 @@ export type FieldPart = Geometry &
   };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
-type Dug = { key: string; cuts: Cut[] };
+type Dug = { key: string; cuts: Cut[]; wet?: string };
 export type Snapshot = {
   contact?: { id: number; x: number; y: number; z: number };
   parts: readonly Changed[];
@@ -167,6 +168,9 @@ export function digs(op: Region, x: number, z: number, height = op.height(x, z))
 const SETTLED = 6,
   STREWN = 30;
 /** A crater told apart from any other, and from itself once it is deeper. */
+/** How far from its water's course a stream asks how high the ground is, metres: its bank and its splash fan. */
+export const BANK = 12;
+type Section = Pick<Reach, 'x' | 'z' | 'x1' | 'z1'>;
 const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
@@ -229,8 +233,15 @@ export class FieldWear {
   tileKey(id: number) {
     return this.tiles.get(id)?.key ?? '';
   }
-  streamKey(id: number) {
-    return this.channels.get(id)?.key ?? '';
+  /** What was dug within reach of a tile's stream, whose `sections` those are: a hole further off leaves it be. */
+  streamKey(id: number, sections: readonly Section[]) {
+    const dug = this.channels.get(id);
+    if (!dug) return '';
+    const wets = (cut: Cut) =>
+      sections.some(({ x, z, x1, z1 }) =>
+        cutsInto(cut, Math.min(x, x1) - BANK, Math.min(z, z1) - BANK, Math.max(x, x1) + BANK, Math.max(z, z1) + BANK),
+      );
+    return (dug.wet ??= dug.cuts.filter(wets).map(cutKey).join('/'));
   }
   tileCuts(id: number) {
     return this.tiles.get(id)?.cuts;
@@ -313,7 +324,7 @@ export class FieldWear {
       mark(this.tiles, 128, reach);
       // A section belongs to its upstream tile. Its four-metre step, bank and splash
       // fan can sample the grade across either edge or across a corner.
-      mark(this.channels, 128, { west: 12, east: 12, across: 12 });
+      mark(this.channels, 128, { west: BANK, east: BANK, across: BANK });
       mark(this.cover, 64, within);
     }
   }

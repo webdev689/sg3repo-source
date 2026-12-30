@@ -9,6 +9,9 @@ use alloc::{vec, vec::Vec};
 
 pub(crate) mod collapse;
 pub mod field;
+mod pits;
+pub(crate) use pits::Pit;
+use pits::{Pits, dig};
 pub const BLAST_RADIUS: f64 = 4.3;
 pub const SMASH_RADIUS: f64 = 0.9;
 fn blast_force(distance: f64, radius: f64) -> u8 {
@@ -45,10 +48,6 @@ const ROWS: [(f64, f64); 14] = [
     (29., -122.),
 ];
 const COUNT: usize = ROWS.len() * 4;
-/// The most small craters, a grenade's or a round's, that the ground keeps.
-const HOLD: usize = 24;
-/// The most it keeps in all once a mission's strikes dig it too.
-const DUG: usize = 96;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Panel {
@@ -130,65 +129,25 @@ impl Bounds {
         Some(start)
     }
 }
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Pit {
-    pub(crate) x: f64,
-    pub(crate) z: f64,
-    pub(crate) radius: f64,
-    pub(crate) depth: f64,
-    /// How high the soil a big blast threw out stands round it.
-    pub(crate) lip: f64,
-    /// The other end of a furrow.
-    pub(crate) to: Option<[f64; 2]>,
-}
-impl Pit {
-    /// A crater of the old, small kind, all within its radius.
-    const fn small(x: f64, z: f64, radius: f64, depth: f64) -> Self {
-        Self { x, z, radius, depth, lip: 0., to: None }
-    }
-    /// How far a point is from it.
-    fn off(&self, x: f64, z: f64) -> f64 {
-        let (mut cx, mut cz) = (self.x, self.z);
-        if let Some([tx, tz]) = self.to {
-            let (dx, dz) = (tx - cx, tz - cz);
-            let part = crate::maths::unit(((x - cx) * dx + (z - cz) * dz) / max(1e-9, dx * dx + dz * dz));
-            (cx, cz) = (cx + dx * part, cz + dz * part);
-        }
-        hypot(&[x - cx, z - cz])
-    }
-    /// How far it lowers the ground at a point, and how far its lip raises it.
-    fn cut(&self, x: f64, z: f64) -> [f64; 2] {
-        let out = self.off(x, z) / self.radius;
-        let rim = (out - 0.86) / 0.44;
-        let lip = if (0. ..1.).contains(&rim) { rim * (1. - rim) * 4. } else { 0. };
-        [self.depth * max(0., 1. - out * out), self.lip * lip * lip]
-    }
-    /// How far from its middle it changes the ground.
-    pub(crate) fn reach(&self) -> f64 {
-        let half = self.to.map_or(0., |[x, z]| hypot(&[x - self.x, z - self.z]));
-        self.radius * if self.lip > 0. { 1.3 } else { 1. } + half
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct Damage {
     /// The opening's, by their place in `ROWS`. None on a mission's own ground.
     panels: Vec<Panel>,
-    craters: Vec<Pit>,
+    craters: Pits,
 }
 impl Default for Damage {
     fn default() -> Self {
-        Self { panels: vec![SOUND; COUNT], craters: Vec::new() }
+        Self { panels: vec![SOUND; COUNT], craters: Pits::none() }
     }
 }
 impl Damage {
     /// Ground with none of the opening's panels on it.
     pub(crate) const fn bare() -> Self {
-        Self { panels: Vec::new(), craters: Vec::new() }
+        Self { panels: Vec::new(), craters: Pits::none() }
     }
     /// Excavation footprints for invalidating navigation. Only `Run::crater_depth` samples the resulting grade.
     pub(crate) fn craters(&self) -> &[Pit] {
-        &self.craters
+        self.craters.all()
     }
 
     /// Only intact panels block a path. The steering grid is rebuilt after this tick's impacts.
@@ -214,7 +173,7 @@ impl Damage {
         }
         out.close("]");
         out.open("craters", "[");
-        for pit in &self.craters {
+        for pit in self.craters() {
             out.open("", "{");
             out.number("x", pit.x);
             out.number("z", pit.z);
@@ -232,37 +191,10 @@ impl Damage {
         out.close("]");
     }
     pub(crate) fn dug(&self, x: f64, z: f64) -> f64 {
-        let (mut depth, mut lip) = (0., 0.);
-        for pit in &self.craters {
-            if pit.lip > 0. {
-                if pit.off(x, z) < pit.radius * 1.3 {
-                    let [cut, rim] = pit.cut(x, z);
-                    (depth, lip) = (max(depth, cut), max(lip, rim));
-                }
-                continue;
-            }
-            let dx = x - pit.x;
-            let dz = z - pit.z;
-            let slope = max(0., 1. - (dx * dx + dz * dz) / (pit.radius * pit.radius));
-            depth = max(depth, pit.depth * slope * slope);
-        }
-        // A lip gives way where another crater cuts into it.
-        if lip > 0. { depth - lip * max(0., 1. - depth / 0.3) } else { depth }
+        self.craters.dug(x, z)
     }
-    /// A hole from the sky, or a furrow. One dug again in its own place only deepens. Once there are as many as the
-    /// ground keeps, the smallest fills in, and of those the oldest.
     pub(crate) fn dig_pit(&mut self, pit: Pit) {
-        let same = |cut: &Pit| cut.to == pit.to && hypot(&[cut.x - pit.x, cut.z - pit.z]) < 0.35 && cut.lip > 0.;
-        if let Some(cut) = self.craters.iter_mut().find(|cut| same(cut)) {
-            cut.depth = max(cut.depth, pit.depth);
-            cut.radius = max(cut.radius, pit.radius);
-        } else {
-            if self.craters.len() >= DUG {
-                let least = (0..DUG).min_by(|&a, &b| self.craters[a].radius.total_cmp(&self.craters[b].radius));
-                self.craters.remove(least.unwrap_or(0));
-            }
-            self.craters.push(pit);
-        }
+        self.craters.dig_pit(pit);
     }
     pub(crate) fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {
         let mut hit = None;
@@ -275,19 +207,6 @@ impl Damage {
             }
         }
         hit
-    }
-}
-
-fn dig(cuts: &mut Vec<Pit>, x: f64, z: f64, y: f64, scale: f64) {
-    let strength = clamp(1. - max(0., y) * 0.45, 0.25, 1.);
-    let pit = Pit::small(x, z, (1.55 + 1.05 * strength) * scale, 0.36 * strength * scale);
-
-    if let Some(previous) = cuts.iter_mut().find(|cut| hypot(&[cut.x - x, cut.z - z]) < 0.35) {
-        if previous.depth < pit.depth {
-            *previous = pit;
-        }
-    } else if cuts.len() < DUG && cuts.iter().filter(|cut| cut.lip <= 0.).count() < HOLD {
-        cuts.push(pit);
     }
 }
 
@@ -441,13 +360,13 @@ impl Run {
         if let Some(land) = &self.land {
             let y = y - land.height(x, z);
             if y < 1.75 && land.digs(x, z) {
-                dig(&mut self.damage.craters, x, z, y, scale);
+                self.damage.craters.dig(x, z, y, scale);
             }
             return;
         }
         // Never undermine the induction pad or the exit. Overlapping cuts meet at the deeper surface.
         if z < -89. && y < 1.75 && hypot(&[x, z + 101.]) > 5.2 {
-            dig(&mut self.damage.craters, x, z, y, scale);
+            self.damage.craters.dig(x, z, y, scale);
         }
     }
     // Sweep each 5 ms grenade substep, reflecting only the velocity component into a face.
@@ -506,7 +425,7 @@ mod tests {
         for _ in 0..10 {
             run.blast_cover(16., -108., 0.);
         }
-        assert_eq!(run.damage.craters.len(), 1);
+        assert_eq!(run.damage.craters().len(), 1);
         assert_eq!(run.crater_depth(16., -108.), 0.36);
         assert_eq!(run.crater_depth(16., -104.), 0.);
         let range = run.soil_range([16., 1.64, -106.], [0., -1., -1.]);
@@ -521,24 +440,24 @@ mod tests {
             run.damage.dig_pit(Pit { x: f64::from(n) * 20., z: 0., radius: 4., depth: 1., lip: 0.3, to: None });
         }
         for n in 0..30 {
-            super::dig(&mut run.damage.craters, f64::from(n) * 20., 50., 0., 1.);
+            run.damage.craters.dig(f64::from(n) * 20., 50., 0., 1.);
         }
-        assert_eq!(run.damage.craters.iter().filter(|cut| cut.lip <= 0.).count(), super::HOLD);
+        assert_eq!(run.damage.craters().iter().filter(|cut| cut.lip <= 0.).count(), super::pits::HOLD);
         for n in 0..90 {
             run.damage.dig_pit(Pit { x: f64::from(n) * 20., z: 90., radius: 4., depth: 1., lip: 0.3, to: None });
         }
-        super::dig(&mut run.damage.craters, 0., 150., 0., 1.);
-        assert_eq!(run.damage.craters.len(), super::DUG);
+        run.damage.craters.dig(0., 150., 0., 1.);
+        assert_eq!(run.damage.craters().len(), super::pits::DUG);
     }
     /// `destruction.test.ts` holds the drawn ground to the same figures.
     #[test]
     fn a_bombs_crater_and_a_furrow_are_as_deep_as_they_are_drawn() {
         let mut run = new_run();
-        run.damage.craters = alloc::vec![
+        run.damage.craters = super::Pits::from(alloc::vec![
             Pit { x: 10., z: -20., radius: 4., depth: 1.1, lip: 0.4, to: None },
             Pit { x: 13., z: -23., radius: 0.8, depth: 0.3, lip: 0.12, to: Some([19., -31.]) },
             Pit::small(6., -20., 2., 0.36),
-        ];
+        ]);
         let drawn = [
             (10., -20., 1.1),
             (14.3, -20., -0.399_586_9),
