@@ -28,14 +28,14 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
       cell.label,
     ]);
   assert.deepEqual(bindings(false), [
-    ['B', 'QUICK CUT'],
-    ['Z', 'DRAW BLADE'],
+    ['V', 'QUICK CUT'],
+    ['3', 'DRAW BLADE'],
     ['M', 'CODEX'],
     ['I', 'STARFARER'],
   ]);
   assert.deepEqual(bindings(true), [
-    ['B', 'STRIKE'],
-    ['Z', 'SHEATHE'],
+    ['V', 'STRIKE'],
+    ['3', 'SHEATHE'],
     ['M', 'CODEX'],
     ['I', 'STARFARER'],
   ]);
@@ -53,12 +53,12 @@ test('the lower-right strip switches from quick/draw to blade bindings and back'
   );
 });
 
-test('B is the one melee attack: single presses, view and utility left alone, no other attack key', () => {
+test('V is the one melee attack: single presses, view and utility left alone, no other attack key', () => {
   const { shell } = shellAt('breach');
-  hear(shell, [key('B'), key('B', true, true), key('z'), key('l'), key('n'), key('v'), key('f')], VIEW);
+  hear(shell, [key('V'), key('V', true, true), key('3'), key('l'), key('n'), key('b'), key('f')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });
   shell.run = runAt('breach', { blade });
-  hear(shell, [key('b'), key('l'), key('n'), key('z')], VIEW);
+  hear(shell, [key('v'), key('l'), key('n'), key('3')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['quick', 'blade'] });
   hear(shell, [key('j')], VIEW);
   assert.equal(controls(shell, null).fire, true);
@@ -101,12 +101,12 @@ test('unarmed players, reloads, climbing, menus and rescue never dispatch blade 
     assert.equal(keys.length, stays ? 2 : 0, state.action);
     for (const cell of keys) assert.notEqual(cell.tint, lit.cells[0]!.tint);
     if (stays && !state.blade) assert.deepEqual([strip.x, strip.width], [lit.x, lit.width], state.action);
-    hear(shell, [key('b'), key('z'), key('n'), key('l')], VIEW);
+    hear(shell, [key('v'), key('3'), key('n'), key('l')], VIEW);
     assert.equal(shell.take().acts, undefined);
   }
   const { shell } = shellAt('breach');
   shell.route = 'paused';
-  hear(shell, [key('b'), key('z')], VIEW);
+  hear(shell, [key('v'), key('3')], VIEW);
   assert.deepEqual(shell.take(), {});
 });
 
@@ -136,14 +136,14 @@ test('controller B resolves once, on early release or after a hold. Cancellation
   assert.deepEqual(shell.take(), { fire: true });
 });
 
-test('a boost pack takes nothing from the blade: the same keys, and Z or a held B draws it', () => {
+test('a boost pack takes nothing from the blade: the same keys, and 3 or a held B draws it', () => {
   const profile = fileOf({ boostPack: true });
   const { shell } = shellAt('breach', { profile });
   assert.deepEqual(
     fieldStrip(shell.run!, profile, edge, 'pad').cells.map((cell) => cell.key),
     ['B', 'HOLD B', 'VIEW', 'START'],
   );
-  hear(shell, [key('z')], VIEW);
+  hear(shell, [key('3')], VIEW);
   assert.deepEqual(shell.take(), { acts: ['blade'] });
   controls(shell, padOf([1]));
   shell.run = { ...shell.run!, t: shell.run!.t + 0.3 };
@@ -263,13 +263,13 @@ test('the displayed shortcuts reach the live mission and return to the same load
   }
   // Pressed again as each strike ends, the one attack chains on to the heavy.
   for (const [button, action] of [
-    ['B', 'quick'],
-    ['Z', 'draw'],
-    ['B', 'light1'],
-    ['B', 'light2'],
-    ['B', 'light3'],
-    ['B', 'heavy'],
-    ['Z', 'sheathe'],
+    ['V', 'quick'],
+    ['3', 'draw'],
+    ['V', 'light1'],
+    ['V', 'light2'],
+    ['V', 'light3'],
+    ['V', 'heavy'],
+    ['3', 'sheathe'],
   ] as const) {
     const run = shell.run!;
     assert.ok(fieldStrip(run, run.profile, edge, 'keys').cells.some((cell) => cell.key === button));

@@ -1,4 +1,6 @@
 // Both grenade lessons read the room's state. No local countdown or attempt counter survives a retry.
+import { fieldKeys } from '../platform/keyBindings.ts';
+import type { Prefs } from '../platform/messages.ts';
 import { fragClock } from '../platform/itemFacts.ts';
 import type { Run } from './run.ts';
 
@@ -61,7 +63,7 @@ function struckSeal({ trace, t }: West, seal: Wall) {
   );
 }
 
-export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean) {
+export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean, prefs?: Pick<Prefs, 'keyPreset'>) {
   const { x, z } = run.p;
   const beyond = pastLine(seal, x);
   if (liveThrow(run)) {
@@ -77,7 +79,9 @@ export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean) {
     return { action: refill, hint: 'You’ll pick one up automatically.', field: refill, light: false, shot };
   }
   if (run.blade?.drawn && run.blade.ready !== false && run.blade.action !== 'sheathe' && idle(run)) {
-    const stow = touch ? 'Sheathe   Then throw a grenade.' : (pad ? 'Hold B' : 'Z') + '   Sheathe to throw a grenade.';
+    const stow = touch
+      ? 'Sheathe   Then throw a grenade.'
+      : (pad ? 'Hold B' : fieldKeys(prefs).blade) + '   Sheathe to throw a grenade.';
     return { action: stow, hint: 'Aim for the orange X.', field: stow, light: false, shot };
   }
   const linedUp = atLine(seal, x, z);

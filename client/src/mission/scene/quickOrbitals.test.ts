@@ -4,7 +4,7 @@ import type { Run } from '../run.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 import { C, painter } from '../arms/painter.ts';
 import { ordnance, ordnanceIcon, pieceOf } from '../../platform/ordnance.ts';
-import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus } from './quickOrbitals.ts';
+import { drawOrbitals, orbitalHit, orbitalLayout, orbitalSlots, orbitalStatus, orbitalTab } from './quickOrbitals.ts';
 
 function surface() {
   return {
@@ -49,6 +49,34 @@ test('quick calls keep the same slots through cooldown, deployment, empty charge
   assert.deepEqual(orbitalSlots(run), [4]);
   run.step = 'orbit';
   assert.deepEqual(orbitalSlots(run), []);
+});
+
+test('the tab distinguishes tapping Q from holding a control or casting a ready beacon', () => {
+  const pen = painter({ rect() {}, icon() {} }, { glyphs: {} });
+  const labels: string[] = [];
+  const capture = {
+    ...pen,
+    text(value: string) {
+      labels.push(value);
+    },
+  };
+  const read = (
+    ...args: [key: string, open?: boolean, casting?: 'CAST' | 'LET GO' | false, mode?: 'toggle' | 'hold']
+  ) => {
+    labels.length = 0;
+    orbitalTab(capture, 0, 0, 129, 23, C.teal, 'ORBITALS', ...args);
+    return labels[1];
+  };
+  assert.equal(read('Q'), 'TAP');
+  assert.equal(read('Q', true, false, 'toggle'), 'TAP');
+  assert.equal(read('Q', true, false, 'hold'), 'HOLD');
+  assert.equal(read('↑', false, false, 'toggle'), 'HOLD');
+  assert.equal(read('', true), undefined);
+  assert.equal(read('Q', false, 'CAST'), 'CAST');
+  assert.equal(read('Q', false, 'LET GO'), 'LET GO');
+  labels.length = 0;
+  orbitalTab(capture, 0, 0, 129, 23, C.teal, 'VESSEL', 'N');
+  assert.equal(labels[1], 'HOLD');
 });
 
 test('the tab and rows have separate hit areas and respect notches, pause and the pickup feed', () => {

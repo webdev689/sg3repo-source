@@ -16,6 +16,13 @@ const gameGroups = {
     ['ambience', 'Ambience', 'Background sound in mission areas.', 0, 100, 1],
   ],
   Controls: [
+    ['keyPreset', 'Keyboard preset', 'See the Controls tab for every field shortcut.', fieldChoices.keyPreset],
+    [
+      'ordnanceMode',
+      'Ordnance menu',
+      'Tap Q to open and close Orbitals, or hold Q while choosing a number.',
+      fieldChoices.ordnanceMode,
+    ],
     ['sens', 'Look sensitivity', 'Mouse and touch camera speed.', 25, 200, 5],
     ['adsSens', 'Aim sensitivity', 'Camera speed while aiming down sights.', 25, 200, 5],
     ['padSens', 'Controller sensitivity', 'Turn speed on the right stick.', 25, 200, 5],
@@ -50,69 +57,77 @@ const launcherFields = [
   ['rotate', 'Rotate stories', 'Advance the carousel on its own. Reduced motion takes priority.'],
   ['seconds', 'Story interval', 'Time to read each story.', [8, 15, 25, 40]],
 ];
-const controls = [
-  ['Basics'],
-  ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
-  ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
-  ['Pause / Resume', 'P / Esc', 'Start', 'Pause / Resume'],
-  ['Mute / Unmute', 'U', 'Settings', 'Settings'],
-  ['In the field'],
-  ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
-  ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
-  ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
-  ['Interact', 'E', 'A', 'Use'],
-  ['Use utility', 'F', 'D-pad left', 'Utility'],
-  ['Codex', 'M', 'View', 'Codex'],
-  ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
-  ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-  ['Close Codex', 'Esc / M', 'B / View', 'Tap ×'],
-  ['Ordnance'],
-  ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
-  ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
-  ['Aim mission call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
-  ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / II (pause)'],
-  ['Refill ordnance', 'Tap T', 'Tap D-pad down', 'Fill'],
-  ['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse'],
-  ['Combat'],
-  ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
-  ['Throw grenade', 'G', 'RB', 'Throw'],
-  ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
-  ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
-  ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
-  ['Reload', 'R', 'X', 'R'],
-  ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
-  ['Repair vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
-  ['Squad'],
-  ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
-  ['Cancel orders', 'Release held T', 'Release held ↓', 'Tap Squad again'],
-  ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
-  ['Carry / Set down', 'E', 'A', 'Use'],
-  ['Starfarer', 'I', 'Start', 'Pause (II)'],
-  ['Sol Court'],
-  ['Commander camera', 'V', 'R3', 'View'],
-  ['Interact', 'E / Enter', 'A', 'Tap'],
-  ['Back', 'Q / Backspace', 'B', 'Back'],
-  ['City directory', 'Tab', 'View', 'Tap location'],
-  ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
-  ['Vessel'],
-  ['Crew / Operations', 'E', 'A', 'Tap the screen'],
-  ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
-  ['Commander camera', 'V', 'R3', 'View'],
-  ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
-  ['Galaxy map'],
-  ['Choose a planet', 'Left / Right', 'D-pad left / right', 'Tap planet'],
-  ['Open Intel', 'I', 'Point and press A', 'Tap Intel'],
-  ['Open system', 'Enter', 'Point and press A', 'Tap System'],
-  ['Warp to planet', 'Enter in system', 'Point and press A', 'Tap Warp'],
-  ['Back', 'Esc', 'B', 'Back arrow'],
-  ['Mission planning'],
-  ['Choose a region', 'Left / Right', 'D-pad left / right', 'Tap region'],
-  ['Plan mission', 'Enter at site', 'Point and press A', 'Plan mission'],
-  ['Choose landing', 'WASD', 'Left stick', 'Tap map'],
-  ['Mission / Squad', 'Q / E', 'LB / RB', 'Tap tab'],
-  ['Back', 'Esc / Backspace', 'B', 'Back'],
-  ['Transmat pad · Ready / Stop', 'E', 'A', 'Ready / Stop'],
-];
+function controlRows({ keyPreset, ordnanceMode }) {
+  const keys = fieldLayouts[keyPreset];
+  return [
+    ['Basics'],
+    ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
+    ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
+    ['Pause / Resume', 'P / Esc', 'Start', 'Pause / Resume'],
+    ['Mute / Unmute', 'U', 'Settings', 'Settings'],
+    ['In the field'],
+    ['Jump / Climb', 'Space', 'LB', 'Jump / Climb'],
+    ['Crouch / Slide', 'C', 'R3', 'Low / Slide'],
+    ['Boost pack', 'Space in air', 'LB in air', 'Boost in air'],
+    ['Interact', 'E', 'A', 'Use'],
+    ['Use utility', keys.utility, 'D-pad left', 'Utility'],
+    ['Codex', 'M', 'View', 'Codex'],
+    ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
+    ['Zoom map', 'E / Enter', 'A', 'Tap map'],
+    ['Close Codex', 'Esc / M', 'B / View', 'Tap ×'],
+    ['Ordnance'],
+    [
+      'Call orbital',
+      ordnanceMode === 'hold' ? 'Hold Q + number' : 'Tap Q, then a number',
+      'Hold ↑ + face button',
+      'Orbitals / item',
+    ],
+    ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
+    ['Aim mission call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
+    ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / II (pause)'],
+    ['Refill ordnance', 'Tap T', 'Tap D-pad down', 'Fill'],
+    ['Grenades hit / bounce', keys.fuse, 'D-pad right', 'Fuse'],
+    ['Combat'],
+    ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
+    ['Throw grenade', 'G', 'RB', 'Throw'],
+    ['Melee attack', keys.melee, 'Tap B', 'Quick cut / Strike'],
+    ['Draw / Sheathe blade', keys.blade, 'Hold B', 'Draw blade / Sheathe'],
+    ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
+    ['Reload', 'R', 'X', 'R'],
+    ['Switch weapon', keyPreset === 'classic' ? 'Wheel / X / Tab / 1 / 2' : 'Wheel / X / 1 / 2', 'Y', 'Swap'],
+    ['Repair vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
+    ['Squad'],
+    ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
+    ['Cancel orders', 'Release held T', 'Release held ↓', 'Tap Squad again'],
+    ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
+    ['Carry / Set down', 'E', 'A', 'Use'],
+    ['Starfarer', keys.inventory, 'Start', 'Pause (II)'],
+    ['Sol Court'],
+    ['Commander camera', 'V', 'R3', 'View'],
+    ['Interact', 'E / Enter', 'A', 'Tap'],
+    ['Back', 'Q / Backspace', 'B', 'Back'],
+    ['City directory', 'Tab', 'View', 'Tap location'],
+    ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
+    ['Vessel'],
+    ['Crew / Operations', 'E', 'A', 'Tap the screen'],
+    ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+    ['Commander camera', 'V', 'R3', 'View'],
+    ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+    ['Galaxy map'],
+    ['Choose a planet', 'Left / Right', 'D-pad left / right', 'Tap planet'],
+    ['Open Intel', 'I', 'Point and press A', 'Tap Intel'],
+    ['Open system', 'Enter', 'Point and press A', 'Tap System'],
+    ['Warp to planet', 'Enter in system', 'Point and press A', 'Tap Warp'],
+    ['Back', 'Esc', 'B', 'Back arrow'],
+    ['Mission planning'],
+    ['Choose a region', 'Left / Right', 'D-pad left / right', 'Tap region'],
+    ['Plan mission', 'Enter at site', 'Point and press A', 'Plan mission'],
+    ['Choose landing', 'WASD', 'Left stick', 'Tap map'],
+    ['Mission / Squad', 'Q / E', 'LB / RB', 'Tap tab'],
+    ['Back', 'Esc / Backspace', 'B', 'Back'],
+    ['Transmat pad · Ready / Stop', 'E', 'A', 'Ready / Stop'],
+  ];
+}
 let bindingGroup = '';
 let draftGame,
   draftLocal,
@@ -122,13 +137,17 @@ const readout = (key, value) => (sensitivity(key) ? (value / 100).toFixed(2) + '
 function settingRow([k, name, desc, min, max, step]) {
   const v = (settingsPage === 'game' ? draftGame : draftLocal)[k];
   let widget;
-  if (Array.isArray(min)) {
+  if (Array.isArray(min) || Object.hasOwn(fieldChoices, k)) {
+    const choices = Array.isArray(min) ? min.map((n) => [n, n + ' seconds']) : Object.entries(min);
     widget =
       '<span class="selectbox"><select id="opt-' +
       k +
       '">' +
-      min
-        .map((n) => '<option value="' + n + '" ' + (v === n ? 'selected' : '') + '>' + n + ' seconds</option>')
+      choices
+        .map(
+          ([value, label]) =>
+            '<option value="' + value + '" ' + (v === value ? 'selected' : '') + '>' + label + '</option>',
+        )
         .join('') +
       '</select>' +
       icon('down') +
@@ -185,7 +204,13 @@ function setValues() {
     if (input.type === 'range') updateRange();
     input.oninput = () => {
       let obj = settingsPage === 'game' ? draftGame : draftLocal;
-      obj[k] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? input.value / 100 : +input.value;
+      obj[k] = Object.hasOwn(fieldChoices, k)
+        ? input.value
+        : input.type === 'checkbox'
+          ? input.checked
+          : input.type === 'range'
+            ? input.value / 100
+            : +input.value;
       if (input.type === 'range') {
         updateRange();
         if (k === 'music' && settingsPage === 'launcher') audio.volume = obj[k];
@@ -197,6 +222,7 @@ function setValues() {
   if ($('#opt-seconds')) $('#opt-seconds').disabled = !draftLocal.rotate || draftGame.steady;
 }
 function controlsView() {
+  const controls = controlRows(draftGame);
   const labels = ['Action', 'Keyboard', 'Controller', 'Touch'];
   const areas = controls.filter((row) => row.length === 1).map(([title]) => title);
   let visible = true;

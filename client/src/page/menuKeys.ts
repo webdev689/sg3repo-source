@@ -60,7 +60,9 @@ const CONTROL = 'button:enabled, input:enabled, select:enabled';
 /** What the arrows, Tab and the pad stop at in `panel`, shown: with `simple`, one stop per field, as each selector's
  *  swatches and its back arrow are passed over, and the tabs' pages too. */
 export function recordNodes(panel: HTMLElement, simple = false): HTMLElement[] {
-  return [...panel.querySelectorAll<HTMLElement>(`${CONTROL},[role=tabpanel],.pScroll[tabindex]`)].filter(
+  return [
+    ...panel.querySelectorAll<HTMLElement>(`${CONTROL},[role=tabpanel],.pScroll[tabindex],#controlReference`),
+  ].filter(
     (node) =>
       node.offsetWidth &&
       node.offsetHeight &&
@@ -193,10 +195,11 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     const grid = control?.parentElement;
     if (menu.route === 'paused' && grid?.id === 'packGrid' && i >= 0) return moveInPack(list, i, grid, step);
     // Overlong transcripts and the control table also work without a pointer.
-    if (control?.classList?.contains('pScroll')) {
-      const before = control.scrollTop;
-      control.scrollTop += step * control.clientHeight * 0.78;
-      if (control.scrollTop !== before) return;
+    const scroll = control?.id === 'controlReference' ? control.parentElement : control;
+    if (scroll?.classList?.contains('pScroll')) {
+      const before = scroll.scrollTop;
+      scroll.scrollTop += step * scroll.clientHeight * 0.78;
+      if (scroll.scrollTop !== before) return;
     }
     recordFocus(list[stopFrom(i, step, list.length, false)]);
     return;
@@ -231,7 +234,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     }
     return;
   }
-  // A choice of the desktop app's (Settings' graphics API): Left and Right, keys or pad, step through its options.
+  // Settings choices use Left and Right on both keyboard and pad.
   const choice = control as HTMLSelectElement | null;
   if (choice?.tagName === 'SELECT') {
     const index = choice.selectedIndex + step;

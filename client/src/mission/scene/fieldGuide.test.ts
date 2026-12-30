@@ -15,7 +15,7 @@ const guide = (more: object, mode: Hands = 'keys', profile = file) =>
 
 test('the first row calls Gatling in the lane or the Boost pack at the west relay', () => {
   for (const [device, hold, sheathe, cast, row] of [
-    ['keys', 'Hold Q', 'Z', 'Q', '1'],
+    ['keys', 'Tap Q', '3', 'Q', '1'],
     ['pad', 'Hold D-pad ↑', 'Hold B', 'D-pad ↑', 'A'],
     ['touch', 'Orbitals', 'Sheathe', 'Cast', 'Tap'],
   ] as const) {
@@ -276,4 +276,14 @@ test('the heavy primer also observes the boundary, captures, live grenades and e
   ])
     assert.equal(guide({ ...equipped, ...more }), undefined);
   assert.match(guide(equipped)!, /Lob a grenade/);
+});
+
+test('the live lesson follows the device preset and menu mode independently', () => {
+  const hint = (more: object, keyPreset: 'close' | 'classic') =>
+    new FieldGuide().hint(scene(more), file, 'keys', false, -1, false, { keyPreset, ordnanceMode: 'hold' });
+  assert.match(hint({}, 'close')!, /^Hold Q/);
+  assert.match(hint({ blade: { drawn: true } }, 'classic')!, /^Z   Sheathe/);
+  const wounded = { step: 'operation', p: { ...p, hp: 35 }, utility: { stock: 1, item: { kind: 'medkit' } } };
+  assert.match(hint(wounded, 'close')!, /^4   Use a Medpatch/);
+  assert.match(hint(wounded, 'classic')!, /^F   Use a Medpatch/);
 });

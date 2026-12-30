@@ -70,10 +70,22 @@ test('a soldier can fire with the orders open, and a call to the vessel and an o
   assert.ok(shell.orbitalsOpen && !shell.orders.open);
   send(key('t', false), key('q', false));
   assert.equal(asked(), undefined);
+  assert.ok(shell.orbitalsOpen);
+  send(key('q'), key('q', false));
+  assert.equal(asked(), undefined);
   asked(padOf([13]));
   assert.deepEqual(asked(padOf([13, 12, 1])), ['holdPosition']);
   assert.ok(!shell.orbitalsOpen);
   assert.equal(asked(padOf()), undefined);
+});
+
+test('going down with Orbitals toggled frees the squad controls on the same stage', () => {
+  const { shell, send } = withSquad(undefined, pack);
+  send(key('q'), key('q', false));
+  assert.deepEqual(shell.take(), { orbitals: true });
+  shell.stepped({ ...shell.run!, squad: { ...squadOf(), fall: down } }, []);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(shell.quick.active, false);
 });
 
 test('a controller gives orders with the pad held down and a face button, which then does nothing of its own', () => {

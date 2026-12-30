@@ -9,12 +9,18 @@ import { screenOf } from './screen.ts';
 import { activeStop, orders } from './watchOrders.ts';
 
 const controls = [
-  ['keys', 'Press E', 'Press Space', 'Hold Q and press 1.', 'Tap Q.', 'Press Z'],
+  ['keys', 'Press E', 'Press Space', 'Tap Q, then press 1.', 'Tap Q.', 'Press 3'],
   ['pad', 'Press A', 'Press LB', 'Hold D-pad up and press A.', 'Tap D-pad up.', 'Hold B'],
   ['touch', 'Tap Use', 'Tap Climb', 'Tap Orbitals, then Gatling.', 'Tap Cast.', 'Tap Sheathe'],
 ] as const;
 
-function scene(step: Run['step'], x: number, z: number, mode = 'keys') {
+function scene(
+  step: Run['step'],
+  x: number,
+  z: number,
+  mode = 'keys',
+  prefs: Pick<Frame['prefs'], 'keyPreset' | 'ordnanceMode'> = {},
+) {
   const run = {
     step,
     age: 35,
@@ -28,7 +34,14 @@ function scene(step: Run['step'], x: number, z: number, mode = 'keys') {
     ordnance: 'locked',
   } as unknown as Run;
   const screen = screenOf({ width: 844, height: 390, ratio: 1, safe: [0, 31, 12, 31] });
-  setFrame({ run, profile: {}, screen, touchMode: mode === 'touch', padMode: mode === 'pad' } as unknown as Frame);
+  setFrame({
+    run,
+    profile: {},
+    prefs,
+    screen,
+    touchMode: mode === 'touch',
+    padMode: mode === 'pad',
+  } as unknown as Frame);
   return run;
 }
 
@@ -116,6 +129,17 @@ test('the Codex never sends the recruit through an exit while another wave is du
     run.host[0]!.hp = 0;
     assert.equal(orders()[0], step === 'breach' ? 'Reach quarantine' : 'Reach the drop zone');
     assert.equal(navigation(run).waypoints[0]?.id, 0);
+  }
+});
+
+test('the Codex separates keyboard layout from how the orbital list is opened', () => {
+  for (const ordnanceMode of ['toggle', 'hold'] as const) {
+    for (const keyPreset of ['standard', 'close', 'classic'] as const) {
+      const run = scene('throw', 0, -48, 'keys', { ordnanceMode, keyPreset });
+      assert.equal(orders()[3], ordnanceMode === 'hold' ? 'Hold Q and press 1.' : 'Tap Q, then press 1.');
+      run.blade = { drawn: true } as NonNullable<Run['blade']>;
+      assert.ok(orders()[2].includes(keyPreset === 'classic' ? 'Press Z' : 'Press 3'));
+    }
   }
 });
 

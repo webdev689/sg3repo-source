@@ -1,3 +1,4 @@
+import type { KeyPreset, OrdnanceMode } from './keyBindings.ts';
 import type { CourtReply, CourtRequest } from './courtPulse.ts';
 import type { AttackCue } from './attackCue.ts';
 import type { FieldCargo } from '../../../shared/fieldCargo.ts';
@@ -179,6 +180,8 @@ export interface Prefs extends MixLevels {
   readonly volume: number;
   readonly restoreVolume?: number;
   /** Device-only tuning. Older records inherit the original camera, aim and effects. */
+  readonly keyPreset?: KeyPreset;
+  readonly ordnanceMode?: OrdnanceMode;
   readonly invertY?: boolean;
   readonly adsSens?: number;
   readonly padSens?: number;

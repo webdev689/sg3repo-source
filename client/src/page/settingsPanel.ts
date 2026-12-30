@@ -46,6 +46,22 @@ export function settingToggle(id: string, label: string, hint: string, checked: 
   return `<label class="stRow stCheck" for="${id}">${caption(id, label, hint)}
  <span class="stState"><input type="checkbox" id="${id}" aria-labelledby="label${id}" aria-describedby="hint${id}"${checked ? ' checked' : ''}><i aria-hidden="true"></i></span></label>`;
 }
+export function settingChoice(
+  id: string,
+  label: string,
+  choices: readonly { id: string; name: string; hint: string }[],
+  value?: string,
+) {
+  const picked = choices.find((choice) => choice.id === value) ?? choices[0]!;
+  const options = choices
+    .map(
+      (choice) =>
+        `<option value="${text(choice.id)}"${choice === picked ? ' selected' : ''}>${text(choice.name)}</option>`,
+    )
+    .join('');
+  return `<label class="stRow stChoice" for="${id}">${caption(id, label, picked.hint)}
+    <select id="${id}" aria-labelledby="label${id}" aria-describedby="hint${id}">${options}</select></label>`;
+}
 export function settingsPanel(sections: readonly SettingsSection[], footer: string, note: string) {
   const buttons = sections
     .map(
