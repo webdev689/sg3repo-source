@@ -340,8 +340,8 @@ function round(seed: number, doing: Doing, told = true) {
   const below = (most: number) => Math.floor(chance() * most);
   const pick = <T>(all: readonly T[]) => all[below(all.length)]!;
   const { crew, board, works, gear, launch, settles, have } = aboard(1 + below(3), (crew) => {
-    // A report that names no gear cannot say what was worn.
-    if (doing === 'nothing') crew.goods = [];
+    // Only the serial-only compatibility comparison predates worn gear. Keep armor in the other loss trials.
+    if (doing === 'nothing') delete crew.goods;
     for (const { item, tier } of kinds) if (chance() < 0.3) addCargo(crew, item, tier, 1 + below(9));
     for (let left = 2 + below(6); left--;)
       findGun(crew, below(5), chance() < 0.7 ? { under: { item: pick(['grip', 'laser']), tier: 3 + below(2) } } : {});
@@ -451,7 +451,7 @@ test('no order given meanwhile makes an item, saves a lost one or loses more tha
     }
 });
 
-test('left alone, a crew comes to exactly what the serials alone would leave it', () => {
+test('without worn gear or new orders, settlement agrees with legacy serial-only reports', () => {
   for (let seed = 0; seed < 25; seed++) {
     const [said, silent] = [true, false].map((told) => round(seed, 'nothing', told).crew);
     for (const report of said!.reports) delete (report as { lost?: unknown }).lost;

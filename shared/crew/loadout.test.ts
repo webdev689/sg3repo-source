@@ -167,8 +167,9 @@ test('trading between two Cross-Trained soldiers keeps every issued serial in ex
       [mate.weapon, gun],
     ],
   );
-  const serials = Object.values(board.storage).flatMap(({ items }) => items.flatMap((item) => item.weapon?.id ?? []));
-  assert.deepEqual(serials.sort(), [gun, secondary, mate.weapon].sort());
+  const serials = Object.values(board.storage).flatMap(({ items }) => items.map((item) => item.id));
+  const cargo = (crew().goods ?? []).map((piece) => piece.id);
+  assert.deepEqual(serials.sort(), [gun, secondary, mate.weapon, ...cargo].sort());
   assert.ok(crew().guns.every((copy) => !copy.stowed));
 });
 

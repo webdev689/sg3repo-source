@@ -46,16 +46,16 @@ test('a full gear allowance protects purchases and rolled crates without blockin
   have((roster) => {
     roster.credits = 1500;
     roster.shards = 90;
-    // Two issued guns, one worn plate, one packed helm and the remaining helms on the rack.
-    roster.goods = [];
+    // Include the second recruit's issued gear before filling the rack.
     const recruit = roster.soldiers[0]!.id;
     addCargo(roster, 'scoutVest', 1, 1);
-    Object.assign(roster.goods.at(-1)!, { where: 'armor-' + recruit, x: 0, y: 0 });
+    Object.assign(roster.goods!.at(-1)!, { where: 'armor-' + recruit, x: 0, y: 0 });
     addCargo(roster, 'fieldHelm', 1, 1);
-    Object.assign(roster.goods.at(-1)!, { where: recruit, x: 0, y: 0 });
-    for (let i = 0; i < storageLimit - 4; i++) {
+    Object.assign(roster.goods!.at(-1)!, { where: recruit, x: 0, y: 0 });
+    const room = storageLimit - gearCount(storageOf(roster));
+    for (let i = 0; i < room; i++) {
       addCargo(roster, 'fieldHelm', 0, 1);
-      Object.assign(roster.goods.at(-1)!, { where: 'vessel', x: (i % 5) * 2, y: Math.floor(i / 5) });
+      Object.assign(roster.goods!.at(-1)!, { where: 'vessel', x: (i % 5) * 2, y: Math.floor(i / 5) });
     }
     addCargo(roster, 'crateJovian', 0, 1);
     addCargo(roster, 'crateDorset', 0, 1);
