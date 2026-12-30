@@ -144,18 +144,18 @@ Grim, where it took 0.05 ms, and 0.16 ms on Hard. Ninety-nine ticks in a hundred
 9 ms.
 
 A [[Conquest]] of Total War on Grim, nobody playing, on a 4-core machine with a software GPU. The rules alone, over
-eight minutes; then the page, four minutes in, over 18 s of play:
+eight minutes; then the page, four minutes in, over 18 s of play, once before and twice after:
 
 | | Before | After |
 |---|---|---|
 | The room's tick, on average | 0.58 ms | 0.29 ms |
 | A page's tick, on average | 1.15 ms | 0.58 ms |
 | The same in the seventh minute: on average, and 99 in 100 under | 1.74 and 5.2 ms | 0.62 and 1.6 ms |
-| Frames drawn in the 18 s | 516 | 732 |
-| The rules' work a frame, on average, at one pace of the machine | 16.6 ms | 6.5 to 8.1 ms |
-| The drawing's work a frame, the same | 28.6 ms | 15.4 to 18.1 ms |
-| Frames that kept the game's thread 25 ms or more, and all their time | 183 and 8.2 s | 80 and 2.7 s |
-| The longest of them | 173 ms | 67 ms |
+| Frames drawn in the 18 s | 511 | 767 and 798 |
+| The rules' work a frame, on average, at one pace of the machine | 16.3 ms | 8.0 ms |
+| The drawing's work a frame, the same | 29.2 ms | 16.7 and 17.8 ms |
+| Frames that kept the game's thread 25 ms or more, and all their time | 193 and 8.4 s | 42 and 1.4 s |
+| The longest of them | 171 ms | 66 and 128 ms |
 | Corners the ground keeps on the graphics card | 2.9 million | 1.4 million |
 
 Every word the room sent, and every fingerprint, was the same before and after in each of the eight minutes. Four views
@@ -191,6 +191,8 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 - A headless Chromium whose compositor is put on Vulkan keeps a picture of the page for each frame, and its graphics
   process fills the machine in about a minute. A bare page with text and a WebGPU canvas does the same, so it is not
   the game. A late battle is timed by playing its rules ahead before the page draws.
+- The state the page reads keeps every digit of a number. Nine places would save a tenth of a millisecond a tick, but
+  a gun's kick changes its picture where the shot's age and the gun's interval meet, so neither can be rounded.
 - A landing still holds the game's thread while the ground is made, some 3 to 4 s with the software GPU.
 - The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread: the crew's while the
   opening plays, where the film can spare the link for its files, and the Keel's after the title's start.
