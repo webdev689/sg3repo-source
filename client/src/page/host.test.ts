@@ -404,7 +404,7 @@ test('a game stopped keeps none of the input the page hears after', () => {
   assert.deepEqual(host.input.take(), []);
 });
 
-test('chat drops queued gameplay, releases holds, observes locks and stops with the game', async () => {
+test('chat drops queued gameplay, releases holds, passes the locks and stops with the game', async () => {
   let stopped = false;
   const { host, posted, done, setPad } = hostWith({
     stopChat: () => {
@@ -418,7 +418,7 @@ test('chat drops queued gameplay, releases holds, observes locks and stops with 
   host.input.add({ kind: 'move', x: 3, y: 4, dx: 10, dy: 20 });
   host.frame();
   host.heard({ kind: 'lock', want: true });
-  assert.deepEqual(done, []);
+  assert.deepEqual(done, ['lock true'], 'the lock itself keeps the pointer from the view until chat closes');
   host.input.add({ kind: 'lock', held: false });
   host.input.add({ kind: 'move', x: 3, y: 4, dx: 10, dy: 20 });
   host.frame();

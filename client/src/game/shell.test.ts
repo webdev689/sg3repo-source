@@ -37,7 +37,7 @@ test('a scene cues the score, sets the skip button and the canvas, and opens its
   assert.deepEqual(asked, ['film false'], 'the survey pauses the film');
   clear();
   shell.stepped(runAt('search'), [scene('search', 'radio')]);
-  assert.deepEqual(asked, ['arms 2']);
+  assert.deepEqual(asked, ['arms 2', 'lock true'], 'the walk has the pointer');
   assert.deepEqual(said.at(-1), { kind: 'playing', where: 'raum' });
 });
 
@@ -176,10 +176,27 @@ test('a screen of the page’s holds the mouse free, and landing after it hands 
   assert.equal(shell.locked, false);
   clear();
   shell.made(runAt('operation'), []);
-  shell.handBack();
   assert.deepEqual(asked, ['lock true']);
   shell.hearLock([{ kind: 'lock', held: true }]);
   assert.equal(shell.locked, true);
+});
+
+test('play that begins after a screen or a film has the pointer: a commander picked, and a scene that ends', () => {
+  const { shell, asked, clear } = shellAt('title');
+  const locks = () => asked.filter((ask) => ask.startsWith('lock'));
+  assert(!locks().includes('lock true'), 'the title keeps it free');
+  shell.made(runAt('orbit'), []);
+  assert.equal(locks().at(-1), 'lock true', 'aboard, as the commander screen shuts');
+  shell.stepped(runAt('crossing'), [scene('crossing', 'orbit')]);
+  assert.equal(locks().at(-1), 'lock false', 'a film has no use for it');
+  clear();
+  shell.stepped(runAt('search'), [scene('search', 'crossing')]);
+  assert.deepEqual(locks(), ['lock true'], 'the walk after it has');
+  shell.touchMode = true;
+  shell.release();
+  clear();
+  shell.made(runAt('orbit'), []);
+  assert.deepEqual(locks(), [], 'a finger needs none');
 });
 
 test('a screen shut over play hands the pointer back to the view, with no press, for the mouse alone', () => {

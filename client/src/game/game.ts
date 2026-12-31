@@ -227,7 +227,6 @@ export async function runGame(
     sparks = [];
     Hostiles.beginRun(odds);
     shell.made(run, events);
-    shell.handBack(); // The briefing had let the mouse go.
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;

@@ -182,19 +182,13 @@ export function play(
     voice: (line) => sound.run([{ kind: 'blurb', line, offset: 0 }]),
   };
   menus.crews.progress.announce = (changes) => notice.promote(promotionCards(changes));
-  let restoreLock = false;
   const chat = new ChatPanel(
     menus.part('stage'),
     (choice) => menus.choose(choice),
     (active, resume) => {
       host.chatFocus(active);
-      if (active) {
-        restoreLock = lock.held;
-        lock.want(false);
-      } else if (resume && !menus.route && !document.hidden) {
-        canvas.focus({ preventScroll: true });
-        if (restoreLock) lock.want(true);
-      }
+      lock.hold(active);
+      if (!active && resume && !menus.route && !document.hidden) canvas.focus({ preventScroll: true });
     },
   );
   // The opening's mute is the game's own, which U and the settings undo.

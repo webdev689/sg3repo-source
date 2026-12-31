@@ -174,6 +174,7 @@ export class Shell {
     if (!this.commanders.stays) this.closeMenu();
     this.commanders.made();
     this.stepped(run, events);
+    this.handBack();
   }
   stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
@@ -232,7 +233,8 @@ export class Shell {
     for (const event of events) if (event.kind === 'lock') this.locked = event.held;
     if (screen && this.locked) this.release();
   }
-  /** A screen shut over play, or over a walk the caller vouches for: the mouse is the view's again, with no press. */
+  /** A screen or a film ended over play, or over a walk the caller vouches for: the mouse is the view's again, with no
+   *  press. */
   handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {
     if (walks && !this.route && !this.wantLock && !this.padMode && !this.touchMode) this.takeLock();
   }
@@ -559,6 +561,7 @@ export class Shell {
         this.release();
         this.openMenu('foundry');
       }
+      this.handBack();
     }
   }
 
