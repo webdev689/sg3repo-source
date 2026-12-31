@@ -17,7 +17,7 @@ import { pilot } from './fieldArms.ts';
 import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
-import { gunNotice } from './gunSight.ts';
+import { ballisticSight, gunNotice, sightPoint } from './gunSight.ts';
 import { angle, atan2, clamp, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
 /** On the road the range belongs to the gunner's vehicle, independent of the camera arm. */
@@ -127,11 +127,19 @@ function tankMeter({ car, raider }: Foe) {
   fieldRail(pen, x + 6, y + 23, wide - 15, 7, clamp(car.hp / car.full), fill, light, dark);
 }
 
+/** A seat without a usable gun has neither a sight nor a hit cross. */
+export function vehicleSight(car: VehicleState, mount: Mount) {
+  const arm = stationGun(car);
+  if (run.dead || car.hp <= 0 || car.wrecked !== null || car.roam?.tumbles || car.roam?.tipped || arm === 'rack')
+    return null;
+  const aim = sightPoint();
+  if (arm === 'roof') crosshair(car, mount, aim.x, aim.y);
+  else ballisticSight(car, mount, aim.x, aim.y);
+  return aim;
+}
+
 /** The roof sight follows the gunner's aim even while the turret is catching up. */
-export function crosshair(car: VehicleState, mount: Mount) {
-  const pin = g.cam.focus && g.project(...g.cam.focus);
-  const x = pin ? pin.x : 384 + edge.x,
-    y = pin ? pin.y : 216 + edge.y;
+function crosshair(car: VehicleState, mount: Mount, x: number, y: number) {
   const { turret } = car;
   const hot = turret.locked,
     spent = mount.rounds?.[0] === 0;
@@ -303,11 +311,9 @@ export function rideHud(chase: PursuitState, mount: Mount) {
   const live = fighting(chase.raiders),
     tank = live.find(({ car }) => car.frame === 'meerkat');
   damageNumbers(!!tank);
-  if (!run.dead) {
-    for (const foe of live) bracket(foe, mount.marked === foe.car.id, true);
-    crosshair(car, mount);
-  }
-  feedback();
+  if (!run.dead) for (const foe of live) bracket(foe, mount.marked === foe.car.id, true);
+  const sight = vehicleSight(car, mount);
+  feedback(sight);
   hull(car, run.p.hp, fullHealth(run), run.p.lag);
   if (tank) fieldMotion.draw(ctx, 'tank', () => tankMeter(tank), -4);
   if (run.dead) return;

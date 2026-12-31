@@ -37,6 +37,13 @@ function direction(yaw: number, pitch: number) {
   return g.project(cam.x + sin(yaw) * cos(pitch) * 60, cam.y + sin(pitch) * 60, cam.z - cos(yaw) * cos(pitch) * 60);
 }
 
+/** Project the local sight ray once. Both the gun and its hit confirmation use this point. */
+export function sightPoint() {
+  const { focus } = g.cam;
+  const look = focus ? g.project(...focus) : direction(run.p.yaw, run.p.pitch);
+  return look.depth > 0 ? look : { x: 384 + edge.x, y: 216 + edge.y };
+}
+
 function graduations(x: number, y: number, tank: boolean, close: number, tone: string, offset: number) {
   const { yaw, pitch } = run.p;
   const start = Math.round(pitch / degree / 5);
@@ -126,13 +133,8 @@ export function gunNotice(warning: string, x: number, y: number, jammed: boolean
   text(warning, x, top + 10, 10, jammed ? '#ffb09a' : gold, 'center', 'Space');
 }
 
-export function ballisticSight(car: VehicleState, mount: Mount) {
-  const { yaw, pitch } = run.p;
+export function ballisticSight(car: VehicleState, mount: Mount, x: number, y: number) {
   const { turret, roam, frame } = car;
-  const axis = direction(yaw, pitch);
-  // The exterior lens is above the gun. Move the scale with the projected sight.
-  const look = g.cam.focus ? g.project(...g.cam.focus) : axis;
-  const [x, y] = look.depth > 0 ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
   const tank = frame === 'meerkat';
   const tone = tank ? brass : cyan;
   const spent = mount.rounds?.[0] === 0;
@@ -144,7 +146,11 @@ export function ballisticSight(car: VehicleState, mount: Mount) {
   const ready = spent ? 0 : 1 - clamp(cycle ? turret.wait / cycle : turret.heat);
   const style = reticleFor(arms);
   ctx.save();
-  if (mount.close > 0.05) graduations(x, y, tank, mount.close, tone, y - axis.y);
+  if (mount.close > 0.05) {
+    // The exterior camera looks down over the gun. Align the pitch scale with the same sight.
+    const offset = g.cam.focus ? y - direction(run.p.yaw, run.p.pitch).y : 0;
+    graduations(x, y, tank, mount.close, tone, offset);
+  }
   pattern(x, y, style, settled, jammed ? red : settled ? mint : white);
   const result = sightRange(car, mount);
   // The tank's breech slides along a straight scale. The walker's indicator wraps the pilot's sight.

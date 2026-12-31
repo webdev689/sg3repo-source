@@ -185,9 +185,11 @@ From any seat, press V on a keyboard,
 press D-pad right on a controller or tap VIEW to switch to third person. Use the same control to return.
 The camera choice lasts until the game restarts ([[First Person in Every Vehicle]]).
 
-Each gun has one crosshair where the gunner aims. The tank and walker show the horizontal range to the predicted
-impact on the right. If a round will land short, the range turns amber and the sight shows `SHORT` unless a
-higher priority warning is active.
+Each gun has one crosshair where the gunner aims. Hit confirmations use the same point in both views.
+Warnings about incoming fire stay around the centre of the screen. In the exterior view, side hits and airtime
+appear to the left so they clear the sight at close range. A wrecked or overturned vehicle has no sight.
+The tank and walker show the horizontal range to the predicted impact on the right. If a round will land short,
+the range turns amber and the sight shows `SHORT` unless a higher priority warning is active.
 The pitch scale comes up on zoom. A straight bar on the tank and an arc on the walker show breech progress,
 low cooling reserve or a lockout. The lower panel keeps the round count and heat or loading progress visible
 between shots. Bearing and elevation sit
