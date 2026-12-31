@@ -1,9 +1,8 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
-import { fieldKeys } from '../../platform/keyBindings.ts';
-import type { Prefs } from '../../platform/messages.ts';
+import { bindingKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import type { UtilityItem } from '../arms/fieldUtility.ts';
-import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
+import { gearPosition, gearRow, keycap, keyLegend, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { patchable, utilityStock } from '../../platform/fieldSoldier.ts';
 import { grenadeReady, liveThrow } from '../demolition.ts';
@@ -147,7 +146,7 @@ export function drawFieldStrip(p: Painter, strip: { cells: readonly FieldCell[];
       const k = x + 7;
       bevel(k, mid - 7, cap, 14, 2, '#131d2a', tint);
       box(k + 2, mid + 5, cap - 4, 1, '#18223657');
-      text(key, k + cap / 2, mid - 4, C.night, 1, 0.5);
+      keyLegend(p, key, k + cap / 2, mid - 4);
       text(label, k + cap + 5, mid - 4, ink);
     } else text(label, x + width / 2, mid - 4, tint, 1, 0.5);
     x += width;
@@ -155,24 +154,17 @@ export function drawFieldStrip(p: Painter, strip: { cells: readonly FieldCell[];
 }
 
 // Drawing and pointer input use the very same positions, even when the available keys change.
-export function fieldStrip(
-  run: StripState,
-  file: File,
-  e: Edges,
-  mode: Mode,
-  listOpen = false,
-  prefs?: Pick<Prefs, 'keyPreset'>,
-) {
+export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, listOpen = false, prefs?: FieldControls) {
   const pad = mode === 'pad',
     touch = mode === 'touch';
   const cells: (FieldCell & { target: Target })[] = [];
   const add = (key: string, label: string, tint: string, target: Target = null, off = false) => {
     cells.push({ ...fieldCell(key, label, tint, off), target });
   };
+  const keys = bindingKeys(run.ride ? undefined : prefs);
   if (!run.ride && !listOpen && bladeCarried(run)) {
     // A reload, a throw or a climb dims them where they are: they never leave and come back under a finger.
     const off = !bladeAvailable(run);
-    const keys = fieldKeys(prefs);
     const attack = touch ? '' : pad ? 'B' : keys.melee;
     const toggle = touch ? '' : pad ? 'HOLD B' : keys.blade;
     if (run.blade?.drawn) {
@@ -185,10 +177,10 @@ export function fieldStrip(
   }
   if (touch) add('', 'CODEX', C.teal, 'm');
   else {
-    add(pad ? 'VIEW' : 'M', 'CODEX', C.ice, 'm');
+    add(pad ? 'VIEW' : keys.codex, 'CODEX', C.ice, 'm');
     const action = !run.ride && movement(run, file);
-    if (action) add(pad ? 'LB' : 'SPACE', action, action === 'BOOST' ? boostTint : C.gold, ' ');
-    else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');
+    if (action) add(pad ? 'LB' : keys.jump.toUpperCase(), action, action === 'BOOST' ? boostTint : C.gold, ' ');
+    else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : keys.inventory, 'STARFARER', C.cloud, 'i');
     else add(pad ? 'START' : 'P', 'PAUSE', C.cloud, 'p');
   }
   const width = stripWidth(cells);
@@ -251,7 +243,7 @@ export function gearSlots(
   e: Edges,
   mode: Mode,
   picture: (isThrow: boolean, x: number, y: number) => void,
-  prefs?: Pick<Prefs, 'keyPreset'>,
+  prefs?: FieldControls,
 ) {
   const { box, bevel, text } = p;
   for (const isThrow of [false, true]) {
@@ -285,7 +277,7 @@ export function gearSlots(
       continue;
     }
     if (mode !== 'touch' && (isThrow ? !kit.stowed : kit.inspect)) {
-      const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : isThrow ? 'G' : fieldKeys(prefs).utility;
+      const key = mode === 'pad' ? (isThrow ? 'RB' : '←') : bindingKeys(prefs)[isThrow ? 'grenade' : 'utility'];
       keycap(p, key, x + 3, y + 3, count ? tint : C.blue, key === 'RB' ? 16 : 12);
     }
     if (drawing) box(x + 5, y + h - 3, w - 10, 2, tint);
@@ -316,7 +308,7 @@ export function drawGear(
   secondary: boolean,
   listOpen = false,
   teachThrow?: boolean,
-  prefs?: Pick<Prefs, 'keyPreset'>,
+  prefs?: FieldControls,
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);

@@ -1,6 +1,6 @@
-import { orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 // Long runs have a destination plate at each end. Don't advertise the next
 // encounter while the player is still several blind turns away from it.
+import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 import { passSpan, siegeSpan, pantherLine } from '../../platform/panthers.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import { approach } from '../field/pantherDrive.ts';
@@ -117,6 +117,7 @@ export function transmatGuide(
   { step, age, p }: { step: Step; age: number; p: { x: number; z: number; yaw: number } },
   touch: boolean,
   pad: boolean,
+  prefs?: FieldControls,
 ) {
   const distance = Math.hypot(p.x, p.z - ringZ);
   const order = ringOrder(step, distance);
@@ -129,7 +130,7 @@ export function transmatGuide(
       action: inside ? 'Fletcher overhead.' : 'Get inside the blue line.',
       hint: 'Pass ends in ' + fieldClock(step, age).seconds + ' s.',
     };
-  const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
+  const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press ' + fieldKeys(prefs).interact;
   const action = key + ' to start charging.';
   return { order, action: inside ? action : 'Step into the transmat.', hint: inside ? '' : action };
 }
@@ -175,7 +176,8 @@ export function openingLesson(
   prefs?: FieldControls,
 ): [string, string] | undefined {
   const { step, p, armory } = run;
-  const codex = binding(mode, 'M', 'View', 'Codex');
+  const keys = fieldKeys(prefs);
+  const codex = binding(mode, keys.codex, 'View', 'Codex');
   if (step === 'search') {
     if (p.z < 420 && p.z > 360) return ['route', codex + '   Follow the amber route'];
     if (p.z <= 360 && p.z > 318 && !run.sprint && !p.motion?.low)
@@ -183,7 +185,7 @@ export function openingLesson(
         'walk',
         binding(
           mode,
-          'Space   Jump     C   Crouch',
+          `${keys.jump}   Jump     ${keys.crouch}   Crouch`,
           'LB   Jump     R3   Crouch',
           'Jump   Clear obstacles     Low   Crouch',
         ),
@@ -211,7 +213,7 @@ export function openingLesson(
       'sprint',
       binding(
         mode,
-        'Shift   Sprint     C   Slide while sprinting',
+        `${keys.sprint}   Sprint     ${keys.crouch}   Slide while sprinting`,
         'L3   Sprint     R3   Slide while sprinting',
         'Drag forward to sprint. Tap Slide.',
       ),
@@ -225,7 +227,7 @@ export function openingLesson(
     !run.contactClosed
   )
     return ['pin', codex + '   Pin a route to a station'];
-  if (step === 'vault' && secondary) return ['swap', binding(mode, 'X', 'Y', 'Swap') + '   Switch weapons'];
+  if (step === 'vault' && secondary) return ['swap', binding(mode, keys.switch, 'Y', 'Swap') + '   Switch weapons'];
   if (step === 'pad' && run.support?.available[1])
     return ['supply', binding(mode, orbitalHint(prefs), 'Hold D-pad ↑', 'Orbitals') + '   Call Field supplies'];
   return;

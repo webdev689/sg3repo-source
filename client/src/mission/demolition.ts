@@ -1,6 +1,5 @@
 // Both grenade lessons read the room's state. No local countdown or attempt counter survives a retry.
-import { fieldKeys } from '../platform/keyBindings.ts';
-import type { Prefs } from '../platform/messages.ts';
+import { fieldKeys, type FieldControls } from '../platform/keyBindings.ts';
 import { fragClock } from '../platform/itemFacts.ts';
 import type { Run } from './run.ts';
 
@@ -19,13 +18,14 @@ export function grenadeReady(run: LessonThrow) {
   return run.canFrag ?? (run.frags > 0 && !run.blade && idle(run));
 }
 
-const throwKey = (touch: boolean, pad: boolean) => (touch ? 'Throw' : pad ? 'RB' : 'G');
+const throwKey = (touch: boolean, pad: boolean, prefs?: FieldControls) =>
+  touch ? 'Throw' : pad ? 'RB' : fieldKeys(prefs).grenade;
 
-export function throwOrder(touch: boolean, pad: boolean, target: string, retry = false) {
+export function throwOrder(touch: boolean, pad: boolean, target: string, retry = false, prefs?: FieldControls) {
   const object = retry ? 'another grenade' : 'a frag grenade';
   // The touch control already supplies the verb.
   return (
-    throwKey(touch, pad) +
+    throwKey(touch, pad, prefs) +
     '   ' +
     (touch ? (retry ? 'Another grenade' : 'Frag grenade') : 'Throw ' + object) +
     ' at the ' +
@@ -63,7 +63,7 @@ function struckSeal({ trace, t }: West, seal: Wall) {
   );
 }
 
-export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean, prefs?: Pick<Prefs, 'keyPreset'>) {
+export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean, prefs?: FieldControls) {
   const { x, z } = run.p;
   const beyond = pastLine(seal, x);
   if (liveThrow(run)) {
@@ -87,14 +87,14 @@ export function westGuide(run: West, seal: Wall, touch: boolean, pad: boolean, p
   const linedUp = atLine(seal, x, z);
   const ready = grenadeReady(run);
   const position = beyond ? 'Back up to the yellow line.' : 'Stand on the yellow line.';
-  const toss = ready ? throwOrder(touch, pad, 'orange X', !!missed) : 'Use a grenade on the orange X.';
+  const toss = ready ? throwOrder(touch, pad, 'orange X', !!missed, prefs) : 'Use a grenade on the orange X.';
   const action = linedUp ? toss : position;
   const hint = linedUp ? 'Stand still as you throw.' : toss;
   let field = linedUp ? toss : 'Use a grenade · ' + position;
   if (shot && !beyond) {
     field =
       linedUp && ready
-        ? throwKey(touch, pad) + '   Use a grenade · Bullets won’t work'
+        ? throwKey(touch, pad, prefs) + '   Use a grenade · Bullets won’t work'
         : 'Bullets won’t work · Use a grenade from the line.';
   } else if (!ready && !shot) field = '';
   return { action, hint, field, light: linedUp && ready, shot };

@@ -50,7 +50,7 @@ export function cap(key: string, x: number, y: number, tint = paper) {
     const dir = key === '↑' ? 1 : -1;
     for (let i = 0; i < 4; i++) rect(x - i - 0.5, y + (i - 4) * dir, 1 + i * 2, 1, night);
     rect(x - 1, y + (dir > 0 ? -1 : -4), 2, 6, night);
-  } else text(key, x, y + 3.5, 10, night, 'center', 'Space');
+  } else text(key, x, y + 3.5, key.length > 3 ? 8 : 10, night, 'center', 'Space');
 }
 
 export function marker(x: number, y: number, id: number | string, active: boolean, tint: string, done = false) {

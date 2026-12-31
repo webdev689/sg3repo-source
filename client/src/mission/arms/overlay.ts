@@ -239,7 +239,7 @@ function panel(
   if (typeof pilot === 'string') return reticle(p, l, state);
   fieldMotion.draw(ctx, 'vitals', () => fieldVitals(ctx, p, l, state, pilot), 0, -5);
   if (gun) {
-    fieldMotion.draw(ctx, 'weapon', () => hub(p, l, state));
+    fieldMotion.draw(ctx, 'weapon', () => hub(p, l, state, pilot.prefs));
     if (buffs) fieldMotion.draw(ctx, 'buffs', () => drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects), 0, -5);
     // The marker stays above the progress rail. At the exact authored
     // commitment frame it lights and the counters refresh together.

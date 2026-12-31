@@ -3,7 +3,7 @@ import { fadingControl, turnPages } from './pageMotion.ts';
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
 
-import { dismissInspection, itemInspector } from './inspect.ts';
+import { bindingStop, dismissInspection, itemInspector } from './inspect.ts';
 import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';
@@ -163,6 +163,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   if (menu.route === 'paused' && control) {
     const category = () =>
       menu.panel.querySelector<HTMLElement>('button[data-category][aria-pressed=true]') ?? undefined;
+    if (control.hasAttribute?.('data-bind') && i >= 0) return recordFocus(bindingStop(list, i, key, category()));
     if (key === 'ArrowDown' && control.id === 'pauseTab3') return recordFocus(category());
     if (key === 'ArrowRight' && control.hasAttribute?.('data-category')) {
       control.click();

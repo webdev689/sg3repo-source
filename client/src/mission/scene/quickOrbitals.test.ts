@@ -61,7 +61,13 @@ test('the tab distinguishes tapping Q from holding a control or casting a ready 
     },
   };
   const read = (
-    ...args: [key: string, open?: boolean, casting?: 'CAST' | 'LET GO' | false, mode?: 'toggle' | 'hold']
+    ...args: [
+      key: string,
+      open?: boolean,
+      casting?: 'CAST' | 'LET GO' | false,
+      mode?: 'toggle' | 'hold',
+      input?: 'pad' | 'keys',
+    ]
   ) => {
     labels.length = 0;
     orbitalTab(capture, 0, 0, 129, 23, C.teal, 'ORBITALS', ...args);
@@ -70,7 +76,9 @@ test('the tab distinguishes tapping Q from holding a control or casting a ready 
   assert.equal(read('Q'), 'TAP');
   assert.equal(read('Q', true, false, 'toggle'), 'TAP');
   assert.equal(read('Q', true, false, 'hold'), 'HOLD');
-  assert.equal(read('↑', false, false, 'toggle'), 'HOLD');
+  assert.equal(read('↑', false, false, 'toggle', 'pad'), 'HOLD');
+  assert.equal(read('↑', false, false, 'toggle', 'keys'), 'TAP');
+  assert.equal(read('L', false, false, 'toggle'), 'TAP');
   assert.equal(read('', true), undefined);
   assert.equal(read('Q', false, 'CAST'), 'CAST');
   assert.equal(read('Q', false, 'LET GO'), 'LET GO');

@@ -126,3 +126,13 @@ test('the yard only offers the drill once the utility key will actually draw it'
   const healed = yardGuide(yard({ ...recruit, ...slot(false) }), false, true);
   assert.equal(healed.prompt, 'D-pad ←   Repair Tool');
 });
+
+test('swapping interact and utility keeps pickup and repair prompts distinct', () => {
+  const prefs = { customKeys: { standard: { interact: 'F', utility: 'E' } } };
+  const beside = yard({ ...slot(false), p: { x: 22, z: -96 } });
+  const pickup = yardGuide(yard({ p: { x: 0, z: -100 } }), false, false, prefs);
+  assert.equal(pickup.prompt, 'F   Take the Repair Tool');
+  assert.equal(yardGuide(beside, false, false, prefs).prompt, 'E   Repair Tool');
+  assert.equal(toolPrompt(beside, false, false, prefs)?.prompt, 'E   Repair Tool');
+  assert.equal(toolPrompt(beside, false, true, prefs)?.prompt, 'D-pad ←   Repair Tool');
+});

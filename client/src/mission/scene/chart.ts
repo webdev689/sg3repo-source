@@ -1,3 +1,4 @@
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
@@ -473,7 +474,8 @@ export function chart(w: Wrist) {
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;
   const end = projection.mapX + projection.mapWidth;
   rect(49, 55, end - 49, 0.75, '#81adb451');
-  if (!touchMode) cap(padMode ? 'A' : 'E', end - 70, 39, glow);
+  const keys = fieldKeys(padMode || run.ride ? undefined : prefs);
+  if (!touchMode) cap(padMode ? 'A' : keys.interact, end - 70, 39, glow);
   text(w.zoom ? 'ZOOM OUT' : 'ZOOM IN', end - 3, 43, 10.5, glow, 'right', 'Space');
   plot(w, stops, active, route, pair);
 
@@ -490,7 +492,7 @@ export function chart(w: Wrist) {
     cut(x, y, width, projection.taskHeight - 6, 5, sel ? tone + '16' : '#101f31b8', sel ? tone + '89' : '#304858');
     marker(x + 23, y + 29, s.mark ?? i + 1, sel, tone, s.done);
     const keyed = pair && !touchMode && !s.done;
-    if (keyed) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
+    if (keyed) cap(i === 0 ? keys.lookUp : keys.lookDown, right - 18, y + 19, sel ? tone : muted);
     ctx.font = '14px Space,sans-serif';
     text(s.title, x + 45, y + 24, fitting(s.title, 14, width - (keyed ? 76 : 50)), paper, 'left', 'Space');
     const detail =

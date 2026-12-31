@@ -143,7 +143,13 @@ test('intro, city and vessel ignore stale loadouts and expose only the available
       [...html.matchAll(/id="pauseTab(\d)"/g)].map((match) => match[1]),
       hub ? ['1', '2', '3'] : ['3'],
     );
-    if (!hub) assert.doesNotMatch(html, /pauseView[012]|Commander|Social|<dialog|<nav[^>]*><kbd/);
+    if (!hub) {
+      assert.doesNotMatch(html, /pauseView[012]|Commander|Social|<nav[^>]*><kbd/);
+      assert.deepEqual(
+        [...html.matchAll(/<dialog\b[^>]*id="([^"]+)"/g)].map((match) => match[1]),
+        ['bindCard'],
+      );
+    }
     assert.match(html, /id="continue"/);
   }
 });

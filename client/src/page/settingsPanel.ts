@@ -1,5 +1,7 @@
 // Presentation for the campaign and the portable field. Each supplies controls
 // only when its own runtime supports them and owns the setting's effect and save.
+import { bindingRows, keyPresets, ordnanceHint, ordnanceModes } from '../platform/keyBindings.ts';
+import type { Prefs } from '../platform/messages.ts';
 import { symbol } from './pauseInventory.ts';
 import { plainText as text } from './starfarerService.ts';
 
@@ -80,4 +82,38 @@ export function settingsPanel(sections: readonly SettingsSection[], footer: stri
   return `<div class="stRail" role="group" aria-label="Settings categories">${buttons}</div>
  <div class="stMain">${pages}</div>
  <div class="stFoot"><span role="status">${symbol(3)}${text(note)}</span>${footer}</div>`;
+}
+
+export const selectedPreset = (prefs: Prefs) => keyPresets.find(({ id }) => id === prefs.keyPreset) ?? keyPresets[0];
+export const presetHint = (hint: string) => 'Defaults · ' + hint;
+
+export function keyEditor(prefs: Prefs) {
+  const layouts = keyPresets.map((item) => ({ ...item, hint: presetHint(item.hint) }));
+  const modes = ordnanceModes.map((item) => ({ ...item, hint: ordnanceHint(prefs, item.id) }));
+  return (
+    settingChoice('keyPreset', 'Keyboard preset', layouts, prefs.keyPreset) +
+    settingChoice('ordnanceMode', 'Ordnance menu', modes, prefs.ordnanceMode) +
+    `<div class="stRow stAct"><span class="stLabel"><strong>On foot <span id="keyCount"></span></strong>
+    <small>Select an action and press a key. Each preset keeps its own changes.</small></span>
+    <button type="button" id="restoreKeys" aria-haspopup="dialog" aria-controls="bindCard">Restore preset</button></div>
+    <div id="keyRows"></div>
+    <dialog id="bindCard" aria-labelledby="bindTitle" aria-describedby="bindPrompt">
+    <div class="stHead"><h2 id="bindTitle">Key binding</h2></div>
+    <div class="bindBody"><p id="bindPrompt" role="status"></p>
+    <div class="row"><button type="button" id="bindCancel" data-do="cancel" autofocus>Cancel</button>
+    <button type="button" id="bindConfirm" hidden disabled></button></div></div></dialog>`
+  );
+}
+
+export function keyGrid() {
+  const groups = new Set(bindingRows.map(({ group }) => group));
+  return Array.from(groups, (group) => {
+    const keys = bindingRows
+      .filter((row) => row.group === group)
+      .map(
+        ({ id, name }) =>
+          `<button type="button" data-bind="${id}" aria-haspopup="dialog" aria-controls="bindCard"><span>${text(name)}</span><kbd></kbd></button>`,
+      );
+    return `<h3>${text(group)}</h3><div role="group" aria-label="${text(group)}">${keys.join('')}</div>`;
+  }).join('');
 }

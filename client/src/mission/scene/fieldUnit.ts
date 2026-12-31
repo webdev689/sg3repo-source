@@ -1,4 +1,5 @@
 // A single map and task list projected from the field watch.
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { uiPaint } from '../../platform/uiMotion.ts';
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
 import { siteNames } from '../operations/expeditionPlan.ts';
@@ -13,7 +14,7 @@ import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
 import { fade, ice, rect, text } from './draw.ts';
 import { Arms } from './elsewhere.ts';
-import { ctx, edge, field, outside, padMode, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, field, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { ease } from './shared.ts';
 import { drawWrist } from './wristArt.ts';
 import { glow, paper, muted, cap, cut } from './watchInk.ts';
@@ -135,7 +136,14 @@ export function rescueMapButton() {
   const [x, y] = rescueOpener(edge);
   rect(x - 48, y - 10, 96, 20, '#04191ded');
   rect(x - 48, y + 9, 96, 1, '#5ad8d6');
-  text(touchMode ? 'CODEX' : padMode ? 'VIEW   CODEX' : 'M   CODEX', x, y + 3, 9.2, ice, 'center');
+  text(
+    touchMode ? 'CODEX' : padMode ? 'VIEW   CODEX' : fieldKeys(prefs).codex + '   CODEX',
+    x,
+    y + 3,
+    9.2,
+    ice,
+    'center',
+  );
 }
 
 export function drawFieldUnit(w: Wrist) {

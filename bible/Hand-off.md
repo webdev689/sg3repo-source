@@ -63,9 +63,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Medpatches goes down with players.
 - **The four capital ships of the first film lead the fleets, Keels guard them, and the wreck on the first planet is a
   Keel's stern** ([[Faction Fleets]]). Not yet known: how the new ships run on a phone.
-- **Settings has three keyboard presets, Q opens Orbitals until it is pressed again, and a Conquest's command speaks in
-  captions** ([[Ordnance]], [[Conquest]]). Out of the box V is melee, 3 the blade, F utility and Tab the pack; Classic
-  keeps the old keys. Not yet known: how the new keys feel to a player who knows the old ones.
+- **Settings saves custom on-foot keys for each of three keyboard presets. Q toggles Orbitals by default. Conquest
+  commands appear in captions** ([[Ordnance]], [[Conquest]]). Standard uses V for melee, 3 for the blade, F for utility
+  and Tab for the pack. Classic keeps the old keys. Player feedback on the new bindings is still pending.
 - **Each Starfarer has a slot for a melee weapon, one of four in five grades, found on a mission or bought at the
   faction counters, equipped as a gun is and upgraded to +10 as armor is, and the recruit of the intro cuts through the
   wreck's ward with one before the first gun** ([[Melee Weapons Are Treated Like Any Other Weapon]],

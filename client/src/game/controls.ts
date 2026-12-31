@@ -17,7 +17,7 @@ import { toolOffered } from '../mission/repairs.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission, pauseContext } from '../platform/missionAccess.ts';
-import { fieldAction } from '../platform/keyBindings.ts';
+import { fieldAction, physicalKey } from '../platform/keyBindings.ts';
 import { nextWeapon } from '../mission/arms/weaponSlots.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
@@ -141,7 +141,7 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View, ti
   for (const event of events) {
     switch (event.kind) {
       case 'key':
-        key(shell, event.key.toLowerCase(), event.down, event.repeat, event.code);
+        key(shell, physicalKey(event.key, event.code), event.down, event.repeat, event.code);
         break;
       case 'pointer':
         pointer(shell, event, view);
@@ -173,13 +173,35 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View, ti
   }
 }
 
-function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: string): void {
-  // AltGr or Option pressed mid-hold renames a key's later events ('€', '∑', 'Dead'): each stays the key it went
-  // down as.
-  const went = shell.keyOf.get(code);
-  if (went !== undefined && (repeat || !down)) k = went;
+/** Resolve the key before *either* held or one-shot actions see it. The same
+ * command stays down through a change of seat, a renamed key or a rebind. */
+function commandFor(shell: Shell, raw: string) {
+  const run = shell.run;
+  if (!run || shell.route) return raw;
+  if (raw === 'tab') return pauseContext(run, run.profile) === 'deployment' ? fieldAction(shell.prefs, raw) : raw;
+  const field = shell.fieldKeyboard;
+  if (!field) return raw;
+
+  const action = fieldAction(field, raw);
+  const digit = /^\d$/.test(raw);
+  if (!digit && action !== '1' && action !== '2') return action;
+  // A number used to aim a beacon is still that slot on release. It must
+  // never start a remapped hold, even when the selected slot is empty.
+  const selecting = !shell.wrist.active && (shell.quick.active || shell.orders.active || successors(run.squad).length);
+  const modifier = shell.pressed.has('q') || shell.pressed.has('t');
+  // A primary/secondary weapon moved to a letter must not select an order.
+  if (selecting || modifier) return digit && selecting ? raw : undefined;
+  return action;
+}
+
+function key(shell: Shell, raw: string, down: boolean, repeat: boolean, code: string): void {
+  const source = code || raw;
+  const went = shell.keyOf.get(source);
+  if (repeat && went === undefined) return;
+  const k = went !== undefined && (repeat || !down) ? went : commandFor(shell, raw);
+  if (k === undefined) return;
   if (!down) {
-    shell.keyOf.delete(code);
+    shell.keyOf.delete(source);
     // macOS sends no keyup for a key let go while Cmd is down.
     if (k === 'e' || k === 'meta') shell.interaction.release('keyboard');
     if (k === 'meta') {
@@ -189,41 +211,26 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
       shell.orders.release('key');
     } else {
       shell.pressed.delete(k);
-      shell.quick.loose(/^Digit\d$/.test(code) ? code.slice(-1) : k);
+      // Only the physical numbered shortcut can release its beacon.
+      if (/^\d$/.test(raw)) shell.quick.loose(raw);
+      else if (/^Numpad\d$/.test(code)) shell.quick.loose(code.slice(-1));
       if (k === 'q') shell.quick.release('key');
       if (k === 't') shell.orders.release('key', shell);
     }
     return;
   }
-  if (code && !repeat) shell.keyOf.set(code, k);
+  if (!repeat) shell.keyOf.set(source, k);
   if (!shell.initialized || (repeat && (k === ' ' || (shell.run?.ride && !shell.pressed.has(k))))) return;
   shell.padMode = shell.touchMode = false;
   if (k === 'j' && (repeat || shell.quick.active)) return;
   if (k === 't' && repeat) shell.orders.cancelTap();
   if (!shell.wrist.active) shell.pressed.add(k);
-  if (!shell.wrist.active && k === 'j' && !repeat && shell.playable() && (shell.run?.gun || shell.run?.blade?.drawn))
-    shell.triggerTap = true;
   if (repeat) return;
   if (k === 'e') return interaction(shell, 'keyboard');
   const seat = seatOf(shell, k);
   if (seat) return (void shell.pressed.delete(k), shell.act(seat));
-  // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
-  if (/^Digit\d$/.test(code)) k = code.slice(-1);
-  const run = shell.run;
-  if (run && !shell.route && !shell.wrist.active && stageOf(run.step).screen !== 'hub') {
-    // Numbered lists own the whole number row, even where a choice is unavailable.
-    // Don't draw the blade or use equipment while a call or order is pending.
-    if (/^\d$/.test(k)) {
-      if (shell.quick.active || shell.orders.active || successors(run.squad).length) return shell.action(k);
-      if (shell.pressed.has('q') || shell.pressed.has('t')) return;
-    }
-    if (k === 'tab' && pauseContext(run, run.profile) !== 'deployment') return shell.action(k);
-    if (!mountOf(run) || k === 'tab') {
-      const action = fieldAction(shell.prefs, k);
-      if (action !== undefined) shell.action(action);
-      return;
-    }
-  }
+  if (!shell.wrist.active && k === 'j' && shell.playable() && (shell.run?.gun || shell.run?.blade?.drawn))
+    shell.triggerTap = true;
   shell.action(k);
 }
 

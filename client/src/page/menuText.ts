@@ -1,5 +1,6 @@
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
+import { fieldKeys, movementKeys, orbitalHint } from '../platform/keyBindings.ts';
 import type { Loading, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
@@ -413,17 +414,17 @@ export const SKIP: Readonly<Record<SkipLabel, string>> = {
 
 /** What the canvas is named while the player takes the controls, by where. */
 export function playingLabels(prefs: Prefs) {
-  const hold = prefs.ordnanceMode === 'hold';
-  const open = hold ? 'Hold Q and' : 'Tap Q, then';
+  const keys = fieldKeys(prefs);
+  const open = orbitalHint(prefs) + (prefs.ordnanceMode === 'hold' ? ' and' : ', then');
   return {
     title: 'Stargrim. Press Enter to start, B for the throw drill or V for the vault encounter.',
-    drill: `Throw drill. ${open} press 1 to call the Gatling. G for frag, H for hands, P for menu.`,
+    drill: `Throw drill. ${open} press 1 to call the Gatling. ${keys.grenade} for frag, H for hands, P for menu.`,
     orbit:
       'Aboard your vessel in orbit. P opens the pause menu. At Raum, hold N, Y on a controller, or the Sol Court button to go there.',
     court:
       'Sol Court on Raum. Tab or View opens the city directory. P, Esc or Start opens the pause menu. Hold N, Y on a controller, or the Vessel button to board your vessel.',
-    mission: `On a mission. Move with WASD. Hold E by a gate to shut it. ${open} hold a displayed number to aim an orbital. Release the number to throw. M for your codex, P or Esc to pause.`,
-    raum: `Raum. Move with WASD. ${open} press a displayed number to call an orbital. M for your codex, P or Esc to pause.`,
+    mission: `On a mission. Move with ${movementKeys(prefs)}. Hold ${keys.interact} by a gate to shut it. ${open} hold a displayed number to aim an orbital. Release the number to throw. ${keys.codex} for your codex, P or Esc to pause.`,
+    raum: `Raum. Move with ${movementKeys(prefs)}. ${open} press a displayed number to call an orbital. ${keys.codex} for your codex, P or Esc to pause.`,
   };
 }
 

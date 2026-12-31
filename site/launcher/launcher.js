@@ -23,14 +23,54 @@ const PREFS = 'stargrim.hollow-orbit.3.mix',
 const osReduce = matchMedia('(prefers-reduced-motion: reduce)');
 // Keep the game's optional preferences at their effective values, including on older saves.
 const fieldLayouts = {
-  standard: { name: 'Standard', melee: 'V', blade: '3', utility: 'F', fuse: 'B', inventory: 'Tab / I' },
-  close: { name: 'Close quarters', melee: 'F', blade: '3', utility: '4', fuse: 'V', inventory: 'Tab / I' },
-  classic: { name: 'Classic', melee: 'B', blade: 'Z', utility: 'F', fuse: 'V', inventory: 'I' },
+  standard: { melee: 'V', blade: '3', utility: 'F', fuse: 'B' },
+  close: { melee: 'F', blade: '3', utility: '4', fuse: 'V' },
+  classic: { melee: 'B', blade: 'Z', utility: 'F', fuse: 'V' },
 };
 const fieldChoices = {
-  keyPreset: Object.fromEntries(Object.entries(fieldLayouts).map(([id, layout]) => [id, layout.name])),
+  keyPreset: { standard: 'Standard', close: 'Close quarters', classic: 'Classic' },
   ordnanceMode: { toggle: 'Toggle', hold: 'Hold' },
 };
+// This static reference follows platform/keyBindings.ts. Only the game edits individual keys.
+const fieldDefaults = {
+  forward: 'W',
+  left: 'A',
+  back: 'S',
+  right: 'D',
+  sprint: 'Shift',
+  jump: 'Space',
+  crouch: 'C',
+  lookUp: '↑',
+  lookLeft: '←',
+  lookDown: '↓',
+  lookRight: '→',
+  interact: 'E',
+  fire: 'J',
+  aim: 'K',
+  reload: 'R',
+  switch: 'X',
+  primary: '1',
+  secondary: '2',
+  grenade: 'G',
+  orbitals: 'Q',
+  orders: 'T',
+  codex: 'M',
+  inventory: 'I',
+};
+const fieldLabels = new Set(['Space', 'Shift', ..."ABCDEFGIJKLMNOQRSTVWXZ0123456789-=[];',.`\\↑←↓→"]);
+function launcherKeys({ keyPreset, customKeys }) {
+  const base = { ...fieldDefaults, ...fieldLayouts[keyPreset] };
+  const saved = customKeys?.[keyPreset];
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return base;
+  const keys = { ...base };
+  for (const id of Object.keys(base)) {
+    if (!Object.hasOwn(saved, id)) continue;
+    const key = saved[id];
+    if (!fieldLabels.has(key) || ((id === 'orbitals' || id === 'orders') && /[0-9]/.test(key))) return base;
+    keys[id] = key;
+  }
+  return new Set(Object.values(keys)).size === Object.keys(keys).length ? keys : base;
+}
 const defaults = () => ({
   keyPreset: 'standard',
   ordnanceMode: 'toggle',
@@ -70,6 +110,8 @@ function readGame() {
     } else if (key === 'sens') prefs[key] = clamp(Number(value) || 1, 0.25, 2);
     else if (typeof value === 'number') prefs[key] = sensitivity(key) ? clamp(value, 0.25, 2) : clamp(value, 0, 1);
   }
+  // Read the map without taking ownership of it. A fresh save in another game tab must win.
+  if (saved.customKeys) prefs.customKeys = saved.customKeys;
   if (typeof saved.steady !== 'boolean') prefs.steady = false;
   return prefs;
 }

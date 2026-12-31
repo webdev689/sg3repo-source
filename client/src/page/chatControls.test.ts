@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Pad } from '../platform/input.ts';
-import { ChatKeys } from './chatKeys.ts';
+import { ChatKeys, opensChat } from './chatKeys.ts';
 import { ChatPad, type ChatAction } from './chatPad.ts';
 
 function sample(held: number[], axes = [0, 0, 0, 0]): Pad {
@@ -84,4 +84,11 @@ test('keys held across chat focus boundaries cannot type, move, or close another
   assert.equal(keys.down('Escape', true), true);
   assert.equal(keys.down('KeyW', false), false, 'missed keyup on blur');
   assert.equal(keys.up('KeyW'), false);
+});
+
+test('the shifted number row stays available for field bindings while slash still opens chat', () => {
+  assert.equal(opensChat('/', 'Digit7'), false);
+  assert.equal(opensChat('/', 'Slash'), true);
+  assert.equal(opensChat('/', 'NumpadDivide'), true);
+  assert.equal(opensChat('Y', 'KeyZ'), true);
 });

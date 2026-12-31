@@ -1,5 +1,6 @@
 // On foot the pilot and vitals share the upper-left corner. The weapon and gear
 // stack grows upward from the lower-left safe inset.
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import type { SoldierRank } from './soldierRank.ts';
 import { badgeState, drawPortraitBadge } from '../../platform/portrait/badge.ts';
 import type { Edges } from '../scene/screen.ts';
@@ -27,6 +28,7 @@ export interface Identity {
   soldierRank?: SoldierRank;
   portrait: OffscreenCanvas;
   mode: InputMode;
+  prefs?: FieldControls;
 }
 
 export const gearRow = { height: 37, gap: 4, width: 44, gunWidth: 164, left: 13, foot: 419 } as const;
@@ -40,21 +42,37 @@ export function keycapPlate(p: Painter, x: number, y: number, tint: string, widt
   p.box(x + 2, y + 9, width - 4, 1, '#18223657');
 }
 
+// The Signal sheet has no guaranteed punctuation or arrow coverage. Paint these
+// with the same seven rows as the existing pad icons, including on the strip.
+const symbols: Readonly<Record<string, readonly string[]>> = {
+  '←': ['...#...', '..##...', '.######', '#######', '.######', '..##...', '...#...'],
+  '→': ['...#...', '...##..', '######.', '#######', '######.', '...##..', '...#...'],
+  '↑': ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..'],
+  '↓': ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...'],
+  Shift: ['...#...', '..#.#..', '.#...#.', '###.###', '..#.#..', '..#.#..', '..###..'],
+  Space: ['.......', '.......', '.......', '#.....#', '#.....#', '#######', '.......'],
+  '-': ['.....', '.....', '.....', '#####'],
+  '=': ['.....', '.....', '#####', '.....', '#####'],
+  '[': ['.###.', '.#...', '.#...', '.#...', '.#...', '.#...', '.###.'],
+  ']': ['.###.', '...#.', '...#.', '...#.', '...#.', '...#.', '.###.'],
+  ';': ['.....', '..##.', '..##.', '.....', '..##.', '..##.', '.##..'],
+  "'": ['..##.', '..##.', '..#..'],
+  ',': ['.....', '.....', '.....', '.....', '..##.', '..##.', '.##..'],
+  '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
+  '`': ['.##..', '..##.', '...#.'],
+  '\\': ['#....', '#....', '.#...', '..#..', '...#.', '....#', '....#'],
+};
+
+export function keyLegend(p: Painter, key: string, center: number, top: number, compact = false) {
+  const icon = (compact || key.length === 1) && symbols[key];
+  if (icon) p.mask(Math.floor(center - icon[0]!.length / 2), top, icon, C.night);
+  else p.text(key, center, top, C.night, 1, 0.5);
+}
+
 /** Hotkeys share the same ink, size and depression across all equipment. */
 export function keycap(p: Painter, key: string, x: number, y: number, tint: string, width = 14) {
   keycapPlate(p, x, y, tint, width);
-  if (key === '↓' || key === '↑' || key === '←')
-    p.mask(
-      x + Math.floor((width - 7) / 2),
-      y + 2,
-      key === '←'
-        ? ['...#...', '..##...', '.######', '#######', '.######', '..##...', '...#...']
-        : key === '↑'
-          ? ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..']
-          : ['..###..', '..###..', '..###..', '#######', '.#####.', '..###..', '...#...'],
-      C.night,
-    );
-  else p.text(key, x + width / 2, y + 2, C.night, 1, 0.5);
+  keyLegend(p, key, x + width / 2, y + 2, true);
 }
 
 /** The compact inventory strip has its own authored pixels, including the Gatling drum. */
@@ -300,7 +318,9 @@ const accents: Record<string, string> = {
 };
 
 /** The weapon hub: the weapon in hand, its rounds and reload rail, and the stowed one above it. */
-export function hub(p: Painter, l: Layout, s: HudState) {
+export function hub(p: Painter, l: Layout, s: HudState, prefs?: FieldControls) {
+  const keys = fieldKeys(l.mode === 'keys' ? prefs : undefined);
+  const slotKey = (number: number) => (number === 1 ? keys.primary : keys.secondary);
   const { box, bevel, text, icon, line } = p;
   const active = s.slots[s.slot]!,
     other = s.slots[1 - s.slot],
@@ -314,13 +334,13 @@ export function hub(p: Painter, l: Layout, s: HudState) {
     bevel(x, top, w, 29, 5, C.ink, '#101b29ef', true);
     box(x + 22, top + 4, 62, 21, '#283548');
     icon(other.icon, x + 21, top, false);
-    if (!s.stowed) keycap(p, String(other.hotkey ?? 2 - s.slot), x + 5, top + 9, C.cloud);
+    if (!s.stowed) keycap(p, slotKey(other.hotkey ?? 2 - s.slot), x + 5, top + 9, C.cloud);
     text(other.name, x + 89, top + 5, C.cloud);
     text(String(countOf(other)).padStart(2, '0') + (other.ammo === 'fuel' ? '%' : ''), x + 89, top + 16, C.ice);
     const sx = x + w - 19;
     // The longest names run over the keycap, which then stands under them.
     const under = other.name.length > 9 ? 6 : 0;
-    if (!s.stowed && l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'Y' : 'X', sx, top + 9 + under, C.cloud);
+    if (!s.stowed && l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'Y' : keys.switch, sx, top + 9 + under, C.cloud);
     if (!s.stowed)
       p.mask(
         sx - 13,
@@ -341,7 +361,7 @@ export function hub(p: Painter, l: Layout, s: HudState) {
     text(active.name, x + 6, y + 5, C.hot);
   } else {
     const compact = active.name.length > 8;
-    keycap(p, String(1 + s.slot), x + 5, y + 3, color, compact ? 10 : 14);
+    keycap(p, slotKey(1 + s.slot), x + 5, y + 3, color, compact ? 10 : 14);
     text(active.name, x + (compact ? 18 : 23), y + 5, C.hot);
   }
   const count = countOf(active);
@@ -392,7 +412,7 @@ export function hub(p: Painter, l: Layout, s: HudState) {
   }
   if (s.swap === null && s.reload === null) {
     const tint = low ? C.warn : C.cloud;
-    if (l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'X' : 'R', edge - 13, y + 5, tint);
+    if (l.mode !== 'touch') keycap(p, l.mode === 'pad' ? 'X' : keys.reload, edge - 13, y + 5, tint);
     if (!s.warning)
       p.mask(
         edge - 26,

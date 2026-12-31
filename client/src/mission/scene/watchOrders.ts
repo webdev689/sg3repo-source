@@ -58,7 +58,7 @@ export function activeStop(stops: Stop[], tracked: number) {
 
 export function orders(tracked = -1): Orders {
   const route = missionOrders(tracked);
-  const swap = swapAction(run.rack, touchMode, padMode);
+  const swap = swapAction(run.rack, touchMode, padMode, prefs);
   // Keep the next objective and its map route. Only the contextual instruction changes.
   return swap ? [route[0], route[1], swap, 'Your primary returns to its mount.'] : route;
 }
@@ -70,14 +70,15 @@ function gatlingGuide(): [string, string] {
     : padMode
       ? 'Hold B to sheathe the blade.'
       : 'Press ' + fieldKeys(prefs).blade + ' to sheathe the blade.';
-  const cast = touchMode ? 'Tap Cast.' : padMode ? 'Tap D-pad up.' : 'Tap Q.';
+  const key = fieldKeys(prefs).orbitals;
+  const cast = touchMode ? 'Tap Cast.' : padMode ? 'Tap D-pad up.' : `Tap ${key}.`;
   const call = touchMode
     ? 'Tap Orbitals, then Gatling.'
     : padMode
       ? 'Hold D-pad up and press A.'
       : prefs?.ordnanceMode === 'hold'
-        ? 'Hold Q and press 1.'
-        : 'Tap Q, then press 1.';
+        ? `Hold ${key} and press 1.`
+        : `Tap ${key}, then press 1.`;
   return [
     blade ? 'Close the Codex. ' + sheathe : 'Close the Codex and aim down the lane.',
     (blade ? 'Aim down the lane. ' : '') + (run.ordnance === 'ready' ? cast : call),
@@ -87,19 +88,20 @@ function gatlingGuide(): [string, string] {
 function missionOrders(tracked: number): Orders {
   const phase = rescueStep(run);
   if (phase && phase !== 'loss') {
-    const { order, action, hint } = rescueGuide(phase, touchMode, padMode);
+    const { order, action, hint } = rescueGuide(phase, touchMode, padMode, prefs);
     const target = rescueStop(phase, run.p);
     const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
     return [order, stops, action, hint];
   }
-  if (missionOf(run)) return missionTasks(run, touchMode ? 'Use' : padMode ? 'A' : 'E', tracked);
+  const keys = fieldKeys(run.ride ? undefined : prefs);
+  const interact = touchMode ? 'Use' : padMode ? 'A' : keys.interact;
+  if (missionOf(run)) return missionTasks(run, interact, tracked);
   const { step, sites, host, thrown } = run;
   const live = host.filter((h) => h.hp > 0 && h.t >= 0),
     enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
   const bulk = live.find((h) => h.kind === 'bulwark');
-  const interact = touchMode ? 'Use' : padMode ? 'A' : 'E';
   const use = touchMode ? 'Tap Use' : 'Press ' + interact;
-  const climb = touchMode ? 'Tap Climb' : padMode ? 'Press LB' : 'Press Space';
+  const climb = touchMode ? 'Tap Climb' : padMode ? 'Press LB' : 'Press ' + keys.jump;
   const sealed = westSeal(run);
   const contact = firstContact(run);
   if (contact)
@@ -230,7 +232,7 @@ function missionOrders(tracked: number): Orders {
     a: string,
     b: string,
   ): [string, Stop[], string, string] => [title, [stop(x, z, label, hint)], a, b];
-  const intake = intakeGuide(run, touchMode, padMode);
+  const intake = intakeGuide(run, touchMode, padMode, prefs);
   if (intake) return one(intake.order, intake.x, intake.z, intake.label, intake.detail, intake.action, intake.hint);
   if (step === 'search')
     return one(
@@ -307,7 +309,7 @@ function missionOrders(tracked: number): Orders {
     const { order, stop: at, action, hint } = yardGuide(run, touchMode, padMode, prefs);
     return one(order, at.x, at.z, at.title, at.hint, action, hint);
   }
-  const guide = transmatGuide(run, touchMode, padMode);
+  const guide = transmatGuide(run, touchMode, padMode, prefs);
   return one(
     guide.order,
     0,
