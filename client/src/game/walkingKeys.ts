@@ -1,6 +1,7 @@
 // The keys a player walks, turns and sprints with, followed whoever has the keyboard. A screen over a walk lets go of
 // every key as it opens, and the walk has these back as it closes, where they are down still. No other key comes back,
 // so the press that closes a screen stays the screen's.
+import { fieldAction, physicalKey, type FieldControls } from '../platform/keyBindings.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Shell } from './shell.ts';
 
@@ -21,13 +22,14 @@ export function holderOf({ run, stage, route, wrist }: Shell, away: boolean, des
 
 /** What a walk goes by: the name of each key held, and each one's by where it sits on the keyboard. */
 interface Walk {
+  readonly fieldKeyboard?: FieldControls | undefined;
   readonly pressed: Set<string>;
   readonly keyOf: Map<string, string>;
 }
 
 export class WalkingKeys {
   /** Those down, by where each sits: AltGr or Option renames a key's later events. */
-  private readonly down = new Map<string, string>();
+  private readonly down = new Map<string, { raw: string; action: string }>();
   private had: Holder = 'none';
   private readonly walk: Walk;
 
@@ -40,24 +42,35 @@ export class WalkingKeys {
     for (const event of events) this.follow(event);
     if (has === 'none') this.down.clear();
     if (has === 'walk' && this.had === 'screen')
-      for (const [code, key] of this.down) {
-        this.walk.pressed.add(key);
-        this.walk.keyOf.set(code, key);
+      for (const [code, { raw, action }] of this.down) {
+        // A key changed in Settings must be pressed again before it can move the player.
+        if (this.resolve(raw) !== action) continue;
+        this.walk.pressed.add(action);
+        this.walk.keyOf.set(code, action);
       }
     this.had = has;
+  }
+
+  private resolve(raw: string) {
+    const field = this.walk.fieldKeyboard;
+    return field ? fieldAction(field, raw) : raw;
   }
 
   private follow(event: InputEvent): void {
     if (event.kind === 'blur') this.down.clear();
     if (event.kind !== 'key') return;
-    const key = event.key.toLowerCase(),
-      code = event.code || key;
+    const raw = physicalKey(event.key, event.code),
+      code = event.code || raw;
     if (event.down) {
-      if (walks(key)) this.down.set(code, key);
+      if (event.repeat) return;
+      const action = this.resolve(raw);
+      const resolved = this.walk.keyOf.get(code);
+      if (action && walks(action) && (!resolved || resolved === action)) this.down.set(code, { raw, action });
+      else this.down.delete(code);
       return;
     }
     // macOS sends no keyup for a key let go while Cmd is down.
-    if (key === 'meta') this.down.clear();
+    if (raw === 'meta') this.down.clear();
     else this.down.delete(code);
   }
 }

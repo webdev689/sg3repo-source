@@ -9,7 +9,7 @@ import { REF_SCREEN, screenOf } from './screen.ts';
 const [rupture, wave] = [1, 3];
 /** What the strip tells the player to do about a walker's blow that lands along the line `z` in `rest` seconds. The
  *  ground is 18 m up. */
-function told(phase: number, rest: number, z: number, state: object) {
+function told(phase: number, rest: number, z: number, state: object, prefs = {}) {
   const words: string[] = [];
   const ctx = new Proxy(
     {},
@@ -25,7 +25,7 @@ function told(phase: number, rest: number, z: number, state: object) {
     p: { x: 0, z: 0, stam: 70, motion: { kind: 'ground', height: 18, velocity: 0 } },
     ...state,
   };
-  setFrame({ run, ctx, field: { height: () => 18 }, screen: REF_SCREEN } as unknown as Frame);
+  setFrame({ run, ctx, prefs, field: { height: () => 18 }, screen: REF_SCREEN } as unknown as Frame);
   assert.ok(fieldLock());
   return words.at(-1);
 }
@@ -68,6 +68,7 @@ test('a soldier in a crater is told to jump a low wave, for no hole in the groun
   const craters = [{ x: 0, z: 0, radius: 3, depth: 0.8 }];
   assert.equal(told(wave, 0.4, 0, {}), 'SPACE  JUMP');
   assert.equal(told(wave, 0.4, 0, { craters }), 'SPACE  JUMP');
+  assert.equal(told(wave, 0.4, 0, {}, { customKeys: { standard: { jump: 'L' } } }), 'L  JUMP', 'by their own key');
 });
 
 const p = { x: 0, z: 0, stam: 80, motion: { kind: 'ground', height: 2 } };

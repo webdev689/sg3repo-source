@@ -5,6 +5,7 @@ import { readPrefs } from '../platform/fieldPreferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
+import { DeskPage } from './deskPageForTests.ts';
 import { refreshReturn, wireBindings } from './menuForms.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
@@ -139,6 +140,8 @@ test('keyboard options refresh their hints and the control table without replaci
     /id="ordnanceMode" aria-labelledby="labelordnanceMode" aria-describedby="hintordnanceMode"><option value="toggle" selected>Toggle</,
   );
   assert.match(card, /Melee attack<\/th><td>V<.*Draw \/ Sheathe blade<\/th><td>3</);
+  const page = new DeskPage();
+  page.body.innerHTML = card;
   const preset = { id: 'keyPreset', value: '', onchange: () => {} };
   const mode = { id: 'ordnanceMode', value: '', onchange: () => {} };
   const hints = { preset: { textContent: '' }, mode: { textContent: '' } };
@@ -148,8 +151,7 @@ test('keyboard options refresh their hints and the control table without replaci
     querySelector: (query: string) => {
       if (query === '#hintkeyPreset') return hints.preset;
       if (query === '#hintordnanceMode') return hints.mode;
-      assert.equal(query, '#controlReference');
-      return reference;
+      return query === '#controlReference' ? reference : page.find(query);
     },
   } as unknown as HTMLElement;
   const sent: unknown[] = [],

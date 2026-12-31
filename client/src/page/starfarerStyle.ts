@@ -12,8 +12,8 @@ export const starfarerStyle = `
 #pause .sfOrigin b{display:block;font:1.1em/1.22 Space;margin-top:.24em;overflow-wrap:anywhere}
 #pause .sfIdIcon{width:1.28em;display:block;flex:none}
 #pause :is(#sfOpen,.sfGunOpen,#ccOpen,#ccLogOpen,.foAction){gap:.56em;font:1.1em Space;color:var(--ice);background:#163538;border-color:#4b938f;min-height:2.6em;padding:0 .9em;white-space:nowrap;flex:none;text-transform:uppercase}
-#pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){position:fixed;inset:0;margin:auto;width:min(94vw,66em);height:fit-content;max-width:96vw;max-height:94dvh;color:var(--text);font:clamp(11px,min(1.24vw,2.03dvh),28px)/1.2 Space,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;background:#0a1520;border:1px solid #8095a4;padding:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 0 0 3px #030911,0 .32em #284055,0 .45em #01060c,0 1.45em 4.8em #000e}
-#pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard)::backdrop{background:#030810bc;backdrop-filter:blur(4px)}
+#pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard,#bindCard){position:fixed;inset:0;margin:auto;width:min(94vw,66em);height:fit-content;max-width:96vw;max-height:94dvh;color:var(--text);font:clamp(11px,min(1.24vw,2.03dvh),28px)/1.2 Space,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;background:#0a1520;border:1px solid #8095a4;padding:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 0 0 3px #030911,0 .32em #284055,0 .45em #01060c,0 1.45em 4.8em #000e}
+#pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard,#bindCard)::backdrop{background:#030810bc;backdrop-filter:blur(4px)}
 #pause .sfTop{display:flex;align-items:center;justify-content:space-between;background:var(--plate);border-bottom:1px solid #64798a;box-shadow:var(--raised);padding:0 1.32em;position:sticky;top:0;z-index:2;min-height:4em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#evTitle,#tiTitle,#soTitle,#foTitle){display:flex;align-items:center;gap:.54em;font-size:2.04em;letter-spacing:.04em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#evTitle,#tiTitle,#soTitle,#foTitle) .sfIdIcon{color:var(--gold);width:1.03em}
@@ -63,7 +63,7 @@ export const starfarerStyle = `
  #pause .sfTraits li{padding:.66em 0}
 }
 @media(max-height:422px) and (min-width:561px){
- #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){font-size:clamp(10px,min(1.5vw,2.57dvh),12.5px)}
+ #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard,#bindCard){font-size:clamp(10px,min(1.5vw,2.57dvh),12.5px)}
  #pause .sfPaper{gap:.74em;padding:1em 1.28em}
  #pause .sfTraits{padding:1em 1.2em .44em}
  #pause .sfTop{min-height:3.2em}
@@ -71,7 +71,7 @@ export const starfarerStyle = `
  #pause .sfPhoto{width:6.66em}
 }
 @media(max-width:560px),(max-aspect-ratio:4/5){
- #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){font-size:clamp(12px,3.28vw,17px);width:min(95vw,35em);max-height:96dvh}
+ #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard,#bindCard){font-size:clamp(12px,3.28vw,17px);width:min(95vw,35em);max-height:96dvh}
  #pause .sfSpread{grid-template-columns:1fr;padding:.42em;gap:.48em}
  #pause .sfPaper{gap:.83em;padding:1em 1.18em 1em 1.52em}
  #pause .sfTop{min-height:3.7em}
@@ -169,7 +169,7 @@ export const starfarerStyle = `
  #pause .sfInspect{align-self:start}
  #pause .sfInspect:last-child{grid-row:2/4;align-self:stretch;display:flex;flex-direction:column}
  #pause .sfInspect:last-child .sfOrigin{flex:1}
- #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){font-size:clamp(11px,1.42vw,20px)}
+ #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard,#bindCard){font-size:clamp(11px,1.42vw,20px)}
 }
 ${starfarerSurface}
 `;

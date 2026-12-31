@@ -69,6 +69,21 @@ export const settingsStyle = `
 #pause .stRows summary{color:var(--gold);cursor:pointer;padding:.85em 0;border-bottom:1px solid var(--line)}
 #pause .stRows .controls thead{position:sticky;top:0;z-index:1}
 #pause #stGroup-bindings .stRows{padding-top:0}
+#pause #keyCount{color:var(--ice);font:.88em var(--reading)}
+#pause #restoreKeys[aria-disabled=true]{opacity:.6;cursor:default}
+#pause #keyRows{margin-bottom:1.3em}
+#pause #keyRows h3{display:flex;align-items:center;gap:.7em;padding:.85em 0 .38em;font:1.36em var(--title);color:var(--gold)}
+#pause #keyRows h3:after{content:'';height:1px;flex:1;background:var(--rail)}
+#pause #keyRows [role=group]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em .66em}
+#pause #keyRows button{display:flex;align-items:center;justify-content:space-between;gap:.42em;text-align:left;padding:.34em .65em .34em .89em}
+#pause #keyRows kbd{font:1em var(--reading);padding:.3em .45em;min-width:2.8em;text-align:center;border:1px solid #415e75;background:#091624;box-shadow:var(--socket);color:var(--ice)}
+#pause #keyRows [data-edited] kbd{border-color:var(--gold);color:var(--gold)}
+#pause #bindCard[open]{width:min(94vw,32em)}
+#pause #bindCard .bindBody{padding:1.2em 1.35em}
+#pause #bindCard .row{margin:1.25em 0 0}
+#pause #bindCard #bindPrompt{color:var(--text);font:1.15em/1.45 var(--label);margin:0}
+#pause #bindConfirm{background:var(--ice);color:#122531;border-color:var(--ice)}
+@media(max-width:680px){#pause #keyRows [role=group]{grid-template-columns:minmax(0,1fr)}}
 #pause .stRail button:focus-visible,#panel[data-pad] #pause .stRail button:focus{outline-offset:-4px}
 #pause .stFoot #return[data-leave]:focus-visible,#panel[data-pad] #pause .stFoot #return[data-leave]:focus{outline-color:#ffdfcc}
 #pause .stFoot #return:not([data-leave]):focus-visible,#panel[data-pad] #pause .stFoot #return:not([data-leave]):focus{outline-color:#17423e}

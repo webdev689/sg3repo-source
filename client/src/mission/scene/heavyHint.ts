@@ -1,6 +1,5 @@
 // What a first tank, drum or pack can do, said once each on a mission, as the weapon gets to it.
-import { fieldKeys } from '../../platform/keyBindings.ts';
-import type { Prefs } from '../../platform/messages.ts';
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { guns } from '../arms/guns.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import type { Run } from '../run.ts';
@@ -16,7 +15,7 @@ let clock = 0;
 
 const tips = {
   burn: { keys: 'Hold left mouse   Burn', pad: 'Hold RT   Burn', touch: 'Hold FIRE   Burn' },
-  tank: { keys: 'R   Change the tank early', pad: 'X   Change the tank early', touch: 'R   Change the tank early' },
+  tank: { keys: 'Change the tank early', pad: 'X   Change the tank early', touch: 'R   Change the tank early' },
   lob: { keys: 'Left mouse   Lob a grenade', pad: 'RT   Lob a grenade', touch: 'FIRE   Lob a grenade' },
   sight: { keys: 'Hold right mouse   Ladder sight', pad: 'Hold LT   Ladder sight', touch: 'AIM   Ladder sight' },
   fuse: {
@@ -25,7 +24,7 @@ const tips = {
     touch: 'FUSE   Grenades bounce first',
   },
   refill: {
-    keys: 'T   Refill from the pack',
+    keys: 'Refill from the pack',
     pad: 'D-pad ↓   Refill from the pack',
     touch: 'FILL   Refill from the pack',
   },
@@ -44,7 +43,7 @@ function due(run: Run): keyof typeof tips | undefined {
   return;
 }
 
-export function heavyHint(run: Run, hands: Hands, prefs?: Pick<Prefs, 'keyPreset'>): string | undefined {
+export function heavyHint(run: Run, hands: Hands, prefs?: FieldControls): string | undefined {
   if (run.t < clock) told.clear();
   clock = run.t;
   const tip = due(run);
@@ -53,7 +52,11 @@ export function heavyHint(run: Run, hands: Hands, prefs?: Pick<Prefs, 'keyPreset
   told.set(tip, since);
   if (run.t - since >= LASTS) return;
   // The same chord opens squad orders. A brief physical tap refills on release.
-  if (tip === 'fuse' && hands === 'keys') return fieldKeys(prefs).fuse + '   ' + tips.fuse.keys;
   const tap = tip === 'refill' && hands !== 'touch' && commands(run);
-  return (tap ? 'Tap ' : '') + tips[tip][hands];
+  const prefix = tap ? 'Tap ' : '';
+  if (hands === 'keys' && (tip === 'fuse' || tip === 'tank' || tip === 'refill')) {
+    const key = fieldKeys(prefs)[tip === 'tank' ? 'reload' : tip === 'refill' ? 'orders' : 'fuse'];
+    return prefix + key + '   ' + tips[tip].keys;
+  }
+  return prefix + tips[tip][hands];
 }

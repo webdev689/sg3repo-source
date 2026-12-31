@@ -302,3 +302,17 @@ test('the live lesson follows the device preset and menu mode independently', ()
   assert.match(hint(wounded, 'close')!, /^4   Use a Medpatch/);
   assert.match(hint(wounded, 'classic')!, /^F   Use a Medpatch/);
 });
+
+test('movement, reloading and squad tips update without changing controller and touch labels', () => {
+  const prefs = { customKeys: { standard: { jump: 'L', crouch: 'O', reload: '5', orders: 'N' } } };
+  const hint = (more: object, mode: Hands = 'keys') =>
+    new FieldGuide().hint(scene(more), file, mode, false, -1, false, prefs);
+  const walk = { step: 'search', p: { ...p, z: 340 } };
+  assert.equal(hint(walk), 'L   Jump     O   Crouch');
+  assert.equal(hint(walk, 'pad'), 'LB   Jump     R3   Crouch');
+  assert.equal(hint(walk, 'touch'), 'Jump   Clear obstacles     Low   Crouch');
+  const armory = { foundry: 'Dorset', mag: 20, rounds: 4, loadedRounds: 9, reserve: 5 };
+  assert.equal(hint({ step: 'survivors', armory }), '5   Reload');
+  const squad = { me: 0, charges: 1, mates: [{ slot: 1, fall: null, out: false }] };
+  assert.match(hint({ step: 'operation', hold: { exit }, squad })!, /^Hold N   Give squad orders/);
+});

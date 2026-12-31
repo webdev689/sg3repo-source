@@ -107,3 +107,24 @@ test('nothing held through a film, a scan or a fall is carried into the walk aft
     assert.deepEqual(frame(), still, `${what}, nor by a screen that comes after it`);
   }
 });
+
+test('a walking key still down once the screen, the scan or the mouse has let it go walks on by its repeats', () => {
+  const again: InputEvent = { ...typed('KeyW', 'w'), repeat: true } as InputEvent;
+  const lets: [what: string, events: InputEvent[], up: Frame][] = [
+    ['pressed under a scan to somewhere new', [walk], { away: true }],
+    ['the browser takes the mouse back', [{ kind: 'lock', held: false }], {}],
+    ['the keyboard is lost and comes back', [{ kind: 'blur' }], {}],
+  ];
+  for (const [what, events, up] of lets) {
+    const { frame } = playerAt('operation');
+    if (!up.away) frame([walk]);
+    frame(events, up);
+    assert.deepEqual(frame(), still, what);
+    assert.deepEqual(frame([again]), { ...still, z: 1 }, what);
+    assert.deepEqual(frame([typed('KeyW', '∑', false)]), still, `${what}, then let go`);
+    const held = ['KeyJ', 'KeyK', 'KeyC'].map(
+      (code) => ({ ...typed(code, code.slice(3)), repeat: true }) as InputEvent,
+    );
+    assert.deepEqual(frame(held), still);
+  }
+});

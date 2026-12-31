@@ -15,6 +15,7 @@ export function pilot(): Identity {
     callsign: member.call || 'Four',
     soldierRank: rankForService(profile.soldierServicePoints),
     portrait: Crew.portrait(member.look, prefs.steady ? 0 : run.t, false, undefined, run),
+    prefs,
     mode: touchMode ? 'touch' : padMode ? 'pad' : 'keys',
   };
 }

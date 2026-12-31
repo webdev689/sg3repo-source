@@ -1232,6 +1232,15 @@ dialog .toast {
   #setbody .devices {
     position: static;
   }
+  .binding-filters {
+    margin-bottom: 4px;
+  }
+  .binding-filters + table {
+    margin-top: 0;
+  }
+  .binding-filters + table th {
+    padding-block: 5px;
+  }
 }
 
 /* The playlist scrolls independently. The chapter strip stays with the film. */

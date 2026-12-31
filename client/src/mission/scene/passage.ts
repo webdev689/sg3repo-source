@@ -1,5 +1,6 @@
 // The compass and wrist map share a visibility graph. Only the room defines the collision surfaces.
 // Stand-off corners keep a player following a marker from snagging a bulkhead or a live guardrail.
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { atLine, throwLine } from '../demolition.ts';
 import type { Run } from '../run.ts';
 import { runs, section } from '../passages.ts';
@@ -353,8 +354,8 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
 }
 
 /** Show a prompt only when approaching a ledge or rail. */
-export function passageHint(run: State, touch: boolean, pad: boolean) {
-  const lift = touch ? '' : pad ? 'LB   ' : 'Space   ';
+export function passageHint(run: State, touch: boolean, pad: boolean, prefs?: FieldControls) {
+  const lift = touch ? '' : pad ? 'LB   ' : fieldKeys(prefs).jump + '   ';
   const motion = run.p.motion;
   if (!motion) return '';
   if (motion.ledge > 0) return lift + 'Climb';

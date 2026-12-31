@@ -129,7 +129,10 @@ export class Menus implements Panel {
     // Heard before the window, where the game hears its keys: while a menu is open, every key pressed is the menu's.
     page.addEventListener('keydown', (event) => this.routeKeys(event));
     page.addEventListener('keyup', (event) => this.commanders?.key(event));
-    page.defaultView?.addEventListener('blur', () => (this.commanders ?? this.operations)?.letGo());
+    page.defaultView?.addEventListener('blur', () => {
+      (this.commanders ?? this.operations)?.letGo();
+      this.panel.querySelector<HTMLDialogElement>('#bindCard[open]')?.close();
+    });
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
   }
   heard(said: Heard): void {

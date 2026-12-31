@@ -2,56 +2,112 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { keyPresets, ordnanceModes } from '../platform/keyBindings.ts';
+import { bindingKeys, keyPresets, ordnanceModes } from '../platform/keyBindings.ts';
 import { freshPrefs, readPrefs } from '../platform/fieldPreferences.ts';
-import { pausedCard } from './menuPauseText.ts';
-import { deployedAt } from './pausedForTests.ts';
+import { pausedCard, pauseControls } from './menuPauseText.ts';
+import { deployedAt, pausedAt } from './pausedForTests.ts';
 
-// Launcher scripts are static, so compare their actual runtime choices against
-// the rendered deployment table for every combination, including older saves.
-test('launcher saves and labels match the deployed keyboard layout and ordnance mode', () => {
-  const launcher = readFileSync(new URL('../../../site/launcher/launcher.js', import.meta.url), 'utf8');
-  const settings = readFileSync(new URL('../../../site/launcher/settings.js', import.meta.url), 'utf8');
-  const read = launcher.slice(launcher.indexOf('const fieldLayouts'), launcher.indexOf('function readLocal'));
-  const table = settings.slice(settings.indexOf('function controlRows'), settings.indexOf('let bindingGroup'));
-  const build = (saved: unknown) =>
-    runInNewContext(read + table + '\n({ prefs: readGame(), choices: fieldChoices, rows: controlRows(readGame()) })', {
+// The launcher ships as static scripts. Exercise their real reader, layout, reference and draft merge.
+const launcher = readFileSync(new URL('../../../site/launcher/launcher.js', import.meta.url), 'utf8');
+const settings = readFileSync(new URL('../../../site/launcher/settings.js', import.meta.url), 'utf8');
+const read = launcher.slice(launcher.indexOf('const fieldLayouts'), launcher.indexOf('function readLocal'));
+const table = settings.slice(settings.indexOf('function controlRows'), settings.indexOf('let bindingGroup'));
+const merge = settings.slice(settings.indexOf('function mergedPreferences'), settings.indexOf('let temporary'));
+const build = (saved: unknown) =>
+  runInNewContext(
+    read +
+      table +
+      merge +
+      '\n({prefs: readGame(), choices: fieldChoices, keys: launcherKeys(readGame()), rows: controlRows(readGame()), mergedPreferences})',
+    {
       PREFS: 'prefs',
       osReduce: { matches: false },
       get: () => saved,
-    }) as { prefs: ReturnType<typeof freshPrefs>; choices: Record<string, Record<string, string>>; rows: string[][] };
-  for (const stored of [null, { volume: 0.4 }, { volume: 0.5, keyPreset: 'toString', ordnanceMode: ['hold'] }]) {
+    },
+  ) as {
+    prefs: ReturnType<typeof freshPrefs>;
+    choices: Record<string, Record<string, string>>;
+    keys: ReturnType<typeof bindingKeys>;
+    rows: string[][];
+    mergedPreferences: <T>(saved: T, original: T, draft: T) => T;
+  };
+
+test('launcher reads the same keyboard shortcuts as the game, including older saves and invalid maps', () => {
+  const edits = [
+    { reload: 'L', unknown: 1 },
+    { reload: 'L', melee: 'L' },
+    { reload: 'L', melee: 'W' },
+    { reload: 'L', jump: '<img>' },
+    { reload: 'L', orders: '7' },
+    { reload: 'L', orbitals: '0' },
+    { reload: 'L', melee: ['F'] },
+    { forward: '↑', lookUp: 'W', reload: ';' },
+    null,
+  ];
+  for (const stored of [
+    null,
+    { volume: 0.4 },
+    { volume: 0.5, keyPreset: 'toString', ordnanceMode: ['hold'] },
+    ...edits.map((standard) => ({ volume: 0.4, customKeys: { standard } })),
+  ]) {
     const game = readPrefs(JSON.stringify(stored), false);
-    const { prefs } = build(stored);
+    const { prefs, keys } = build(stored);
     assert.equal(prefs.keyPreset, game.keyPreset);
     assert.equal(prefs.ordnanceMode, game.ordnanceMode);
+    assert.deepEqual({ ...keys }, bindingKeys(game));
   }
+});
+
+test('launcher labels match the rendered game controls across presets, equipment and input devices', () => {
+  const customKeys = {
+    standard: { forward: '↑', lookUp: 'W', reload: 'L', melee: 'E', interact: 'V', jump: 'N', orbitals: 'O' },
+    close: { sprint: 'W', forward: 'Shift', orders: 'E', interact: 'T', switch: ';', primary: '9', inventory: 'O' },
+    classic: { utility: 'R', reload: 'F', aim: 'J', fire: 'K', blade: 'G', grenade: 'Z', codex: 'L', fuse: '8' },
+  };
+  const runs = [
+    deployedAt('operation', { tool: true, squad: true, canOrder: true, brought: [4, 12, 13] }),
+    deployedAt('operation'),
+    pausedAt('hub', { context: 'city' }),
+    pausedAt('hub', { context: 'vessel' }),
+  ];
   for (const preset of keyPresets)
-    for (const mode of ordnanceModes) {
-      const saved = { ...freshPrefs(false), keyPreset: preset.id, ordnanceMode: mode.id };
-      const { prefs, choices, rows } = build(saved);
-      assert.equal(choices['keyPreset']![preset.id], preset.name);
-      assert.equal(choices['ordnanceMode']![mode.id], mode.name);
-      assert.equal(prefs.keyPreset, preset.id);
-      assert.equal(prefs.ordnanceMode, mode.id);
-      const html = pausedCard(deployedAt('operation', { tool: true, brought: [12] }), saved);
-      const empty = pausedCard(deployedAt('operation', { utilityEmpty: true }), saved);
-      assert.doesNotMatch(empty, /Use Medpatch \/ Inspect Utility|Repair Tool in hand/);
-      const equipped = pausedCard(deployedAt('operation'), saved);
-      const utility = rows.find(([name]) => name === 'Use utility')![1]!;
-      assert.ok(equipped.includes('Use Medpatch / Inspect Utility</th><td>' + utility + '</td>'));
-      for (const label of [
-        'Melee attack',
-        'Draw / Sheathe blade',
-        'Use utility',
-        'Starfarer',
-        'Call orbital',
-        'Switch weapon',
-        'Grenades hit / bounce',
-      ]) {
-        const row = rows.find(([name]) => name === label)!;
-        const action = label === 'Use utility' ? 'Repair Tool in hand / Put away' : label;
-        assert.ok(html.includes('>' + action + '</th><td>' + row[1] + '</td><td>' + row[2] + '</td>'), row.join(' / '));
+    for (const mode of ordnanceModes)
+      for (const overrides of [{}, { customKeys }]) {
+        const saved = { ...freshPrefs(false), keyPreset: preset.id, ordnanceMode: mode.id, ...overrides };
+        const { prefs, choices, keys, rows } = build(saved);
+        assert.equal(choices['keyPreset']![preset.id], preset.name);
+        assert.equal(choices['ordnanceMode']![mode.id], mode.name);
+        assert.equal(prefs.keyPreset, preset.id);
+        assert.equal(prefs.ordnanceMode, mode.id);
+        assert.deepEqual({ ...keys }, bindingKeys(saved));
+        const empty = pausedCard(deployedAt('operation', { utilityEmpty: true }), saved);
+        assert.doesNotMatch(empty, /Use Medpatch \/ Inspect Utility|Repair Tool in hand/);
+        const equipped = pausedCard(deployedAt('operation'), saved);
+        assert.ok(equipped.includes('Use Medpatch / Inspect Utility</th><td>' + keys.utility + '</td>'));
+        const aliases: Record<string, string> = {
+          'Use utility': 'Repair Tool in hand / Put away',
+          'Repair vehicle': 'Repair a vehicle',
+          'Aim mission call': 'Aim the call',
+        };
+        const actions = rows.filter((row) => row.length > 1);
+        assert.ok(actions.length >= 50);
+        for (const touch of [false, true]) {
+          const html = runs.map((run) => pauseControls({ ...run, touch }, saved)).join('');
+          for (const [label = '', key, pad, finger] of actions) {
+            const action = aliases[label] ?? label;
+            const cell = '>' + action + '</th><td>' + (touch ? finger : key) + '</td><td>' + pad + '</td>';
+            assert.ok(html.includes(cell), cell);
+          }
+        }
       }
-    }
+});
+
+test('changing a launcher preset or volume preserves a newer key edit in another tab', () => {
+  const before = { volume: 0.8, customKeys: { standard: { reload: 'L' } } };
+  const { prefs, mergedPreferences } = build(before);
+  const current = build({ volume: 0.7, customKeys: { standard: { reload: 'N' }, close: { reload: 'O' } } }).prefs;
+  const edited = mergedPreferences({ ...current }, prefs, { ...prefs, volume: 0.2, keyPreset: 'close' as const });
+  assert.deepEqual(edited.customKeys, current.customKeys);
+  assert.equal(edited.volume, 0.2);
+  assert.equal(bindingKeys(edited).reload, 'O');
 });

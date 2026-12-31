@@ -13,17 +13,7 @@ function rowsOf(file: string, from: string, end: string): (readonly [string, str
   return [...rows].map(([, action = '', keys, buttons, touch]) => [action, `${keys} | ${buttons} | ${touch}`]);
 }
 
-test("the launcher's Controls page names no key or button the game's own Controls tab does not", () => {
-  const game = rowsOf('../../client/src/page/menuPauseText.ts', 'function pauseControls', '\n}');
-  const launcher = rowsOf('settings.js', 'function controlRows', '\n}');
-  assert.ok(game.length > 40 && launcher.length >= 40, `${game.length} rows in the game, ${launcher.length} here`);
-  const theirs = new Set(game.map(([, keys]) => keys));
-  assert.deepEqual(
-    launcher.filter(([, keys]) => !theirs.has(keys)),
-    [],
-  );
-});
-
+// The dynamic field controls are compared at runtime against all three devices in launcherControls.test.ts.
 test('the launcher lists the same vessel, galaxy map and mission controls as the game', () => {
   const game = rowsOf('../../client/src/page/menuPauseText.ts', "group('Vessel', [", '\n    hint =');
   const launcher = rowsOf('settings.js', "['Vessel'],", '\n}');

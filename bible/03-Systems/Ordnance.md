@@ -105,15 +105,20 @@ A lone rank 4 jet carrying bombs can drop at 0 s, 15 s, 135 s and 150 s. The bea
 
 | | Keys | Pad | Touch |
 |---|---|---|---|
-| Open the orbitals | Tap Q (or hold Q in Hold mode) | Hold D-pad up | Tap Orbitals |
+| Open the orbitals | Tap the Orbitals key (default Q) or hold it in Hold mode | Hold D-pad up | Tap Orbitals |
 | Aim | Hold the piece's number | Hold its face button | Hold its row, and slide |
 | Throw | Let go | Let go | Lift the finger |
 | Put it away | Right-click, Esc or a pause | Left trigger | A pause |
 
-Keyboard mode is independent of the preset. In Settings → Key bindings, Toggle is the default. A second Q
-closes the list without calling anything. Hold keeps the list up until Q is released. Choosing a ready piece
-closes the list in either mode. The number still controls aim and release. The intro can still arm a beacon for
-a single tap of Q. Controller and touch keep their own controls.
+In Settings → Key bindings, each keyboard preset remembers its own on-foot keys. Select an action and press
+a key. If it belongs to another action, confirm the swap or cancel. Restore preset clears only the selected
+preset's changes. The number row selects options while Orbitals or squad orders are open, so neither menu can
+be assigned to a number.
+
+The Ordnance menu setting applies across presets. Toggle is the default. Press the Orbitals key again to close
+the list without calling anything. Hold keeps the list up until that key is released. Choosing a ready piece
+closes the list in either mode. Hold the piece's number to aim and release it to throw. The intro can still arm
+a beacon for a single tap of the Orbitals key. Controller and touch keep their own controls.
 
 The hand holds the beacon up while it aims, and the ground is marked where the harm will end. A quick press throws at
 once. `QuickCall` keeps what holds it, and the rules keep the hand (`hold_beacon`), so squadmates see it raised.

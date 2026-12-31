@@ -1,3 +1,16 @@
+import {
+  bindingError,
+  bindingKeys,
+  bindingRows,
+  bindKey,
+  captureKey,
+  conflictFor,
+  resetKeys,
+  selectedPreset,
+  type BindingId,
+  type CustomKeys,
+} from '../platform/keyBindings.ts';
+import type { Prefs } from '../platform/messages.ts';
 import { isMovingSkin, type Foundry, type WeaponSkin } from '../../../shared/armory.ts';
 import { itemName } from '../../../shared/crew/cargo.ts';
 import { finishStep } from '../platform/weaponMotion.ts';
@@ -99,7 +112,7 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
     const read = parts.find((part) => part.offsetWidth && !part.closest('[inert]')) ?? card;
     read.scrollTop += read.clientHeight * (tap(4) ? -0.65 : 0.65);
   } else if (
-    ['cgCard', 'ccCard', 'soCard', 'evCard', 'tiCard'].includes(card.id) ||
+    ['cgCard', 'ccCard', 'soCard', 'evCard', 'tiCard', 'bindCard'].includes(card.id) ||
     card.querySelector('.sfFitting,.mkSamples:not([hidden])')
   ) {
     const stops = Array.from(card.querySelectorAll<HTMLElement>(REACHED + ', summary'));
@@ -286,4 +299,118 @@ export async function sampleFinish(bays: HTMLElement[], book: Catalog, maker: Fo
   next!.onclick = () => change(1);
   compare!.onclick = () => change(0);
   controls.hidden = false;
+}
+
+const nameOf = (action: BindingId) => bindingRows.find(({ id }) => id === action)!.name;
+
+/** Only the dialog listens for keys. Native modal focus excludes chat, the pause tabs and the game below them. */
+export function bindingDialog(section: HTMLElement, current: () => Prefs, apply: (keys: CustomKeys) => void) {
+  const dialog = section.querySelector<HTMLDialogElement>('#bindCard')!;
+  const title = dialog.querySelector('#bindTitle')!;
+  const prompt = dialog.querySelector('#bindPrompt')!;
+  const accept = dialog.querySelector<HTMLButtonElement>('#bindConfirm')!;
+  const cancel = dialog.querySelector<HTMLButtonElement>('#bindCancel')!;
+  const restore = section.querySelector<HTMLButtonElement>('#restoreKeys')!;
+  let action: BindingId | undefined;
+  let pending: CustomKeys | undefined;
+  let releasing = '';
+
+  function open(label: string, instruction: string, id?: BindingId) {
+    action = id;
+    pending = undefined;
+    releasing = '';
+    accept.hidden = accept.disabled = true;
+    title.textContent = label;
+    prompt.textContent = instruction;
+    showInspection(dialog);
+  }
+  function ask(label: string, proposal: CustomKeys) {
+    action = undefined;
+    pending = proposal;
+    accept.textContent = label;
+    accept.hidden = accept.disabled = false;
+    accept.focus();
+  }
+  function finish() {
+    if (releasing || !dialog.open) return;
+    if (pending) apply(pending);
+    dialog.close();
+  }
+  cancel.onclick = () => dialog.close();
+  accept.onclick = finish;
+  restore.onclick = () => {
+    const prefs = current();
+    if (restore.getAttribute('aria-disabled') === 'true') return;
+    open(
+      'Restore preset?',
+      `Remove custom keys for ${selectedPreset(prefs).name}? Other presets and settings will stay as they are.`,
+    );
+    ask('Restore keys', resetKeys(prefs));
+  };
+  dialog.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    const { key } = event;
+    if (!key || event.isComposing || /^F\d+$/.test(key)) return;
+    if (event.repeat) return event.preventDefault();
+    if (key === 'Escape') {
+      event.preventDefault();
+      return dialog.close();
+    }
+    if (releasing) return event.preventDefault();
+    if (!action) {
+      if (key === 'Tab' || key.startsWith('Arrow')) {
+        event.preventDefault();
+        (event.target === cancel ? accept : cancel).focus();
+      } else if (key !== 'Enter' && key !== ' ') event.preventDefault();
+      return;
+    }
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault();
+    const next = captureKey(event);
+    if (!next) {
+      prompt.textContent = 'That key or shortcut is unavailable. Press another key or Esc to cancel.';
+      return;
+    }
+    const prefs = current();
+    const error = bindingError(prefs, action, next);
+    if (error) {
+      prompt.textContent = error + ' Press another key or Esc to cancel.';
+      return;
+    }
+    const from = bindingKeys(prefs)[action];
+    const other = conflictFor(prefs, action, next);
+    // A binding can itself be Space. Do not let the same release confirm a swap.
+    releasing = event.code || key;
+    if (other) {
+      title.textContent = 'Swap keys?';
+      prompt.textContent = `${next} is assigned to ${nameOf(other)}. Give ${next} to ${nameOf(action)} and ${from} to ${nameOf(other)}?`;
+      return ask('Swap keys', bindKey(prefs, action, next));
+    }
+    if (next !== from) pending = bindKey(prefs, action, next);
+    prompt.textContent = `Release ${next} to finish.`;
+  });
+  dialog.addEventListener('keyup', (event) => {
+    event.stopPropagation();
+    if (!releasing || releasing !== (event.code || event.key)) return;
+    event.preventDefault();
+    releasing = '';
+    if (action) finish();
+  });
+
+  return (id: BindingId) =>
+    open(nameOf(id), `Current key · ${bindingKeys(current())[id]}. Press a new key or Esc to cancel.`, id);
+}
+
+/** The editor uses two columns on wide screens and one on phones. Follow the rendered rows across groups. */
+export function bindingStop(list: HTMLElement[], index: number, key: string, rail?: HTMLElement) {
+  const current = list[index]!;
+  const next = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
+  const sameRow = (a: HTMLElement, b?: HTMLElement) => b?.hasAttribute('data-bind') && a.offsetTop === b.offsetTop;
+  const beside = list[index + next];
+  if (key === 'ArrowLeft') return sameRow(current, beside) ? beside : rail;
+  if (key === 'ArrowRight') return sameRow(current, beside) ? beside : current;
+  const target = index + next * (sameRow(current, beside) ? 2 : 1);
+  const first = list[target];
+  if (!first?.hasAttribute('data-bind')) return first;
+  const second = list[target + next];
+  return sameRow(first, second) && second!.offsetLeft === current.offsetLeft ? second : first;
 }

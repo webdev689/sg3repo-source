@@ -1,5 +1,5 @@
 import type { MeleeId } from '../../../shared/crew/melee.ts';
-import type { KeyPreset, OrdnanceMode } from './keyBindings.ts';
+import type { CustomKeys, KeyPreset, OrdnanceMode } from './keyBindings.ts';
 import type { MailSaid } from './mail.ts';
 import type { CourtReply, CourtRequest } from './courtPulse.ts';
 import type { AttackCue } from './attackCue.ts';
@@ -183,6 +183,7 @@ export interface Prefs extends MixLevels {
   readonly restoreVolume?: number;
   /** Device-only tuning. Older records inherit the original camera, aim and effects. */
   readonly keyPreset?: KeyPreset;
+  readonly customKeys?: CustomKeys;
   readonly ordnanceMode?: OrdnanceMode;
   readonly invertY?: boolean;
   readonly adsSens?: number;

@@ -83,7 +83,7 @@ function setup(phase: RescueState['phase'], p = safe, age = 0, mode = 'touch', s
     ctx,
     screen: display,
     g,
-    prefs: { steady },
+    prefs: { steady, ...(mode === 'custom' && { customKeys: { standard: { interact: 'L', forward: 'N' } } }) },
     profile: {},
     touches: new Map(),
     touchMode: mode === 'touch',
@@ -331,4 +331,27 @@ test('the field chart keeps the soldier and the north-up return arrow visible ou
       }
     }
   }
+});
+
+test('the rescue HUD and the Codex follow custom movement, use and revive keys', () => {
+  const start = setup('find', { x: 0, z: 430 }, 0, 'custom');
+  hud();
+  assert.ok(start.labels.includes('NASD'));
+  const { labels, state } = setup('find', fallen, 0, 'custom');
+  hud();
+  assert.ok(labels.includes('L'));
+  const wrist = new Wrist();
+  assert.ok(wrist.input('m', state));
+  chart(wrist);
+  assert.match(labels.join(' '), /Press L beside Hale/);
+  const aid = setup('revive', safe, 0.5, 'custom');
+  hud();
+  assert.ok(aid.labels.includes('HOLD L'));
+});
+
+test('at the turret of the intro, whose keys stay as they are, the Codex names those', () => {
+  const { labels, state } = setup('done', { x: 0, z: 0 }, 0, 'custom');
+  Object.assign(state, { step: 'chase', age: 1, craters: [], pursuit: { ride: 1 } });
+  chart(new Wrist());
+  assert.ok(labels.includes('E') && !labels.includes('L'), labels.join(' '));
 });
