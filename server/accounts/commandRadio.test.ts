@@ -144,7 +144,21 @@ test('public polling by a bystander respects the sender’s AI opt-out and does 
   assert.equal((await ben.read('court')).lines.length, 1);
   assert.equal(await rows('command_radio'), 0);
   await ada.order('radio:');
+  assert.equal((await ada.read('court')).lines.length, 1, 're-enabling cannot authorize an earlier line');
   await ada.send('court', '@Ben are you ready?');
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 2);
+  assert.equal(await rows('command_radio'), 0);
+});
+
+test('a legacy send is silent and a sender can turn off responses during the typing delay', async () => {
+  const { ada, ben, clock, rows } = await lobby();
+  const { scope } = await ada.read('court');
+  await ada.read('court', { scope, text: 'hello', radio: false });
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 1);
+  await ada.send('court', 'any tips for a new player?');
+  await ada.order('radio:');
   clock.now += 8000;
   assert.equal((await ben.read('court')).lines.length, 2);
   assert.equal(await rows('command_radio'), 0);

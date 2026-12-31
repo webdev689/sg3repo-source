@@ -150,7 +150,7 @@ export async function radio(
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11 FROM (${member})
      WHERE room = ?4 AND audience IS ?5
        AND (?10 IS NULL OR EXISTS (SELECT 1 FROM chat_lines AS original
-         WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5
+         WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5 AND original.allow_radio = 1
            AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = original.author_id AND radio = 0)
            AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = original.author_id
              AND pilot = ?7 AND (muted = 1 OR bond = 'blocked'))))

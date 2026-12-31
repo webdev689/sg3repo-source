@@ -115,14 +115,17 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     const folded = foldedLine(text);
     const why = refusalForLine(folded);
     if (why) return refused(400, why);
+    const radioOn = Number(body['radio'] === true);
     writes.push(
       database
         .prepare(
-          `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded)
-       SELECT ?6, ?1, room, audience, ?2, ?7, ?8 FROM (${member})
+          `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded, allow_radio)
+       SELECT ?6, ?1, room, audience, ?2, ?7, ?8,
+         ?9 AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0)
+       FROM (${member})
        WHERE room = ?4 AND audience IS ?5 AND ${ALLOWED}`,
         )
-        .bind(account, now, hash, before.room, before.audience, crypto.randomUUID(), text, folded),
+        .bind(account, now, hash, before.room, before.audience, crypto.randomUUID(), text, folded, radioOn),
     );
   }
   const where = database.prepare(member).bind(account, now, hash);

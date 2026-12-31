@@ -60,6 +60,9 @@ CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
       seen = max(seen, NEW.at) WHERE bond != 'blocked';
 END;
 
+-- An opt-out travels with the line. Re-enabling AI later cannot authorize an earlier conversation.
+ALTER TABLE chat_lines ADD COLUMN allow_radio INTEGER NOT NULL DEFAULT 0;
+
 -- Typed radio traffic is stored away from human authors. Replies are visible only with their source line.
 CREATE TABLE command_radio (
   id TEXT PRIMARY KEY,
