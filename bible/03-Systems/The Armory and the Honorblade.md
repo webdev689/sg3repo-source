@@ -220,11 +220,11 @@ ChatGPT's Armory v13 Handguns R5.
   the same for every gun, and `firearmMotion.ts` shifts the gun by those pixels, one walk or sprint cycle per step.
   In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
   sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
-- **Melee.** Choose the balanced Honorblade, the fast Shank, the heavy Cleaver or the long Estoc in the
-  recruit's inventory. Each has fixed damage, reach and timing for every move. The inventory reads
-  `shared/crew/meleeStats.ts` and the room compiles the same table into `blade/stats.rs`. The choice travels
-  with the recruit. Each pattern uses the same hand poses and its own edge, guard and point in both views.
-  The Shank closes further on a lunge so a follow-up cut can reach.
+- **Melee.** The balanced Honorblade, the fast Shank, the heavy Cleaver and the long Estoc are equipped in the
+  recruit's inventory as a gun is ([[Melee Weapons Are Treated Like Any Other Weapon]]). Each has fixed damage, reach
+  and timing for every move. The inventory reads `shared/crew/meleeStats.ts` and the room compiles the same table into
+  `blade/stats.rs`. The choice travels with the recruit. Each pattern uses the same hand poses and its own edge, guard
+  and point in both views. The Shank closes further on a lunge so a follow-up cut can reach.
   Common, Uncommon, Rare, Legendary and Isotope blades deal 100, 107, 115, 125 and 138 percent of
   the listed damage, rounded to the nearest integer. Grade leaves reach and timing alone.
   Each of the twenty combinations is a fixed item. It cannot gain levels or take attachments.

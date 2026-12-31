@@ -13,7 +13,7 @@ import { stores } from './cargoScreens.ts';
 import { openPage } from './deskPageForTests.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { art, values } from './marketPanel.ts';
-import { meleeContents, meleeOrder, meleePick, meleeReadings } from './meleeView.ts';
+import { meleeContents, meleeReadings } from './meleeView.ts';
 
 test('all twenty blades have distinct profiles, the field grade and matching fixed readings at every desk', () => {
   const seen = new Set<string>();
@@ -42,7 +42,7 @@ test('all twenty blades have distinct profiles, the field grade and matching fix
   assert.equal(seen.size, 20);
 });
 
-function rack() {
+function storage() {
   const { crew, have, open, owner } = crewOf(2);
   const board = () => gearDesk(open, owner.alias)!;
   const id = board().crew[0]!.id;
@@ -51,8 +51,6 @@ function rack() {
     addCargo(roster, 'shiv', 4, 1, true);
     addCargo(roster, 'shiv', 1, 1);
     Object.assign(roster.goods!.at(-1)!, { where: id, x: 0, y: 0 });
-    addCargo(roster, 'cleaver', 2, 1);
-    Object.assign(roster.goods!.at(-1)!, { where: roster.soldiers[1]!.id, x: 0, y: 0 });
   });
   const data = () => stores(board(), id, { icons: {} } as Catalog);
   const page = openPage();
@@ -78,37 +76,53 @@ function rack() {
     button.focus();
     button.click();
   };
-  const refresh = () => desk.update(data());
-  return { crew, have, board, id, orders, press, page, refresh, data };
+  /** Presses the item of this serial in the pack or the vessel. */
+  const pick = (serial: string) => {
+    const lockers = data().lockers;
+    const grid = lockers.findIndex((bay) => !bay.fixed && bay.grid.items.some((slot) => slot.id === serial));
+    press(`[data-grid="${grid}"] [data-n="${lockers[grid]!.grid.items.findIndex((slot) => slot.id === serial)}"]`);
+  };
+  const said = (selector: string) => page.find(selector).textContent.replace(/\s+/g, ' ').trim();
+  return { crew, have, board, id, orders, press, pick, page, refresh: () => desk.update(data()), data, said };
 }
+const rack = '.mlRack, .mlCopies, [data-preview], [data-copy]';
 
-test('owned grades in this pack or vessel equip by serial, including locked duplicates and a return to standard issue', () => {
-  const { board, id, orders, press, page, data } = rack();
+test('the melee slot reads its own blade, as a gun slot does, with no rack of the other patterns', () => {
+  const { page, said, press } = storage();
+  assert.ok(page.activeElement.matches('[data-mount=melee]'));
+  assert.equal(page.find('[data-mount=melee]').getAttribute('aria-pressed'), 'true');
+  assert.equal(page.querySelectorAll(rack).length, 0);
+  assert.match(said('.cgInfo'), /Equipped · Melee.*Honorblade.*Standard issue.*Quick cut.*36.*Heavy.*84/);
+  assert.doesNotMatch(said('.cgInfo'), /Shank|Cleaver|Estoc/);
+  assert.equal(page.querySelectorAll('.cgInfo button').length, 0, 'standard issue cannot be moved, sold or locked');
+  assert.equal(said('.cgBar [role=status]'), 'Choose a spare blade, then Equip melee.');
+  press('[data-mount=utility]');
+  assert.equal(page.find('[data-mount=melee]').getAttribute('aria-pressed'), 'false');
+});
+
+test('a spare blade equips as a spare gun does, by its own serial, and the slot goes back to standard issue', () => {
+  const { board, id, orders, press, pick, page, data, said } = storage();
   const packed = board().storage[id]!.items[0]!;
   const locked = board().storage.vessel!.items.find((slot) => slot.locked)!;
   assert.deepEqual(fittingOrder(data(), 'melee', packed), { melee: 'shiv', item: packed.id });
-  press('[data-preview=cleaver]');
-  assert.ok(page.find('[data-issue=cleaver]').disabled);
-  assert.match(page.find('.cgMelee').textContent, /Sol Court/);
-  press('[data-preview=shiv]');
-  assert.equal(page.querySelectorAll('[data-copy]').length, 3);
-  press('[data-copy=' + packed.id + ']');
-  assert.match(page.find('.mlCopies [aria-pressed=true]').textContent, /Uncommon.*Pack/);
-  assert.match(page.find('.mlVs').textContent, /Common Honorblade/);
-  press('[data-issue=shiv]');
+  pick(packed.id);
+  assert.match(said('.mlVs'), /Common Honorblade/);
+  press('[data-fit=melee]');
   assert.equal(board().storage[meleeSlot(id)]!.items[0]!.id, packed.id);
-  press('[data-copy=' + locked.id + ']');
-  press('[data-issue=shiv]');
+  assert.match(said('.cgInfo'), /Equipped · Melee.*Uncommon · Equipped.*Shank/);
+  // A blade chosen in storage goes on with a tap on the slot too.
+  pick(locked.id);
+  press('[data-mount=melee]');
   assert.equal(board().crew[0]!.meleeTier, 4);
   assert.ok(board().storage[meleeSlot(id)]!.items[0]!.locked);
-  press('[data-manage]');
-  assert.equal(page.find('[data-do=lock]').textContent, 'Unlock');
+  press('[data-mount=utility]');
+  press('[data-mount=melee]');
+  assert.equal(page.querySelectorAll(rack).length, 0);
+  assert.match(said('.cgInfo'), /Isotope · Equipped · Locked.*Shank/);
   press('[data-do=lock]');
   assert.ok(!board().storage[meleeSlot(id)]!.items[0]!.locked);
   press('[data-do=lock]');
-  press('[data-mount=melee]');
-  press('[data-preview=honorblade]');
-  press('[data-issue=honorblade]');
+  press('[data-fit=melee]');
   assert.equal(board().storage[meleeSlot(id)]!.items.length, 0);
   assert.ok(board().storage.vessel!.items.find((slot) => slot.id === locked.id)!.locked);
   assert.deepEqual(orders, [
@@ -118,48 +132,47 @@ test('owned grades in this pack or vessel equip by serial, including locked dupl
   ]);
 });
 
-test('a removed blade cannot quietly retarget its identical spare on refresh', () => {
-  const { have, board, page, press, orders, refresh } = rack();
-  const chosen = board().storage.vessel!.items.find((slot) => !slot.locked)!;
-  press('[data-preview=shiv]');
-  press('[data-copy=' + chosen.id + ']');
-  const stale = page.find('[data-issue=shiv]');
+test('a blade equipped while standard issue is read takes its place in the slot and the reading', () => {
+  const { have, board, id, page, press, refresh, said } = storage();
+  press('[data-mount=melee]');
+  const spare = board().storage.vessel!.items.find((slot) => !slot.locked)!;
   have((roster) => {
-    roster.goods = roster.goods!.filter((one) => one.id !== chosen.id);
+    const blade = roster.goods!.find((one) => one.id === spare.id)!;
+    Object.assign(blade, { where: meleeSlot(id), x: 0, y: 0 });
   });
   refresh();
-  stale.click();
-  assert.ok(page.find('[data-issue=shiv]').disabled);
-  assert.match(page.find('.mlMissing').textContent, /copy moved/);
-  assert.equal(orders.length, 0);
+  assert.match(said('.cgInfo'), /Equipped · Melee.*Isotope.*Shank/);
+  assert.ok(page.activeElement.matches('[data-mount=melee]'));
+});
+
+test('a crew with no spare blade is told where to find one, as for armor', () => {
+  const { have, press, refresh, said } = storage();
+  have((roster) => {
+    roster.goods = [];
+  });
+  refresh();
+  press('[data-mount=melee]');
+  assert.equal(said('.cgBar [role=status]'), 'No spare blade. Search containers or visit a faction desk.');
 });
 
 test('a found Common Honorblade stays in storage unless its own serial is explicitly chosen', () => {
-  const { have, board, id, page, press, orders, refresh, data } = rack();
+  const { have, board, id, press, pick, orders, refresh } = storage();
   have((roster) => addCargo(roster, 'honorblade', 0, 1));
   refresh();
   const copy = board().storage.vessel!.items.find((slot) => slot.kind === 'honorblade')!;
-  press('[data-preview=shiv]');
-  press('[data-issue=shiv]');
-  press('[data-preview=honorblade]');
-  assert.match(page.find('.mlCopies [aria-pressed=true]').textContent, /Standard issue/);
-  assert.match(page.find('.cgMelee').textContent, /always available/);
-  press('[data-issue=honorblade]');
+  pick(board().storage[id]!.items[0]!.id);
+  press('[data-fit=melee]');
+  press('[data-fit=melee]');
   assert.deepEqual(orders.at(-1), { melee: 'honorblade' });
   assert.equal(board().storage[meleeSlot(id)]!.items.length, 0);
-  press('[data-copy=' + copy.id + ']');
-  assert.match(page.find('.cgMelee').textContent, /Extract to keep this blade/);
-  refresh();
-  assert.equal(page.activeElement.getAttribute('data-copy'), copy.id);
-  press('[data-issue=honorblade]');
+  pick(copy.id);
+  press('[data-fit=melee]');
   assert.deepEqual(orders.at(-1), { melee: 'honorblade', item: copy.id });
   assert.equal(board().storage[meleeSlot(id)]!.items[0]!.id, copy.id);
-  const stale = meleePick(data(), 'honorblade', 'ilost');
-  assert.equal(meleeOrder(data(), stale), undefined);
 });
 
 test('locked blades explain extraction and sale without promising a dismantle action', () => {
-  const { data, board } = rack();
+  const { data, board } = storage();
   const blade = board().storage.vessel!.items.find((slot) => slot.locked)!;
   const panel = data();
   const vessel = panel.lockers.find((bay) => bay.key === 'vessel')!;
