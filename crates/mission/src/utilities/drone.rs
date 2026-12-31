@@ -86,6 +86,7 @@ impl Drone {
                 || foe.t < 0.
                 || foe.appearance <= 0.4
                 || foe.phased()
+                || foe.ordeal.gone.is_some()
                 || foe.kind == Kind::Nest
                 || foe.spoor.is_some_and(|trail| trail.sleeping())
             {

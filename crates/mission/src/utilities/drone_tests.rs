@@ -146,10 +146,12 @@ fn the_gun_checks_range_sight_and_life_then_resolves_even_its_final_round() {
         let hidden = run.spawn(Kind::Husk, 3., 149., 4.);
         let dead = run.spawn(Kind::Husk, 2., 150., 0.);
         run.host[dead].hp = 0.;
+        let gone = run.spawn(Kind::Husk, -6., 149., 0.);
+        run.host[gone].ordeal.gone = Some((run.t, false));
         let before = run.host.clone();
         advance(&mut run, 60);
         assert_eq!(run.drone.unwrap().remaining, f64::from(ammunition));
-        for index in [covered, too_far, hidden, dead] {
+        for index in [covered, too_far, hidden, dead, gone] {
             assert_eq!(before[index].hp, run.host[index].hp);
         }
         let target = run.spawn(Kind::Husk, -10., 149., 0.);
