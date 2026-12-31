@@ -115,6 +115,8 @@ export interface Roster {
   credits: number;
   /** How much of what the commander's missions ever paid is in `credits` already. */
   banked?: number;
+  /** How much of what was ever sent to the commander is in `credits` already. */
+  given?: number;
   /** Shards to spend, and how many of all the commander's missions ever found are in them already. */
   shards?: number;
   found?: number;

@@ -5,7 +5,7 @@ import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { addCurrency } from '../../shared/loot.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { type Db, keepBeside } from './database.ts';
-import { type Earnings, earningsOf, paidUp, type Profile, titlesOf } from './earnings.ts';
+import { type Earnings, earningsOf, paidUp, type Profile } from './earnings.ts';
 
 export interface Recipient {
   readonly account: string;
@@ -60,12 +60,11 @@ export async function deliver(database: Db, recipient: Recipient, parcel: Parcel
       return previous;
     }
     if (receipts.length >= DELIVERY_LIMIT) throw Error('Delivery log is full.');
+    // The Credits stay on the receipt, out of what missions paid: a commander's level is read from that.
     const next: Earnings = {
       ...had,
-      credits: addCurrency(had.credits, credits),
       shards: addCurrency(had.shards, shards),
       alloy: addCurrency(had.alloy, alloy),
-      titles: titlesOf(profile, had),
       deliveries: [receipt, ...receipts],
     };
     const earned = JSON.stringify(next);

@@ -139,7 +139,9 @@ function validate(crew: Roster, commander: string) {
       !invalidCount(crew.replacements),
   );
   check(
-    [crew.banked, crew.shards, crew.found, crew.repaid].every((count) => count === undefined || !invalidCount(count)),
+    [crew.banked, crew.given, crew.shards, crew.found, crew.repaid].every(
+      (count) => count === undefined || !invalidCount(count),
+    ),
   );
   check(crew.settledFlight === undefined || label(crew.settledFlight));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));

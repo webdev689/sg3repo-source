@@ -188,7 +188,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 A trusted operator can send a note and deposit Credits, Alloy or Shards to one pledged commander.
 The operator needs an internal Worker bound to the accounts service. Deploy the new accounts code
 before enabling the sender. Older earnings writers drop the receipt list on their next mission payment.
-After a rollback to such code, never send an earlier delivery again. Its ID would pay a second time.
+After a rollback to such code, never send an earlier delivery again: its ID would pay a second time. The crew also
+keeps how many Credits it was sent, so new Credits reach that wallet only once they pass that total.
 No database migration is needed for these receipts. Configure only the operator's service binding
 with this entry in its `services` array.
 
@@ -217,7 +218,9 @@ const receipt = await env.DELIVERIES.deliver(
   new deliveries so an old ID cannot be replayed after eviction.
 - Opening the terminal refreshes the crew. The authenticated reply carries receipts to the player's
   mailbox on either deck or Court. Wallets settle through the same crew and save reads as mission pay.
-  There is no claim action. Deleting the commander deletes the earnings row and receipts.
+  Sent Credits stay out of what missions paid: they reach the wallet and raise no level
+  ([[Credits Sent to a Commander Only Fill Their Wallet]]). There is no claim action. Deleting the
+  commander deletes the earnings row and receipts.
 - Browser storage keeps read markers and recent campaign reports. Private receipt text and amounts
   stay in memory until the session ends or the commander changes. Each browser tracks its own reads.
   A fresh browser rehydrates deliveries from the account.
