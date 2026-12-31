@@ -8,11 +8,11 @@ import { STORY } from './story.ts';
 import { UNMET } from './unmet.ts';
 
 const READ = /^(client|shared|desktop|crates|server\/(accounts|rooms)|site\/(?!panel))/;
-/** Files whose words name sounds, poses, shaders, meshes, land and records for the code, and are drawn nowhere. */
+/** Words used only by the code or development tools, never drawn for players. */
 const NEVER_DRAWN = RegExp(
   String.raw`sounds\.json$|crates/xtask|(^|/)(${[
     'gpu/(actorShadow|bridge(Axis|Shader)|chartFocus|conquest\\w+|missionShadow|raumData|start|surface)',
-    'game/(attackTrack|bodySound|commanderPlates|game|menuState|shipPainter|store|thread)',
+    'game/(attackTrack|bodySound|commanderPlates|directorView|game|menuState|shipPainter|store|thread)',
     'mission/(arms/(blade|kick|ordnanceArt)|crew/heavySoldier|field/\\w+|render/\\w+|vehicles/\\w+)',
     'mission/hostiles/(aftermath|armies|assaultDrill)',
     'mission/scene/(axisSound|draw|landed|vesselFilm|world)',
