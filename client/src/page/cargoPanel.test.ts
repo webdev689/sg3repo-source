@@ -467,6 +467,29 @@ test('empty utility slots still accept either standard issue', () => {
   assert.match(choices, /data-issue="repairTool" aria-pressed="false"/);
 });
 
+test('the utility slot names what it holds, so a Med Drone does not read as a Medpatch', () => {
+  const crew = pledge(newRoster('Kestrel'), 'Crimson', 20000, 20000 * 86400000, { seed: 74, points: 0 });
+  crew.market = {
+    version: 1,
+    lastPurchase: 0,
+    outfits: [],
+    glyphs: [],
+    weapons: [],
+    patches: 0,
+    medDrone: 0,
+    supportDrone: 0,
+  };
+  const member = crew.soldiers[0]!;
+  const named = (utility: string) => {
+    member.utility = utility;
+    return /data-mount="utility"[^>]*>[\s\S]*?<strong>([^<]*)</.exec(
+      equipment(stores(boardOf(crew), member.id, book)),
+    )?.[1];
+  };
+  const slots = ['Medical cartridge', 'Repair Tool', 'Ammo Box', 'Med Drone', 'Support Drone'].map(named);
+  assert.deepEqual(slots, ['Medpatch', 'Drill', 'Ammo Box', 'Med Drone', 'Support']);
+});
+
 test('the inspector compares the selected serial with both worn slots, skipping packed and unassigned gear', () => {
   const person = pledge(newRoster('Kestrel'), 'Crimson', 20000, 20000 * 86400000, { seed: 74, points: 0 });
   const who = person.soldiers[0]!.id;

@@ -115,7 +115,8 @@ export function equipment(data: CargoPanel) {
     const { kind, tier, count } = item;
     const facts = itemFacts(kind, tier)!;
     const name = text(facts.name);
-    const short = kind === 'repairTool' ? 'Drill' : kind === 'medkit' ? 'Medpatch' : name.split(' ')[0];
+    // The slot takes ten letters. A longer name keeps its first word.
+    const short = kind === 'repairTool' ? 'Drill' : name.length > 10 ? name.split(' ')[0] : name;
     const grade = kind === 'repairTool' ? '' : lootTier(tier) + ' ';
     const title = `Change ${label} · ${grade}${name} × ${count}`;
     return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="${title}" aria-label="${title}">
