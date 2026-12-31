@@ -4,6 +4,7 @@
 import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
+import { heldBlade } from '../crew/melee.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
 import { throwables, utilities } from '../crew/supplies.ts';
 import type { Change } from '../war/aftermath.ts';
@@ -306,7 +307,7 @@ export function toldOf({ name, call, faction, seed, points, field }: Soldier): S
     utility: field?.utility ? utilities[field.utility] : '',
     throwable: field?.throwable ? throwables[field.throwable] : '',
     ...(field?.throwable && field.brought !== undefined && { brought: { kind: field.throwable, tier: field.brought } }),
-    ...(field?.melee && { melee: field.melee, ...(field.meleeTier && { meleeTier: field.meleeTier }) }),
+    ...heldBlade(field ?? {}),
     ...(field?.secondary && { secondary: field.secondary }),
     ...(field?.protection && { protection: field.protection }),
     ...{ traits, bionics: [...(field?.bionics ?? [])], drills, effects, injuries: [] },

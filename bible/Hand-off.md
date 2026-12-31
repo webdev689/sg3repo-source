@@ -66,12 +66,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Settings has three keyboard presets, Q opens Orbitals until it is pressed again, and a Conquest's command speaks in
   captions** ([[Ordnance]], [[Conquest]]). Out of the box V is melee, 3 the blade, F utility and Tab the pack; Classic
   keeps the old keys. Not yet known: how the new keys feel to a player who knows the old ones.
-- **Each Starfarer has a slot for a melee weapon, one of four in five fixed grades, found on a mission or bought at the
-  faction counters and equipped as a gun is, and the recruit of the intro cuts through the wreck's ward with one before
-  the first gun** ([[Melee Weapons Are Treated Like Any Other Weapon]], [[The Armory and the Honorblade]],
-  [[The Economy]], [[The Hollow Orbit's Parts]]). Not yet known: how the strikes and the ward's fights feel in a
-  person's hands, with a pad and on a real phone, and whether the drop odds are right. The owner has yet to say whether
-  a blade also gains levels, perks, +10 or attachments, as a gun does.
+- **Each Starfarer has a slot for a melee weapon, one of four in five grades, found on a mission or bought at the
+  faction counters, equipped as a gun is and upgraded to +10 as armor is, and the recruit of the intro cuts through the
+  wreck's ward with one before the first gun** ([[Melee Weapons Are Treated Like Any Other Weapon]],
+  [[Blades Upgrade to +10, as Armor Does]], [[The Armory and the Honorblade]], [[The Economy]],
+  [[The Hollow Orbit's Parts]]). Not yet known: how the strikes and the ward's fights feel in a person's hands, with a
+  pad and on a real phone, and whether the drop odds are right. The owner has yet to say whether a blade also gains
+  levels, perks or attachments, as a gun does.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.
@@ -92,6 +93,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and the Shard Atelier sells four more outfits and three weapon finishes that move** ([[The Economy]],
   [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
   play, and how a trade and a moving finish go on a real phone.
+- **The crew console shows each Starfarer's gear in one place, and closing any screen gives the pointer back**
+  ([[The Vessel's Stations]], [[The Game Thread]]). Not yet known: whether Firefox and Safari give it back too.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.

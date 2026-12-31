@@ -11,7 +11,8 @@ import { localCrew } from '../../../shared/crew/starfarer.ts';
 import { type Throwable, throwables, type Utility } from '../../../shared/crew/supplies.ts';
 import { drills } from '../../../shared/crew/training.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { consoleBoard, gunName, modelOf, noOneAboard } from './consolePanel.ts';
+import { modelOf } from './consoleLoadout.ts';
+import { consoleBoard, gunName, noOneAboard } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { deskTime } from './envoyPanel.ts';
@@ -147,11 +148,11 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
         opener = '#cgOpen';
         desk.open(pack, gun);
       };
-      const melee = listing.querySelector<HTMLButtonElement>('#cnMelee');
-      if (melee)
-        melee.onclick = () => {
-          opener = '#cnMelee';
-          desk.open(melee, undefined, 'melee');
+      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-gear]'))
+        button.onclick = () => {
+          const slot = button.dataset['gear']!;
+          opener = `[data-gear=${slot}]`;
+          desk.open(button, undefined, slot);
         };
     }
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');

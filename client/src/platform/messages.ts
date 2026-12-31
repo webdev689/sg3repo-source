@@ -303,6 +303,7 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly secondary?: GunCarried;
   readonly melee?: MeleeId;
   readonly meleeTier?: number;
+  readonly meleePlus?: number;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly ordnance: string;

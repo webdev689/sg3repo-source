@@ -12,8 +12,8 @@ import {
   yieldFor,
 } from './crew/cargo.ts';
 import { currencyStackLimit, isCurrency } from './loot.ts';
-import { fixedMelee, isMelee } from './crew/melee.ts';
-import { isProtection, protectionCap, protectionSlot } from './crew/protection.ts';
+import { isMelee, soundMelee } from './crew/melee.ts';
+import { isProtection, protectionSlot, reinforced } from './crew/protection.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
 /** What a soldier uses up or carries for its use, which is neither a gun nor the workshop's. */
@@ -210,8 +210,8 @@ function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
       !slot ||
       !(kinds.has(slot.kind) || validStack(slot.kind, slot.tier, slot.count)) ||
       !serial(slot.id) ||
-      (isMelee(slot.kind) && !fixedMelee(slot)) ||
-      (slot.plus !== undefined && (!isProtection(slot.kind) || !coordinate(slot.plus) || slot.plus > protectionCap)) ||
+      (isMelee(slot.kind) && !soundMelee(slot)) ||
+      (slot.plus !== undefined && !((isProtection(slot.kind) || isMelee(slot.kind)) && reinforced(slot.plus))) ||
       (slot.locked !== undefined && typeof slot.locked !== 'boolean') ||
       slot.count > stackLimit(slot, vessel) ||
       ids.has(slot.id) ||

@@ -32,14 +32,13 @@ function bid(crew: Roster, slot: CargoSlot): Sale | undefined {
   const material = materials.find((one) => one === id);
   if (material) return { ...base, credits: Math.floor(priceOf({ kind: 'material', id: material, name }) / 5) };
   if (isPart(id)) return { ...base, credits: Math.floor(priceOf({ kind: 'part', id, name, tier }) / 4) };
-  if (isMelee(id)) return { ...base, credits: Math.floor(priceOf({ kind: 'melee', id, name, tier }) / 4) };
-  if (isProtection(id))
-    return {
-      ...base,
-      credits: Math.floor(priceOf({ kind: 'protection', id, name, tier }) / 4) + (plus ?? 0) * 5,
-      ...(plus && { plus }),
-    };
-  return;
+  const retail = isMelee(id)
+    ? priceOf({ kind: 'melee', id, name, tier })
+    : isProtection(id)
+      ? priceOf({ kind: 'protection', id, name, tier })
+      : undefined;
+  if (retail === undefined) return;
+  return { ...base, credits: Math.floor(retail / 4) + (plus ?? 0) * 5, ...(plus && { plus }) };
 }
 
 export function bids(crew: Roster, grid: CargoGrid) {

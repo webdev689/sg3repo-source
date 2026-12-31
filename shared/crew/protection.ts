@@ -32,6 +32,9 @@ const plates = {
 } as const;
 export const protectionName = (item: Protection) => plates[item][0];
 export const protectionCap = 10;
+/** Whether a piece of armor or a blade can carry this +. */
+export const reinforced = (plus: unknown): plus is number =>
+  typeof plus === 'number' && Number.isInteger(plus) && plus >= 0 && plus <= protectionCap;
 
 export function protectionStats(kind: Protection, tier: number, plus = 0): ProtectionStats {
   const [, health, stamina] = plates[kind];
@@ -59,6 +62,7 @@ export function protectionSummary({ hp, stamina }: ProtectionStats) {
   return [signed(hp, 'HP'), signed(stamina, 'stamina')].filter(Boolean).join(' · ');
 }
 
+/** What the next + of a piece of armor or a blade spends. */
 export function protectionCost(tier: number, plus = 0): { item: Material; count: number } | null {
   if (plus >= protectionCap) return null;
   if (plus < 5) return { item: 'material', count: 3 + 2 * plus + tier };

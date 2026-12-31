@@ -27,7 +27,7 @@ Each is the owner's to change.
 | The free Common Honorblade stays, and its slot shows its readings with nothing to press | It has no serial, so it cannot be moved, sold or locked. |
 | "Use standard issue" stays on a found blade in the slot: it puts the blade away and takes the free one back | Armor and headgear come off the same way. |
 
-Whether a blade also gains levels, perks, +10 or attachments, as guns have, is the owner's to say. Until then its stats
-stay fixed.
+A blade also upgrades to +10 ([[Blades Upgrade to +10, as Armor Does]]). Whether it gains levels, perks or attachments,
+as guns have, is the owner's to say.
 
 Links: [[The Crew Between Missions]], [[The Armory and the Honorblade]], [[The Vessel's Stations]]

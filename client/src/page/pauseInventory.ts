@@ -8,6 +8,7 @@ import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { isMelee, meleeOf, type MeleeId } from '../../../shared/crew/melee.ts';
+import { bladeName } from './meleeView.ts';
 import { meleeArt } from '../platform/meleeArt.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { starfarerPanel } from './starfarerCard.ts';
@@ -191,13 +192,13 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
         }
       : issued;
   const secondary = items.find((item) => item.id === 'Secondary');
-  const blade = !run.rescue && isMelee(run.melee) && meleeOf(run.melee, run.meleeTier);
+  const blade = !run.rescue && isMelee(run.melee) && meleeOf(run.melee, run.meleeTier, run.meleePlus);
   const melee: Item[] = blade
     ? [
         {
           id: 'Melee',
           label: 'Melee · ' + lootTier(blade.tier),
-          name: blade.name,
+          name: bladeName(blade),
           melee: blade.id,
           art: `<i class="pLoot mlBlade" aria-hidden="true">${meleeArt(blade.id, run.primary?.foundry ?? run.pledge, blade.tier)}</i>`,
           detail: blade.description,

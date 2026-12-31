@@ -1,6 +1,6 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
 // its own level, perks and upgrades, for nothing. Model mastery costs Credits.
-import { isMelee, meleeSlot, type MeleeId } from './melee.ts';
+import { bladeOf, isMelee, meleeSlot, type MeleeId } from './melee.ts';
 import type { CargoOrder } from '../cargo.ts';
 import { type Cargo, takeCargo, vessel } from './cargo.ts';
 import { isProtection, protectionSlot, protectionCost } from './protection.ts';
@@ -69,9 +69,7 @@ export function squadFirst(crew: Roster): readonly Starfarer[] {
     .sort((first, second) => place(first) - place(second))
     .flatMap((person) => {
       const blade = crew.goods?.find((item) => item.where === meleeSlot(person.id));
-      return (
-        starfarerRecord(blade ? { ...person, melee: blade.kind, meleeTier: blade.tier } : person, crew.commander) ?? []
-      );
+      return starfarerRecord(blade ? { ...person, ...bladeOf(blade) } : person, crew.commander) ?? [];
     });
 }
 
@@ -124,8 +122,9 @@ export function boardOf(crew: Roster): GearBoard {
 function suit(crew: Roster, shown: Storage, { id, item, protection }: Extract<GearOrder, { protection: string }>) {
   saveGrids(crew, shown);
   const piece = crew.goods?.find((one) => one.id === item);
-  if (!piece || !isProtection(piece.kind)) throw Error('Choose armor or headgear.');
-  const slot = protectionSlot(piece.kind) + '-' + id;
+  const blade = piece && protection === 'upgrade' && isMelee(piece.kind);
+  if (!piece || !(blade || isProtection(piece.kind))) throw Error('Choose armor or headgear.');
+  const slot = isProtection(piece.kind) ? protectionSlot(piece.kind) + '-' + id : meleeSlot(id);
   const worn = piece.where === slot;
   if (!worn && piece.where !== id && piece.where !== vessel) throw Error('Select the Starfarer who holds this item.');
   if (protection === 'upgrade') {

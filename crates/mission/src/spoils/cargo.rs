@@ -97,9 +97,7 @@ impl Slot {
         } else {
             0
         };
-        if BLADES.contains(&kind)
-            && (value.get("plus").is_some() || value.get("weapon").is_some() || value.get("variant").is_some())
-        {
+        if BLADES.contains(&kind) && (value.get("weapon").is_some() || value.get("variant").is_some()) {
             return None;
         }
         if PROTECTION.contains(&kind) || BLADES.contains(&kind) {

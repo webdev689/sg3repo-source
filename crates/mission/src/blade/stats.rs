@@ -1,5 +1,5 @@
-//! The armory and the room share a fixed table. The issued pattern and grade select a stroke.
-//! No serial, reinforcement, mastery or player-supplied damage reaches this table.
+//! The armory and the room share a fixed table. The issued pattern, grade and + select a stroke.
+//! No serial, mastery or player-supplied damage reaches this table.
 use super::Move;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -27,8 +27,8 @@ impl Melee {
         Self::ALL.into_iter().find(|item| item.name() == id)
     }
 
-    pub(super) fn damage(self, cut: Move, tier: u32) -> f64 {
-        let scale = POWER[tier as usize];
+    pub(super) fn damage(self, cut: Move, tier: u32, plus: u32) -> f64 {
+        let scale = POWER[tier as usize] + STEP * plus;
         let base = self.stroke(cut).damage as u32;
         f64::from((base * scale + 50) / 100)
     }
@@ -103,7 +103,9 @@ impl Rows {
 type Strokes = [[Stroke; Move::ALL.len()]; Melee::ALL.len()];
 static STROKES: Strokes = DATA.0;
 const POWER: [u32; 5] = DATA.1;
-const DATA: (Strokes, [u32; 5]) = {
+/// What each + adds, in hundredths of the base damage.
+const STEP: u32 = DATA.2;
+const DATA: (Strokes, [u32; 5], u32) = {
     let mut rows = Rows(0);
     while TABLE[rows.0] != b'=' {
         rows.0 += 1;
@@ -144,27 +146,35 @@ const DATA: (Strokes, [u32; 5]) = {
         grade += 1;
     }
     rows.expect("]");
-    (data, scale)
+    while TABLE[rows.0] != b'=' {
+        rows.0 += 1;
+    }
+    rows.expect("=");
+    let step = rows.whole() as u32;
+    assert!(step > 0 && step <= 10);
+    (data, scale, step)
 };
 
 #[cfg(test)]
 mod grades {
     use super::*;
     #[test]
-    fn each_blade_has_five_fixed_grades_for_all_seven_strikes() {
+    fn each_blade_has_five_grades_and_ten_steps_for_all_seven_strikes() {
         for blade in Melee::ALL {
             for cut in Move::ALL {
                 let base = blade.stroke(cut).damage;
-                assert_eq!(blade.damage(cut, 0), base);
-                for grade in 1..=4 {
+                assert_eq!(blade.damage(cut, 0, 0), base);
+                for grade in 0..=4 {
                     if base == 0. {
-                        assert_eq!(blade.damage(cut, grade), 0.);
-                    } else {
-                        assert!(blade.damage(cut, grade) > blade.damage(cut, grade - 1));
+                        assert_eq!(blade.damage(cut, grade, 10), 0.);
+                        continue;
                     }
+                    assert!(grade == 0 || blade.damage(cut, grade, 0) > blade.damage(cut, grade - 1, 0));
+                    assert!(blade.damage(cut, grade, 10) >= blade.damage(cut, grade, 0) + (base * 0.3).floor());
                 }
             }
         }
-        assert_eq!(Melee::Cleaver.damage(Move::Heavy, 4), 163.);
+        assert_eq!(Melee::Cleaver.damage(Move::Heavy, 4, 0), 163.);
+        assert_eq!(Melee::Cleaver.damage(Move::Heavy, 4, 10), 198.);
     }
 }

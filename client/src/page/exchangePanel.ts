@@ -124,13 +124,11 @@ function product(board: MarketBoard, original: MarketOffer, book?: Catalog, quan
       ? item.id === 'weapon'
         ? 'The weapon and finish will be lost. Parts return to storage.'
         : 'Only the selected quantity leaves your vessel.'
-      : item.kind === 'melee'
-        ? 'Fixed stats. Equip at the crew console.'
-        : item.kind === 'protection'
-          ? 'Equip at the crew console. Upgrade with materials to +10. Worn gear is at risk on deployment.'
-          : item.kind === 'weapon'
-            ? offer.weapon?.perks.map((perk) => text(perk.name) + ' · Lv ' + perk.level).join(' / ')
-            : '';
+      : item.kind === 'melee' || item.kind === 'protection'
+        ? 'Equip at the crew console. Upgrade with materials to +10. Worn gear is at risk on deployment.'
+        : item.kind === 'weapon'
+          ? offer.weapon?.perks.map((perk) => text(perk.name) + ' · Lv ' + perk.level).join(' / ')
+          : '';
   return `<section class="fxFocus"><div class="fxRail"><h2>${sale ? 'Sell to vendor' : item.kind === 'exchange' ? 'Exchange' : 'Purchase'}</h2>${sale ? '' : '<small>Level ' + level + '</small>'}</div>
   <div class="fxRead"><div class="mkProduct">
   ${artBox(offer, book, board.pledge)}

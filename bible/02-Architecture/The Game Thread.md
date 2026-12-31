@@ -83,8 +83,10 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
   player lets go of is not asked for again until the game asks. The game asks at a press in play and, for a player on
   the mouse and keys, as any screen shuts over play ([[Closing Any Screen Gives the Pointer Back to the View]]):
-  `Shell.handBack` is the one way, for the menus, the wrist, the galaxy map, the counters and the city directory. A
-  lock the browser refuses is asked for again at the next key.
+  `Shell.handBack` is the one way, for the menus, the wrist, the galaxy map, the counters and the city directory, for
+  play that follows a film or a screen, and for a landing in Sol Court and the way back aboard. The chat gives it back
+  as it closes. A lock the browser refuses is asked for again four times a second for two seconds, and at the next key.
+  Only the page's own loss of the keyboard ends the wait for Escape: a button of a screen that shuts loses it too.
 - **The canvas's size.** A `ResizeObserver` reads the canvas in device pixels where the browser tells them, else its
   CSS size times the pixel ratio; a change of the ratio alone is heard too, and a phone turned end for end, which
   moves its notch and not its size. The game thread fits the size to the largest the device draws ([[GPU Drawing]]).

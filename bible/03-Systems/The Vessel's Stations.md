@@ -79,9 +79,12 @@ the other players in the room. The watch changes neither the roster nor the shar
 - It opens for a commander with a Foundry, and shows their own crew, never another's. It is the screen Sol Court's
   counters use, and the deck holds still behind it until Leave, Escape or controller B. In the storage and the
   workshop, Escape and B answer an open question with no before they close either.
-- It shows the commander's Credits, Alloy and Shards, each Starfarer aboard with their Commander ID, every weapon in the
-  vessel's armory with who carries it, and the grenades and utility each soldier goes down with ([[The Economy]]). With
-  no Starfarers aboard, the rest still shows.
+- It shows, in this order, the commander's Credits, Alloy, Shards and level, each Starfarer aboard, the one chosen with
+  their Commander ID, loadout and training, every weapon in the vessel's armory with who carries it, and the last
+  mission ([[The Crew Console Shows Each Starfarer's Gear in One Place]]). With no Starfarers aboard, the rest still
+  shows, with what each soldier goes down with ([[The Economy]]).
+- **Loadout** (`consoleLoadout.ts`) has a plate for each slot, an empty one too. A plate opens Storage & loadout on that
+  slot. Utility and Throw are chosen under them.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
 - **Storage & loadout** shows the vessel and the selected Starfarer's pack at the same cell size as the field
@@ -102,7 +105,6 @@ the other players in the room. The watch changes neither the roster nor the shar
   mission ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - A Starfarer on loan keeps the faction's own gear, and a lost weapon is not shown.
 - **Recovery, training, the last mission and the memorial** are here too ([[The Crew Between Missions]]).
-- **The commander's level** shows under the currencies, with the experience toward the next one.
 - **Mastery** ([[Commander Mastery and Levels Grow With Each Mission]]). Under the weapon chosen is how well the
   commander knows its model: its level of ten, the experience toward the next, and what it gives every copy. A full bar
   is claimed there for its Credits. `mastery.ts` holds the rules, the accounts run the same ones online, and it is

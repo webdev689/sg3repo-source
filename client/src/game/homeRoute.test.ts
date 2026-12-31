@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Pad } from '../platform/input.ts';
+import type { InputEvent, Pad } from '../platform/input.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { HomeFrame } from './homeInput.ts';
@@ -747,7 +747,7 @@ test('the pointer is the walk’s as they land, and the deck’s as they come ba
   advance(1);
   assert.equal(handed(), 1, 'once');
   free(true);
-  home.step(shell, 0, [{ ...key('n'), code: 'KeyN' }]);
+  home.step(shell, 0, [{ ...key('n'), code: 'KeyN' } as InputEvent]);
   for (let i = 0; i < 40 && home.active; i++) advance(0.25);
   assert.equal(home.active, false, 'aboard');
   assert.equal(handed(), 2);

@@ -13,7 +13,7 @@ import {
 } from '../cargo.ts';
 import { currencyStackLimit, isCurrency } from '../loot.ts';
 import { isPart, isReward, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
-import { fixedMelee, isMelee } from './melee.ts';
+import { isMelee, soundMelee } from './melee.ts';
 import { isProtection, protectionSlot, wornHold } from './protection.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { bearLosses, type Down, fatesOf, hasPart, type Lost, onePart, partsOn } from './losses.ts';
@@ -77,7 +77,7 @@ function validSlot(value: unknown): value is CargoSlot {
     count > (isCurrency(kind) ? currencyStackLimit : STACK_MOST)
   )
     return false;
-  if (isMelee(kind) && !fixedMelee(value)) return false;
+  if (isMelee(kind) && !soundMelee(value)) return false;
   // An issued tin can travel in a pack, but the mission cannot create one or top it up.
   const issued = isReward(kind) || isMovingSkin(kind);
   if (fromField(value.id) && (issued || (value.plus !== undefined && value.plus !== 0))) return false;

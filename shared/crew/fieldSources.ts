@@ -19,6 +19,7 @@ export interface FieldRecord {
   protection?: ProtectionStats;
   melee?: MeleeId;
   readonly meleeTier?: number;
+  readonly meleePlus?: number;
   skill: string;
   habit: string;
   conditioning: string;

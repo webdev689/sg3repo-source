@@ -20,7 +20,7 @@ import { fieldValue } from '../../../shared/fieldCargo.ts';
 import { isCurrency } from '../../../shared/loot.ts';
 import { full, pawnQuote, stackBadge } from './quantity.ts';
 import { artwork, cargoName, facts } from './cargoArt.ts';
-import { capacityOf, fitButtons, paired, plateDetails, type Loadout } from './cargoLoadout.ts';
+import { capacityOf, fitButtons, gearLevel, paired, plateDetails, type Loadout } from './cargoLoadout.ts';
 import { isProtection, protectionSlot, type ProtectionSlot } from '../../../shared/crew/protection.ts';
 import { isMelee } from '../../../shared/crew/melee.ts';
 import { meleeReadings, meleeComparison } from './meleeView.ts';
@@ -108,11 +108,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
       const { width, height } = footprint(slot, slot.turned);
       const name = text(cargoName(data, slot));
       const caption =
-        slot.kind === 'weapon' && width >= 3
-          ? `<span>${name}</span>`
-          : isProtection(slot.kind) && slot.plus
-            ? `<span>+${slot.plus}</span>`
-            : '';
+        slot.kind === 'weapon' && width >= 3 ? `<span>${name}</span>` : slot.plus ? `<span>+${slot.plus}</span>` : '';
       const { weapon } = slot;
       const description = `${gradeName(slot, ' ')}${text(weaponLabel(cargoName(data, slot), weapon))}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
@@ -296,7 +292,7 @@ export function inspectCargo(
           : 'Stow aboard to use this item at a shop or workshop.'
         : '';
   const info = isMelee(kind)
-    ? `<small>Serial ${text(slot.id)} · Fixed stats</small>${meleeReadings(kind, slot.tier)}${meleeComparison(data, kind, slot.tier)}`
+    ? `<small>Serial ${text(slot.id)}</small>${meleeReadings(kind, slot.tier, slot.plus)}${meleeComparison(data, kind, slot.tier, slot.plus)}${gearLevel(data, slot)}`
     : isProtection(kind)
       ? plateDetails(data, from, slot)
       : isReward(kind)
@@ -360,17 +356,16 @@ export function inspectCargo(
             : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
   const category = categoryOf(slot, details?.category);
-  const lockAdvice = isMelee(kind)
-    ? inField
+  const lockAdvice =
+    isMelee(kind) && inField
       ? 'Unlock to put this blade back. Extract to keep it.'
-      : 'Unlock and stow this blade to sell it. Extract to keep it.'
-    : inField
-      ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'
-      : isProtection(kind)
-        ? 'Unlock to upgrade or sell. A lock cannot prevent loss in the field.'
-        : isReward(kind)
-          ? 'Unlock this reward to use it.'
-          : 'Unlock to spend or dismantle this item.';
+      : inField
+        ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'
+        : isProtection(kind) || isMelee(kind)
+          ? 'Unlock to upgrade or sell. A lock cannot prevent loss in the field.'
+          : isReward(kind)
+            ? 'Unlock this reward to use it.'
+            : 'Unlock to spend or dismantle this item.';
   return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${from.fixed ? 'Equipped' : width + ' × ' + height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>

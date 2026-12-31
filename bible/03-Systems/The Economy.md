@@ -296,8 +296,9 @@ rank adds 1 more. The other stat stays fixed. Both pieces contribute at deployme
 a Rare +3 Siege vest grants 19 HP and costs 8 stamina.
 
 Reinforcement spends unlocked materials from vessel storage. Each step succeeds and caps at +10.
-Armor and headgear earn no weapon XP. The table gives total materials for one piece across each
-range of ranks (`protectionCost` in `shared/crew/protection.ts`).
+A blade is reinforced the same way, for 3% of its base damage a step
+([[Blades Upgrade to +10, as Armor Does]]). None of them earns weapon XP. The table gives total
+materials for one piece across each range of ranks (`protectionCost` in `shared/crew/protection.ts`).
 
 | Grade | +1 through +5, Materials | +6 through +9, High Grade Materials | +10, Anomalous Material |
 |---|---|---|---|

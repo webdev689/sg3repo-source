@@ -221,13 +221,14 @@ ChatGPT's Armory v13 Handguns R5.
   In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
   sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
 - **Melee.** The balanced Honorblade, the fast Shank, the heavy Cleaver and the long Estoc are equipped in the
-  recruit's inventory as a gun is ([[Melee Weapons Are Treated Like Any Other Weapon]]). Each has fixed damage, reach
-  and timing for every move. The inventory reads `shared/crew/meleeStats.ts` and the room compiles the same table into
-  `blade/stats.rs`. The choice travels with the recruit. Each pattern uses the same hand poses and its own edge, guard
-  and point in both views. The Shank closes further on a lunge so a follow-up cut can reach.
+  recruit's inventory as a gun is ([[Melee Weapons Are Treated Like Any Other Weapon]]). Each has its own damage,
+  reach and timing for every move. The inventory reads `shared/crew/meleeStats.ts` and the room compiles the same table
+  into `blade/stats.rs`. The choice travels with the recruit. Each pattern uses the same hand poses and its own edge,
+  guard and point in both views. The Shank closes further on a lunge so a follow-up cut can reach.
   Common, Uncommon, Rare, Legendary and Isotope blades deal 100, 107, 115, 125 and 138 percent of
   the listed damage, rounded to the nearest integer. Grade leaves reach and timing alone.
-  Each of the twenty combinations is a fixed item. It cannot gain levels or take attachments.
+  Each + of a blade adds 3 percent of the listed damage, up to +10 ([[Blades Upgrade to +10, as Armor Does]]).
+  A blade cannot gain levels or take attachments.
   The opening recruit takes Hale's Common Honorblade on the way into the ward. A deployed crew
   carries the grade and pattern chosen in [[The Crew Between Missions]].
   Every attack uses one key ([[One Key for Every Melee Attack]]). Press **V** by default, tap B on a pad or use

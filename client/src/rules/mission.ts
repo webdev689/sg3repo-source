@@ -293,6 +293,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly blade?: BladeState;
   readonly melee?: MeleeId;
   readonly meleeTier?: number;
+  readonly meleePlus?: number;
   readonly armory?: ArmoryState;
   /** The holstered conventional gun. While a support weapon is in hand, armory retains the last selected gun. */
   readonly otherArmory?: ArmoryState;

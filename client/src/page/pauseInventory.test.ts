@@ -283,7 +283,8 @@ test('the deployed blade opens a read-only field inspection and stays outside th
   const card = part('sfItemCard').querySelector('[data-inspection-body]')!.innerHTML;
   assert.ok(card.includes(art));
   assert.match(card, /Estoc.*Quick cut.*>32<.*3.8 m.*520 ms.*Heavy.*>74<.*4.2 m.*980 ms/s);
-  assert.doesNotMatch(card, /upgrade|\+10|overcharge|data-issue|data-fit|sfLevel/i);
+  assert.doesNotMatch(card, /\+\d|overcharge|data-issue|data-fit|sfLevel/i);
+  assert.equal(slotOf({ ...run, meleePlus: 4 }, 'Melee').name, 'Estoc +4');
   assert.ok(part('packAction').hidden);
   assert.doesNotMatch(inventory({ ...run, context: 'intro' }, null), /equipMelee/);
   assert.doesNotMatch(inventory({ ...run, rescue: { order: 'Help', action: 'Revive', hint: '' } }, null), /equipMelee/);
