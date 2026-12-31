@@ -186,8 +186,7 @@ export function introDelivery(step: string, speaker: string, emphatic: boolean, 
   if (step === 'radio') return speaker === 'You' ? 'injured' : 'nervous';
   if (step === 'axis') {
     if (emphatic) return 'panicked';
-    if (speaker === 'Moss' || speaker === 'Venn') return 'nervous';
-    return speaker === 'Adair' ? 'relieved' : 'exhausted';
+    return speaker === 'Moss' || speaker === 'Venn' ? 'nervous' : 'exhausted';
   }
   if (step === 'search') {
     if (rescue === 'loss' && speaker === 'You') return 'exhausted';

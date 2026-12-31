@@ -17,6 +17,10 @@ const KEPT: readonly string[] = [
   'Shit.. Dorset Panthers. Hold it, kid.',
   'At ease, {call}. I’m.. I’m sorry. Welcome aboard, regardless.',
   'Let me give this some thought..',
+  'Two more Panthers on our six!',
+  'Kovac, gate is the other way!',
+  'Rookie, give it all you have!',
+  'Guys.. what is that?',
 ];
 
 /** Every breach in the repository at `root`, each with its place. */

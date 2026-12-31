@@ -128,7 +128,7 @@ fn a_gunner_who_never_fires_is_told_to_and_the_packs_keep_coming() {
     let mut told = false;
     while !run.dead {
         run.step_by(crate::tick::DT, &Held::default());
-        told |= run.note.as_ref().is_some_and(|note| note.text.contains("That gun is yours"));
+        told |= run.note.as_ref().is_some_and(|note| note.text.contains("Fire the gun"));
         assert!(run.t < 240., "hull still at {}", run.player.hp);
     }
     assert!(told && run.step == Step::Chase && run.wave > 1);
@@ -177,7 +177,7 @@ fn the_tanks_breech_is_explained_and_then_called_out_once_as_it_first_opens() {
         run.step_by(crate::tick::DT, &Held::default());
         let open = run.pursuit.as_ref().unwrap().raiders.iter().any(|raider| raider.duty == Duty::Open);
         let Some(note) = run.note.as_ref().filter(|note| (note.born - run.t).abs() < 1e-9) else { continue };
-        if note.text.contains("Hit it then") {
+        if note.text.contains("Its breech opens to load") {
             told = run.t;
         } else if note.text.contains("Breech open") {
             calls += 1;

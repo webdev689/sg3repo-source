@@ -99,6 +99,7 @@ test('a line of the rules is read with who says it and for how long, however its
   ]);
   assert.deepEqual(cues('let (who, line) = ("Adair", "Three this time.");'), [['Adair', undefined]]);
   assert.deepEqual(cues('[(38.4, 3.6, "Venn", "*radio static*")]'), [['Venn', 3.6]]);
+  assert.deepEqual(cues('[(50.2, 3.4, "Venn", "*radio static* team? *radio static* report")]'), [['Venn', 3.4]]);
   assert.deepEqual(cues('let pattern = "*not a cue*";'), []);
   assert.deepEqual(cues('self.note("The room is full.", kind);'), [[undefined, undefined]]);
   assert.deepEqual(cues('fn load(&mut self) {\n self.advise(if dry { "Tank empty." } else { "Tank low." });\n}'), [
@@ -194,12 +195,12 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'I got the driver’s seat. Rookie, take the turret.',
     'Everyone in? Hold on to something.',
     'Not using the gate.',
-    'Next ring’s across the flats. Watch our six.',
-    'Patch is slipping! Losing power!',
-    'Dorset went quiet. Look at the sky.',
+    'Got a long road ahead of us. Transmat is across the flats.',
+    'Shit, we’re losing power.',
+    'We’re in the clear boys!',
     'Alright, everyone out.',
     'RUN!',
-    '*radio static*',
+    '*radio static* team? *radio static* report',
     'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.',
     'I’m {commander}.',
     'What about the Collective?',
@@ -214,7 +215,9 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
   const name = lines.find(({ text }) => text === 'I’m {commander}.');
   assert.deepEqual([name?.who, name?.seconds], ['Venn', 2.1]);
   assert.deepEqual(
-    lines.filter(({ text }) => text === '*radio static*').map(({ who, seconds }) => [who, seconds]),
+    lines
+      .filter(({ text }) => text === '*radio static* team? *radio static* report')
+      .map(({ who, seconds }) => [who, seconds]),
     [
       ['Venn', 3.6],
       ['Venn', 3.4],
