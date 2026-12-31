@@ -73,11 +73,13 @@ export function testBuffer(numberOfChannels: number, length: number, sampleRate:
 
 class Param {
   value = 0;
+  scheduled: [number, number][] = [];
   targets: [number, number][] = [];
   ramps: [number, number][] = [];
   cancelScheduledValues() {}
-  setValueAtTime(value: number) {
+  setValueAtTime(value: number, time: number) {
     this.value = value;
+    this.scheduled.push([value, time]);
   }
   linearRampToValueAtTime(value: number, time: number) {
     this.value = value;

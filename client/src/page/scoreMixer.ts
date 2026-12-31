@@ -474,6 +474,45 @@ export function surge(current: string, track: Pick<Loop, 'gain' | 'base' | 'sett
 
 export type EffectSample = Sample & { actor?: number; offset?: number; start?: number; at?: Spot };
 
+/** The takes that already have enough low end to cross their original loudness targets at the full boost. */
+const FULL_BASS = new Set([
+  'plasma',
+  'gatling',
+  'fireBreacher1',
+  'fireMarshal1',
+  'fireOracleBurst',
+  'fireThresher1',
+  'fireUndertowBurst',
+]);
+
+/** The dry recording still sets the shot's level. Emphasise its first pressure wave and brief crack,
+ * then let the tail play flat. Each round owns its envelopes even if several start in one frame.
+ * Keep spatial fire out of this path, including a squadmate using the same recording. */
+function closeReport(audio: BaseAudioContext, to: AudioNode, start: number, name: string) {
+  const peak = (destination: AudioNode, frequency: number, decibels: number, hold: number, end: number) => {
+    const node = link(audio.createBiquadFilter(), destination);
+    node.type = 'peaking';
+    node.frequency.value = frequency;
+    node.Q.value = 0.84;
+    node.gain.setValueAtTime(decibels, start);
+    node.gain.setValueAtTime(decibels, start + hold);
+    node.gain.linearRampToValueAtTime(0, start + end);
+    return node;
+  };
+  // A broad low bell reaches the upper bass on smaller speakers without lifting the whole subwoofer band.
+  // Even the fastest fully tuned carbine (1,014 rpm) has 59 ms between rounds.
+  const boost = FULL_BASS.has(name) ? 4 : 6.5;
+  const body = peak(to, 109, boost, 0.024, 0.056);
+  const crack = peak(body, 2600, 2.2, 0.005, 0.018);
+  return {
+    input: crack,
+    disconnect() {
+      crack.disconnect();
+      body.disconnect();
+    },
+  };
+}
+
 /** The score's shared voice budget and the way each admitted effect affects the music. */
 export class EffectMixer {
   readonly active = new Map<AudioBufferSourceNode, Effect>();
@@ -529,7 +568,10 @@ export class EffectMixer {
       release(voice, t, 0.013);
       this.active.delete(oldest);
     }
-    const gain = gainOn(audio, effectGain(name, sample), busOf(buses, name));
+    const bus = busOf(buses, name);
+    const local = !sample.at && (gunReport(name) || ['plasma', 'gun', 'beam', 'auto', 'gatling'].includes(name));
+    const report = local ? closeReport(audio, bus, t, name) : undefined;
+    const gain = gainOn(audio, effectGain(name, sample), report?.input ?? bus);
     const panner = link(place(audio, name, side, t, sample.at), gain);
     const src = link(audio.createBufferSource(), panner);
     src.buffer = sample.buffer;
@@ -548,6 +590,7 @@ export class EffectMixer {
       src.disconnect();
       panner.disconnect();
       gain.disconnect();
+      report?.disconnect();
       this.active.delete(src);
     };
     src.start(t, sample.offset ?? 0);
