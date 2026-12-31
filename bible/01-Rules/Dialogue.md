@@ -7,12 +7,13 @@ status: in force
 What a character says, aloud or on screen. [[Plain Text]] holds for every line; dialogue holds to more, because a
 player hears it while they play.
 
-1. **One breath a line.** A line holds at most 14 words. A bark, shouted over the noise, holds at most 5.
+1. **One breath a line.** A line holds at most 14 words. A bark, shouted over the noise, holds at most 5. Three of the
+   chase's keep their 6 ([[Four Chase Lines Stay in the Owner's Words]]).
 2. **Short turns.** A speaker says at most two lines before someone else speaks or the player acts.
 3. **Short scenes.** A scene holds at most 8 lines. What it cannot say in 8 is shown.
 4. **No em dashes.** No em dash, en dash or double hyphen, and no ellipsis: a pause is a full stop. One line keeps its
-   three dots ([[One of Venn's Lines Keeps Its Three Dots]]), and six keep their two
-   ([[The Owner's Intro Lines Stay as Typed]]).
+   three dots ([[One of Venn's Lines Keeps Its Three Dots]]), and seven keep their two
+   ([[The Owner's Intro Lines Stay as Typed]], [[Four Chase Lines Stay in the Owner's Words]]).
 5. **Said as people say it.** No line explains the game's systems (no "XP", no "quest", no key names; a prompt names
    the key, a person never does), no stock phrase a player has heard in a hundred games, no line that only restates
    what the picture shows.

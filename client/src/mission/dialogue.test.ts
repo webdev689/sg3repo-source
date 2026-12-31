@@ -78,7 +78,7 @@ test('the first sighting, fence warning and Meerkat instructions follow the spea
   assert.equal(mood(sample('tank', 3, 0, { note: opening })), 'aggressive');
 });
 
-test('the Axis cast speaks through the evacuation and the two broken transmissions contain only static', () => {
+test('the Axis cast speaks through the evacuation and Venn’s last two calls break up in static', () => {
   const dialogue = new OrbitDialogue();
   const calls = given('finale.rs', 'AXIS').matchAll(/\(([\d.]+), ([\d.]+), "([^"]+)", "([^"]+)"\)/g);
   const heard = [];
@@ -91,23 +91,23 @@ test('the Axis cast speaks through the evacuation and the two broken transmissio
     assert.ok(line);
     assert.equal(say, line.speaker + ' · ' + line.text);
     if (line.script) {
-      assert.equal(line.text, '[Radio static]');
+      assert.equal(line.text, '[Radio static] team? [Radio static] report');
       assert.deepEqual(
         timeline(line.script, 'Four', line.duration).map((part) => part.kind),
-        ['fx'],
+        ['fx', 'speech', 'fx', 'speech'],
       );
     }
-    heard.push([line.speaker, line.channel, line.script ? 'static' : line.mood]);
+    heard.push([line.speaker, line.channel, line.script ? 'broken' : line.mood]);
   }
   assert.deepEqual(heard, [
     ['Kovac', 'near', 'exhausted'],
     ['Venn', 'radio', 'nervous'],
-    ['Adair', 'near', 'relieved'],
+    ['Adair', 'near', 'exhausted'],
     ['Venn', 'radio', 'nervous'],
     ['Moss', 'near', 'nervous'],
     ['Kovac', 'near', 'panicked'],
-    ['Venn', 'radio', 'static'],
-    ['Venn', 'radio', 'static'],
+    ['Venn', 'radio', 'broken'],
+    ['Venn', 'radio', 'broken'],
   ]);
 });
 

@@ -48,26 +48,26 @@ const PACKS: [u32; 8] = [1, 2, 1, 2, 2, 1, 2, 2];
 /// The flanking car joins from a feeder road just behind the crew. The other car has to close.
 const CONTACTS: [(f64, f64, &str); 8] = [
     (168., 0., "Panther on our tail! Dorset!"),
-    (340., 22., "Right side! Hit the wheels!"),
+    (340., 22., "Incoming right side!"),
     (580., -22., "Another Panther on the left!"),
-    (896., 0., "Two sets of lights!"),
+    (896., 0., "Two more Panthers on our six!"),
     (1150., 22., "Crossing the wash! Right side!"),
-    (1535., 0., "Single Panther, through the spray!"),
+    (1535., 0., "Single Panther!"),
     (1742., -22., "Ramming us from the left!"),
     (2100., 22., "Two more at the junction!"),
 ];
 /// Callouts keyed to a place survive both a slow fight and a clean run.
 const ROAD_CALLS: &[(f64, &str, &str)] = &[
-    (111., "Moss", "Orange X on those tanks. Wait till he’s close."),
-    (438., "Kovac", "Put a burst into that cracked support once we’re under."),
-    (553., "Adair", "Hold her steady. I’ve got a leak back here."),
-    (676., "Kovac", "Road’s gone! Going down!"),
-    (815., "Kovac", "Brace! There’s a drop!"),
+    (111., "Moss", "Utilize those explosive barrels!"),
+    (438., "Kovac", "Take out those supports! Should hold them back."),
+    (553., "Adair", "Shit, got a leak. I’ll get her patched up."),
+    (676., "Kovac", "Road is out up ahead, taking a detour."),
+    (815., "Kovac", "Hold on to your helmets!"),
     (983., "Adair", "We’re taking on water!"),
     (1290., "Adair", "Give me a few seconds clear. I’ll patch the hull."),
-    (1430., "Kovac", "Mind the wall. I’m cutting inside."),
+    (1430., "Kovac", "Cutting inside."),
     (1600., "Moss", "Hold on!"),
-    (1940., "Adair", "That’s the last clamp. Don’t ask me for another."),
+    (1940., "Adair", "That’s the last of it. We’re out of repairs."),
     (2035., "Kovac", "I see the road. Going back up."),
 ];
 const RIDGE: f64 = 2300.;
@@ -96,19 +96,19 @@ type Lines = [(f64, f64, &'static str, &'static str)];
 /// The drive out of the yard.
 const DRIVE: &Lines = &[
     (0.9, 2.7, "Kovac", "Everyone in? Hold on to something."),
-    (4.1, 1.7, "Moss", "Gate’s the other way!"),
+    (4.1, 1.7, "Moss", "Kovac, gate is the other way!"),
     (5.9, 1.7, "Kovac", "Not using the gate."),
 ];
 /// The Axis.
 const AXIS: &Lines = &[
     (1.2, 3.2, "Kovac", "Alright, everyone out."),
     (6.4, 3.8, "Venn", "You’re all clear. Let’s get you boys home."),
-    (11.8, 3.4, "Adair", "I can feel my hands again. We made it."),
+    (11.8, 3.4, "Adair", "What the hell is Dorset’s problem?"),
     (17.0, 3.0, "Venn", "Abnormal readings. Stand by."),
-    (21.4, 2.6, "Moss", "Kovac. Look up."),
+    (21.4, 2.6, "Moss", "Guys.. what is that?"),
     (28.6, 2.2, "Kovac", "RUN!"),
-    (38.4, 3.6, "Venn", "*radio static*"),
-    (50.2, 3.4, "Venn", "*radio static*"),
+    (38.4, 3.6, "Venn", "*radio static* team? *radio static* report"),
+    (50.2, 3.4, "Venn", "*radio static* team? *radio static* report"),
 ];
 
 impl Run {
@@ -154,7 +154,7 @@ impl Run {
             Step::Chase => {
                 self.take_the_road(FAST, 0.);
                 self.player.hp = self.soldier.max_hp();
-                self.com("Next ring’s across the flats. Watch our six.".into(), 4.4, "Kovac");
+                self.com("Got a long road ahead of us. Transmat is across the flats.".into(), 4.4, "Kovac");
             }
             Step::Tank => {
                 if self.pursuit.is_none() {
@@ -166,7 +166,7 @@ impl Run {
                     car.hp = car.full;
                 }
                 self.sound("engineFails");
-                self.com("Patch is slipping! Losing power!".into(), 3.2, "Adair");
+                self.com("Shit, we’re losing power.".into(), 3.2, "Adair");
             }
             Step::Axis => {
                 if self.pursuit.is_none() {
@@ -346,7 +346,7 @@ impl Run {
             }
         }
         if at(NUDGE) && !clear && self.vehicles.first().is_some_and(|car| car.turret.fired.is_none()) {
-            self.com("That gun is yours. Shoot!".into(), 2.8, "Kovac");
+            self.com("Fire the gun, rookie!".into(), 2.8, "Kovac");
         }
     }
 
@@ -361,12 +361,12 @@ impl Run {
                 .as_ref()
                 .and_then(|chase| chase.fall.map(|fall| (fall.x - chase.road.x(fall.z)).abs() > chase.road.half))
                 .unwrap_or(false);
-            let line = if shelf { "Meerkat! High on the right!" } else { "Meerkat dropping behind us!" };
+            let line = if shelf { "We got a Meerkat incoming!" } else { "Rookie, give it all you have!" };
             self.com(line.into(), 2.8, "Moss");
         }
         // It lays its first shot as this is said, and the lookout calls the moment its breech first opens.
         if at(6.4) {
-            self.venn("Wait for it to fire. Its breech opens to load. Hit it then.", 5.4);
+            self.venn("Wait for it to fire. Its breech opens to load.", 5.4);
         }
         let mut chasing = self.pursuit.iter_mut().flat_map(|chase| &mut chase.raiders);
         if chasing.any(Raider::first_opening) {
@@ -403,7 +403,7 @@ impl Run {
                 }
                 self.pursuit = Some(chase);
             }
-            self.com("Dorset went quiet. Look at the sky.".into(), 3.4, "Moss");
+            self.com("We’re in the clear boys!".into(), 3.4, "Moss");
         }
         if self.wave == 3
             && let Some(chase) = &mut self.pursuit

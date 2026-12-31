@@ -190,8 +190,8 @@ function kindOf(node: tsc.Node, file: string): Kind {
   return '';
 }
 
-/** A sentence someone says; a speaker's name and a key are none. */
-const isSaid = (text: string) => /[.!?*]$/.test(text) && text !== '.';
+/** A sentence someone says, or a line that opens on a heard effect; a speaker's name and a key are none. */
+const isSaid = (text: string) => /[.!?*]$|^\*[^*]+\*/.test(text) && text !== '.';
 
 /** The names that hold a line and the steps its conditions ask for, outermost first. */
 function fromOf(node: tsc.Node): string {
