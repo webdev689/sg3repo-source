@@ -75,8 +75,8 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     takeLock() {
       locks++;
     },
-    handBack(walks: boolean) {
-      if (walks) handed++;
+    handBack() {
+      handed++;
     },
     debrief() {
       debriefs++;
@@ -735,6 +735,24 @@ test("the meeting's route leaves while its scene has not streamed, and skips the
   assert.equal(streamed.released(), 1, 'the court lets go of its screen targets once left');
 });
 
+test('the pointer is the walk’s as they land, and the deck’s as they come back aboard, with no press', async () => {
+  const { shell, home, advance, ready, landed, handed, free } = fixture('orbit');
+  ready();
+  await Promise.resolve();
+  advance(1.5);
+  advance(1);
+  assert.deepEqual([landed(), handed()], [0, 0], 'the flight has no use for it');
+  advance(57);
+  assert.deepEqual([landed(), handed()], [1, 1]);
+  advance(1);
+  assert.equal(handed(), 1, 'once');
+  free(true);
+  home.step(shell, 0, [{ ...key('n'), code: 'KeyN' }]);
+  for (let i = 0; i < 40 && home.active; i++) advance(0.25);
+  assert.equal(home.active, false, 'aboard');
+  assert.equal(handed(), 2);
+});
+
 test('in the court a mouse press asks for the pointer, as in play, so the look follows the mouse', async () => {
   const { home, shell, advance, ready, landed, locks } = fixture('orbit');
   advance(2.75);
@@ -765,9 +783,9 @@ test('location changes are announced once and marking a stop does not move the c
   assert.equal(announcements.length, count);
   home.step(shell, 0.1, [key('s'), key('s')]);
   assert.match(announcements.at(-1)!, /North lookout/);
-  assert.equal(handed(), 0, 'the directory is still open');
+  assert.equal(handed(), 1, 'as they landed: the directory is still open');
   home.step(shell, 0.1, [key('Enter')]);
-  assert.equal(handed(), 1, 'the pointer is the walk’s again as it shuts');
+  assert.equal(handed(), 2, 'the pointer is the walk’s again as it shuts');
   assert.match(announcements.at(-1)!, /Tracking North lookout/);
   assert.equal(draw().city?.target, 5);
   assert.equal(draw().use, false);
