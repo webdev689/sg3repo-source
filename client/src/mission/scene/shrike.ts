@@ -8,9 +8,9 @@ import type { G, Point } from '../render/g.ts';
 import type { Went } from '../render/strikeLayer.ts';
 import type { Host } from '../run.ts';
 import { prefs, run } from './frame.ts';
-import { laid, shrikeBase, shrikeFloor, sloping } from './level.ts';
+import { laid, shrikeBase, shrikeBody, shrikeFloor, sloping } from './level.ts';
 import { ahead, aimLine, clearance, delta, normal, ribbon, type AimInk } from './ribbon.ts';
-import { clamp, cos, ease, hypot, max, min, shrikeBody, sin } from './shared.ts';
+import { clamp, cos, ease, hypot, max, min, sin } from './shared.ts';
 import { surfaceFor } from './trauma.ts';
 
 type Flight = NonNullable<Host['shrike']>;

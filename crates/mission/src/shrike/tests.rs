@@ -148,7 +148,7 @@ fn bolts_strike_a_ridden_hull_but_do_not_home_after_lock() {
         assert!(!open(&run, [0., 12.4, 110.]));
         until(&mut run, Phase::Fire);
         let mut dodge = run.clone();
-        dodge.vehicles.iter_mut().find(|v| v.id == 800).expect("ridden hull").x += 12.;
+        dodge.vehicles.iter_mut().find(|vehicle| vehicle.id == 800).expect("ridden hull").x += 12.;
         until(&mut run, Phase::Recover);
         until(&mut dodge, Phase::Recover);
         assert!(run.vehicle(800).expect("hit").hp < hp);

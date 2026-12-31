@@ -19,9 +19,6 @@ export const factionKeys = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const
 /** Each kind's height, metres. */
 export const enemySize = { soldier: 1.85, skitter: 1.2, husk: 2.35, bulwark: 4.6, fallen: 1.5, nest: 1.5 };
 
-/** The room's Shrike body. The tips of the wings are outside this volume. */
-export const shrikeBody = { core: 0.43, wide: 0.57, high: 0.86, span: 3.04 } as const;
-
 /** How many times its kind's height one stands: a Miniboss is a quarter larger (`crates/mission/src/rank.rs`). */
 export const stature = (e: Pick<Host, 'rank'>) => (e.rank === 'miniboss' ? 1.25 : 1);
 
