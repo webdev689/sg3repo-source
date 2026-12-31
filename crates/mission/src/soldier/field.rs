@@ -154,6 +154,11 @@ impl Run {
         let gain = min(amount, self.soldier.max_hp() - self.player.hp);
         self.repair = self.t;
         self.amount = Some(libm::ceil(gain));
+        self.heal(gain);
+    }
+
+    /// Health back a little at a time, with no readout.
+    pub(crate) fn heal(&mut self, gain: f64) {
         self.player.hp += gain;
         self.player.lag = max(self.player.lag, self.player.hp);
         self.service.healed += gain;

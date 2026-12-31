@@ -48,14 +48,15 @@ impl Drone {
         }
     }
 
-    /// Keep a little inertia while orbiting the left shoulder. Fold in at doorways and
-    /// rejoin the owner on the near side of a corner rather than shooting through it.
+    /// Keep a little inertia while orbiting the right shoulder: over the left one, its owner's health and squad
+    /// panels hid it. Fold in at doorways and rejoin the owner on the near side of a corner rather than shooting
+    /// through it.
     fn follow(&mut self, run: &Run, dt: f64) {
         let me = run.player;
         let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
         let eye = [me.x, me.y, me.z];
         let lift = if run.gunner.is_some() { 2.5 } else { 0.55 };
-        let offset = [1.4 * sin - 1.08 * cos, lift, -1.4 * cos - 1.08 * sin];
+        let offset = [1.4 * sin + 1.08 * cos, lift, -1.4 * cos + 1.08 * sin];
         let gain = min(1., 12. * dt);
         let next: Point = core::array::from_fn(|i| self.at[i] + (eye[i] + offset[i] - self.at[i]) * gain);
         let line: Point = core::array::from_fn(|i| next[i] - eye[i]);
@@ -70,7 +71,7 @@ impl Drone {
         self.at = if hypot(&line) <= 4. && open(next) {
             next
         } else {
-            let close = [me.x - 0.42 * cos, me.y + 0.25, me.z - 0.42 * sin];
+            let close = [me.x + 0.42 * cos, me.y + 0.25, me.z + 0.42 * sin];
             if open(close) { close } else { [me.x, me.y + 0.22, me.z] }
         };
         if self.trace.is_none_or(|(_, born)| run.t - born > 0.42) {
@@ -130,7 +131,7 @@ impl Drone {
         if self.kind == Device::Med {
             let gain = min(min(self.remaining, HEAL), run.soldier.max_hp() - run.player.hp);
             if gain > 0. {
-                run.restore(gain);
+                run.heal(gain);
                 self.remaining -= gain;
                 self.linked = true;
             }

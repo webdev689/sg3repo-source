@@ -15,7 +15,7 @@ import { atan2, clamp, cos, hypot, sin } from './shared.ts';
 type View = Parameters<typeof inView>[0];
 type Pilot = Pick<Run['p'], 'x' | 'y' | 'z' | 'yaw' | 'vx' | 'vz'>;
 
-/** A narrow medical line to the left shoulder, with pulses travelling down it only while HP transfers. */
+/** A narrow medical line to the right shoulder, with pulses travelling down it only while HP transfers. */
 function link(g: G, from: Point, shoulder: Point, own: boolean, t: number, steady: boolean) {
   // From the soldier's eye continue the beam to the shoulder off the edge of the picture.
   // Someone else's beam may pass through the lens. Clip it as for a rifle's line of aim.
@@ -78,7 +78,7 @@ function flight(g: G, drone: DroneState, p: Pilot, own: boolean, t: number, stea
   const body = compose(turn(yaw), compose(tilt(pitch + sway), bank(roll + 0.6 * sway)));
   if (visible && flying) drawAirframe(g, drone, body, at, steady ? 0 : t * 19);
   const pivot = trunnion(body, at);
-  const shoulder = along([p.x, p.y - 0.36, p.z], right(p.yaw), -0.21);
+  const shoulder = along([p.x, p.y - 0.36, p.z], right(p.yaw), 0.21);
   const target = medical ? shoulder : trace ? ([trace.x, trace.y, trace.z] as const) : undefined;
   const [dx, dy, dz] = target ? delta(target, pivot) : ([sin(yaw), -0.08, -cos(yaw)] as const);
   const age = trace ? t - trace.born : Infinity;
