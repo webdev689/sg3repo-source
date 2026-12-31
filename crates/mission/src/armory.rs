@@ -10,6 +10,7 @@ use frames::{Archetype, Feed, Skin, Tuning, Under, VARIANTS};
 
 mod frames;
 pub(crate) mod handling;
+mod pattern;
 mod perks;
 pub(crate) use perks::Edge;
 mod pair;
@@ -234,6 +235,7 @@ pub(crate) struct Firearm {
     next_round: f64,
     pending: bool,
     recoil: f64,
+    pub(crate) kick: Option<pattern::Kick>,
     resonance: u32,
     target: u32,
     until: f64,
@@ -252,6 +254,7 @@ impl Default for Firearm {
             next_round: 0.,
             pending: false,
             recoil: 0.,
+            kick: None,
             resonance: 0,
             target: 0,
             until: 0.,
@@ -452,6 +455,7 @@ impl Run {
             // Change of frame ends the hit chain. The last shot still governs pressure,
             // recoil recovery and the next trigger deadline through a round trip.
             self.firearm.fired_current = false;
+            self.firearm.kick = None;
             self.firearm.resonance = 0;
             self.firearm.edge = perks::Edge::default();
         }

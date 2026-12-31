@@ -1,5 +1,6 @@
 // Two disposable instances of the already compiled mission. Only confirmed weapon sounds and
 // discharges leave them. Never hand their practice save events to a room or a commander.
+import { boreLook, firedLook } from '../mission/bore.ts';
 import { gunSounds, type ArmoryChoice, type Foundry } from '../../../shared/armory.ts';
 import { factions, fieldLook } from '../../../shared/crew/portrait.ts';
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
@@ -212,7 +213,9 @@ export class RangeSession {
       drills.tick(interval);
       const free = drills.phase === 'live' || drills.phase === 'free';
       // The last legal ring edge is just inside the first ray through the neighbouring target.
-      const across = input.yaw <= Math.atan2(crewTarget.x + crewTarget.radius, crewTarget.depth);
+      const boundary = Math.atan2(crewTarget.x + crewTarget.radius, crewTarget.depth);
+      // A return toward center can cross the edge between ticks. Check both ends of that path.
+      const across = Math.min(input.yaw, boreLook(input, this.gun.state.kick).yaw) <= boundary;
       const ready = free && !across && drills.ready;
       // A trigger held over the countdown, lane boundary or decision can't fire on its own.
       // Crossfire's mechanical reset is the exception. Tracking with automatic fire is valid.
@@ -223,7 +226,7 @@ export class RangeSession {
       const shot = this.gun.step(input.yaw, input.pitch, fire, free && !across && input.aim, free && input.reload);
       input.tap = input.reload = false;
       if (shot && ready) {
-        const { yaw, pitch } = this.gun.state.p;
+        const { yaw, pitch } = firedLook(this.gun.state);
         const contact = drills.shot(yaw, pitch);
         if (contact?.hit) this.sound.score({ kind: 'fx', voice: 'bwHit', pan: Math.sin(yaw), gain: 0.43 });
       }

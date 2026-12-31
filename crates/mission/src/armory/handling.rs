@@ -12,6 +12,7 @@ use crate::tick::DT;
 pub(crate) struct Shot {
     kit: Loadout,
     spread: f64,
+    pub(super) kick: f64,
     aimed: bool,
     previous: u32,
     streak: u32,
@@ -137,7 +138,9 @@ impl Run {
             * (1. - 0.45 * pressure)
             * steadiness
             * poise;
+        let kick = self.soldier.recoil() * settle * (1. - 0.35 * pressure);
         let shot = Shot {
+            kick,
             kit,
             spread,
             aimed,
@@ -147,7 +150,7 @@ impl Run {
             bite,
         };
         state.edge.precise = 0;
-        state.recoil = min(1.8, recoil + 0.36 * self.soldier.recoil() * settle * (1. - 0.35 * pressure));
+        state.recoil = min(1.8, recoil + 0.36 * kick);
         state.resonance = 0;
         state.shot = Some(self.t);
         state.fired_current = true;

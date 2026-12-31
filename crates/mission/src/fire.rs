@@ -197,6 +197,10 @@ impl Run {
             _ => 0.74,
         };
         self.shake = max(self.shake, if gun == Gun::Gatling { 0.073 } else { 0.05 });
+        self.fire_bore(gun, shot);
+    }
+
+    pub(crate) fn resolve_round(&mut self, gun: Gun, shot: Option<crate::armory::handling::Shot>) {
         let mut best: Option<(Struck2, Struck)> = None;
         for (index, foe) in self.host.iter().enumerate() {
             if foe.hp <= 0.0 || foe.t < 0.0 {

@@ -144,12 +144,16 @@ export function camera(): Camera {
   const sighted = canSight(run.action, !!run.blade);
   const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
   const fov = sightFov(aim, zoom, travel.fov);
-  const glass = sighted && aim > 0.5 ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1) : undefined;
+  const glass =
+    sighted && aim > 0.5
+      ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1, stable ? undefined : run.kick?.power)
+      : undefined;
   const shots = shotsFor(run.fx);
   const state = {
     gun,
     aim,
     ...(run.armory ? { armory: run.armory } : {}),
+    ...(run.kick && { power: run.kick.power }),
     steady: stable,
     age: run.act,
     action: run.action,

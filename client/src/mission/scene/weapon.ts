@@ -19,6 +19,7 @@ export interface WeaponState {
   secondaryArmory?: NonNullable<Run['armory']>;
   blade?: NonNullable<Run['blade']>;
   bloom?: number;
+  power?: number;
   motion?: Run['p']['motion'];
   gripPoint?: Projected;
   sprint: boolean;
@@ -80,6 +81,7 @@ export function weaponState(): WeaponState {
     ammo: ammo[gun!] || 0,
     hp: p.hp,
     time: run.t,
+    ...(run.kick && { power: run.kick.power }),
     action: run.action,
     age: run.act,
     walk: run.walk,

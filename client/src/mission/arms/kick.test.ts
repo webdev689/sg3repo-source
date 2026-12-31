@@ -48,6 +48,26 @@ test('only an actual new shot can kick, including on a rotary burst or a paused 
   assert.equal(shotsFor(b).length, 0);
 });
 
+test('a room shot retains its firing ray and power without a second angular spring', () => {
+  const fx: Particle[] = [];
+  const trace = shot(0.1, 'Gatling');
+  noteShot([], fx, { p, t: trace.born, trace, kick: { power: 0.5, shotYaw: 2 } }, false);
+  noteShot(fx, fx, { p, t: 0.12, trace, kick: { power: 1, shotYaw: -1 } }, false);
+  const log = shotsFor(fx);
+  assert.equal(log.length, 1);
+  assert.equal(log[0]!.yaw, 2);
+  assert.equal(log[0]!.power, 0.5);
+  assert.deepEqual(kickOf(log, trace.born, 0), { yaw: 0, pitch: 0, bloom: 1.5 });
+  const hip = { gun: 'Gatling', aim: 0 };
+  const rest = { x: 0, y: 0 };
+  assert.deepEqual(recoilPixels(hip, log, trace.born), { x: 0, y: 1 });
+  assert.deepEqual(recoilPixels(hip, log, 0.16), rest);
+  assert.deepEqual(recoilPixels(hip, log, trace.born, 0), rest);
+  assert.deepEqual(recoilPixels({ ...hip, steady: true }, log, trace.born), rest);
+  assert.deepEqual(recoilPixels({ ...hip, aim: 1 }, log, trace.born), rest);
+  assert.deepEqual(recoilPixels({ ...hip, gun: 'Crimson' }, log, trace.born), rest);
+});
+
 test('a fluid gun kicks as it fires, and a flash lights the gun for two frames', () => {
   const c: Particle[] = [];
   noteShot([], c, { p, t: 0, trace: shot(0, 'Jovian') }, false);

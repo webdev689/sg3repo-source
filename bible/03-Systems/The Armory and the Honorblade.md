@@ -4,6 +4,10 @@ status: live
 code:
   - crates/mission/src/armory.rs
   - crates/mission/src/armory/handling.rs
+  - crates/mission/src/armory/pattern.rs
+  - crates/mission/src/armory/pattern_tests.rs
+  - client/src/mission/bore.ts
+  - client/src/mission/bore.test.ts
   - crates/mission/src/tick.rs
   - crates/mission/src/armory/tests.rs
   - crates/mission/src/outgoing.rs
@@ -142,10 +146,19 @@ ChatGPT's Armory v13 Handguns R5.
   preserves the exact magazine and reserve fractions, and saves changed fittings against their original
   variants. A swap cannot cancel a reload, burst, vent or field treatment. Wall art and supports are
   89% of their former span. Reach, inventory icons and carried sprites keep their original sizes.
-- **Camera shake** controls both firing and impacts. The first-person view and Foundry range share
-  the same displacement at 768 × 432. Rifle and LMG fire builds to a steady lift of at most three pixels
-  from ready and two down the sights. The Gatling peaks at two and one. The camera compensates for
-  magnification. Reduced motion and zero shake both keep the view still. The room owns aim and hit resolution.
+- **Recoil moves the next round.** The room resolves a shot along the current bore before applying its impulse.
+  The first round from rest goes where the player aims. Subsequent rounds follow a repeatable pull for the foundry.
+  The weapon family sets the rise, drift and return time. The cadence and actual spacing of rounds affect how far
+  the gun can settle between shots. The handheld Gatling has a separate pattern. The gun settles from the last
+  shot on the mission clock. A dry trigger contributes nothing.
+- **Control** comes from pulling against the climb, aiming down sights and crouching. Movement increases the kick.
+  The same handling value used by the spread system includes the recruit, Grip, Momentum, Entrenched and Jovian
+  pressure at ignition. A kill can affect the next round. The selected copy owns the pattern, including in co-op.
+  The vessel lanes keep their stock weapons. The score uses each confirmed shot's pre-impulse direction.
+- **Camera shake** controls the extra jolt of a shot or impact. Reduced motion keeps a clear view of the actual
+  bore. Neither setting changes the next hit. The first-person weapon moves back on firing, with the sight,
+  scope mask and muzzle following the same pose. Raw look input stays independent, so rendering a second frame
+  or receiving an absolute mouse update cannot double the force or erase it.
 - **A sniper's scope blurs the world around it**
   ([[Sniper Scopes Blur the World Around Them, and First Person Sees Wider]]). The table holds each scope's
   glass. `camera.ts` hands it to the renderer from half aimed,

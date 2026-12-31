@@ -129,7 +129,8 @@ impl Pilot {
         let me = &self.run.player;
         let yaw = libm::atan2(dx, -dz);
         let pitch = libm::atan2(y - me.y, hypot(&[dx, dz]));
-        let (a, b) = (angle(yaw - me.yaw), pitch - me.pitch);
+        let (drift, climb) = self.run.kick_offset();
+        let (a, b) = (angle(yaw - me.yaw - drift), pitch - me.pitch - climb);
         let dt = crate::tick::DT;
         Held {
             turn: clip(a / (dt * 2.2)),

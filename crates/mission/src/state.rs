@@ -524,6 +524,7 @@ impl Run {
         out.text("respawn", self.respawn.name());
         out.number("aim", self.aim);
         out.number("recoil", self.recoil);
+        self.write_kick(out);
         out.number("walk", self.walk);
         out.unseen(|out| out.number("stepTimer", self.step_timer));
         out.number("door", self.door);
