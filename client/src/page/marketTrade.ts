@@ -106,10 +106,10 @@ export function tradeDetails(item: TradeItem) {
     case 'part':
       return (
         (item.surplus ? itemInfo(item.id, item.tier) + '. ' : '') +
-        'Fit this part in Workshop & storage at the crew console. Removing it returns it to vessel storage.'
+        'Fit this part in Weapon workshop at the crew console. Removing it returns it to vessel storage.'
       );
     case 'skin':
-      return 'Apply this finish in Workshop & storage at the crew console. It replaces the weapon’s current finish and consumes the skin.';
+      return 'Apply this finish in Weapon workshop at the crew console. It replaces the weapon’s current finish and consumes the skin.';
     case 'material':
       return 'Each order adds one unit to vessel storage. Stock resets at midnight UTC.';
     case 'exchange':

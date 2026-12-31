@@ -9,7 +9,9 @@ import {
   moduleDetail,
   moduleList,
   moduleOffer,
+  operationsAdvice,
   operationsFrame,
+  requiredModule,
   ordnanceDetail,
   ordnancePicture,
   rankBenefits,
@@ -197,4 +199,65 @@ test('all rank descriptions include the full benefits even where a row only list
 test('paused or missing supply footage retains the actual field crate, and heavy guns keep their authored art', () => {
   assert.match(ordnancePicture(piece('supply')), /data-icon="supply"/);
   for (const id of ['gatling', 'lobber', 'flamethrower']) assert.match(ordnancePicture(piece(id)), /class="pGun"/);
+});
+
+const advice = (menu: OperationsMenu, id: string, prefs?: Parameters<typeof operationsAdvice>[3]) =>
+  operationsAdvice(menu, ordnanceOffer(menu, piece(id)), piece(id), prefs);
+
+test('a shortfall points to the real mining and transfer actions, including when a prerequisite hides the shortfall', () => {
+  const poor = { ...MENU, bank: { credits: 3000, alloy: 0 } };
+  const actions = { customKeys: { standard: { interact: 'G', grenade: 'E', codex: 'L' } } };
+  for (const card of [
+    operationsAdvice(poor, moduleOffer(poor, 1, 1), null, actions),
+    advice(poor, 'supply', actions),
+    advice(poor, 'panther', actions),
+  ]) {
+    assert.match(card, /Offline missions pay no rewards/);
+    assert.match(card, /data-hand="keys">Codex \(L\)<.*data-hand="pad">Codex \(View\)<.*data-hand="touch">Codex</);
+    assert.match(card, /data-hand="keys">G<.*data-hand="pad">A<.*data-hand="touch">Use</);
+    assert.match(
+      card,
+      /silver hexagons.*Codex.*silver-veined rocks.*Keep holding to pack what fits.*Inspect.*select Alloy.*To pack.*Shared when anyone extracts/,
+    );
+    assert.doesNotMatch(card, /First Watch/);
+  }
+  const online = advice({ ...poor, online: true }, 'gatling');
+  assert.doesNotMatch(online, /Offline/);
+  assert.match(online, /online mission.*To pack/);
+  assert.match(ordnanceDetail(poor, piece('gatling')), /Fit Bays I in Modules first/);
+  assert.doesNotMatch(operationsAdvice(MENU, moduleOffer(MENU, 1, 1), null), /opLesson/);
+  assert.doesNotMatch(advice(MENU, 'panther'), /opLesson/);
+  assert.doesNotMatch(advice({ ...poor, ordnance: { gatling: 4 } }, 'gatling'), /opLesson/);
+});
+
+test('First Watch follows the chosen weapon, slot, input, pack restriction and next module', () => {
+  const menu = { ...MENU, reviewOrdnance: true, ordnance: { pack: 1, panther: 1 } };
+  const card = advice(menu, 'supply', {
+    ordnanceMode: 'hold',
+    customKeys: { standard: { orbitals: 'O' } },
+  });
+  assert.match(
+    card,
+    /First Watch.*Slot 2 equipped.*Hold O for Orbitals.*Hold 2 to aim.*D-pad ↑.*Tap Orbitals.*Release to throw/,
+  );
+  assert.match(card, /To pack/);
+  for (const [position, id] of menu.brought.entries()) {
+    const hint = advice(menu, id);
+    assert.ok(hint.includes('Hold D-pad ↑ for Orbitals. Hold ' + 'ABXY'[position] + ' to aim.'));
+    assert.ok(hint.includes('Hold ' + (position + 1) + ' to aim.'));
+  }
+  assert.match(advice(menu, 'pack'), /First Watch.*Swap packs in slot 4/);
+  assert.match(advice(menu, 'panther'), /First Watch.*Choose a numbered slot/);
+  assert.match(advice(menu, 'beam'), /First Watch.*Unlock rank 1.*Modules open higher ranks/);
+  for (const [module, id] of ['boost', 'supply', 'artillery'].entries()) {
+    const item = piece(id);
+    assert.deepEqual(requiredModule(menu, item), { module, level: 1 });
+    assert.equal(requiredModule({ ...menu, modules: withLevel(0, module, 1) }, item), undefined);
+    assert.deepEqual(requiredModule({ ...menu, modules: withLevel(0, module, 1), ordnance: { [id]: 2 } }, item), {
+      module,
+      level: 2,
+    });
+  }
+  assert.equal(requiredModule(menu, piece('beam')), undefined);
+  assert.equal(requiredModule({ ...menu, ordnance: { artillery: 4 } }, piece('artillery')), undefined);
 });

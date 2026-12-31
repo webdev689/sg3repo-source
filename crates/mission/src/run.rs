@@ -319,6 +319,7 @@ impl Run {
         self.aim = 0.0;
         self.walk = 0.0;
         self.recoil = 0.0;
+        self.firearm.kick = None;
         self.act = 0.0;
         self.dead = false;
         self.action = Action::Idle;

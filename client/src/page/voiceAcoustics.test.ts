@@ -77,21 +77,7 @@ test('each room has its own response once per context, gated at the caption and 
 });
 
 test('receiver dips keep the caption clock through a seek and never affect in-person or effect samples', () => {
-  const { audio, context, voices } = studio();
-  // The mixer stub's value is the end of its last scheduled ramp. Capture the
-  // starting value separately to compare a seek into the middle of a lost packet.
-  const make = context.createGain;
-  const first = new Map<ReturnType<typeof make>['gain'], number>();
-  context.createGain = () => {
-    const node = make();
-    const set = node.gain.setValueAtTime.bind(node.gain);
-    node.gain.setValueAtTime = (value) => {
-      const key = node.gain;
-      if (!first.has(key)) first.set(key, value);
-      set(value);
-    };
-    return node;
-  };
+  const { audio, voices } = studio();
   const player = new BlurbPlayer(audio, audio.destination);
   const sample = audio.createBuffer(1, 2 * 48000, 48000);
   const line: BlurbLine = { ...near, channel: 'radio', duration: 2, take: 4, interference: 1, obstruction: 1 };
@@ -106,7 +92,9 @@ test('receiver dips keep the caption clock through a seek and never affect in-pe
   player.stop(1 + seek);
   player.playBuffer(sample, seek, 1, 0, 1 + seek, 1, line);
   const resumed = voices[1]!.next!.next!.gain;
-  const halfway = first.get(resumed)!;
+  // The first scheduled gain is the seek point, before any of the remaining ramps.
+  const [halfway, start] = resumed.scheduled[0]!;
+  assert.equal(start, 1 + seek);
   assert.ok(Math.abs(halfway - (1 + dips[1]![0]) / 2) < 1e-7);
   assert.equal(resumed.ramps.length, dips.length - 1);
   for (const [index, [gain, time]] of resumed.ramps.entries()) {

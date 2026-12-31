@@ -123,6 +123,12 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   slot has a separate clock, so two commanders firing the same model together are heard from both places.
   Pause drops scheduled attacks that have yet to start. Leaving the mission also clears pending downloads
   from the firing clock. A wrist handoff cancels an unheard reload even if its recording is still loading.
+- **A shot in the player's hands** has a brief lift around 109 Hz and a sharper attack at 2.6 kHz. The attack
+  settles by 18 ms and the bass by 56 ms. Both follow the scheduled start of each round. The same recording
+  plays through the usual volume controls and costs one voice. Seven cues with an already strong low end
+  get 4 dB of lift instead of 6.5 dB at the center of the filter. These include the handheld Gatling, the
+  starter plasma rifle and five fitted variants listed in `page/scoreMixer.ts`. Positional fire, including
+  another soldier firing the same gun, and reloads keep their existing sound.
 - **A motor**, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
 - **Seventeen contact sounds** follow the wreck, ducts and door. The v3 mix has no takes for them: fifteen are the
   owner's Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).
@@ -139,7 +145,7 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   `crates/mission/src/expedition.rs`) and `game/expeditionTrack.ts` tells the page as it changes. Only the tone and the
   strength of the mixer's four echoes move, never their delays, which would bend a sound's pitch. Leaving puts them
   back.
-- **The handheld Gatling** fires 3 dB lower across its eight takes (−22.4 LUFS on the sound bench). Its reload,
+- **The handheld Gatling** fires 3 dB lower across its eight takes (a −22.4 LUFS target). Its reload,
   barrel spin-down and the Panther's separate roof gun keep their levels. The barrels spin down after the last
   shot unless the soldier starts a reload.
 

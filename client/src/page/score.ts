@@ -340,7 +340,7 @@ export class Score {
       this.result = name;
     // Another commander's gun, heard from where they stand, is apart from the player's own of the same name.
     const gun = armoryEvent(name);
-    const clock = gun && spot ? name + '@' + (typeof shot === 'object' ? shot.slot : '') : name;
+    const clock = (gun || gunReport(name)) && spot ? name + '@' + (typeof shot === 'object' ? shot.slot : '') : name;
     if (this.paused) return;
     const take = utilityTake(name);
     if (take) return void this.tools?.trigger(take).catch(this.failed);

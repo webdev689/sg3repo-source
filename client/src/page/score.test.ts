@@ -724,7 +724,9 @@ test('the relay lift keeps cold contact sounds, and a retry cuts the rifle secti
   const own = voices.at(-1)!;
   const latch = voices.at(-2)!;
   assert.equal(latch.buffer?.file, 'effects:magin');
-  const dry = own.next!.next!.next!;
+  const crack = own.next!.next!.next!;
+  assert.equal(crack.type, 'peaking');
+  const dry = crack.next!.next!;
   const rifles = round.next!.next!.next!;
   const field = rifles.next!;
   assert.equal(field.next, dry);

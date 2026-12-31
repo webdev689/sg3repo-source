@@ -10,6 +10,9 @@ import { projection, selectControl, Wrist } from '../wrist.ts';
 import type { FoundThing } from '../../rules/operation.ts';
 import { ice } from './draw.ts';
 import { glow } from './watchInk.ts';
+import { lootColor } from '../../platform/loot.ts';
+import { FieldGuide } from './fieldGuide.ts';
+import type { Run, Profile } from '../run.ts';
 
 // The arms, the wrist and their sheets are art; these stand in for them.
 const stubs: Record<string, string> = {
@@ -66,7 +69,8 @@ test('a blade goes as far down as its picture is high, which is further than a g
 function expeditionMap(seed = 2) {
   const shift = planExpedition(seed, 1);
   const words = new Map<string, [number, number]>();
-  let contacts = 0;
+  let contacts = 0,
+    deposits = 0;
   const strokes: { points: number[][]; color: unknown }[] = [];
   let points: number[][] = [];
   const point = (x: number, y: number) => points.push([x, y]);
@@ -78,6 +82,7 @@ function expeditionMap(seed = 2) {
     lineTo: point,
     stroke: () => strokes.push({ points, color: set.strokeStyle }),
     fill: () => {
+      if (set.fillStyle === lootColor({ kind: 'alloy', tier: 0 }) && points.length === 6) deposits++;
       if (set.fillStyle === '#ff796a') contacts++;
     },
   };
@@ -111,13 +116,13 @@ function expeditionMap(seed = 2) {
   wrist.advance(0.1, state, true, true);
   function draw(touchMode = false, padMode = false, zoom = false) {
     words.clear();
-    contacts = strokes.length = 0;
+    deposits = contacts = strokes.length = 0;
     wrist.zoom = zoom;
     const screen = REF_SCREEN;
     const frame = { run, ctx, field, prefs: { steady: true }, profile: { look: {} }, screen, touchMode, padMode };
     setFrame(frame as unknown as Frame);
     drawFieldUnit(wrist);
-    return { words, strokes, contacts };
+    return { words, strokes, contacts, deposits };
   }
   return { run, shift, draw, wrist, state };
 }
@@ -193,6 +198,55 @@ test('an expedition scans nearby threats without dropping contacts across a ramp
   run.host.splice(0, run.host.length, { ...enemy, z: mid - 1 });
   assert.notEqual(tier(shift, mid - 1), tier(shift, mid + 1));
   assert.equal(draw().contacts, legend + 1);
+});
+
+test('the Codex and field lesson agree on intact ore, scan range and the current expedition floor', () => {
+  const { run, shift, draw } = expeditionMap();
+  const ore = { x: 10, z: run.p.z, kind: 'alloy', taken: null, count: 2, ore: 'intact' } as const;
+  const marks = run.expedition.finds;
+  const hint = () =>
+    new FieldGuide().hint(
+      {
+        ...run,
+        expedition: { ...run.expedition, warning: null, exit: { phase: 'locked' } },
+        gun: 'Dorset',
+        action: 'idle',
+      } as unknown as Run,
+      { alias: 'Mercer' } as Profile,
+      'keys',
+      false,
+      1,
+      false,
+    );
+  for (const [touch, pad] of [
+    [false, false],
+    [false, true],
+    [true, false],
+  ] as const) {
+    for (const zoom of [true, false]) {
+      marks.length = 0;
+      marks.push(
+        { ...ore, x: 60 },
+        { ...ore, x: 0, z: shift.rises[1]! },
+        { ...ore, x: 12, taken: 0 },
+        { ...ore, x: 5, ore: 'broken' },
+        { kind: 'alloy', container: 'locker', x: 7, z: 0, taken: null, count: 2 },
+      );
+      const { words, deposits } = draw(touch, pad, zoom);
+      assert.equal(deposits, 1, 'legend only');
+      assert.equal(hint(), undefined);
+      let end = projection.mapX;
+      for (const label of ['YOU', 'ROUTE', 'UPHILL', 'ALLOY', 'CACHE', 'TRANSMAT', 'HOSTILE']) {
+        const [start] = words.get(label)!;
+        assert.ok(start - 14 >= end, label);
+        end = start + label.length * 6;
+      }
+      assert.ok(end < projection.mapX + projection.mapWidth);
+      marks.push(ore);
+      assert.equal(draw(touch, pad, zoom).deposits, 2);
+      assert.match(hint()!, /Mine Alloy/);
+    }
+  }
 });
 
 test('every ramp points uphill and a loose find without height points to the correct floor', () => {
