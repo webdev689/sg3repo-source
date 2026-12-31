@@ -21,7 +21,7 @@ import { isUtility, isThrowable } from '../../../shared/crew/supplies.ts';
 import { full, shortCount } from './quantity.ts';
 import { inspect, navigateGrid } from './inspect.ts';
 import { isMelee } from '../../../shared/crew/melee.ts';
-import { meleeChoices, meleeOrder, meleePick, type MeleePick } from './meleeView.ts';
+import { standardBlade, wornBlade } from './meleeView.ts';
 
 type Drag = Selection & {
   pointer: number;
@@ -49,7 +49,7 @@ export function cargoDesk(
     drag: Drag | undefined,
     lift: ReturnType<typeof setTimeout> | undefined,
     preview: HTMLElement | undefined;
-  let pocket: 'utility' | 'throwable' | MeleePick | undefined;
+  let pocket: 'utility' | 'throwable' | 'melee' | undefined;
   let hovering: HTMLElement | undefined;
   let confirming: false | 'dismantle' | 'upgrade' = false;
   let placing = false;
@@ -119,13 +119,16 @@ export function cargoDesk(
   function choosePocket(key: NonNullable<typeof pocket>) {
     select();
     pocket = key;
-    const melee = typeof key === 'object';
-    const mount = body.querySelector('[data-mount="' + (melee ? 'melee' : key) + '"]')!;
+    const mount = body.querySelector('[data-mount="' + key + '"]')!;
     mount.setAttribute('aria-pressed', 'true');
     mount.closest('.cgBay')!.setAttribute('data-active', '');
-    body.querySelector<HTMLElement>('.cgInfo')!.innerHTML = melee ? meleeChoices(data, key) : issueChoices(data, key);
-    body.querySelector('.mlCopies [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    say(melee ? 'Melee stats are fixed.' : 'Select an item to change standard issue.');
+    const melee = key === 'melee';
+    body.querySelector<HTMLElement>('.cgInfo')!.innerHTML = melee ? standardBlade(data) : issueChoices(data, key);
+    if (!melee) return say('Select an item to change standard issue.');
+    const spare = data.lockers.some((bay) => bay.grid.items.some(({ kind }) => isMelee(kind)));
+    say(
+      spare ? 'Choose a spare blade, then Equip melee.' : 'No spare blade. Search containers or visit a faction desk.',
+    );
   }
   function cancelDrag() {
     hovering?.removeAttribute('data-accept');
@@ -150,10 +153,10 @@ export function cargoDesk(
     const panes = '.cgScroll,.cgKit,.cgPack';
     const scroll = Array.from(body.querySelectorAll(panes), (pane) => ({ top: pane.scrollTop, left: pane.scrollLeft }));
     const focused = body.contains(active);
-    const change = pocket;
-    const copy = active?.getAttribute('data-copy');
-    const gear =
-      active?.getAttribute('data-preview') ?? active?.getAttribute('data-issue') ?? active?.getAttribute('data-mount');
+    // A late answer can put a blade in the slot while its standard issue is read.
+    const fitted = pocket === 'melee' ? wornBlade(data)?.id : undefined;
+    const change = fitted ? undefined : pocket;
+    const gear = active?.getAttribute('data-issue');
     const card = (i: number) => cells(data, data.lockers[i]!, i);
     const pack = data.lockers.findIndex((b) => b.key !== 'vessel' && b.key !== 'source' && !b.fixed);
     const other = data.lockers.findIndex((b) => b.key === 'vessel' || b.key === 'source');
@@ -168,7 +171,7 @@ export function cargoDesk(
       pane.scrollTop = scroll[i]?.top ?? 0;
       pane.scrollLeft = scroll[i]?.left ?? 0;
     });
-    const { choice, line } = answered(data, selected, target, mergedInto);
+    const { choice, line } = answered(data, selected, fitted ?? target, mergedInto);
     mergedInto = undefined;
     const same = !!choice && choice.slot.id === target;
     const reading = same && selected?.slot.id === target;
@@ -178,12 +181,8 @@ export function cargoDesk(
       choosePocket(change);
       if (focused)
         (
-          (typeof copy === 'string' ? body.querySelector<HTMLButtonElement>('[data-copy="' + copy + '"]') : null) ??
-          body.querySelector<HTMLButtonElement>('[data-preview="' + gear + '"]') ??
           body.querySelector<HTMLButtonElement>('[data-issue="' + gear + '"]:enabled') ??
-          body.querySelector<HTMLButtonElement>(
-            '[data-mount="' + (typeof change === 'object' ? 'melee' : change) + '"]',
-          )
+          body.querySelector<HTMLButtonElement>('[data-mount="' + change + '"]')
         )?.focus();
       return;
     }
@@ -272,11 +271,6 @@ export function cargoDesk(
     }
     const { mount, issue, fit } = button.dataset;
     if (data.kit && equip && (event.detail ?? 0) <= 1) {
-      if (typeof pocket === 'object' && issue === pocket.melee) {
-        const order = meleeOrder(data, pocket);
-        if (order) equip(order);
-        return;
-      }
       if (issue) {
         if (button.getAttribute('aria-pressed') === 'true') return;
         if (isUtility(issue)) return equip({ utility: issue });
@@ -305,16 +299,8 @@ export function cargoDesk(
         const order = fittingOrder(data, mount, selected.slot);
         if (order) return equip(order);
       }
-      const view = button.dataset['preview'] ?? button.dataset['pattern'];
-      if (mount === 'melee' || isMelee(view)) {
-        const pick = meleePick(data, isMelee(view) ? view : undefined, button.dataset['copy']);
-        choosePocket(pick);
-        const focus = button.hasAttribute('data-copy')
-          ? '[data-copy][aria-pressed=true]'
-          : '[data-preview="' + pick.melee + '"]';
-        return body.querySelector<HTMLButtonElement>(focus)?.focus();
-      }
-      if (mount === 'utility' || mount === 'throwable') return choosePocket(mount);
+      if (mount === 'utility' || mount === 'throwable' || (mount === 'melee' && !wornBlade(data)))
+        return choosePocket(mount);
       if (mount && button.hasAttribute('data-vacant')) {
         if (mount === 'headgear' || mount === 'armor') {
           const match = buttons().find((button) => {
@@ -348,7 +334,6 @@ export function cargoDesk(
         return submit({ from: selected.bay.key, to: current.bay.key, item: selected.slot.id, x, y, turned: !!turned });
       }
       select(current);
-      if (button.hasAttribute('data-manage')) return body.querySelector<HTMLButtonElement>('[data-do=lock]')?.focus();
       if (event.shiftKey || double) return transfer(current);
       if (event.detail === 1) tapped = button;
       if (!current.bay.fixed) {
@@ -576,15 +561,13 @@ export function cargoDesk(
     open(button: HTMLButtonElement, item?: string, slot?: 'melee') {
       origin = button;
       selected = undefined;
-      pocket = slot && data.kit && meleePick(data);
+      pocket = data.kit && slot;
       suppressClick = false;
       if (!dialog.open) dialog.showModal();
       draw(item);
-      if (pocket) {
-        body.querySelector('[data-mount=melee]')!.scrollIntoView({ block: 'nearest' });
-        return body.querySelector<HTMLButtonElement>('[data-preview="' + pocket.melee + '"]')!.focus();
-      }
-      dialog.querySelector<HTMLButtonElement>('#cgClose')!.focus();
+      const mount = slot && body.querySelector<HTMLButtonElement>('[data-mount=' + slot + ']');
+      mount?.scrollIntoView({ block: 'nearest' });
+      (mount ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus();
     },
     update(next: CargoPanel) {
       if (dialog.open) draw(selected?.slot.id, next);

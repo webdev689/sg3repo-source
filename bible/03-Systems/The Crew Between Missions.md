@@ -85,7 +85,8 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
 - Each recruit has a Melee slot. The free Common Honorblade remains available even after a failed
   deployment. An older crew gets that same blade without a save rewrite. A found or purchased blade
   occupies two cells in storage and has its own serial. Equipping it moves the serial out of the
-  pack or hold into the slot. The room receives the pattern and grade. Inspect these on pause.
+  pack or hold into the slot, as a gun's does ([[Melee Weapons Are Treated Like Any Other Weapon]]). The slot opens the
+  blade in it. The room receives the pattern and grade. Inspect these on pause.
   A physical blade follows the usual loss and recovery rules. It has no mastery, attachments,
   reinforcement or +10 path. Find blades in searchable containers or at any faction's counter.
   See [[The Armory and the Honorblade]] for the attacks.
