@@ -99,10 +99,9 @@ export function drawShift(
     const shown = visible.rooms.has(id);
     if (!shown && !visible.warmRooms.has(id)) continue;
     const bay = observation(view, r, plan);
-    const lost =
-      wear && r.role === 'box'
-        ? r.cover.reduce((mask, _, i) => (wear.hp(screenId(id, i)) === 0 ? mask | (1 << i) : mask), 0)
-        : 0;
+    const lost = wear
+      ? r.cover.reduce((mask, _, i) => (wear.hp(screenId(id, i)) === 0 ? mask | (1 << i) : mask), 0)
+      : 0;
     g.cache(
       'shift/room/' + id,
       () => {
@@ -113,7 +112,7 @@ export function drawShift(
         shell(bounced, r, plan, bay);
         crown(bounced, r, site, seed + id);
         dressing(bounced, r, site, seed + id);
-        leftBehind(bounced, r, plan);
+        leftBehind(bounced, r, plan, lost);
         traces(bounced, r, plan);
         storeFittings(bounced, r, plan);
         rescue(g, r, plan);

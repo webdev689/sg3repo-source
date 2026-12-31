@@ -85,7 +85,7 @@ impl Run {
             && self
                 .land
                 .as_ref()
-                .is_some_and(|land| land.straight([self.player.x, self.player.z], [car.x, car.z], 0.15))
+                .is_some_and(|land| land.straight_to_door([self.player.x, self.player.z], [car.x, car.z]))
             && !self.gunners().iter().any(|(_, gunner)| taken(gunner))
     }
 
@@ -192,25 +192,31 @@ impl Run {
             let [x, _, z] = car.point([across, 0., back]);
             [x, max(land.floor_by(x, z, car.y), land.top(x, z, RADIUS, car.y + BODY)), z]
         };
-        let clear = |&[x, y, z]: &[f64; 3]| {
-            let ground = land.floor_by(x, z, car.y);
-            ground - car.y < LEVEL
-                && y <= max(ground, car.y) + STEP
-                && self.hull_at(x, z, 0.4, y) == 0.
-                && land.stands(x, y, z, 0.4)
-                && !car.overhangs(land, [x, z])
+        let out = |bank: bool| {
+            let clear = |&[x, y, z]: &[f64; 3]| {
+                let ground = land.floor_by(x, z, car.y);
+                ground - car.y < LEVEL
+                    && y <= max(ground, car.y) + STEP
+                    && self.hull_at(x, z, 0.4, y) == 0.
+                    && if bank { land.stands_by_door(x, y, z, 0.4) } else { land.stands(x, y, z, 0.4) }
+                    && !car.overhangs(land, [x, z])
+            };
+            if car.fielded {
+                return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
+                    let (from, to) = ([car.x, car.z], [x, z]);
+                    (y - car.y).abs() < LEVEL
+                        && fight.is_none_or(|fight| fight.safe_hatch(self, car, [x, y, z]))
+                        && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
+                        && if bank { land.straight_to_door(from, to) } else { land.straight(from, to, 0.15) }
+                });
+            }
+            // Whoever leaves a called vehicle prefers a clear side on its level to a drop.
+            let worse =
+                |&[x, y, z]: &[f64; 3]| (!self.vacant(0.5, |by, on| hypot(&[by - x, on - z])), car.y - y >= LEVEL);
+            spots.into_iter().take(6).map(foot).filter(clear).min_by_key(worse)
         };
-        if car.fielded {
-            return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
-                (y - car.y).abs() < LEVEL
-                    && fight.is_none_or(|fight| fight.safe_hatch(self, car, [x, y, z]))
-                    && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
-                    && land.straight([car.x, car.z], [x, z], 0.15)
-            });
-        }
-        // Whoever leaves a called vehicle prefers a clear side on its level to a drop.
-        let worse = |&[x, y, z]: &[f64; 3]| (!self.vacant(0.5, |by, on| hypot(&[by - x, on - z])), car.y - y >= LEVEL);
-        spots.into_iter().take(6).map(foot).filter(clear).min_by_key(worse)
+        // A crew steps out where routes go, and on a steep bank or shore only where there is no such place.
+        out(false).or_else(|| out(true))
     }
 
     /// A lost field vehicle ejects its crew even when every door was blocked.

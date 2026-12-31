@@ -154,3 +154,36 @@ test('the version up is read before anything goes live, and one that cannot be r
   }
   assert.ok(WORKFLOW.indexOf('name: The domain') < WORKFLOW.indexOf('name: The accounts\n'));
 });
+
+test('the original Beyond Sol movie is in R2 before the page advertises it and is reused on subsequent deploys', () => {
+  const put = 'wrangler r2 object put stargrim-art/film/beyond-sol-r4.mp4';
+  for (const answer of ['', 'etag: "old"']) {
+    const { status, calls, said } = run('The page', { answer });
+    assert.equal(status, 0, said);
+    const beforeSite = calls.slice(
+      0,
+      calls.findIndex((call) => call.startsWith(SITE)),
+    );
+    const uploads = beforeSite.filter((call) => call.startsWith(put));
+    assert.equal(uploads.length, 2);
+    for (const [i, call] of uploads.entries()) {
+      const suffix = '.0' + (i + 1);
+      assert.ok(call.startsWith(put + suffix + ' --file '));
+      assert.ok(
+        call.endsWith(
+          '/website/beyond-sol-r4/film/beyond-sol-r4.mp4' +
+            suffix +
+            ' --content-type application/octet-stream --remote',
+        ),
+      );
+    }
+  }
+  const cached = run('The page', { answer: 'HTTP/2 200\r\nETag: "035278e3263728942a136e334f58daec"\r\n' });
+  assert.equal(cached.status, 0, cached.said);
+  assert.ok(!cached.calls.some((call) => call.startsWith(put)));
+  for (const part of ['.01', '.02']) {
+    const failed = run('The page', { fails: put + part });
+    assert.notEqual(failed.status, 0);
+    assert.ok(!failed.calls.some((call) => call.startsWith(SITE)));
+  }
+});

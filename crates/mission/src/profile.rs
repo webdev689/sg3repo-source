@@ -39,6 +39,8 @@ pub struct Intro {
     pub kills: u32,
     /// Only the interval between opening the intake and committing to a mount.
     pub intake_open: bool,
+    /// Impact on each weld, only used once the corresponding checkpoint has opened it.
+    pub(crate) cuts: [u32; 2],
     /// The vacant mount, always the variant of the primary currently carried.
     pub rack: Option<u32>,
     /// Only returned kits whose fitting differs from what the wall originally issued.
@@ -57,6 +59,7 @@ impl Intro {
             commander: false,
             kills: 0,
             intake_open: false,
+            cuts: [crate::maze::breach::CENTRE; 2],
             rack: None,
             rack_fits: Vec::new(),
         }
@@ -90,9 +93,27 @@ impl Intro {
             None => None,
         };
         let vessel = vessel.into();
+        let mut cuts = [crate::maze::breach::CENTRE; 2];
+        for (code, key) in cuts.iter_mut().zip(["intakeCut", "westCut"]) {
+            if let Some(raw) = value.get(key) {
+                *code = unsigned(raw)?;
+            }
+        }
         let rack_fits = Vec::new();
-        let mut intro =
-            Self { seed, vessel, livery, interior, refit, brought, commander, kills, intake_open, rack, rack_fits };
+        let mut intro = Self {
+            seed,
+            vessel,
+            livery,
+            interior,
+            refit,
+            brought,
+            commander,
+            kills,
+            intake_open,
+            cuts,
+            rack,
+            rack_fits,
+        };
         intro.restore_rack(value.get("rackFits"), held)?;
         Some(intro)
     }
@@ -119,6 +140,11 @@ impl Intro {
         }
         if self.intake_open {
             out.flag("intakeOpen", true);
+        }
+        for (code, key) in self.cuts.into_iter().zip(["intakeCut", "westCut"]) {
+            if code != crate::maze::breach::CENTRE {
+                out.whole(key, code);
+            }
         }
         if let Some(slot) = self.rack {
             out.whole("rack", slot);

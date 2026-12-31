@@ -138,7 +138,9 @@ test('Lost Harbor has ten seconds of Panther travel on all sides, including the 
       if (shut) closed++;
       else open++;
       assert.equal(packet.getInt16(24 + id * 2, true), Math.round(y * 100));
-      assert.equal(land[24 + across * along * 2 + id]! & 1, Number(shut));
+      const flags = land[24 + across * along * 2 + id]!;
+      assert.equal(flags & 1, Number(shut));
+      assert.equal(flags & 32, y < -0.5 ? 32 : 0);
     }
   }
   assert.ok(open && closed);

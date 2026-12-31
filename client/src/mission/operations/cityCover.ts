@@ -1,5 +1,6 @@
 // What stands about a city lot besides its rooms and is in the way of a body or a round. The painter and the rules both
 // read these places, so a stall, a column or a parked car is solid just where it is drawn.
+import type { Loose } from './fieldFixtures.ts';
 import type { Solid } from './breakable.ts';
 import { storey, type Building } from './cityPlan.ts';
 import { hash } from './facades.ts';
@@ -163,7 +164,55 @@ export function cases(b: Building): { x: number; z: number; high: number }[] {
     b.form === 'plant' ? [-b.w / 2 + 5, b.d / 2 - 1.4, 5] : b.w > 26.8 ? [-b.w / 2 + 3.4, b.d / 2 - 3.4, 3] : [0, 0, 0];
   return Array.from({ length: n }, (_, i) => ({ x: x + i * 1.71, z, high: hash(b.seed, 26, i) < 0.45 ? 2 : 1 }));
 }
-const caseSolids = (b: Building) => cases(b).map(({ x, z, high }): Solid => [x, z, 1.6, 1.24, 0, high * 0.97]);
+
+/** A freestanding object owns its own damage. One box per painted fence or hoarding panel
+ * keeps an opening local, even in a row that runs the full length of a block. */
+type Stock = Solid & {
+  id: string;
+  loose: Extract<Loose, 'case' | 'stall' | 'sheet' | 'fence'>;
+  paint: number;
+  k: number;
+  roll: number;
+};
+export const isStock = (solid: Solid): solid is Stock => 'loose' in solid;
+
+export function cityStock(b: Building) {
+  const pieces: Stock[] = [];
+  const put = (loose: Stock['loose'], box: Solid, paint: number, k = 0, roll = 0) => {
+    const id = 'stock-' + b.id + '-' + pieces.length;
+    pieces.push(Object.assign(box, { id, loose, paint, k, roll }));
+  };
+  if (b.damage === 3) return pieces;
+  switch (b.form) {
+    case 'hall':
+      for (const { x, z, k, roll } of stalls(b))
+        put('stall', [x, z, 4.4, 2, 0, 1.45], roll < 0.5 ? 0x454949 : 0x6b4b34, k, roll);
+      break;
+    case 'park':
+      for (const { x0, x1, z } of railings(b))
+        for (let x = x0 + 1.95; x < x1; x += 4) put('fence', [x, z, 3.9, 0.2, 0, 1.15], 0x454949);
+      break;
+    case 'crane':
+    case 'plant':
+      if (b.form === 'crane')
+        for (const x of hoarding(b))
+          put('sheet', [x, b.d / 2 - 0.2, 2.9, 0.12, 0, 2.3], 0x7e837a, Math.round((x + b.w / 2 - 1.5) / 3));
+      for (const [i, { x, z, high }] of cases(b).entries())
+        put('case', [x, z, 1.6, 1.24, 0, high * 0.97], i % 3 ? 0x6d7776 : 0xb7663a, i);
+      break;
+    case 'spire':
+    case 'tower':
+    case 'office':
+    case 'slab':
+    case 'row':
+    case 'shed':
+    case 'yard':
+    case 'parking':
+    case 'crater':
+      break;
+  }
+  return pieces;
+}
 
 /** How far out the basin at the foot of a cooling tower of radius `r` reaches. */
 export const basinRim = (r: number) => r + 0.7;
@@ -232,7 +281,7 @@ export function cover(b: Building): Solid[] {
         ...flues.map(round),
         round(tank),
         ...rack.flatMap((z) => ends.map((s): Solid => post({ x: -3.4 + s * 1.9, z }, 0.34, 5.4))),
-        ...caseSolids(b),
+        ...cityStock(b),
       ];
     }
     case 'hall': {
@@ -240,31 +289,24 @@ export function cover(b: Building): Solid[] {
       return [
         ...ends.flatMap((s) => ends.map((e): Solid => [s * hw, e * hd * 0.6, 0.8, hd * 0.7, 0, 5.6])),
         ...ribFeet(b).map((at) => post(at, 0.8, 7.2)),
-        ...stalls(b).map(({ x, z }): Solid => [x, z, 4.4, 2, 0, 1.45]),
+        ...cityStock(b),
       ];
     }
     case 'park':
       return [
         ...stones.map(({ x, high }): Solid => [x, 0, 1.1, 1.7, 0, high]),
-        ...railings(b).map(({ x0, x1, z }): Solid => [(x0 + x1) / 2, z, x1 - x0, 0.2, 0, 1.15]),
+        ...cityStock(b),
         ...broad({ x: 0, z: 0, ...pool }),
         ...broad(bandstand(b)),
       ];
     case 'crane': {
-      const panels = hoarding(b),
-        { x, z, top, out } = mast(b);
+      const { x, z, top, out } = mast(b);
       return [
         [w / 2 - 2.82, d / 2 - 2.82, 2.8, 2.8, 0, b.floors * storey + 7],
         ...ends.flatMap((s) => ends.map((e) => post({ x: x + s * out, z: z + e * out }, 0.34, top))),
         [x, z, 2.6, 2.6, top, top + 2.4],
         ...frameColumns(b).map((at) => post(at, 0.56, at.floors * storey)),
-        ...ends.flatMap((s): Solid[] => {
-          const run = panels.filter((x) => x * s > 0);
-          if (!run.length) return [];
-          const [from, to] = [Math.min(...run) - 1.45, Math.max(...run) + 1.45];
-          return [[(from + to) / 2, d / 2 - 0.2, to - from, 0.12, 0, 2.3]];
-        }),
-        ...caseSolids(b),
+        ...cityStock(b),
       ];
     }
     case 'parking': {

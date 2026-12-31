@@ -4,6 +4,7 @@ import { scopeGlass, scopeZoom, firearmIcon } from '../mission/arms/firearms.ts'
 import { sightFov } from '../mission/arms/sightFov.ts';
 import { kickOf, recoilLens, recoilPixels, shotsFor } from '../mission/arms/kick.ts';
 import { C, type Signal } from '../mission/arms/painter.ts';
+import { surfaceBrush } from '../mission/ordnance/marks.ts';
 import { drawRangeHall } from '../mission/scene/rangeHall.ts';
 import { laneActor, rangePlate, rangeImpact } from '../mission/scene/rangeTargets.ts';
 import { edges, type Screen } from '../mission/scene/screen.ts';
@@ -81,6 +82,13 @@ export class RangeView {
       const impact = shot.trace ? { x: crewTarget.x, y: crewTarget.y, age: shot.t - shot.trace.born } : undefined;
       rangePlate(world, crewTarget, impact, steady);
       (this.actor ??= laneActor())(world, partner.look, shot, steady);
+    }
+    if (drills.holes.count || partner?.holes.count) {
+      const brush = surfaceBrush(world);
+      if (brush) {
+        drills.holes.draw(brush, undefined, drills.age, steady);
+        partner?.holes.draw(brush, undefined, partner.time, steady);
+      }
     }
     if (!steady && arm.shot >= 0 && arm.shot < 0.09)
       world.light(0.14, 1.46, -0.61, '#ffbf7a', 1 - arm.shot / 0.09, 3, 'player');

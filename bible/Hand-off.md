@@ -29,7 +29,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   each site ([[Every Expedition Tells the Last Shift]]). The seeds to try and the controls are in [[Operations]]. Not
   yet known: how one plays with four people, its balance, and how it runs on a phone. [[The Website]] shows each
   site's first log and links to the eight searchable guides in [[The Launcher]]. Both label the earlier Ice House
-  film. The new pages still need a check on a phone and in the packaged desktop app.
+  film. Beyond Sol leads both pages. They still need a check on a phone and in the packaged desktop app.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
   ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
   of its Panther and Meerkat ([[Called Vehicles]]). A crew's Panther plans its turns, turns round and backs out
@@ -115,6 +115,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.
+- **Rocks, pipes and stairs are solid only where they show, vehicles go by the ground under them, and a blast cuts a
+  hole in a large wall where it lands** ([[Operations]], [[The Hollow Orbit's Parts]]). Not yet known: how it plays in
+  a live Company and on a phone, and whether the place where the owner met invisible walls is now open.
 - **Sol Court has districts and a memorial ringed by eight terminals, and every vessel has one: each opens the Group
   Finder, the Cosmetic Shop, the Memorials and a Mailbox** ([[Sol Court Market Walk]], [[Friends and Companies]]),
   **and the galaxy map rises out of the bridge's table** ([[The Keel and Its Galaxy Map]]). Mail brings Conquest reports

@@ -53,7 +53,7 @@ impl Run {
         }
         let eye = [me.x, me.y, me.z];
         let direction = [foe.x - me.x, y - me.y, foe.z - me.z];
-        if self.wall_hit(eye, direction, 1.).is_some() || self.damage.nearest(eye, direction, 1.).is_some() {
+        if self.field_hit(eye, direction, 1.).is_some() {
             return None;
         }
         Some(Contact { index, across, distance, at: [foe.x, y, foe.z] })
@@ -100,9 +100,27 @@ impl Run {
         (x + moved * dx, z + moved * dz)
     }
 
+    /// At contact the edge is below the sight. A lunge's approach never extends the blade itself.
+    fn cut_cover(&mut self, cut: Move) -> bool {
+        if self.guessed() || matches!(cut, Move::Draw | Move::Sheathe) {
+            return false;
+        }
+        let me = self.player;
+        let from = [me.x, me.y - 0.32, me.z];
+        let force = if matches!(cut, Move::Heavy | Move::Plunge | Move::Rising) { 2 } else { 1 };
+        let reach =
+            self.soldier.melee.stroke(if matches!(cut, Move::Lunge | Move::Plunge) { Move::Heavy } else { cut }).reach;
+        if !self.strike_cover(from, self.looking(), min(reach, 3.), force) {
+            return false;
+        }
+        self.sound("bladeImpact");
+        true
+    }
+
     pub(super) fn hit_blade(&mut self, cut: Move) -> bool {
         let Some(primary) = self.engaged(cut, Arc::Primary) else {
-            return self.cut_membrane(self.soldier.melee.stroke(cut).reach);
+            let reach = self.soldier.melee.stroke(cut).reach;
+            return self.cut_membrane(reach) || self.cut_cover(cut);
         };
         self.hit = 1.;
         self.hit_kind = HitKind::Hit;

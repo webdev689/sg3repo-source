@@ -96,24 +96,20 @@ pub(crate) struct Lane<'a> {
 
 impl Lane<'_> {
     pub fn clear(&self, pose: Pose, margin: f64) -> bool {
-        use super::crash::Plan;
+        use super::crash::{DROP, Plan, ROOF};
         use crate::land::hull::STEEP;
         let [x, z] = pose.at;
         let (sin, cos) = libm::sincos(pose.yaw);
-        let [wide, high, long] = self.frame.size();
+        let [wide, _, long] = self.frame.size();
+        let [clear, high] = self.frame.clearance();
         let half = [wide + margin, long + margin];
         let plan = Plan { at: pose.at, axes: [[cos, sin], [sin, -cos]], half };
         let y = self.run.soil(x, z);
-        if !self.land.open(x, z) || self.land.past(x, z).is_some() {
+        if !self.land.drivable(x, z, y + ROOF) || self.land.past(x, z).is_some() {
             return false;
         }
         let reach = hypot(&half);
-        if self
-            .land
-            .field
-            .band(x, z, reach, y + 0.35, y + high)
-            .any(|part| part.top() > y + 0.35 && part.base() < y + high && plan.way_out(&Plan::of(part)).is_some())
-        {
+        if self.land.field.band(x, z, reach, y + clear, y + high).any(|part| plan.meets(part, y, [clear, high])) {
             return false;
         }
         if self.closure.is_some_and(|(at, yaw)| plan.way_out(&Plan::closure(at, yaw)).is_some())
@@ -143,9 +139,9 @@ impl Lane<'_> {
                     continue;
                 }
                 let (a, b) = (x + side * cos + ahead * sin, z + side * sin - ahead * cos);
-                if !self.land.open(a, b)
+                if !self.land.drivable(a, b, y + ROOF)
                     || self.land.past(a, b).is_some()
-                    || self.land.ledge([x, z], [a, b], y + 1., 1.2)
+                    || self.land.ledge([x, z], [a, b], y + ROOF, DROP)
                     || (self.run.soil(a, b) - y).abs() >= STEEP * hypot(&[side, ahead])
                 {
                     return false;

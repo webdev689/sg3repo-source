@@ -7,6 +7,17 @@ import type { Find } from '../../../shared/missionPay.ts';
 import type { ArmourState, CrewState } from './vehicles.ts';
 import type { Army, BossForm, GuardianStrain, MissionEnemy } from './enemies.ts';
 
+/** The wall's clear span at the floor and between the two overhanging shoulders, in local metres. */
+export interface Opening {
+  readonly seed: number;
+  readonly left: number;
+  readonly right: number;
+  readonly innerLeft: number;
+  readonly innerRight: number;
+  readonly shoulder: number;
+  readonly high: number;
+}
+
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
 export interface HoldGate {
   readonly x: number;
@@ -315,6 +326,7 @@ export interface LandState {
     readonly dx: number;
     readonly dz: number;
     readonly scar: number;
+    readonly opening?: Opening;
   }[];
   /** The buildings and parked cars struck so far, by their first solid, once any has been: how far down each is (0
    *  whole, 1 torn open, 2 fallen), what it has left, when it last came down a stage and the way it was pushed. */

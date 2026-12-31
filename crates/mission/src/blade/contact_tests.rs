@@ -1,6 +1,6 @@
 //! Acquisition range permits a rush, not a hit without the rush.
 use super::super::{IMPACT, Melee, Move};
-use super::{advance, drawn, range};
+use super::{advance, at_ledge, drawn, range};
 use crate::json::{Value, parse};
 use crate::tables::Kind;
 use crate::{Command, Held};
@@ -52,4 +52,32 @@ fn an_isotope_honorblade_reports_its_grade_with_or_without_squad_data() {
         assert_eq!(state.get("melee").and_then(Value::text), Some("honorblade"));
         assert_eq!(state.get("meleeTier"), Some(&Value::Number(4.)));
     }
+}
+
+#[test]
+fn a_blade_hits_the_front_panel_once_per_swing_and_cannot_cut_the_seal() {
+    let left = -core::f64::consts::FRAC_PI_2;
+    let mut run = at_ledge(-8.5, 197.44, left);
+    let target = run.spawn(Kind::Husk, -11., 197.44, 0.);
+    let health = run.host[target].hp;
+    run.command(Command::Quick);
+    advance(&mut run, 14, Held::default());
+    assert_eq!(run.damage, Default::default());
+    advance(&mut run, 1, Held::default());
+    assert!(run.blade.swing.unwrap().contact.is_some());
+    let struck = run.damage.clone();
+    advance(&mut run, 20, Held::default());
+    assert_eq!(run.damage, struck);
+    assert!(run.hit_blade(Move::Heavy));
+    assert!(run.cover_at(-10., 197.44) > 0.);
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.cover_at(-10., 197.44), 0.);
+    assert_eq!(run.host[target].hp, health);
+    assert!(run.hit_blade(Move::Quick));
+    assert!(run.host[target].hp < health);
+
+    let mut sealed = at_ledge(-19.5, 196., left);
+    assert!(!sealed.hit_blade(Move::Heavy));
+    assert!(sealed.wall_at(-21., 196., 0.) > 0.);
+    assert!(sealed.breach_at.is_none());
 }

@@ -1,21 +1,25 @@
 // The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
 // area's damage.
+import type { Opening } from '../../rules/operation.ts';
+import { drawBreach, supports, tornSection } from '../fracture.ts';
 import { basis, zoom } from '../render/geometry.ts';
 import type { FieldG, G, Camera, Point, Colour, Usage } from '../render/g.ts';
 import { cutBounds, cutsInto, depthOf, sameCut } from '../scene/fragments.ts';
 import type { Reach } from './runoff.ts';
 import type { Crater } from '../../rules/ordnance.ts';
+import { drawEquipment, equipRows, type Loose } from './fieldFixtures.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
-import { firm, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
-import { cityParts, type Built } from './cityParts.ts';
+import { standsAt, type InteriorPart, type Stage } from './breakable.ts';
+import type { Built } from './cityParts.ts';
 import type { XZ } from './land.ts';
 import { strewn } from './outcrops.ts';
-import { siteFrame } from './siteKit.ts';
-import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
+import { fieldParts } from './fieldParts.ts';
+import { gapTo, type Region } from './regions.ts';
 import { Ruts } from '../ordnance/ruts.ts';
+import { Marks, surfaceBrush } from '../ordnance/marks.ts';
 import { Brush } from '../ordnance/kit.ts';
 import { SurfaceTraces, type TraceFeed } from './surfaceTraces.ts';
-import { planOf } from './townPlan.ts';
+export { barricade, fieldParts } from './fieldParts.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
 export type FieldPart = Geometry &
@@ -25,9 +29,11 @@ export type FieldPart = Geometry &
     built?: Built;
     hoist?: true;
     glass?: true;
+    loose?: Loose;
+    mount?: string;
     overhead?: true;
   };
-type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
+type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number; opening?: Opening };
 export type Cut = Crater;
 type Dug = { key: string; cuts: Cut[]; wet?: string };
 export type Snapshot = {
@@ -43,6 +49,7 @@ type Door = {
   field_clear(): void;
   field_part(...args: number[]): number;
   field_blocked(...args: number[]): number;
+  field_contact?(...args: number[]): number;
   field_fire(...args: number[]): number;
   field_state(): bigint;
   release(at: number, length: number): void;
@@ -58,90 +65,6 @@ export function partCode(part: FieldPart, survey = false) {
 }
 /** Whether a solid is there before anything has broken: a ruin is not. */
 export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
-
-/** A barricade: four panels side by side, on ground that `floor` gives the height of. */
-export const barricade = (
-  name: string,
-  x: number,
-  floor: (x: number, z: number) => number,
-  z: number,
-  angle: number,
-): FieldPart[] =>
-  [0, 1, 2, 3].map((i) => {
-    const k = (i - 1.5) * 0.96,
-      h = i === 0 || i === 3 ? 1.8 : 1.2,
-      [u, v] = [x + k * Math.cos(angle), z + k * Math.sin(angle)];
-    return {
-      ...{ id: name + '-' + i, kind: 'rail', x: u, z: v, y: floor(u, v) + h / 2, w: 0.96, h, d: 0.68, yaw: -angle },
-      paint: i === 0 || i === 3 ? 0x605549 : 0x4a6160,
-    };
-  });
-
-export function fieldParts(
-  op: Pick<Region, 'landmarks' | 'outskirts' | 'sites' | 'height' | 'roadDistance'>,
-): FieldPart[] {
-  const pieces: FieldPart[] = [];
-  const row = (name: string, x: number, y: number, z: number, angle: number) =>
-    void pieces.push(...barricade(name, x, () => y, z, angle));
-  const lots = (h: Landmark | Outskirt, name: string) => {
-    const { p, mirror } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-    planOf(h).lots.forEach((lot, i) => {
-      if (lot.kind === 'garden') return;
-      const breaks = lotOf(lot),
-        of = `${name}-lot-${i}`,
-        [cos, sin] = [Math.cos(lot.spin), Math.sin(lot.spin)];
-      const yaw = -h.angle - mirror * lot.spin;
-      const raise = (solid: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
-        const [u, v, w, d, base, top] = solid;
-        const [x, y, z] = p(lot.x + u * cos - v * sin, (lot.rise ?? 0) + (base + top) / 2, lot.z + u * sin + v * cos);
-        pieces.push({
-          ...part,
-          x,
-          y,
-          z,
-          w,
-          d,
-          h: top - base,
-          yaw,
-          paint: 0x858581,
-          ...interiorPart(of, solid, h.y + (lot.rise ?? 0)),
-        });
-      };
-      if (!breaks) return firm(lot).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
-      breaks.pieces.forEach(([solid, stages], n) =>
-        raise(solid, { id: `${of}-${n}`, kind: 'piece', built: { of, make: breaks.make, stages } }),
-      );
-    });
-  };
-  for (const h of op.landmarks) {
-    if (h.city) {
-      const { p, mirror, plan } = h.city;
-      for (const part of cityParts(plan)) {
-        const [x, y, z] = p(part.x, part.y, part.z);
-        if (part.storageY !== undefined) part.storageY += h.y;
-        pieces.push({ ...part, x, y, z, yaw: -h.angle - mirror * part.yaw });
-      }
-      plan.rails.forEach((r, i) => row('barricade' + i, ...p(r.x, 0, r.z), h.angle + mirror * r.yaw));
-    } else if (h.kind !== 'platform') {
-      const { p } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-      for (const sign of [-1, 1]) {
-        const [x, , z] = p(sign * 6, 0, h.radius + 1.7);
-        row(h.kind + sign, x, op.height(x, z) - 0.035, z, h.angle);
-      }
-      if (h.kind === 'village' || h.kind === 'overrun') lots(h, h.kind);
-    }
-  }
-  op.outskirts.forEach((h, i) => lots(h, 'yard' + i));
-  for (const site of op.sites) {
-    for (const s of [-1, 1]) {
-      const x = site.x + Math.cos(site.angle) * s * 7 - Math.sin(site.angle) * 29;
-      const z = site.z + Math.sin(site.angle) * s * 7 + Math.cos(site.angle) * 29;
-      if (op.roadDistance(x, z) > 5.7 && op.height(x, z) > 1)
-        row('yard-' + site.kind + s, x, op.height(x, z) - 0.035, z, site.angle);
-    }
-  }
-  return pieces;
-}
 
 /** Invert the actual camera projection, including phone and ultrawide framing. */
 export function fieldRay(camera: Camera, width: number, height: number, u = 0.5, v = 0.5): Point {
@@ -177,6 +100,27 @@ const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, dep
 export class FieldWear {
   readonly traces: SurfaceTraces;
   readonly parts: readonly FieldPart[];
+  private readonly breached = new Map<number, Opening>();
+  private current?: readonly FieldPart[];
+  /** Keep authored ids unchanged. Reindex the camera and mark bins only when a wall actually changes. */
+  get solids(): readonly FieldPart[] {
+    if (!this.breached.size) return this.parts;
+    if (this.current) return this.current;
+    const solids = this.parts.slice();
+    for (const [id, hole] of this.breached) {
+      const part = this.parts[id]!;
+      supports(part, hole).forEach((p, i) =>
+        solids.push({
+          ...p,
+          kind: 'shell',
+          paint: part.paint,
+          id: 'cut/' + id + '/' + hole.seed + '/' + i,
+          building: part.building ?? part.id,
+        }),
+      );
+    }
+    return (this.current = solids);
+  }
   readonly region: Region;
   protected readonly changed = new Map<string, Changed>();
   /** The buildings that are not whole, by the name their pieces share. */
@@ -186,17 +130,19 @@ export class FieldWear {
   private readonly tiles = new Map<number, Dug>();
   private readonly channels = new Map<number, Dug>();
   private readonly cover = new Map<number, Dug>();
+  private readonly mounts = new Map<string, FieldPart>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
   craters: readonly Cut[] = [];
   /** Goes up with each change the sun's shadows show: a part broken or whole again, a building come down a stage, a
    *  crater. What only scars a part leaves its shadow as it was. */
   version = 0;
-  constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
+  constructor(region: Region, parts: readonly FieldPart[] = equipRows(fieldParts(region))) {
     this.region = region;
     this.parts = parts;
     this.traces = new SurfaceTraces(region, this.grade);
     this.railRows = this.parts.filter((p) => p.kind === 'rail');
+    for (const p of parts) if (p.mount) this.mounts.set(p.mount, p);
   }
   reset() {
     this.traces.reset();
@@ -210,6 +156,8 @@ export class FieldWear {
     this.channels.clear();
     this.cover.clear();
     this.changed.clear();
+    this.breached.clear();
+    delete this.current;
     this.down.clear();
     this.craters = [];
     this.groundEffects.length = 0;
@@ -258,22 +206,30 @@ export class FieldWear {
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
-      if (prev?.hp === hit.hp) continue;
+      if (prev?.hp === hit.hp && prev.opening?.seed === hit.opening?.seed) continue;
+      if (hit.opening || prev?.opening) {
+        if (hit.opening) this.breached.set(hit.id, hit.opening);
+        else this.breached.delete(hit.id);
+        delete this.current;
+      }
       shows ||= hit.hp === 0 || prev?.hp === 0;
       this.changed.set(part.id, hit);
       const y = part.y - part.h / 2 + hit.scar;
+      const source = hit.opening ? tornSection(part, hit.opening) : part;
       const c = snap.contact;
-      const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [part.x, y, part.z];
+      const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [source.x, Math.min(y, source.y + source.h / 2), source.z];
       if (!hit.hp && !part.glass) this.traces.mark('rubble', pt[0], pt[2], 1.1, time, hit.id, true);
       if (!hit.hp && part.id.startsWith('overrun-')) this.traces.mark('lattice', pt[0], pt[2], 2.7, time, hit.id, true);
       this.effects.set(hit.id, {
         pits: '',
-        at: time,
+        at: Number.isFinite(hit.at) ? hit.at : time,
         e: {
-          ...part,
+          ...source,
+          paint: part.paint,
+          ...(part.loose ? { loose: part.loose } : {}),
           dx: hit.dx,
           dz: hit.dz,
-          seed: hit.id + 1,
+          seed: hit.opening?.seed ?? hit.id + 1,
           broken: hit.hp === 0,
           hit: pt,
           ...(part.glass ? { pane: hit.hp } : {}),
@@ -376,13 +332,22 @@ export class FieldWear {
     visible: (x: number, z: number, r: number, y: number, h: number) => Usage | undefined,
   ) {
     this.traces.draw(g, time, visible);
+    for (const [id, hole] of this.breached) {
+      const part = this.parts[id]!;
+      const usage = visible(part.x, part.z, Math.hypot(part.w, part.d) / 2, part.y, part.h / 2 + 0.5);
+      if (!usage) continue;
+      const far = Math.hypot(part.x - g.cam.x, part.z - g.cam.z) > 82;
+      const key = [revision, hole.seed, part.x, part.y, part.z, part.yaw, far].join('/');
+      g.cache('ops-opening/' + id, () => drawBreach(g, part, hole, part.paint, far), key, usage);
+    }
     // One static buffer per row. Losing a bearing must not rebuild the
     // intact barricades in other yards or draw distant rows behind the eye.
     for (let i = 0; i < this.railRows.length; i += 4) {
       const first = this.railRows[i]!;
       const usage = visible(first.x, first.z, 4, first.y, 1.5);
       if (!usage) continue;
-      let key = revision;
+      const kit = this.mounts.get(this.railRows[i + 1]!.id);
+      let key = kit ? revision + '/kit/' + this.hp(kit.id) : revision;
       for (let j = i; j < i + 4; j++) {
         const item = this.changed.get(this.railRows[j]!.id);
         if (item) key += '/' + j + ':' + item.hp + ':' + item.scar;
@@ -406,6 +371,7 @@ export class FieldWear {
               part.paint,
             );
           }
+          if (kit) drawEquipment(g, kit, this.hp(kit.id));
         },
         key,
         usage,
@@ -436,6 +402,18 @@ export class FieldWear {
  *  buildings stand whole and never come down. */
 export class FieldDamage extends FieldWear {
   private readonly door: Door;
+  private readonly holes = new Marks();
+  private get supports() {
+    return { solids: this.solids, stands: (i: number) => this.stands(this.solids[i]!) };
+  }
+
+  override draw(...args: Parameters<FieldWear['draw']>) {
+    super.draw(...args);
+    if (!this.holes.count) return;
+    const [g, , time, steady] = args;
+    const brush = surfaceBrush(g);
+    if (brush) this.holes.draw(brush, this.supports, time, steady);
+  }
   private ruts?: Ruts;
   private brush?: Brush;
   private driven = -Infinity;
@@ -455,13 +433,14 @@ export class FieldDamage extends FieldWear {
     this.ruts!.draw(t);
   }
   constructor(region: Region, engine: WebAssembly.Instance) {
-    super(region, fieldParts(region).filter(standsWhole));
+    super(region, equipRows(fieldParts(region).filter(standsWhole)));
     this.door = engine.exports as unknown as Door;
     this.reset();
   }
   override reset() {
     this.ruts?.reset();
     this.driven = -Infinity;
+    this.holes.reset();
     this.door.field_clear();
     for (const p of this.parts)
       if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, partCode(p, true)))
@@ -490,10 +469,9 @@ export class FieldDamage extends FieldWear {
       ptr = Number(answer >> 32n),
       size = Number(answer & 0xffffffffn);
     try {
-      this.take(
-        JSON.parse(new TextDecoder().decode(new Uint8Array(this.door.memory.buffer, ptr, size))) as Snapshot,
-        time,
-      );
+      const snap = JSON.parse(new TextDecoder().decode(new Uint8Array(this.door.memory.buffer, ptr, size))) as Snapshot;
+      this.take(snap, time);
+      return snap.contact;
     } finally {
       this.door.release(ptr, size);
     }
@@ -522,6 +500,10 @@ export class FieldDamage extends FieldWear {
         soil = digs(this.region, x, z);
         break;
       }
+    const mark = (at: Point, id?: number) => {
+      const seed = at[0] * 3.1 + at[1] * 37.3 + at[2] * 9.7;
+      this.holes.hit({ at, born: time, size: 0.096, seed }, this.supports, id);
+    };
     const prior = this.craters.length;
     if (
       !this.door.field_fire(
@@ -532,10 +514,19 @@ export class FieldDamage extends FieldWear {
         time,
         Number(soil),
       )
-    )
+    ) {
+      if (action === 'shot') {
+        const reach = this.door.field_contact?.(...origin, ...dir, end);
+        if (reach !== undefined && reach >= 0) {
+          mark(point(reach));
+          return 'Hit';
+        }
+      }
       return 'No damage';
+    }
     const last = this.effects.size;
-    this.sync(time);
+    const met = this.sync(time);
+    if (met && action === 'shot') mark([met.x, met.y, met.z], met.id);
     if (this.craters.length > prior) {
       const [x, y, z] = point(end);
       this.groundEffects.push({

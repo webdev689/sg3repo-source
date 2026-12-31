@@ -49,6 +49,8 @@ fn a_deck_is_the_floor_of_whoever_is_not_under_it() {
     }
     // Over the closed side of the gorge, only the deck can be stood on.
     assert!(land.opens(6., 0., TOP) && !land.opens(6., 0., BANK) && !land.open(6., 7.));
+    assert!(land.drivable(6., 0., TOP));
+    assert!(!land.drivable(6., 0., BANK) && !land.drivable(6., 7., TOP));
     assert!(land.flags.iter().any(|flags| flags & DECK != 0));
     assert!(gorge(false).flags.iter().all(|flags| flags & DECK == 0));
 }
@@ -137,4 +139,79 @@ fn creatures_get_to_a_soldier_beneath_an_overpass_and_up_on_it() {
         let foe = &run.host[foe];
         assert!(there, "{kind:?} after a soldier {feet} m up is at {:?}", [foe.x, foe.lift, foe.z]);
     }
+}
+
+#[test]
+fn terrain_contact_uses_the_triangle_under_the_body_and_leaves_hard_closures_alone() {
+    use super::super::{CLOSED, GRADE, WATER};
+    // The north-west half of one square is flat. Its south-east corner rises by 3 m.
+    // On the west bank only the last quarter of a metre is too deep.
+    let land = Land::read(&ground::bytes(&ground::Ground {
+        west: -5,
+        north: -5,
+        side: 11,
+        height: &|x, z| {
+            if x <= -1. {
+                -0.66
+            } else if x >= 1. && z >= 1. {
+                3.
+            } else {
+                0.
+            }
+        },
+        flags: &|x, z| {
+            if z < -2. {
+                CLOSED
+            } else if x <= -1. {
+                CLOSED | WATER
+            } else {
+                CLOSED | GRADE
+            }
+        },
+        sides: &[(0., 5.), (90., 5.), (180., 5.), (270., 5.)],
+        solids: &[],
+    }))
+    .expect("a bank");
+    for (x, z) in [(0.48, 0.48), (-0.7, 0.)] {
+        assert!(!land.open(x, z), "keep the route sample conservative");
+        assert!(land.drivable(x, z, 1.));
+        assert_eq!(land.walk([0., 0.], x, z, 0.), (x, z));
+    }
+    for (x, z) in [(0.53, 0.53), (-0.81, 0.), (0., -3.), (5.1, 0.)] {
+        assert!(!land.drivable(x, z, 1.), "blocked at {x} {z}");
+        assert_ne!(land.walk([0.48, 0.48], x, z, 0.), (x, z));
+    }
+}
+
+#[test]
+fn the_water_can_start_inside_a_dry_sample() {
+    let land = Land::read(&ground::bytes(&ground::Ground {
+        west: -5,
+        north: -5,
+        side: 11,
+        height: &|x, _| if x > 0. { -2. } else { 0. },
+        flags: &|x, _| if x > 0. { 1 | 32 } else { 0 },
+        sides: &[(0., 5.), (90., 5.), (180., 5.), (270., 5.)],
+        solids: &[],
+    }))
+    .expect("a shore");
+    assert!(land.open(0.4, 0.));
+    assert!(land.drivable(0.25, 0., 1.));
+    assert!(!land.drivable(0.4, 0., 1.));
+}
+
+#[test]
+fn a_low_dry_bank_does_not_inherit_water_from_the_other_triangle() {
+    let land = Land::read(&ground::bytes(&ground::Ground {
+        west: -5,
+        north: -5,
+        side: 11,
+        height: &|_, _| -3.,
+        flags: &|x, z| if x > 0. && z > 0. { 1 | 32 } else { 2 },
+        sides: &[(0., 5.), (90., 5.), (180., 5.), (270., 5.)],
+        solids: &[],
+    }))
+    .expect("a low bank");
+    assert!(land.drivable(0.49, 0.49, -2.));
+    assert!(!land.drivable(0.51, 0.51, -2.));
 }

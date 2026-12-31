@@ -30,6 +30,8 @@ ELSEWHERE = {
 # Some packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
 # parts are and how many. The complete ZIP is verified before it enters the cache.
 SPLIT = {
+    "Stargrim-Beyond-Sol-R4.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                                   "86d6cc11a39e19cbb1d114290f11f9dc7186b2a5/beyond-sol/", 40),
     "Stargrim-Coded-Guns-R9.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                                    "91c34fe8adf30eb1f7354c0a45cc9ef0ab1f09f7/coded-guns/", 18),
     "Stargrim-Field-Films-R1.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"

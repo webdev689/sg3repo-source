@@ -35,6 +35,8 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // Drum Hill is here for its raised lane, which the ground goes on beneath. Breakwater's sea arch stands in its land.
 // Conquest appends the field order, variant and regional record to the original order bytes.
 // Field orders now carry the regional survey. Daily Open orders select an assignment and may cut a walk-in shelter.
+// Fitted rocks and props change clear ground, cover IDs and orders, and water has a flag of its own.
+// The solids also take in mounted cases and each breakable piece of stock, fencing and hoarding.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')
@@ -43,7 +45,15 @@ const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf
 for (const [at, kind, level, ...marks] of pinned)
   test(`the ground of ${at} is the same to the byte wherever it is made`, () => {
     const made = survey({ at, kind, level: +level, day: 20_000, won: 1, cause: { front: 0, sides } }),
-      { region, land, orders } = groundFor(made, null);
+      { region, land, orders, parts } = groundFor(made, null);
+    if (made.kind !== 'expedition') {
+      const mounts = parts.filter((part) => part.mount);
+      assert.ok(mounts.length > 0 && mounts.length * 4 === parts.filter((part) => part.kind === 'rail').length);
+      assert.ok(mounts.every((part) => part.kind === 'bay' && !part.built && !part.storage));
+    }
+    if (made.kind === 'open')
+      for (const find of made.plan.containers)
+        if (find.solid !== undefined) assert.equal(parts[find.solid]?.storage, find.container);
     assert.deepEqual([mark(region.heights, region.lanes, region.reserved), mark(land), mark(orders)], marks);
   });
 

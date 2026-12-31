@@ -1,5 +1,6 @@
 import { BUILDS, buildFile } from './builds.ts';
 import { type DownloadBucket, download } from './downloads.ts';
+import { FILM, film } from './film.ts';
 import { toHttps } from './https.ts';
 import { answer } from './ranges.ts';
 
@@ -16,6 +17,7 @@ export default {
     const { pathname } = new URL(request.url);
     const secured = toHttps(request.url);
     if (secured) return secured;
+    if (pathname === FILM) return film(request, env.DOWNLOADS);
     if (pathname.startsWith('/download/')) return download(request, env.DOWNLOADS);
     if (pathname.startsWith(`/${BUILDS}`)) return buildFile(request, env.DOWNLOADS);
     return answer(request, env.ASSETS);

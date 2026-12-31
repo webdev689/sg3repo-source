@@ -89,13 +89,7 @@ impl Run {
     fn break_screen(&mut self, cast: &Cast) {
         let (a, b) = (high(cast.origin, 1.), high(cast.target, 0.8));
         let ray = core::array::from_fn(|i| b[i] - a[i]);
-        if let Some((id, _)) = self.barrier_hit(a, ray, 1.05) {
-            self.hit_barrier(id, 4);
-            return;
-        }
-        if self.shoot_cover(a, ray, 1.05, 4).is_none() {
-            self.shoot_land(a, ray, 1.05, 4);
-        }
+        self.strike_cover(a, ray, 1.05, 4);
     }
 
     pub(crate) fn restrained(&self) -> bool {
@@ -295,7 +289,9 @@ impl Run {
         };
         let damage = spec.damage * foe.rank.might() * scale;
         if cast.field {
-            return self.field_strike(foe, cast, damage * 0.15);
+            let struck = self.field_strike(foe, cast, damage * 0.15);
+            self.break_cover(cast);
+            return struck;
         }
         let source = cast.start(cast.beat);
         let mut connected = false;
@@ -348,13 +344,21 @@ impl Run {
             self.stand_back();
             connected = true;
         }
-        if action == Breach {
-            self.break_screen(cast);
-        }
-        if matches!(action, Salvo | Grenade | Debris) && self.sees_attack(source, cast.end_at(cast.beat)) {
-            self.blast_land(high(cast.end_at(cast.beat), 0.38), spec.radius);
-        }
+        self.break_cover(cast);
         connected
+    }
+
+    /// Resolve shelter first, whether the target was a player or a soldier in either army.
+    fn break_cover(&mut self, cast: &Cast) {
+        if cast.action == Breach {
+            self.break_screen(cast);
+        } else if matches!(cast.action, Salvo | Grenade | Debris) {
+            let end = cast.end_at(cast.beat);
+            if self.sees_attack(cast.start(cast.beat), end) {
+                let [x, y, z] = high(end, 0.38);
+                self.shatter(x, z, y, cast.action.spec().radius);
+            }
+        }
     }
 
     fn recover_special(&self, foe: &mut Enemy, cast: &Cast) {

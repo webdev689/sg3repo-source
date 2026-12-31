@@ -5,7 +5,8 @@ import { newCanvas, paper, wrapMap } from '../keel/ink.ts';
 import { coated } from '../keel/interior.ts';
 import { drawLettering } from '../keel/pixels.ts';
 import { createYard } from '../keel/yard.ts';
-import type { G, Picture } from '../render/g.ts';
+import { norm } from '../ordnance/kit.ts';
+import type { G, Picture, Point } from '../render/g.ts';
 import type { RangePlate } from './rangeTargets.ts';
 
 const dark = '#111921';
@@ -20,6 +21,38 @@ export const crewTrim = '#66b7aa';
 const depth = 30;
 const widths = [-7.5, 5.5] as const;
 const ribs = [5, 10, 15, 20, 25] as const;
+
+// Same dimensions for painting the angled grates and resolving stray rounds.
+const baffle = { rows: 5, bottom: 0.33, pitch: 0.74, height: 0.75, near: 29.42, far: 29.71 };
+const trough = { x: -1, y: 0.19, z: -29.53, w: 12.8, h: 0.38, d: 0.9 };
+
+export function rangeStop(eye: number, yaw: number, pitch: number) {
+  if (Math.cos(yaw) <= 0) return;
+  const dx = Math.tan(yaw),
+    dy = Math.tan(pitch) / Math.cos(yaw);
+  let t = depth;
+  let face: Point = [0, 0, 1];
+  const test = (distance: number, normal: Point) => {
+    if (distance > 0 && distance < t) {
+      face = normal;
+      t = distance;
+    }
+  };
+  test((5 - eye) / dy, [0, -1, 0]);
+  test(-eye / dy, [0, 1, 0]);
+  for (const x of widths) test(x / dx, [-Math.sign(x), 0, 0]);
+  const lip = -trough.z - trough.d / 2;
+  if (eye + dy * lip < trough.h && Math.abs(lip * dx - trough.x) < trough.w / 2) test(lip, [0, 0, 1]);
+  const top = (trough.h - eye) / dy;
+  if (top >= lip && top < lip + trough.d && Math.abs(top * dx - trough.x) < trough.w / 2) test(top, [0, 1, 0]);
+  const slope = (baffle.far - baffle.near) / baffle.height;
+  for (let i = 0; i < baffle.rows; i++) {
+    const bottom = baffle.bottom + i * baffle.pitch;
+    const at = (baffle.near + slope * (eye - bottom)) / (1 - slope * dy);
+    if (at >= baffle.near && at <= baffle.far) test(at, norm([0, slope, 1]));
+  }
+  return { at: [dx * t, eye + dy * t, -t] as Point, face };
+}
 
 function plates(g: G, coat: number) {
   const yard = createYard({ seed: 9627 });
@@ -52,19 +85,19 @@ function plates(g: G, coat: number) {
   }
   // A baffled catch wall, angled down into a collection trough.
   for (const x of [-5.875, -2.625, 0.625, 3.875]) {
-    for (let i = 0; i < 5; i++) {
-      const y = 0.33 + i * 0.74;
+    for (let i = 0; i < baffle.rows; i++) {
+      const y = baffle.bottom + i * baffle.pitch;
       g.tile(
         grate,
-        [x - 1.625, y + 0.75, -29.71],
-        [x + 1.625, y + 0.75, -29.71],
-        [x + 1.625, y, -29.42],
-        [x - 1.625, y, -29.42],
+        [x - 1.625, y + baffle.height, -baffle.far],
+        [x + 1.625, y + baffle.height, -baffle.far],
+        [x + 1.625, y, -baffle.near],
+        [x - 1.625, y, -baffle.near],
       );
       g.box(x, y, -29.415, 3.25, 0.048, 0.06, steel);
     }
   }
-  g.box(-1, 0.19, -29.53, 12.8, 0.38, 0.9, dark);
+  g.box(trough.x, trough.y, trough.z, trough.w, trough.h, trough.d, dark);
   for (const side of [-1, 1]) {
     // Recessed floor tracks below the corresponding ceiling carriers.
     for (const x of [side * 1.55, side * 3.59]) {

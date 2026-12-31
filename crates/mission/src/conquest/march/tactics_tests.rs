@@ -641,3 +641,29 @@ fn a_section_rounds_a_gap_too_narrow_for_a_rifleman_and_a_parked_tank() {
         });
     }
 }
+
+#[test]
+fn crew_and_infantry_cut_the_same_screen_without_firing_through_the_next_wall() {
+    let mut run = field(&[
+        (1, [0., FLOOR, 0.], [3., 2., 0.4], 0.),
+        (0, [0., FLOOR, 2.], [3., 2., 0.4], 0.),
+        (1, [0., FLOOR, 4.], [3., 2., 0.4], 0.),
+    ]);
+    let from = [0., FLOOR + 1., -4.];
+    let ray = [0., 0., 10.];
+    change(&mut run, |fight, run| {
+        let state = |run: &Run| run.land.as_ref().unwrap().field.state();
+        let whole = state(run);
+        let first = fight.field_round(run, None, from, ray, 0);
+        assert_eq!(whole, state(run), "a shell cannot break cover before landing");
+        assert!(first.0 < 0.4);
+        for force in [1, 2, 1] {
+            assert_eq!(fight.field_round(run, None, from, ray, force), first);
+        }
+        assert!(!run.land.as_ref().unwrap().field.stands(0));
+        let opened = state(run);
+        let wall = fight.field_round(run, None, from, ray, 4);
+        assert!(wall.0 > 0.5 && wall.0 < 0.6);
+        assert_eq!(state(run), opened);
+    });
+}

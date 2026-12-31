@@ -385,7 +385,9 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
     assert_eq!(mission_damage(&run.host[boss], 950.), run.host[boss].full);
     run.reset_player(-94.8, -8.44);
     let skitter = run.spawn(Kind::Skitter, -8.44, -97., 0.);
-    assert!(!run.hit_blade(Move::Quick));
+    // The edge now strikes the intervening cover, leaving the skitter untouched.
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.host[skitter].hp, run.host[skitter].full);
     run.smash_cover(-8.44, -96.);
     assert!(run.hit_blade(Move::Quick));
     assert!((run.host[skitter].hp - 0.5).abs() < 1e-8);

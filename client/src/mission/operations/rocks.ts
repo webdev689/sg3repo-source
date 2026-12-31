@@ -32,21 +32,12 @@ function rounded(ring: readonly Point[], seed: number): Point[] {
   });
 }
 
-/** A rock over `layers`, rings of as many corners each from its foot to its top. `ink` colours a side of it, by the
- *  layer it rises to and how that face is shaded. */
-export function hewn(
-  g: Pick<G, 'quad' | 'tri'>,
-  layers: readonly (readonly Point[])[],
-  ink: (layer: number, side: number, shade: number) => number,
-  cap: number,
-  seed: number,
-  far = false,
-) {
+/** Every ring at which a face changes slope. The survey always takes the near profile. */
+export function rockProfile(layers: readonly (readonly Point[])[], seed: number, far = false) {
   // Its foot is about a metre in the ground. What hardly shows over that, or is far off, keeps the few sides it has.
   const tall = layers.at(-1)![0]![1] - layers[0]![0]![1];
   far ||= tall < 1.8;
-  const rings = far ? layers : layers.map((ring) => rounded(ring, seed)),
-    share = far ? 1 : 2;
+  const rings = far ? layers : layers.map((ring) => rounded(ring, seed));
   const rows: { ring: readonly Point[]; layer: number }[] = [{ ring: rings[0]!, layer: 0 }];
   for (let q = 1; q < rings.length; q++) {
     const [low, high] = [rings[q - 1]!, rings[q]!],
@@ -71,12 +62,28 @@ export function hewn(
       rows.push({ ring: high.map((point, i) => spread(point, middle, 0.62 + 0.3 * hash(seed, i, 9))), layer: q });
     } else rows.push({ ring: high, layer: q });
   }
-  const count = rings[0]!.length;
+  return { rows, far };
+}
+
+/** A rock over `layers`, rings of as many corners each from its foot to its top. `ink` colours a side of it, by the
+ *  layer it rises to and how that face is shaded. */
+export function hewn(
+  g: Pick<G, 'quad' | 'tri'>,
+  layers: readonly (readonly Point[])[],
+  ink: (layer: number, side: number, shade: number) => number,
+  cap: number,
+  seed: number,
+  far = false,
+) {
+  const profile = rockProfile(layers, seed, far);
+  const { rows } = profile,
+    count = rows[0]!.ring.length,
+    share = profile.far ? 1 : 2;
   for (let q = 1; q < rows.length; q++) {
     const [{ ring: low }, { ring: high, layer }] = [rows[q - 1]!, rows[q]!];
     for (let v = 0; v < count; v++) {
       const next = (v + 1) % count,
-        shade = far ? 1 : 0.92 + 0.16 * hash(seed, q * 41 + v, 7);
+        shade = profile.far ? 1 : 0.92 + 0.16 * hash(seed, q * 41 + v, 7);
       g.quad(low[v]!, high[v]!, high[next]!, low[next]!, stony(ink(layer, Math.floor(v / share), shade)));
     }
   }

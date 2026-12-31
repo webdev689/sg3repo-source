@@ -581,8 +581,17 @@ solid above it. A square marked as deep water or outside the map offers no footi
 The room also checks the depth between samples. A soldier can wade half a metre below the surface and walk back out.
 
 The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` runs the same makers and keeps the
-boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
-it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
+boxes. A rock is cut level at chest height, and higher up course by course, and each cut is filled with a few boxes
+(`rockContacts.ts`, `contactStrips.ts`), so whoever walks up to a leaning rock stops at its foot. Leaning pipes, drums
+and panels take the outline of what is drawn (`propHull.ts`). So detail added to a piece stays inside its outer box,
+and a rock's finer sides (`rocks.ts`) inside the outline it was laid out by. Both are drawn by the finish in
+[[GPU Drawing]].
+
+A body is round: it clears the corner of a wall, a rail or a panel by its own radius and no more (`disc_meets` in
+`maths.rs`). What stops a hull is the ground under each of its corners, not the nearest sample: a slope too steep to
+drive, or water over half a metre (`Land::drivable`). The flags of a sample say which of the two it is, and a closed
+sample that is neither stays shut. Planned routes still keep off every closed sample. A crew steps out where routes
+go, and where there is no such place beside its hull, on any ground a soldier can walk (`Land::stands_by_door`).
 
 A road can span water, lava or a dry hollow. `decks.ts` makes the solid deck of
 flat boxes as wide as the road, which begin 2 m in from each end, where the ground is level with them, so nobody trips
@@ -600,6 +609,13 @@ keep to the bridge. Crossed amber bars and red lamps on short posts mark the sur
 The mission's own rules decide it, in Rust, built with the `operations` feature (`destruction/field.rs`). Each wall bay
 goes on its own and takes its fittings with it; gates and towers stand. The nearest solid face stops a shot. New orders
 on the same region keep the damage.
+
+A blast on a wall section at least 4.8 m wide and 3 m high cuts a hole where it lands, and the sides and the top stay
+up (`destruction/opening.rs`, `field/breach.rs`). Bodies, shots, looks and routes go through that hole and nowhere
+else. The place of the blast travels with the room's state, so every player has the same hole (`mission/fracture.ts`
+draws it). One wall takes one hole. A squad's, an enemy's or a vehicle's shots, a blade and burning fuel wear cover
+down too, and what stands on a rail falls with it. A shot leaves a mark that fits the surface, 160 at most, on this
+player's screen only (`scene/shotMarks.ts`).
 
 **Buildings and parked cars** break in stages, and never wholly ([[Buildings and Ground Break, but Never Wholly]]). Each
 is whole, then torn open, then a ruin, and its pieces say at which of the three each stands
@@ -996,6 +1012,8 @@ for them. A job at a nest has no name of its own.
   hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal, thin posts, and
   the elevated line's station stairs and fallen span. A round does stop at the ring of legs under a cooling tower,
   which one sees through about half the time.
+- Breaking a wall in the largest city, `thorn/needle-field`, took one long frame of about a tenth of a second on a
+  loaded machine. A Panther that rams a wall well off its middle breaks it and stops on the side left standing.
 - Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry
   bank beneath one. About 5 in 131 open missions have such a bridge near where one fights. A raised lane is not a
   bridge: everyone goes beneath it and up on it. The previous layouts had 234 bridge crossings tested on foot, driving
