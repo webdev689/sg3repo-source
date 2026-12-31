@@ -89,14 +89,25 @@ test('launcher labels match the rendered game controls across presets, equipment
           'Repair vehicle': 'Repair a vehicle',
           'Aim mission call': 'Aim the call',
         };
-        const actions = rows.filter((row) => row.length > 1);
-        assert.ok(actions.length >= 50);
+        assert.ok(rows.filter((row) => row.length > 1).length >= 50);
+        for (const action of ['Move & hold / Focus fire', 'Support / Carry order'])
+          assert.ok(rows.some(([label]) => label === action));
+        assert.equal(rows.filter(([label]) => label === 'Carry / Set down').length, 2);
         for (const touch of [false, true]) {
           const html = runs.map((run) => pauseControls({ ...run, touch }, saved)).join('');
-          for (const [label = '', key, pad, finger] of actions) {
+          const intro = pauseControls(
+            pausedAt('search', { touch, rescue: { order: '', action: '', hint: '' } }),
+            saved,
+          );
+          let section = '';
+          for (const [label = '', key, pad, finger] of rows) {
+            if (key === undefined) {
+              section = label;
+              continue;
+            }
             const action = aliases[label] ?? label;
             const cell = '>' + action + '</th><td>' + (touch ? finger : key) + '</td><td>' + pad + '</td>';
-            assert.ok(html.includes(cell), cell);
+            assert.ok((section === 'Intro rescue' ? intro : html).includes(cell), cell);
           }
         }
       }

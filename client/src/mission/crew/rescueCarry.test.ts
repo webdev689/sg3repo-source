@@ -229,4 +229,4 @@ if (stage) {
     assert.deepEqual(paint(31), paint(128));
     assert.notDeepEqual(paint(136), paint(137));
   });
-}
+} else test('the staged field rescue poses', { skip: 'needs STARGRIM_REFERENCE' });
