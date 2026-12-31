@@ -1,4 +1,5 @@
-import { activeControl } from './pageMotion.ts';
+import { organizeStorage } from '../../../shared/crew/storage.ts';
+import { activeControl, arrive } from './pageMotion.ts';
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
 import { openWorkshop } from './workshopDesk.ts';
 import type { EquipRequest } from './cargoLoadout.ts';
@@ -54,13 +55,34 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
   let [who, gun] = ['', ''];
   let storage: ReturnType<typeof cargoDesk> | undefined;
   let storageOwner = '';
+  let section = 'Loadout';
+  const rooms = () => Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-room]'));
+  const openSection = (key: string, focus = true) => {
+    const tabs = rooms();
+    const tab = tabs.find((button) => button.dataset['room'] === key) ?? tabs[0];
+    if (!tab) return;
+    section = tab.dataset['room']!;
+    for (const button of tabs) {
+      const panel = listing.querySelector<HTMLElement>('#' + button.getAttribute('aria-controls'))!;
+      const active = button === tab;
+      button.setAttribute('aria-pressed', String(active));
+      if (active && panel.hidden) {
+        panel.hidden = false;
+        if (focus) arrive(panel, true);
+      } else if (!active) panel.hidden = true;
+    }
+    if (focus) tab.focus({ preventScroll: true });
+  };
   let workshop: ReturnType<typeof openWorkshop> | undefined;
   /** Reads the crew as it is now, and chooses anew where who or what was chosen is gone. */
   const read = () => {
     board = gearDesk(crew.open, data.commander);
     life = quarters(crew.open, data.commander);
     const [people = [], guns = []] = [board?.crew, board?.guns];
-    if (!people.some(({ id }) => id === who)) who = people[0]?.id ?? '';
+    if (!people.some(({ id }) => id === who)) {
+      who = people[0]?.id ?? '';
+      gun = carried(who) ?? '';
+    }
     if (!guns.some(({ id }) => id === gun)) gun = carried(who) ?? guns[0]?.id ?? '';
   };
   const resters = () => (life?.bunks ?? []).flatMap((bunk) => (resting(bunk, crew.now()) ? [bunk.id] : [])).join();
@@ -83,7 +105,21 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     if (!board || !life || !book) return;
     off = resters();
     const view = { crew: localCrew(crew.open, data.commander), board, life, now: crew.now(), who, gun };
+    const panes = '.evStrip,.cnSection,.mkStrip';
+    const stripKey = (pane: HTMLElement) => pane.id || pane.getAttribute('class');
+    const offsets = new Map(
+      Array.from(
+        listing.querySelectorAll<HTMLElement>(panes),
+        (pane) => [stripKey(pane), [pane.scrollTop, pane.scrollLeft]] as const,
+      ),
+    );
     listing.innerHTML = consoleBoard(data, view, book);
+    openSection(section, false);
+    for (const pane of listing.querySelectorAll<HTMLElement>(panes)) {
+      const offset = offsets.get(stripKey(pane));
+      if (offset) [pane.scrollTop, pane.scrollLeft] = offset;
+    }
+    for (const button of rooms()) button.onclick = () => openSection(button.dataset['room']!);
     const draw = (canvas: HTMLCanvasElement, id: string) => {
       const person = board!.crew.find((each) => each.id === id)!;
       void drawStarfarer(canvas, person, 'portrait').catch(() => (canvas.hidden = true));
@@ -95,6 +131,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     }
     for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-gun]'))
       button.onclick = () => {
+        section = 'Armory';
         gun = button.dataset['gun']!;
         present(chosen('gun'));
       };
@@ -141,12 +178,36 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
           if (activeControl(pack)) present(opener);
         },
         change,
+        (organize) => {
+          if (!board || organize === 'take') return;
+          const { moved, freed } = organizeStorage(board.storage, who, organize);
+          if (!moved) return;
+          desk.notice('Updating storage…');
+          void carry({ desk: 'gear', order: { id: who, revision: board.revision, organize } }, () => {
+            read();
+            show('#cgOpen');
+            desk.notice(
+              organize === 'stack'
+                ? `Stacks combined. ${freed} ${freed === 1 ? 'cell' : 'cells'} freed.`
+                : `Stowed ${moved} unlocked ${moved === 1 ? 'stack' : 'stacks'} aboard.`,
+            );
+            sound('menu.wear');
+          });
+        },
       );
       storage = desk;
       storageOwner = who;
       pack.onclick = () => {
         opener = '#cgOpen';
-        desk.open(pack, gun);
+        // An Armory inspection follows its weapon. Storage itself starts with a movable item.
+        desk.open(pack, section === 'Armory' ? gun : undefined);
+      };
+      const quickPack = listing.querySelector<HTMLButtonElement>('#cnPack')!;
+      quickPack.onclick = () => {
+        opener = '#cnPack';
+        const first = board?.storage[who]?.items[0];
+        desk.open(quickPack, first?.id);
+        if (!first) desk.notice('Pack empty. Choose an item aboard, then To pack.');
       };
       for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-gear]'))
         button.onclick = () => {
@@ -217,8 +278,11 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
       const { fallen, author } = button.dataset;
       button.onclick = () => live({ kind: 'reply', id: author!, fallen: fallen! }, '#sfOpen', 'left a reply');
     }
-    const found = focus.map((selector) => listing.querySelector<HTMLElement>(selector)).find(Boolean);
+    const found = [...focus, '[data-room][aria-pressed=true]']
+      .map((selector) => listing.querySelector<HTMLElement>(selector))
+      .find((button) => button && !button.closest('[hidden]'));
     found?.focus({ preventScroll: true });
+    found?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   const chosen = (row: 'who' | 'gun') => `[data-${row}][aria-pressed=true]`;
   /** Does an order of the quarters, then says what its Starfarer did, with the focus left on `focus`. */
@@ -319,15 +383,30 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     /** Each second: the time until the chosen Starfarer is back, and the board anew as someone is. */
     refresh() {
       if (!drawn || root.querySelector('dialog[open]')) return;
-      if (resters() !== off)
-        return present(document.activeElement?.hasAttribute('data-gun') ? chosen('gun') : chosen('who'));
+      if (resters() !== off) {
+        const button = document.activeElement;
+        const restore = button?.id && listing.contains(button) ? '#' + button.id : '';
+        const key = ['room', 'gear', 'drill', 'mentor', 'utility', 'throwable'].find((key) =>
+          button?.hasAttribute('data-' + key),
+        );
+        if (key) return present('[data-' + key + '="' + button!.getAttribute('data-' + key) + '"]');
+        return present(restore || (button?.hasAttribute('data-gun') ? chosen('gun') : chosen('who')));
+      }
       for (const timer of listing.querySelectorAll<HTMLElement>('[data-until]'))
         timer.textContent = deskTime(Number(timer.dataset['until']), crew.now());
     },
-    /** Along the row the focus is in: the weapons', or the Starfarers'. */
+    /** A direction on an action must never change the soldier whose pack it opens. */
     cycle(direction: number) {
       if (!board) return false;
-      const guns = document.activeElement?.hasAttribute('data-gun');
+      const active = document.activeElement;
+      if (active?.hasAttribute('data-room')) {
+        const tabs = rooms();
+        const next = tabs[(tabs.indexOf(active as HTMLButtonElement) + direction + tabs.length) % tabs.length]!;
+        openSection(next.dataset['room']!);
+        return true;
+      }
+      const guns = active?.hasAttribute('data-gun');
+      if (!guns && !active?.hasAttribute('data-who')) return false;
       const row = guns ? board.guns : board.crew;
       const place = row.findIndex(({ id }) => id === (guns ? gun : who));
       const next = row[(place + direction + row.length) % row.length]?.id;

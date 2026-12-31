@@ -2,7 +2,7 @@
 import { weaponLabel } from '../../../../shared/crew/weaponNames.ts';
 import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
 import { isGoods, isPart, type ItemKey, itemName, materials } from '../../../../shared/crew/cargo.ts';
-import { type SupplyKind, supplyKinds } from '../../../../shared/cargo.ts';
+import { type CargoSlot, type SupplyKind, supplyKinds } from '../../../../shared/cargo.ts';
 import { isThrowable, type Throwable, throwables, utilities } from '../../../../shared/crew/supplies.ts';
 import { fieldValue, recoveredStock } from '../../../../shared/fieldCargo.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
@@ -42,6 +42,20 @@ export function findInk(one: FoundThing) {
 
 const supplyName = (kind: SupplyKind) =>
   kind === 'medkit' ? lootName({ kind, tier: 0 }) : kind === 'repairTool' ? utilities.repairTool : throwables[kind];
+
+/** Name the visible stack, including its actual quantity. The source can
+ * contain more than the pack can take, so never promise all of it will fit. */
+export function quickLabel(items: readonly CargoSlot[]) {
+  const first = items[0]!;
+  const { kind, count, tier } = first;
+  const name = isGoods(kind)
+    ? goodsName(kind, count)
+    : kind === 'repairTool' || kind === 'medkit' || isThrowable(kind)
+      ? supplyName(kind)
+      : lootName({ kind, tier });
+  const label = (count > 1 ? count + ' ' : '') + name;
+  return items.length > 1 ? label + ' +' + (items.length - 1) + ' more' : label;
+}
 
 export function searchPrompt(one: FoundThing, maker?: Foundry) {
   const ore = oreState(one);

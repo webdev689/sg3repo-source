@@ -79,17 +79,24 @@ the other players in the room. The watch changes neither the roster nor the shar
 - It opens for a commander with a Foundry, and shows their own crew, never another's. It is the screen Sol Court's
   counters use, and the deck holds still behind it until Leave, Escape or controller B. In the storage and the
   workshop, Escape and B answer an open question with no before they close either.
-- It shows, in this order, the commander's Credits, Alloy, Shards and level, each Starfarer aboard, the one chosen with
-  their Commander ID, loadout and training, every weapon in the vessel's armory with who carries it, and the last
-  mission ([[The Crew Console Shows Each Starfarer's Gear in One Place]]). With no Starfarers aboard, the rest still
-  shows, with what each soldier goes down with ([[The Economy]]).
-- **Loadout** (`consoleLoadout.ts`) has a plate for each slot, an empty one too. A plate opens Storage & loadout on that
-  slot. Utility and Throw are chosen under them.
+- The crew list stays beside the selected Starfarer. Up and Down follow the list. **Vessel storage** (S or
+  controller Y) and **Weapon workshop** stay below it. Tab moves out of the list without changing soldiers.
+- **Loadout**, **Training**, **Armory** and **Records** separate the work. Left and Right change sections when
+  their buttons have focus. Page Up and Page Down or the bumpers scroll the open section. Commander XP appears
+  in Records on short and narrow screens. The last mission and memorial are there too.
+- **Loadout** (`consoleLoadout.ts`) opens each slot in storage, including empty ones. The pack count opens the
+  pack. Utility and Throw are chosen under the equipment. With no recruits the console still explains standard
+  issue and offers the armory and records ([[The Crew Console Shows Each Starfarer's Gear in One Place]]).
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- **Storage & loadout** shows the vessel and the selected Starfarer's pack at the same cell size as the field
+- **Vessel storage** shows the vessel and the selected Starfarer's pack at the same cell size as the field
   inventory. Larger holds scroll. Drag a weapon to its slot or select it and use Equip. Open Utility or Throw
-  to change the standard issue. Spare stacks stay in their current hold until packed or moved.
+  to change the standard issue. **Stack all** combines compatible partial stacks separately in each hold.
+  **Stow unlocked** sends unlocked loose items from this pack to the vessel. It leaves locked items, equipped
+  gear and every other pack alone. Both actions use the same revision check as moving a single item.
+  Storage opens on a movable item when one is available. From Armory it follows the chosen weapon.
+  Shift-click or Shift+Enter transfers the focused item. A pending upgrade or dismantle question disables
+  both bulk actions until the player answers.
 - **Cross-Trained** is a handling trait available to new recruits. It adds a secondary slot. Filling it reduces each
   weapon's reserve by 25%. Stow the secondary to restore the full allowance on deployment. Both weapons keep their
   own serial, upgrades and progress and both are at risk on a failed extraction ([[The Crew Between Missions]]).

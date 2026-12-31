@@ -19,7 +19,7 @@ import { trinkets, scrap, parts, skins, salvage as trade } from './crew/cargo.ts
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
 import { findOdds, rollFind } from './crew/weaponFind.ts';
-import { cargoCommand, fieldValue, recoveredStock } from './fieldCargo.ts';
+import { cargoCommand, fieldValue, quickCargo, recoveredStock } from './fieldCargo.ts';
 
 const person = { seed: 74, traits: [] };
 const { width, height } = packSize(person);
@@ -43,6 +43,23 @@ test('an order identifies a single item on the correct pad and revision and neve
     assert.equal(cargoCommand(view, { action: 'move', ...move, ...change }), null);
   }
   assert.equal(cargoCommand(view, { action: 'rank', item: 'g1', from: 'pack' } as unknown as CargoOrder), null);
+});
+
+test('quick looting names only the active pad and revision, even if just a partial top-up fits', () => {
+  const view = { pad: 3, revision: 8193, opened: 1, pack, source, index: 6 };
+  const word = 3 * 2 ** 30 + 2 ** 17 + 2;
+  assert.equal(quickCargo(view), word);
+  assert.equal(quickCargo({ ...view, pad: 4 }), null);
+  assert.equal(quickCargo({ ...view, revision: -1 }), null);
+  assert.equal(quickCargo({ ...view, source: { ...source, items: [] } }), null);
+  const full = {
+    width: 2,
+    height: 1,
+    items: [{ ...source.items[0]!, y: 0, id: 'field-2', count: currencyStackLimit - 1 }],
+  };
+  assert.equal(quickCargo({ ...view, pack: full }), word);
+  for (const change of [{ locked: true }, { tier: 1 }, { count: currencyStackLimit }])
+    assert.equal(quickCargo({ ...view, pack: { ...full, items: [{ ...full.items[0]!, ...change }] } }), null);
 });
 
 test('the room deploys each pack intact, distinct firearms per commander and the authored salvage values', () => {
@@ -176,6 +193,22 @@ test('a named pile fills first, then other compatible stacks, before more cells 
     input.pack.items.map(({ count }) => count),
     [6, 9],
   );
+});
+
+test('a merge within the pack tops up other matching piles and counts each recovered unit once', () => {
+  const stack = (id: string, count: number, x: number) => ({ id, kind: 'frag', tier: 0, count, x, y: 0 }) as const;
+  const locked = { ...stack('i1', 1, 0), locked: true };
+  const graded = { ...stack('field-1', 1, 1), tier: 1 };
+  const items = [locked, graded, stack('field-a', 2, 2), stack('i2', 1, 3), stack('field-b', 2, 4)];
+  const view = { pad: 0, revision: 0, opened: 0, pack: { width: 5, height: 1, items } };
+  const merge = { item: 'field-a', from: 'pack', to: 'pack', x: 4, y: 0, turned: false };
+  assert.ok(validGrid(view.pack));
+  assert.equal(cargoCommand(view, { action: 'move', ...merge }), 2 ** 15 + 2 * 512 + 4);
+  const after = moveCargo({ pack: view.pack }, merge)!['pack']!;
+  assert.ok(validGrid(after));
+  assert.deepEqual(after.items, [locked, graded, { ...stack('i2', 2, 3), found: 1 }, stack('field-b', 3, 4)]);
+  assert.equal(recoveredStock(after.items).frag, 5);
+  assert.deepEqual(recoveredStock(after.items), recoveredStock(items));
 });
 
 test('the mission room receives the displayed material limits without regrading workshop serials', () => {

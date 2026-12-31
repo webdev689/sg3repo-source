@@ -531,3 +531,41 @@ fn breaking_down_a_deposit_leaves_it_whole_for_the_other_commanders() {
         assert_eq!(deposit.items[0].shared, [0, 1]);
     }
 }
+
+#[test]
+fn quick_loot_skips_oversized_gear_and_partially_fills_the_only_compatible_stack() {
+    let (mut run, mut finds) = room();
+    let raw = r#"{"packs":[{"width":3,"height":1,"items":[
+      {"id":"i1","kind":"material","count":2,"tier":0,"limit":10,"width":1,"height":1,"locked":true,"yield":[0,0,0]},
+      {"id":"i2","kind":"material","count":9,"tier":0,"limit":10,"width":1,"height":1,"x":1,"yield":[0,0,0]},
+      {"id":"i3","kind":"material","count":6,"tier":1,"limit":8,"width":1,"height":1,"x":2,"yield":[0,0,0]}]}],
+      "supplies":[{"id":"field","kind":"material","count":1,"tier":0,"limit":10,"width":1,"height":1,"yield":[0,0,0]}],
+      "weapons":[]}"#;
+    finds.load(&parse(raw).unwrap(), &[0]).unwrap();
+    finds.take(&run, 0);
+    let gun = cargo::Slot::read(
+        &parse(
+            r#"{"id":"field-w0","kind":"weapon","count":1,"tier":3,"variant":0,"width":4,"height":2,"yield":[4,1,0]}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let stack = finds.stock.one("material", "field-a".into(), 4, 0).unwrap();
+    finds.seats[0].sources[0].grid = Grid::container(alloc::vec![stack, gun]).unwrap();
+    let take = |finds: &mut Finds, run: &mut Run| finds.order(run, 0, (finds.seats[0].revision << 17) | 2);
+    take(&mut finds, &mut run);
+    let pack = &finds.packs[0].items;
+    assert_eq!(pack.iter().map(|item| item.count).collect::<Vec<_>>(), [2, 10, 6]);
+    assert_eq!(finds.seats[0].sources[0].grid.items[0].count, 3);
+    assert_eq!(finds.seats[0].sources[0].grid.items[1].id, "field-w0");
+    let prior = finds.clone();
+    take(&mut finds, &mut run);
+    assert_eq!(finds, prior, "no room never changes stock or revision");
+    finds.packs[0].items.pop();
+    take(&mut finds, &mut run);
+    assert_eq!(finds.packs[0].items[2].count, 3);
+    let left = &finds.seats[0].sources[0];
+    assert_eq!(left.grid.items.len(), 1);
+    assert_eq!(left.grid.items[0].id, "field-w0");
+    assert!(left.taken.is_none());
+}

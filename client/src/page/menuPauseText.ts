@@ -171,7 +171,14 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
       );
       group('Squad', squad);
     }
-    if (field) system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
+    if (field) {
+      group('Field loot', [
+        ['Search', 'Hold ' + keys.interact, 'Hold A', 'Hold Use'],
+        ['Pack what fits', 'Keep holding ' + keys.interact, 'Keep holding A', 'Keep holding Use'],
+        ['Inspect after search', keys.inventory, 'Start', 'Pause (II)'],
+      ]);
+      system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
+    }
     hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
     if (boost && run.boost === null) {
       hint += field

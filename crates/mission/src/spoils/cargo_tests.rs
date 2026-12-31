@@ -205,6 +205,20 @@ fn an_internal_merge_updates_both_yields_and_never_loses_a_deployed_identity() {
 }
 
 #[test]
+fn an_internal_merge_fills_the_selected_stack_then_other_compatible_piles() {
+    let mut pack = Grid::empty(5, 1);
+    pack.items =
+        vec![pile("i1", 0, 1), pile("field-1", 1, 1), pile("field-a", 2, 4), pile("i2", 3, 5), pile("field-b", 4, 9)];
+    pack.items[0].locked = true;
+    pack.items[1].tier = 1;
+    assert!(apply((1 << 15) | (2 << 9) | 4, &mut pack, None, |_| None));
+    assert_eq!(pack.items.iter().map(|item| item.count).collect::<Vec<_>>(), [1, 1, 8, 10]);
+    assert_eq!(pack.items[2].id, "i2");
+    assert_eq!(pack.items[2].found, 3);
+    assert!(sound(&pack));
+}
+
+#[test]
 fn parts_goods_and_supplies_join_only_equal_unlocked_or_equally_locked_stacks() {
     for kind in ["grip", "wire", "solar", "frag", "vortex", "inferno", "repairTool"] {
         let gain = u32::from(supply(kind));

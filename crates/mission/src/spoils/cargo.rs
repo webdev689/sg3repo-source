@@ -415,6 +415,34 @@ impl Grid {
         self.items.iter().position(|slot| slot.x == moved.x && slot.y == moved.y && slot.accepts(moved))
     }
 
+    /// Pop the shared resources first, then bulky pieces before loose parts can
+    /// obstruct them. Break ties by the original roll. Never rearrange the pack.
+    pub(super) fn quick_order(&self) -> Vec<usize> {
+        let mut order: Vec<_> = (0..self.items.len()).collect();
+        order.sort_unstable_by_key(|&i| {
+            let item = &self.items[i];
+            let shared = matches!(item.kind.as_str(), "alloy" | "shards");
+            (shared, item.width * item.height, core::cmp::Reverse(i))
+        });
+        order
+    }
+
+    /// The same source-to-pack move as a drag. A matching stack can accept a
+    /// partial transfer even when there is no room for a new stack.
+    pub(super) fn quick_move(&self, origin: &Self, index: usize) -> Option<u32> {
+        let item = &origin.items[index];
+        let (x, y, turned) = if let Some(stack) = self.items.iter().find(|stack| stack.accepts(item)) {
+            (stack.x, stack.y, stack.turned)
+        } else {
+            let mut next = item.clone();
+            if !self.place(&mut next) {
+                return None;
+            }
+            (next.x, next.y, next.turned)
+        };
+        Some((1 << 15) | ((index as u32) << 9) | 256 | (u32::from(turned) << 6) | (y << 3) | x)
+    }
+
     /// Fill a named stack first, then any others in stable order. The same serial follows
     /// any remainder, into a free slot if possible or back to the source if the pack is full.
     fn collect(&mut self, source: &mut Self, index: usize, mut moved: Slot) -> bool {
@@ -441,6 +469,7 @@ impl Grid {
 
     fn combine(&mut self, index: usize, mut moved: Slot, target: usize) {
         self.items[target].fill(&mut moved);
+        self.fill_stacks(&mut moved);
         if moved.count == 0 {
             self.items.remove(index);
         } else {

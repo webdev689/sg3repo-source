@@ -9,6 +9,7 @@ import {
   isSupplyKind,
   moveCargo,
   roomToBreak,
+  transferFit,
   type SupplyKind,
 } from './cargo.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
@@ -28,19 +29,25 @@ export const samePack = (a: FieldCargo, b: FieldCargo | null | undefined): boole
 
 export const CLOSE_CARGO = 1;
 
+function address({ pad, revision }: FieldCargo) {
+  if (!Number.isInteger(pad) || pad < 0 || pad > 3 || !Number.isSafeInteger(revision) || revision < 0) return null;
+  return (pad << 30) | ((revision & 8191) << 17);
+}
+
+/** No items, coordinates or yields are sent by the caller. The room resolves the whole
+ * request against the open source on this revision. A full pack can still accept top-ups. */
+export function quickCargo(state: FieldCargo): number | null {
+  const key = address(state);
+  if (key === null || !state.source?.items.some((item) => transferFit(state.pack, item, 'pack'))) return null;
+  return (key | 2) >>> 0;
+}
+
 /** A single unsigned word in the mission's input stream (spoils/cargo.rs).
  *  Revision and pad bind the index to the exact displayed item. A stale order fails closed. */
 export function cargoCommand(state: FieldCargo, input: CargoOrder): number | null {
   const order = cargoOrder(input);
-  if (
-    !order ||
-    !Number.isInteger(state.pad) ||
-    state.pad < 0 ||
-    state.pad > 3 ||
-    !Number.isSafeInteger(state.revision) ||
-    state.revision < 0
-  )
-    return null;
+  const key = address(state);
+  if (!order || key === null) return null;
   const origin = order.from === 'source' ? state.source : order.from === 'pack' ? state.pack : null;
   if (!origin) return null;
   const index = origin.items.findIndex(({ id }) => id === order.item);
@@ -48,12 +55,7 @@ export function cargoCommand(state: FieldCargo, input: CargoOrder): number | nul
   const item = origin.items[index]!;
   if (order.action === 'dismantle' && (item.locked || !breaksDown(item) || !roomToBreak(origin, item))) return null;
   const kind = order.action === 'move' ? 1 : order.action === 'lock' ? 2 : 3;
-  let word =
-    (state.pad << 30) |
-    ((state.revision & 8191) << 17) |
-    (kind << 15) |
-    (index << 9) |
-    (Number(order.from === 'source') << 8);
+  let word = key | (kind << 15) | (index << 9) | (Number(order.from === 'source') << 8);
   if (order.action === 'move') {
     if (order.to !== 'pack' && (order.to !== 'source' || !state.source)) return null;
     if (![order.x, order.y].every((n) => Number.isInteger(n) && n >= 0 && n < 8)) return null;
