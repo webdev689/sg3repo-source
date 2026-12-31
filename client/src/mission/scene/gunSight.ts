@@ -4,8 +4,6 @@ import { beltLow, loadSeconds, stationGun, type Mount } from '../mount.ts';
 import { gold, ink, rect, red, text, white } from './draw.ts';
 import { ctx, edge, g, run } from './frame.ts';
 import { clamp, cos, hypot, pi, sin } from './shared.ts';
-import { REF } from './screen.ts';
-import { clearsBrow } from './vehicleOpticsCase.ts';
 
 const mint = '#9bf5c4';
 const degree = pi / 180;
@@ -37,6 +35,13 @@ function etched(tone: string, thick = 1.5) {
 function direction(yaw: number, pitch: number) {
   const { cam } = g;
   return g.project(cam.x + sin(yaw) * cos(pitch) * 60, cam.y + sin(pitch) * 60, cam.z - cos(yaw) * cos(pitch) * 60);
+}
+
+/** Project the local sight ray once. Both the gun and its hit confirmation use this point. */
+export function sightPoint() {
+  const { focus } = g.cam;
+  const look = focus ? g.project(...focus) : direction(run.p.yaw, run.p.pitch);
+  return look.depth > 0 ? look : { x: 384 + edge.x, y: 216 + edge.y };
 }
 
 function graduations(x: number, y: number, tank: boolean, close: number, tone: string, offset: number) {
@@ -120,76 +125,16 @@ export function sightRange(car: Pick<VehicleState, 'x' | 'z'>, mount: Pick<Mount
   return { metres: Math.round(metres), short: aim - metres > Math.max(3, aim * 0.12) };
 }
 
-/** Keep the real impact on the glass, even when the gun is far from the reticle. */
-export function impactOnGlass(px: number, py: number, depth: number, w: number, h: number, zoom: number) {
-  const side = 28 - 10 * zoom;
-  return depth > 0 && px > side && px < w - side && py > 43 - zoom * 20 && py < h - 89 + zoom * 55;
-}
-
-/** Screen insets are scalar offsets from the 768 × 432 reference. The sight itself stays centred. */
-export function impactInView(car: VehicleState, px: number, py: number, depth: number, zoom: number) {
-  if (g.cam.gunner === car.id && !clearsBrow(car.frame, px, py, edge.w, zoom)) return false;
-  return impactOnGlass(
-    px - edge.l,
-    py - edge.t,
-    depth,
-    REF.width + edge.r - edge.l,
-    REF.height + edge.b - edge.t,
-    zoom,
-  );
-}
-
-/** A fast traverse can put even the Panther's roof barrels out of view. Keep the cue on the glass. */
-export function impactArrow(x: number, y: number, dx: number, dy: number, hue: string) {
-  const off = hypot(dx, dy);
-  if (off < 0.001) return;
-  const u = dx / off,
-    v = dy / off;
-  // The vehicle's hit notice starts 38 pixels below the dot. Keep a downward cue inside that gap.
-  const reach = 53 - 17 * clamp((v - 0.5) * 2);
-  ctx.beginPath();
-  for (const s of [-1, 1])
-    line(x + u * reach, y + v * reach, x + u * (reach - 7) + s * v * 4, y + v * (reach - 7) - s * u * 4);
-  etched(hue, 1.7);
-}
-
-function impact(x: number, y: number, dx: number, dy: number, hue: string, short: boolean) {
-  const off = hypot(dx, dy);
-  const a = x + dx,
-    b = y + dy;
-  // Narrow a close correction around the actual hit, leaving the aiming dot unbroken.
-  const radius = short && off <= 6 ? 10 : clamp(off - 4, 2, 9);
-  ctx.beginPath();
-  for (const s of [-1, 1]) {
-    arc(a, b, radius, (s * pi) / 2 - 1.12, (s * pi) / 2 + 1.12);
-    // A stop bar stays visible even when the loading message takes priority.
-    if (short) line(a + 3 * s, b + 12, a + 9 * s, b + 12);
-  }
-  if (off > 31) {
-    const u = dx / off,
-      v = dy / off;
-    const length = Math.min(25, (off - 29) / 2);
-    line(x + 18 * u, y + 18 * v, x + (18 + length) * u, y + (18 + length) * v);
-    line(a - 11 * u, b - 11 * v, a - (11 + length) * u, b - (11 + length) * v);
-  }
-  etched(hue, 1.7);
-}
-
-/** Use the side opposite the projected hit. Keep gun warnings above the side-hit and airtime notices. */
-export function gunNotice(warning: string, x: number, y: number, above: boolean, jammed: boolean) {
+/** Keep warnings above the sight, clear of hit and airtime notices below it. */
+export function gunNotice(warning: string, x: number, y: number, jammed: boolean) {
   const w = warning.length * 6 + 12;
-  const top = y + (above ? -39 : 24);
+  const top = y - 39;
   rect(x - w / 2, top, w, 13, '#071016e6');
   text(warning, x, top + 10, 10, jammed ? '#ffb09a' : gold, 'center', 'Space');
 }
 
-export function ballisticSight(car: VehicleState, mount: Mount) {
-  const { yaw, pitch } = run.p;
+export function ballisticSight(car: VehicleState, mount: Mount, x: number, y: number) {
   const { turret, roam, frame } = car;
-  const axis = direction(yaw, pitch);
-  // The exterior lens is above the gun. Move the scale with the projected sight, leaving impact in the world.
-  const look = g.cam.focus ? g.project(...g.cam.focus) : axis;
-  const [x, y] = look.depth > 0 ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
   const tank = frame === 'meerkat';
   const tone = tank ? brass : cyan;
   const spent = mount.rounds?.[0] === 0;
@@ -201,7 +146,11 @@ export function ballisticSight(car: VehicleState, mount: Mount) {
   const ready = spent ? 0 : 1 - clamp(cycle ? turret.wait / cycle : turret.heat);
   const style = reticleFor(arms);
   ctx.save();
-  if (mount.close > 0.05) graduations(x, y, tank, mount.close, tone, y - axis.y);
+  if (mount.close > 0.05) {
+    // The exterior camera looks down over the gun. Align the pitch scale with the same sight.
+    const offset = g.cam.focus ? y - direction(run.p.yaw, run.p.pitch).y : 0;
+    graduations(x, y, tank, mount.close, tone, offset);
+  }
   pattern(x, y, style, settled, jammed ? red : settled ? mint : white);
   const result = sightRange(car, mount);
   // The tank's breech slides along a straight scale. The walker's indicator wraps the pilot's sight.
@@ -215,22 +164,10 @@ export function ballisticSight(car: VehicleState, mount: Mount) {
     bar(1, '#071016cc', 5);
     bar(ready, jammed ? red : loading || ready < 0.35 ? gold : tone, 2.5);
   }
-  let noticeAbove = true;
-  if (result && mount.falls) {
-    const hit = g.project(...mount.falls);
-    const dx = hit.x - x,
-      dy = hit.y - y;
-    const off = hypot(dx, dy);
-    const hue = jammed ? red : result.short || off > 14 ? gold : mint;
-    const visible = impactInView(car, hit.x, hit.y, hit.depth, mount.close ?? 0);
-    if (!visible) impactArrow(x, y, dx, dy, hue);
-    else if (result.short || off > 6) impact(x, y, dx, dy, hue, result.short);
-    // A cue for a point off-screen sits closer to the dot than its true projection.
-    const rangeLeft = dx > 17 && (Math.abs(dy) < 22 || (!visible && Math.abs(dy) < off * 0.36));
-    noticeAbove = dy >= -12;
+  if (result) {
     const label = result.metres + ' M';
     const width = label.length * 6 + 9;
-    const left = rangeLeft ? x - 41 - width : x + 32;
+    const left = x + 32;
     rect(left, y - 7, width, 14, '#071016ad');
     text(label, left + 4, y + 3.5, 10, result.short ? gold : white);
   }
@@ -246,6 +183,6 @@ export function ballisticSight(car: VehicleState, mount: Mount) {
           : low
             ? 'LOW AMMO'
             : '';
-  if (warning) gunNotice(warning, x, y, noticeAbove, jammed);
+  if (warning) gunNotice(warning, x, y, jammed);
   ctx.restore();
 }

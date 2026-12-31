@@ -1,5 +1,6 @@
 // Incoming hits live outside the sights. Outgoing confirmations expand from the reticle.
 import type { Host } from '../run.ts';
+import type { Projected } from '../render/g.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { restrainedBy } from './assaultState.ts';
 import { damageLabels } from './damageNumbers.ts';
@@ -175,7 +176,7 @@ function healthReadout(loss: number) {
 
 /** Live blows use an open amber arc that fills towards impact. Actual impacts are
  * solid red with a white inside edge. Preserve ADS, including an empty sight centre. */
-export function feedback() {
+export function feedback(sight?: Pick<Projected, 'x' | 'y'> | null) {
   if (!playable() || run.p.hp <= 0 || run.squad?.fall) return;
   ctx.save();
   ctx.translate(384 + edge.x, 216 + edge.y);
@@ -234,7 +235,11 @@ export function feedback() {
       rect(-76, 93, 152 * clamp(1 - (caught.age - caught.wind) / Math.max(0.001, caught.active)), 2, gold);
     }
   }
-  if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
+  // Only outgoing hits follow the gun. On foot the mark stays centred. An inactive seat passes null.
+  if (sight !== null && run.hit > 0 && prefs.hitMarkers !== false) {
+    if (sight) ctx.translate(sight.x - (384 + edge.x), sight.y - (216 + edge.y));
+    confirmation();
+  }
   ctx.restore();
   return lanes.length > 0;
 }

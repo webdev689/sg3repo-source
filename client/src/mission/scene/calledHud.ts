@@ -1,5 +1,4 @@
-// What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
-// which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
+// The gunner's sight, dashboard, hull damage and seat controls of a called vehicle.
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { takesRows } from '../dialogue.ts';
 import { fieldMotion } from '../hudMotion.ts';
@@ -20,21 +19,21 @@ import { C } from '../arms/painter.ts';
 import { fieldLayout } from '../arms/hud.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { mastiffStride } from '../vehicles/mastiffRig.ts';
-import { ballisticSight, sightRange } from './gunSight.ts';
+import { sightRange } from './gunSight.ts';
 import { drawCompass } from './compass.ts';
 import { calledNames } from './calledVehicles.ts';
 import { foesOf } from './conquestArmour.ts';
 import { drawPosts } from './conquestHud.ts';
 import { gold, rect, red, text } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
-import { ctx, edge, padMode, prefs, run, touchMode } from './frame.ts';
+import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { toolUp } from '../repairs.ts';
 import { toolPrompt } from '../repairPrompts.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates, squadPins } from './squadHud.ts';
-import { bracket, crosshair, foePin, gunPanel, hull, rackPanel } from './rideHud.ts';
+import { bracket, foePin, gunPanel, hull, rackPanel, vehicleSight } from './rideHud.ts';
 import { clamp, hypot, max } from './shared.ts';
 import { strikeWarnings } from './strikeHud.ts';
 import { strikeFlash } from './strikeScene.ts';
@@ -283,8 +282,10 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
 }
 
 /** The side just struck, and the time in the air. */
-function knocks({ roam }: Car) {
-  const [x, y] = [384 + edge.x, 266 + edge.y];
+function knocks({ roam }: Car, outsideGun: boolean) {
+  // At close range the exterior sight can pass through the middle of this row.
+  const x = 384 + edge.x - (outsideGun ? 82 : 0);
+  const y = 266 + edge.y;
   if (roam.shows > 0) {
     const label = SIDES[roam.side]! + ' hit';
     fieldMotion.draw(ctx, 'sideHit', () => {
@@ -312,17 +313,14 @@ export function calledRide(target: number) {
   damageNumbers(false);
   const foes = run.conquest ? foesOf(run.conquest, 160) : [];
   for (const foe of foes) bracket(foe, gunned(ride) && ride.marked === foe.car.id, false);
-  if (!run.dead && gunned(ride) && stationGun(own) !== 'rack' && !own.roam.tumbles) {
-    if (own.frame !== 'panther') ballisticSight(own, ride);
-    else crosshair(own, ride);
-  }
+  const sight = gunned(ride) ? vehicleSight(own, ride) : null;
   strikeFlash();
-  feedback();
+  feedback(sight);
   calledNames();
   hull(own);
   drivePanel(own, ride);
   if (run.dead) return;
-  knocks(own);
+  knocks(own, sight !== null && g.cam.gunner !== own.id);
   strikeWarnings();
   drawCompass(ctx, edge, run.p.yaw, [...missionPins(run, target), ...squadPins(run), ...foes.map(foePin)]);
   missionStrips(run, target);
