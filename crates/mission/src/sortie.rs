@@ -28,6 +28,7 @@ use orders::{Detail, Order};
 
 use bands::Band;
 use bands::director::FieldDirector;
+use bands::intelligence::Intelligence;
 use bands::travel::{Flank, Travel};
 pub(crate) use bands::{Lead, Roam};
 use breach::{Breach, Call};
@@ -168,6 +169,7 @@ pub struct Sortie {
     /// Where the commanders have already travelled, and when a band can cross their route.
     travel: alloc::boxed::Box<Travel>,
     director: alloc::boxed::Box<FieldDirector>,
+    intelligence: alloc::boxed::Box<Intelligence>,
     /// Second elements of split raids. These share the raid's original head count.
     flanks: Vec<Flank>,
     /// When the packs to come for the player do, and the seconds a cell is still to be carried before the next.
@@ -315,6 +317,7 @@ impl Sortie {
             carrying: [None; SEATS],
             travel: alloc::boxed::Box::new(Travel::new(seed)),
             director: alloc::boxed::Box::new(FieldDirector::new(seed)),
+            intelligence: alloc::boxed::Box::default(),
             flanks: Vec::new(),
             raids: Vec::new(),
             haul: HAULED,
@@ -323,6 +326,7 @@ impl Sortie {
             breach: None,
             outcome: None,
         };
+        sortie.populate(land);
         let span = sortie.span();
         for job in &mut sortie.jobs {
             job.left = span;
@@ -476,6 +480,7 @@ impl Sortie {
                 self.finish(id);
             }
         }
+        self.intelligence_tick(run);
         self.tend_bands(run);
         self.tend_calls(run, dt);
         self.send(run);
@@ -567,6 +572,7 @@ impl Sortie {
         out.unseen(|out| {
             self.write_travel(out, run);
             self.write_director(out);
+            self.write_intelligence(out);
         });
         self.write_trace(out);
         self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);

@@ -21,6 +21,22 @@ impl Front {
         self.contacts.iter().any(|contact| contact.foe == foe)
     }
 
+    /// Distant combat stays live in either direction. A detached wing may fire before
+    /// its quarry has closed far enough to acquire a soldier of its own.
+    pub(crate) fn in_contact(&self, foe: &Enemy) -> bool {
+        self.engaging(foe.id)
+            || self.details.iter().zip(&self.friends).any(|(detail, man)| detail.aim == Some(foe.id) && live(man))
+    }
+
+    /// The ordinary approach radius protects the defenders while an assault closes.
+    /// Check squared distances here because every distant non-field actor asks each tick.
+    pub(crate) fn defended(&self, foe: &Enemy) -> bool {
+        self.sites.iter().any(|site| {
+            let (dx, dz) = (site.at[0] - foe.x, site.at[1] - foe.z);
+            site.near > 0 && site.state != super::State::Lost && dx * dx + dz * dz < 78. * 78.
+        }) || self.in_contact(foe)
+    }
+
     pub(crate) fn line(&self) -> impl Iterator<Item = &Enemy> {
         self.friends.iter().filter(|soldier| live(soldier))
     }

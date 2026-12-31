@@ -8,7 +8,12 @@ use crate::squad::SEATS;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
 
+#[cfg(any(test, feature = "director"))]
+mod map;
+mod population;
 mod routes;
+mod traffic;
+use population::Population;
 use routes::Route;
 
 /// Time between surveys, not frames. Only one formation is tested on a survey.
@@ -30,6 +35,7 @@ pub(in crate::sortie) struct FieldDirector {
     turn: usize,
     next_route: [usize; SEATS],
     routes: Vec<Route>,
+    world: Population,
 }
 
 impl FieldDirector {
@@ -41,6 +47,7 @@ impl FieldDirector {
             turn: 0,
             next_route: [0; SEATS],
             routes: Vec::new(),
+            world: Population::default(),
         }
     }
 }
@@ -55,6 +62,12 @@ impl Run {
 }
 
 fn pressure(run: &Run, at: Point) -> u32 {
+    local_pressure(run, at, None)
+}
+
+// A column may finish deploying its rear file while the vanguard is still far
+// away and unengaged. Inside 65 m every creature counts, regardless of its order.
+fn local_pressure(run: &Run, at: Point, vanguard: Option<usize>) -> u32 {
     let mut value = 0;
     for foe in &run.host {
         if foe.hp <= 0. || foe.kind == Kind::Nest {
@@ -62,6 +75,9 @@ fn pressure(run: &Run, at: Point) -> u32 {
         }
         let (dx, dz) = (foe.x - at[0], foe.z - at[1]);
         let gap = dx * dx + dz * dz;
+        if gap >= 65. * 65. && foe.roam.is_some_and(|roam| Some(roam.band) == vanguard) {
+            continue;
+        }
         if gap < 115. * 115. {
             let weight = if gap < 35. * 35. {
                 6
@@ -130,7 +146,7 @@ impl Sortie {
         let done = self.jobs.iter().filter(|job| job.state == State::Done).count();
         let progress = 1. + 0.2 * done as f64 / self.jobs.len().max(1) as f64;
         let front = run.front.as_ref().map_or(1., |line| clamp(line.patrol_scale(), 0.65, 1.35));
-        area * progress * front
+        area * progress * front * self.tempo(at)
     }
 
     /// Choose quiet, occupied ground in seat order, rotating ties. A disconnected soldier cannot
@@ -177,10 +193,6 @@ impl Sortie {
                 lowest = local;
             }
         }
-        if let Some((seat, _, id)) = pick {
-            self.director.turn = (seat + 1) % SEATS;
-            self.director.next_route[seat] = id + 1;
-        }
         pick
     }
 
@@ -190,6 +202,7 @@ impl Sortie {
         }
         self.director.sample = self.t + SAMPLE;
         self.put_away(run);
+        self.survey_land(run);
         if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
             self.draw_to_pad(run);
             return;
@@ -213,7 +226,15 @@ impl Sortie {
                 party[seat] = Some([body.x, body.z]);
             }
         }
-        let Some((seat, at, id)) = self.sector(run, &party, spare) else { return };
+        // Charge elapsed quiet time once before either kind of patrol can claim the
+        // survey. A failed local placement must not continually preempt a passing column.
+        let waiting = self.sector(run, &party, spare);
+        if self.meet_column(run, &party, spare) {
+            return;
+        }
+        let Some((seat, at, id)) = waiting else { return };
+        self.director.turn = (seat + 1) % SEATS;
+        self.director.next_route[seat] = id + 1;
         // Exposed ground on one side must not monopolise the formation check.
         let nearby = |other: usize| other == seat || party[other].is_some_and(|point| apart(point, at) <= PARTY);
         for other in (0..SEATS).filter(|&other| nearby(other)) {
@@ -229,6 +250,7 @@ impl Sortie {
             spots
         } else {
             let Some((mut route, spots)) = self.dispatch(run, at, spare) else { return };
+            self.spend(route.origin, spots.len() as u32);
             route.initial(spots.len(), self.rules(), &mut self.director.dice);
             self.director.routes.push(route);
             spots
@@ -266,6 +288,7 @@ impl Sortie {
 
     pub(in crate::sortie) fn write_director(&self, out: &mut Writer<'_>) {
         let plan = &self.director;
+        plan.world.write(out);
         out.whole("directorSeed", plan.dice.state);
         out.number("surveyAt", plan.sample);
         out.list("sectorDelay", &plan.delay);
@@ -277,6 +300,9 @@ impl Sortie {
             route.write(out);
         }
         for (id, band) in self.bands.iter().enumerate() {
+            if band.assault {
+                out.whole("assault", id as u32);
+            }
             if let Some(slot) = band.field {
                 out.whole("fieldBand", id as u32);
                 out.whole("route", slot as u32);
@@ -288,3 +314,7 @@ impl Sortie {
 #[cfg(test)]
 #[path = "director_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "director/population_tests.rs"]
+mod population_tests;

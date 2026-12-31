@@ -90,7 +90,7 @@ pub(super) struct Camp {
     pub(super) z: f64,
     pub(super) nests: Vec<Nest>,
     /// How many of its creatures live, and how many of those there was no room for when it came to life.
-    guards: u32,
+    pub(super) guards: u32,
     /// Local squad size on first approach. Returning can never replenish a detail.
     strength: Option<usize>,
     /// How many of the original roster have been admitted, including casualties.
@@ -132,6 +132,13 @@ impl Camp {
     /// Whether it still sends patrols out and draws them in: nests do, and a post never did.
     pub(super) fn lives(&self) -> bool {
         self.cleared.is_none() && self.size != Size::Post
+    }
+
+    pub(super) fn remaining(&self) -> u32 {
+        if self.cleared.is_some() {
+            return 0;
+        }
+        self.nests.iter().filter(|nest| nest.left > 0.).count() as u32
     }
 
     /// Puts a post's guards over the place of a job, as many as it takes.
@@ -309,6 +316,10 @@ impl Sortie {
                 run.sound_at("beaconDrop", camp.x, camp.z);
             }
         }
+        if fell {
+            self.reduce_nest(id);
+        }
+        let camp = &mut self.camps[id];
         if !hunting || standing == 0 || run.nearest(camp.x, camp.z) > HATCHES {
             return;
         }
@@ -318,7 +329,8 @@ impl Sortie {
         if camp.hatch < rules.hatch || camp.guards >= full {
             return;
         }
-        let room = self.room(run);
+        let home = [camp.x, camp.z];
+        let room = self.room(run).min(self.available(home));
         if room == 0 {
             return;
         }
@@ -330,6 +342,7 @@ impl Sortie {
         for n in 0..rules.clutch.min(room) {
             let Some(land) = &run.land else { return };
             if let Some(spot) = land.beside(&mut self.random, [x, z], 1.4, 3.4) {
+                self.spend(home, 1);
                 self.recruit(run, id, spot, n, 0.01);
             }
         }

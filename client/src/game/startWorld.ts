@@ -1,3 +1,8 @@
+import { worldAtlas } from '../gpu/conquestAtlas.ts';
+import { loadTravel } from '../mission/crew/combat.ts';
+import { loadCompany } from '../rules/company.ts';
+import { loadMission } from '../rules/mission.ts';
+import type { Kit } from './missionRoute.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import type { Platform } from '../platform/platform.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -23,4 +28,22 @@ export async function startWorld(device: GPUDevice, layers: Layers, stamps: Stam
   followBlood(blood, 'Dorset');
 
   return { world, mission, poster };
+}
+
+/** Only a deployment needs the field renderer and Company predictor. A local inspector shares
+ *  its separate compiled module between the two rules instances, never with the campaign. */
+export async function startField(
+  device: GPUDevice,
+  layers: Layers,
+  stamps: Stamps,
+  company: boolean,
+  developer?: Promise<WebAssembly.Module>,
+): Promise<Kit> {
+  const [rules, pen, shared] = await Promise.all([
+    loadMission(developer),
+    renderer(device, () => layers.world, stamps, true, worldAtlas(device)),
+    company ? loadCompany(developer) : undefined,
+    loadTravel(),
+  ]);
+  return shared ? [rules, pen, shared] : [rules, pen];
 }

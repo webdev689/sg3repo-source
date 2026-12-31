@@ -10,5 +10,8 @@ description = "A Company on one mission: the room's run of it, which counts, and
 mission = { path = "../mission" }
 rules = { path = "../rules" }
 
+[features]
+director = ["mission/director"]
+
 [lints]
 workspace = true

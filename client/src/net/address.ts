@@ -41,3 +41,13 @@ export function placeOf(search: string, deployed: Online = DEPLOYED): Place {
   console.warn('The address names rooms and accounts that are not both on this machine, so the game plays alone.');
   return ALONE;
 }
+
+/** The development director can inspect a solo run or loopback room only, even with a deployed address configured. */
+export function directorAsked(search: string, hostname: string, place: Place): boolean {
+  return (
+    LOOPBACK.has(hostname) &&
+    new URLSearchParams(search).get('director') === '1' &&
+    (place.kind === 'alone' ||
+      !!(loopback(place.rooms, ['ws:', 'wss:']) && loopback(place.accounts, ['http:', 'https:'])))
+  );
+}

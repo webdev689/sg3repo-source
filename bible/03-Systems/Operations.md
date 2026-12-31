@@ -852,7 +852,56 @@ See [[The War]] for what the next squad inherits.
   leaves room for a full objective pack, waits through calls, carries and fights, and gives priority to
   crossings. Difficulty, nearby threats, contested sites, mission progress and the transmitter affect the wait.
   A cleared nest removes its local source. An exhausted sector stays exhausted.
-- **Roaming groups** of two to five use the regular band navigator. Husks investigate unopened supplies
+- **Regional forces** are assigned when the orders load. A colony sets aside
+  `14 + 4 × difficulty index + 10 × live nests` creatures beyond its initial garrison.
+  Marching columns have already been paid for. Crossings that need new actors, ambient groups,
+  assaults on friendly outposts, a surface guardian and successful camp hatches draw on the
+  remaining stock. Reusing a group costs nothing. An operation with only posts has three crossings'
+  worth of guards per post. Objective waves, breaches and room nests have their own rules.
+- **Losing a nest** removes its share of uncommitted stock and of a migration that hasn't left yet.
+  Clearing the colony cancels the remaining departure. Troops already marching survive the loss.
+  No survey replenishes the colony. An operation ends this history when the squad returns to orbit.
+- **Territory** follows camps, caches, staffed outposts and separate job sites. Within 135 m, the nearest
+  region changes how quickly quiet time accrues. A real sighting or sound can raise an alert. A report
+  keeps the area on alert for 38 seconds after its last active search. The strongest state wins in
+  this order. Cleared sites stay cleared even when an existing patrol crosses them.
+
+  | State | Condition | Rate |
+  | --- | --- | --- |
+  | Cleared | A marked camp or guard post has fallen | 0.45 |
+  | Alerted | A local band has a recent contact report | 1.32 |
+  | Infested | At least two live nests or twelve assigned enemies | 1.18 |
+  | Occupied | Enemies, a live nest or a lost friendly installation | 1.00 |
+  | Quiet | None of the above | 0.85 |
+
+- **Movement across the map** uses up to 32 columns on routes derived from the deployment navigation
+  field, shared by the room's prediction copies. Far away, a group's place follows from its route and
+  the mission clock. Distant groups can take a concealed approach, with one formation attempt per survey.
+  Nearby members become regular enemies with individual sight, damage and movement. One band at a time
+  can replan a trail per tick. Heavy fighting, a job in progress and the raid reserve take precedence.
+- **Migrations** move 10, 14, 20, 24 or 30 Skitterlings from a large colony, when a route is available.
+  A staffed post is the first choice. The group sets out after 36–78 seconds. A smaller file can turn
+  toward a cache or ruined post. The migration can enter in two groups, each up to 9, 12 or 15 with
+  one, two or at least three local soldiers. An isolated post admits up to eight per file. Visibility,
+  the terrain, available room and danger can all reduce the force. The rear may follow an unengaged
+  vanguard for twelve seconds. Every enemy within 65 m still contributes to local pressure.
+- **Patrol intelligence** samples active mobile groups twice a second. A confirmed loss can send
+  another group to the last report. A wounded survivor must reach shouting distance to pass on a warning.
+  Two unambiguous sightings of the same fleeing soldier can send a flanking band toward an estimated
+  crossing. Losing sight leaves the search at that point. No order grants a target through cover.
+- **The friendly line** sends an available pair along a surveyed route while a sentry remains at the
+  post. Spot a real incoming assault within 95 m to warn the defenders automatically. A visible
+  approach turns the guards toward the reported position. A lost post can increase the extraction
+  force. Hard and higher can roll a single roaming Bulwark on a suitable satellite in hostile territory.
+  It replaces the optional sentry. Hunt reserves its own boss.
+- **Local diagnostics** require a separate developer WebAssembly module. Build with
+  `cargo build --locked --release --target wasm32-unknown-unknown -p mission-wasm --features director`
+  and copy `target/wasm32-unknown-unknown/release/mission_wasm.wasm` to `generated/wasm/director.wasm`.
+  Start the development client on loopback and include `director=1` in the query string.
+  For Company, both services must also be local. The overlay reads the predicted simulation twice
+  a second. It draws each group's position, order and destination, region strength and reserves,
+  per-seat waits and use of the active budget. Release modules omit both inspection exports.
+- **Small roaming groups** of two to five use the regular band navigator. Husks investigate unopened supplies
   and posts. Skitterling packs can approach from the direction of a living nest. Each member needs a
   walkable route and cover from the whole squad. A passing group sees and hears each soldier separately.
   A nearby soldier behind a wall cannot hide a visible teammate or inherit that teammate’s pursuit.

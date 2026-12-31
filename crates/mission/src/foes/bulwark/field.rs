@@ -197,7 +197,10 @@ impl Run {
             .filter(|&at| distance(foe, at) < NOTICE)
             .min_by(|&a, &b| distance(foe, a).total_cmp(&distance(foe, b)));
         let mut status = Status::Idle;
-        if let Some(goal) = mark.or(nest) {
+        // The optional surface patrol walks a surveyed leg while unengaged. It still uses the
+        // same sight, pursuit limit, planted steps and committed attacks as a nest sentry.
+        let route = self.front.as_ref().and_then(|front| front.guard_route(foe));
+        if let Some(goal) = mark.or(route).or(nest) {
             let dist = max(0.01, distance(foe, goal));
             let (vx, vz) = ((goal[0] - foe.x) / dist, (goal[1] - foe.z) / dist);
             let aligned = foe.gait.as_mut().is_none_or(|gait| gait.turn(vx, vz, dt));

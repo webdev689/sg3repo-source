@@ -17,10 +17,11 @@ const SCREENS: [Solid; 6] = [
 
 fn mission(people: usize) -> Run {
     let mut run = field_run(&SCREENS, people);
-    with(&mut run, |sortie, _| {
+    with(&mut run, |sortie, run| {
         let mut base = Camp::new(Size::Light, 0., -175., 5);
         base.nests.push(Nest::new([0., -175.], 0));
         sortie.camps[0] = base;
+        sortie.populate(run.land.as_deref().expect("ground"));
         sortie.bands[0] = Band::new([0., -175.]);
     });
     run

@@ -15,6 +15,8 @@ use crate::tables::{FRAG_FUSE, Kind};
 use alloc::vec::Vec;
 
 pub(super) mod director;
+mod events;
+pub(super) mod intelligence;
 mod intercept;
 mod placement;
 mod senses;
@@ -136,6 +138,7 @@ pub(super) struct Band {
     pub(super) roused: f64,
     /// It came for a soldier and always knows where they are.
     pub(super) sent: bool,
+    pub(super) assault: bool,
     trail: Vec<[f64; 2]>,
     number: u32,
     planned: f64,
@@ -158,6 +161,7 @@ impl Band {
             seen_height: 0.,
             roused: 0.,
             sent: false,
+            assault: false,
             trail: Vec::new(),
             number: 0,
             planned: -99.,
@@ -219,10 +223,13 @@ impl Sortie {
         let (mut all, mut after) = (0, 0);
         for foe in run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
             all += 1;
-            after += usize::from(foe.roam.is_some_and(|roam| {
-                let band = &self.bands[roam.band];
-                band.crossing.is_some() || band.field.is_some() || band.wary(self.t)
-            }));
+            after += usize::from(
+                foe.kind == Kind::Bulwark
+                    || foe.roam.is_some_and(|roam| {
+                        let band = &self.bands[roam.band];
+                        band.assault || band.crossing.is_some() || band.field.is_some() || band.wary(self.t)
+                    }),
+            );
         }
         let most = self.rules().most;
         // Count an approaching crossing once, even before it notices the squad, and keep the
@@ -265,6 +272,7 @@ impl Sortie {
         let gone = |&id: &usize| self.bands[id].count == 0 && Some(id) != pours;
         let id = (self.reserved()..self.bands.len()).find(gone).unwrap_or(self.bands.len());
         // Whoever still walks by the old one's trail would take the new one's for it.
+        self.intelligence.reset(id);
         let number = self.bands.get(id).map_or(1, |old| old.number + 1);
         let band = Band { number, ..band };
         if id == self.bands.len() {
@@ -300,6 +308,9 @@ impl Sortie {
         if self.call.is_some_and(|call| call.id == foe.id) {
             return Lead::Stand;
         }
+        if let Some(at) = self.intelligence.retreat(roam.band) {
+            return Lead::Inspect(at);
+        }
         if band.tracks(t, foe.prey) && (far < CLOSES || self.quarters.owns(roam.band, self.camps.len())) {
             return Lead::Hunt;
         }
@@ -319,6 +330,7 @@ impl Sortie {
         }
         if !wary
             && band.crossing.is_none()
+            && !band.assault
             && let Some(lead) = self.explore(run, foe, roam)
         {
             return lead;
@@ -464,9 +476,7 @@ impl Sortie {
                     let (dx, dz) = (foe.x - x, foe.z - z);
                     up && dx * dx + dz * dz < GONE * GONE
                 })
-                || run.front.as_ref().is_some_and(|front| {
-                    front.flank([foe.x, foe.z]).is_some_and(|site| apart([foe.x, foe.z], site) < 78.)
-                })
+                || run.front.as_ref().is_some_and(|front| front.defended(foe))
         });
         let mut planned = false;
         for (id, lead) in leads.into_iter().enumerate() {
@@ -485,6 +495,7 @@ impl Sortie {
             if id >= camps && apart(at, band.bound) < 9. {
                 // Reaching the near edge of the road only starts the crossing. Keep the order
                 // through the far side, so scouts cannot leave it for an indoor visit halfway.
+                band.assault = false;
                 if band.next.is_empty() {
                     band.crossing = None;
                 }

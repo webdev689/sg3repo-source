@@ -15,4 +15,5 @@ rules = { path = "../rules" }
 workspace = true
 
 [features]
+director = []
 operations = []

@@ -11,6 +11,25 @@ const REJOIN: u32 = 840;
 const END: u32 = 1200;
 
 fn field(land: &[u8], orders: &[u8], seats: usize) -> bool {
+    let input = |tick, seat: usize| {
+        let held = Held {
+            z: if tick >= REJOIN { 1. } else { 0. },
+            fire: seat == 0 && tick == REJOIN + 200,
+            ..Held::default()
+        };
+        Input { held, look: Some((seat as f64 * 1.5, 0.)), ..Input::default() }
+    };
+    play_field(land, orders, seats, [LEFT, REJOIN, END], input, |_, _| {})
+}
+
+fn play_field(
+    land: &[u8],
+    orders: &[u8],
+    seats: usize,
+    [left, rejoin, end]: [u32; 3],
+    input: impl Fn(u32, usize) -> Input,
+    mut observe: impl FnMut(u32, &Host),
+) -> bool {
     let roster = manifest(seats, 0);
     let mut host = Host::new(land, orders, &roster, SEED).expect("room");
     let start = |seat| Page::new(land, orders, &roster, SEED, seat).expect("page");
@@ -19,11 +38,11 @@ fn field(land: &[u8], orders: &[u8], seats: usize) -> bool {
     let lane = || Way { late: 3., uneven: 3., sent: VecDeque::new() };
     let mut links: Vec<_> = (0..seats).map(|_| (lane(), lane())).collect();
     let mut patrol = false;
-    for tick in 0..END {
+    for tick in 0..end {
         let now = f64::from(tick);
         // When the leader drops the room changes who it plays from. Nobody is there to
         // accept a position or spawn message. The new page gets only its missing turns.
-        if seats > 1 && tick == LEFT {
+        if seats > 1 && tick == left {
             host.leave(0);
             links[0] = (lane(), lane());
         }
@@ -33,16 +52,17 @@ fn field(land: &[u8], orders: &[u8], seats: usize) -> bool {
             }
         }
         host.tick();
-        if (LEFT..REJOIN).contains(&tick) && host.run.field_patrols() > 0 {
+        observe(tick, &host);
+        if (left..rejoin).contains(&tick) && host.run.field_patrols() > 0 {
             assert!(host.run.host.iter().any(|foe| foe.hp > 0.));
             patrol = true;
         }
         let news = (tick % 2 == 1).then(|| host.news());
         for (seat, (page, (up, down))) in pages.iter_mut().zip(&mut links).enumerate() {
-            if seats > 1 && seat == 0 && (LEFT..REJOIN).contains(&tick) {
+            if seats > 1 && seat == 0 && (left..rejoin).contains(&tick) {
                 continue;
             }
-            if seats > 1 && seat == 0 && tick == REJOIN {
+            if seats > 1 && seat == 0 && tick == rejoin {
                 *page = start(seat);
                 page.joined(host.received(seat));
                 while let Some(piece) = host.piece(page.wants()) {
@@ -54,12 +74,7 @@ fn field(land: &[u8], orders: &[u8], seats: usize) -> bool {
             for bytes in down.come(now) {
                 assert!(page.hear(&bytes));
             }
-            let held = Held {
-                z: if tick >= REJOIN { 1. } else { 0. },
-                fire: seat == 0 && tick == REJOIN + 200,
-                ..Held::default()
-            };
-            let said = page.tick(&Input { held, look: Some((seat as f64 * 1.5, 0.)), ..Input::default() });
+            let said = page.tick(&input(tick, seat));
             if !said.is_empty() {
                 up.send(now, &mut draw, said);
             }
@@ -80,6 +95,8 @@ fn field(land: &[u8], orders: &[u8], seats: usize) -> bool {
         assert_eq!(page.room.field_patrols(), host.run.field_patrols());
         assert_eq!(page.room.fingerprint(), host.run.fingerprint());
         assert_eq!(page.room.places(), host.run.places());
+        #[cfg(feature = "director")]
+        assert_eq!(page.room.director_json(), host.run.director_json());
     }
     patrol
 }
@@ -137,4 +154,97 @@ fn survey_field_replays() {
         println!("map {sample} with {seats} commanders agreed, patrol while waiting = {dispatched}");
     }
     println!("{present} of {count} missions had a patrol at the landing during the first wait");
+}
+
+/// A two-nest colony moves toward a cache behind the long east wall. The gap at each
+/// end keeps it reachable. The landing side has no cover for a short-range dispatch.
+#[cfg(feature = "director")]
+#[test]
+#[ignore = "long replay through the live director with a fresh page joining during a migration"]
+fn migration_replays_through_a_leader_rejoin_on_solo_and_four_pages() {
+    use mission::json::{Value, parse};
+    use mission::parts::Action;
+    use rules::TICK_HZ;
+
+    // This seed starts the column at 36 seconds. Both runs cross the same survey window.
+    let land = ground_with(&[
+        [0, 128_000, 12_000, -94_000, 2000, 9000, 188_000, 0],
+        [0, 128_000, 12_000, 94_000, 2000, 9000, 188_000, 0],
+    ]);
+    let orders = bytes(&[
+        mission::sortie::FORM,
+        9594,
+        45,
+        1,
+        0,
+        -32_000,
+        0,
+        0,
+        -82_000,
+        1,
+        2,
+        138_000,
+        -32_000,
+        2,
+        138_000,
+        -37_000,
+        138_000,
+        -27_000,
+        1,
+        2,
+        2000,
+        -32_000,
+        30_000,
+        -32_000,
+        1,
+        138_000,
+        68_000,
+        0,
+    ]);
+    let times @ [left, rejoin, end] = [32, 48, 106].map(|seconds| seconds * TICK_HZ);
+    for seats in [1, 4] {
+        let controls = |tick: u32, seat: usize| {
+            let second = tick / TICK_HZ;
+            let held = Held {
+                z: match second {
+                    9 | 39 | 61 => 1.,
+                    14 | 45 | 69 => -1.,
+                    _ => 0.,
+                },
+                fire: matches!(second, 12 | 41 | 66) && tick.is_multiple_of(TICK_HZ),
+                ..Held::default()
+            };
+            Input { held, look: Some((seat as f64 * 0.05, 0.)), ..Input::default() }
+        };
+        let mut moving = false;
+        let mut shot = false;
+        let mut migration = false;
+        let watch = |tick: u32, room: &Host| {
+            let run = &room.run;
+            moving |= run.player.z < -34.;
+            shot |= run.action == Action::Fire;
+            if (left..rejoin).contains(&tick) && tick.is_multiple_of(TICK_HZ) {
+                let map = parse(&run.director_json()).expect("director");
+                let Some(Value::Array(groups)) = map.get("groups") else { panic!("group list") };
+                let live = groups.iter().filter(|group| {
+                    group.get("tier").and_then(Value::text) == Some("live")
+                        && group.get("order").and_then(Value::text) == Some("migration")
+                });
+                let members: f64 = live.map(|group| group.get("count").and_then(Value::number).expect("count")).sum();
+                if members > 0. {
+                    assert!((2.0..=14.).contains(&members));
+                    assert!(run.host.iter().filter(|foe| foe.hp > 0.).count() >= members as usize);
+                    migration = true;
+                }
+            }
+            if tick == rejoin {
+                assert!(migration, "no live migration with {seats} seats, {}", run.director_json());
+            }
+            if tick == end - 1 {
+                assert!(run.t > 100. && !run.dead);
+            }
+        };
+        assert!(play_field(&land, &orders, seats, times, controls, watch));
+        assert!(moving && shot && migration);
+    }
 }

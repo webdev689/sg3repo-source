@@ -25,6 +25,7 @@ import type { Goer, MissionKind } from '../platform/briefing.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
+import type { DirectorSource } from '../rules/director.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { Mission, MissionEvent, MissionOptions, MissionState } from '../rules/mission.ts';
 import type { Company } from '../rules/squad.ts';
@@ -131,7 +132,7 @@ export function supplied(file: unknown, search: string): unknown {
 }
 
 /** What plays a mission's run: the page by itself, or with the room its Company shares it in. */
-export interface Play {
+export interface Play extends DirectorSource {
   /** Everyone who goes down, by their pad; nobody for the soldier of the player's file, alone. */
   readonly members: readonly Starfarer[];
   /** Whose each of them is, where more than one commander goes down. */
@@ -160,6 +161,7 @@ export function alone(
     soldiers = squad.map(({ record }) => fieldRecord(record));
   let tries = 0;
   return {
+    director: rules.director,
     members: squad.map(({ record }) => record),
     sent: { at: at ?? province.id, level },
     /** Each time against other odds. */

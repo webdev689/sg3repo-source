@@ -1,11 +1,12 @@
 // A page's run of a mission its Company shares: as far as the room has told it, and a moment ahead of that for the
 // player to see their own soldier do at once what they ask (`crates/company`'s `Page`).
 import type { FlownGround } from '../../../shared/rooms/rally.ts';
+import type { DirectorSource } from './director.ts';
 import type { MissionInput } from './input.ts';
 import { loadModule, type MissionEvent, type MissionState } from './mission.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 
-export interface SharedMission {
+export interface SharedMission extends DirectorSource {
   /** Joins the mission the room gave everyone as the commander at `seat`, in place of any before. Throws if they make
    *  none. */
   join(ground: FlownGround, manifest: string, seed: number, seat: number): void;
@@ -24,8 +25,8 @@ export interface SharedMission {
   behind(): number;
 }
 
-export function companyFrom(module: WebAssembly.Module): SharedMission {
-  const { exports, lent, taken, read, state } = missionWasm(module);
+export function companyFrom(module: WebAssembly.Module, developer = false): SharedMission {
+  const { exports, lent, taken, read, state, director } = missionWasm(module, developer);
   return {
     join({ land, orders }, manifest, seed, seat) {
       const squad = new TextEncoder().encode(manifest);
@@ -46,9 +47,11 @@ export function companyFrom(module: WebAssembly.Module): SharedMission {
       return taken(turns);
     },
     events: () => read(exports.company_events()) as MissionEvent[],
+    director: director(exports.company_director),
     state: () => state(exports.company_state()),
     behind: () => exports.company_behind(),
   };
 }
 
-export const loadCompany = async (): Promise<SharedMission> => companyFrom(await loadModule());
+export const loadCompany = async (developer?: Promise<WebAssembly.Module>): Promise<SharedMission> =>
+  companyFrom(await (developer ?? loadModule()), !!developer);

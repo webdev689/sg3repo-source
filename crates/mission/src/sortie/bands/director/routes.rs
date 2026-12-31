@@ -6,14 +6,16 @@ use crate::sortie::level::Level;
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Route {
     pub(super) sector: Point,
+    pub(super) origin: Point,
+    pub(super) order: &'static str,
     pub(super) kind: Kind,
-    from: Point,
-    to: Point,
-    onward: Point,
-    since: f64,
+    pub(super) from: Point,
+    pub(super) to: Point,
+    pub(super) onward: Point,
+    pub(super) since: f64,
     /// Empty after admission. Only a whole surviving group can return to this list.
     pub(super) survivors: Vec<(Rank, Option<f64>)>,
-    tries: u8,
+    pub(super) tries: u8,
     pub(super) called: bool,
 }
 
@@ -42,6 +44,8 @@ impl Route {
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         out.list("sector", &self.sector);
+        out.list("home", &self.origin);
+        out.text("order", self.order);
         out.text("species", self.kind.name());
         out.list("from", &self.from);
         out.list("to", &self.to);
@@ -61,7 +65,7 @@ fn clear(land: &Land, at: Point) -> bool {
 }
 
 /// First travel a short clear leg. The shared band navigator owns any further turns.
-fn leg(land: &Land, at: Point, angle: f64) -> Option<Point> {
+pub(super) fn leg(land: &Land, at: Point, angle: f64) -> Option<Point> {
     for turn in [0., 0.85, -0.85, 1.7, -1.7, core::f64::consts::PI] {
         let bearing = angle + turn;
         let step = [libm::sin(bearing), libm::cos(bearing)];
@@ -90,8 +94,10 @@ impl Sortie {
         let source = self
             .camps
             .iter()
-            .filter(|camp| camp.lives())
+            .filter(|camp| camp.lives() && self.available([camp.x, camp.z]) >= 2)
             .min_by(|a, b| apart(at, [a.x, a.z]).total_cmp(&apart(at, [b.x, b.z])))?;
+        let origin = [source.x, source.z];
+        let spare = spare.min(self.available(origin));
         let bearing = libm::atan2(source.x - at[0], source.z - at[1]);
         let ruins = self
             .caches
@@ -144,6 +150,14 @@ impl Sortie {
             return Some((
                 Route {
                     sector: at,
+                    origin,
+                    order: if leaving {
+                        "extraction"
+                    } else if site.is_some() {
+                        "ruins"
+                    } else {
+                        "patrol"
+                    },
                     kind,
                     from,
                     to,
@@ -198,6 +212,19 @@ impl Sortie {
             let ours = |foe: &crate::parts::Enemy| foe.hp > 0. && foe.roam.is_some_and(|route| route.band == id);
             let members = run.host.iter().filter(|foe| ours(foe));
             let Some(leader) = members.clone().next() else { continue };
+            // The vanguard needs time to come within the sentries' sight. A stalled
+            // approach cannot keep remote actors alive indefinitely.
+            let route = &self.director.routes[slot];
+            if route.order == "migration"
+                && self.t < route.since + 45.
+                && run.front.as_deref().is_some_and(|line| {
+                    line.posts().any(|(at, held)| {
+                        held && apart(route.onward, at) < 22. && apart([leader.x, leader.z], at) < 85.
+                    })
+                })
+            {
+                continue;
+            }
             if members.clone().any(|foe| {
                 foe.roam.is_some_and(|route| route.visit.is_some())
                     || foe.status == Status::Attack
@@ -205,7 +232,7 @@ impl Sortie {
                     || foe.climb.is_some()
                     || foe.scavenger.is_some()
                     || foe.hurt > 0.
-                    || run.front.as_ref().is_some_and(|line| line.engaging(foe.id))
+                    || run.front.as_ref().is_some_and(|line| line.in_contact(foe))
                     || !run.vacant(160., |x, z| apart([foe.x, foe.z], [x, z]))
                     || !hidden_from_team(run, [foe.x, foe.z], foe.kind)
             }) {
@@ -224,6 +251,7 @@ impl Sortie {
             run.host.retain(|foe| !ours(foe));
             band.field = None;
             band.count = 0;
+            self.intelligence.reset(id);
         }
     }
 }

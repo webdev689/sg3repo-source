@@ -1,5 +1,5 @@
 // The actual room and page WASM modules exchange turns over the normal Company link.
-// All commanders stand still so a crossing triggered by travel cannot supply the patrol.
+// Everyone stays still through the patrol check to exclude crossings triggered by travel.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeGround } from '../../client/src/mission/operations/missionAt.ts';
@@ -11,12 +11,15 @@ function threats(page: Page) {
   return state.host.filter(({ kind, hp }) => hp > 0 && (kind === 'skitter' || kind === 'husk'));
 }
 
-for (const alone of [true, false]) {
+for (const seats of [1, 2, 3, 4]) {
+  const alone = seats === 1;
   test(
-    alone ? 'the solo room admits a real roaming patrol' : 'four pages agree on field enemies after a disconnect',
+    alone ? 'the solo room admits a real roaming patrol' : `${seats} pages agree on field enemies after a disconnect`,
     async () => {
       const { ada, ben, page, musters, pass } = await pads(alone, { ...flight, kind: 'open' });
-      const people = alone ? [ada] : [ada, ben, page('cy'), page('di')];
+      const people = alone ? [ada] : [ada, ben];
+      if (seats >= 3) people.push(page('cy'));
+      if (seats === 4) people.push(page('di'));
       for (const one of people) musters(one, false);
       await pass(0.65);
       for (const one of people) musters(one, true);
@@ -42,9 +45,16 @@ for (const alone of [true, false]) {
         ben.net.cut = false;
       }
       await pass(9);
+      // Move apart after the rejoin, fire and settle. Let multiple room checks cover both
+      // the new turns and the first strategic traffic survey.
+      for (const [seat, one] of people.entries()) one.input = { x: seat % 2 === 0 ? 1 : -1, fire: seat === 0 };
+      await pass(0.3);
+      for (const one of people) one.input = {};
+      await pass(15);
       const leader = threats(ada);
       assert.ok(leader.some(({ id }) => newPatrol.some((foe) => foe.id === id)));
       for (const one of people) {
+        assert.ok(one.rules.state()!.sortie!.t > 36);
         assert.equal(one.link.state, 'joined');
         assert.equal(one.net.joins, one === ben ? 2 : 1);
         assert.equal(one.link.outOfStep, false);

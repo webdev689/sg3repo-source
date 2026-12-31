@@ -297,7 +297,7 @@ impl Sortie {
             let mut live = run.host.iter().filter(|foe| foe.hp > 0. && foe.roam.is_some_and(|roam| roam.band == id));
             if live.clone().any(|foe| {
                 foe.roam.is_some_and(|roam| roam.visit.is_some())
-                    || run.front.as_ref().is_some_and(|front| front.engaging(foe.id))
+                    || run.front.as_ref().is_some_and(|front| front.in_contact(foe))
             }) {
                 return None;
             }
@@ -336,12 +336,25 @@ impl Sortie {
         {
             return false;
         }
+        let posts_only = nearest.is_none();
         let order = Crossing { seat, until: self.t + 24. };
         if !self.redirect(run, land, lane, order) {
+            let Some(source) = self
+                .camps
+                .iter()
+                .filter(|camp| camp.lives() || posts_only && camp.cleared.is_none())
+                .map(|camp| [camp.x, camp.z])
+                .filter(|&at| self.available(at) >= 3)
+                .min_by(|&a, &b| apart(a, lane.at).total_cmp(&apart(b, lane.at)))
+            else {
+                return false;
+            };
             let size = self.rules().crossing();
             // A lone soldier meets one fewer enemy from Normal up.
             let solo = self.level > 0 && run.local_strength(leg.at[0], leg.at[1]) == 1;
-            let count = (size - u32::from(solo)).min(self.room(run).saturating_sub(self.rules().pack));
+            let count = (size - u32::from(solo))
+                .min(self.available(source))
+                .min(self.room(run).saturating_sub(self.rules().pack));
             if count < 3 {
                 return false;
             }
@@ -355,6 +368,7 @@ impl Sortie {
                 next: alloc::vec![onward],
                 ..Band::new(lane.at)
             };
+            self.spend(source, spots.len() as u32);
             let id = self.form(band);
             for (n, spot) in spots.into_iter().enumerate() {
                 self.recruit(run, id, spot, n as u32, 0.);

@@ -1,6 +1,7 @@
 //! The order, rather than a joining seat or a frame's random draws, decides which posts are staffed.
 //! Surveyed positions without a garrison remain available as vehicle pads. They are not casualties.
-use super::{Frame, Operation, Random, Survey, Task, min};
+use super::{Frame, Random, Survey, Task, min};
+use crate::sortie::Sortie;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Roster {
@@ -12,11 +13,9 @@ pub(super) struct Roster {
 }
 
 impl Roster {
-    pub(super) fn plan(survey: &Survey, level: usize, operation: &Operation) -> Self {
-        let (column, survivor, battery) = match operation {
-            Operation::Sortie(mission) => (mission.convoy(), mission.shuttle(), mission.battery()),
-            _ => (false, false, false),
-        };
+    pub(super) fn plan(survey: &Survey, level: usize, mission: Option<&Sortie>) -> Self {
+        let (column, survivor, battery) =
+            mission.map_or((false, false, false), |field| (field.convoy(), field.shuttle(), field.battery()));
         Self::roll(survey.seed, survey.region, level, column, survivor, battery)
     }
 

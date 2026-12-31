@@ -119,6 +119,7 @@ impl Front {
         let repair_time = if self.has(super::ENGINEERS) { 5.2 } else { 8. };
         let mut standing = run.standing();
         standing.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
+        let warned = self.warn(run, &standing);
         for (i, site) in self.sites.iter_mut().enumerate() {
             site.covered = false;
             site.contested = false;
@@ -147,7 +148,7 @@ impl Front {
                 threat(soldier) && gap(here(soldier), site.at) < 25. && (soldier.lift - run.grade(x, z)).abs() < 6.
             });
             let danger = close.clone().any(|soldier| gap(here(soldier), site.at) < 10.);
-            let alarm = close.count() > 0;
+            let alarm = warned == Some(i) || close.count() > 0;
             if !site.alarm
                 && alarm
                 && site.task == Task::Post
@@ -386,6 +387,7 @@ impl Front {
         out.open("front", "{");
         self.motors.write(out, run);
         self.write_duties(out);
+        self.write_events(out);
         self.write_calls(out);
         self.write_flight(out);
         out.number("t", self.t);

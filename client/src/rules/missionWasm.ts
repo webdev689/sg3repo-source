@@ -2,6 +2,7 @@
 // JSON and reads what it hands over: for a run the page plays alone (`mission.ts`), and for one it shares
 // (`company.ts`).
 import { exportsUnlike, takeOut } from '../../../shared/doors.ts';
+import type { DirectorState } from './director.ts';
 import type { MissionInput } from './input.ts';
 import type { MissionState } from './mission.ts';
 
@@ -35,6 +36,11 @@ interface Exports {
   company_behind(): number;
 }
 
+interface DeveloperExports {
+  mission_director(): bigint;
+  company_director(): bigint;
+}
+
 /** Every export the module must have, and no other, each with its kind: the compiler holds it to `Exports`. */
 const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   memory: 'memory',
@@ -58,6 +64,13 @@ const KINDS: Record<keyof Exports, 'function' | 'memory'> = {
   company_behind: 'function',
 };
 
+// Accept precisely two sets of exports. A developer build must support both kinds of deployment.
+const DEVELOPER_KINDS = {
+  ...KINDS,
+  mission_director: 'function',
+  company_director: 'function',
+} satisfies Record<keyof (Exports & DeveloperExports), 'function' | 'memory'>;
+
 const written = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value));
 
 /** An input's JSON as the rules read it. A number that is not finite is 0, as they read it; JSON would make it a null
@@ -71,10 +84,10 @@ export function inputJson(input: MissionInput): Uint8Array {
 }
 
 /** A new instance of the module. Throws if it is not the one its doors were written for. */
-export function missionWasm(module: WebAssembly.Module) {
-  const problems = exportsUnlike(module, KINDS);
+export function missionWasm(module: WebAssembly.Module, developer = false) {
+  const problems = exportsUnlike(module, developer ? DEVELOPER_KINDS : KINDS);
   if (problems.length > 0) throw new Error(`mission.wasm is not the mission's door: it ${problems.join(', ')}`);
-  const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports;
+  const exports = new WebAssembly.Instance(module, {}).exports as unknown as Exports & Partial<DeveloperExports>;
   /** Hands `bytes` to `call` in memory reserved for the call: the call's answer. */
   const lent = <T>(bytes: Uint8Array, call: (address: number, length: number) => T): T => {
     const address = exports.reserve(bytes.length);
@@ -95,6 +108,7 @@ export function missionWasm(module: WebAssembly.Module) {
     /** What an export handed over, as it is and parsed. */
     taken: (packed: bigint): Uint8Array => takeOut(exports, packed),
     read,
+    director: (sample: (() => bigint) | undefined) => sample && (() => read(sample()) as DirectorState | null),
     /** The run's state one handed over; null before there is a run. It leaves its marks out where they are those of the
      *  state read before it, whichever run's that was. */
     state: (packed: bigint): MissionState | null => {

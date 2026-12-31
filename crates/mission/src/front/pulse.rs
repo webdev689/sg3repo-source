@@ -136,6 +136,7 @@ impl Front {
                 })
                 .map(|(detail, _)| detail.id);
         }
+        self.sweep(&guards);
         // The repair, rescue or waiting escort stays by the surveyed crossing. Once
         // the section leaves, its old road can no longer receive reinforcements.
         let static_site = |i: usize| {
@@ -209,8 +210,9 @@ impl Front {
                 detail.route = next;
                 detail.until = t + 10.;
             } else if t >= detail.until
-                || !static_site(detail.route)
-                || (self.sites[detail.route].alarm && responders[detail.route] != Some(detail.home))
+                || (detail.route != count
+                    && (!static_site(detail.route)
+                        || self.sites[detail.route].alarm && responders[detail.route] != Some(detail.home)))
             {
                 detail.route = detail.home;
             }
@@ -310,7 +312,7 @@ impl Front {
         {
             self.aid = Aid::Spent;
         }
-        if count == 0 || self.t < self.next_raid || self.evac {
+        if count == 0 || self.t < self.next_raid || self.evac || self.attacking() {
             return;
         }
         self.next_raid = self.t + max(17., (49. - self.region as f64 * 4.) / (0.9 + self.pulse.pressure));
@@ -319,11 +321,15 @@ impl Front {
                 let site = &self.sites[i];
                 site.state != State::Lost
                     && site.task == Task::Post
+                    && site.near > 0
+                    && !site.alarm
                     && run.nearest(site.at[0], site.at[1]) > if self.quiet() { 110. } else { 46. }
             });
             if let Some(i) = pick {
                 self.raid = i + 1;
+                let before = run.host.len();
                 sortie.intercept(run, self.routes[i].at, self.region, self);
+                self.register(i, &run.host[before..]);
             }
         }
     }
@@ -336,13 +342,5 @@ impl Front {
 
     pub(crate) fn quiet_near(&self, run: &Run, at: Point) -> bool {
         self.quiet() && run.nearest(at[0], at[1]) < 70.
-    }
-    /// An approaching enemy toward the nearest flank. Reports never include the current player position.
-    pub(crate) fn flank(&self, at: Point) -> Option<Point> {
-        self.sites
-            .iter()
-            .filter(|station| station.near > 0 && station.state != State::Lost)
-            .min_by(|a, b| gap(at, a.at).total_cmp(&gap(at, b.at)))
-            .map(|station| station.at)
     }
 }

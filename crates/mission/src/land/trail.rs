@@ -80,6 +80,31 @@ impl Land {
         })
     }
 
+    /// A strategic column reuses the deployment flood. It never runs a separate A* search.
+    /// Keep the sample beside a nest, rather than appending the solid nest as the final leg.
+    pub(crate) fn corridor(&self, from: [f64; 2], to: [f64; 2]) -> Option<Vec<[f64; 2]>> {
+        let start = *self.doors(from).first()?;
+        let end = *self.doors(to).first()?;
+        let way = self.way.round(self, start, end);
+        // Shortcuts are capped both in sample distance and in number of probes per stop.
+        let mut road = vec![self.place(start)];
+        let mut index = 0;
+        while index + 1 < way.len() {
+            let at = self.place(way[index]);
+            let next = [16, 4]
+                .into_iter()
+                .map(|step| (index + step).min(way.len() - 1))
+                .find(|&next| next > index + 1 && self.straight(at, self.place(way[next]), RADIUS))
+                .unwrap_or(index + 1);
+            road.push(self.place(way[next]));
+            index = next;
+            if road.len() > 512 {
+                return None;
+            }
+        }
+        Some(road)
+    }
+
     /// Every other stop of a way over the samples, and those between where the two are no straight walk.
     fn legs(&self, way: Vec<usize>, to: [f64; 2]) -> Vec<[f64; 2]> {
         let stops: Vec<[f64; 2]> = way.into_iter().map(|at| self.place(at)).chain([to]).collect();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { placeOf } from './address.ts';
+import { directorAsked, placeOf } from './address.ts';
 
 const deployed = { rooms: 'wss://203.0.113.7', accounts: 'https://203.0.113.8' };
 
@@ -33,4 +33,24 @@ test('an address that would send the session anywhere but this machine plays alo
     '?rooms=not a place&accounts=http://127.0.0.1:8788',
   ])
     assert.deepEqual(placeOf(search, deployed), { kind: 'alone' }, search);
+});
+
+test('director diagnostics are opt-in on this machine, including both loopback services for a Company', () => {
+  const local = placeOf('?rooms=ws://127.0.0.1:8787&accounts=http://[::1]:8788');
+  const remote = placeOf('', deployed);
+  const enabled = '?operation=open&director=1';
+  assert.ok(directorAsked(enabled, 'localhost', placeOf('')));
+  assert.ok(directorAsked(enabled, '127.0.0.1', local));
+  for (const search of ['', '?perf', '?director', '?director=0', '?director=10', '?x=director=1'])
+    assert.equal(directorAsked(search, 'localhost', local), false, search);
+  assert.equal(directorAsked(enabled, 'localhost.example', local), false);
+  assert.equal(directorAsked(enabled, '[::1]', remote), false);
+  assert.equal(
+    directorAsked(enabled, 'localhost', {
+      kind: 'online',
+      accounts: 'http://localhost',
+      rooms: deployed.rooms,
+    }),
+    false,
+  );
 });

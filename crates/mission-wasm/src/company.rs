@@ -122,3 +122,10 @@ pub extern "C" fn company_state() -> u64 {
 pub extern "C" fn company_behind() -> u32 {
     with_page(|page| page.behind()).unwrap_or(0)
 }
+
+/// Only the diagnostic module offers this read. A missing deployment returns JSON null.
+#[cfg(feature = "director")]
+#[unsafe(no_mangle)]
+pub extern "C" fn company_director() -> u64 {
+    door::hand_over(with_page(|page| page.director()).unwrap_or_else(|| "null".to_owned()).into_bytes())
+}
