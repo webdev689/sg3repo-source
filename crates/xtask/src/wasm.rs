@@ -7,10 +7,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Keep about 8 KB above each measured release to catch unexpected growth. Both include the
+/// Keep about 5 KB above each measured release to catch unexpected growth. Both include the
 /// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
-/// Regional forces, intelligence and garrison behavior bring the releases to 2,109,195 and
-/// 2,139,888 bytes. The optional director inspection module is built separately.
+/// Regional forces, intelligence and garrison behavior, with the blades' upgrades, bring the
+/// releases to 2,111,952 and 2,142,688 bytes. The optional director inspection module is built separately.
 const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_117_000), ("mission-wasm", "mission", 2_148_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";

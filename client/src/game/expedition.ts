@@ -171,9 +171,13 @@ export class Expedition {
     return seat !== null && start && start.number > paid && (this.early || !this.flew(start)) ? start : null;
   }
 
+  /** On a mission, or under the scan on the way to or from one: a campaign its room makes anew leaves it as it is. */
+  get away() {
+    return !!this.mission || this.route.state === 'crossing';
+  }
   /** Neither on a mission nor on the way to or from one, nor ready for one on a pad. */
   get idle() {
-    return !this.mission && !this.departure.active && this.route.state !== 'crossing';
+    return !this.away && !this.departure.active;
   }
 
   /** What the player hears of the Company they are in, from wherever they are but its pads. */

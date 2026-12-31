@@ -269,7 +269,8 @@ export async function runGame(
       }
       return !!next?.behind;
     }
-    if (!run) return false;
+    // One made anew under the scan on the way down goes through its own arrival unseen.
+    if (!run || (missions.away && before?.step !== run.step)) return false;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
     if (before?.step !== run.step && stageOf(run.step).screen === 'debrief') watch.follow(run.profile, true);
@@ -292,7 +293,7 @@ export async function runGame(
     if (!run) return;
     const { next, stays, owed } = startsAs({
       ...{ started, next: shell.next, begun: platform.begun, bound: !!bound },
-      ...{ inMission: !!missions.mission, switching: !!shell.commanders.next, was, owed: rejoined },
+      ...{ inMission: missions.away, switching: !!shell.commanders.next, was, owed: rejoined },
     });
     rejoined = owed;
     if (!stays) {
