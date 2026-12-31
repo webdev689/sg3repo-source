@@ -1,7 +1,8 @@
 //! Crossings belong to travelled ground. All seats share the footprints, so an idle squad, a shuttle run or
 //! a second commander walking the same stretch cannot conjure another band. Heard and seen targets still
 //! belong to the normal band senses. Raids stay on their separate objective clock.
-use super::{Band, Exit, Kind, Land, RADIUS, RAID, Run, Sortie, apart};
+use super::placement::{hidden, outside};
+use super::{Band, Exit, Land, RADIUS, RAID, Run, Sortie, apart};
 use crate::json::Writer;
 use crate::maths::{Random, clamp, max};
 use crate::squad::SEATS;
@@ -11,7 +12,6 @@ use alloc::vec::Vec;
 type Point = [f64; 2];
 const PARTED: f64 = 75.;
 const MARK: f64 = 12.;
-const SAFE: f64 = 45.;
 const REST: f64 = 20.;
 const SAMPLE: f64 = 0.4;
 /// Bound the memory of a commandeered vehicle driving all evening. Exhaustion leaves the ground clear.
@@ -44,7 +44,7 @@ pub(in crate::sortie) struct Travel {
     walkers: [Walker; SEATS],
     marks: Arc<Vec<Point>>,
     sample: f64,
-    rest: f64,
+    pub(super) rest: f64,
     dice: Random,
     trace: u32,
 }
@@ -176,40 +176,6 @@ impl Leg {
     }
 }
 
-fn outside(land: &Land, [x, z]: Point) -> bool {
-    !land.ceiling(x, z, RADIUS, land.height(x, z)).is_finite()
-}
-
-/// All observers, including a downed commander and the other group. Check the whole height of the
-/// next recruit, not just the origin of the band. There is no visible-position fallback.
-fn hidden(run: &Run, land: &Land, at: Point, kind: Kind) -> bool {
-    let [x, z] = at;
-    if !land.free(x, z, 0.6)
-        || !land.reaches(x, z)
-        || !outside(land, at)
-        || !run.vacant(SAFE, |px, pz| apart(at, [px, pz]))
-        || run.vehicles.iter().any(|car| car.gap(x, z) < 3.)
-        || run.host.iter().any(|foe| foe.hp > 0. && apart(at, [foe.x, foe.z]) < 1.2)
-        || run.front.as_ref().is_some_and(|front| front.line().any(|ally| apart(at, [ally.x, ally.z]) < 1.2))
-    {
-        return false;
-    }
-    let base = land.height(x, z);
-    let floor = base - run.ground_dig(x, z, base);
-    let blind = |body: &crate::parts::Player| {
-        let eye = [body.x, body.y, body.z];
-        let high = kind.size();
-        let middle = floor + high * 0.5;
-        let scale = RADIUS / apart(at, [body.x, body.z]);
-        let (dx, dz) = ((z - body.z) * scale, (body.x - x) * scale);
-        // Check both edges too. A narrow bollard can hide the centre line of a visible creature.
-        [[x, floor + high, z], [x, middle, z], [x, floor + 0.2, z], [x + dx, middle, z + dz], [x - dx, middle, z - dz]]
-            .into_iter()
-            .all(|target| !land.sees(&run.damage, eye, target))
-    };
-    blind(&run.player) && (0..SEATS).filter_map(|slot| run.body(slot as u32)).all(blind)
-}
-
 impl Sortie {
     /// A second element pressures the opposite approach only if the squad had a spare pair of hands
     /// at the start of the raid. Neither moving away nor joining late changes the size of this wave.
@@ -229,7 +195,9 @@ impl Sortie {
             if count == 0 || self.breach.is_some() || self.call.is_some() || self.outcome.is_some() {
                 continue;
             }
-            if let Some(at) = run.cover(&mut self.random, group.eye, RAID, Some(group.toward)) {
+            if let Some(at) =
+                run.cover_where(&mut self.random, group.eye, RAID, Some(group.toward), Some((RADIUS, RAID[0] * 0.6)))
+            {
                 self.muster_from(run, at, count, Band::called(at, self.t), group.offset);
             }
         }
@@ -399,7 +367,11 @@ impl Sortie {
         true
     }
 
-    pub(in crate::sortie) fn write_travel(&self, out: &mut Writer<'_>) {
+    pub(in crate::sortie) fn write_travel(&self, out: &mut Writer<'_>, run: &Run) {
+        out.whole("sortieSeed", self.random.state);
+        out.list("raids", &self.raids);
+        out.number("haul", self.haul);
+        out.number("callWait", self.wait);
         out.whole("trailSeed", self.travel.dice.state);
         out.whole("trailTrace", self.travel.trace);
         out.number("trailCheck", self.travel.sample);
@@ -416,11 +388,35 @@ impl Sortie {
             if let Some(order) = band.crossing {
                 out.whole("crossing", id as u32);
                 out.whole("seat", order.seat as u32);
-                out.list("crossAt", &band.bound);
                 out.number("until", order.until);
-                for to in &band.next {
-                    out.list("crossTo", to);
-                }
+            }
+            // Perception can diverge before any visible actor moves. Keep the current order and
+            // which soldiers this band actually saw, without walking the navigation path.
+            if band.count == 0 && band.crossing.is_none() && !band.wary(self.t) {
+                continue;
+            }
+            out.whole("band", id as u32);
+            out.whole("strength", band.count);
+            out.list("bound", &band.bound);
+            for to in &band.next {
+                out.list("onward", to);
+            }
+            out.flag("sent", band.sent);
+            out.whole("tries", band.tries.into());
+            out.list(
+                "aware",
+                &[band.seen[0], band.seen[1], band.seen_height, band.seen_at, band.heard_at, band.roused, band.rallies],
+            );
+            if band.sightings != [-99.; SEATS] {
+                out.list("sightings", &band.sightings);
+            }
+        }
+        for foe in run.host.iter().filter(|foe| foe.hp > 0.) {
+            if let Some(roam) = foe.roam {
+                out.whole("scout", foe.id);
+                out.whole("member", roam.band as u32);
+                out.whole("prey", foe.prey);
+                out.number("look", roam.looks);
             }
         }
         for group in &self.flanks {
@@ -493,4 +489,4 @@ fn concealed(
 
 #[cfg(test)]
 #[path = "travel_tests.rs"]
-mod tests;
+pub(super) mod tests;

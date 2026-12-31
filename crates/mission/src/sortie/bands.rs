@@ -14,7 +14,10 @@ use crate::run::Run;
 use crate::tables::{FRAG_FUSE, Kind};
 use alloc::vec::Vec;
 
+pub(super) mod director;
 mod intercept;
+mod placement;
+mod senses;
 pub(super) mod travel;
 
 /// How far one makes a soldier out in plain sight, metres, and how far once its band is after one.
@@ -120,10 +123,13 @@ pub(super) struct Band {
     /// Where it goes when nothing calls it away, and where after that.
     bound: [f64; 2],
     crossing: Option<travel::Crossing>,
+    /// Index of the roaming group while its members are on the ground.
+    field: Option<usize>,
     next: Vec<[f64; 2]>,
     /// Where it last knew a soldier to be, and when it last saw or heard one. The far past where it never has.
     seen: [f64; 2],
     seen_at: f64,
+    sightings: [f64; crate::squad::SEATS],
     heard_at: f64,
     seen_height: f64,
     /// When it made one out after not knowing of any.
@@ -143,9 +149,11 @@ impl Band {
             count: 0,
             bound,
             crossing: None,
+            field: None,
             next: Vec::new(),
             seen: bound,
             seen_at: -99.,
+            sightings: [-99.; crate::squad::SEATS],
             heard_at: -99.,
             seen_height: 0.,
             roused: 0.,
@@ -185,7 +193,8 @@ impl Band {
         legs
     }
 
-    fn sight(&mut self, t: f64, body: &Player) {
+    fn sight(&mut self, t: f64, slot: u32, body: &Player) {
+        self.sightings[slot as usize] = t;
         if !self.wary(t) {
             self.roused = t;
         }
@@ -212,7 +221,7 @@ impl Sortie {
             all += 1;
             after += usize::from(foe.roam.is_some_and(|roam| {
                 let band = &self.bands[roam.band];
-                band.crossing.is_some() || band.wary(self.t)
+                band.crossing.is_some() || band.field.is_some() || band.wary(self.t)
             }));
         }
         let most = self.rules().most;
@@ -234,6 +243,10 @@ impl Sortie {
         }
         if let Some(foe) = run.host.last_mut() {
             foe.roam = Some(Roam::new(band));
+            // A squadmate sees the new arrival before its first movement tick.
+            if !self.bands[band].hunts(self.t) {
+                foe.after = crate::foes::siege::Quarry::Band;
+            }
             foe.status = Status::Idle;
         }
     }
@@ -262,55 +275,17 @@ impl Sortie {
         id
     }
 
-    /// A new band of `count` about a point, as far as there is room for them.
-    fn muster(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band) {
-        self.muster_from(run, at, count, band, 0);
-    }
-
-    /// A split wave keeps the original order of species across both groups.
-    fn muster_from(&mut self, run: &mut Run, at: [f64; 2], count: u32, band: Band, offset: u32) {
-        let count = count.min(self.room(run));
-        if count == 0 {
-            return;
-        }
-        let id = self.form(Band { count, ..band });
-        for n in 0..count {
-            let Some(land) = run.land.as_ref() else { return };
-            let spot = land.beside(&mut self.random, at, 0.5, 9.).unwrap_or(at);
-            self.recruit(run, id, spot, n + offset, 0.);
-        }
-    }
-
     /// Whether the band `foe` belongs to is after somebody.
     pub(crate) fn hunting(&self, foe: &Enemy) -> bool {
         foe.roam.is_some_and(|roam| self.bands[roam.band].hunts(self.t))
     }
 
     /// What one of a band does now. `roam` is what it is about, for it to keep.
-    pub(crate) fn lead(&mut self, run: &Run, foe: &Enemy, roam: &mut Roam, dt: f64) -> Lead {
+    pub(crate) fn lead(&mut self, run: &Run, foe: &Enemy, roam: &mut Roam) -> Lead {
         let t = self.t;
-        let me = &run.player;
         let at = [foe.x, foe.z];
         let far = run.near(foe.x, foe.z);
         let band = &mut self.bands[roam.band];
-        roam.looks -= dt;
-        if foe.hurt > 0. && foe.field_hit.is_none_or(|at| run.t - at > 0.2) {
-            band.sight(t, me);
-        } else if roam.looks <= 0. {
-            roam.looks = LOOKS;
-            let reach = if band.wary(t) { HUNTS } else { SEES } * if me.motion.low { 0.5 } else { 1. };
-            let eye = [foe.x, run.soles(foe) + foe.size() * 0.75, foe.z];
-            let dy = foe.lift - me.motion.height;
-            let hears = FEELS * if me.motion.low { run.soldier.heard() } else { 1. };
-            if far * far + dy * dy < reach * reach
-                && run.land.as_ref().is_some_and(|land| land.sees(&run.damage, eye, [me.x, me.y, me.z]))
-            {
-                band.sight(t, me);
-            } else if far < hears && dy.abs() < 1.45 && me.vx * me.vx + me.vz * me.vz > 0.16 {
-                // A footstep behind a wall gives a place to inspect, never a live target.
-                band.hear(t, [me.x, me.motion.height, me.z]);
-            }
-        }
         // Once called off the route, rejoin the band instead of resuming a stale trip after a chase.
         if roam.visit.is_some() && band.wary(t) {
             roam.finish_visit(t + SEARCHES);
@@ -325,7 +300,7 @@ impl Sortie {
         if self.call.is_some_and(|call| call.id == foe.id) {
             return Lead::Stand;
         }
-        if band.hunts(t) && (far < CLOSES || self.quarters.owns(roam.band, self.camps.len())) {
+        if band.tracks(t, foe.prey) && (far < CLOSES || self.quarters.owns(roam.band, self.camps.len())) {
             return Lead::Hunt;
         }
         let wary = band.wary(t);
@@ -431,9 +406,6 @@ impl Sortie {
         for (index, foe) in run.host.iter().enumerate().filter(|(_, foe)| foe.hp > 0.) {
             let Some(roam) = foe.roam else { continue };
             let band = &mut self.bands[roam.band];
-            if foe.hurt > 0. && foe.field_hit.is_none_or(|at| run.t - at > 0.2) {
-                band.sight(t, run.body(foe.prey).unwrap_or(&run.player));
-            }
             for &([x, y, z], reach) in &noises {
                 if crate::maths::hypot(&[foe.x - x, foe.lift - y, foe.z - z]) >= reach {
                     continue;
@@ -451,7 +423,8 @@ impl Sortie {
                 }
                 let at = [foe.x, foe.z];
                 let known = (roam.trail == band.number).then_some(roam.leg);
-                if known.is_some_and(|leg| leg >= band.trail.len())
+                if band.field.is_none()
+                    && known.is_some_and(|leg| leg >= band.trail.len())
                     && band.trail.last().is_some_and(|&end| apart(end, at) > STRAYS)
                 {
                     lost = Some(index);
@@ -461,15 +434,6 @@ impl Sortie {
         }
         // Whoever is nowhere near any more has gone.
         let camps = self.reserved();
-        let gone = |foe: &Enemy| foe.roam.is_some_and(|roam| roam.band >= camps);
-        let far = |foe: &Enemy| {
-            apart(run.nearest_soldier([foe.x, foe.z]), [foe.x, foe.z]) >= GONE
-                && !run.front.as_ref().is_some_and(|front| {
-                    front.flank([foe.x, foe.z]).is_some_and(|site| apart([foe.x, foe.z], site) < 78.)
-                })
-        };
-        let left: Vec<u32> =
-            run.host.iter().filter(|foe| gone(foe) && foe.hp > 0. && far(foe)).map(|foe| foe.id).collect();
         // One who has lost its band's trail goes on as a band of its own, a tick at a time.
         if let Some(foe) = lost.map(|index| &mut run.host[index])
             && let Some(roam) = &mut foe.roam
@@ -480,17 +444,36 @@ impl Sortie {
                 planned: -99.,
                 tries: u8::MAX,
                 crossing: None,
+                field: None,
                 ..self.bands[roam.band].clone()
             };
             *roam = Roam::new(self.form(own));
         }
-        run.host.retain(|foe| !left.contains(&foe.id));
+        // One pass, with a shared snapshot of the standing soldiers. Retiring a field
+        // group needs the stricter, whole-band visibility check in the director.
+        let mut soldiers = run.soldiers();
+        if !soldiers.iter().any(|(_, up)| *up) {
+            soldiers[0].1 = true;
+        }
+        run.host.retain(|foe| {
+            let Some(roam) = foe.roam else { return true };
+            foe.hp <= 0.
+                || roam.band < camps
+                || self.bands[roam.band].field.is_some()
+                || soldiers.iter().any(|&([x, z], up)| {
+                    let (dx, dz) = (foe.x - x, foe.z - z);
+                    up && dx * dx + dz * dz < GONE * GONE
+                })
+                || run.front.as_ref().is_some_and(|front| {
+                    front.flank([foe.x, foe.z]).is_some_and(|site| apart([foe.x, foe.z], site) < 78.)
+                })
+        });
         let mut planned = false;
         for (id, lead) in leads.into_iter().enumerate() {
             let Some((at, on)) = lead else { continue };
-            let soldier = run.soldier_by(at);
-            let me = [soldier.x, soldier.z];
             if self.bands[id].sent {
+                let soldier = run.soldier_by(at);
+                let me = [soldier.x, soldier.z];
                 self.bands[id].seen = me;
                 self.bands[id].seen_height = soldier.motion.height;
             }
@@ -557,8 +540,11 @@ impl Sortie {
         let rules = self.rules();
         while let Some(due) = self.raids.iter().position(|&at| at <= self.t) {
             self.raids.remove(due);
-            let me = run.any_commander(|| self.random.draw());
-            if let Some(at) = run.cover(&mut self.random, me, RAID, None).filter(|_| self.room(run) > 0) {
+            let me = self.raid_eye(run);
+            if let Some(at) = run
+                .cover_where(&mut self.random, me, RAID, None, Some((RADIUS, RAID[0] * 0.6)))
+                .filter(|_| self.room(run) > 0)
+            {
                 let change = if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
                     run.front.as_ref().map_or(0, |front| front.arrival_force())
                 } else {
@@ -570,6 +556,7 @@ impl Sortie {
             }
         }
         self.travel_tick(run);
+        self.field_tick(run);
     }
 }
 

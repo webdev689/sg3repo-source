@@ -323,7 +323,7 @@ impl Front {
             });
             if let Some(i) = pick {
                 self.raid = i + 1;
-                sortie.intercept(run, self.routes[i].at, self.region, self.quiet());
+                sortie.intercept(run, self.routes[i].at, self.region, self);
             }
         }
     }

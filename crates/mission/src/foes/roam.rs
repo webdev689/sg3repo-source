@@ -16,7 +16,7 @@ impl Run {
         let mut lead = Lead::Hunt;
         self.with_operation(|operation, run| {
             if let Operation::Sortie(sortie) = operation {
-                lead = sortie.lead(run, foe, &mut roam, dt);
+                lead = sortie.lead(run, foe, &mut roam);
             }
         });
         let mut toward = None;

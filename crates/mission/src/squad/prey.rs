@@ -1,7 +1,8 @@
 //! Whom of the squad an enemy goes for.
 
-use super::{Mate, apart};
+use super::{Mate, Soldier, apart};
 use crate::foes::navigation::Field;
+use crate::operation::Operation;
 use crate::parts::{Enemy, Player, Status};
 use crate::run::Run;
 use crate::tables::Kind;
@@ -28,6 +29,21 @@ impl Run {
             }
         }
         (!self.dead && self.player.hp > 0.).then_some(self.player)
+    }
+
+    /// Inspect each standing body in its own slot, before one of them stands in for the player.
+    pub(crate) fn band_candidates(&self, prey: u32) -> impl Iterator<Item = (u32, &Player, &Soldier, f64)> {
+        let squad = self.squad.as_deref();
+        let me = (!self.dead && !self.fallen() && squad.is_none_or(|squad| squad.fresh <= self.t))
+            .then(|| (squad.map_or(0, |squad| squad.me), &self.player, &self.soldier));
+        let mates = squad
+            .into_iter()
+            .flat_map(|squad| &squad.mates)
+            .filter(|mate| mate.up() && mate.fresh <= self.t)
+            .map(|mate| (mate.slot, &mate.body, &mate.soldier));
+        me.into_iter()
+            .chain(mates)
+            .map(move |(slot, body, soldier)| (slot, body, soldier, if slot == prey { KEEPS } else { 1. }))
     }
 
     /// Where whoever an enemy is after is.
@@ -72,16 +88,31 @@ impl Run {
             foe.age = 0.;
             foe.dealt = false;
         }
-        let me = (squad.me, [self.player.x, self.player.z], squad.down.is_none(), squad.fresh);
-        let mates = squad.mates.iter().map(|mate| (mate.slot, mate.at(), mate.up(), mate.fresh));
+        let me = (squad.me, &self.player, squad.down.is_none(), squad.fresh);
+        let mates = squad.mates.iter().map(|mate| (mate.slot, &mate.body, mate.up(), mate.fresh));
         let standing = core::iter::once(me).chain(mates).filter(|&(_, _, up, _)| up);
         let busy = foe.status == Status::Attack || foe.flicker.as_ref().is_some_and(crate::flicker::Flicker::busy);
+        let watching = match self.operation.as_deref() {
+            Some(Operation::Sortie(sortie)) if sortie.hunting(foe) => Some(sortie),
+            _ => None,
+        };
         let mut best = (f64::INFINITY, squad.me);
-        for (slot, at, _, fresh) in standing {
+        let soles = self.soles(foe);
+        for (slot, body, _, fresh) in standing {
             if busy && slot == foe.prey {
                 return;
             }
-            let dy = squad.feet(self, slot).unwrap_or_default() - self.soles(foe);
+            // One detected soldier cannot reveal a closer squadmate behind cover.
+            if watching.is_some_and(|sortie| !sortie.remembers(foe, slot)) {
+                // If the last witness fell, stand in a living body for the search. The band
+                // does not recognize this slot and cannot chase it on somebody else's report.
+                if !best.0.is_finite() {
+                    best.1 = slot;
+                }
+                continue;
+            }
+            let at = [body.x, body.z];
+            let dy = body.motion.height - soles;
             let far = crate::maths::hypot(&[apart(at, [foe.x, foe.z]), dy]) * if slot == foe.prey { KEEPS } else { 1. };
             // Somebody just revived is the last anyone goes for.
             let preferred =

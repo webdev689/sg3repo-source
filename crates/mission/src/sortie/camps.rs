@@ -282,7 +282,7 @@ impl Sortie {
     /// What is left of its nests and its guards, and what its nests hatch.
     fn count(&mut self, run: &mut Run, id: usize, dt: f64) {
         let rules = self.rules();
-        let (hunting, room) = (self.bands[id].hunts(self.t), self.room(run));
+        let hunting = self.bands[id].hunts(self.t);
         let camp = &mut self.camps[id];
         let ours = |foe: &&crate::parts::Enemy| foe.hp > 0. && foe.roam.is_some_and(|roam| roam.band == id);
         let there = run.host.iter().filter(ours).filter(|foe| foe.kind != Kind::Nest).count() as u32;
@@ -315,7 +315,11 @@ impl Sortie {
         let urgent = run.host.iter().filter(ours).any(|foe| foe.hasten_hatch());
         camp.hatch = if urgent { rules.hatch } else { camp.hatch + dt * standing as f64 };
         let full = rules.guards[camp.size as usize] * 3 / 2;
-        if camp.hatch < rules.hatch || camp.guards >= full || room == 0 {
+        if camp.hatch < rules.hatch || camp.guards >= full {
+            return;
+        }
+        let room = self.room(run);
+        if room == 0 {
             return;
         }
         self.camps[id].hatch = 0.;

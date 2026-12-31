@@ -222,11 +222,13 @@ fn a_wall_hides_a_still_soldier_and_steps_behind_it_only_prompt_a_search() {
     let mut roam = super::Roam::new(0);
     [run.player.x, run.player.y, run.player.z] = [guard.x, guard.lift + 1.61, -6.95];
     run.player.motion.height = guard.lift;
-    sortie.lead(&run, guard, &mut roam, DT);
+    sortie.observe(&run, guard, roam.band);
+    sortie.lead(&run, guard, &mut roam);
     assert!(!sortie.bands[0].wary(sortie.t));
     run.player.vx = 1.;
     sortie.t += 0.25;
-    let lead = sortie.lead(&run, guard, &mut roam, 0.25);
+    sortie.observe(&run, guard, roam.band);
+    let lead = sortie.lead(&run, guard, &mut roam);
     assert!(matches!(lead, super::Lead::Inspect(_)));
     assert!(!sortie.bands[0].hunts(sortie.t));
 }
@@ -241,11 +243,12 @@ fn last_seen_recall_uses_the_soldiers_landing_after_the_guard_descends() {
     [run.player.x, run.player.motion.height, run.player.z] = at;
     run.player.y = at[1] + 1.61;
     guard.x -= 1.1;
-    assert_eq!(sortie.lead(&run, &guard, &mut roam, DT), super::Lead::Hunt);
+    sortie.observe(&run, &guard, roam.band);
+    assert_eq!(sortie.lead(&run, &guard, &mut roam), super::Lead::Hunt);
     [guard.x, guard.lift, guard.z] = lower;
     run.player.x = 100.;
     sortie.t = 5.;
-    let super::Lead::Inspect(target) = sortie.lead(&run, &guard, &mut roam, DT) else {
+    let super::Lead::Inspect(target) = sortie.lead(&run, &guard, &mut roam) else {
         panic!("lost the report");
     };
     assert_eq!(flat(target), flat(at));

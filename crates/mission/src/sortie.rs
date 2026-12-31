@@ -27,6 +27,7 @@ mod orders;
 use orders::{Detail, Order};
 
 use bands::Band;
+use bands::director::FieldDirector;
 use bands::travel::{Flank, Travel};
 pub(crate) use bands::{Lead, Roam};
 use breach::{Breach, Call};
@@ -166,6 +167,7 @@ pub struct Sortie {
     carrying: [Option<usize>; SEATS],
     /// Where the commanders have already travelled, and when a band can cross their route.
     travel: alloc::boxed::Box<Travel>,
+    director: alloc::boxed::Box<FieldDirector>,
     /// Second elements of split raids. These share the raid's original head count.
     flanks: Vec<Flank>,
     /// When the packs to come for the player do, and the seconds a cell is still to be carried before the next.
@@ -312,6 +314,7 @@ impl Sortie {
             hands: [Hands::empty(); SEATS],
             carrying: [None; SEATS],
             travel: alloc::boxed::Box::new(Travel::new(seed)),
+            director: alloc::boxed::Box::new(FieldDirector::new(seed)),
             flanks: Vec::new(),
             raids: Vec::new(),
             haul: HAULED,
@@ -561,7 +564,10 @@ impl Sortie {
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));
         self.write_calls(out);
-        out.unseen(|out| self.write_travel(out));
+        out.unseen(|out| {
+            self.write_travel(out, run);
+            self.write_director(out);
+        });
         self.write_trace(out);
         self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);

@@ -462,10 +462,28 @@ fn a_crate_left_behind_keeps_no_one_from_calling_another() {
 #[test]
 fn waiting_at_the_landing_no_longer_draws_a_patrol_through_the_squad() {
     let mut rig = deployed(10, 1);
-    for _ in 0..ticks(260.) {
+    let health = rig.run.player.hp;
+    let mut passing = Vec::new();
+    for tick in 0..ticks(260.) {
         rig.tick(IDLE);
-        assert!(rig.run.host.is_empty(), "standing still generated a patrol");
+        if tick % 60 == 0 {
+            assert_eq!(sortie(&rig).get("hunted"), Some(&Value::Bool(false)));
+        }
+        if rig.run.host.is_empty() {
+            continue;
+        }
+        // This seed has enough cover behind the machine for one passing group. No earned
+        // travel crossing, second wave or pursuit may come from waiting at the drop.
+        if passing.is_empty() {
+            assert!(nearest(&rig) >= 45.);
+            passing.extend(rig.run.host.iter().map(|foe| foe.id));
+        }
+        assert_eq!(rig.run.field_patrols(), 1);
+        assert!(rig.run.host.iter().all(|foe| passing.contains(&foe.id)));
+        assert!(nearest(&rig) > 30., "a patrol crossed the resting squad");
     }
+    assert_eq!(passing.len(), 2);
+    assert_eq!(rig.run.player.hp, health);
 }
 
 #[test]
