@@ -263,6 +263,13 @@ impl Page {
         })
     }
 
+    /// Local read-only diagnostics of the predicted world, without presentation easing.
+    #[cfg(feature = "director")]
+    #[must_use]
+    pub fn director(&self) -> String {
+        self.shown.director_json()
+    }
+
     /// Whether the page's run came out otherwise than the room's, which it never should: it must begin again.
     #[must_use]
     pub fn parted(&self) -> bool {

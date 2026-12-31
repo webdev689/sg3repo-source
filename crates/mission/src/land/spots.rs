@@ -23,8 +23,20 @@ impl Run {
         &self,
         random: &mut Random,
         me: [f64; 3],
+        range: [f64; 2],
+        toward: Option<[f64; 2]>,
+    ) -> Option<[f64; 2]> {
+        self.cover_where(random, me, range, toward, None)
+    }
+
+    /// Apply an outdoor clearance while sampling, before a roof can win as the best cover.
+    pub(crate) fn cover_where(
+        &self,
+        random: &mut Random,
+        me: [f64; 3],
         [near, far]: [f64; 2],
         toward: Option<[f64; 2]>,
+        outside: Option<(f64, f64)>,
     ) -> Option<[f64; 2]> {
         let land = self.land.as_ref()?;
         let ahead = toward.map(|[x, z]| libm::atan2(x - me[0], z - me[2]));
@@ -36,7 +48,10 @@ impl Run {
             let out = near + (far - near) * random.draw();
             let (x, z) = (me[0] + out * libm::sin(bearing), me[2] + out * libm::cos(bearing));
             let free = land.free(x, z, 0.6) && land.reaches(x, z);
-            if !free || !self.vacant(near * 0.6, |by, on| hypot(&[by - x, on - z])) {
+            if !free
+                || outside.is_some_and(|(radius, _)| land.ceiling(x, z, radius, land.height(x, z)).is_finite())
+                || !self.vacant(outside.map_or(near * 0.6, |(_, gap)| gap), |by, on| hypot(&[by - x, on - z]))
+            {
                 continue;
             }
             if !land.sees(&self.damage, me, [x, land.height(x, z) + 1.6, z]) {

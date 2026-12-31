@@ -6,7 +6,7 @@ use crate::events::Held;
 use crate::land::ground::{self, Ground};
 use crate::tick::DT;
 
-fn map() -> Land {
+pub(crate) fn map() -> Land {
     Land::read(&ground::bytes(&Ground {
         west: -225,
         north: -225,
@@ -21,7 +21,7 @@ fn map() -> Land {
 fn words(values: &[i32]) -> Vec<u8> {
     values.iter().flat_map(|n| n.to_le_bytes()).collect()
 }
-fn orders(hold: bool, level: i32, region: Option<i32>) -> Vec<u8> {
+pub(crate) fn orders(hold: bool, level: i32, region: Option<i32>) -> Vec<u8> {
     let mut order = if hold {
         words(&[1, 17, 100, level, 0, 170000, 0, 0, 0, 0, -156000, 2, 0, -58000, 0, 0, 0, 58000, 3141593, 0, 0])
     } else {

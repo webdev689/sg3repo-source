@@ -7,7 +7,8 @@ import { flickerFrame } from '../hostiles/flickerArt.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
-import { sloping, under } from './level.ts';
+import { field } from './frame.ts';
+import { groundDig, sloping, under } from './level.ts';
 import { ahead, aimLine, along, clearance, delta, dot, eye, normal, ribbon, right, type AimInk } from './ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, max, min, pi, sin, stature } from './shared.ts';
 import { flickerGround } from './trauma.ts';
@@ -321,7 +322,10 @@ export function drawFlicker(
   const [clip, u, yaw = f.yaw] = attack ? flickerPose(attack) : pose(e, f);
   const dir = facing(sin(yaw), cos(yaw), sideFrom(g.cam, e.x, e.z));
   const cel = readFrame(e.id, clip, u, dir, g);
-  const base = (e.lift ?? 0) - (e.sunk ?? 0) * tall * 0.45;
+  // A promoted Husk uses the same emergence as the rest of its band, sockets included.
+  const lift = e.lift ?? 0;
+  const rising = e.contact ? 0 : (1 - ease(e.appearance ?? 1)) * 0.85;
+  const base = lift - (field ? groundDig(e.x, e.z, lift) : 0) - (rising + (e.sunk ?? 0) * 0.45) * tall;
   const { x, y, z, picture } = stagger?.(e, base, cel.picture) ?? { x: e.x, y: base, z: e.z, picture: cel.picture };
   const body: Point = [x, y, z],
     axis = right(g.cam.yaw);

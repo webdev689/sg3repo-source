@@ -6,6 +6,7 @@ import { surveyed } from '../mission/operations/missionAt.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { landing } from '../mission/operations/landings.ts';
 import type { BriefingChoice } from '../platform/briefing.ts';
+import type { SharedMission } from '../rules/company.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import { COUNT, Departure } from './departure.ts';
 import type { Place, Play } from './deployment.ts';
@@ -20,6 +21,7 @@ const supplies = { pouch: true, patch: 2 } as const,
 /** The pads of a player with a mission planned, and what goes down from them. */
 function pads(room: Room | null = null, leads = true) {
   const plan = planning(room, { leads }),
+    shared: Partial<SharedMission> = { director: () => null },
     gone: [Place, MissionGround, MissionFile][] = [],
     down: { to: { at: string }; made: Play; ground: MissionGround }[] = [],
     troops: Forces[] = [],
@@ -34,7 +36,7 @@ function pads(room: Room | null = null, leads = true) {
         begin(
           {
             begin: (place, file, ground) => void gone.push([place, ground!, file as MissionFile]) as never,
-            play: (made, ground) => void down.push({ to, made: made(null!, null!), ground }) as never,
+            play: (made, ground) => void down.push({ to, made: made(null!, shared as SharedMission), ground }) as never,
           },
           fileOf({ alias: 'Rook' }),
         );
@@ -54,7 +56,7 @@ function pads(room: Room | null = null, leads = true) {
     plan.ask({ action: 'drop', x: 60, z: -90 });
     assert.equal(plan.ask({ action: 'lock', squad }), false);
   };
-  return { ...plan, gone, down, scans, departure, step, lock };
+  return { ...plan, shared, gone, down, scans, departure, step, lock };
 }
 
 test('nobody is ready at a pad before a mission is locked in', () => {
@@ -116,7 +118,7 @@ const ready = (player: number) => mate(player, { at: 'pads', ready: true });
 
 test('a Company goes down as its room begins the mission, on the ground of it, and one who left may go back', () => {
   const room = new Room(),
-    { down, departure, step } = pads(room, false);
+    { down, departure, step, shared } = pads(room, false);
   room.rally = rallyOf(2, [mate(1), mate(2)], { locked: true });
   departure.begin();
   assert.deepEqual([room.last.at, room.last.ready], ['pads', true]);
@@ -131,12 +133,14 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   const [{ made, ground, to }] = down as [(typeof down)[0]];
   assert.equal(to.at, site.at);
   assert.equal(made.start, start);
+  assert.equal(made.director, shared.director);
   assert.ok(ground.land.length > 1000);
   assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
   assert.deepEqual([made.members.length, made.sent.at], [3, site.at]);
   // Back aboard while the others are still down.
   departure.follows(room);
   assert.equal(room.bounds.length, 2);
+  assert.equal(down[1]!.made.director, shared.director);
 });
 
 test('one who never opened the map goes under the scan at once: its ground is made there, its troops asked for before', () => {

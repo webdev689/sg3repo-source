@@ -143,7 +143,11 @@ impl Front {
             }
             let arc = PI / f64::from(count.max(1));
             let from = if pad { self.routes[home].at } else { self.exit };
-            let bearing = libm::atan2(centre[0] - from[0], from[1] - centre[1]);
+            let bearing = if let Some(at) = self.reported(route) {
+                libm::atan2(at[0] - centre[0], centre[1] - at[1])
+            } else {
+                libm::atan2(centre[0] - from[0], from[1] - centre[1])
+            };
             let sector = bearing + if pad { PI } else { 0. } + 2. * arc * f64::from(rank);
             let old = detail.watch;
             let secured = site.task == Task::Post && site.state == State::Held;
@@ -197,6 +201,7 @@ impl Front {
             }
             out.unseen(|out| {
                 out.whole("assigned", detail.assigned as u32);
+                out.number("until", detail.until);
                 out.number("sector", detail.watch.sector);
                 out.number("arc", detail.watch.arc);
             });

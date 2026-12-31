@@ -20,6 +20,7 @@ import type {
   Opening,
   SortieState,
 } from './operation.ts';
+import type { DirectorSource } from './director.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { Kits, SquadState } from './squad.ts';
@@ -499,7 +500,7 @@ export interface MissionState extends MotorState, OrdnanceState {
 }
 
 /** A run of the mission. */
-export interface Mission {
+export interface Mission extends DirectorSource {
   /** A run at the title, in place of any before: `saved` is the file the crossing resumes, as `JSON.parse` read it
    *  (anything that is no file is none), and `seed` (a whole number to 2³²) seeds its generators. Throws if the
    *  module refuses it, keeping the run before. */
@@ -529,11 +530,11 @@ const DEPLOYED = ['deployed', 'no run', 'not a mission'];
 const TICKED = ['ticked', 'no run', 'not an input', 'busy'];
 
 /** The mission of the compiled `mission-wasm` module. Throws if the module is not its door: other exports. */
-export function missionFrom(module: WebAssembly.Module): Mission & { separate: () => Mission } {
-  const { exports, lent, handed, read, state } = missionWasm(module);
+export function missionFrom(module: WebAssembly.Module, developer = false): Mission & { separate: () => Mission } {
+  const { exports, lent, handed, read, state, director } = missionWasm(module, developer);
   return {
     // Share compiled code only. Practice never borrows the campaign instance or its event queue.
-    separate: () => missionFrom(module),
+    separate: () => missionFrom(module, developer),
     make(saved, options, seed) {
       const made = handed({ saved, options, seed }, (address, length) => exports.mission_make(address, length));
       if (made !== 0) throw new Error(`mission.wasm refused the run: ${MADE[made] ?? String(made)}`);
@@ -550,6 +551,7 @@ export function missionFrom(module: WebAssembly.Module): Mission & { separate: (
       if (deployed !== 0) throw new Error(`mission.wasm refused to deploy: ${DEPLOYED[deployed] ?? String(deployed)}`);
     },
     events: () => read(exports.mission_events()) as MissionEvent[],
+    director: director(exports.mission_director),
     state: () => state(exports.mission_state()),
     profile: () => read(exports.mission_profile()) as MissionFile | null,
     fingerprint: () => BigInt.asUintN(64, exports.mission_fingerprint()),
@@ -562,17 +564,18 @@ export class MissionNotLoaded extends Error {}
 
 /** How long a download that failed is left before it is asked for again, milliseconds. */
 const AGAIN_MS = 2000;
-const compiled = () =>
-  WebAssembly.compileStreaming(fetch(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 
 /** The mission's module, fetched and compiled, and asked for once more where that fails. Throws `MissionNotLoaded`
  *  where it fails again. */
-export const loadModule = (): Promise<WebAssembly.Module> =>
-  compiled()
+export function loadModule(): Promise<WebAssembly.Module> {
+  const url = new URL('../../../generated/wasm/mission.wasm', import.meta.url);
+  const compiled = () => WebAssembly.compileStreaming(fetch(url));
+  return compiled()
     .catch(() => new Promise((again) => setTimeout(again, AGAIN_MS)).then(compiled))
     .catch((error: unknown) => {
-      throw new MissionNotLoaded(`mission.wasm did not load: ${String(error)}`);
+      throw new MissionNotLoaded(`${url.pathname.split('/').at(-1)} did not load: ${String(error)}`);
     });
+}
 
 /** The mission, loaded as the page starts. */
 export const loadMission = async () => missionFrom(await loadModule());

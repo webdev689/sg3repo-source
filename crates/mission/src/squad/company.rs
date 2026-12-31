@@ -359,10 +359,26 @@ impl Run {
     }
 
     /// The commanders' own soldiers who are on their feet, by seat, the player's first.
-    pub(crate) fn standing(&self) -> Vec<(usize, Player)> {
+    fn upright(&self) -> impl Iterator<Item = (usize, &Player)> {
         let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up());
-        let mates = mates.filter_map(|mate| Some((mate.own.as_ref()?.seat, mate.body)));
-        (!self.fallen()).then_some((self.seat, self.player)).into_iter().chain(mates).collect()
+        let mates = mates.filter_map(|mate| Some((mate.own.as_ref()?.seat, &mate.body)));
+        (!self.fallen()).then_some((self.seat, &self.player)).into_iter().chain(mates)
+    }
+
+    pub(crate) fn standing(&self) -> Vec<(usize, Player)> {
+        self.upright().map(|(seat, body)| (seat, *body)).collect()
+    }
+
+    /// Only attending commanders can request a patrol. Use seat order even when the
+    /// first player changes. Everyone on the ground still vetoes visible placements.
+    pub(crate) fn field_party(&self) -> [Option<[f64; 2]>; SEATS] {
+        let mut party = [None; SEATS];
+        for (seat, body) in self.upright() {
+            if !self.squad.as_ref().is_some_and(|squad| squad.is_away(seat)) {
+                party[seat] = Some([body.x, body.z]);
+            }
+        }
+        party
     }
 
     /// The eye of a commander's own soldier, any of those on their feet, as `draw` has it.

@@ -142,6 +142,7 @@ test('the board lists every line where it stands, with who says it and for how l
   assert.ok(!lines.some(({ text }) => text === 'BayExtended'), 'a model’s part is no line');
   assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
   assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
+  assert.ok(!lines.some(({ file }) => file === 'client/src/game/directorView.ts'), 'the inspector is for developers');
   assert.ok(!lines.some(({ who }) => who === 'Visor'), 'no player hears the visor');
   const code = new Set(gameWords(root).map(({ file, text }) => file + text));
   const gone = UNMET.flatMap((words) =>

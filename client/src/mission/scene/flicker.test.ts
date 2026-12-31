@@ -326,3 +326,17 @@ test('the seams on the real Flicker cel warm as the wrists converge and stay qui
   assert.ok(radiance(59, false) > radiance(8, false));
   assert.equal(radiance(59, true), 0);
 });
+
+test('a Flicker in a field raid rises from below the surface with the other Husks', () => {
+  const { draw, e, sprites, casts } = scene();
+  Object.assign(e, { t: -0.2, appearance: 0 });
+  draw({ state: 'idle' });
+  assert.equal(sprites.length, 0);
+  for (const appearance of [0, 0.5, 1]) {
+    Object.assign(e, { t: appearance / 3.6, appearance });
+    draw({ state: 'idle' });
+    const expected = floor - (1 - appearance) * 0.85 * enemySize.husk - 24 * unit;
+    assert.ok(Math.abs(sprites.at(-1)![2] - expected) < 1e-8);
+    assert.equal(casts.at(-1)![2], sprites.at(-1)![2]);
+  }
+});

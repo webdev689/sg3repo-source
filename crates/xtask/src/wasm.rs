@@ -7,15 +7,11 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Keep about 10 KB above each measured release to catch unexpected growth. Both modules include the
-/// mission rules. Building for speed adds about 280 KB. Vehicles take 110 KB, a crew's turns on wheels 21, Company
-/// play 80, orbital support 65, posts 95, Expeditions 125 and Conquest battles 130. Packs, terrain, nests and garrisons
-/// share space with navigation, fitted weapons and squad fire. The 47 enemy moves add about 55 KB for
-/// decisions, collision, recovery, squad effects and snapshots. The intro's forked road, suspension,
-/// interceptors, wheel damage and falling spans run in both builds. The measured releases leave
-/// about 10 KB each for compiler variation. With fixed-grade melee, the opening ward, fitted contacts
-/// and breaches, the room measures 2,046,982 bytes and the mission 2,075,928.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_055_000), ("mission-wasm", "mission", 2_084_000)];
+/// Keep about 8 KB above each measured release to catch unexpected growth. Both include the
+/// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
+/// Regional forces, intelligence and garrison behavior bring the releases to 2,109,195 and
+/// 2,139,888 bytes. The optional director inspection module is built separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_117_000), ("mission-wasm", "mission", 2_148_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

@@ -22,11 +22,12 @@ mod contact;
 mod duties;
 #[cfg(test)]
 mod duty_tests;
+mod events;
 mod infantry;
 mod pulse;
 mod roster;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod wreck;
 
 type Point = [f64; 2];
@@ -47,10 +48,10 @@ fn threat(actor: &Enemy) -> bool {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Survey {
-    region: usize,
+    pub(crate) region: usize,
     ours: Gun,
-    seed: u32,
-    places: Vec<Point>,
+    pub(crate) seed: u32,
+    pub(crate) places: Vec<Point>,
     pub(crate) after: Option<u8>,
 }
 
@@ -77,6 +78,35 @@ impl Survey {
             return None;
         }
         Some(Some(Self { region, ours, seed, places, after }))
+    }
+
+    fn pads(&self, land: &Land, exit: Point) -> (Vec<Point>, Random) {
+        let mut random = Random { state: self.seed ^ 0x7d45_2209 };
+        let mut pads = Vec::new();
+        for &spot in &self.places {
+            let valid = |[x, z]: Point| land.open(x, z) && land.reaches(x, z) && land.free(x, z, 0.45);
+            let Some(at) = Some(spot)
+                .filter(|&pt| valid(pt))
+                .or_else(|| land.beside(&mut random, spot, 1., 8.).filter(|&pt| valid(pt)))
+            else {
+                continue;
+            };
+            if pads.iter().all(|&point| gap(point, at) > 12.) && gap(at, exit) > 8. {
+                pads.push(at);
+            }
+        }
+        (pads, random)
+    }
+
+    /// Plan the same staffed destinations the garrison will muster on. Road columns
+    /// can use them at deployment without building another set of navigation fields.
+    pub(crate) fn planned_posts(&self, land: &Land, mission: &crate::sortie::Sortie) -> Vec<Point> {
+        let (pads, _) = self.pads(land, [mission.exit.x, mission.exit.z]);
+        let roster = roster::Roster::plan(self, mission.level, Some(mission));
+        pads.iter()
+            .enumerate()
+            .filter_map(|(id, &at)| (roster.task(id, pads.len()) == Some(Task::Post)).then_some(at))
+            .collect()
     }
 
     pub(crate) const fn has(&self, flag: u8) -> bool {
@@ -161,10 +191,10 @@ pub(crate) struct Front {
     t: f64,
     region: usize,
     ours: Gun,
-    level: usize,
     defense: bool,
     after: Option<u8>,
     calls: calls::Calls,
+    events: events::Events,
     wreck: Option<wreck::Loss>,
     random: Random,
     sites: Vec<Site>,
@@ -194,27 +224,15 @@ pub(crate) struct Front {
 }
 impl Front {
     pub(crate) fn deploy(operation: &Operation, land: &Land) -> Option<Self> {
-        let (survey, level, defense) = match operation {
-            Operation::Sortie(sortie) => (sortie.survey.as_ref()?, sortie.level, false),
-            Operation::Hold(h) => (h.survey.as_ref()?, h.level, true),
+        let (survey, level, mission) = match operation {
+            Operation::Sortie(sortie) => (sortie.survey.as_ref()?, sortie.level, Some(sortie)),
+            Operation::Hold(h) => (h.survey.as_ref()?, h.level, None),
             Operation::Conquest(_) | Operation::Expedition(_) => return None,
         };
         let exit = [operation.exit().x, operation.exit().z];
-        let mut random = Random { state: survey.seed ^ 0x7d45_2209 };
-        let mut pads = Vec::new();
-        for &spot in &survey.places {
-            let valid = |[x, z]: Point| land.open(x, z) && land.reaches(x, z) && land.free(x, z, 0.45);
-            let Some(at) = Some(spot)
-                .filter(|&pt| valid(pt))
-                .or_else(|| land.beside(&mut random, spot, 1., 8.).filter(|&pt| valid(pt)))
-            else {
-                continue;
-            };
-            if pads.iter().all(|&point| gap(point, at) > 12.) && gap(at, exit) > 8. {
-                pads.push(at);
-            }
-        }
-        let roster = roster::Roster::plan(survey, level, operation);
+        let (pads, random) = survey.pads(land, exit);
+        let roster = roster::Roster::plan(survey, level, mission);
+        let defense = mission.is_none();
         let mut routes = Vec::new();
         let mut sites = Vec::new();
         for (i, &at) in pads.iter().enumerate() {
@@ -233,10 +251,10 @@ impl Front {
             t: 0.,
             region: survey.region,
             ours: survey.ours,
-            level,
             defense,
             after: survey.after,
             calls: calls::Calls::default(),
+            events: events::Events::new(survey.seed),
             wreck: None,
             random,
             sites,
@@ -268,6 +286,17 @@ impl Front {
             rallied: false,
         })
     }
+    /// Surveyed posts only. An empty pad or a section on the move cannot project friendly control.
+    pub(crate) fn posts(&self) -> impl Iterator<Item = (Point, bool)> {
+        // The casualty report can move to a fallen patroller. Territorial control stays
+        // with the surveyed post, even if the last casualty died on a different road.
+        self.sites[..self.base_count()]
+            .iter()
+            .zip(&self.routes)
+            .filter(|(site, _)| site.task == Task::Post)
+            .map(|(site, route)| (route.at, site.state != State::Lost))
+    }
+
     pub(crate) fn sent_report(&self) -> bool {
         self.after.is_some()
             && self.sites.iter().any(|site| match site.task {
@@ -339,24 +368,11 @@ impl Front {
             self.rallied = true;
             self.muster(run);
             self.stage_hulls(run);
-            if let Operation::Sortie(sortie) = &*operation
+            if let Operation::Sortie(sortie) = operation
                 && let Some(at) = sortie.satellite()
             {
                 self.sites.push(Site::at(at, Task::Nest));
-                if self.region == 4
-                    && self.level >= 2
-                    && !run.host.iter().any(|actor| actor.kind == Kind::Bulwark)
-                    && let Some(land) = &run.land
-                    && let Some([x, z]) = (0..24).find_map(|_| {
-                        let [x, z] = land.beside(&mut self.random, at, 9., 21.)?;
-                        (land.free(x, z, 2.4)
-                            && land.ceiling(x, z, 2.4, run.grade(x, z)) > run.grade(x, z) + 5.
-                            && run.vacant(70., |a, b| gap([x, z], [a, b])))
-                        .then_some([x, z])
-                    })
-                {
-                    run.spawn(Kind::Bulwark, x, z, 0.75);
-                }
+                self.events.patrol = sortie.satellite_guard(run, at, self.region, self);
             }
         }
         if calling && !self.evac {

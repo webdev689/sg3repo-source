@@ -18,17 +18,14 @@ import { missionTransfer } from '../gpu/passage.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
-import { worldAtlas } from '../gpu/conquestAtlas.ts';
-import { renderer } from '../mission/render/renderer.ts';
 import type { Particle } from '../mission/run.ts';
-import { startWorld } from './startWorld.ts';
+import { startField, startWorld } from './startWorld.ts';
 import { FiringRange } from './firingRange.ts';
 import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
-import { loadTravel } from '../mission/crew/combat.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
 import { AccountLink } from '../net/accounts.ts';
-import { placeOf } from '../net/address.ts';
+import { directorAsked, placeOf } from '../net/address.ts';
 import { dialAlone, dialOnline, type RoomThread } from '../net/channels.ts';
 import { aloneCommanders, onlineCommanders } from '../net/commanders.ts';
 import { CourtLink } from '../net/courtLink.ts';
@@ -38,9 +35,7 @@ import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
 import { gameMenu } from './gameMenus.ts';
 import type { Platform } from '../platform/platform.ts';
-import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
-import { loadMission } from '../rules/mission.ts';
 import { fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { theaterOf } from './conquestWar.ts';
@@ -103,6 +98,12 @@ export async function runGame(
   const { world, mission, poster } = await startWorld(device, layers, stamps, platform);
   const bound = askedMission(platform.search);
   const place = placeOf(platform.search);
+  // The inspector needs director.wasm. Vite removes the panel and its module URL from release workers.
+  const director =
+    (import.meta as ImportMeta & { env: { DEV: boolean } }).env.DEV &&
+    directorAsked(platform.search, self.location.hostname, place)
+      ? new (await import('./directorView.ts')).DirectorView()
+      : null;
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
   // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
   const came = accounts && platform.came && (await accounts.fromDiscord(platform.came).catch(accountsFailed));
@@ -236,15 +237,7 @@ export async function runGame(
   });
   const missions = new Expedition({
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
-    load: async () => {
-      const [rules, pen, shared] = await Promise.all([
-        loadMission(),
-        renderer(device, () => layers.world, stamps, true, worldAtlas(device)),
-        squad ? loadCompany() : undefined,
-        loadTravel(),
-      ]);
-      return shared ? [rules, pen, shared] : [rules, pen];
-    },
+    load: () => startField(device, layers, stamps, !!squad, director),
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
     settled,
@@ -555,6 +548,8 @@ export async function runGame(
             for (const station of [operations, crewConsole, relay, range]) station.lens(galaxy.lens(shown.deckCamera));
           if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
+            if (director && !shell.orders.open && !shell.paused)
+              director.draw(missions.mission, run.sortie?.t, layers.ctx, screen, touch);
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             if (watch.onDeck && shown.deckCamera) cards.push(trackerBounds(platform.view, screen.width));
             if (shown.deckCamera) {
