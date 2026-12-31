@@ -36,7 +36,7 @@ impl Default for Battery {
 }
 
 impl Conquest {
-    pub(super) fn incoming(&self, side: Side, at: [f64; 2]) -> Option<([f64; 2], f64)> {
+    pub(crate) fn incoming(&self, side: Side, at: [f64; 2]) -> Option<([f64; 2], f64)> {
         self.blast_warning(side, |point| apart(point, at))
     }
 
@@ -118,12 +118,12 @@ impl Conquest {
         }
         for shot in &run.works.strikes {
             let side = match shot.by {
-                ordnance::Caller::Commander(_) => Side::Ours,
+                ordnance::Caller::Commander(_) | ordnance::Caller::Squadmate { .. } => Side::Ours,
                 ordnance::Caller::Observer(side, _) => side,
             };
             let [x, _, z] = shot.at;
             match &shot.work {
-                ordnance::Work::Artillery(_) if shot.age < ordnance::sky::HIT => {
+                ordnance::Work::Artillery(jet) if shot.age < ordnance::sky::HIT && !jet.kept => {
                     warnings.push((side, [x, z], ordnance::blast::ARTILLERY.edge));
                 }
                 ordnance::Work::Guns(salvo) => {
@@ -146,17 +146,26 @@ impl Conquest {
             BARRAGE => ordnance::blast::ORBITAL_SHELL.edge + ordnance::guns::BATTERY_REACH,
             _ => ordnance::blast::ARTILLERY.edge,
         };
+        self.army_clear(run, side, point, keep)
+            && (side != Side::Ours || run.vacant(keep + 1., |x, z| apart(point, [x, z])))
+            && !run
+                .vehicles
+                .iter()
+                .any(|car| car.hostile == (side == Side::Theirs) && car.alive() && car.gap(point[0], point[1]) < keep)
+    }
+
+    /// Squad observers see the same radio outage and enemy point defence as the army.
+    pub(crate) fn accepts_strike(&self, at: [f64; 2]) -> bool {
+        self.theater.event != 5 && !self.shielded(Side::Theirs, at)
+    }
+
+    pub(crate) fn army_clear(&self, run: &Run, side: Side, point: [f64; 2], keep: f64) -> bool {
         self.soldiers(run, side).all(|foe| apart(point, [foe.x, foe.z]) > keep + 1.)
             && self
                 .theater
                 .groups
                 .iter()
                 .all(|reserve| reserve.side != side || reserve.count() == 0 || apart(reserve.at, point) > keep + 5.)
-            && (side != Side::Ours || run.vacant(keep + 1., |x, z| apart(point, [x, z])))
-            && !run
-                .vehicles
-                .iter()
-                .any(|car| car.hostile == (side == Side::Theirs) && car.alive() && car.gap(point[0], point[1]) < keep)
     }
 
     fn targets(&self, run: &Run, side: Side) -> Vec<[f64; 3]> {

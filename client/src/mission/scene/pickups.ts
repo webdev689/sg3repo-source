@@ -6,6 +6,7 @@ import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
 import { supplyTier } from '../../platform/supplyGrades.ts';
 import { drawItem } from '../itemArt.ts';
 import type { Receipt } from '../loot.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import type { Ctx } from './frame.ts';
 import type { Edges } from './screen.ts';
@@ -19,6 +20,8 @@ const brass = '#ffd085';
 type Inset = { readonly l: number; readonly r: number; readonly b: number; readonly t: number };
 
 const capacity = (touch: boolean) => (touch ? 4 : 6);
+const touchWidth = 142;
+const tile = { width: 78, height: 26, gap: 4, columns: 3 };
 
 export function notices(receipts: readonly Receipt[], now: number, touch: boolean): Receipt[] {
   // Look beyond the visible slots for Credits. The run owns the combined amount,
@@ -78,7 +81,7 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
   const currency = item.kind === 'credits';
   const compact = !touch && currency;
   const h = touch ? 26 : compact ? 21 : 30;
-  const width = touch ? 142 : 170;
+  const width = touch ? touchWidth : 170;
   const icon = touch ? 0 : width - h;
   ctx.textAlign = touch ? 'left' : 'right';
   ctx.textBaseline = 'alphabetic';
@@ -166,9 +169,21 @@ export function clearPickups(
 ) {
   if (!feedVisible(receipts, now)) return y;
   const box = feedBounds(edge, touch);
-  if (x + 16 < box.x || x - 16 > box.x + (touch ? 142 : 170)) return y;
+  if (x + 16 < box.x || x - 16 > box.x + (touch ? touchWidth : 170)) return y;
   if (y + 25 < box.top || y - 8 > box.bottom) return y;
   return touch ? 86 + edge.t : box.bottom + 13;
+}
+
+/** On a phone with squadmates, share the space under their tab with the orders.
+ * The four receipts fit in two rows of wrist tiles, never wider than the original lane. */
+export function squadFeedBounds(edge: Inset, list: number, open: boolean) {
+  if (open) return;
+  const lane = feedBounds(edge, true);
+  const top = Math.max(list, lane.top);
+  const width = tile.width * 2 + tile.gap;
+  const height = tile.height * 2 + tile.gap;
+  const scale = Math.min(touchWidth / width, (lane.bottom - top) / height);
+  return scale > 0 ? { x: lane.x, top, width, height, scale } : undefined;
 }
 
 /** Responsive safe-area positions. Touch receipts occupy the gap between the portrait and left stick.
@@ -180,10 +195,23 @@ export function drawPickups(
   edge: Inset,
   touch: boolean,
   steady: boolean,
+  squad?: { list: number; open: boolean },
 ) {
   if (!receipts.length) return;
   const rows = notices(receipts, now, touch);
   if (!rows.length) return;
+  if (touch && squad) {
+    const grid = squadFeedBounds(edge, squad.list, squad.open);
+    if (!grid) return;
+    // The retiring picker must not paint its last frame over incoming receipts.
+    fieldMotion.forget('squadOrders');
+    ctx.save();
+    ctx.translate(grid.x, grid.top);
+    ctx.scale(grid.scale, grid.scale);
+    drawTiles(ctx, rows, now, steady, 'squad');
+    ctx.restore();
+    return;
+  }
   const { x, top, bottom } = feedBounds(edge, touch);
   const fit = touch ? Math.min(1, (bottom - top) / (29 * capacity(true))) : 1;
   let y = top;
@@ -202,7 +230,6 @@ export function drawPickups(
 
 // The glass covers the normal lanes. Keep the same receipts and clock on the
 // clear strip to the right of the watch, with room for two rows of three.
-const tile = { width: 78, height: 26, gap: 4, columns: 3 };
 export function wristFeedBounds(edge: Edges) {
   const [x, y] = unitOrigin(edge);
   const top = y + projection.bottom + 12;
@@ -228,6 +255,13 @@ export function drawWristPickups(
   ctx.save();
   ctx.translate(right, top);
   ctx.scale(scale, scale);
+  drawTiles(ctx, rows, now, steady, 'wrist');
+  ctx.restore();
+}
+
+function drawTiles(ctx: Ctx, rows: readonly Receipt[], now: number, steady: boolean, where: 'wrist' | 'squad') {
+  const wrist = where === 'wrist';
+  const columns = wrist ? tile.columns : 2;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
   for (let i = 0; i < rows.length; i++) {
@@ -236,10 +270,8 @@ export function drawWristPickups(
     const { alpha, shift, flash } = motion(now - item.at, steady, item.kind === 'credits');
     ctx.save();
     ctx.globalAlpha *= alpha;
-    ctx.translate(
-      -tile.width - (i % tile.columns) * (tile.width + tile.gap) + shift / 4,
-      Math.floor(i / tile.columns) * (tile.height + tile.gap),
-    );
+    const x = (i % columns) * (tile.width + tile.gap) - shift / 4;
+    ctx.translate(wrist ? -tile.width - x : x, Math.floor(i / columns) * (tile.height + tile.gap));
     ctx.fillStyle = '#07131dec';
     ctx.fillRect(0, 0, tile.width, tile.height);
     ctx.fillStyle = color + '21';
@@ -256,5 +288,4 @@ export function drawWristPickups(
     pickupAmount(ctx, item.count, tile.width - 7, 18, 14, tile.width - tile.height - 10);
     ctx.restore();
   }
-  ctx.restore();
 }

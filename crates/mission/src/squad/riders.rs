@@ -43,6 +43,11 @@ pub(super) struct Seat {
 }
 
 impl Mate {
+    /// Told in their seat to hold where they are, which is wherever they get out of it.
+    fn holds_seat(&self) -> bool {
+        self.order == Order::Hold([self.body.x, self.body.motion.height, self.body.z])
+    }
+
     /// Whether they could take a seat, for all they are told and have to do. A commander's own soldier waits on foot
     /// for whoever plays them.
     pub(super) fn free_to_ride(&self) -> bool {
@@ -259,7 +264,7 @@ impl Run {
         self.sound_at("board", car.x, car.z);
     }
 
-    /// Gets one of them out and onto their feet beside the hull, where one told to hold a place holds that one.
+    /// Gets one of them out and onto their feet beside the hull, where one told to hold in their seat holds.
     pub(super) fn get_out(&mut self, at: usize) {
         let Some(seat) = self.squad.as_mut().and_then(|squad| squad.mates[at].seat.take()) else { return };
         if let Some(squad) = &mut self.squad {
@@ -269,12 +274,12 @@ impl Run {
         let [x, height, z] = self.step_out(&car, seat.chair);
         let Some(squad) = &mut self.squad else { return };
         let mate = &mut squad.mates[at];
+        if mate.holds_seat() {
+            mate.order = Order::Hold([x, height, z]);
+        }
         let me = &mut mate.body;
         (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
         (me.vx, me.vz) = (0., 0.);
-        if matches!(mate.order, Order::Hold(_)) {
-            mate.order = Order::Hold([x, height, z]);
-        }
         (mate.trace, mate.mind) = (None, super::Mind::new(mate.slot));
         self.sound_at("board", car.x, car.z);
     }
@@ -344,7 +349,11 @@ impl Run {
         let guns = !driver && seat.chair.guns(&car);
         let mark = self.with_squad(|squad, run| {
             let mate = &mut squad.mates[at];
-            let ([x, y, z], me) = (car.point(car.frame.mount().ring), &mut mate.body);
+            let [x, y, z] = car.point(car.frame.mount().ring);
+            if mate.holds_seat() {
+                mate.order = Order::Hold([x, y - 0.8, z]);
+            }
+            let me = &mut mate.body;
             (me.x, me.y, me.z, me.motion) = (x, y + 0.8, z, Motion::standing(y - 0.8));
             (me.yaw, me.pitch) = (if guns { car.turret.yaw } else { car.yaw }, 0.);
             mate.handle();

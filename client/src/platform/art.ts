@@ -82,6 +82,7 @@ export const ART = {
   'pause/seals': ['derived/pause/seals.png', '815d4fed5eefd1d2c94e4c15333000c0131b7e5a34a4975dafe0aeec9191fbc2', 132998],
   'pause/symbols': ['derived/pause/symbols.png', 'fd4e11228a5b242720d4907f0fad9ffcfc602218df8f5cae3778b94b4a140a5a', 1042],
   'mission/crew/rig': ['derived/commander/rig.json', '700cfc8a2047fda0c0ef197ae48c5addfb32b2cac6adb0fed36ae273119d2392', 613484],
+  'mission/crew/rescue-fit': ['derived/rescue/fitting.bin', '7710206c2afe2d6834e22506207e1d1d2996b5c353d6627de2c53fe6e1125ea9', 375778],
   'mission/crew/carry': ['derived/rescue/carry.png', '5b46b1433f7e45e6f6fd455edf4f58cf7eabd4e955970e402742bf92552b8afa', 327003],
   'mission/crew/rack': ['derived/rack/boost.png', 'f8b9fbe1ba5edd84af73cb676b1baf3c7323d489ab82d7c10be777f53cae56e3', 164310],
   'mission/crew/travel': ['derived/travel/travel.bin', '5dfabaa14f09ec0df5a3c0edb7e4253ece9972410e725647555f69f17bdb316a', 12106106],

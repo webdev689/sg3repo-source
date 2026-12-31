@@ -148,13 +148,17 @@ impl Conquest {
     }
 
     /// Prefer the quickest exit. A narrow alley can force a shorter move along a wall before breaking clear.
-    fn flee(run: &Run, land: &Land, foe: &Enemy, (centre, radius): Danger) -> Option<Point> {
-        let at = [foe.x, foe.z];
+    fn flee(run: &Run, land: &Land, foe: &Enemy, danger: Danger) -> Option<Point> {
+        Self::escape_blast(run, land, [foe.x, foe.z], foe.id, danger)
+    }
+
+    /// The squad and both armies see the same blast circle and walk the same ground.
+    pub(crate) fn escape_blast(run: &Run, land: &Land, at: Point, id: u32, (centre, radius): Danger) -> Option<Point> {
         let far = apart(at, centre);
         let away = if far > 0.05 {
             libm::atan2(at[0] - centre[0], at[1] - centre[1])
         } else {
-            f64::from(foe.id % 12) * core::f64::consts::TAU / 12.
+            f64::from(id % 12) * core::f64::consts::TAU / 12.
         };
         let reach = clamp(radius + 1.8 - far, 2., 12.);
         let mut best = (far, None);
@@ -362,7 +366,7 @@ impl Conquest {
 
     /// Stand behind the solid's face away from the incoming fire. Try both ends of the nearest two faces
     /// as firing positions. A fallen building automatically supplies its ruins on the next decision.
-    fn walls(land: &Land, at: Point, against: Point) -> [Option<Point>; 6] {
+    pub(crate) fn walls(land: &Land, at: Point, against: Point) -> [Option<Point>; 6] {
         let mut best = [(DASH, None); 2];
         for part in land.field.around(at[0], at[1], DASH) {
             if part.gate() || !part.spans(land.height(at[0], at[1]) + 0.4, 1.2) {

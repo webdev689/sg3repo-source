@@ -26,7 +26,7 @@ export interface Fall {
 }
 export type SquadOrder = 'follow' | 'hold' | 'regroup';
 /** What one of them says as it happens. */
-export type SquadLine = SquadOrder | 'reviving' | 'carrying' | 'up' | 'down';
+export type SquadLine = SquadOrder | 'reviving' | 'carrying' | 'up' | 'down' | 'support' | 'moving' | 'focus';
 
 /** The commanders of a shared mission by their seat, the player's own seat, and whose each soldier is. */
 export interface Company {
@@ -72,6 +72,10 @@ export interface Squadmate {
   readonly sprint: boolean;
   readonly hurt: number;
   readonly order: SquadOrder;
+  readonly focus?: number;
+  readonly focusUntil?: number;
+  readonly holdAt?: readonly [number, number, number];
+  readonly evacuate?: true;
   /** The pad of the soldier they are going to, or carry. */
   readonly errand: number | null;
   readonly patches: number;

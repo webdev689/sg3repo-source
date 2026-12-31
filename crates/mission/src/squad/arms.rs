@@ -6,16 +6,17 @@ use super::{Mate, Squad, apart};
 use crate::foes::bulwark_sites;
 use crate::foes::siege::Quarry;
 use crate::maths::{clamp, hypot, max, min, unit};
-use crate::parts::{Action, Enemy, Status, Trace};
+use crate::parts::{Action, Enemy, Trace};
 use crate::run::Run;
 use crate::tables::{BULWARK_ASPECT, Gun, Kind};
-use alloc::vec::Vec;
+
+mod targets;
 
 /// How far one of them makes an enemy out, metres, on foot and from a vehicle's roof, and how many of the likeliest
 /// they look for at a time.
 const SEES: f64 = 42.;
 const FROM_THE_ROOF: f64 = 60.;
-const LOOKS_FOR: usize = 4;
+const LOOKS_FOR: usize = 8;
 /// Seconds from a new target to the first round at it.
 const SETTLES: f64 = 0.35;
 /// How far past its range a gun is still fired.
@@ -42,6 +43,16 @@ pub(super) struct Shot {
 /// The middle of an enemy, where they aim.
 fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
     [foe.x, run.soles(foe) + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
+}
+
+/// A target can vanish into a duct, phase or go dormant between observation ticks.
+pub(super) fn exposed(foe: &Enemy) -> bool {
+    foe.hp > 0.
+        && foe.t >= 0.
+        && foe.appearance > 0.4
+        && !foe.phased()
+        && foe.ordeal.gone.is_none()
+        && foe.spoor.is_none_or(|trail| !trail.sleeping())
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
@@ -105,7 +116,8 @@ impl Squad {
     /// Only nest sprites turn towards the gun. If a bulkhead or a friendly body
     /// screens the preferred side, the other exposed side can still present a shot.
     pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
-        Self::mark_from(run, self.mates[at].eye(), foe, |point| self.clear(run, at, point))
+        let eye = self.mates[at].eye();
+        Self::mark_from(run, eye, foe, |point| self.clear(run, at, point) && self.sight(run, at, eye, point))
     }
 
     /// A drone sights the same exposed body or vulnerable organ from its own muzzle.
@@ -115,6 +127,9 @@ impl Squad {
         foe: &Enemy,
         clear: impl Fn([f64; 3]) -> bool,
     ) -> Option<([f64; 3], Option<usize>)> {
+        if !exposed(foe) {
+            return None;
+        }
         if foe.kind != Kind::Bulwark {
             let point = chest(run, foe);
             let line = core::array::from_fn(|i| point[i] - eye[i]);
@@ -156,6 +171,9 @@ impl Squad {
 
     /// Face the same socket as the rifle. Keep looking at a covered target until the next search.
     pub(super) fn facing(&self, run: &Run, at: usize, foe: &Enemy) -> [f64; 2] {
+        if foe.kind != Kind::Bulwark {
+            return [foe.x, foe.z];
+        }
         self.mark(run, at, foe).map_or([foe.x, foe.z], |([x, _, z], _)| [x, z])
     }
 
@@ -167,47 +185,6 @@ impl Squad {
         if shot || run.host.iter().any(|foe| coming(&foe)) {
             self.hot = max(self.hot, run.t + super::mind::ANGRY);
         }
-    }
-
-    /// The enemy a squadmate shoots at: near before far, one at someone's throat first, and never one that has not
-    /// noticed the squad before the squad has begun.
-    pub(super) fn pick(&self, run: &Run, at: usize) -> Option<usize> {
-        let mate = &self.mates[at];
-        let hot = run.t < self.hot;
-        let sees = if mate.seat.is_some() { FROM_THE_ROOF } else { SEES };
-        let mut likely: Vec<(f64, usize)> = Vec::new();
-        for (index, foe) in run.host.iter().enumerate() {
-            let far = hypot(&[apart(mate.at(), [foe.x, foe.z]), mate.body.motion.height - run.soles(foe)]);
-            let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
-            // A companion covering a retreat must not open a fresh ward of sleepers.
-            if !able || far > sees || foe.spoor.is_some_and(|trail| trail.sleeping()) || !hot && !comes(foe) {
-                continue;
-            }
-            let others = self.mates.iter().filter(|other| other.slot != mate.slot);
-            let shared = others.filter(|other| other.mind.target == Some(foe.id)).count() as f64;
-            let weight = far
-                * if foe.status == Status::Attack { 0.5 } else { 1. }
-                * if mate.mind.target == Some(foe.id) { 0.7 } else { 1. }
-                * if foe.kind == Kind::Nest { 2.5 } else { 1. }
-                * (1. + 0.25 * shared);
-            likely.push((weight, index));
-        }
-        let land = run.land.as_ref()?;
-        for _ in 0..LOOKS_FOR.min(likely.len()) {
-            let mut best = 0;
-            for (n, one) in likely.iter().enumerate() {
-                if one.0 < likely[best].0 {
-                    best = n;
-                }
-            }
-            let (_, index) = likely.swap_remove(best);
-            if let Some((point, part)) = self.mark(run, at, &run.host[index])
-                && (part.is_some() || land.sees(&run.damage, mate.eye(), point))
-            {
-                return Some(index);
-            }
-        }
-        None
     }
 
     /// A tick with an enemy before them: they bring the gun to bear and fire it in short pulls, held off while anyone
@@ -227,18 +204,15 @@ impl Squad {
         let range = mate.kit.reach();
         let mind = &mut mate.mind;
         mind.aimed = if off < 0.12 { mind.aimed + dt } else { 0. };
-        if mind.aimed < SETTLES || far > range * STRETCH || run.t < mind.rests {
+        let settles = if far < 5. { SETTLES * 0.6 } else { SETTLES };
+        if mind.aimed < settles || far > range * STRETCH || run.t < mind.rests {
             return None;
         }
         if mate.rounds == 0 {
             mate.reload();
             return None;
         }
-        if !mate.ready()
-            || part.is_none()
-                && (!self.clear(run, at, point)
-                    || run.land.as_deref().is_some_and(|land| !land.sees(&run.damage, eye, point)))
-        {
+        if !mate.ready() || part.is_none() && (!self.clear(run, at, point) || !self.sight(run, at, eye, point)) {
             return None;
         }
         let mate = &mut self.mates[at];
@@ -260,7 +234,9 @@ impl Squad {
         if mate.mind.pull == 0 {
             // The last two shots are close together. Honour the remaining burst cycle.
             let recovery = if mate.kit.is_burst() { (3. * 2.25 - 2.) * interval } else { interval };
-            mate.mind.rests = run.t + recovery + 0.7 + 1.1 * self.random.draw();
+            // Under a rush take the next pull sooner. The gun still pays its actual recovery.
+            let pause = (0.7 + 1.1 * self.random.draw()) * if far < 6. { 0.35 } else { 1. };
+            mate.mind.rests = run.t + recovery + pause;
         }
         (mate.action, mate.act, mate.sprint) = (Action::Fire, 0., false);
         let relative = far / range;
@@ -296,7 +272,12 @@ impl Squad {
 
     /// Whether nobody of the squad stands between them and where they aim. Those in a vehicle with them do not.
     pub(super) fn clear(&self, run: &Run, at: usize, point: [f64; 3]) -> bool {
-        self.lane(run, Some(self.mates[at].slot), self.mates[at].eye(), point)
+        self.clear_from(run, at, self.mates[at].eye(), point)
+    }
+
+    /// Evaluate a prospective shooting position and the live muzzle against the same friendly bodies.
+    pub(super) fn clear_from(&self, run: &Run, at: usize, eye: [f64; 3], point: [f64; 3]) -> bool {
+        self.lane(run, Some(self.mates[at].slot), eye, point)
     }
 
     pub(crate) fn lane(&self, run: &Run, skip: Option<u32>, eye: [f64; 3], point: [f64; 3]) -> bool {

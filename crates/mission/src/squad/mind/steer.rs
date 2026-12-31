@@ -54,7 +54,11 @@ impl Squad {
         if gap < LEADS {
             let near = (0..4).filter(|&slot| slot != self.mates[at].slot);
             let there = near.filter_map(|slot| Some((slot, self.place(run, slot)?)));
-            let slot = there.filter(|(_, place)| apart(*place, goal) < BESIDE).map(|(slot, _)| slot).next();
+            // A nearby leader may be on the wrong side of the casualty's wall.
+            let slot = there
+                .filter(|(_, place)| apart(*place, goal) < BESIDE)
+                .min_by(|(_, a), (_, b)| apart(*a, goal).total_cmp(&apart(*b, goal)))
+                .map(|(slot, _)| slot);
             if let Some((slot, first)) = slot.and_then(|slot| Some((slot, land.way_to(slot, from)?))) {
                 self.mates[at].mind.trail.clear();
                 let mut way = core::iter::successors(Some(first), |&point| land.way_to(slot, point)).take(SKIPS);

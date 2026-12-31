@@ -30,6 +30,7 @@ import { canDress, packAction, playedAt, syncReturn, type FieldRun, type Kit, me
 import { wardrobeAct } from './pauseChoices.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
 import { SquadCall } from './squadCall.ts';
+import { commands } from '../mission/scene/squadHud.ts';
 import { shellAction } from './shellAction.ts';
 import { ThreatMusic } from './threatMusic.ts';
 import { SoundTracks } from './soundTracks.ts';
@@ -184,6 +185,7 @@ export class Shell {
   stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
       for (const chord of [this.quick, this.orders]) chord.reset();
+    if (this.orders.active && (!commands(run) || mountOf(run))) this.orders.reset();
     // Simulation follows the input frame. Never paint a seat's open map on the soldier who just got out.
     if (this.wrist.active && !this.wrist.current(run)) {
       this.wrist.reset();

@@ -987,15 +987,36 @@ each called five seconds ahead. They make for a machine that must stand for five
   ahead, one on either side, where the player sees them and does not shoot past them, and the third behind. The
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
-- **Four orders**, Follow, Hold Position, Regroup and Revive, to all of them or to the one the player looks at: T held
-  and a number, D-pad down held and a face button, or the Squad tab by touch. A tap of either refills from the
-  Ordnance Pack instead (`holdSeconds` in `squadCall.ts`), and so does a hold when there is nobody to order.
-- **Whoever falls** is revived in the shared recovery's time (`rules::recovery`) for one of the mission's shared
-  revives, by the player or a squadmate, or carried when none is left (`squad/aid.rs`). A carrier walks, fires nothing
-  and calls nothing in; firing sets the other down. Who is carried into the way out's circle is brought back.
-  Squadmates cannot climb: they reach whoever went down on top of something from beside it, and where no way leads
-  near, from further and further off (`Squad::stretch`). A floor that stairs lead to they go up to.
-- **Last Stand**: with the player down and no revive left, the player goes on as a squadmate still standing, with that
+- **Squad orders** use the Squad tab, T and a number, or D-pad down and a face button. Tap T or D-pad down
+  to refill from the Ordnance Pack. A commander orders only their own recruits. The first four commands keep
+  their original shortcuts. On a controller, hold D-pad down and then RB for the next four: RB on its own throws a
+  grenade.
+  - 1 Follow, 2 Hold position and 3 Regroup go to the recruit in view or the whole team. Aim at a parked
+    vehicle and Regroup to assign a driver. Follow, Hold position and Regroup call helpers back and set patients down.
+  - 4 Revive sends a helper. When the pool runs out, the same button sends them to carry the casualty. With charges
+    left, 8 Carry orders a lift without spending a charge. The commander can switch their own approaching helper to
+    Carry before treatment starts. Once hands are on a patient, a second helper cannot take over. If the commander
+    goes down with a revive left and no recruit is free, one who was sent to carry sets the casualty down and comes to
+    them. Follow, Hold position and Regroup interrupt a lift. A carrier follows the commander until extraction starts,
+    then takes the patient to the ring.
+  - 5 Move and hold assigns separate positions around the patch of ground under the crosshair, within 40 m.
+    6 Focus fire marks the enemy in sight for up to 12 seconds. Both go to all available recruits in the
+    commander's crew and leave active rescues alone, even when a recruit stands under the crosshair.
+  - 7 Support asks a recruit for a safe strike on a visible target or a supply drop. See [[Ordnance]].
+- **In combat**, recruits cover a rescuer and respond to immediate threats before returning to a marked target.
+  They spread fire across lesser threats, move out of an obstructed firing lane, look for cover to reload or heal,
+  and stagger early reloads. A guard can dodge a telegraphed attack and return to their post.
+- **Whoever falls** keeps their field appearance. The rescue rig samples the deployed head and uniform separately
+  for the casualty and carrier. The authored rescue in the opening keeps its story characters.
+  Hold Use by a patient to spend a shared revive on completion. To lift with charges left, aim and press Use
+  (right mouse and E or LT and A), or tap Carry on touch. With no charges, Use alone lifts. Use sets the patient
+  down. Neither lifting nor setting down spends a charge. A carrier walks and cannot call in ordnance. Firing
+  releases the casualty. A soldier carried into the extraction circle can get out with the carrier.
+  A wall, barrier or vehicle blocks contact. Soldiers keep walking around it even at arm's length.
+  Recruits take the stairs between floors. They can still reach up from beside a prop they cannot climb.
+  A quick tap to set someone down survives between ticks. Holding Use after the tap cannot spend a revive.
+- **Last Stand** becomes available when no active commander remains standing and no revives remain.
+  Until then a fallen commander can still see who is carrying them. The player takes over a standing recruit with that
   soldier's weapon and the same support. Whoever carried the cell lets it go where they fell. With nobody standing the
   mission has failed.
 - **On the page**, `squadHud.ts` has the squad's rows, orders, names, marks and the choice in Last Stand, `squadCall.ts`

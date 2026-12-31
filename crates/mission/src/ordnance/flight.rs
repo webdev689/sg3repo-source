@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 /// Seconds since the throw. The bomb comes off level and its fins slow it before impact.
 const OVER: f64 = HIT - 0.72;
-const RELEASE: f64 = HIT - 0.98;
+pub(super) const RELEASE: f64 = HIT - 0.98;
 pub(super) const BOMB_END: f64 = HIT + 0.95 + TOLD;
 pub(super) const GUN_END: f64 = OPENS + FIRING + 5.;
 /// A sphere enclosing the nose, tail, slung guns and both 8.45 m wings, even in the bank.
@@ -37,6 +37,8 @@ pub(crate) struct Fletcher {
     lift: f64,
     dive: f64,
     climb: f64,
+    /// It keeps its bomb, to spare a friend below, and flies on.
+    pub(crate) kept: bool,
 }
 
 /// Along and above the beacon or lane origin, and the rates of change of both.
@@ -89,7 +91,7 @@ impl Fletcher {
             from[0] -= 2. * way[0];
             from[2] -= 2. * way[1];
         }
-        let mut path = Self { from, way, attack, turn: 1., lift: 0., dive: 0., climb: 0. };
+        let mut path = Self { from, way, attack, turn: 1., lift: 0., dive: 0., climb: 0., kept: false };
         let Some(land) = land else { return path };
         path.clear(land);
         // Try the other wing only if the exit is obstructed. Prefer the lower attack, then the shallower climb.
@@ -229,7 +231,7 @@ impl Fletcher {
         out.open("bomber", "{");
         self.craft(age).write(out);
         out.number("crossingY", self.crossing_y());
-        if age < HIT {
+        if age < HIT && !self.kept {
             vector(out, "release", self.craft(RELEASE).place([0., -1.5, 0.]));
         }
         out.close("}");

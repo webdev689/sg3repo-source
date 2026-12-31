@@ -4,13 +4,11 @@ import { mountOf } from '../mission/mount.ts';
 import { toolUp } from '../mission/repairs.ts';
 import { handsFull } from '../mission/squad.ts';
 import { canRefill } from '../mission/scene/touch.ts';
-import { commands, successors } from '../mission/scene/squadHud.ts';
+import { commands, squadChoices, successors } from '../mission/scene/squadHud.ts';
 import type { MissionAct } from '../rules/input.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Caller } from './quickCall.ts';
 import type { Shell } from './shell.ts';
-
-const given = ['follow', 'holdPosition', 'regroup', 'revive'] as const;
 
 /** A tap becomes a hold at the same point for the blade and squad controls. */
 export const holdSeconds = 0.26;
@@ -65,7 +63,8 @@ export class SquadCall {
   /** The order at a place in the list, as the rules hear it. */
   order(run: FieldRun, index: number): MissionAct | undefined {
     this.cancelTap();
-    const order = given[index];
+    const order = squadChoices[index]?.act;
+    if (order === 'evacuate' && !run.squad?.charges) return undefined;
     if (!this.open || !order || !commands(run)) return undefined;
     if (this.caller === 'tab') this.reset();
     else this.used = true;
@@ -81,11 +80,11 @@ export function refill(shell: Shell) {
 }
 
 /** With no orders to give, T and D-pad down refill immediately. Otherwise wait for the chord. */
-export function openOrders(shell: Shell, caller: Caller) {
+export function openOrders(shell: Shell, caller: Caller, shortcut = false) {
   const { run, orders } = shell;
   if (!run || shell.route || shell.wrist.active || shell.quick.active || !shell.playable()) return;
   if (!commands(run)) {
-    if (caller !== 'tab') refill(shell);
+    if (caller !== 'tab' && !shortcut) refill(shell);
     return;
   }
   if (caller === 'tab' && orders.open) orders.reset();

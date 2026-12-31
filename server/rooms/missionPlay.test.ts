@@ -308,3 +308,38 @@ test('the room freezes the field at launch for both commanders, even as the camp
     assert.deepEqual(ada.state().front, ben.state().front);
   }
 });
+
+test('a guest moves their own recruit to a mark and both pages agree after the guest returns', async () => {
+  const hers = crewOf(2, 'Harrow'),
+    his = crewOf(2, 'Quill');
+  const { arrives, pass, gone } = pads({ ada: hers, ben: his });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  const ben = await arrives('ben', { ready: true, squad: idsOf(his) });
+  pass(3.3);
+  ada.lands();
+  ben.lands();
+  pass(1);
+  const post = (page: CompanyPage) => {
+    const { mates } = page.state().squad;
+    const left = mates.find((mate) => mate.slot === 2);
+    const right = mates.find((mate) => mate.slot === 3);
+    assert.ok(left && 'order' in left && left.order === 'follow');
+    assert.ok(right && 'order' in right && right.order === 'hold' && 'holdAt' in right);
+    assert.ok(Array.isArray(right.holdAt) && right.holdAt.length === 3);
+    assert.ok(right.holdAt.every(Number.isFinite));
+    return right.holdAt.map(Number);
+  };
+  pass(0.1, (page) => (page === ben ? { look: [0, -0.45] } : {}));
+  pass(1 / 60, (page) => (page === ben ? { acts: ['moveHold'] } : {}));
+  pass(1);
+  const before = post(ada);
+  assert.deepEqual(post(ben), before);
+  gone(ben);
+  pass(1);
+  const back = await arrives('ben');
+  pass(0.1);
+  back.lands();
+  pass(2);
+  assert.deepEqual(post(back), before);
+  assert.deepEqual(post(ada), before);
+});

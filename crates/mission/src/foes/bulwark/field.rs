@@ -31,6 +31,12 @@ fn distance(foe: &Enemy, [x, z]: [f64; 2]) -> f64 {
     hypot(&[x - foe.x, z - foe.z])
 }
 
+impl Volley {
+    pub(crate) fn warns(&self, [x, z]: [f64; 2], pad: f64) -> bool {
+        on_lane(self, x, z, pad)
+    }
+}
+
 fn on_lane(volley: &Volley, x: f64, z: f64, pad: f64) -> bool {
     volley.tracks.iter().any(|[a, b]| area_dist(x, z, *a, *b) <= volley.radius + pad)
 }
@@ -67,7 +73,7 @@ impl Run {
     }
 
     /// A shock follows the ground, so a closed gate blocks it even after the windup has started.
-    fn guard_reaches(&self, foe: &Enemy, [x, z]: [f64; 2]) -> bool {
+    pub(crate) fn guard_reaches(&self, foe: &Enemy, [x, z]: [f64; 2]) -> bool {
         self.land.as_deref().is_some_and(|land| {
             land.straight([foe.x, foe.z], [x, z], 0.08)
                 && land.sees(&self.damage, [foe.x, self.soles(foe) + 0.75, foe.z], [x, self.floor(x, z) + 0.65, z])

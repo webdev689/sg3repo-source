@@ -41,16 +41,24 @@ class Figure {
   });
   private readonly lies = actor();
   private shown = '';
+  private risingPicture: Picture | undefined;
+  private wearer = '';
   private down = false;
   private turned = -Infinity;
-  private seen = 0;
+  private seen = -Infinity;
+
+  hidden() {
+    this.seen = -Infinity;
+  }
 
   /** How far they are up, 0 on the ground and 1 on their feet. */
-  up(down: boolean, t: number, steady: boolean) {
-    if (t < this.seen || this.seen < t - 1) [this.down, this.turned] = [down, -Infinity];
+  up(wearer: string, down: boolean, t: number, steady: boolean) {
+    if (this.wearer !== wearer || t < this.seen || this.seen < t - 1 || steady)
+      [this.down, this.turned] = [down, -Infinity];
+    this.wearer = wearer;
     this.seen = t;
     if (down !== this.down) [this.down, this.turned] = [down, t];
-    const f = steady ? 1 : clamp((t - this.turned) / (down ? falls : rises));
+    const f = clamp((t - this.turned) / (down ? falls : rises));
     return down ? 1 - ease(f) : ease(f);
   }
 
@@ -59,8 +67,10 @@ class Figure {
     // The wake-up was drawn at 16 frames a second.
     const at = Math.round(((up - flat) / (1 - flat)) * upright * 16) / 16;
     const key = JSON.stringify([look, at]);
+    if (this.risingPicture && key === this.shown) return this.risingPicture;
     const picture = this.lies(look, 'idle', 0, 0, recovery(rig.bones.idle[0]![0]!, at));
-    if (key !== this.shown) g.dirty(picture);
+    this.risingPicture = picture;
+    g.dirty(picture);
     this.shown = key;
     return picture;
   }
@@ -73,7 +83,7 @@ function figureOf(slot: number) {
 }
 
 const lookOf = (slot: number) => {
-  const member = run.members?.[slot];
+  const member = run.members?.[slot] ?? (slot === run.squad?.me ? run.profile.pilot : undefined);
   return member && memberIdentity(member).look;
 };
 
@@ -144,14 +154,18 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
 }
 
 function pair({ by, slot, action, carrier, lying: at }: Carry) {
-  const look = lookOf(by);
+  // The lens can still be inside the patient as a lift starts, a set-down ends, or a wall closes in.
+  if (slot === run.squad!.me && !outsideView) return;
+  const look = lookOf(by),
+    patient = lookOf(slot);
   // Whoever is in the player's own arms is out of their sight until the lens stands back.
-  const paired = by !== run.squad!.me || outsideView;
+  const paired = !!look && (by !== run.squad!.me || outsideView);
   const pose = carryPose(action, carrier, at, sideFrom(g.cam, carrier.x, carrier.z), paired);
-  if (!look || !pose) return;
+  if (!patient || !pose) return;
   const { x, z } = pose,
     feet = feetOf({ ...at, x, z });
-  drawPair(g, by, pose, look, feet, 0, lookOf(slot), beneath(x, feet, z, 1.14)[1]);
+  // With no carrier record only the grounded end poses are visible.
+  drawPair(g, by, pose, look ?? patient, feet, 0, patient, beneath(x, feet, z, 1.14)[1]);
 }
 
 /** Whether somebody is far enough behind the lens that not even their shadow shows. */
@@ -162,6 +176,8 @@ export function drawSquad() {
   const { squad, t } = run;
   jets.clear();
   if (!squad) return jets;
+  // A slot can return to the squad after the player has been controlling it.
+  figures.get(squad.me)?.hidden();
   // Whoever is in a vehicle is inside it.
   const held = carries(run),
     aboard = [...(run.conquest?.armour.crews ?? []).map(({ pad }) => pad), ...(run.seated ?? [])],
@@ -170,9 +186,14 @@ export function drawSquad() {
   const lain = [{ fall: squad.fall, p: run.p }, ...squad.mates];
   for (const mate of squad.mates) {
     const { slot, p, fall } = mate,
-      look = lookOf(slot);
-    const up = figureOf(slot).up(!!fall, t, prefs.steady);
-    if (!look || mate.aboard !== undefined || busy.has(slot) || behind(p)) continue;
+      member = run.members?.[slot];
+    if (!member) {
+      figures.get(slot)?.hidden();
+      continue;
+    }
+    const up = figureOf(slot).up(`${member.faction}/${member.seed}`, !!fall, t, prefs.steady);
+    if (mate.aboard !== undefined || busy.has(slot) || behind(p)) continue;
+    const { look } = memberIdentity(member);
     if (up < flat) {
       const feet = feetOf(p);
       drawPair(g, slot, pronePose(p, t + slot), look, feet, 0, look, beneath(p.x, feet, p.z, 1)[1]);

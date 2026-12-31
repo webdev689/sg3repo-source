@@ -161,9 +161,14 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
       if (run.canOrder)
         squad.push(
           ['Order the squad', `Hold ${keys.orders} + number`, 'Hold ↓ + face button', 'Squad / order'],
+          ['Move & hold / Focus fire', keys.orders + ' + 5 / 6', '↓ + RB + A / B', 'Squad / aim at target'],
+          ['Support / Carry order', keys.orders + ' + 7 / 8', '↓ + RB + X / Y', 'Squad / Support or Carry'],
           ['Cancel orders', 'Release held ' + keys.orders, 'Release held ↓', 'Tap Squad again'],
         );
-      squad.push(['Revive a squadmate', 'Hold ' + keys.interact, 'Hold A', 'Hold USE'], carry);
+      squad.push(
+        ['Revive a squadmate', 'Hold ' + keys.interact, 'Hold A', 'Hold USE'],
+        ['Carry / Set down', 'Right click + ' + keys.interact + ' / ' + keys.interact, 'LT + A / A', 'Carry / Use'],
+      );
       group('Squad', squad);
     }
     if (field) system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);

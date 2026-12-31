@@ -71,7 +71,7 @@ pub struct Ordeal {
     /// Harm from heat not yet settled, when some last was, and the seat of whoever's fire it is.
     pub(crate) owed: f64,
     pub(crate) told: f64,
-    pub(crate) by: usize,
+    pub(crate) by: super::fire::Source,
 }
 
 impl Ordeal {
@@ -114,6 +114,7 @@ impl Ordeal {
             return;
         }
         out.open("ordeal", "{");
+        self.by.write(out);
         for (key, value) in [("up", self.up()), ("tilt", self.tilt), ("char", self.char), ("burn", self.burn)] {
             out.number(key, value);
         }

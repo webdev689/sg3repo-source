@@ -87,6 +87,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   never came back and run out of soldiers for good, and friendly posts are attacked and defended without the player
   ([[Operations]]). A patrol can now pass a squad that stands still at its landing. Not yet known: how it plays with
   four people, how hard it is above Normal, and how it runs on a phone.
+- **Soldiers keep their own face, headgear and uniform when they are carried, a commander can carry with revives left,
+  and recruits take eight orders, dodge what is announced and call strikes and supplies from a reserve of their own**
+  ([[Operations]], [[Ordnance]]). Not yet known: how the orders feel with a pad and on a real phone, and how a rescue
+  goes with four people.
 - **Loot, the grid inventory, the workshop, patrols, vehicle crews and rescues are in**, all on one store. The two
   pull requests they came in each had their own, so Claude joined them: the calls that took are a table for the owner
   to change ([[Everything Found on a Mission Goes Into One Store]]).

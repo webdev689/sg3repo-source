@@ -7,9 +7,13 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Keep the existing release margin. The field utility simulation added 13,345 bytes to the
-/// room and 14,533 to the mission on its original base. Both ship the same drone and supply rules.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_131_000), ("mission-wasm", "mission", 2_163_000)];
+/// Keep about 5 KB above each measured release to catch unexpected growth. Both include the
+/// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
+/// Regional forces, intelligence and garrison behavior, with the blades' upgrades, bring the
+/// releases to 2,111,952 and 2,142,688 bytes. Squad orders, rescue and orbital support add about
+/// 48 KB per module. The drone and resupply rules add about 11 KB to each release.
+/// The optional director inspection module is built separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_176_000), ("mission-wasm", "mission", 2_209_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

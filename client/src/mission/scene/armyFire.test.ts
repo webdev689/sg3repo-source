@@ -4,7 +4,8 @@ import { biggest, fireMission, wayOut } from './strikeCue.ts';
 import { BOMB, OPENS, PIECE } from '../ordnance/clock.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { STRIKE_AT } from '../render/strikeGround.ts';
-import { lay, marked } from '../ordnance/warnings.ts';
+import { lay, marked, standing } from '../ordnance/warnings.ts';
+import type { StrikeWork } from '../../rules/ordnance.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import type { Host, Run } from '../run.ts';
 
@@ -133,4 +134,17 @@ test('rail locks compare live hostile vehicles with troops by full hull strength
   const tank = { ...mech, id: 3, frame: 'meerkat', full: 680, x: 10 } as const;
   assert.equal(biggest([soldier], target, 10, [mech, tank]), tank);
   assert.equal(biggest([soldier], target, 10, [{ ...mech, x: 10 }, mech]), mech);
+});
+
+test('a jet that keeps its bomb to spare a friend flies on without a warning or a beacon', () => {
+  const pose = { at: [0, 60, 4], right: [-1, 0, 0], up: [0, 1, 0], nose: [0, 0, -1] } as const;
+  const falls: StrikeWork = {
+    ...{ slot: PIECE.artillery, anothers: true, age: 2.5, x: 0, y: 0, z: 0, yaw: 0, seed: 1 },
+    bomber: { ...pose, release: [0, 58, 4] },
+  };
+  const kept: StrikeWork = { ...falls, bomber: pose };
+  const near = { x: 1, y: 0, z: 0 };
+  const marks = (work: StrikeWork) => marked({ p: near, works: [work] } as unknown as Run, () => 0).length;
+  assert.deepEqual([!!wayOut(falls, near), marks(falls), standing(falls)], [true, 1, true]);
+  assert.deepEqual([!!wayOut(kept, near), marks(kept), standing(kept)], [false, 0, false]);
 });

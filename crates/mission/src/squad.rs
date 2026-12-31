@@ -26,6 +26,7 @@ mod prey;
 mod riders;
 mod state;
 mod stations;
+mod support;
 mod tally;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
@@ -89,6 +90,10 @@ pub(crate) struct Mate {
     fresh: f64,
     hurt: f64,
     order: Order,
+    /// Marked hostile and the time the fire order expires, independent of movement.
+    focus: Option<(u32, f64)>,
+    /// The commander requested a lift even if treatment is available.
+    evacuate: bool,
     /// Whom they go to help, by pad.
     errand: Option<u32>,
     /// Their seat in a called vehicle.
@@ -123,6 +128,8 @@ impl Mate {
             fresh: 0.,
             hurt: 0.,
             order: Order::Follow,
+            focus: None,
+            evacuate: false,
             errand: None,
             seat: None,
             escort: None,
@@ -151,6 +158,7 @@ impl Mate {
     /// Whoever had the soldier lets them go, or has them back: nothing they were about goes on.
     fn change_hands(&mut self) {
         self.escort = None;
+        (self.focus, self.evacuate) = (None, false);
         (self.order, self.errand, self.trace) = (Order::Follow, None, None);
         (self.action, self.act, self.aim, self.sprint) = (Action::Idle, 0., 0., false);
         self.rounds = self.rounds.min(self.kit.arms().mag);
@@ -201,6 +209,8 @@ pub struct Squad {
     heading: [f64; MOST + 1],
     /// Until when they shoot at whatever they see, not only at what comes at them.
     hot: f64,
+    /// Fire support follows the commander’s seat through changes of soldier and connection.
+    radio: support::Radio,
     random: Random,
 }
 
@@ -305,6 +315,7 @@ impl Run {
             said: None,
             heading: [me.yaw; MOST + 1],
             hot: 0.,
+            radio: support::Radio::default(),
             random: Random { state: self.random.state ^ 0x51ed_270b },
         }));
     }
@@ -550,6 +561,7 @@ impl Run {
             self.ride_along(at, dt);
         }
         self.with_squad(|squad, run| squad.lay_hands(run, held));
+        self.squad_support();
     }
 }
 

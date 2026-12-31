@@ -4,8 +4,17 @@ import { itemCell, itemSide, lootColor, lootIcon, lootName, lootTier } from '../
 import { pickupCue, type Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import type { Ctx } from './frame.ts';
-import { clearPickups, motion, notices, pickupAmount, pickupLabel, wristFeedBounds } from './pickups.ts';
+import {
+  clearPickups,
+  motion,
+  notices,
+  pickupAmount,
+  pickupLabel,
+  squadFeedBounds,
+  wristFeedBounds,
+} from './pickups.ts';
 import { edges, REF_SCREEN } from './screen.ts';
+import { squadLayout } from './squadHud.ts';
 
 const first: Receipt = { id: 12, at: 4.5, kind: 'credits', count: 9, tier: 0 };
 const merged = { ...first, id: 16, at: 6, count: 16 };
@@ -172,4 +181,31 @@ test('Medpatch pickups display the grade, name and exact stack amount in both la
       '+3 12px DM, monospace',
     ]);
   }
+});
+
+test('the touch pickup burst clears the whole squad tab and gives way to orders without losing receipts', () => {
+  const receipts = [merged, gear, { ...gear, id: 24 }, { ...gear, id: 25 }];
+  const before = notices(receipts, 7, true);
+  assert.equal(before.length, 4);
+  for (const screen of [
+    REF_SCREEN,
+    { width: 935, height: 432, safe: [0, 52, 23, 52] as const },
+    { width: 768, height: 540, safe: [9, 24, 8, 11] as const },
+    { width: 768, height: 432, safe: [10, 50, 35, 22] as const },
+  ]) {
+    const edge = edges(screen);
+    for (const count of [1, 2, 3]) {
+      const layout = squadLayout(edge, true, count);
+      const grid = squadFeedBounds(edge, layout.list, false)!;
+      const { top, height, x, width, scale } = grid;
+      assert.ok(scale > 0 && scale <= 1);
+      assert.ok(top > layout.tab + layout.height);
+      assert.ok(top + height * scale <= 239 + edge.b, 'above the left stick');
+      assert.ok(x - (motion(0, false).shift * scale) / 4 >= edge.l);
+      assert.ok(x + width * scale <= edge.l + 155, 'inside the receipt lane');
+      assert.equal(squadFeedBounds(edge, layout.list, true), undefined);
+      assert.deepEqual(squadFeedBounds(edge, layout.list, false), grid);
+    }
+  }
+  assert.deepEqual(notices(receipts, 8, true), before);
 });

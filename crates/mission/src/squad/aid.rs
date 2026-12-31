@@ -1,7 +1,9 @@
-//! Whoever of the squad is down, and what is done about it: brought back for one of the revives the mission gives, or,
-//! with none left, carried out over someone's shoulders. The player and the squadmates do it alike, by the shared
+//! Whoever of the squad is down, and what is done about it: brought back for one of the revives the mission gives, or
+//! carried out over someone's shoulders without spending one. The player and the squadmates do it alike, by the shared
 //! recovery's own clock (`rules::recovery`). With none left and the player's own soldier down, the player goes on as
 //! one of the squadmates still standing.
+
+mod contact;
 
 use super::mind::LADEN;
 use super::{FRESH, HEARS, MOST, Mate, Order, Squad, WAKES, apart};
@@ -88,8 +90,15 @@ impl Squad {
         if flat - more > REACH {
             return flat - more;
         }
-        let storeys = land.map_or(f64::INFINITY, |land| (land.storey(from) - land.storey(to)).abs());
-        max(0., hypot(&[flat, min(storeys, (from[1] - to[1]).abs())]) - more)
+        // A stuck helper may reach up to an unwalkable prop. Time never erases a
+        // storey or gives a shortcut through a wall, a hull or a closed barrier.
+        let deck = land.map_or(to[1], |land| land.storey(to));
+        let storeys = land.map_or(f64::INFINITY, |land| (land.storey(from) - deck).abs());
+        let gap = hypot(&[max(0., flat - more), min(storeys, (from[1] - to[1]).abs())]);
+        if gap <= REACH && to[1] <= deck + STEP && !Self::contact(run, from, to) {
+            return f64::INFINITY;
+        }
+        gap
     }
 
     fn at_work(&self, slot: u32, state: impl Fn(State) -> bool) -> bool {
@@ -107,46 +116,6 @@ impl Squad {
         self.at_work(slot, |state| matches!(state, State::Lift | State::Lower | State::Revive))
     }
 
-    // Revive, automatic rescue and the closing steps of a lift all need
-    // contact at the actual deck height. A narrow gate can separate two
-    // soldiers well within arm's reach, including on an upper walkway.
-    fn aid_gap(&self, run: &Run, helper: u32, patient: u32) -> f64 {
-        let (Some(from), Some(to)) = (self.place(run, helper), self.place(run, patient)) else {
-            return f64::INFINITY;
-        };
-        let low = self.feet(run, helper).unwrap_or_default();
-        let high = self.feet(run, patient).unwrap_or_default();
-        let distance = hypot(&[apart(from, to), low - high]);
-        if distance <= REACH
-            && matches!(run.operation.as_deref(), Some(Operation::Expedition(_)))
-            && let Some(land) = &run.land
-            && !land.sees(&run.damage, [from[0], low + 0.75, from[1]], [to[0], high + 0.48, to[1]])
-        {
-            return f64::INFINITY;
-        }
-        distance
-    }
-
-    /// Whom the player can see to where they stand, and what they would do.
-    fn offers(&self, run: &Run) -> Option<(u32, Help)> {
-        if self.down.is_some() || run.dead || run.player.motion.climbing() || run.laden() {
-            return None;
-        }
-        let me = [run.player.x, run.player.z];
-        let carried = |mate: &&Mate| {
-            mate.fall.as_ref().is_some_and(|fall| fall.helper() == Some(self.me) && fall.state() != State::Revive)
-        };
-        if let Some(mate) = self.mates.iter().find(carried) {
-            return Some((mate.slot, Help::Lower));
-        }
-        let open = |mate: &&Mate| {
-            mate.fall.as_ref().is_some_and(|fall| fall.helper().is_none_or(|slot| slot == self.me))
-                && self.aid_gap(run, self.me, mate.slot) <= REACH
-        };
-        let nearest = self.mates.iter().filter(open).min_by(|a, b| apart(a.at(), me).total_cmp(&apart(b.at(), me)));
-        nearest.map(|mate| (mate.slot, if self.last_stand() { Help::Carry } else { Help::Revive }))
-    }
-
     /// Whether one of them could still get somebody to the way out before it goes.
     fn in_time(&self, exit: &Transmitter, from: [f64; 2], patient: [f64; 2]) -> bool {
         let (work, pace) = if self.last_stand() { (LIFT_TICKS, LADEN) } else { (REVIVE_TICKS, RUNS) };
@@ -156,17 +125,23 @@ impl Squad {
     }
 
     /// The squadmate with free hands who is nearest to a place, of those a commander leads.
-    fn free_hand(&self, seat: usize, to: [f64; 2]) -> Option<usize> {
+    fn free_hand(&self, run: &Run, to: [f64; 2]) -> Option<usize> {
         let free = |mate: &Mate| {
-            let idle = mate.up() && mate.errand.is_none() && !self.busy(mate.slot) && !self.carries(mate.slot);
-            idle && self.leads(seat, mate)
+            let idle =
+                mate.up() && !mate.out && mate.errand.is_none() && !self.busy(mate.slot) && !self.carries(mate.slot);
+            idle && self.leads(run.seat, mate) && !run.held_slot(mate.slot)
         };
         let hands = self.mates.iter().enumerate().filter(|(_, mate)| free(mate));
-        hands.min_by(|(_, a), (_, b)| apart(a.at(), to).total_cmp(&apart(b.at(), to))).map(|(at, _)| at)
+        let riding = |mate: &Mate| mate.seat.is_some() || mate.escort.is_some();
+        hands
+            .min_by(|(_, a), (_, b)| {
+                riding(a).cmp(&riding(b)).then_with(|| apart(a.at(), to).total_cmp(&apart(b.at(), to)))
+            })
+            .map(|(at, _)| at)
     }
 
     /// Whether anyone is on somebody already, or on their way.
-    fn attended(&self, slot: u32) -> bool {
+    pub(super) fn attended(&self, slot: u32) -> bool {
         self.fall(slot).is_some_and(|fall| fall.helper().is_some())
             || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot))
     }
@@ -202,6 +177,7 @@ impl Squad {
             let gone = self.mates[at].errand.is_some_and(|slot| self.fall(slot).is_none());
             if gone {
                 self.mates[at].errand = None;
+                self.mates[at].evacuate = false;
                 self.mates[at].mind.forget();
             }
         }
@@ -218,7 +194,12 @@ impl Squad {
                 self.relieve(run, slot, place);
                 continue;
             }
-            let Some(at) = self.free_hand(run.seat, place) else { return };
+            let Some(at) = self.free_hand(run, place) else {
+                if slot == self.me && !self.last_stand() {
+                    self.call_back(run, place);
+                }
+                return;
+            };
             let near = |mate: &Mate| mate.own.is_some() && apart(self.mates[at].at(), place) < HEARS;
             let theirs = if slot == self.me {
                 !self.last_stand() || self.others_stand()
@@ -229,40 +210,44 @@ impl Squad {
                 apart(place, [exit.x, exit.z]) > CIRCLE * 0.8 && self.in_time(exit, self.mates[at].at(), place)
             });
             if theirs || leaves {
+                self.mates[at].evacuate = false;
                 self.mates[at].errand = Some(slot);
                 self.mates[at].mind.forget();
             }
         }
     }
 
-    /// A squadmate with free hands who is by somebody already takes over from the one on their way to them.
-    fn relieve(&mut self, run: &Run, slot: u32, place: [f64; 2]) {
-        let lies = [place[0], self.feet(run, slot).unwrap_or_default(), place[1]];
-        let there = |at: &usize| Self::stretch(run, &self.mates[*at], lies) <= REACH;
-        let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
-        let Some(sent) = sent.filter(|at| !there(at)) else { return };
-        let Some(by) = self.free_hand(run.seat, place).filter(there) else { return };
-        for (at, errand) in [(sent, None), (by, Some(slot))] {
-            self.mates[at].errand = errand;
-            self.mates[at].mind.forget();
+    /// With a revive left and every hand taken, the nearest one sent to carry somebody leaves them for the player, who
+    /// is down and can't order it. `tend` sets down whoever is over their shoulders.
+    fn call_back(&mut self, run: &Run, to: [f64; 2]) {
+        let sent = |mate: &&Mate| mate.up() && !mate.out && mate.evacuate && self.leads(run.seat, mate);
+        let nearest = self.mates.iter().filter(sent).min_by(|a, b| apart(a.at(), to).total_cmp(&apart(b.at(), to)));
+        if let Some(slot) = nearest.and_then(|mate| mate.errand) {
+            self.release(slot);
         }
     }
 
-    /// The order to see to whoever is down: to the squadmate the player looks at, or else the nearest.
-    pub(super) fn send_help(&mut self, run: &mut Run, pointed: Option<u32>) {
-        let me = [run.player.x, run.player.z];
-        let lying = self.mates.iter().filter(|mate| !mate.up() && !self.attended(mate.slot));
-        let patient = lying.min_by(|a, b| apart(a.at(), me).total_cmp(&apart(b.at(), me)));
-        let Some((slot, place)) = patient.map(|mate| (mate.slot, mate.at())) else { return };
-        let chosen = pointed.and_then(|slot| self.mates.iter().position(|mate| mate.slot == slot && mate.up()));
-        let Some(at) = chosen.or_else(|| self.free_hand(run.seat, place)) else { return };
-        let what = if self.last_stand() { "carrying" } else { "reviving" };
-        let mate = &mut self.mates[at];
-        mate.errand = Some(slot);
-        mate.mind.forget();
-        let slot = mate.slot;
-        self.say(run.t, slot, what);
-        run.sound("comm");
+    /// A squadmate with free hands who is by somebody already takes over from the one on their way to them.
+    fn relieve(&mut self, run: &Run, slot: u32, place: [f64; 2]) {
+        let lies = [place[0], self.feet(run, slot).unwrap_or_default(), place[1]];
+        let there = |at: &usize| {
+            Self::stretch(run, &self.mates[*at], lies) <= REACH
+                && self.aid_gap(run, self.mates[*at].slot, slot).is_finite()
+        };
+        let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
+        let Some(sent) = sent.filter(|at| !there(at) && !self.mates[*at].evacuate) else { return };
+        if self.fall(slot).is_some_and(|fall| fall.helper().is_some()) {
+            return;
+        }
+        if !self.leads(run.seat, &self.mates[sent]) {
+            return;
+        }
+        let Some(by) = self.free_hand(run, place).filter(there) else { return };
+        for (at, errand) in [(sent, None), (by, Some(slot))] {
+            self.mates[at].evacuate = false;
+            self.mates[at].errand = errand;
+            self.mates[at].mind.forget();
+        }
     }
 
     /// What the player's own hands are about this tick, for `tend` to act on once everyone's are known.
@@ -287,9 +272,11 @@ impl Squad {
             let off = |squad: &Self, id: u32| squad.aid_gap(run, id, slot);
             let gap = |squad: &Self, id: u32| match squad.mate(id).filter(|_| of(id).is_none()) {
                 _ if id == MEDIC => medic.map_or(f64::INFINITY, |at| apart(at, place)),
-                // Whoever has long found no way round reaches past what stands between, so that nobody is left lying.
-                Some(mate) if mate.mind.balked <= BALKS && off(squad, id).is_infinite() => f64::INFINITY,
-                Some(mate) => Self::stretch(run, mate, lies),
+                // The fallback for unreachable rooftops never bypasses a blocked contact or a grab.
+                Some(mate) => {
+                    let reach = Self::stretch(run, mate, lies);
+                    if reach <= REACH && run.held_slot(id) { f64::INFINITY } else { reach }
+                }
                 None => off(squad, id),
             };
             let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
@@ -306,8 +293,9 @@ impl Squad {
                     let holds = fall.helper().filter(|&id| {
                         up(self, id)
                             && (fall.state() != State::Lift
-                                || !matches!(run.operation.as_deref(), Some(Operation::Expedition(_)))
-                                || gap(self, id) <= REACH)
+                                || (of(id).is_some() || sent == Some(id))
+                                    && gap(self, id) <= REACH
+                                    && !run.held_slot(id))
                     });
                     // Hands that fight have let them go first, and an order calls a squadmate off.
                     if let Some(id) = holds.filter(|_| fall.state() == State::Carry) {
@@ -324,7 +312,10 @@ impl Squad {
                         let on_it = |hand: Hand| hand.held && hand.offer.is_some_and(|(whom, _)| whom == slot);
                         of(id).is_some_and(on_it) && !self.spent[id as usize]
                     };
-                    let theirs = sent.filter(|&id| gap(self, id) <= REACH);
+                    // One sent to carry waits for a revive another began to end, and then lifts.
+                    let lifts = |id| self.mate(id).is_some_and(|mate| mate.evacuate);
+                    let theirs =
+                        sent.filter(|&id| gap(self, id) <= REACH && !(lifts(id) && fall.state() == State::Revive));
                     // Whoever has begun goes on with it, and a player comes before a squadmate.
                     let first = fall.helper().filter(|&id| pressed(id) || Some(id) == theirs);
                     let ours = first.or_else(|| (0..4).find(|&id| pressed(id))).or(theirs);
@@ -332,7 +323,7 @@ impl Squad {
                 }
             };
             if let Some(id) = helper
-                && self.last_stand()
+                && (self.last_stand() || sent == Some(id) && self.mate(id).is_some_and(|mate| mate.evacuate))
                 && fall.state() == State::Down
                 && fall.lift(id, gap(self, id))
             {
@@ -437,6 +428,7 @@ impl Squad {
     fn release(&mut self, slot: u32) {
         for mate in self.mates.iter_mut().filter(|mate| mate.errand == Some(slot)) {
             mate.errand = None;
+            mate.evacuate = false;
             mate.mind.forget();
         }
     }
@@ -476,6 +468,7 @@ impl Squad {
                 && mate.body.motion.height - run.floor(exit.x, exit.z) < 2.;
             if there && exit.phase != Exit::Ready && exit.phase != Exit::Locked && self.carries(mate.slot) {
                 self.mates[at].errand = None;
+                self.mates[at].evacuate = false;
             }
         }
     }
@@ -556,6 +549,7 @@ impl Run {
         swap(&mut self.kills, &mut mate.kills);
         swap(self.profile.patches(), &mut mate.patches);
         mate.fall = squad.down.take();
+        (mate.focus, mate.evacuate) = (None, false);
         (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
         (mate.trace, mate.sprint, mate.rounds) = (None, false, kit.arms().mag);
         mate.mind.forget();

@@ -34,7 +34,7 @@ const HULL: f64 = 340.;
 const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
-const IMPACT_AT: f64 = 2.39;
+pub(crate) const IMPACT_AT: f64 = 2.39;
 /// The seconds between two calls of the supplies in the opening.
 const OPENING_WAIT: f64 = 18.;
 /// Seconds from the lock to the link that brings a weapon or a pack.
@@ -58,7 +58,7 @@ pub struct Support {
     pub impact: Option<Flight>,
     pub supplies: Option<[f64; 2]>,
     /// Which commanders have had their share of what lies there, a bit each. It stays until all have.
-    shared: u8,
+    pub(crate) shared: u8,
     /// What is left of each piece brought to a mission.
     pub calls: Calls,
     selected_at: f64,
@@ -114,7 +114,7 @@ impl Support {
     }
 
     /// Whether a commander has had their share of what lies there.
-    const fn had(&self, seat: usize) -> bool {
+    pub(crate) const fn had(&self, seat: usize) -> bool {
         self.shared & 1 << seat != 0
     }
 }

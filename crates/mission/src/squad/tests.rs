@@ -595,3 +595,6 @@ fn two_commanders_in_one_panther_share_the_callers_difficulty_and_one_beam_lane(
     run.as_commander(1, |run| run.harm(Cause::Claws, 0., truck.z - 3., 13.));
     assert!((truck.hp - run.vehicles[0].hp - (25. + 26.) * 0.45).abs() < 1e-8);
 }
+
+#[path = "command_tests.rs"]
+mod command_tests;
