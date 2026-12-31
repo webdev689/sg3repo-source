@@ -29,7 +29,12 @@ const chartOf = () => ({
 });
 
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
-function back(outcome: 'out' | null, names: readonly string[], state: SquadLink['state'] = 'joined') {
+function back(
+  outcome: 'out' | null,
+  names: readonly string[],
+  state: SquadLink['state'] = 'joined',
+  borrowed = false,
+) {
   const { shell } = shellAt('orbit', {
     ...runAt('orbit'),
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
@@ -60,8 +65,9 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     pending: (id) => void pending.push(id),
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
-  const start = { number: 2, seed: 7, planned: high, receipt: 'flight' };
-  const play = { start, company: { seat: 0, names, owners: names.map((_name, seat) => seat), level: 1 } };
+  const start = { number: 2, seed: 7, planned: high, receipt: 'flight', ...(borrowed && { reserveFrom: 1 }) };
+  const company = { seat: borrowed ? 1 : 0, names, owners: names.map((_name, seat) => seat), level: 1 };
+  const play = { start, company };
   missions.route.mission = { play, tick: () => undefined } as unknown as Deployment;
   const pass = (seconds: number) => {
     missions.frame(false, seconds, []);
@@ -504,4 +510,17 @@ test('a completed flight still awaiting pay after six seconds leaves a receipt f
     assert.deepEqual(paid.pending, []);
     assert.equal(paid.seen.asked, 1);
   }
+});
+
+test('the pad discloses borrowed kit and a relief seat leaves without payroll or career credit', () => {
+  const loan = back('out', ['Harrow', 'Quill'], 'joined', true);
+  loan.seen.paid = true;
+  loan.pass(TRANSFER.cover + 0.1);
+  assert.deepEqual([loan.seen.home, loan.seen.asked, loan.seen.reads, loan.missions.briefing.won], [1, 0, 0, 0]);
+  assert.deepEqual(loan.pending, []);
+  assert.deepEqual(loan.pad({ seat: null, canRelieve: true }), ['JOIN', 'BORROWED KIT · NO PAY']);
+  assert.ok(loan.news.some((line) => line.includes("Take an AI's place")));
+  const left = back(null, ['Harrow', 'Quill'], 'joined', true);
+  left.pass(TRANSFER.cover);
+  assert.deepEqual(left.pad({ seat: 1 }), ['REJOIN', 'BORROWED KIT · NO PAY']);
 });

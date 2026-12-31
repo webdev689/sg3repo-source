@@ -152,6 +152,8 @@ const elsewhere: readonly unknown[] = ['console', 'vessel', 'city'] satisfies Wh
 
 /** What a page says at the pads, elsewhere in a Company and on the mission, as it changes and once a second. */
 export interface Say {
+  /** A single request to take an AI's place on this flight. The room chooses the seat. */
+  readonly relieve?: string;
   /** One standalone chart ping. The room ignores the rest of this packet. */
   readonly beacon?: string;
   readonly at: Where;
@@ -219,10 +221,13 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Seats from here on may be borrowed, with no inventory or career credit. */
+  readonly reserveFrom?: number;
 }
 
 /** What the room says to a page, as it changes. */
 export interface Rally {
+  readonly canRelieve?: boolean;
   /** The page's own number in the room, and its commander's seat on the mission, null for one not on it. */
   readonly player: number;
   readonly seat: number | null;
@@ -292,6 +297,10 @@ export function sayOf(json: string): Say | null {
     return null;
   }
   if (!crewRow(said)) return null;
+  if ('relieve' in said) {
+    const { relieve } = said;
+    return typeof relieve === 'string' && /^[0-9a-f-]{36}$/i.test(relieve) ? { ...SILENT, relieve } : null;
+  }
   if ('beacon' in said) return destinationOf(said.beacon) ? { ...SILENT, beacon: said.beacon } : null;
   const { squad, down, at } = said;
   if (!few(squad, PADS) || !squad.every(crewLabel)) return null;

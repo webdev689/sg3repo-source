@@ -9,6 +9,7 @@ export interface ChatLine {
   readonly name: string;
   readonly text: string;
   readonly at: number;
+  readonly pilot?: string;
 }
 
 export interface ChatFeed {
@@ -51,12 +52,17 @@ export function readChatFeed(value: unknown): ChatFeed | null {
     if (!record(row)) return null;
     const { id, name, text, at } = row;
     if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return null;
-    if (seen.has(id) || !username(name)) return null;
+    const pilot = row['pilot'];
+    if (seen.has(id) || typeof name !== 'string') return null;
+    if (pilot === undefined) {
+      if (!username(name)) return null;
+    } else if (typeof pilot !== 'string' || !/^p[0-9]{1,3}$/.test(pilot) || !/^\[AI\] [a-zA-Z0-9_]{2,20}$/.test(name))
+      return null;
     seen.add(id);
     if (typeof text !== 'string' || cleanLine(text) !== text || typeof at !== 'number' || !Number.isSafeInteger(at))
       return null;
     if (at < (read.at(-1)?.at ?? 0) || at > 8_640_000_000_000_000) return null;
-    read.push({ id, name, text, at });
+    read.push({ id, name, text, at, ...(typeof pilot === 'string' && { pilot }) });
   }
   return { self, scope, ...(planet && { planet }), lines: read };
 }

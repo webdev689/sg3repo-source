@@ -129,6 +129,14 @@ export class SquadLink {
     return true;
   }
 
+  /** Only a pad press can make the request. A heartbeat or reconnect cannot repeat it. */
+  reinforce(): string | null {
+    const receipt = this.rally?.start?.receipt;
+    if (!receipt || !this.rally?.canRelieve || !this.connection?.canSend || this.flown || this.ended) return null;
+    this.connection.send(sayBytes({ ...this.say, relieve: receipt }));
+    return receipt;
+  }
+
   /** Each frame, at the pads and on the mission. */
   frame(): void {
     this.connection?.played();

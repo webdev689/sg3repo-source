@@ -49,7 +49,11 @@ async function desk(database: Db, own: string, now: number) {
     database.prepare('SELECT * FROM command_preferences WHERE account_id = ?1').bind(own),
     database.prepare('SELECT * FROM command_contacts WHERE account_id = ?1').bind(own),
     database.prepare(
-      'SELECT * FROM command_duty WHERE until > ?1 ORDER BY automatic, since, pilot',
+      `SELECT pilot, owner, automatic, since, until FROM command_duty WHERE until > ?1
+       UNION ALL SELECT value AS pilot, '' AS owner, 0 AS automatic, 0 AS since, until
+         FROM command_flights, json_each(command_flights.pilots)
+         WHERE until > ?1 AND value NOT IN (SELECT pilot FROM command_duty WHERE until > ?1)
+       ORDER BY automatic, since, pilot`,
     ).bind(now),
     database.prepare(
       `SELECT (SELECT copy FROM places WHERE account_id = ?1 AND until > ?2) AS city,
@@ -70,18 +74,23 @@ async function desk(database: Db, own: string, now: number) {
 
 type Desk = Awaited<ReturnType<typeof desk>>;
 
-function reserve(database: Db, owner: string, id: string, now: number, automatic: boolean, free: number) {
+function reserve(database: Db, owner: string, id: string, now: number, automatic: boolean, free: number, replace = '') {
   // Count inside the write, including other requests arriving while we were reading the board.
   return database.prepare(
     `INSERT INTO command_duty (pilot, owner, automatic, since, until)
      SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4) < ?6
+     WHERE (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) < ?6
+       AND (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) <
+          4 - max(1, (SELECT count(*) FROM company_members WHERE company_id =
+            (SELECT company_id FROM company_members WHERE account_id = ?2)))
+       AND NOT EXISTS (SELECT 1 FROM command_flights, json_each(command_flights.pilots) WHERE until > ?4 AND value = ?1)
+       AND (?3 = 0 OR EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?2 AND fill = 1))
        AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?2 AND pilot = ?1 AND bond = 'blocked')
        AND NOT EXISTS (SELECT 1 FROM company_members JOIN companies ON companies.id = company_id
          WHERE account_id = ?2 AND leader_id != ?2)
      ON CONFLICT (pilot) DO UPDATE SET owner = ?2, automatic = ?3, since = ?4, until = ?5
        WHERE command_duty.until <= ?4`,
-  ).bind(id, owner, Number(automatic), now, now + lease, free);
+  ).bind(id, owner, Number(automatic), now, now + lease, free, replace);
 }
 
 async function staff(database: Db, own: string, view: Desk, people: Pilot[], now: number) {
@@ -99,7 +108,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
   if (preferences.fill && free > keep.length) {
     const used = new Set(keep.map((id) => people[Number(id.slice(1))]!.role));
     const options = people.filter((person) =>
-      person.online && !excluded.has(person.id) && !busy.has(person.id) && (ties.get(person.id)?.cooldown ?? 0) <= now,
+      person.online && person.task !== 'On station' && !excluded.has(person.id) && !busy.has(person.id) && (ties.get(person.id)?.cooldown ?? 0) <= now,
     );
     const interest = (person: Pilot) => {
       const tie = ties.get(person.id);
@@ -125,7 +134,7 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
   if (!preferences.invites || (preferences.asked && now - preferences.asked < 6 * HOUR)) return;
   const list = [...ties.values()].filter((tie) =>
     tie.history && !tie.muted && (tie.bond === 'none' || tie.bond === 'friend') &&
-    tie.cooldown <= now && !busy.has(tie.pilot) && people[Number(tie.pilot.slice(1))]?.online,
+    tie.cooldown <= now && (!busy.has(tie.pilot) || (tie.bond === 'none' && busy.get(tie.pilot)?.owner === view.leader)) && people[Number(tie.pilot.slice(1))]?.online,
   );
   const tie = list.sort((a, b) => b.seen - a.seen || b.history - a.history)[0];
   if (!tie) return;
@@ -204,7 +213,9 @@ export async function relief(database: Db, own: string, now: number): Promise<Pi
 
 export async function watchAction(database: Db, own: string, name: unknown, now: number) {
   if (typeof name !== 'string' || name.length > 36) return 'Choose an AI commander.';
-  const [verb, id] = name.split(':');
+  const [verb, id, extra] = name.split(':');
+  if (!verb || extra !== undefined || (['fill', 'radio', 'invites', 'leave'].includes(verb) && id !== ''))
+    return 'Choose an AI commander.';
   const view = await desk(database, own, now);
   const { preferences, leader, ties, free, busy, assigned } = view;
   const edits = [database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own)];
@@ -219,6 +230,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
       "UPDATE command_contacts SET invited = 0, bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1",
     ).bind(own));
   } else if (verb === 'leave') {
+    edits.push(database.prepare('UPDATE command_contacts SET auxiliary = 0 WHERE account_id = ?1').bind(own));
     edits.push(database.prepare("UPDATE command_preferences SET regiment = '' WHERE account_id = ?1").bind(own));
   } else {
     if (!validPilot(id)) return 'Choose an AI commander.';
@@ -257,21 +269,26 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         if (leader !== own || view.excluded.has(id)) return 'This crew cannot accept that invitation.';
         if (!person.online && (tie?.invited ?? 0) <= now) return 'Off duty. Try again later.';
         if (busy.has(id)) return 'Already assigned to a crew.';
-        const replace = assigned.findLast((seat) => seat.automatic);
-        if (assigned.length >= free) {
-          if (!replace) return 'The Company is full.';
-          edits.push(database.prepare('DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?2 AND automatic = 1')
-            .bind(own, replace.pilot));
-        }
-        edits.push(set("invited = 0, line = 'I’ll meet you at the pads.'"), reserve(database, own, id, now, false, free));
+        const replace = assigned.length >= free ? assigned.findLast((seat) => seat.automatic) : undefined;
+        if (assigned.length >= free && !replace) return 'The Company is full.';
+        const spot = edits.length;
+        edits.push(reserve(database, own, id, now, false, free, replace?.pilot));
+        const confirmed = 'EXISTS (SELECT 1 FROM command_duty WHERE owner = ?1 AND pilot = ?2 AND automatic = 0)';
+        if (replace) edits.push(database.prepare(
+          'DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?3 AND automatic = 1 AND ' + confirmed,
+        ).bind(own, id, replace.pilot));
+        edits.push(database.prepare(
+          "UPDATE command_contacts SET invited = 0, line = 'I’ll meet you at the pads.' WHERE account_id = ?1 AND pilot = ?2 AND " + confirmed,
+        ).bind(own, id));
         const result = await database.batch(edits);
-        return result.at(-1)?.meta.changes ? null : 'That spot has already been taken.';
+        return result[spot]?.meta.changes ? null : 'That spot has already been taken.';
       }
       case 'enlist':
         edits.push(database.prepare('UPDATE command_preferences SET regiment = ?2 WHERE account_id = ?1')
           .bind(own, person.union));
         break;
       case 'auxiliary':
+        if (!preferences.regiment) return 'Join a Union first.';
         if (bond !== 'friend') return 'Add this commander as a friend first.';
         edits.push(set('auxiliary = 1 - auxiliary'));
         break;

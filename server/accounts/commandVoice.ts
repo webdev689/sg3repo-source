@@ -37,6 +37,7 @@ export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: numb
 }
 
 const prompts = [
+  ['remember', /\b(remember|last time|know me|last mission|last run)\b/],
   ['identity', /\b(bot|bots|ai|human|real player|are you real)\b/],
   ['alloy', /\balloy\b/],
   ['gear', /\b(shop|vendor|buy|storage|stash|inventory|sell|market|gear)\b/],
@@ -59,6 +60,8 @@ export const intent = (words: string) => prompts.find(([, matches]) => matches.t
 export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof intent>, channel: ChatChannel) {
   const pick = (options: readonly string[]) => choose(person, now, options);
   switch (kind) {
+    case 'remember':
+      return 'Check my service card in Social. We can go over the last run there.';
     case 'identity':
       return 'AI commander here. Human players get first pick of open spots.';
     case 'alloy':

@@ -46,6 +46,8 @@ export function pads(
   count?: MissionRoom['count'],
   orders?: MissionRoom['orders'],
   relief?: Arrived['relief'],
+  reinforce?: MissionRoom['reinforce'],
+  reservations: Pick<MissionRoom, 'reserve' | 'release'> = {},
 ) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */
@@ -72,6 +74,8 @@ export function pads(
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
   const accounts = { down: false, deaf: 0 };
   const door = openMissionDoor({
+    ...reservations,
+    ...(reinforce && { reinforce }),
     open: (...made) => {
       const real = openCompanyDoor(ROOM_WASM, ...made);
       const result = () => {

@@ -332,6 +332,7 @@ fn a_visiting_medic_covers_a_nearby_commander_and_has_no_personal_cargo() {
 fn last_stand_uses_the_relief_body_without_granting_an_inventory() {
     use crate::soldier::Role;
     let mut run = two(&[], &[], [0., 150.], [3., 150.]);
+    run.profile.armory = Some(field::kits(1)[0]);
     let squad = run.squad.as_mut().expect("squad");
     squad.mates[0].soldier.role = Some(Role::Scout);
     squad.charges = 0;
@@ -342,4 +343,47 @@ fn last_stand_uses_the_relief_body_without_granting_an_inventory() {
     assert_eq!(run.pack_pad(), None);
     assert!(run.own_pack(0));
     assert!(!run.own_pack(1));
+}
+
+#[test]
+fn a_live_reinforcement_keeps_the_body_and_cannot_claim_the_hosts_crew_in_last_stand() {
+    use crate::profile::Profile;
+    use crate::soldier::{Role, Soldier};
+    use crate::tables::Gun;
+    use crate::worlds::Worlds;
+
+    let mut land = field::land(&[]);
+    let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
+    let mut profile = Profile::new_file();
+    profile.starter = Some(Gun::Jovian);
+    let kit = field::kits(1)[0];
+    let commander = Commander { profile, kit: Some(kit), options: Options::default() };
+    let mut soldiers = vec![Soldier::default(); 3];
+    soldiers[1].role = Some(Role::Medic);
+    let manifest = Manifest {
+        commanders: vec![commander.clone(), commander],
+        mates: vec![(0, kit)],
+        soldiers,
+        cargo: None,
+        worlds: Worlds::default(),
+    };
+    let mut run = Run::company(land, sortie, &manifest, 7).expect("a Company");
+    let idle = Input { held: crate::Held::default(), look: None, acts: vec![] };
+    run.tick_company([Some(&idle), None, None, None]);
+    assert!(run.result_json().contains(r#""joinable":2"#));
+    run.squad.as_mut().expect("squad").mates[0].body.hp = 63.;
+    run.tick_company([Some(&idle), Some(&idle), None, None]);
+    assert!(!run.result_json().contains("joinable"));
+    run.as_commander(1, |guest| {
+        assert_eq!(guest.soldier.role, Some(Role::Medic));
+        assert_eq!(guest.player.hp, 63.);
+        assert_eq!(guest.pack_pad(), None);
+        assert!(!guest.own_pack(2));
+    });
+    run.tick_company([Some(&idle), None, None, None]);
+    assert!(run.result_json().contains(r#""joinable":2"#));
+    run.squad.as_mut().expect("squad").charges = 0;
+    assert!(!run.result_json().contains("joinable"));
+    assert_eq!(party(&run).held_for(1, 2, 20.), None);
+    assert_eq!(party(&run).held_for(0, 2, 20.), Some(0.));
 }

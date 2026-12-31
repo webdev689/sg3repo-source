@@ -7,7 +7,7 @@ import type { SharedMission } from '../rules/company.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Play } from './deployment.ts';
 
-type Link = Pick<SquadLink, 'lands' | 'tick'>;
+type Link = Pick<SquadLink, 'lands' | 'tick'> & Partial<Pick<SquadLink, 'rally'>>;
 
 /** The player's own file, with what their soldier went down with. The room is told who goes down, and not a commander's
  *  name, vessel, colors or bank, which the pause menu and the sky show. */
@@ -37,7 +37,13 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
     start,
     sent: start.planned,
     company: {
-      ...{ seat, names: start.names, owners: start.soldiers.map((soldier) => soldier.seat) },
+      seat,
+      ...(start.reserveFrom !== undefined && seat >= start.reserveFrom && { borrowed: true }),
+      owners: start.soldiers.map((soldier) => soldier.seat),
+      get names() {
+        const current = link.rally?.start;
+        return current && start.receipt && current.receipt === start.receipt ? current.names : start.names;
+      },
       level: start.planned.level,
     },
     land(ground) {

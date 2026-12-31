@@ -11,6 +11,7 @@ import {
   type ChatLine,
   cleanLine,
 } from '../../shared/chat.ts';
+import { radio, reportRadio } from './commandRadio.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { AWAY_MS } from './companies.ts';
 import type { Db } from './database.ts';
@@ -40,7 +41,10 @@ const PRESENT: Record<ChatChannel, string> = {
         AND company_id = (SELECT company_id FROM company_members WHERE account_id = ?1) ORDER BY seat)
     SELECT json_array('company', company_id) AS room, seat,
       (SELECT json_group_array(seat) FROM present) AS audience, NULL AS planet FROM present
-    WHERE account_id = ?1 AND (SELECT count(*) FROM present) >= 2`,
+    WHERE account_id = ?1 AND (SELECT count(*) FROM present) >= 2
+    UNION ALL SELECT json_array('attachment', ?1, min(since)), NULL, NULL, NULL
+      FROM command_duty WHERE owner = ?1 AND until > ?2
+      AND NOT EXISTS (SELECT 1 FROM company_members WHERE account_id = ?1) HAVING count(*) > 0`,
 };
 
 interface Place {
@@ -70,7 +74,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
   const body = await bodyOf(request);
   const channel = CHAT_CHANNELS.find((each) => each === body?.['channel']);
   if (!body || !channel) return refused(400, 'Choose Orbit, Sol Court or Company.');
-  const keys = report ? ['channel', 'scope', 'id'] : ['channel', 'scope', 'text'];
+  const keys = report ? ['channel', 'scope', 'id'] : ['channel', 'scope', 'text', 'radio'];
   if (Object.keys(body).some((key) => !keys.includes(key))) return refused(400, 'Unrecognized chat request.');
 
   // The room, session or rate window may have changed since the request started. Use a fresh clock
@@ -94,6 +98,12 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
       )
       .bind(account, now, hash, before.room, before.audience, id, channel)
       .run();
+    if (!result.meta.changes) {
+      const visible = `SELECT line.id FROM (${member}) AS here JOIN chat_lines AS line ON line.room = here.room
+        WHERE here.room = ?4 AND here.audience IS ?5 AND ${VISIBLE}`;
+      if (await reportRadio(database, account, before, now, id, member, visible, hash))
+        return json({ reported: true });
+    }
     return result.meta.changes === 1 ? json({ reported: true }) : refused(404, 'That message cannot be reported.');
   }
 
@@ -140,7 +150,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     self: username,
     scope: await scopeFor(hash, place),
     ...(planet && { planet }),
-    lines,
+    lines: body['radio'] === true ? await radio(database, account, channel, place, now, lines, member, hash) : lines,
   } satisfies ChatFeed);
 }
 

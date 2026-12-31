@@ -1,4 +1,6 @@
 // Development diagnostic for this change. Emit only differences against the repository formatter.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { format, resolveConfig } from 'prettier';
@@ -41,6 +43,46 @@ const files = [
   'server/rooms/roomObject.ts',
   'server/accounts/housekeeping.ts',
   'server/accounts/commandVoice.ts',
+  'client/src/game/pilotTraffic.ts',
+  'client/src/game/game.ts',
+  'client/src/game/courtUse.ts',
+  'client/src/game/orbitShips.ts',
+  'client/src/game/courtGuide.ts',
+  'client/src/game/pilotWalk.ts',
+  'client/src/game/pilotCourt.ts',
+  'client/src/game/homecoming.ts',
+  'client/src/game/pilotDeck.ts',
+  'client/src/game/deckCompany.ts',
+  'client/src/game/pilotTraffic.test.ts',
+  'client/src/game/courtGuide.test.ts',
+  'server/accounts/commandWatch.test.ts',
+  'server/rooms/missionGuests.ts',
+  'client/src/rules/squad.ts',
+  'client/src/net/squadLink.ts',
+  'client/src/mission/scene/squadHud.ts',
+  'client/src/game/sharedPlay.ts',
+  'client/src/game/transmatPads.ts',
+  'client/src/game/companyCall.ts',
+  'client/src/game/expedition.ts',
+  'shared/rooms/companyForTests.ts',
+  'client/src/game/expedition.test.ts',
+  'client/src/mission/scene/squadHud.test.ts',
+  'server/accounts/commandRadio.ts',
+  'shared/chat.ts',
+  'client/src/game/chatDesk.ts',
+  'server/accounts/chat.ts',
+  'server/accounts/commandRadio.test.ts',
+  'server/accounts/commandPopulation.test.ts',
+  'client/src/platform/chat.ts',
+  'client/src/page/chatBook.ts',
+  'server/rooms/missionReservations.ts',
+  'client/src/platform/outcome.ts',
+  'client/src/game/missionResult.ts',
+  'client/src/page/menuOutcome.ts',
+  'client/src/game/missionResult.test.ts',
+  'client/src/page/menuOutcome.test.ts',
+  'server/accounts/commandFlights.ts',
+  'server/rooms/commanderJourney.test.ts',
 ];
 
 test('commander source formatting diagnostics', async () => {
@@ -56,4 +98,12 @@ test('commander source formatting diagnostics', async () => {
       console.log('SGFORMAT' + JSON.stringify([filepath, start, edits.slice(start, start + 15)]) + 'SGEND');
     }
   }
+});
+
+// During the development pass, also show the type and lint readings if style fails first.
+test('commanders compile against the current game and pass the project lint rules', () => {
+  const { status: types } = spawnSync('npm', ['run', '-s', 'check:types'], { stdio: 'inherit' });
+  const { status: lint } = spawnSync('node', ['node_modules/eslint/bin/eslint.js', ...files], { stdio: 'inherit' });
+  assert.equal(types, 0);
+  assert.equal(lint, 0);
 });

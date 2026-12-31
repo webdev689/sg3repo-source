@@ -21,6 +21,7 @@ export interface ChatAsk {
   readonly text?: string;
   readonly id?: string;
   readonly block?: string;
+  readonly pilot?: string;
 }
 
 export interface ChatAnswer {

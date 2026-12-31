@@ -120,6 +120,10 @@ export class CompanyPage {
     this.host.message(this.socket, sayBytes(this.say));
   }
 
+  reinforce(receipt: string): void {
+    this.host.message(this.socket, sayBytes({ ...this.say, relieve: receipt }));
+  }
+
   leaves(): void {
     this.host.closed(this.socket);
   }

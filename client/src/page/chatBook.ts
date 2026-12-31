@@ -122,10 +122,10 @@ export class ChatBook {
       this.room.message = `Muted ${line.name} for this session.`;
       return;
     }
-    this.act(action === 'block' ? { block: line.name } : { id });
+    this.act(action === 'block' ? { block: line.name, ...(line.pilot && { pilot: line.pilot }) } : { id });
   }
 
-  private act(action: { text: string } | { id: string } | { block: string }) {
+  private act(action: { text: string } | { id: string } | { block: string; pilot?: string }) {
     const { room, channel } = this;
     if (room.busy || !room.feed || channelReason(this.state, channel)) return;
     // A write supersedes a read in flight, so a delayed poll cannot remove a sent message.

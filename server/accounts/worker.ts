@@ -1,4 +1,5 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
+import { muster, standDown } from './commandFlights.ts';
 import { population } from './commandPopulation.ts';
 import { relief } from './commandWatch.ts';
 import { handle } from './api.ts';
@@ -59,6 +60,14 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     // Missing crew data after a failed read is not an unissued starter.
     if (refused) throw Error(refused);
     return crew;
+  }
+
+  reserve(receipt: string, account: string, slot: number, pilots: string[]) {
+    return muster(this.env.DB, receipt, account, slot, pilots, Date.now());
+  }
+
+  release(receipt: string) {
+    return standDown(this.env.DB, receipt);
   }
 
   relief(account: string) {

@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { sent, sortie, now } from '../../shared/crew/crewForTests.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
+import { PLANETS } from '../../shared/war/galaxy.ts';
+import { begin } from '../../shared/war/war.ts';
+import { muster, standDown } from './commandFlights.ts';
+import { accounts } from './accountsForTests.ts';
+import { POPULATION, advance, locations, pilot, population, startWatch } from './commandPopulation.ts';
+import { HOUR } from './limits.ts';
+import { keepSave } from './saves.ts';
+import { pay } from './earnings.ts';
+import { theWar } from './war.ts';
+import { watch, watchAction } from './commandWatch.ts';
+
+test('500 unique pilots rotate through a week of fronts and patrols without occupying two locations', () => {
+  const first = startWatch();
+  const other = startWatch();
+  const { fronts } = begin(1);
+  const leave = new Set(['p15']);
+  const before = first[15]!.sorties;
+  const totals = first.map((record) => record.sorties);
+  for (let hour = 1; hour <= 168; hour++) {
+    advance(first, hour, fronts, leave);
+    advance(other, hour, fronts, leave);
+    const time = hour * HOUR;
+    const fleet = first.map((record, index) => pilot(index, record, time));
+    assert.equal(new Set(fleet.map((row) => row.name)).size, POPULATION);
+    assert.ok(fleet.every((row) => row.wins <= row.sorties && row.modules <= 63 && row.kit <= 4));
+    assert.equal(first[15]!.sorties, before);
+    const { court } = locations(fleet, 'Raum', time, 1, 0);
+    assert.ok(court.length > 0 && court.length <= 14);
+    const used = new Set(court.map((row) => row.id));
+    for (const name of ['Raum', ...PLANETS.keys()]) {
+      const { orbit } = locations(fleet, name, time, 1, 0);
+      assert.ok(orbit.length >= 2 && orbit.length <= 36, name);
+      for (const person of orbit) {
+        assert.ok(!used.has(person.id));
+        used.add(person.id);
+      }
+    }
+  }
+  assert.deepEqual(first, other);
+  assert.ok(first.filter((row, index) => row.sorties > totals[index]!).length > 450);
+  assert.ok(first.some((row) => row.crew.some(([due]) => due > 0)));
+  assert.ok(first.some((row) => row.trust > 0));
+});
+
+test('competing hourly workers advance once and leave faction tallies, ballots and player earnings alone', async () => {
+  const { deps: { database }, rows } = accounts();
+  const map = await theWar(database, now);
+  const [one, two] = await Promise.all([population(database, now), population(database, now)]);
+  assert.deepEqual(one, two);
+  const [later, same] = await Promise.all([population(database, now + HOUR), population(database, now + HOUR)]);
+  assert.deepEqual(later, same);
+  assert.notDeepEqual(one, later);
+  assert.equal(await rows('command_population'), 1);
+  assert.equal(await rows('earnings'), 0);
+  assert.equal(await rows('accounts'), 0);
+  assert.deepEqual(await theWar(database, now), map);
+});
+
+test('receipt replay and a rejected pay cannot mint memories, a real rescue survives a new watch', async () => {
+  const { named, ask, rows, deps: { database } } = accounts();
+  const token = await named('Ada');
+  const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
+  const game = savedGame(0);
+  const file = { alias: 'Ada', pledge: 'Jovian', intro: { seed: 91 } };
+  assert.ok(await keepSave(database, id, game, JSON.stringify(file), now, true));
+  const crew = [
+    sent({ id: 'ada', name: 'Ada North', call: 'Ada' }, { rescued: ['other-1'] }),
+    sent({ id: 'other-1', name: 'Bale', call: 'Bale' }),
+  ];
+  const record = { alias: 'Ada', credits: 100, alloy: 0, shards: 0, sortie: sortie('duty1', crew), relief: ['p7', 'p7'] };
+  const settle = (seed: number) => pay(database, id, game, JSON.stringify({ ...record, seed }));
+  assert.equal(await settle(3), false);
+  assert.equal(await rows('command_actions'), 0);
+  assert.ok(await settle(91));
+  assert.ok(await settle(91));
+  assert.equal(await rows('command_actions'), 1);
+  const roster = await watch(database, id, now + HOUR);
+  const pilot = roster.contacts.find((person) => person.id === 'p7')!;
+  assert.equal(pilot.shared, 1);
+  assert.match(pilot.memory, /back on their feet/);
+});
+
+test('flight ownership survives a change of duty and locks the complete set of pilots or none', async () => {
+  const { named, ask, rows, deps: { database } } = accounts();
+  const token = await named('Ace');
+  const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
+  const file = { alias: 'Ace', pledge: 'Jovian', intro: { seed: 72 } };
+  assert.ok(await keepSave(database, id, savedGame(0), JSON.stringify(file), now, true));
+  await watchAction(database, id, 'fill:', now);
+  const group = (await watch(database, id, now)).party.map((row) => row.id);
+  assert.equal(group.length, 3);
+  const reserve = (flight: string, pilots = group) => muster(database, flight, id, 0, pilots, now);
+  assert.equal(await reserve('invalid', ['p700']), false);
+  assert.equal(await reserve('duplicate', [group[0]!, group[0]!]), false);
+  assert.equal(await reserve('first'), true);
+  assert.equal(await reserve('first', group.slice().reverse()), true);
+  assert.equal(await reserve('second', [group[0]!]), false);
+  assert.equal(await rows('command_flights'), 1);
+  await watchAction(database, id, 'fill:', now);
+  assert.equal(await rows('command_duty'), 0);
+  assert.ok(await watchAction(database, id, 'invite:' + group[0]!, now));
+  await standDown(database, 'first');
+  assert.equal(await rows('command_flights'), 0);
+  assert.equal(await watchAction(database, id, 'invite:' + group[0]!, now), null);
+});

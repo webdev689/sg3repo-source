@@ -21,8 +21,18 @@ const calls = (
   'Mori Moon Park Chen Patel Ramos Wells Beck Yu Grant Flynn Singh Brooks Rhee Page Shaw Bell Diaz Monroe Kaur ' +
   'Ash Raines Pratt Quinnell Wren Wellsley Dale Hayeson Mossley Lin Haigh Kent Doyleby Cox Walsh Dunn Oakes Lane Cole Young'
 ).split(' ');
-const tags = ['', '17', '_K', '09', '_J'];
-const first = 'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late'.split(' ');
+const handles = 'Viper Glass Alloy Static Stone Soft Tin Red Pale Odd Wild Cold Milk Iron High Rust Echo Deep Low Neon'.split(' ');
+const tails = 'Fox Wire Moon Moss Finch Tide Bell Mile Sun Star Ice Ash Knife Sea Lark Dawn Hook Bolt Jack Radio'.split(' ');
+
+function callsign(tag: number) {
+  const root = calls[tag % calls.length]!;
+  if (tag < 100) return root;
+  if (tag < 200) return root + (roll(tag) % 100);
+  if (tag < 300) return String.fromCharCode(65 + (roll(tag) % 26)) + '_' + root;
+  const index = ((tag - 300) * 137) % 400;
+  return handles[index % handles.length]! + tails[Math.floor(index / handles.length)]!;
+}
+const first = 'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(' ');
 const last = 'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash'.split(' ');
 const callsigns = 'Rook Lantern Weir Line Sable Archer Stone Gale Drift North Kite Lancer Hound Copper Timber'.split(' ');
 const groups = [
@@ -50,6 +60,7 @@ export interface RecordOfService {
   order: string;
   acted: number;
   losses: number;
+  patrol: string;
 }
 
 function enlisted(index: number): RecordOfService {
@@ -69,6 +80,7 @@ function enlisted(index: number): RecordOfService {
     order: 'In reserve',
     acted: -1,
     losses: 0,
+    patrol: '',
   };
 }
 
@@ -172,7 +184,21 @@ function send(index: number, records: RecordOfService[], hour: number, fronts: r
 }
 
 export function advance(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
-  for (let index = 0; index < records.length; index++) send(index, records, hour, fronts, leave);
+  // Rotate a pair of duty watches through each system. They have a single posting, including
+  // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
+  const roster = records.map((_, index) => index).filter((index) => awake(index, hour) && !leave.has('p' + index));
+  const base = roll(hour + 107) % Math.max(1, roster.length);
+  for (const record of records) record.patrol = '';
+  for (let offset = 0; offset < Math.min(roster.length, stops.length * 2 + 12); offset++) {
+    const index = roster[(base + offset) % roster.length]!;
+    records[index]!.patrol = offset < stops.length * 2 ? station(offset) : 'raum';
+  }
+  for (const [index, record] of records.entries()) {
+    if (record.patrol) {
+      record.front = '';
+      record.order = 'On station';
+    } else send(index, records, hour, fronts, leave);
+  }
   return records;
 }
 
@@ -195,7 +221,8 @@ export async function population(database: Db, now: number) {
       const previous = row?.hour ?? hour - 1;
       const [map, attached, reports] = await database.batch<{ body: string; pilot: string; won: number }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
-        database.prepare('SELECT pilot FROM command_duty WHERE until > ?1').bind(now),
+        database.prepare(`SELECT pilot FROM command_duty WHERE until > ?1 UNION
+          SELECT value AS pilot FROM command_flights, json_each(command_flights.pilots) WHERE until > ?1`).bind(now),
         database.prepare(
           'SELECT pilot, max(won) AS won FROM command_actions WHERE at >= ?1 AND at < ?2 GROUP BY receipt, pilot',
         ).bind(previous * HOUR, hour * HOUR),
@@ -228,11 +255,11 @@ const cycle = (seed: number, now: number) => Math.floor((now / 1000 + (seed % 24
 export function pilot(index: number, record: RecordOfService, now: number): Pilot {
   const seed = seedOf(index);
   const tag = (index * 127 + 191) % POPULATION;
-  const name = calls[tag % calls.length]! + tags[Math.floor(tag / calls.length)]!;
+  const name = callsign(tag);
   const level = careerOf(record.xp).level;
   const wing = slotOf(index);
   const home = index % 5 === 0 ? 'raum' : station(index);
-  const at = (record.front.split('/')[0] || home).toLowerCase();
+  const at = (record.patrol || record.front.split('/')[0] || home).toLowerCase();
   const online = record.order !== 'Off duty';
   const open = online && record.front && (roll(wing + Math.floor(now / 600000)) % 4 === index % 4);
   const points = record.modules;
@@ -243,7 +270,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
     name,
     level,
     pledge: foundryOf(index),
-    vessel: first[seed % first.length]! + ' ' + last[roll(seed) % last.length]!,
+    vessel: first[tag % first.length]! + ' ' + last[Math.floor(tag / first.length)]!,
     role: jobs[(index + roll(wing)) % 4]!,
     trait: nature(index),
     union: groupOf(index),
@@ -271,7 +298,7 @@ export function locations(people: Pilot[], planet: string, now: number, courtCop
     if (!person.online) continue;
     const shift = cycle(person.seed, now);
     const visit = roll(person.seed + Math.floor(shift / 6));
-    if (visit % 16 === 0) {
+    if (person.task !== 'On station' && visit % 11 === 0) {
       const task = onCourt[roll(person.seed + shift) % onCourt.length]!;
       court.push({ ...person, task, planet: 'Raum', listing: '' });
     } else if (person.planet.toLowerCase() === port) {

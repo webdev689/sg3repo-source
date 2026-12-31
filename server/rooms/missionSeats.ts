@@ -1,12 +1,21 @@
 /** The humans at launch and what the room itself can attest to when the mission comes home. */
 
 import type { Foundry } from '../../shared/armory.ts';
+import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
 import { reserves } from './missionRelief.ts';
-import { BEACON_GAP, BEACON_SECONDS, nextRelief, padsOf, type Say, type Soldier } from '../../shared/rooms/rally.ts';
+import {
+  BEACON_GAP,
+  BEACON_SECONDS,
+  type Mustered,
+  nextRelief,
+  padsOf,
+  type Say,
+  type Soldier,
+} from '../../shared/rooms/rally.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
@@ -35,6 +44,12 @@ export interface AtPads extends Player {
   relief?: readonly Soldier[];
 }
 
+/** The hardest difficulty a commander's own level opens. */
+export function hardestFor({ file }: AtPads): number {
+  const haul = file['haul'] as { readonly bank?: { readonly credits?: unknown } } | null | undefined;
+  return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
+}
+
 /** Pings borrow the Company's authenticated transport, never the authority of its mission.
  * The sender, audience, cooldown and expiry all belong to the room. Nothing is saved. */
 function placeBeacon(who: AtPads, destination: string, ticks: number, rate: number): boolean {
@@ -61,6 +76,36 @@ function expireBeacons(crew: Iterable<AtPads>, ticks: number, rate: number): boo
 }
 
 export const beacons = { place: placeBeacon, report: beaconOf, expire: expireBeacons };
+
+interface Present extends AtPads {
+  readonly player: number;
+  readonly username: string | null;
+  review?: true;
+}
+
+/** Everyone on the pads first, keeping the leader at the head even while away. */
+export function rollOf(
+  all: Present[],
+  present: Iterable<Present>,
+  leader: string | null,
+  viewing: number,
+  ours?: Foundry,
+): Mustered[] {
+  const away = [...present].filter((each) => !all.includes(each));
+  const chief = (each: Present) => Number(each.account === leader);
+  const everyone = [...all, ...away].sort((one, other) => chief(other) - chief(one));
+  return everyone.map((each) => {
+    const { player, account, username, name, pledge, say, goers, review } = each;
+    return {
+      ...{ player, account: username, name, pledge, leads: account === leader },
+      ...{ at: say.at, ready: say.ready && (!review || player === viewing), down: !!say.down, mark: say.mark },
+      ...(review && { review }),
+      squad: goers.map(({ soldier }) => soldier),
+      ...beacons.report(each),
+      ...reserves(each.relief, ours),
+    };
+  });
+}
 
 /** A failed read can never grant a free starter to an issued squad. */
 export const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
@@ -113,7 +158,7 @@ export async function equipmentOf(
   const saved = files.map((file) => arrivedOf(file, now()));
   return () => {
     // Another session may have withdrawn an invitation. Never let it persist through a ready heartbeat.
-    const guests = () => teamOf(all, ours).flatMap(({ soldier }) => soldier.relief?.id ?? []);
+    const guests = () => pilotsOf(all, ours);
     const before = guests();
     let changed = false;
     for (const [index, each] of all.entries()) {
@@ -151,13 +196,40 @@ function teamOf(all: readonly AtPads[], ours?: Foundry) {
   });
 }
 
-export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level: number, ours?: Foundry) {
+/** Only the AI actually fitting in the proposed manifest need a flight reservation. */
+export const pilotsOf = (all: readonly AtPads[], ours?: Foundry) =>
+  teamOf(all, ours).flatMap(({ soldier }) => soldier.relief?.id ?? []);
+
+export function rosterOf(
+  all: readonly AtPads[],
+  war: War,
+  drawn: number,
+  level: number,
+  ours?: Foundry,
+  reinforce = false,
+) {
   const team = teamOf(all, ours);
   const perks = perksOf(
     war,
     all.map(({ pledge }) => pledge),
   );
-  return { manifest: manifestOf(all, team, drawn, level, perks), team };
+  // The replay has a fixed number of input channels from tick zero. A Company may open
+  // dormant channels for AI bodies. Only the room can later put an account at one.
+  const guests = reinforce ? team.filter(({ soldier }) => soldier.relief) : [];
+  const names = all.map(({ name }) => name);
+  if (!guests.length) return { manifest: manifestOf(all, team, drawn, level, perks), team, names };
+  const deployed = [
+    ...team.slice(0, all.length),
+    ...guests.map((guest, index) => ({ ...guest, seat: all.length + index })),
+    ...team.slice(all.length).filter(({ soldier }) => !soldier.relief),
+  ];
+  const profiles = guests.map(({ soldier: { call, faction } }) => ({
+    file: { alias: call, starter: faction, pledge: faction },
+    crew: null,
+    options: 0,
+  }));
+  const manifest = manifestOf([...all, ...profiles], deployed, drawn, level, perks);
+  return { manifest, team: deployed, names: [...names, ...guests.map(({ soldier }) => soldier.call)] };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */
@@ -174,7 +246,7 @@ export function seatsOf(all: readonly (Player & { file: Record<string, unknown> 
 export function turns({ door, clock, seats }: Flight, seat: number, heard: Uint8Array, rate: number) {
   const before = door.received(seat),
     answer = door.hear(seat, heard);
-  if (answer === ANSWER.taken && door.received(seat) !== before) {
+  if (seats[seat] && answer === ANSWER.taken && door.received(seat) !== before) {
     const each = seats[seat]!;
     each.played = each.last === null ? Math.max(1, each.played) : each.played + Math.min(2 * rate, clock - each.last);
     each.last = clock;
@@ -183,7 +255,8 @@ export function turns({ door, clock, seats }: Flight, seat: number, heard: Uint8
 }
 
 export function leave({ door, seats }: Flight, seat: number): void {
-  seats[seat]!.last = null;
+  const owner = seats[seat];
+  if (owner) owner.last = null;
   door.leave(seat);
 }
 

@@ -34,6 +34,8 @@ import {
   type Body,
 } from './arrivalShots.ts';
 import { CourtCrowd } from './courtCrowd.ts';
+import { PilotCourt } from './pilotCourt.ts';
+import type { Traffic } from './pilotTraffic.ts';
 import { courtCaption } from './courtCaption.ts';
 import type { Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
@@ -97,7 +99,7 @@ export interface CourtPresence {
   frame(still: boolean, busy: boolean, title: number): void;
   leave(): void;
 }
-export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps) {
+export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps, traffic?: Traffic) {
   const actors = new CourtActors();
   const camera = new CommanderView();
   const plates = new CommanderPlates();
@@ -115,6 +117,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   const city = { ...scene.city, people: scene.city.people.map(courtResident) };
   const guide = cityGuide(city);
   let crowd = new CourtCrowd(city);
+  let visitors = new PilotCourt();
   let readyToBoard = false,
     player = arrival(!!presence),
     district = 4,
@@ -135,6 +138,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     motion.clear();
     rack.reset();
     crowd = new CourtCrowd(city);
+    visitors = new PilotCourt();
     readyToBoard = false;
     player = arrival(!!presence);
     district = 4;
@@ -287,7 +291,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       ? frame.pulse.night * fade(50, 56.5, t)
       : fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
     const local = walking?.figure;
-    const figures = actors.figures(desk ? [] : others, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
+    // Only humans reserve benches or room places. Include visitors for the same depth, pose and Inspect passes.
+    const guests = visitors.frame(awake && selfId ? traffic?.() : undefined, guide, scene.sight, others, player, frame.gesture);
+    const present = guests.length ? [...others, ...guests] : others;
+    const figures = actors.figures(desk ? [] : present, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     const visible = figures.map((figure) => figure.person);
     const visit = canUse && !seat ? courtUse(player, visible, scene.sight, cam, w / h) : undefined;
     if (frame.guideActive && frame.city && visit?.kind === 'terminal') frame.city.speaker = memorialTarget;

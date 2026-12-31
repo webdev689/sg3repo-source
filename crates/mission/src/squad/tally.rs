@@ -151,6 +151,25 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
+        if ended.is_none() && operation.exit().phase == Exit::Locked && !squad.last_stand() {
+            let mut joinable = 0;
+            for mate in &squad.mates {
+                if mate.soldier.role.is_some()
+                    && mate.own.as_ref().is_some_and(|own| own.seat == mate.slot as usize && squad.is_away(own.seat))
+                    && mate.up()
+                    && !mate.out
+                    && mate.seat.is_none()
+                    && mate.errand.is_none()
+                    && !squad.busy(mate.slot)
+                    && !squad.carries(mate.slot)
+                {
+                    joinable |= 1 << mate.slot;
+                }
+            }
+            if joinable != 0 {
+                out.whole("joinable", joinable);
+            }
+        }
         match operation {
             Operation::Hold(hold) => out.flag("machineLost", hold.machine_lost()),
             Operation::Sortie(sortie) => {

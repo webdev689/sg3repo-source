@@ -26,6 +26,7 @@ export async function sweep(database: Db, now: number): Promise<void> {
     database.prepare('DELETE FROM orbits WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM company_invites WHERE created_at < ?1').bind(now - INVITE_MS),
     ...expiredChat(database, now),
+    database.prepare('DELETE FROM command_flights WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM command_duty WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM command_actions WHERE at <= ?1').bind(now - 7 * 86400000),
     database.prepare('DELETE FROM command_radio WHERE sent_at <= ?1').bind(now - 900000),

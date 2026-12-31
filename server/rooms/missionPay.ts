@@ -18,6 +18,8 @@ import { type Planned, RELAY_POST, siteAt, type Start, type Told } from '../../s
 
 /** How a mission came out, as the rules tell it (`Run::result_json`): everyone's fate by their pad. */
 export interface Result {
+  /** Mask of AI seats the rules can currently hand to a player. */
+  readonly joinable?: number;
   readonly primary: boolean;
   /** A completed hunt in the actual sortie. An older or fallback sweep supplies no confirmation. */
   readonly targetKilled?: boolean;

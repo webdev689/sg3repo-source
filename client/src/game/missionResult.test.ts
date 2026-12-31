@@ -211,3 +211,11 @@ test('the report records the marked kill and the actual recovery task after losi
     assert.equal(report.primary, false);
   }
 });
+
+test('a relief seat has no projected personal rewards or cargo even when the Company extracts', () => {
+  const run = over('out');
+  const result = resultOf({ ...run, company: { ...run.company!, borrowed: true } })!;
+  assert.ok(result.shared && result.borrowed);
+  assert.equal(result.paid, undefined);
+  assert.equal(result.recovery, undefined);
+});

@@ -115,6 +115,17 @@ export class RoomObject extends DurableObject<Env> {
         const missions = openMissionDoor({
           ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, orders },
           count: (result) => accounts.count(result),
+          reserve: (receipt, owner, pilots) => accounts.reserve(receipt, owner.account, owner.slot, [...pilots]),
+          release: (receipt) => accounts.release(receipt),
+          ...(own && {
+            reinforce: async ({ account, slot }: Signed) => {
+              const person = this.host?.playing().find((row) => row.account === account && row.slot === slot);
+              if (!person) return false;
+              const latest = await accounts.aboard(own.company, [person]);
+              return !!latest.leader && !latest.gone.includes(account) &&
+                !!this.host?.playing().some((row) => row.account === account && row.slot === slot);
+            },
+          }),
           // Whoever is settled may have left, and be playing another of their commanders.
           load: (whose) => arrived(whose, false),
           // Nothing can be chosen before the war is known, so a Company's leader is not named until it is: their page

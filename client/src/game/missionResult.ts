@@ -19,6 +19,7 @@ type Over = Roster &
  *  room ran. */
 function paidFor({ company, squad }: Over, over: NonNullable<ReturnType<typeof missionOf>>, primary: boolean) {
   if (!company) return {};
+  if (company.borrowed) return { shared: true, borrowed: true };
   const won = over.outcome === 'out';
   let lost = 0;
   const items =

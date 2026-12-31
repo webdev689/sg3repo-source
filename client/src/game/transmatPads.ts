@@ -46,7 +46,7 @@ function symbol({ box }: Painter) {
 type Trip = Pick<MissionRoute, 'state' | 'prepare'>;
 /** What a press on a pad does now, none while they are shut, and what the plate over it says. */
 export interface PadUse {
-  readonly act: 'READY' | 'REJOIN' | 'STOP' | '';
+  readonly act: 'READY' | 'REJOIN' | 'JOIN' | 'STOP' | '';
   readonly label: string;
   readonly detail: string;
 }

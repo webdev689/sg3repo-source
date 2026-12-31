@@ -47,6 +47,7 @@ import { Expedition } from './expedition.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
+import { pilotTraffic } from './pilotTraffic.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
@@ -129,14 +130,15 @@ export async function runGame(
         )
       : undefined;
   const social = accounts && new SocialLink(accounts, realClock);
+  const traffic = pilotTraffic(() => social?.ties?.watch, realClock);
   const chat = accounts && social && new ChatDesk(accounts, social, (said) => platform.menus(said));
   const company =
     place.kind === 'online' && accounts && social
-      ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
+      ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social, traffic)
       : null;
   const life = new DeckLife(platform.sound, company);
   const inMenu = () => badgeBusy(shell, crewConsole.active || range.active);
-  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
+  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu, traffic);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -157,7 +159,7 @@ export async function runGame(
   });
   const mail = campaignPost(war, (said) => platform.menus(said));
   const reports = new CourtReports(() => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
-  const city = () => createHomecoming(device, Crew.body, court, stamps);
+  const city = () => createHomecoming(device, Crew.body, court, stamps, traffic);
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {

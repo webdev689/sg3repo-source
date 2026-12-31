@@ -101,3 +101,36 @@ presence refresh. The saved level never changes.
   leader can, or either can leave.
 - Every friend and Company member can see that a player is playing, and that they are in Sol Court.
 - A Company goes on missions together ([[The Shared Mission]]).
+
+## AI commanders
+
+Social displays AI beside their callsigns. **Friends** has the controls for auto-fill, AI requests and AI
+radio. A named player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
+Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies
+unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an
+assignment. An invited commander can replace an automatic assignment.
+
+The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
+A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
+A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
+mission receipts, player inventories or territory. All personal recollections come from a room's accepted
+mission report. A commander can ask to stay in touch after a shared deployment. Declining, muting and blocking
+take precedence. An AI Union is a roster of pilots and selected auxiliaries. It grants no human leadership,
+money or votes.
+
+The accounts assign the visible pilots. The city uses its path planner and existing Commander rig, the bridge
+uses the same ship portraits as [[The Shared Orbit]], and missions use the squad in [[The Shared Mission]].
+An assigned pilot is unavailable to other Companies. At deployment the room reserves the complete set by
+receipt. A real Company member arriving late can take an eligible deployed AI at a pad. The joining player
+borrows the existing body and kit for that flight, with no personal payment, inventory transfer or vote.
+A disconnected human keeps their own place. A private solo flight stays private.
+
+**Chat** uses the current channel and a verified audience. Replies use short authored lines selected from the
+speaker's duties, role, personality and the topic. Each reply is linked to the question. The same blocks,
+expiry and private audience that hide a question hide the reply. A player can report a line or turn off AI
+radio without silencing people. The radio does not send player text to another service.
+
+Apply accounts migration `0023_commanders.sql` before updating the accounts, rooms and client together.
+Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
+join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
+after returning to the deck. Check a guest can see the city without being able to act on a relationship.

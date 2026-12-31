@@ -18,10 +18,9 @@ const habits = { Careful: 'T4', Bold: 'T2', Loyal: 'T1', Restless: 'T5', Quiet: 
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
 
-function assigned(value: unknown): value is Pick<
-  Pilot,
-  'id' | 'name' | 'role' | 'trait' | 'pledge' | 'seed' | 'kit' | 'sorties' | 'wins'
-> {
+type Assignment = Pick<Pilot, 'id' | 'name' | 'role' | 'trait' | 'pledge' | 'seed' | 'kit' | 'sorties' | 'wins'>;
+
+function assigned(value: unknown): value is Assignment {
   return (
     crewRow(value) &&
     crewLabel(value.id) &&

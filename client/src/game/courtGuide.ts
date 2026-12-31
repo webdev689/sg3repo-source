@@ -173,7 +173,7 @@ export class CourtGuide {
   goal(index: number): Readonly<CourtPoint> | undefined {
     return this.stops[index]?.goal;
   }
-  private prepare(goals: readonly CourtPoint[]) {
+  private occupancy() {
     if (!this.tiles) {
       const map = new Uint8Array(count);
       for (let index = 0; index < count; index++) {
@@ -182,8 +182,11 @@ export class CourtGuide {
       }
       this.tiles = map;
     }
+    return this.tiles;
+  }
+  private prepare(goals: readonly CourtPoint[]) {
     const next = this.next,
-      open = this.tiles;
+      open = this.occupancy();
     next.fill(-1);
     const queue = new Int32Array(count);
     let end = 0;
@@ -301,6 +304,21 @@ export class CourtGuide {
       from = to;
     }
     return turns;
+  }
+  /** One reverse tree serves the entire visiting watch. Use a separate guide so these lookups never
+   * change the player's active destination, cursor or last corner. The root belongs on a half-metre tile. */
+  pathsFrom(origin: CourtPoint) {
+    const guide = new CourtGuide(this.clear, this.stops);
+    guide.tiles = this.occupancy();
+    guide.prepare([origin]);
+    return (goal: CourtPoint): CourtPoint[] => {
+      if (!this.clear(goal.x, goal.z)) return [];
+      const path = guide.route(goal).reverse();
+      // The player's local step handles narrow obstacles. Visitors sample whole segments, so verify
+      // even the short edges between neighbouring grid centres before accepting a path.
+      for (let i = 1; i < path.length; i++) if (!this.free(path[i - 1]!, path[i]!)) return [];
+      return path;
+    };
   }
   // Moving along an already swept segment cannot change its remaining turns.
   // Replan at the corner, off course, or as soon as a side step loses clearance.

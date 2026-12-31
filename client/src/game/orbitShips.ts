@@ -11,7 +11,8 @@ import type { Camera, FieldG } from '../mission/render/g.ts';
 import { gaze } from '../mission/render/geometry.ts';
 import { skyClear } from '../mission/scene/cameraClearance.ts';
 import type { Field } from '../mission/scene/frame.ts';
-import { OrbitLink, type OrbitAccounts, type OrbitShip } from '../net/orbitLink.ts';
+import { OrbitLink, type OrbitAccounts } from '../net/orbitLink.ts';
+import { blockedPilots, PilotBerths, type CrewedShip, type Traffic } from './pilotTraffic.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { dot } from '../gpu/raumPath.ts';
 import type { SocialPlayer } from '../platform/social.ts';
@@ -67,13 +68,15 @@ export interface Below {
 
 /** A vessel in the sky: how much of its flight in it has made, 1 once in place, and whether it is leaving. */
 interface Flying {
-  ship: OrbitShip;
+  ship: CrewedShip;
   arrived: number;
   leaving: boolean;
 }
 
 export class OrbitShips {
   private readonly link: OrbitLink;
+  private readonly traffic: Traffic | undefined;
+  private readonly berths = new PilotBerths();
   private readonly clock: Clock;
   private readonly busy: () => boolean;
   private readonly flying = new Map<number, Flying>();
@@ -87,8 +90,9 @@ export class OrbitShips {
   private readonly plates = new CommanderPlates();
 
   /** With no `accounts`, played alone: no vessel but the player's own. */
-  constructor(accounts: OrbitAccounts | null, slot: () => number, clock: Clock, busy = () => false) {
+  constructor(accounts: OrbitAccounts | null, slot: () => number, clock: Clock, busy = () => false, traffic?: Traffic) {
     this.busy = busy;
+    this.traffic = traffic;
     [this.link, this.clock] = [new OrbitLink(accounts ?? { orbit: () => Promise.resolve(null) }, slot, clock), clock];
   }
 
@@ -101,7 +105,7 @@ export class OrbitShips {
     const now = this.clock.now();
     const elapsed = now - this.drawnAt;
     this.drawnAt = now;
-    this.follow(steady);
+    this.follow(steady, view?.planet);
     for (const [place, each] of this.flying) {
       each.arrived = approach(each.arrived, each.leaving, elapsed, steady);
       if (each.arrived <= 0 && each.leaving) this.flying.delete(place);
@@ -125,15 +129,22 @@ export class OrbitShips {
   }
 
   /** Has the sky hold those the accounts last told of: at once where it held none of them before. */
-  private follow(steady: boolean): void {
+  private follow(steady: boolean, planet?: string): void {
     const { orbit } = this.link;
     const fresh = orbit?.place !== this.own;
     if (!orbit || fresh) this.flying.clear();
     this.own = orbit?.place ?? null;
+    const traffic = this.traffic?.();
+    const blocked = traffic && blockedPilots(traffic.watch);
+    const ships = this.berths.around(orbit, traffic, planet);
     if (!orbit) return;
-    const there = new Map(orbit.ships.map((ship) => [ship.place, ship]));
-    // One in the place of another waits until that one has flown off.
-    for (const [place, each] of this.flying) each.leaving = !sameCrew(each.ship, there.get(place));
+    const there = new Map(ships.map((ship) => [ship.place, ship]));
+    // A human's verified berth always wins, even during an AI departure.
+    for (const [place, each] of this.flying) {
+      const incoming = there.get(place);
+      if (each.ship.pilot && (blocked?.has(each.ship.pilot) || (incoming && !incoming.pilot))) this.flying.delete(place);
+      else each.leaving = !sameCrew(each.ship, incoming);
+    }
     for (const [place, ship] of there) {
       const known = this.flying.get(place);
       if (known?.leaving) continue;
@@ -200,7 +211,7 @@ export class OrbitShips {
   }
 
   /** The other player's vessel drawn as `id`. */
-  private shipOf(id: string): OrbitShip | undefined {
+  private shipOf(id: string): CrewedShip | undefined {
     return this.flying.get((Number(id.split('-')[1]) + (this.own ?? 0)) % ORBIT_PLACES)?.ship;
   }
 
@@ -218,8 +229,8 @@ export class OrbitShips {
 }
 
 /** Whether a vessel seen before is the one now in its place: someone who was aboard it still is. */
-const sameCrew = (was: OrbitShip, now: OrbitShip | undefined) =>
-  now?.crew.some((each) =>
+const sameCrew = (was: CrewedShip, now: CrewedShip | undefined) =>
+  was.pilot === now?.pilot && now?.crew.some((each) =>
     was.crew.some(({ account, name }) => account === each.account && (account ?? name === each.name)),
   );
 

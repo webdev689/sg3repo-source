@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import type { Pilot } from '../../shared/commanders.ts';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
+import { settled } from '../../shared/rooms/hostForTests.ts';
 import { sayOf, SILENT } from '../../shared/rooms/rally.ts';
-import { FILES, HOLD, idsOf, pads } from './missionForTests.ts';
+import { FILES, HOLD, idsOf, pads, WAR } from './missionForTests.ts';
+import { MissionOrders } from './missionOrders.ts';
 import { reliefOf, reserves } from './missionRelief.ts';
 import { equipmentOf } from './missionSeats.ts';
 import { arrivedOf, goersOf } from './missionWords.ts';
@@ -131,4 +133,196 @@ test('four humans take every pad and a private launch stays private', async () =
   const solo = await local.arrives('ada', { flight: HOLD, ready: true });
   local.pass(3.3);
   assert.equal(solo.rally!.start!.soldiers.length, 1);
+});
+
+test('an authenticated Company member can take a live AI body and reconnect without borrowing a career', async () => {
+  const crew = crewOf(2, 'Harrow');
+  const room = pads({ ada: crew }, {}, undefined, undefined, relief, ({ account, slot }) =>
+    Promise.resolve(account === 'ben' && slot === 0),
+  );
+  const { arrives, pass, gone, paid, counted, over, restarts } = room;
+  const ada = await arrives('ada', { flight: HOLD, squad: idsOf(crew), ready: true });
+  pass(3.3);
+  const start = ada.rally!.start!;
+  assert.equal(start.reserveFrom, 1);
+  assert.deepEqual(start.names, ['Harrow', 'AI Ash', 'AI Reed']);
+  assert.deepEqual(
+    start.soldiers.map((soldier) => soldier.seat),
+    [0, 1, 2, 0],
+  );
+  ada.lands();
+  pass(1);
+  const ben = await arrives('ben');
+  pass(1.1);
+  assert.equal(ben.rally!.seat, null);
+  assert.equal(ben.rally!.canRelieve, true);
+  ben.reinforce(crypto.randomUUID());
+  await settled();
+  pass(0.1);
+  assert.equal(ben.rally!.seat, null, 'stale requests cannot follow another flight');
+  ben.reinforce(start.receipt!);
+  await settled();
+  pass(0.1);
+  assert.equal(ben.rally!.seat, 1);
+  assert.equal(ada.rally!.start!.names[1], 'Quill');
+  assert.equal(ben.rally!.start!.manifest, start.manifest, 'the replay still starts with the same soldiers');
+  ben.lands();
+  pass(1);
+  assert.equal(ben.state().squad.me, 1);
+  assert.ok(ben.state().t > 2, 'caught up to the flight in progress');
+  gone(ben);
+  pass(2.5);
+  const back = await arrives('ben');
+  assert.equal(back.rally!.seat, 1);
+  back.lands();
+  pass(1);
+  assert.equal(back.state().squad.me, 1);
+  const before = back.state().t;
+  ada.says({ down: null, at: 'vessel' });
+  pass(1.2);
+  assert.ok(back.state().t > before + 0.8, 'the last player still on the ground keeps the mission running');
+  assert.equal(back.rally!.start?.receipt, start.receipt);
+  assert.equal(paid.length, 0);
+  assert.equal(restarts.count, 0);
+  over.how = over.done = true;
+  pass(0.4);
+  assert.deepEqual(
+    paid.map(({ account }) => account),
+    ['ada'],
+  );
+  assert.deepEqual(
+    paid[0]!.sortie.cargo?.map(({ id }) => id),
+    idsOf(crew),
+  );
+  assert.ok(counted[0]?.voters?.every((voter) => voter.account === 'ada'));
+});
+
+test('claims compete for the last seat only after the current Company confirms membership', async () => {
+  const files = { cal: { ...FILES.ben, alias: 'River' }, dex: { ...FILES.ben, alias: 'Low' } };
+  const { arrives, pass } = pads({}, files, undefined, undefined, [medic], ({ account }) =>
+    Promise.resolve(account !== 'dex'),
+  );
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.3);
+  ada.lands();
+  const receipt = ada.rally!.start!.receipt!;
+  const ben = await arrives('ben');
+  const cal = await arrives('cal');
+  const dex = await arrives('dex');
+  pass(1.2);
+  dex.reinforce(receipt);
+  await settled();
+  pass(0.1);
+  assert.equal(dex.rally!.seat, null);
+  for (const person of [ben, cal]) person.reinforce(receipt);
+  await settled();
+  pass(0.1);
+  const seated = [ben, cal].filter((each) => each.rally!.seat === 1);
+  assert.equal(seated.length, 1);
+  for (const page of [ben, cal, dex]) assert.ok(!page.rally!.canRelieve);
+  assert.equal(ada.rally!.seat, 0);
+});
+
+test('a membership answer after disconnect cannot reserve a seat for another socket', async () => {
+  let answer!: (allowed: boolean) => void;
+  const allowed = new Promise<boolean>((accept) => {
+    answer = accept;
+  });
+  const { arrives, pass, gone } = pads({}, {}, undefined, undefined, [medic], () => allowed);
+  const ada = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.3);
+  ada.lands();
+  const ben = await arrives('ben');
+  pass(1.1);
+  assert.ok(ben.rally!.canRelieve);
+  ben.reinforce(ada.rally!.start!.receipt!);
+  gone(ben);
+  const back = await arrives('ben');
+  answer(true);
+  await settled();
+  pass(0.2);
+  assert.equal(back.rally!.seat, null);
+  assert.equal(ada.rally!.start!.names[1], 'AI Ash');
+});
+
+test('only deployed pilots are reserved, once per receipt even on retry, through the last payment', async () => {
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  const reservations: string[] = [];
+  const released: string[] = [];
+  const crew = crewOf(2, 'Harrow');
+  const room = pads({ ada: crew }, {}, undefined, orders, relief, undefined, {
+    reserve: (receipt, leader, pilots) => {
+      reservations.push(receipt);
+      assert.deepEqual(leader, { account: 'ada', slot: 0 });
+      assert.deepEqual(pilots, [medic.id, scout.id]);
+      if (reservations.length === 1) return Promise.reject(new Error('first response dropped'));
+      return Promise.resolve(true);
+    },
+    release: (receipt) => Promise.resolve(void released.push(receipt)),
+  });
+  const ada = await room.arrives('ada', { flight: HOLD, squad: idsOf(crew), ready: true });
+  room.pass(3.3);
+  await settled();
+  room.pass(0.2);
+  const id = ada.rally!.start!.receipt!;
+  assert.deepEqual(reservations, [id, id]);
+  assert.deepEqual(released, []);
+  ada.lands();
+  room.pass(0.5);
+  room.over.how = room.over.done = true;
+  room.pass(0.2);
+  assert.equal(room.paid[0]?.sortie.id, id);
+  assert.deepEqual(released, []);
+  await settled();
+  assert.deepEqual(released, [id]);
+});
+
+test('a competing claim stops launch and leaves the pad open for a fresh decision', async () => {
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  let attempted = '';
+  const released: string[] = [];
+  const room = pads({}, {}, undefined, orders, [medic], undefined, {
+    reserve: (receipt) => {
+      attempted = receipt;
+      return Promise.resolve(false);
+    },
+    release: (receipt) => Promise.resolve(void released.push(receipt)),
+  });
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  room.pass(3.3);
+  await settled();
+  room.pass(0.3);
+  assert.ok(attempted);
+  assert.equal(ada.rally!.start, null);
+  assert.equal(ada.rally!.count, null);
+  assert.equal(ada.rally!.locked, false);
+  assert.deepEqual(released, [attempted]);
+});
+
+test('a late reservation after a countdown is cancelled cannot launch or hold the pilot', async () => {
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  let grant!: () => void;
+  const pending = new Promise<boolean>((resolve) => {
+    grant = () => resolve(true);
+  });
+  const held = new Set<string>();
+  const room = pads({}, {}, undefined, orders, [medic], undefined, {
+    reserve: async (receipt) => {
+      await pending;
+      held.add(receipt);
+      return true;
+    },
+    release: (receipt) => Promise.resolve(void held.delete(receipt)),
+  });
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  room.pass(3.3);
+  ada.says({ ready: false });
+  grant();
+  await settled();
+  room.pass(0.5);
+  assert.equal(ada.rally!.start, null);
+  assert.equal(held.size, 0);
 });
