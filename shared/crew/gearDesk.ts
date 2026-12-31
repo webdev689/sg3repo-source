@@ -11,7 +11,18 @@ import { roll } from './recruitIdentity.ts';
 import { aboard, armory, reservedGear, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crossTrained, starfarerRecord, type Starfarer } from './starfarer.ts';
-import { gradeOf, suppliesOf, type Supplies, throwables, type Throwable, utilities, type Utility } from './supplies.ts';
+import {
+  gradeOf,
+  isDrone,
+  issuedUtility,
+  suppliesOf,
+  type Supplies,
+  throwables,
+  type Throwable,
+  utilities,
+  type Utility,
+  utilityGrade,
+} from './supplies.ts';
 
 export { crossTrained, type WeaponSlot };
 
@@ -64,12 +75,18 @@ const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 1000 + weapon.le
 
 /** Those aboard, the squad first. */
 export function squadFirst(crew: Roster): readonly Starfarer[] {
+  const supplies = suppliesOf(crew.market);
   const place = ({ id }: { id: string }) => (crew.squad.indexOf(id) + 5) % 5;
   return aboard(crew)
     .sort((first, second) => place(first) - place(second))
     .flatMap((person) => {
       const blade = crew.goods?.find((item) => item.where === meleeSlot(person.id));
-      return starfarerRecord(blade ? { ...person, ...bladeOf(blade) } : person, crew.commander) ?? [];
+      const record = starfarerRecord(blade ? { ...person, ...bladeOf(blade) } : person, crew.commander);
+      if (!record) return [];
+      // Resolve purchases on every muster so the crew's latest grade follows every equipped soldier.
+      const { kind, tier } = issuedUtility(record, supplies);
+      if (kind === 'ammoCrate' || isDrone(kind)) record.utilityTier = tier;
+      return record;
     });
 }
 
@@ -151,8 +168,7 @@ function suit(crew: Roster, shown: Storage, { id, item, protection }: Extract<Ge
 }
 
 /** What the commander's crew has aboard, or null for one with no crew, after `order` where one is given: the gun goes
- *  to its Starfarer, and whoever carried it takes the one they had. A utility is standard issue, so there is always one
- *  more. */
+ *  to its Starfarer, and whoever carried it takes the one they had. Each utility is issued to any number of crew. */
 export function gearDesk(open: () => RecruitStore, commander: string, order?: GearOrder): GearBoard | null {
   const file = recruitFile(open, commander);
   const { crew } = file;
@@ -199,6 +215,8 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     return boardOf(crew);
   }
   if ('utility' in order) {
+    if (utilityGrade(person, shown.supplies, order.utility) === undefined)
+      throw Error('Buy it at a faction desk before you give it to them.');
     person.utility = utilities[order.utility];
     file.write(crew);
     return boardOf(crew);

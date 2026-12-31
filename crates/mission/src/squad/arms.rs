@@ -116,10 +116,20 @@ impl Squad {
     /// Only nest sprites turn towards the gun. If a bulkhead or a friendly body
     /// screens the preferred side, the other exposed side can still present a shot.
     pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
+        let eye = self.mates[at].eye();
+        Self::mark_from(run, eye, foe, |point| self.clear(run, at, point) && self.sight(run, at, eye, point))
+    }
+
+    /// A drone sights the same exposed body or vulnerable organ from its own muzzle.
+    pub(crate) fn mark_from(
+        run: &Run,
+        eye: [f64; 3],
+        foe: &Enemy,
+        clear: impl Fn([f64; 3]) -> bool,
+    ) -> Option<([f64; 3], Option<usize>)> {
         if !exposed(foe) {
             return None;
         }
-        let eye = self.mates[at].eye();
         if foe.kind != Kind::Bulwark {
             let point = chest(run, foe);
             let line = core::array::from_fn(|i| point[i] - eye[i]);
@@ -152,7 +162,7 @@ impl Squad {
             } else {
                 land.sees(&run.damage, eye, point)
             };
-            if visible && self.clear(run, at, point) && self.sight(run, at, eye, point) {
+            if visible && clear(point) {
                 return Some((point, Some(part)));
             }
         }
@@ -267,12 +277,16 @@ impl Squad {
 
     /// Evaluate a prospective shooting position and the live muzzle against the same friendly bodies.
     pub(super) fn clear_from(&self, run: &Run, at: usize, eye: [f64; 3], point: [f64; 3]) -> bool {
+        self.lane(run, Some(self.mates[at].slot), eye, point)
+    }
+
+    /// The same, past everybody but `skip`: a drone, whose gun is nobody's body, skips none.
+    pub(crate) fn lane(&self, run: &Run, skip: Option<u32>, eye: [f64; 3], point: [f64; 3]) -> bool {
         let from = [eye[0], eye[2]];
         let line = [point[0] - from[0], point[2] - from[1]];
         let length = max(0.01, hypot(&line));
         let muzzle = eye[1];
-        let others =
-            self.mates.iter().filter(|mate| mate.slot != self.mates[at].slot && mate.up()).map(|mate| &mate.body);
+        let others = self.mates.iter().filter(|mate| Some(mate.slot) != skip && mate.up()).map(|mate| &mate.body);
         let me = self.down.is_none().then_some(&run.player);
         others.chain(me).all(|body| {
             let (dx, dz) = (body.x - from[0], body.z - from[1]);

@@ -25,7 +25,7 @@ import { roll } from './recruitIdentity.ts';
 import { hasGunSpace, newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
-import { issueOf, suppliesOf } from './supplies.ts';
+import { issueOf, suppliesOf, utilityCount } from './supplies.ts';
 
 export interface MarketOffer {
   item: MarketItem;
@@ -86,9 +86,10 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
     case 'grenade':
       // A better grade stands for the lesser ones here too.
       return { owned: Number((supplies[item.id] ?? -1) >= item.tier), held: issueOf(supplies).frags };
-    case 'utility':
-      // A better grade is issued in place of a lesser one, which is then no use to buy.
-      return { owned: Number(patch >= item.tier), held: issueOf(supplies).patches };
+    case 'utility': {
+      const tier = item.id === 'medkit' ? patch : supplies[item.id];
+      return { owned: Number((tier ?? -1) >= item.tier), held: utilityCount(item.id, item.tier, supplies) };
+    }
     case 'outfit':
     case 'glyph':
       return { owned: Number(item.owned === true) };
@@ -247,7 +248,9 @@ function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offe
       stores[item.id] = true;
       break;
     case 'utility':
-      stores.patch = item.tier;
+      if (item.id === 'medkit') stores.patch = item.tier;
+      else if (item.id === 'ammoCrate') stores.ammoCrate = item.tier;
+      else stores[item.id] = item.tier;
       break;
     case 'grenade':
       stores[item.id] = item.tier;

@@ -60,7 +60,7 @@ export interface Run extends Omit<Open<MissionState>, 'dead' | 'note' | 'host' |
   readonly members?: readonly Starfarer[];
   /** Whose they are, on a mission more than one commander is on. */
   readonly company?: Company;
-  /** The slot the rules write, and an ammo crate, which has its art and which they do not hand out. */
+  /** The controlled soldier’s slot, including the carry animation. */
   readonly utility?: FieldUtility;
   /** Optional readout from the equipped weapon on this tick. */
   weaponEffects?: WeaponEffectSnapshot;

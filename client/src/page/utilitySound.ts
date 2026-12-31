@@ -11,6 +11,12 @@ const takes = {
   ammoCrate: ['unclip', 'supply', 'ready'],
 } as const;
 type Take = (typeof takes)[keyof typeof takes][number];
+export function utilityTake(name: string): Take | undefined {
+  if (!name.startsWith('utility.')) return;
+  const key = name.slice(8);
+  return key === 'start' || key === 'stop' || key === 'unclip' || key === 'supply' || key === 'ready' ? key : undefined;
+}
+
 /** The owner's pick for a take, by the sheet, if it has one. The start is the tool running, in a loop. */
 function fileOf(name: Take): ArtName {
   const { recording } = soundOf('utility.' + name);

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
-import { UtilitySound } from './utilitySound.ts';
+import { UtilitySound, utilityTake } from './utilitySound.ts';
 
 test('the tool starts once, runs in a loop until it stops, and its stop fades in', async () => {
   const { audio, load, voices, files, context } = studio();
@@ -67,4 +68,42 @@ test('the crate waits for each event, drops stale sounds and only reloads missin
     ['mission/utility/unclip', 'mission/utility/supply', 'mission/utility/ready'],
   );
   assert.ok(voices.every((voice) => !voice.loop));
+});
+
+test('the score routes carry and confirmed supply sounds to the approved utility bank', () => {
+  for (const take of ['unclip', 'supply', 'ready', 'start', 'stop']) assert.equal(utilityTake('utility.' + take), take);
+  assert.equal(utilityTake('supply'), undefined);
+  assert.equal(utilityTake('utility.unknown'), undefined);
+});
+
+test('mission cuts and pauses silence both loaded and delayed utility cues, even on an immediate retry', async () => {
+  const { audio, load, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  await score.ready();
+  const settle = () => new Promise<void>((done) => setImmediate(done));
+  const played = (name: string) => voices.filter((voice) => voice.buffer?.file === name);
+  score.fx('utility.unclip');
+  score.pause(true);
+  await settle();
+  assert.equal(played('mission/utility/unclip').length, 0);
+  score.pause(false);
+  score.fx('utility.unclip');
+  await settle();
+  assert.equal(played('mission/utility/unclip').length, 1);
+  score.fx('utility.ready');
+  score.fx('planet.cut');
+  await settle();
+  assert.ok(played('mission/utility/unclip')[0]?.stopTime);
+  assert.equal(played('mission/utility/ready').length, 0);
+  score.fx('utility.start');
+  await settle();
+  score.fx('utility.stop');
+  score.fx('utility.start');
+  await settle();
+  score.fx('utility.stop');
+  await settle();
+  const motors = played('freesound/utility.start');
+  assert.equal(motors.length, 2);
+  assert.ok(motors.every((motor) => motor.stopTime));
 });

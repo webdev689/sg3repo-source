@@ -66,6 +66,7 @@ enum Utility {
     #[default]
     Medpatch,
     RepairTool,
+    Device(crate::utilities::Issue),
     Empty,
 }
 
@@ -188,7 +189,7 @@ impl Soldier {
         soldier.utility = match raw.get("utility").and_then(Value::text) {
             Some("repairTool") => Utility::RepairTool,
             Some("none") => Utility::Empty,
-            _ => Utility::Medpatch,
+            _ => crate::utilities::Issue::read(raw)?.map_or(Utility::Medpatch, Utility::Device),
         };
         let thrown = raw.get("throwable").and_then(Value::text);
         let kind = [GrenadeKind::Inferno, GrenadeKind::Vortex].into_iter().find(|kind| thrown == Some(kind.name()));
@@ -248,6 +249,18 @@ impl Soldier {
 
     pub(crate) const fn empty_utility(self) -> bool {
         matches!(self.utility, Utility::Empty)
+    }
+
+    /// A device and its remaining stock belong to this soldier, including after a handover.
+    pub(crate) const fn issue(self) -> Option<crate::utilities::Issue> {
+        match self.utility {
+            Utility::Device(issue) => Some(issue),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn update_issue(&mut self, issue: crate::utilities::Issue) {
+        self.utility = Utility::Device(issue);
     }
 
     pub(crate) const fn throws(self) -> Option<(GrenadeKind, Option<u32>)> {

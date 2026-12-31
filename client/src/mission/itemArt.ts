@@ -1,4 +1,6 @@
 // The items' pictures on a canvas, from the sheet the pages show theirs from (`platform/loot.ts`).
+import { droneArt } from '../platform/droneArt.ts';
+import { isDrone } from '../../../shared/crew/supplies.ts';
 import { gradeInk, itemCell, itemSide, type ItemArt } from '../platform/loot.ts';
 import { supplyTier } from '../platform/supplyGrades.ts';
 import { artPicture, retryMs } from './fetch.ts';
@@ -27,6 +29,18 @@ export function loadItems(): void {
 
 /** Draws an item `size` across with its corner at (x, y). False while its sheet is on the way. */
 export function drawItem(ctx: Pen, kind: ItemArt, tier: number, x: number, y: number, size: number): boolean {
+  if (isDrone(kind)) {
+    const previous = ctx.fillStyle;
+    const k = size / itemSide;
+    droneArt(kind, tier, (ink, u, v, w, h) => {
+      ctx.fillStyle = ink;
+      const left = Math.round(u * k),
+        top = Math.round(v * k);
+      ctx.fillRect(x + left, y + top, Math.round((u + w) * k) - left, Math.round((v + h) * k) - top);
+    });
+    ctx.fillStyle = previous;
+    return true;
+  }
   loadItems();
   if (!sheet) return false;
   // The sheet holds its pixels larger than any place shows them, so they stay even as they are brought down.

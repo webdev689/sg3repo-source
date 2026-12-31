@@ -24,7 +24,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
+import type { Drone, SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from './chat.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
@@ -233,6 +233,7 @@ export interface CargoView extends FieldCargo {
   readonly frags: number;
   readonly grenade?: Paused['grenade'];
   readonly medkit: readonly number[];
+  readonly device?: Paused['device'];
 }
 
 /** A visit to a Sol Relay terminal: the commander drawn in each outfit the shop can sell. */
@@ -310,6 +311,13 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly ordnance: string;
   /** Personal calls followed by any field support issued on deployment. */
   readonly brought?: readonly number[];
+  /** The room's issued utility, even after the last box or launch. */
+  readonly device?: {
+    readonly kind: 'ammoCrate' | Drone;
+    readonly grade: SupplyTier;
+    readonly stock: number;
+    readonly flying: boolean;
+  };
   /** The player carries a Repair Tool. */
   readonly tool?: true;
   readonly utilityEmpty?: true;

@@ -92,6 +92,7 @@ own! {
     amount: Option<f64>,
     patch: Option<crate::utilities::PatchUse>,
     patched: f64,
+    drone: Option<crate::utilities::Drone>,
     tool: Option<crate::repairs::Carried>,
     wind: crate::second_wind::SecondWind,
     chain: u32,
@@ -406,10 +407,23 @@ impl Run {
         self.end_shocks();
         let seats = self.seats();
         for (seat, input) in inputs.into_iter().enumerate().take(seats) {
-            self.as_commander(seat, |run| match input {
-                Some(input) => run.play(input, prev),
-                None => run.coast(prev),
-            });
+            if let Some(input) = input {
+                self.as_commander(seat, |run| run.play(input, prev));
+            } else {
+                // A disconnected soldier's AI tally is the one restored on return. Include
+                // kills from flights and ordnance still resolving in the commander's turn.
+                let kills = self.as_commander(seat, |run| {
+                    let before = run.kills;
+                    run.coast(prev);
+                    run.kills - before
+                });
+                if kills > 0
+                    && let Some(at) = self.seated(seat)
+                    && let Some(squad) = &mut self.squad
+                {
+                    squad.mates[at].kills += kills;
+                }
+            }
         }
         if !self.dead {
             self.advance_works(DT);
@@ -487,6 +501,7 @@ impl Run {
         if self.frag.is_some() {
             self.update_frag();
         }
+        self.advance_drone(DT);
         self.tend_wells(DT);
         self.carry_noise();
     }

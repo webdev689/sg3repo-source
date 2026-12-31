@@ -2,6 +2,7 @@
 // go down with.
 import type { ArmoryChoice, ArmoryState } from '../../../shared/armory.ts';
 import type { flightCargo } from '../../../shared/crew/flightCargo.ts';
+import type { Drone } from '../../../shared/crew/supplies.ts';
 import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
 import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
@@ -34,6 +35,21 @@ export interface Company {
   readonly owners: readonly number[];
   /** How hard the mission is, 0 for Easy to 4 for Grim. */
   readonly level: number;
+}
+
+/** A flight owned and stepped by the room. The final shot can outlive the drone. */
+export interface DroneState {
+  readonly kind: Drone;
+  readonly grade: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
+  readonly remaining: number;
+  readonly left: number;
+  readonly healing?: boolean;
+  readonly trace?: { readonly x: number; readonly y: number; readonly z: number; readonly born: number };
+  readonly spent?: number;
 }
 
 type Support = NonNullable<MissionState['support']>;
@@ -82,6 +98,9 @@ export interface Squadmate {
   readonly frag?: MissionState['frag'];
   readonly well?: Well;
   readonly patch?: number | null;
+  /** A crewmate is raising a field device. A drone in flight is reported separately. */
+  readonly device?: 'ammoCrate' | Drone;
+  readonly drone?: DroneState;
   /** Their Repair Tool is running on a hull. */
   readonly repairing?: true;
   readonly blade?: MissionState['blade'];

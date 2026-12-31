@@ -248,9 +248,9 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const swapGun = swapAction(run.rack, touchMode, padMode, prefs);
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  // The rules take no other command while a Medpatch is in hand.
-  const patching = run.utility?.held && run.utility.item.kind === 'medkit';
-  const full = carrying || patching;
+  // Using a box or launching a drone occupies the hands just like a Medpatch.
+  const usingItem = run.utility?.held && run.utility.item.kind !== 'repairTool';
+  const full = carrying || usingItem;
   const waiting = full ? undefined : landedPrompt(use, run, profile);
   const door = full ? undefined : hatchHint(hideUtility);
   const tool = full || hideUtility ? undefined : toolPrompt(run, touchMode, padMode, prefs);
@@ -259,7 +259,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   // Do not cover the last boarding call with a crate, a vehicle or a lesson.
   if ((rescue || mission?.exit.phase === 'closing') && missionPrompt) {
     hint(...missionPrompt);
-  } else if (patching || run.blade?.ready === false || p.motion?.kind === 'climb' || p.motion?.kind === 'mantle') {
+  } else if (usingItem || run.blade?.ready === false || p.motion?.kind === 'climb' || p.motion?.kind === 'mantle') {
     // Wait for the hands to come free before advertising a new interaction.
     if (activeFrag && lesson?.field) hint(lesson.field);
   } else if (calling && !activeFrag && !full && !profile.drill && !profile.practice && !returnHint) {

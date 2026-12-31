@@ -196,17 +196,17 @@ fn the_slot_raises_the_patch_that_fills_the_gap_and_heals_half_a_second_into_its
     run.profile.haul.field.medkit = [2, 1, 0, 0, 0];
     run.player.hp = 80.;
     run.command(Command::Utility);
-    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Common), "25% fills a 20 HP gap");
+    assert_eq!(run.patch.and_then(|patch| patch.patch), Some(Medpatch::Common), "25% fills a 20 HP gap");
     run.patch = None;
     run.player.hp = 43.;
     let uncommon = r#""item":{"kind":"medkit","grade":1"#;
     assert!(run.state_json().contains(uncommon), "at rest, the slot shows the patch its press raises");
     run.command(Command::Utility);
-    assert_eq!(run.patch.map(|patch| patch.grade), Some(Medpatch::Uncommon), "no patch fills 57 HP: the largest");
+    assert_eq!(run.patch.and_then(|patch| patch.patch), Some(Medpatch::Uncommon), "no patch fills 57 HP: the largest");
     assert!(run.state_json().contains(r#""utility":{"held":true,"stock":3,"item":{"kind":"medkit","grade":1"#));
     let rounds = run.rounds(Gun::Dorset);
     let (mut ticks, mut before) = (0, run.player.hp);
-    while run.patch.is_some_and(|patch| !patch.healed) {
+    while run.patch.is_some_and(|patch| !patch.committed) {
         before = run.player.hp;
         run.step_by(DT, &crate::events::Held { fire: true, ..held });
         ticks += 1;
@@ -270,7 +270,7 @@ fn a_drawn_blade_heals_as_a_gun_does_and_a_strike_puts_the_patch_away_unspent() 
     }
     run.command(Command::Utility);
     assert!(run.patch.is_some());
-    while run.patch.is_some_and(|patch| !patch.healed) {
+    while run.patch.is_some_and(|patch| !patch.committed) {
         run.step_by(DT, &crate::events::Held { fire: true, ..held });
         assert!(!run.blade.striking(), "the patch holds the hands: no strike");
     }

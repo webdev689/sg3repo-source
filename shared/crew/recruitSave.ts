@@ -11,7 +11,7 @@ import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { canonicalOutfit, outfitReceipt } from './look.ts';
 import { callKey } from './recruitIdentity.ts';
-import { isSupplyTier } from './supplies.ts';
+import { isDrone, isSupplyTier, utilityOf } from './supplies.ts';
 import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
 import {
   crewKeys,
@@ -89,7 +89,10 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
   } else if (person.status === 'dead' || person.status === 'retired') {
     check(!person.weapon && !invalidCount(person.seed, 0xffffffff));
   } else {
-    check(starfarerRecord(person, crew.commander));
+    const record = starfarerRecord(person, crew.commander);
+    check(record);
+    const kind = utilityOf(record);
+    if (isDrone(kind)) check(!record.loan && isSupplyTier(crew.market?.[kind]));
     check(person.status === 'loan' ? person.loan === true : !person.loan);
   }
 }
@@ -106,7 +109,12 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(validTrade(market.trade, market.lastPurchase));
   check(validFactions(market.factions));
   check(market.patch === undefined || market.patch === 1 || market.patch === 2);
-  check([market.inferno, market.vortex].every((tier) => tier === undefined || isSupplyTier(tier)));
+  check(market.ammoCrate === undefined || market.ammoCrate === 1 || market.ammoCrate === 2);
+  check(
+    [market.inferno, market.vortex, market.medDrone, market.supportDrone].every(
+      (tier) => tier === undefined || isSupplyTier(tier),
+    ),
+  );
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
   check(Array.isArray(outfits) && outfits.every(outfitReceipt) && new Set(outfits).size === outfits.length);

@@ -2,9 +2,11 @@ import { FOUNDRY_MODELS, type Foundry } from '../armory.ts';
 import { armor } from './protection.ts';
 import { roll } from './recruitIdentity.ts';
 import type { Applicant } from './recruitRoster.ts';
-import { isThrowable, issueUtilities, throwables, utilities } from './supplies.ts';
+import { isThrowable, throwables, utilities } from './supplies.ts';
 import { equipmentGrade } from './weaponKit.ts';
 
+// Preserve existing enlistment rolls. Crew unlocks are assigned at the gear desk.
+const starterUtilities = [utilities.medkit, utilities.repairTool];
 const grenades = Object.keys(throwables).filter(isThrowable);
 
 /** Save this choice at draw time. Removing a neighbor or keeping a pin must never change the offer. */
@@ -27,7 +29,7 @@ export function recruitPair(key: string, faction: Foundry, waiting: readonly App
 
 export function recruitUtility(key: string) {
   if (roll(key, 'utility present') < 1 / 3) return utilities.none;
-  return utilities[issueUtilities[Math.floor(roll(key, 'utility') * issueUtilities.length)]!];
+  return starterUtilities[Math.floor(roll(key, 'utility') * starterUtilities.length)]!;
 }
 
 /** Legacy applicants keep the carbine they saw and have no signing armor. */

@@ -34,13 +34,19 @@ test('salvage pays about as much as the mission does, and never takes its place'
 });
 
 test('the first goals come within an evening or two, and the last ones do not', () => {
-  // Seven berths, and every supply but the Uncommon Medpatch a crew may skip.
-  const supplies = stockFor('Dorset', 0).items.filter(({ kind }) => /utility|throwable|reserve/.test(kind));
+  // The original staples cover seven berths, patch grades and the reserve upgrades.
+  const { items } = stockFor('Dorset', 0);
+  const supplies = items.filter(({ kind, id }) => kind === 'throwable' || kind === 'reserve' || id === 'medkit');
   const staples = 700 + supplies.reduce((sum, item) => sum + priceOf(item), 0);
   assert.equal(staples, 2330);
   assert.ok(staples / income(NORMAL) > 10 && staples / income(NORMAL) < 15);
-  // A Rare Inferno and a Rare Vortex, which stand for the grades below them.
-  const grenades = stockFor('Dorset', 0).items.filter((item) => item.kind === 'grenade' && item.tier === 2);
+  // A crew that goes straight to Rare gets both drones and the largest Ammo Box issue.
+  const field = items.filter((item) => item.kind === 'utility' && item.id !== 'medkit' && item.tier === 2);
+  assert.equal(
+    field.reduce((sum, item) => sum + priceOf(item), 0),
+    2400,
+  );
+  const grenades = items.filter((item) => item.kind === 'grenade' && item.tier === 2);
   const thrown = grenades.reduce((sum, item) => sum + priceOf(item), 0);
   assert.equal(thrown, 1800);
   assert.ok(thrown / income(NORMAL) > 8 && thrown / income(NORMAL) < 12);

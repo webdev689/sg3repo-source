@@ -1,4 +1,5 @@
 // Starfarer, the commander and settings share one pause snapshot.
+import { utilities } from '../../../shared/crew/supplies.ts';
 import { plainText as plain } from './starfarerService.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -128,6 +129,13 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
         ['Repair Tool in hand / Put away', keys.utility, 'D-pad left', 'Utility'],
         ['Repair a vehicle', 'Hold click or ' + keys.fire, 'Hold RT', 'Hold Repair'],
       );
+    else if (run.device)
+      weapons.push([
+        (run.device.kind === 'ammoCrate' ? 'Use ' : 'Launch ') + utilities[run.device.kind],
+        keys.utility,
+        'D-pad left',
+        'Utility',
+      ]);
     else if (!practice && !run.utilityEmpty)
       weapons.push([field ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch', keys.utility, 'D-pad left', 'Utility']);
     group('Combat', weapons);

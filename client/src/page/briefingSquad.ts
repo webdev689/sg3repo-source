@@ -15,14 +15,16 @@ import {
   suppliesOf,
   type Supplies,
   throwables,
+  issuedUtility,
+  utilityCount,
   utilities,
-  utilityOf,
 } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
+import { itemFacts } from '../platform/itemFacts.ts';
 import { type ItemArt, lootIcon } from '../platform/loot.ts';
 import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
@@ -142,12 +144,13 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     more = (perk: Perk) => Number(menu.war?.perks.includes(perk) ?? false),
     issued = (kind: ItemArt, tier: number, count: number, name: string) =>
       `<div><i class="brLoot" aria-hidden="true">${lootIcon({ kind, tier })}</i><b>${count}</b><small>${name}</small></div>`,
-    held = record ? utilityOf(record) : 'medkit',
+    utility = record && issuedUtility(record, spot.mate ? undefined : supplies),
+    facts = utility && itemFacts(utility.kind, utility.tier),
     slot =
-      held === 'none'
+      utility?.kind === 'none'
         ? `<div><small>${utilities.none}</small></div>`
-        : held === 'repairTool'
-          ? issued('repair', 0, 1, utilities.repairTool)
+        : utility && facts && utility.kind !== 'medkit'
+          ? issued(facts.art, utility.tier, utilityCount(utility.kind, utility.tier), facts.name)
           : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
     // Another commander's own supplies are not told here, so theirs shows the grade it was brought at.
     thrown = record ? issuedThrow(record, spot.mate ? { ...supplies, inferno: 0, vortex: 0 } : supplies) : null,

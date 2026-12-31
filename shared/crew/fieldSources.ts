@@ -1,7 +1,7 @@
 import type { ProtectionStats } from './protection.ts';
 import type { MeleeId } from './melee.ts';
 import type { ArmoryChoice } from '../armory.ts';
-import type { Grenade, SupplyTier } from './supplies.ts';
+import type { Grenade, SupplyTier, Utility } from './supplies.ts';
 import { drills } from './training.ts';
 
 // Sol Court, the field calculator and the Starfarer ID read the same descriptions.
@@ -27,8 +27,9 @@ export interface FieldRecord {
   drills: readonly string[];
   effects: readonly FieldEffect[];
   bionics: readonly string[];
-  /** An omitted slot keeps the original Medpatch issue on older crews. */
-  utility?: 'repairTool' | 'none';
+  /** Absent for Medpatches. The active box or drone carries the grade of this soldier's commander. */
+  utility?: Exclude<Utility, 'medkit'> | 'none';
+  utilityTier?: SupplyTier;
   /** Where their throwing slot holds no Frags: what it holds, and the grade they brought where it is their own. */
   throwable?: Grenade;
   brought?: SupplyTier;

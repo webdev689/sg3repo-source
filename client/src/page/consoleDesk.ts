@@ -8,7 +8,7 @@ import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
-import { type Throwable, throwables, type Utility } from '../../../shared/crew/supplies.ts';
+import { type Throwable, throwables, type Utility, utilities } from '../../../shared/crew/supplies.ts';
 import { drills } from '../../../shared/crew/training.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { modelOf } from './consoleLoadout.ts';
@@ -263,7 +263,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
       const [[kind, chosen]] = Object.entries(slot) as [[string, string]];
       show(`[data-${kind}=${chosen}]`);
       sound('menu.wear');
-      const names = { medkit: 'Medpatches', repairTool: 'the Repair Tool', frag: 'Frags' };
+      const names = { ...utilities, medkit: 'Medpatches', repairTool: 'the Repair Tool', frag: 'Frags' };
       const name =
         'utility' in slot
           ? names[slot.utility]
