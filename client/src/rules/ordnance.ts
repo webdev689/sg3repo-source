@@ -54,6 +54,8 @@ export interface StrikeWork {
   readonly slot: number;
   /** Someone other than this commander called it. */
   readonly anothers?: true;
+  /** Squad slot of the recruit who called this strike. */
+  readonly squadmate?: number;
   /** A field observer's fire mission. No commander owns it. */
   readonly army?: 'ours' | 'theirs';
   readonly observer?: number;
