@@ -108,7 +108,7 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
   const sealed = { supply, broken: -1, slots: [], near: -1, taken: -1 };
   const weapon = { foundry: 'Jovian', weapon: 'Horizon', variant: 0, sight: 1, x: -2.92, z: 298.2 } as const;
   const wall = { kind: 'frag', x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, broken: -1 } as const;
-  for (const mode of ['keyboard', 'pad', 'touch']) {
+  for (const mode of ['keyboard', 'custom', 'pad', 'touch']) {
     const { ctx, hints, labels, brackets } = fieldCanvas();
     const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100, motion: { kind: 'ground', height: 0, ledge: 0 } };
     const run = {
@@ -129,7 +129,7 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
       touchMode: mode === 'touch',
       padMode: mode === 'pad',
       profile: { look: { skin: 1 } },
-      prefs: {},
+      prefs: mode === 'keyboard' ? {} : { customKeys: { standard: { grenade: 'L', interact: 'N' } } },
     };
     function draw(
       state: Pick<Run, 'frags' | 'rack'> &
@@ -138,7 +138,7 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
       setFrame({ ...frame, run: { ...run, ...state } } as unknown as Frame);
       hud();
     }
-    const key = mode === 'touch' ? 'THROW' : mode === 'pad' ? 'RB' : 'G';
+    const key = mode === 'touch' ? 'THROW' : mode === 'pad' ? 'RB' : mode === 'custom' ? 'L' : 'G';
     draw({ frags: 0, rack: sealed });
     assert.match(hints.pop()!, /case for a frag grenade/);
     assert.equal(brackets(), 0);
@@ -146,6 +146,7 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
     assert.equal(brackets(), 1);
     assert.match(hints.pop()!, /grenade at the cracked weld/);
     assert.ok(labels.includes(key));
+    if (mode === 'custom') assert.match(orders()[2], /^L   Throw/);
     labels.length = 0;
     const west = { step: 'breach' as const, frags: 1, p: { ...p, x: -14, z: 196, yaw: -Math.PI / 2 }, walls: [wall] };
     draw(west);
@@ -170,6 +171,10 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
     draw({ frags: 0, p: { ...p, x: -2, z: 298 }, rack: { ...sealed, broken: 2, near: 0, slots: [weapon] } });
     assert.equal(hints.length, 1, mode);
     assert.match(hints[0]!, /Take Horizon/);
+    if (mode === 'custom') {
+      assert.ok(labels.includes('N'));
+      assert.match(orders()[2], /^N   Take Horizon/);
+    }
   }
 });
 
@@ -193,9 +198,11 @@ test('the wrist and the field hint send a pilot who backed away to the marked dr
 });
 
 test('the field plate follows the real Gatling shortcut inside the lane, and clears for flight', () => {
-  for (const [mode, binding, action, ordnanceMode] of [
+  for (const [mode, binding, action, ordnanceMode, key] of [
     ['keys', 'TAP Q', 'Press 1 to call Gatling', 'toggle'],
     ['keys', 'HOLD Q', 'Press 1 to call Gatling', 'hold'],
+    ['keys', 'TAP L', 'Press 1 to call Gatling', 'toggle', 'L'],
+    ['keys', 'HOLD L', 'Press 1 to call Gatling', 'hold', 'L'],
     ['pad', 'HOLD D-PAD ↑', 'Press A to call Gatling'],
     ['touch', 'ORBITALS', 'Tap Gatling'],
   ] as const) {
@@ -227,7 +234,7 @@ test('the field plate follows the real Gatling shortcut inside the lane, and cle
         ctx,
         screen,
         profile: { look: { skin: 1 } },
-        prefs: { ordnanceMode },
+        prefs: { ordnanceMode, customKeys: key && { standard: { orbitals: key } } },
         touchMode: mode === 'touch',
         padMode: mode === 'pad',
       };
@@ -235,6 +242,7 @@ test('the field plate follows the real Gatling shortcut inside the lane, and cle
       hud();
       assert.deepEqual(hints.splice(0), [action]);
       assert.ok(labels.includes(binding));
+      if (key) assert.equal(orders()[3], ordnanceMode === 'hold' ? 'Hold L and press 1.' : 'Tap L, then press 1.');
       const edge = edges(screen);
       assert.ok(
         origins.some(([x = 0, y]) => x >= 233 + edge.l && y === 365 + edge.b),

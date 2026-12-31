@@ -1,5 +1,5 @@
-import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 // Short lessons for the existing field plate. Interactions and warnings keep first use of it.
+import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 import { fullHealth, patchable } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
@@ -95,7 +95,7 @@ export function callGuide(run: Run, file: Profile, mode: Hands, open: boolean, p
   if (slot !== 1 && slot !== PIECE.boost) return 'Choose a ready Orbital to throw its beacon';
   const name = pieceOf(slot)!.name;
   if (!open && support.selected === slot && run.ordnance === 'ready')
-    return binding(mode, 'Q', 'D-pad ↑', 'Cast') + '   Cast ' + name;
+    return binding(mode, fieldKeys(prefs).orbitals, 'D-pad ↑', 'Cast') + '   Cast ' + name;
   const button = orbitalKey(row, mode === 'pad');
   if (open) return mode === 'touch' ? 'Tap ' + name : button + '   Call ' + name;
   if (mode === 'touch') return 'Orbitals   Tap ' + name;
@@ -110,14 +110,14 @@ function exhausted(gun: NonNullable<Run['gun']>, armory: Run['armory'], ammo: nu
 }
 
 /** Follow Switch's actual slot order, even when both fitted guns have the same foundry. */
-function swapToLoaded(run: Run, file: Profile, mode: Hands) {
+function swapToLoaded(run: Run, file: Profile, mode: Hands, prefs?: FieldControls) {
   const { gun, armory, ammo, heavy } = run;
   if (!gun || !exhausted(gun, armory, ammo[gun] ?? 0, heavy)) return;
   const { secondary, secondaryArmory, secondaryAmmo } = nextWeapon(run, file.starter);
   if (!secondary || exhausted(secondary, secondaryArmory, secondaryAmmo, heavy)) return;
   if (!secondaryArmory && !secondaryAmmo && !heavy?.spares) return;
   const name = secondaryArmory?.weapon ?? secondary;
-  return binding(mode, 'X', 'Y', 'Swap') + '   Out of ammo · Switch to ' + name;
+  return binding(mode, fieldKeys(prefs).switch, 'Y', 'Swap') + '   Out of ammo · Switch to ' + name;
 }
 
 // Optional help lasts four seconds, with at least four seconds of clear play before the next lesson.
@@ -203,7 +203,7 @@ export class FieldGuide {
       return;
     }
     if (secondary && !armory?.queue) {
-      const swap = swapToLoaded(run, file, mode);
+      const swap = swapToLoaded(run, file, mode, prefs);
       const lesson = swap && this.offer('empty', swap);
       if (lesson) return lesson;
     }
@@ -225,14 +225,14 @@ export class FieldGuide {
       const vent = gun === 'Crimson';
       const reload = this.offer(
         vent ? 'vent' : 'reload',
-        binding(mode, 'R', 'X', 'R') + (vent ? '   Vent the weapon' : '   Reload'),
+        binding(mode, fieldKeys(prefs).reload, 'X', 'R') + (vent ? '   Vent the weapon' : '   Reload'),
       );
       if (reload) return reload;
     }
     if (gun && file.boostPack) {
       const boost = boostState(run);
       if (boost === 'ready' || boost === 'armed') {
-        const jump = binding(mode, 'Space', 'LB', 'Jump');
+        const jump = binding(mode, fieldKeys(prefs).jump, 'LB', 'Jump');
         const lesson = this.offer(
           'boost',
           boost === 'ready'
@@ -252,7 +252,7 @@ export class FieldGuide {
       const fort = this.offer('fort', 'Shut gates at the center. Reinforce at the ends.');
       if (fort) return fort;
     }
-    const order = binding(mode, 'Hold T', 'Hold D-pad ↓', 'Squad');
+    const order = binding(mode, 'Hold ' + fieldKeys(prefs).orders, 'Hold D-pad ↓', 'Squad');
     const crew = commands(run) && squad?.mates.some((mate) => obeys(run.company, mate) && !mate.fall && !mate.out);
     if (crew && squad?.mates.some(({ fall, out }) => fall?.by === null && !out)) {
       const action = aidOrder(squad.charges);
@@ -269,7 +269,7 @@ export class FieldGuide {
       if (cargo) return cargo;
     }
     if (tracked < 0 && (run.sortie || run.conquest || run.expedition)) {
-      const codex = binding(mode, 'M', 'View', 'Codex');
+      const codex = binding(mode, fieldKeys(prefs).codex, 'View', 'Codex');
       const map = run.expedition
         ? this.offer('expedition', codex + '   Check the floor plan and objectives')
         : this.offer('tasks', codex + '   Check mission objectives');
@@ -283,7 +283,10 @@ export class FieldGuide {
       if (guidance) return guidance;
     }
     if (run.otherArmory && secondary && armory && armory.shot >= 0 && armory.reserve > 0) {
-      const swap = this.offer('paired', binding(mode, 'X', 'Y', 'Swap') + '   Cycle through equipped weapons');
+      const swap = this.offer(
+        'paired',
+        binding(mode, fieldKeys(prefs).switch, 'Y', 'Swap') + '   Cycle through equipped weapons',
+      );
       if (swap) return swap;
     }
     if (run.expedition || !run.brought?.some((one) => one.ready || rearms(one))) return;

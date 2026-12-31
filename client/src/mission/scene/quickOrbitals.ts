@@ -1,5 +1,6 @@
 // The mission chooses which hardpoints the soldier carries. Their shortcuts stay
 // in the same order when a charge is spent, a crate lands or a cooldown starts.
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
@@ -130,6 +131,7 @@ export function orbitalTab(
   open = false,
   casting: 'CAST' | 'LET GO' | false = false,
   ordnanceMode?: Prefs['ordnanceMode'],
+  mode: InputMode = 'keys',
 ) {
   const { box, text, bevel, mask } = p;
   const right = x + width,
@@ -143,7 +145,7 @@ export function orbitalTab(
   box(x + 18, y - 6, 3, 2, C.ice);
   text(title, x + 28, y - 3, C.ice);
   if (key || title !== 'ORBITALS') {
-    const action = title === 'ORBITALS' && key === 'Q' && ordnanceMode !== 'hold' ? 'TAP' : 'HOLD';
+    const action = title === 'ORBITALS' && mode === 'keys' && ordnanceMode !== 'hold' ? 'TAP' : 'HOLD';
     text(casting || action, right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
     // What lets a held beacon go is the key that chose it.
     if (key && casting !== 'LET GO') keycap(p, key, right - 18, y - 5, accent);
@@ -158,7 +160,7 @@ export function drawOrbitals(
   mode: InputMode,
   open: boolean,
   art: OffscreenCanvas | undefined,
-  ordnanceMode?: Prefs['ordnanceMode'],
+  prefs?: FieldControls,
 ) {
   const state = { ...run, profile };
   const slots = orbitalSlots(state);
@@ -189,7 +191,20 @@ export function drawOrbitals(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   fieldMotion.draw(ctx, 'orbitalTab', () =>
-    orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting, ordnanceMode),
+    orbitalTab(
+      p,
+      x,
+      top,
+      width,
+      height,
+      accent,
+      'ORBITALS',
+      touch ? '' : pad ? '↑' : fieldKeys(prefs).orbitals,
+      open,
+      casting,
+      prefs?.ordnanceMode,
+      mode,
+    ),
   );
   if (open)
     fieldMotion.draw(ctx, 'orbitalList', () => {

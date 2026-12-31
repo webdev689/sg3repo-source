@@ -1,3 +1,4 @@
+import { fieldKeys, movementKeys } from '../../platform/keyBindings.ts';
 import { recorder } from './recorder.ts';
 import { toolUp } from '../repairs.ts';
 import { toolPrompt, yardGuide } from '../repairPrompts.ts';
@@ -202,7 +203,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   if (run.brought || run.front) calledNames();
   // A strike's warning lies over the names in the world.
   supportHud(orbitalsOpen, orbitalWrist);
-  const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
+  const use = touchMode ? 'Use' : padMode ? 'A' : fieldKeys(prefs).interact;
   if (meter) Vault.fight(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
   const message = hollowCaption(run.hollow);
@@ -229,7 +230,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
       road,
     });
   } else if (missionOf(run)) missionStrips(run, target);
-  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, ordnanceIcon('Gatling', true), prefs?.ordnanceMode);
+  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, ordnanceIcon('Gatling', true), prefs);
   drawSquad(ARMORY, run, mode, ordersOpen);
   drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.
@@ -240,10 +241,10 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const missionPrompt = mission && (squadHint(run, use) ?? (!carrying && missionHint(run, use)));
   const hideUtility = mode === 'keys' && listOpen;
   const yard = s === 'repair' && !hideUtility ? yardGuide(run, touchMode, padMode, prefs) : undefined;
-  const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
+  const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode, prefs);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
-  const swapGun = swapAction(run.rack, touchMode, padMode);
+  const swapGun = swapAction(run.rack, touchMode, padMode, prefs);
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   // The rules take no other command while a Medpatch is in hand.
@@ -316,10 +317,10 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
         ? 'Drag left   Move      Drag right   Look'
         : padMode
           ? 'Left stick   Move      Right stick   Look'
-          : 'WASD   Move      Click   Capture mouse      P   Menu',
+          : movementKeys(prefs) + '   Move      Click   Capture mouse      P   Menu',
     );
   else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
-    const prompt = intakeHint(run, touchMode, padMode);
+    const prompt = intakeHint(run, touchMode, padMode, prefs);
     if (prompt && !run.note) hint(prompt);
   } else if (yard?.prompt) {
     hint(yard.prompt, yard);

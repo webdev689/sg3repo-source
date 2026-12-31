@@ -1,8 +1,8 @@
 import { turnPages } from './pageMotion.ts';
 import type { EvidenceBook } from './evidenceBook.ts';
 import { evidenceContents } from './evidenceCard.ts';
-import { inspect, showInspection } from './inspect.ts';
-import { reading, fill } from './settingsPanel.ts';
+import { bindingDialog, inspect, showInspection } from './inspect.ts';
+import { reading, fill, presetHint, keyGrid } from './settingsPanel.ts';
 import { soloRoster } from '../platform/social.ts';
 import {
   socialActions,
@@ -26,7 +26,14 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { pauseControls } from './menuPauseText.ts';
-import { keyPresets, ordnanceModes, isKeyPreset, isOrdnanceMode } from '../platform/keyBindings.ts';
+import {
+  isKeyPreset,
+  isOrdnanceMode,
+  bindingKeys,
+  bindingRows,
+  ordnanceHint,
+  selectedPreset,
+} from '../platform/keyBindings.ts';
 import type { Look, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 
@@ -481,24 +488,60 @@ export function wireSocial(
   };
 }
 
-/** Only the reference and the changed hint need refreshing. Keep focus, scroll position and the live audio settings. */
+/** Preserve the focused setting, scroll position and all unrelated changes as the keyboard layout changes. */
 export function wireBindings(
   section: HTMLElement,
   run: Paused,
   menu: { prefs: Prefs; keep(): void },
   send: (message: ToGame) => void,
 ) {
+  function save(prefs: Prefs) {
+    menu.prefs = prefs;
+    section.querySelector('#hintkeyPreset')!.textContent = presetHint(selectedPreset(prefs).hint);
+    section.querySelector('#hintordnanceMode')!.textContent = ordnanceHint(prefs, prefs.ordnanceMode ?? 'toggle');
+    refresh();
+    section.querySelector('#controlReference')!.innerHTML = pauseControls(run, prefs);
+    send({ kind: 'prefs', prefs });
+    menu.keep();
+  }
+  const grid = section.querySelector<HTMLElement>('#keyRows')!;
+  const count = section.querySelector('#keyCount')!;
+  const restore = section.querySelector<HTMLButtonElement>('#restoreKeys')!;
+  const capture = bindingDialog(
+    section,
+    () => menu.prefs,
+    (customKeys) => save({ ...menu.prefs, customKeys }),
+  );
+  grid.innerHTML = keyGrid();
+  const buttons = bindingRows.map(({ id, name }) => {
+    const button = grid.querySelector<HTMLButtonElement>(`[data-bind="${id}"]`)!;
+    button.onclick = () => {
+      button.focus({ preventScroll: true });
+      capture(id);
+    };
+    return { id, name, button, key: button.querySelector('kbd')! };
+  });
+  function refresh() {
+    const prefs = menu.prefs;
+    const defaults = bindingKeys({ keyPreset: selectedPreset(prefs).id });
+    const keys = bindingKeys(prefs);
+    let changes = 0;
+    for (const { id, name, button, key } of buttons) {
+      const changed = defaults[id] !== keys[id];
+      if (changed) changes++;
+      key.textContent = keys[id];
+      button.toggleAttribute('data-edited', changed);
+      button.setAttribute('aria-label', `${name}, ${keys[id]}` + (changed ? `, default ${defaults[id]}` : ''));
+    }
+    count.textContent = changes ? `· ${changes} changed` : '';
+    restore.setAttribute('aria-disabled', String(!changes));
+  }
+  refresh();
   for (const select of section.querySelectorAll<HTMLSelectElement>('#stGroup-bindings select')) {
     select.onchange = () => {
       const { id, value } = select;
-      if (id === 'keyPreset' && isKeyPreset(value)) menu.prefs = { ...menu.prefs, keyPreset: value };
-      else if (id === 'ordnanceMode' && isOrdnanceMode(value)) menu.prefs = { ...menu.prefs, ordnanceMode: value };
-      else return;
-      const choices = id === 'keyPreset' ? keyPresets : ordnanceModes;
-      section.querySelector('#hint' + id)!.textContent = choices.find((item) => item.id === value)!.hint;
-      section.querySelector('#controlReference')!.innerHTML = pauseControls(run, menu.prefs);
-      send({ kind: 'prefs', prefs: menu.prefs });
-      menu.keep();
+      if (id === 'keyPreset' && isKeyPreset(value)) save({ ...menu.prefs, keyPreset: value });
+      if (id === 'ordnanceMode' && isOrdnanceMode(value)) save({ ...menu.prefs, ordnanceMode: value });
     };
   }
 }

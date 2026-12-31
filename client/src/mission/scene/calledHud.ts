@@ -1,5 +1,6 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { takesRows } from '../dialogue.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import {
@@ -169,7 +170,8 @@ export function hatchHint(hideUtility = false): Parameters<typeof hint> | undefi
   const car = run.vehicles?.find(({ id }) => id === hatch.id);
   if (!car?.roam) return;
   const rack = stationGun(car) === 'rack';
-  const use = touchMode ? 'USE' : padMode ? 'A' : 'E';
+  const keys = fieldKeys(prefs);
+  const use = touchMode ? 'USE' : padMode ? 'A' : keys.interact;
   const does = {
     wheel: car.frame === 'mastiff' ? 'Pilot the Mastiff' : car.frame === 'meerkat' ? 'Climb in' : 'Drive the Panther',
     gun: rack ? 'Ride along' : 'Take the gun',
@@ -186,7 +188,7 @@ export function hatchHint(hideUtility = false): Parameters<typeof hint> | undefi
     ? ['FRONT', 'RIDE']
     : padMode
       ? ['RB', left ? (hatch.right ? 'D-pad ← →' : 'D-pad ←') : 'D-pad →']
-      : ['G', left ? (hatch.right ? 'J K' : 'J') : 'K'];
+      : [keys.grenade, left ? (hatch.right ? keys.fire + ' ' + keys.aim : keys.fire) : keys.aim];
   // With no turret the gunner's seat is one more to ride in.
   const rides = [gun && rack ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
   const others = [

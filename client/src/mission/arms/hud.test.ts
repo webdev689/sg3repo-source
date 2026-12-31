@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
-import { fieldLayout, fieldVitals, gearPosition, gearRow, hub, reticle, type HudState, type Layout } from './hud.ts';
+import {
+  fieldLayout,
+  fieldVitals,
+  gearPosition,
+  gearRow,
+  hub,
+  keyLegend,
+  reticle,
+  type HudState,
+  type Layout,
+} from './hud.ts';
 import { badgeState } from '../../platform/portrait/badge.ts';
 import { C, painter } from './painter.ts';
 
@@ -151,5 +161,40 @@ test('the blade hides gun commands without dropping the weapon name, charge or r
     labels.length = 0;
     hub(pen, field, { ...armed, stowed: true });
     assert.deepEqual(labels, ['SENTRY', '24', 'CARMINE', '07', '111', '/', 'STOWED']);
+  }
+});
+
+test('the weapon hub labels active and stowed slots, cycle and reload with the current keyboard layout', () => {
+  const labels: string[] = [];
+  const pen = painter({ rect() {}, icon() {} }, { glyphs: {} });
+  pen.text = (word) => labels.push(word);
+  const prefs = { customKeys: { standard: { primary: '5', secondary: '6', switch: 'N', reload: 'L' } } };
+  for (const mode of ['keys', 'pad', 'touch'] as const) {
+    for (const slot of [0, 1]) {
+      labels.length = 0;
+      hub(pen, fieldLayout(edges(REF_SCREEN), mode), { ...state, slot }, prefs);
+      const selected = labels.filter((label) => ['5', '6', 'N', 'L'].includes(label));
+      assert.deepEqual(selected, mode === 'keys' ? [slot ? '5' : '6', 'N', slot ? '6' : '5', 'L'] : []);
+    }
+  }
+});
+test('compact key legends fit the smallest weapon cap even when the Signal sheet lacks special glyphs', () => {
+  for (const key of ['Space', 'Shift', ..."↑↓←→-=[];',.`\\"]) {
+    const marks: number[][] = [];
+    const pen = painter(
+      {
+        rect(x, y, w, h) {
+          marks.push([x, y, w, h]);
+        },
+        icon() {},
+      },
+      { glyphs: {} },
+    );
+    keyLegend(pen, key, 5, 2, true);
+    assert.ok(marks.length, key);
+    assert.ok(
+      marks.every(([x = 0, y = 0, w = 0, h = 0]) => x >= 1 && y >= 2 && x + w <= 9 && y + h <= 9),
+      key,
+    );
   }
 });

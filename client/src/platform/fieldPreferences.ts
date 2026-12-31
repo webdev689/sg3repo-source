@@ -1,5 +1,5 @@
 // The menu adds field controls to the same device record the opening film reads for sound and motion.
-import { isKeyPreset, isOrdnanceMode } from './keyBindings.ts';
+import { isKeyPreset, isOrdnanceMode, readCustomKeys } from './keyBindings.ts';
 import type { Prefs } from './messages.ts';
 import { freshPrefs as freshDevice, readPrefs as readDevice } from './preferences.ts';
 
@@ -13,9 +13,11 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
   const device = readDevice(kept, steady);
   try {
     const saved = JSON.parse(kept) as Partial<Record<keyof Prefs, unknown>> | null;
+    const customKeys = readCustomKeys(saved?.customKeys);
     if (saved && typeof saved.volume === 'number')
       return {
         ...device,
+        ...(Object.keys(customKeys).length && { customKeys }),
         keyPreset: isKeyPreset(saved.keyPreset) ? saved.keyPreset : defaults.keyPreset,
         ordnanceMode: isOrdnanceMode(saved.ordnanceMode) ? saved.ordnanceMode : defaults.ordnanceMode,
       };

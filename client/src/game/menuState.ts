@@ -5,7 +5,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
-import type { Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import type { Choice, Prefs, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
@@ -119,6 +119,7 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
 
 /** How the player last played, as the pause menu words its keys. */
 export interface Played {
+  readonly prefs?: Prefs;
   readonly insignia?: Pick<Paused, 'glyph' | 'earnedGlyphs'>;
   readonly touch: boolean;
   readonly pad: boolean;
@@ -211,7 +212,7 @@ export function pausedOf(
     ...(run.company && { shared: true as const }),
     ...(run.returnToArea && { returnIn: returnIn(run) }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
-    ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
+    ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad, played.prefs) }),
     primary: flipped ? alternate : selected,
     ...(secondary && { secondary }),
     ...(field && run.melee && { melee: run.melee, meleeTier: run.meleeTier ?? 0, meleePlus: run.meleePlus ?? 0 }),

@@ -261,3 +261,18 @@ test('losing focus, disconnecting or losing eligibility cancels the pending refi
   send(key('t', false));
   assert.equal(asked(), undefined);
 });
+
+test('custom squad holds own the number row and release before its movement shortcut returns', () => {
+  const { shell, send, tick } = withSquad();
+  shell.prefs = { ...shell.prefs, customKeys: { standard: { orders: 'L', forward: '1', primary: 'W' } } };
+  send(key('t'), key('t', false));
+  assert.ok(!shell.orders.open);
+  send(key('l'), key('w'), key('w', false));
+  assert.ok(shell.orders.open);
+  send(key('1'));
+  const given = tick();
+  assert.deepEqual(given.acts, ['follow']);
+  assert.equal(given.z, 0);
+  send(key('l', false), key('1', false), key('1'));
+  assert.equal(tick().z, 1);
+});

@@ -137,6 +137,11 @@ export class Shell {
   get stage(): MissionStage | undefined {
     return this.run ? stageOf(this.run.step) : undefined;
   }
+  /** The same on-foot layout drives key events and walking after a menu closes. */
+  get fieldKeyboard() {
+    const stage = this.stage;
+    return this.run && stage?.play && stage.screen !== 'hub' && !mountOf(this.run) ? this.prefs : undefined;
+  }
   act(act: MissionAct): void {
     this.acts.add(act);
   }
@@ -449,7 +454,14 @@ export class Shell {
     const menu =
       kind === 'paused'
         ? {
-            ...pausedOf(this.kit, run, profile, { ...played, insignia: this.commanders.insignia }, focus, court),
+            ...pausedOf(
+              this.kit,
+              run,
+              profile,
+              { ...played, prefs: this.prefs, insignia: this.commanders.insignia },
+              focus,
+              court,
+            ),
             ...(terminal && { terminal }),
           }
         : menuOf(this.kit, kind, run, profile, {

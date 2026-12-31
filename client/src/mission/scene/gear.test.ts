@@ -216,3 +216,33 @@ test('a confirmed field slot displays its own count, including zero, instead of 
     assert.equal(equipment({ ...run, utility }, { haul, practice: true })?.stock, 0);
   }
 });
+
+test('custom keys follow the strip through climbing and boarding without changing its hit targets', () => {
+  const run = { ...yard(), context: 'deployment' as const, gun: 'Lobber' as const };
+  const prefs = { customKeys: { standard: { melee: 'Space', jump: 'V', codex: 'L', inventory: 'N' } } };
+  for (const e of [edges(REF_SCREEN), edges({ width: 935, height: 432, safe: [0, 18, 7, 21] })]) {
+    const read = (state: typeof run) => {
+      const strip = fieldStrip(state, {}, e, 'keys', false, prefs);
+      let left = 3;
+      return strip.cells.map((cell) => {
+        const x = strip.x + (left + cell.width / 2) * strip.scale;
+        left += cell.width;
+        return [cell.key, stripTarget(strip, x, strip.y + 10)];
+      });
+    };
+    assert.deepEqual(read(run), [
+      ['Space', 'b'],
+      ['3', 'z'],
+      ['L', 'm'],
+      ['N', 'i'],
+    ]);
+    assert.deepEqual(
+      read({ ...run, p: { ...run.p, motion: { ledge: 1 } as NonNullable<Run['p']['motion']> } }).at(-1),
+      ['V', ' '],
+    );
+    assert.deepEqual(read({ ...run, ride: { id: 1 } as NonNullable<Run['ride']> }), [
+      ['M', 'm'],
+      ['I', 'i'],
+    ]);
+  }
+});

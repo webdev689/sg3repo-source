@@ -1,3 +1,4 @@
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { aboveHull } from '../../rules/vehicles.ts';
 // What the player is told of their squad on a mission: who is with them and how each is, the four orders behind the
 // Squad tab, who needs them and where, what use does for whoever lies in reach, and what a fallen player waits for.
@@ -196,7 +197,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
       mask(left + 7, mid - 3, emblem, squadTint);
       text(open ? whom : 'SQUAD', left + 21, mid - 3, C.ice);
       if (touch) mask(left + half - 17, mid - 1, chevron(open), squadTint);
-      else keycap(pen, mode === 'pad' ? '↓' : 'T', left + half - 19, mid - 5, squadTint);
+      else keycap(pen, mode === 'pad' ? '↓' : fieldKeys(prefs).orders, left + half - 19, mid - 5, squadTint);
     }
   });
   if (led && open)

@@ -1,3 +1,8 @@
+// On layouts such as German, Shift+7 produces a slash. The number row belongs to the field.
+export function opensChat(key: string, code: string) {
+  return key.toLowerCase() === 'y' || (key === '/' && !/^Digit\d$/.test(code));
+}
+
 /** Held movement keys must not type in the field. Held typing keys, including the key that closed
  *  the dialog, must not become game actions once focus returns to the canvas. */
 export class ChatKeys {

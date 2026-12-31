@@ -1,27 +1,27 @@
-// The yard and the vehicle use the same utility action. Translate its canonical
-// keyboard token only in the two fields that can contain a shortcut.
+// The yard and the vehicle share the utility key. Translate the leading key once
+// so swapping Interact and Utility cannot translate one key into the other.
 import { fieldKeys, type FieldControls } from '../platform/keyBindings.ts';
 import { toolPrompt as vehicle, yardGuide as yard } from './repairs.ts';
 
-function utilityKey(touch: boolean, pad: boolean, prefs?: FieldControls) {
-  if (touch || pad) return;
-  const key = fieldKeys(prefs).utility;
-  return key === 'F' ? undefined : key;
+function promptKey(prompt: string, keys: ReturnType<typeof fieldKeys>) {
+  return prompt.replace(/^[EF](?=   )/, (key) => (key === 'E' ? keys.interact : keys.utility));
 }
 
 export function toolPrompt(run: Parameters<typeof vehicle>[0], touch: boolean, pad: boolean, prefs?: FieldControls) {
   const tool = vehicle(run, touch, pad);
-  const key = utilityKey(touch, pad, prefs);
-  return tool && key ? { ...tool, prompt: tool.prompt.replace(/^F(?=   )/, key) } : tool;
+  if (!tool || touch || pad) return tool;
+  const keys = fieldKeys(prefs);
+  return keys.utility === 'F' ? tool : { ...tool, prompt: promptKey(tool.prompt, keys) };
 }
 
 export function yardGuide(run: Parameters<typeof yard>[0], touch: boolean, pad: boolean, prefs?: FieldControls) {
   const guide = yard(run, touch, pad);
-  const key = utilityKey(touch, pad, prefs);
-  if (!key) return guide;
+  if (touch || pad) return guide;
+  const keys = fieldKeys(prefs);
+  if (keys.interact === 'E' && keys.utility === 'F') return guide;
   return {
     ...guide,
-    action: guide.action.replace(/\bF\b/g, key),
-    ...(guide.prompt && { prompt: guide.prompt.replace(/^F(?=   )/, key) }),
+    action: guide.action.replace(/\bF\b/, () => keys.utility),
+    ...(guide.prompt && { prompt: promptKey(guide.prompt, keys) }),
   };
 }

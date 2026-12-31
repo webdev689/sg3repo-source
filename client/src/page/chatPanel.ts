@@ -2,7 +2,7 @@ import { CHAT_LENGTH, type ChatChannel, type ChatLine } from '../../../shared/ch
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
 import type { Pad } from '../platform/input.ts';
 import { ChatBook, channelNames, channelReason, channels } from './chatBook.ts';
-import { ChatKeys } from './chatKeys.ts';
+import { ChatKeys, opensChat } from './chatKeys.ts';
 import { ChatPad, type ChatAction } from './chatPad.ts';
 import { chatStyle } from './chatStyle.ts';
 import { inspectionTitle, plainText } from './starfarerCard.ts';
@@ -190,7 +190,7 @@ export class ChatPanel {
         repeat ||
         isComposing ||
         (target as HTMLElement | null)?.closest?.('input,textarea,select,[contenteditable],dialog') ||
-        (key.toLowerCase() !== 'y' && key !== '/')
+        !opensChat(key, event.code)
       )
         return;
       event.preventDefault();

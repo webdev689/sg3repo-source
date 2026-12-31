@@ -1,5 +1,6 @@
 // Keep the three places a player can ask "what now?" in step with the room.
 // The room alone advances the rescue. Distances only change our prompts.
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { bay, recoveryPrompt, reviveSeconds, type Point } from '../recovery.ts';
 import type { Run } from '../run.ts';
 import type { Projected } from '../render/g.ts';
@@ -30,8 +31,8 @@ export function rescueCanMove(phase: RescuePhase) {
 
 export const lossNotice = 2.5;
 
-export function holdKey(touch: boolean, pad: boolean) {
-  return touch ? 'Hold USE' : pad ? 'Hold A' : 'Hold E';
+export function holdKey(touch: boolean, pad: boolean, prefs?: FieldControls) {
+  return touch ? 'Hold USE' : pad ? 'Hold A' : 'Hold ' + fieldKeys(prefs).interact;
 }
 
 export function rescueStop(phase: RescuePhase, player: Point) {
@@ -44,8 +45,8 @@ export function rescueStop(phase: RescuePhase, player: Point) {
   return { ...prompt, title, hint, approach };
 }
 
-export function rescueGuide(phase: Exclude<RescuePhase, 'loss'>, touch: boolean, pad: boolean) {
-  const use = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
+export function rescueGuide(phase: Exclude<RescuePhase, 'loss'>, touch: boolean, pad: boolean, prefs?: FieldControls) {
+  const use = touch ? 'Tap Use' : pad ? 'Press A' : 'Press ' + fieldKeys(prefs).interact;
   switch (phase) {
     case 'find':
       return { order: 'Get Hale clear', action: 'The conduit is failing.', hint: use + ' beside Hale to lift him.' };
@@ -59,7 +60,7 @@ export function rescueGuide(phase: Exclude<RescuePhase, 'loss'>, touch: boolean,
     case 'revive':
       return {
         order: 'Revive Hale',
-        action: holdKey(touch, pad) + ' for ' + reviveSeconds + ' seconds.',
+        action: holdKey(touch, pad, prefs) + ' for ' + reviveSeconds + ' seconds.',
         hint: 'Releasing resets your progress.',
       };
   }
