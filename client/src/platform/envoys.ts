@@ -18,8 +18,8 @@ export interface MarketSignal {
 export interface EnvoyMenu {
   /** The vessel's own crew console, which `name` names the vessel of, with what its commander's missions banked. */
   readonly console?: { readonly bank?: LootBalance; readonly reviewLoadout?: boolean };
-  /** First Watch starts Trade & requests on the daily jobs during this visit. */
-  readonly reviewRequests?: boolean;
+  /** First Watch highlights the shop until its stock is visible. */
+  readonly reviewTrade?: boolean;
   readonly market?: { readonly id: MarketId; readonly outfits?: readonly ImageData[]; readonly worn?: number };
   readonly index: number;
   readonly commander: string;

@@ -45,10 +45,12 @@ export class HomeRoute {
   private hidden = false;
   private blocked = false;
   private envoy = false;
+  private guidedDesk = -1;
   private readonly bridge: DeckTravel;
   private leaveDesk() {
     if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
     this.envoy = false;
+    this.guidedDesk = -1;
   }
   private boarding: 'requested' | 'waiting' | null = null;
   private free = false;
@@ -414,6 +416,14 @@ export class HomeRoute {
     let stock: HomeFrame['stock'];
     if (atDesk) {
       stock = stockSignal(choices);
+      if (
+        this.guidedDesk >= 0 &&
+        choices.some((choice) => choice.kind === 'envoy' && choice.action === 'browse') &&
+        this.watch?.browse(this.guidedDesk)
+      ) {
+        if (this.frame?.city?.target === this.guidedDesk) this.input.guide(-1);
+        this.guidedDesk = -1;
+      }
       if (exit) this.leaveDesk();
       this.input.waits(events, this.frame?.touch, this.platform.pad);
     }
@@ -506,10 +516,9 @@ export class HomeRoute {
             this.speech.stop();
             shell.release();
             this.input.waits([], frame.touch, this.platform.pad);
-            if (place === 'terminal') {
-              const stop = this.watch?.suggestion;
-              if (this.watch?.visitTerminal()) pinNext(stop);
-            }
+            const stop = this.watch?.suggestion;
+            const reviewShop = place === 'terminal' && this.watch?.visitTerminal();
+            if (reviewShop) pinNext(stop);
             this.blocked = true;
             shell.togglePause(
               undefined,
@@ -517,7 +526,7 @@ export class HomeRoute {
                 ...courtRoster(frame.alias, this.scene?.presence),
                 ...(id && { inspectId: id }),
               },
-              place === 'terminal' ? { outfits: outfits ?? [] } : undefined,
+              place === 'terminal' ? { outfits: outfits ?? [], ...(reviewShop && { reviewShop }) } : undefined,
             );
           },
         }),
@@ -534,9 +543,8 @@ export class HomeRoute {
           meet: (index, name, lines) => {
             if (this.envoy) return;
             this.envoy = true;
-            const stop = this.watch?.suggestion;
-            const reviewRequests = this.watch?.meet(index);
-            if (reviewRequests) pinNext(stop);
+            const reviewTrade = this.watch?.meet(index);
+            this.guidedDesk = reviewTrade ? index : -1;
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);
@@ -545,7 +553,7 @@ export class HomeRoute {
               { index, name, lines, localCrew: shell.localCrew, steady: frame.steady, largeCaptions },
               profile,
             );
-            this.platform.menus({ kind: 'envoy', data: reviewRequests ? { ...data, reviewRequests } : data });
+            this.platform.menus({ kind: 'envoy', data: reviewTrade ? { ...data, reviewTrade } : data });
           },
         }),
       hear: this.hear,

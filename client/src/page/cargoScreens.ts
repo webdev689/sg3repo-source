@@ -57,7 +57,7 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
   if (view.source) lockers.unshift({ key: 'source', name: view.label, grid: view.source });
   return {
     lockers,
-    ...(!run.shared && { notice: 'Your pack and wallet stay unchanged in training.' }),
+    training: !run.shared,
     ...(book && { book }),
     ...(run.pledge && { foundry: run.pledge }),
   };

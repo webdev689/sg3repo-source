@@ -223,6 +223,7 @@ export function exchange(
   book?: Catalog,
   quantity?: number,
   kept?: CargoSlot,
+  reviewTrade = false,
 ) {
   const body =
     tab === 'requests'
@@ -230,7 +231,17 @@ export function exchange(
       : tab === 'rewards'
         ? rewards(id, board)
         : `<div class="fxTrade">${racks(board, kept ? -1 : index, group, book)}${kept ? heldItem(id, board, kept, book) : product(board, board.items[index]!, book, quantity)}${warehouse(board, book)}</div>`;
-  return nav(board, tab) + body;
+  const header = nav(board, tab);
+  if (!reviewTrade) return header + body;
+  const tip =
+    tab === 'requests'
+      ? 'Deliver items from vessel storage for standing and crates.'
+      : tab === 'rewards'
+        ? 'Open crates here. Give a Badge of Honor to a recruit for XP.'
+        : !board.credits
+          ? 'Earn Credits on missions or sell spare items from vessel storage.'
+          : 'Select stock to buy or a stored item to sell. Daily requests earn standing.';
+  return header + '<p class="fxWatch"><b>First Watch</b> ' + tip + '</p>' + body;
 }
 export function servicePrompt(id: Foundry, board: MarketBoard, request: number, recipient: number) {
   const job = board.tasks?.[request];

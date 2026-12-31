@@ -69,3 +69,29 @@ test('the Credits show as unknown until the accounts say the crew, never as all 
   assert.match(card(false), /Credits <b><span aria-label="Unavailable">—/);
   assert.match(card(false), /Alloy <b>17/);
 });
+
+test('Shops & resources follows the live hall, wallet and field controls, even after skipping First Watch', () => {
+  const bank = { credits: 341, alloy: 73, plate: [], medkit: [] };
+  for (const [index, pledge] of factions.entries()) {
+    for (const mode of [{}, { touch: true }, { pad: true }]) {
+      const run = pausedAt('orbit', { context: 'vessel', pledge, ...mode, haul: { bank, field: bank } });
+      const html = pausedCard(run, { ...freshPrefs(false), customKeys: { standard: { interact: 'L' } } });
+      assert.match(html, /id="fundOpen"[^>]*aria-controls="fundCard"/);
+      const guide = html.split('<dialog id="fundCard"')[1]!.split('</dialog>')[0]!;
+      assert.ok(guide.includes(districts[index]!.name));
+      assert.ok(guide.includes(run.touch ? 'Tap Directory' : run.pad ? 'Press View' : 'Press Tab'));
+      assert.ok(guide.includes('Hold <b>' + (run.touch ? 'Use' : run.pad ? 'A' : 'L') + '</b>'));
+      assert.match(guide, /Alloy<\/h3><b>73<\/b>/);
+      assert.match(guide, /To pack/);
+      assert.match(guide, /Offline missions pay no rewards/);
+      assert.match(guide, /anyone extracts/);
+      assert.match(guide, /Cosmetic Shop/);
+      assert.doesNotMatch(guide, /Training/);
+    }
+  }
+  const guide = (shared: boolean) =>
+    pausedCard(pausedAt('search', { context: 'deployment', ...(shared && { shared: true }) }), freshPrefs(false));
+  assert.match(guide(false), /This run pays no rewards/);
+  assert.doesNotMatch(guide(true), /This run pays no rewards/);
+  assert.doesNotMatch(pausedCard(pausedAt('wake', { context: 'intro' }), freshPrefs(false)), /fundOpen|fundCard/);
+});

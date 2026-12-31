@@ -63,12 +63,19 @@ export interface CargoPanel {
   readonly materials?: number;
   readonly gearUsed?: number;
   readonly notice?: string;
+  readonly training?: boolean;
   readonly book?: Catalog;
 }
 
 export function cargoHint(data: CargoPanel) {
   if (data.notice) return data.notice;
-  if (data.materials === undefined) return 'Select loot to pack it. Extract to keep it.';
+  if (data.training) return 'Your pack and wallet stay unchanged in training.';
+  if (data.materials === undefined) {
+    const source = data.lockers.find((bay) => bay.key === 'source');
+    if (!source) return 'Find Alloy in the Codex. Mine silver-veined rocks and pack the ore.';
+    if (!source.grid.items.length) return 'Source empty. Check your pack before leaving.';
+    return 'Select a find, then choose To pack.';
+  }
   return data.kit
     ? 'Drag or select gear to equip. Worn and packed gear is at risk.'
     : 'Loaned gear is fixed. Packed gear is at risk.';
@@ -268,11 +275,12 @@ export function inspectCargo(
   const { attachments = {}, skin } = slot.weapon ?? {};
   const parts = Object.keys(attachments).length > 0;
   // A gun's parts are not broken down with it, and its finish is.
-  const terms =
-    (skin ? 'Its finish is lost. ' : '') +
-    (inField
-      ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
-      : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
+  const terms = data.training
+    ? 'This only affects this training run.'
+    : (skin ? 'Its finish is lost. ' : '') +
+      (inField
+        ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
+        : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
   const details = facts(slot);
   const stats =
     details?.stats
@@ -280,17 +288,20 @@ export function inspectCargo(
       .map((row) => `<div class="cgRail"><small>${text(row.label)}</small><b>${text(row.value)}</b></div>`)
       .join('') ?? '';
   const quote = isGoods(kind) && resale(kind);
-  const destinationText = isCurrency(kind)
-    ? kind === 'credits'
-      ? 'Extract to add Credits to your wallet.'
-      : 'If anyone extracts, the squad shares the full amount.'
-    : inField
-      ? 'Extract with this stack to store it aboard.'
-      : from.key !== 'vessel' && !isScrap(kind)
-        ? quote
-          ? 'Stow aboard to sell at a faction desk.'
-          : 'Stow aboard to use this item at a shop or workshop.'
-        : '';
+  const destinationText = data.training
+    ? 'Training finds stay here.'
+    : isCurrency(kind)
+      ? (source ? 'Move it to your pack first. ' : '') +
+        (kind === 'credits'
+          ? 'Extract to add Credits to your wallet.'
+          : 'If anyone extracts, the squad shares the packed amount.')
+      : inField
+        ? 'Extract with this stack to store it aboard.'
+        : from.key !== 'vessel' && !isScrap(kind)
+          ? quote
+            ? 'Stow aboard to sell at a faction desk.'
+            : 'Stow aboard to use this item at a shop or workshop.'
+          : '';
   const info = isMelee(kind)
     ? `<small>Serial ${text(slot.id)}</small>${meleeReadings(kind, slot.tier, slot.plus)}${meleeComparison(data, kind, slot.tier, slot.plus)}${gearLevel(data, slot)}`
     : isProtection(kind)
@@ -340,24 +351,27 @@ export function inspectCargo(
       action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
     inField && source
-      ? 'At source'
-      : inField
-        ? kind === 'alloy' || kind === 'shards'
-          ? 'In pack · Shared haul'
-          : 'In pack · Extract to keep'
-        : from.fixed
-          ? from.protection || from.melee
-            ? 'Equipped · ' + from.name
-            : from.position === 'secondary'
-              ? 'Equipped · Secondary'
-              : 'Equipped · Primary'
-          : from.key === 'vessel'
-            ? 'Stored aboard'
-            : 'Packed · Lost if you do not extract';
+      ? 'At source · Not packed'
+      : data.training
+        ? 'In pack · Training only'
+        : inField
+          ? kind === 'alloy' || kind === 'shards'
+            ? 'In pack · Shared haul'
+            : 'In pack · Extract to keep'
+          : from.fixed
+            ? from.protection || from.melee
+              ? 'Equipped · ' + from.name
+              : from.position === 'secondary'
+                ? 'Equipped · Secondary'
+                : 'Equipped · Primary'
+            : from.key === 'vessel'
+              ? 'Stored aboard'
+              : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
   const category = categoryOf(slot, details?.category);
-  const lockAdvice =
-    isMelee(kind) && inField
+  const lockAdvice = data.training
+    ? 'Unlock before putting this item back or dismantling it.'
+    : isMelee(kind) && inField
       ? 'Unlock to put this blade back. Extract to keep it.'
       : inField
         ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'

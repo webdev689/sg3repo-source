@@ -3,6 +3,7 @@
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH } from '../platform/ordnanceEmblems.ts';
 import { interiorOf } from '../platform/interiors.ts';
+import { fieldKeys, orbitalHint, type FieldControls } from '../platform/keyBindings.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
@@ -52,6 +53,15 @@ export function moduleOffer({ modules: fitted, bank }: OperationsMenu, module: n
 }
 
 const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id === piece.kind)!.module;
+
+/** First Watch points to the actual prerequisite. Selecting it previews the hull without buying anything. */
+export function requiredModule(menu: OperationsMenu, piece: Ordnance) {
+  const rank = rankOf(piece, menu.ordnance);
+  const module = moduleOf(piece);
+  const fitted = levelsOf(menu.modules)[module]!;
+  if (rank >= piece.ranks.length || fitted >= rank) return;
+  return { module, level: fitted + 1 };
+}
 
 /** What the next rank of `piece` costs a commander who has `menu`. */
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
@@ -139,6 +149,42 @@ function buying({ price, ready, word, said }: Offer, key: string): string {
 export const workedBy = ({ pad, touch }: OperationsMenu): string => (touch ? 'touch' : pad ? 'pad' : 'keys');
 const keycap = (key: string, button: string): string => `<kbd><span>${key}</span><span>${button}</span></kbd>`;
 
+// As with the tab keycaps, switch the visible instruction when the player changes input
+// without rebuilding the focused button. The keyboard uses the player's field bindings.
+const hands = (keys: string, pad: string, touch: string) =>
+  `<span data-hand="keys">${plainText(keys)}</span><span data-hand="pad">${pad}</span><span data-hand="touch">${touch}</span>`;
+
+function alloyLesson(menu: OperationsMenu, offer: Offer, prefs?: FieldControls) {
+  if (!menu.reviewOrdnance && (offer.price === null || menu.bank.alloy >= offer.price)) return '';
+  const use = hands(fieldKeys(prefs).interact, 'A', 'Use');
+  const offline = menu.online ? '' : 'Offline missions pay no rewards. ';
+  return `<p class="opLesson"><b>Alloy</b> · ${offline}In online missions, check the Codex for silver hexagons. Hold ${use} to mine silver-veined rocks. Select Alloy, then <strong>To pack</strong>. Shared when anyone extracts.</p>`;
+}
+
+function fieldLesson(menu: OperationsMenu, piece: Ordnance, prefs?: FieldControls) {
+  if (!menu.reviewOrdnance) return '';
+  const place = menu.brought.indexOf(piece.id);
+  let tip: string;
+  if (place >= 0) {
+    const call = hands(
+      `${orbitalHint(prefs)} for Orbitals. Hold ${place + 1} to aim.`,
+      'Hold D-pad ↑ for Orbitals. Hold the marked button to aim.',
+      'Tap Orbitals. Hold the row and drag to aim.',
+    );
+    tip = `Slot ${place + 1} equipped. ${call} Release to throw.`;
+  } else if (!rankOf(piece, menu.ordnance)) {
+    tip = 'Unlock rank 1 with Alloy, then choose a numbered slot. Modules open higher ranks.';
+  } else {
+    const swap = packSwap(menu, piece.id);
+    tip = swap ? `${swap.hint}. You can bring one pack.` : 'Choose a numbered slot to equip this. You keep both items.';
+  }
+  return `<p class="opLesson"><b>First Watch</b> · ${tip}</p>`;
+}
+
+export function operationsAdvice(menu: OperationsMenu, offer: Offer, piece: Ordnance | null, prefs?: FieldControls) {
+  return (piece ? fieldLesson(menu, piece, prefs) : '') + alloyLesson(menu, offer, prefs);
+}
+
 export function moduleDetail(menu: OperationsMenu, { module, level }: Picked): string {
   const { opens, adds } = modules[module]!;
   const kinds = ordnanceKinds.filter((kind) => kind.module === module).map(({ id }) => id);
@@ -183,7 +229,10 @@ export function packSwap({ brought }: OperationsMenu, id: string) {
 function places(menu: OperationsMenu, piece: Ordnance): string {
   const has = rankOf(piece, menu.ordnance) > 0;
   const swap = packSwap(menu, piece.id);
-  const said = has ? (swap?.hint ?? 'Pick a place to bring this in') : 'Unlock it to bring it';
+  const equipped = menu.brought.includes(piece.id);
+  const said = has
+    ? (swap?.hint ?? (equipped ? 'Choose a slot to swap' : 'Choose a slot to equip'))
+    : 'Unlock it to bring it';
   const each = menu.brought.map((id, place) => {
     const there = ordnance.find((one) => one.id === id)!;
     const here = id === piece.id;
@@ -286,6 +335,6 @@ const tabRow =
 export const operationsFrame = (menu: OperationsMenu, steady: boolean): string =>
   `<section id="pause" class="opScreen" data-by="${workedBy(menu)}" role="dialog" aria-modal="true" aria-labelledby="opTitle" tabindex="-1"${steady ? ' data-reduced-motion' : ''}>
  <header></header><nav role="tablist" aria-label="Operations">${tabRow}</nav><p id="opTold" class="sr" role="status"></p>
- <div id="opView" role="tabpanel"><div class="pPane" id="opList"></div>
+ <div id="opView" role="tabpanel"><div class="pPane" id="opList"></div><div id="opAdvice"></div>
  <div class="opMain"><div class="opArt"><canvas id="opShip" role="img" aria-label="Your vessel"></canvas><div id="opGear" hidden></div></div>
  <div id="opDetail"></div></div></div></section>`;

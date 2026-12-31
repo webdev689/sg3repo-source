@@ -11,9 +11,9 @@ export const welcomeLetter = `<section class="arrivalLetter" role="dialog" aria-
     <div id="arrivalTask">
       <div><h2>First Watch</h2><i></i><span>No purchase or flight required.</span></div>
       <ol>
-        <li><b>Sol Court</b><span>Use a Sol Memorial terminal and meet your faction envoy.</span></li>
-        <li><b>Your vessel</b><span>Check gear and ordnance. Try the firing range.</span></li>
-        <li><b>Galaxy map</b><span>Scout landing sites in Intel before you warp.</span></li>
+        <li><b>Sol Court</b><span>Find the Cosmetic Shop and browse gear at a faction hall.</span></li>
+        <li><b>Your vessel</b><span>Equip a recruit, try the range and see what Alloy upgrades.</span></li>
+        <li><b>Galaxy map</b><span>Find a mission planet and check its landing sites in Intel.</span></li>
       </ol>
     </div>
   </div>

@@ -48,6 +48,12 @@ export const exchangeStyle = `
 #envoy .fxLevel u,#envoy .fxHold .cgCapacity i{display:block;background:var(--light);height:100%}
 #envoy .fxDesk #evBoard{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:1em}
 #envoy .fxDesk nav{padding-top:1em;gap:.5em}
+#envoy #evTrade:has(.fxNext){display:grid;gap:.15em;border-color:var(--gold);background:linear-gradient(105deg,#503b29,#222536)}
+#envoy #evTrade:has(.fxNext) svg{display:none}
+#envoy .fxNext,#envoy .fxWatch b{color:var(--gold);text-transform:uppercase;letter-spacing:.07em}
+#envoy .fxDesk #evBoard:has(.fxWatch){grid-template-rows:auto auto minmax(0,1fr)}
+#envoy .fxWatch{margin:0;padding:.38em .85em;border-left:.18em solid var(--gold);background:var(--plate);color:var(--text);font:1em/1.3 var(--label)}
+#envoy .fxWatch b{padding-right:.7em}
 #envoy .fxDesk nav button{padding:.5em 1.65em;font:1.08em var(--label);min-height:max(34px,2.85em);background:#132131}
 #envoy .fxDesk nav button[aria-pressed=true],#envoy .fxTypes button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:linear-gradient(105deg,#503b29,#2d2930);box-shadow:inset 0 -.19em var(--gold)}
 #envoy .fxDesk nav button b{padding:.05em .42em;background:#84e4ce;color:#071c23;font:.95em var(--reading)}

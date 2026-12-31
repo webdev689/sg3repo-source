@@ -219,8 +219,10 @@ Atelier tin to storage. It cannot increase that stack or award a new Atelier tin
 
 ### Field recovery and storage
 
-Hold E to mine an Alloy deposit or open a weapon case or satchel. The first completed hold fractures the
-deposit for that commander and opens the field grid. Transfer the contents into the pack to take them. The
+The Codex marks intact Alloy deposits within sensor range on the same floor with silver hexagons.
+At a silver-veined rock, hold Interact (E by default, A on a pad, Use on touch). The same control
+opens weapon cases and satchels. The first completed hold at a rock fractures the
+deposit for that commander and opens the field grid. Select the contents, then **To pack**. The
 broken rock stays in place and a bag marks any remaining cargo. Each commander searches independently.
 The squad counts the same Alloy units once. Shards appear in a satchel on one mission in four. Extra items
 are rolled as the mission begins.

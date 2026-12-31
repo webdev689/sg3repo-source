@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Profile, Run } from '../run.ts';
 import { callGuide, FieldGuide } from './fieldGuide.ts';
 import type { Hands } from './heavyHint.ts';
-import { exit, sortie } from './missionHudForTests.ts';
+import { conquest, hold, exit, sortie } from './missionHudForTests.ts';
 
 const file = { alias: 'Mercer' } as Profile;
 const p = { hp: 100, stam: 100, x: 0, z: -48 };
@@ -130,9 +130,76 @@ test('orders follow a living crew member and the remaining recovery charges', ()
   assert.equal(orders([mate, { ...down, fall: { by: 0 } }]), undefined);
 });
 
+const company = { seat: 0, names: ['Mercer'], owners: [0], level: 0 };
+const ore = { x: 32, z: p.z, taken: null, kind: 'alloy', count: 2, ore: 'intact' } as const;
+const loose = { x: 8, z: p.z, taken: null, kind: 'weapon', count: 1 } as const;
+
+test('a deposit teaches the actual Codex and mine controls, then the two kinds of packed loot', () => {
+  const state = new FieldGuide();
+  const prefs = { customKeys: { standard: { codex: 'L', interact: 'O' } } };
+  const hint = (t: number, mode: Hands, x: number, items: object[] = [], extra = {}) =>
+    state.hint(
+      scene({
+        step: 'operation',
+        company,
+        t,
+        hold: { ...hold, cargo: { pack: { items } }, finds: [{ ...ore, x }], ...extra },
+      }),
+      file,
+      mode,
+      false,
+      -1,
+      false,
+      prefs,
+    );
+  assert.match(hint(0, 'keys', 32)!, /^L   .*Silver hexagons/);
+  assert.match(hint(2, 'pad', 22)!, /^View   .*Alloy/);
+  assert.match(hint(3, 'touch', 11)!, /^Codex   .*Alloy/);
+  assert.equal(hint(4, 'keys', 8), undefined);
+  assert.match(hint(8, 'keys', 8)!, /^Hold O   Mine Alloy/);
+  assert.match(hint(9, 'pad', 8)!, /^Hold A   Mine Alloy/);
+  assert.match(hint(10, 'touch', 8)!, /^Hold Use   Mine Alloy/);
+  assert.equal(hint(11, 'touch', 1, [], { use: { does: 'take' } }), undefined);
+  const items = [
+    { id: 'field-ore', kind: 'alloy' },
+    { id: 'field-l0', kind: 'material' },
+  ];
+  assert.equal(hint(16, 'keys', 1, items, { cargo: { source: { items: [] }, pack: { items } } }), undefined);
+  assert.match(hint(17, 'keys', 1, items, { finds: [] })!, /anyone extracts/);
+  assert.equal(hint(22, 'keys', 1, items, { finds: [] }), undefined);
+  assert.match(hint(25, 'keys', 1, items, { finds: [] })!, /personal finds/);
+  assert.equal(hint(0, 'keys', 32, items), undefined, 'same commander, new deployment');
+  assert.match(guide({ step: 'operation', hold: { ...hold, cargo: { pack: { items } } } })!, /Training/);
+});
+
+test('a loose find must still be present, on the scanner and clear of priority actions', () => {
+  const see = (find: object, extra = {}, run = {}) =>
+    guide({ step: 'operation', hold: { ...hold, finds: [find], ...extra }, ...run });
+  for (const find of [
+    { ...ore, ore: 'broken' },
+    { ...ore, x: 60 },
+    { ...ore, taken: 0 },
+    { ...ore, ore: undefined, container: 'locker' },
+    { ...loose, searched: true },
+    { ...loose, container: 'safe' },
+  ])
+    assert.equal(see(find), undefined);
+  assert.match(see({ ...ore, x: 89 }, {}, { worlds: ['crystal'] })!, /Alloy/);
+  assert.equal(see({ ...ore, x: 90 }, {}, { worlds: ['crystal'] }), undefined);
+  assert.match(see(loose)!, /^Hold E   Search weapon cases/);
+  assert.match(see({ ...loose, kind: 'shards' })!, /satchels/);
+  for (const extra of [{ use: { does: 'take' } }, { outcome: 'out' }, { exit: { ...exit, phase: 'arriving' } }])
+    assert.equal(see(ore, extra), undefined);
+  for (const run of [{ hurt: 1 }, { aim: 1 }, { paused: true }, { action: 'fire' }, { returnToArea: {} }])
+    assert.equal(see(ore, {}, run), undefined);
+  assert.match(see(ore, { exit: { ...exit, phase: 'ready' } })!, /transmat/);
+  for (const job of [{ conquest: { ...conquest, finds: [ore] } }, { sortie: { ...sortie, finds: [ore] } }])
+    assert.match(guide({ step: 'operation', ...job })!, /Alloy/);
+});
+
 test('cargo guidance distinguishes carried supplies from new finds and yields to extraction', () => {
   const read = (items: object[], phase = 'locked') =>
-    guide({ step: 'operation', hold: { exit: { ...exit, phase }, cargo: { pack: { items } } } });
+    guide({ step: 'operation', company, hold: { exit: { ...exit, phase }, cargo: { pack: { items } } } });
   const old = { kind: 'medkit', id: 'packed-0' };
   assert.equal(read([old]), undefined);
   assert.match(read([{ ...old, found: 1 }])!, /personal finds/);
