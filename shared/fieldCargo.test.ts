@@ -7,12 +7,12 @@ import {
   type CargoOrder,
   cargoTier,
   stackLimit,
-  moveCargo,
   occupied,
   salvage,
   transferFit,
   validGrid,
 } from './cargo.ts';
+import { moveAndStack } from './stackMove.ts';
 import { findsAt } from './missionPay.ts';
 import { currencies, currencyStackLimit } from './loot.ts';
 import { trinkets, scrap, parts, skins, salvage as trade } from './crew/cargo.ts';
@@ -156,11 +156,11 @@ test('a full pack accepts matching currency in place and leaves every excess uni
     };
     assert.equal(transferFit(grids.pack, incoming, 'pack'), inPack);
     assert.ok(cargoCommand({ pad: 0, opened: 1, revision: 1, ...grids }, take));
-    const changed = moveCargo(grids, take)!;
+    const changed = moveAndStack(grids, take)!;
     assert.deepEqual(changed['pack']!.items, [{ ...inPack, count: cap }]);
     assert.deepEqual(changed['source']!.items, [{ ...incoming, count: 1 }]);
     assert.equal(occupied(changed['pack']!), 2);
-    assert.equal(moveCargo(changed, take), null);
+    assert.equal(moveAndStack(changed, take), null);
     assert.equal(transferFit(changed['pack']!, incoming, 'pack'), null);
     for (const override of [{ tier: (tier + 1) % 5 }, { locked: true }, { kind: 'medkit' as const }]) {
       assert.equal(transferFit(grids.pack, { ...incoming, ...override }, 'pack'), null);
@@ -175,7 +175,7 @@ test('a named pile fills first, then other compatible stacks, before more cells 
     source: { width: 1, height: 1, items: [stack('field-b', 7, 0)] },
   };
   const take = { item: 'field-b', from: 'source', to: 'pack', x: 1, y: 0, turned: false };
-  const changed = moveCargo(input, take)!;
+  const changed = moveAndStack(input, take)!;
   assert.equal(changed['source']!.items.length, 0);
   assert.deepEqual(
     changed['pack']!.items.map(({ id, count, x }) => [id, count, x]),
@@ -187,7 +187,7 @@ test('a named pile fills first, then other compatible stacks, before more cells 
   );
   assert.deepEqual(recoveredStock(changed['pack']!.items).goods, [{ item: 'material', tier: 0, count: 16 }]);
   assert.ok(validGrid(changed['pack']!));
-  const manual = moveCargo(input, { ...take, from: 'pack', item: 'field-a', x: 0 })!;
+  const manual = moveAndStack(input, { ...take, from: 'pack', item: 'field-a', x: 0 })!;
   assert.deepEqual(manual['pack']!.items, [{ ...stack('i1', 10, 0), found: 4 }, stack('field-a', 5, 1)]);
   assert.deepEqual(
     input.pack.items.map(({ count }) => count),
@@ -204,7 +204,7 @@ test('a merge within the pack tops up other matching piles and counts each recov
   const merge = { item: 'field-a', from: 'pack', to: 'pack', x: 4, y: 0, turned: false };
   assert.ok(validGrid(view.pack));
   assert.equal(cargoCommand(view, { action: 'move', ...merge }), 2 ** 15 + 2 * 512 + 4);
-  const after = moveCargo({ pack: view.pack }, merge)!['pack']!;
+  const after = moveAndStack({ pack: view.pack }, merge)!['pack']!;
   assert.ok(validGrid(after));
   assert.deepEqual(after.items, [locked, graded, { ...stack('i2', 2, 3), found: 1 }, stack('field-b', 3, 4)]);
   assert.equal(recoveredStock(after.items).frag, 5);
@@ -293,21 +293,21 @@ test('every fungible find fills matching stacks on pickup and manual transfer wi
     const grids = { pack: full, source: origin };
     if (stackLimit(incoming) === 1) {
       assert.equal(cargoCommand({ ...grids, revision: 0, opened: 1, pad: 0 }, order), null, kind);
-      assert.equal(moveCargo(grids, order), null, kind);
+      assert.equal(moveAndStack(grids, order), null, kind);
       continue;
     }
     assert.ok(cargoCommand({ ...grids, revision: 0, opened: 1, pad: 0 }, order), kind);
-    const added = moveCargo(grids, order)!;
+    const added = moveAndStack(grids, order)!;
     assert.deepEqual(added['pack']!.items, [{ ...held, count: initial + 1 }], kind);
     assert.equal(added['source']!.items.length, 0);
     assert.ok(validGrid(added['pack']!));
     for (const apart of [{ locked: true }, { tier: tier + 1 }])
-      assert.equal(moveCargo({ ...grids, source: { ...origin, items: [{ ...incoming, ...apart }] } }, order), null);
-    assert.equal(moveCargo({ pack: origin, source: full }, { ...order, from: 'pack', to: 'source' }), null);
+      assert.equal(moveAndStack({ ...grids, source: { ...origin, items: [{ ...incoming, ...apart }] } }, order), null);
+    assert.equal(moveAndStack({ pack: origin, source: full }, { ...order, from: 'pack', to: 'source' }), null);
     const idle = { width: 4, height: 2, items: [held, { ...incoming, x: 2 }] };
-    assert.deepEqual(moveCargo({ pack: idle }, { ...order, from: 'pack' })!['pack']!.items, added['pack']!.items);
+    assert.deepEqual(moveAndStack({ pack: idle }, { ...order, from: 'pack' })!['pack']!.items, added['pack']!.items);
     assert.equal(
-      moveCargo(
+      moveAndStack(
         { pack: { ...idle, items: [held, { ...incoming, x: 2, id: 'i1' }] } },
         { ...order, item: 'i1', from: 'pack' },
       ),

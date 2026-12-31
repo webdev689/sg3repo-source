@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { moveCargo, stackLimit, validGrid, type CargoGrid, type CargoSlot } from '../cargo.ts';
+import { stackLimit, validGrid, type CargoGrid, type CargoSlot } from '../cargo.ts';
+import { moveAndStack } from '../stackMove.ts';
 import { STACK_MOST, vessel } from './cargo.ts';
 import { crewOf, now } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
@@ -23,17 +24,17 @@ test('dragging onto a partial pile fills it first, then others, keeping any rema
   for (const count of [1, 2, 3]) {
     const first = { ...source, count };
     const grid = { width: 5, height: 2, items: [other, chosen, first] };
-    const after = moveCargo({ [who]: grid }, move)![who]!;
+    const after = moveAndStack({ [who]: grid }, move)![who]!;
     assert.deepEqual(after.items[1], { ...chosen, count: 3 });
     assert.deepEqual(after.items[0], { ...other, count: count > 1 ? 3 : 2 });
     assert.deepEqual(after.items[2], count > 2 ? { ...source, count: 1 } : undefined);
     assert.ok(validGrid(after));
-    assert.equal(moveCargo({ [who]: after }, move), null);
+    assert.equal(moveAndStack({ [who]: after }, move), null);
     assert.equal(grid.items[2]!.count, count);
   }
   for (const changed of [{ locked: true }, { tier: 0 }, { kind: 'frag' as const }, { count: 3 }]) {
     const grid = { width: 5, height: 2, items: [other, { ...chosen, ...changed }, source] };
-    assert.equal(moveCargo({ [who]: grid }, move), null, 'a blocked target does not redirect a move');
+    assert.equal(moveAndStack({ [who]: grid }, move), null, 'a blocked target does not redirect a move');
   }
 });
 
@@ -57,12 +58,12 @@ test('combining field finds in a pack fills the chosen pile first, then other pi
   const move = { from: 'pack', to: 'pack', item: source.id, x: 1, y: 0, turned: false };
   for (const count of [1, 2, 3]) {
     const pack = { width: 3, height: 1, items: [other, chosen, { ...source, count }] };
-    const packed = moveCargo({ pack }, move)!.pack!;
+    const packed = moveAndStack({ pack }, move)!.pack!;
     assert.deepEqual(packed.items[1], { ...chosen, count: 3, found: 1 });
     assert.deepEqual(packed.items[0], count > 1 ? { ...other, count: 3, found: 1 } : other);
     assert.deepEqual(packed.items[2], count > 2 ? { ...source, count: 1 } : undefined);
-    assert.equal(moveCargo({ pack }, { ...move, item: other.id }), null);
-    assert.equal(moveCargo({ source: pack }, { ...move, from: 'source', to: 'source' }), null);
+    assert.equal(moveAndStack({ pack }, { ...move, item: other.id }), null);
+    assert.equal(moveAndStack({ source: pack }, { ...move, from: 'source', to: 'source' }), null);
   }
 });
 

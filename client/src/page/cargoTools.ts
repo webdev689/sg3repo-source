@@ -1,12 +1,5 @@
-import {
-  firstFit,
-  moveCargo,
-  type CargoGrid,
-  footprint,
-  stackLimit,
-  stackSpace,
-  type CargoSlot,
-} from '../../../shared/cargo.ts';
+import { firstFit, type CargoGrid, footprint, stackLimit, stackSpace, type CargoSlot } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { organizeStorage, type Organization } from '../../../shared/crew/storage.ts';
 import type { CargoPanel, cargoTransfer } from './cargoPanel.ts';
 import { filledBy, type Selection } from './cargoSelection.ts';
@@ -21,7 +14,7 @@ export function cargoTools(data: CargoPanel) {
   const first = data.lockers[0]!;
   if (first.key === 'source') {
     const label = !first.grid.items.length ? 'Empty' : data.canTake ? 'Take what fits' : 'No room';
-    return { host: '.cgBay', html: button('take', label, 'Leave the rest here', !!data.canTake) };
+    return { host: '.cgBay', html: button('take', label, 'Leave the rest', !!data.canTake) };
   } else if (first.key === 'vessel') {
     const other = data.lockers[1]!;
     const { moved, freed } = organizeStorage({ vessel: first.grid, [other.key]: other.grid }, other.key, 'stack');
@@ -31,12 +24,7 @@ export function cargoTools(data: CargoPanel) {
       : 'No matching partial stacks';
     const actions =
       button('stack', 'Stack all', detail, moved > 0) +
-      button(
-        'stow',
-        'Stow unlocked' + (loose ? ' (' + loose + ')' : ''),
-        'Move unlocked pack contents to vessel storage',
-        loose > 0,
-      );
+      button('stow', 'Stow unlocked' + (loose ? ' (' + loose + ')' : ''), 'To vessel storage', loose > 0);
     return { host: '.sfTop', html: `<div class="cgTools" role="group" aria-label="Organize storage">${actions}</div>` };
   }
   return;
@@ -90,7 +78,7 @@ export function blockedStack(slot: CargoSlot, hovered: CargoSlot, to: string) {
 
 export function rotation(grids: Record<string, CargoGrid>, bay: Selection['bay'], slot: CargoSlot) {
   const move = { from: bay.key, to: bay.key, item: slot.id, x: slot.x, y: slot.y, turned: !slot.turned };
-  if (moveCargo(grids, move)) return move;
+  if (moveAndStack(grids, move)) return move;
   const grid = { ...bay.grid, items: bay.grid.items.filter((i) => i !== slot) };
   const pos = firstFit(grid, { ...slot, turned: !slot.turned });
   if (pos && !!pos.turned !== !!move.turned) return;

@@ -6,9 +6,9 @@ import {
   splitBlocked,
   fitAt,
   footprint,
-  moveCargo,
   roomToBreak,
 } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { type Selection, adjacent, answered, filledBy, gesture, LIFT, sameBreakdown } from './cargoSelection.ts';
 import {
   blockedStack,
@@ -225,7 +225,7 @@ export function cargoDesk(
       return say('Unlock this item before leaving it behind.');
     if (old && isReward(old.kind) && move.to !== 'vessel') return say('Keep faction rewards in vessel storage.');
     const shown = grids();
-    const next = result ?? moveCargo(shown, move, undefined, data.gearUsed);
+    const next = result ?? moveAndStack(shown, move, undefined, data.gearUsed);
     if (!next && old && splitBlocked(old, move.to, data.gearUsed))
       return say('Gear full: make room before splitting this stack.');
     if (!next) return say('That space is occupied or too small.');
@@ -408,7 +408,7 @@ export function cargoDesk(
     const left = matching?.x ?? Math.round((x - rect.left) / cell - size.width * u);
     const top = matching?.y ?? Math.round((y - rect.top) / cell - size.height * v);
     const move = merge ?? { from: bay.key, item: slot.id, to: to.key, x: left, y: top, turned };
-    const valid = !!moveCargo(grids(), move, undefined, data.gearUsed);
+    const valid = !!moveAndStack(grids(), move, undefined, data.gearUsed);
     preview = root.ownerDocument.createElement('i');
     preview.className = 'cgDrop';
     const art = drag.button.querySelector('.cgArt')!.cloneNode(true) as Element;

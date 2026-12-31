@@ -7,11 +7,11 @@ import {
   cargoOrder,
   isStock,
   isSupplyKind,
-  moveCargo,
   roomToBreak,
   transferFit,
   type SupplyKind,
 } from './cargo.ts';
+import { moveAndStack } from './stackMove.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
 
 export interface FieldCargo {
@@ -59,7 +59,7 @@ export function cargoCommand(state: FieldCargo, input: CargoOrder): number | nul
   if (order.action === 'move') {
     if (order.to !== 'pack' && (order.to !== 'source' || !state.source)) return null;
     if (![order.x, order.y].every((n) => Number.isInteger(n) && n >= 0 && n < 8)) return null;
-    if (!moveCargo({ pack: state.pack, ...(state.source && { source: state.source }) }, order)) return null;
+    if (!moveAndStack({ pack: state.pack, ...(state.source && { source: state.source }) }, order)) return null;
     word |= (Number(order.to === 'source') << 7) | (Number(order.turned) << 6) | (order.y << 3) | order.x;
   }
   return word >>> 0;
