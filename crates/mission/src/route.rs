@@ -69,7 +69,9 @@ impl Route {
 
 impl Run {
     pub(crate) fn route_clear(&self) -> bool {
-        self.route.complete() && !self.host.iter().any(|enemy| enemy.hp > 0.0)
+        // The optional flyer beyond the archive cannot re-lock the exit behind the pilot.
+        self.route.complete()
+            && self.host.iter().all(|enemy| enemy.hp <= 0. || (self.step == Step::Survivors && enemy.shrike.is_some()))
     }
 
     /// Every site is usable on foot. The recorder uses a proximity transfer so both hands stay free.
@@ -115,8 +117,9 @@ impl Run {
         } else {
             // The vents remain in the walls even when the recorder has moved.
             let z = if self.step == Step::Survivors { 70. } else { z };
-            self.enemy_sound("skitter", side * 27.8, z + 4.8);
-            self.spawn(Kind::Skitter, side * 27.8, z + 4.8, 0.1);
+            let vent = if self.step == Step::Survivors && i == 1 { 28.45 } else { 27.8 };
+            self.enemy_sound("skitter", side * vent, z + 4.8);
+            self.spawn(Kind::Skitter, side * vent, z + 4.8, 0.1);
             self.spawn(Kind::Husk, side * 27.5, z - 4.9, 0.95);
             self.spawn(Kind::Skitter, side * 12.9, z + 4.1, 1.8);
             self.spawn(Kind::Skitter, side * 8.8, z - 3.7, 2.3);
@@ -133,7 +136,7 @@ impl Run {
                 self.hatch(Kind::Husk, Rank::Major, side * 18.5, z - 4.5, 3.6);
             }
             // The rest of the nest follows through the same vents, two by two.
-            for (across, along, delay) in [(27.8, 4.8, 4.2), (12.9, 4.1, 4.9), (27.8, 4.8, 7.4), (8.8, -3.7, 8.1)] {
+            for (across, along, delay) in [(vent, 4.8, 4.2), (12.9, 4.1, 4.9), (vent, 4.8, 7.4), (8.8, -3.7, 8.1)] {
                 self.hatch(Kind::Skitter, Rank::Lesser, side * across, z + along, delay);
             }
         }

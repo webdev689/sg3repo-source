@@ -4,6 +4,7 @@ import type { G } from '../render/g.ts';
 import type { Run, Site } from '../run.ts';
 import { ring } from '../wreck/hull.ts';
 import { black, dark, edge, iron, TAU, warm } from '../wreck/kit.ts';
+import { relayGuard } from './guidance.ts';
 
 const transfer = '#76ede6',
   linked = '#92eda4';
@@ -87,7 +88,7 @@ export function stations(g: G, run: Run, steady = false): void {
   if (!run.sites.length) return;
   for (const site of run.sites) if (Math.abs(g.cam.z - site.z) < 53) station(g, run, site, steady);
   if (run.step === 'pad') return;
-  const locked = run.sites.some((site) => !site.linked) || run.host.some((enemy) => enemy.hp > 0);
+  const locked = run.sites.some((site) => !site.linked) || relayGuard(run.host, run.step);
   const z = run.step === 'breach' ? 189.35 : 62.35;
   if (Math.abs(g.cam.z - z) > 40) return;
   pressureGate(g, z, locked);

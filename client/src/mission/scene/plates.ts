@@ -10,7 +10,7 @@ import { shotClearance } from './cameraClearance.ts';
 import { ink, rect } from './draw.ts';
 import { dot } from './ribbon.ts';
 import type { Edges } from './screen.ts';
-import { clamp, enemySize, hypot, stature } from './shared.ts';
+import { clamp, enemySize, hypot, shrikeBody, stature } from './shared.ts';
 import { surfaceFor } from './trauma.ts';
 
 const ranked = {
@@ -42,17 +42,18 @@ export function platesOf(run: Run, view: Pick<G, 'cam' | 'project'>, edge: Edges
   for (const e of run.host) {
     if (!isRanked(e.rank) || e.hp <= 0 || e.t < 0 || e.appearance < 1) continue;
     const { cam } = view;
-    const tall = enemySize[e.kind] * stature(e),
-      foot = e.lift ?? 0;
-    const to = [e.x - cam.x, foot + tall * 0.6 - cam.y, e.z - cam.z] as const;
+    const tall = e.shrike ? shrikeBody.high : enemySize[e.kind] * stature(e),
+      foot = (e.lift ?? 0) + (e.shrike ? (e.ordeal?.up ?? 0) : 0),
+      center = foot + (e.shrike ? shrikeBody.core : tall * 0.6);
+    const to = [e.x - cam.x, center - cam.y, e.z - cam.z] as const;
     const far = hypot(...to);
     if (far > RANGE || !far) continue;
     const bearing = dot(to, gaze(cam)) / far;
     const remaining = FOUGHT - (run.t - (wounds?.get(e.id)?.latest.born ?? -Infinity));
     if (bearing <= CONE && remaining < 0) continue;
-    const { x, y, depth } = view.project(e.x, foot + tall + 0.16, e.z);
+    const { x, y, depth } = view.project(e.x, foot + tall + (e.shrike ? 0.56 : 0.16), e.z);
     if (depth <= 0.04 || x < edge.l || x > 768 + edge.r || y > 432 + edge.b) continue;
-    if (shotClearance(run, cam, { x: e.x, y: foot + tall * 0.8, z: e.z }, drill) < 0.9999) continue;
+    if (shotClearance(run, cam, { x: e.x, y: e.shrike ? center : foot + tall * 0.8, z: e.z }, drill) < 0.9999) continue;
     // Fade within the outer two metres of range, the rim of the sight or a hit's last instant.
     const aimed = (bearing - CONE) / ((1 - CONE) / 3);
     const margin = Math.min((RANGE - far) / 2, Math.max(remaining / UI_EXIT, aimed));

@@ -224,6 +224,8 @@ pub struct Enemy {
     pub rifle: Option<crate::faction::Rifle>,
     /// A ranged Husk keeps the same target, loot and wound rules as its host.
     pub flicker: Option<crate::flicker::Flicker>,
+    /// An airborne Lattice brood member shares a Skitterling's population and reward slot.
+    pub(crate) shrike: Option<crate::shrike::Shrike>,
     pub fallout: crate::casualty::Aftermath,
     pub kind: Kind,
     pub rank: crate::rank::Rank,

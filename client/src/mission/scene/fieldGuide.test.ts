@@ -11,7 +11,7 @@ const support = { available: [true, false, false, false], selected: 0 };
 const scene = (more: object) =>
   ({ step: 'throw', t: 20, gun: 'Dorset', action: 'idle', p, sites: [], host: [], support, ...more }) as unknown as Run;
 const guide = (more: object, mode: Hands = 'keys', profile = file) =>
-  new FieldGuide().hint(scene(more), profile, mode, false, -1, false);
+  new FieldGuide().hint(scene(more), profile, mode, false, -1);
 
 test('the first row calls Gatling in the lane or the Boost pack at the west relay', () => {
   for (const [device, hold, sheathe, cast, row] of [
@@ -24,7 +24,7 @@ test('the first row calls Gatling in the lane or the Boost pack at the west rela
     assert.ok(guide({ support: { ...support, selected: 1 }, ordnance: 'ready' }, device)?.startsWith(cast));
     assert.ok(callGuide(scene({ action: 'orbitals' }), file, device, true)?.startsWith(row));
     const relay = { step: 'breach', p: { ...p, x: -8.5, z: 196 }, support: { available: [false, false, false, true] } };
-    assert.match(guide(relay, device)!, /Boost pack/);
+    assert.equal(guide(relay, device), undefined);
     assert.ok(callGuide(scene(relay), file, device, true)?.startsWith(row));
     assert.equal(guide({ ...relay, support: { available: [false, false, false, false] } }, device), undefined);
     assert.equal(guide({ step: 'inbound' }, device), undefined);
@@ -60,33 +60,64 @@ test('a deployment aims while the row is held and distinguishes overhead cover a
   }
 });
 
-test('a lesson follows an input change, expires on room time and waits before introducing another', () => {
-  const state = new FieldGuide();
-  const read = (t: number, mode: Hands, profile = file) =>
-    state.hint(scene({ step: 'search', p: { ...p, z: 410 }, t }), profile, mode, false, -1, false);
-  assert.match(read(1, 'keys')!, /^M   /);
-  assert.match(read(4.99, 'touch')!, /^Codex   /);
-  assert.equal(read(5, 'keys'), undefined);
-  const encounter = (t: number) =>
-    state.hint(scene({ step: 'breach', contactClosed: true, t }), file, 'pad', false, -1, false);
-  assert.equal(encounter(8.9), undefined);
-  assert.match(encounter(9)!, /LT   Aim     RT   Fire/);
-  assert.equal(read(1, 'keys'), undefined);
-  assert.match(read(1, 'pad', { ...file, alias: 'Hale' })!, /^View   /);
+test('the opening never starts a timed control lesson, including at a live encounter', () => {
+  const sites = [{ linked: false }, { linked: false }];
+  const armory = { foundry: 'Dorset', mag: 20, rounds: 4, loadedRounds: 9, reserve: 5 };
+  for (const mode of ['keys', 'touch', 'pad'] as const) {
+    for (const state of [
+      { step: 'search', p: { ...p, z: 410 } },
+      { step: 'search', p: { ...p, z: 340 } },
+      { step: 'breach', contactClosed: true },
+      { step: 'breach', p: { ...p, z: 250 } },
+      { step: 'breach', sites, p: { ...p, z: 217 } },
+      { step: 'survivors', sites, p: { ...p, z: 90 } },
+      { step: 'survivors', armory },
+      { step: 'survivors', blade: { drawn: true, ready: true } },
+      { step: 'survivors', host: [{ hp: 3, t: 0, shrike: { phase: 'charge' } }] },
+      { step: 'survivors', host: [{ hp: 2, t: 1, flicker: { state: 'charge' } }] },
+      { step: 'vault', armory },
+      { step: 'pad', age: 8, support: { available: [false, true] } },
+      { step: 'breach', p: { ...p, motion: { kind: 'jump', charge: 1, ledge: 0 } } },
+      { step: 'siege', p: { ...p, hp: 40 }, utility: { stock: 1, item: { kind: 'medkit' } } },
+    ]) {
+      const reader = new FieldGuide();
+      for (const t of [0, 1, 3.98, 4, 8, 17, 0]) {
+        assert.equal(
+          reader.hint(scene({ ...state, t }), { ...file, boostPack: true }, mode, true, -1),
+          undefined,
+          mode + ' ' + state.step,
+        );
+      }
+    }
+    assert.equal(guide({ step: 'heavy', thrown: true }, mode), 'Move to the Gatling');
+  }
 });
 
-test('map pins wait for the actual briefing and movement tips respect charge and stamina', () => {
-  const sites = [{ linked: false }, { linked: false }];
-  for (const [step, z] of [
-    ['breach', 217],
-    ['survivors', 90],
-  ] as const) {
-    assert.equal(guide({ step, sites, p: { ...p, z: z + 1 } }), undefined);
-    assert.match(guide({ step, sites, p: { ...p, z } })!, /Pin a route/);
-    assert.equal(guide({ step, sites: [{ linked: true }, sites[1]], p: { ...p, z } }), undefined);
-  }
+test('a deployment still changes devices and observes the lesson cooldown across pauses and new drops', () => {
+  const state = new FieldGuide();
+  const armory = { foundry: 'Dorset', mag: 20, rounds: 4, loadedRounds: 9, reserve: 5 };
+  const read = (t: number, mode: Hands, profile = file) =>
+    state.hint(scene({ step: 'operation', hold: { exit }, t, armory }), profile, mode, false, -1);
+  assert.equal(read(1, 'keys'), 'R   Reload');
+  assert.equal(read(4.99, 'pad'), 'X   Reload');
+  assert.equal(read(5, 'touch'), undefined);
+  const combo = (t: number) =>
+    state.hint(
+      scene({ step: 'operation', hold: { exit }, t, blade: { drawn: true, ready: true } }),
+      file,
+      'keys',
+      false,
+      -1,
+    );
+  assert.equal(combo(8.9), undefined);
+  assert.match(combo(9)!, /Chain blade strikes/);
+  assert.equal(read(1, 'keys'), undefined);
+  assert.equal(read(1, 'pad', { ...file, alias: 'Hale' }), 'X   Reload');
+});
+
+test('deployment boost help respects charge and stamina', () => {
   const jump = (kind: string, charge: number, stam = 100) =>
-    guide({ step: 'breach', p: { ...p, stam, motion: { kind, charge, ledge: 0 } } }, 'touch', {
+    guide({ step: 'operation', hold: { exit }, p: { ...p, stam, motion: { kind, charge, ledge: 0 } } }, 'touch', {
       ...file,
       boostPack: true,
     });
@@ -98,23 +129,27 @@ test('map pins wait for the actual briefing and movement tips respect charge and
 
 test('only suggest a usable Medpatch, an available reload, or a drawn and ready blade', () => {
   const utility = { stock: 1, item: { kind: 'medkit' } };
-  const hurt = { step: 'operation', utility, p: { ...p, hp: 46 } };
+  const hurt = { step: 'operation', hold: { exit }, utility, p: { ...p, hp: 46 } };
   assert.equal(guide(hurt, 'pad'), 'D-pad ←   Use a Medpatch');
   assert.equal(guide({ ...hurt, soldier: { bionicArm: true } }), undefined);
   assert.equal(guide({ ...hurt, utility: { ...utility, stock: 0 } }), undefined);
   const armory = { foundry: 'Dorset', mag: 20, rounds: 4, loadedRounds: 9, reserve: 5 };
-  assert.equal(guide({ step: 'survivors', armory }, 'pad'), 'X   Reload');
-  assert.equal(guide({ step: 'survivors', armory: { ...armory, reserve: 0 } }), undefined);
+  assert.equal(guide({ step: 'operation', hold: { exit }, armory }, 'pad'), 'X   Reload');
+  assert.equal(guide({ step: 'operation', hold: { exit }, armory: { ...armory, reserve: 0 } }), undefined);
   assert.match(
     guide({
-      step: 'survivors',
+      step: 'operation',
+      hold: { exit },
       gun: 'Crimson',
       armory: { ...armory, foundry: 'Crimson', loadedRounds: 20, reserve: 12 },
     })!,
     /Vent/,
   );
-  assert.match(guide({ step: 'survivors', blade: { drawn: true, ready: true } }, 'touch')!, /^Hold Strike/);
-  assert.equal(guide({ step: 'survivors', blade: { drawn: true, ready: false } }, 'touch'), undefined);
+  assert.match(
+    guide({ step: 'operation', hold: { exit }, blade: { drawn: true, ready: true } }, 'touch')!,
+    /^Hold Strike/,
+  );
+  assert.equal(guide({ step: 'operation', hold: { exit }, blade: { drawn: true, ready: false } }, 'touch'), undefined);
 });
 
 test('orders follow a living crew member and the remaining recovery charges', () => {
@@ -164,13 +199,6 @@ test('no extra lesson during a drill, a film, a rescue, an injury or an urgent w
     assert.equal(guide({}, 'keys', profile), undefined);
 });
 
-test('the aid on a rifle burst needs a live bracket, even during the relay fight', () => {
-  const read = (bracketed: boolean) =>
-    new FieldGuide().hint(scene({ step: 'pad', age: 8 }), file, 'keys', false, -1, bracketed);
-  assert.equal(read(false), undefined);
-  assert.match(read(true)!, /Sidestep the burst/);
-});
-
 test('the Defense setup and breaker advice read the actual fort and leave the field plate free for interactions', () => {
   const hold = { exit, phase: 'ready', fort: { kits: 1 }, gates: [{ bars: 'open' }] };
   assert.match(guide({ step: 'operation', hold })!, /Reinforce/);
@@ -205,7 +233,7 @@ test('a ready weapon follows the actual Switch target and an empty alternative i
   const otherArmory = { ...armory, weapon: 'Horizon', rounds: 4, loadedRounds: 4 };
   const equipped = { step: 'operation', hold: { exit }, ammo: { Dorset: 0 }, armory, otherArmory };
   const swap = (more: object, mode: Hands = 'keys') =>
-    new FieldGuide().hint(scene({ ...equipped, ...more }), file, mode, true, -1, false);
+    new FieldGuide().hint(scene({ ...equipped, ...more }), file, mode, true, -1);
   assert.match(swap({})!, /^X   Out of ammo · Switch to Horizon/);
   assert.match(swap({}, 'pad')!, /^Y   /);
   assert.match(swap({}, 'touch')!, /^Swap   /);
@@ -223,7 +251,13 @@ test('a ready weapon follows the actual Switch target and an empty alternative i
 test('an idle blade can heal, a mantle interrupts it and a quick cut never teaches a reload', () => {
   const blade = { drawn: true, ready: true };
   const pLow = { ...p, hp: 40 };
-  const wounded = { step: 'operation', utility: { stock: 1, item: { kind: 'medkit' } }, blade, p: pLow };
+  const wounded = {
+    step: 'operation',
+    hold: { exit },
+    utility: { stock: 1, item: { kind: 'medkit' } },
+    blade,
+    p: pLow,
+  };
   assert.match(guide(wounded, 'touch')!, /Utility   Use a Medpatch/);
   for (const kind of ['climb', 'mantle'])
     assert.equal(guide({ ...wounded, p: { ...pLow, motion: { kind } } }), undefined);
@@ -248,14 +282,13 @@ test('spent advice stops competing with the next lesson even with the same wound
       'keys',
       false,
       -1,
-      false,
     );
   assert.match(read(0)!, /Medpatch/);
   assert.match(read(8)!, /Reload/);
   assert.match(read(16)!, /mission objectives/);
   assert.equal(read(24), undefined);
-  assert.equal(guide({ step: 'operation', armory: { ...armory, rounds: 0 } }), undefined);
-  assert.equal(guide({ step: 'operation', armory: { ...armory, loadedRounds: 5 } }), undefined);
+  assert.equal(guide({ step: 'operation', hold: { exit }, armory: { ...armory, rounds: 0 } }), undefined);
+  assert.equal(guide({ step: 'operation', hold: { exit }, armory: { ...armory, loadedRounds: 5 } }), undefined);
 });
 
 test('the heavy primer also observes the boundary, captures, live grenades and extraction', () => {
@@ -295,24 +328,27 @@ test('command’s radio leaves the help for a beacon up, and a squadmate’s lin
 
 test('the live lesson follows the device preset and menu mode independently', () => {
   const hint = (more: object, keyPreset: 'close' | 'classic') =>
-    new FieldGuide().hint(scene(more), file, 'keys', false, -1, false, { keyPreset, ordnanceMode: 'hold' });
+    new FieldGuide().hint(scene(more), file, 'keys', false, -1, { keyPreset, ordnanceMode: 'hold' });
   assert.match(hint({}, 'close')!, /^Hold Q/);
   assert.match(hint({ blade: { drawn: true } }, 'classic')!, /^Z   Sheathe/);
-  const wounded = { step: 'operation', p: { ...p, hp: 35 }, utility: { stock: 1, item: { kind: 'medkit' } } };
+  const wounded = {
+    step: 'operation',
+    hold: { exit },
+    p: { ...p, hp: 35 },
+    utility: { stock: 1, item: { kind: 'medkit' } },
+  };
   assert.match(hint(wounded, 'close')!, /^4   Use a Medpatch/);
   assert.match(hint(wounded, 'classic')!, /^F   Use a Medpatch/);
 });
 
-test('movement, reloading and squad tips update without changing controller and touch labels', () => {
+test('deployment reloading and squad tips update without changing controller and touch labels', () => {
   const prefs = { customKeys: { standard: { jump: 'L', crouch: 'O', reload: '5', orders: 'N' } } };
-  const hint = (more: object, mode: Hands = 'keys') =>
-    new FieldGuide().hint(scene(more), file, mode, false, -1, false, prefs);
-  const walk = { step: 'search', p: { ...p, z: 340 } };
-  assert.equal(hint(walk), 'L   Jump     O   Crouch');
-  assert.equal(hint(walk, 'pad'), 'LB   Jump     R3   Crouch');
-  assert.equal(hint(walk, 'touch'), 'Jump   Clear obstacles     Low   Crouch');
+  const hint = (more: object, mode: Hands = 'keys') => new FieldGuide().hint(scene(more), file, mode, false, -1, prefs);
   const armory = { foundry: 'Dorset', mag: 20, rounds: 4, loadedRounds: 9, reserve: 5 };
-  assert.equal(hint({ step: 'survivors', armory }), '5   Reload');
+  const deployed = { step: 'operation', hold: { exit }, armory };
+  assert.equal(hint(deployed), '5   Reload');
+  assert.equal(hint(deployed, 'pad'), 'X   Reload');
+  assert.equal(hint(deployed, 'touch'), 'R   Reload');
   const squad = { me: 0, charges: 1, mates: [{ slot: 1, fall: null, out: false }] };
   assert.match(hint({ step: 'operation', hold: { exit }, squad })!, /^Hold N   Give squad orders/);
 });

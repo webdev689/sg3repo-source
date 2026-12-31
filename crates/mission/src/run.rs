@@ -428,6 +428,7 @@ impl Run {
             spoor: None,
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,
+            shrike: None,
             fallout: crate::casualty::Aftermath::default(),
             kind,
             rank: Rank::Minor,

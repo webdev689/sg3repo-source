@@ -143,6 +143,9 @@ impl Run {
                 return None;
             }
             let h = h + self.ground_dig(foe.x, foe.z, foe.lift) - foe.lift - foe.ordeal.up();
+            if foe.shrike.is_some() {
+                return crate::shrike::target_body(x, h, depth, dist, assist);
+            }
             let bug = foe.kind == Kind::Skitter;
             let extra = if assist { 0.085 + min(16.0, dist) * 0.025 } else { 0.0 };
             let (wide, tall) = match foe.kind {
@@ -466,7 +469,10 @@ impl Run {
         {
             return;
         }
-        self.host[index].prey = self.doer();
+        // A hit by a squadmate cannot redirect the collision check for a bolt already in flight.
+        if !actor.shrike.is_some_and(crate::shrike::Shrike::released) {
+            self.host[index].prey = self.doer();
+        }
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
             self.rifle_hit(index, gun, dmg, at);

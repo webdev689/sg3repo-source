@@ -103,6 +103,10 @@ impl Run {
         {
             return;
         }
+        if foe.shrike.is_some() {
+            self.fly_shrike(index, foe, dt);
+            return;
+        }
         if !foe.committed() && self.scale(foe, dt) {
             return;
         }

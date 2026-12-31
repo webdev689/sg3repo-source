@@ -150,7 +150,7 @@ impl Run {
         if foe.hp <= 0. || foe.ordeal.dazed.is_some_and(|at| self.t - at < DAZED) {
             return true;
         }
-        if foe.ordeal.burn > 0. && foe.kind == Kind::Skitter {
+        if foe.ordeal.burn > 0. && foe.kind == Kind::Skitter && foe.shrike.is_none() {
             self.run_wild(foe, dt);
             return true;
         }

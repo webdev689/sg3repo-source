@@ -46,7 +46,12 @@ export function floorDamage() {
       )
     )
       continue;
-    if (deck !== undefined && !supported(field, m.x, m.z, deck)) continue;
+    // A signed mark may be on the soil below a bridge, or on another solid below it.
+    const beneath =
+      deck !== undefined && m.level < 0 && field && abs(deck - field.height(m.x, m.z, -Infinity)) < 0.05
+        ? deck
+        : undefined;
+    if (deck !== undefined && beneath === undefined && !supported(field, m.x, m.z, deck, true)) continue;
     const human = k === 'seep' && inOpen(m.z);
     const c =
       k === 'scorch'
@@ -87,13 +92,14 @@ export function floorDamage() {
     groundStamp(
       c,
       m.x,
-      (deck ?? 0) + 0.023 + Math.abs(m.seed % 13) * 0.00051,
+      (beneath === undefined ? (deck ?? 0) : 0) + 0.023 + Math.abs(m.seed % 13) * 0.00051,
       m.z,
       k2 * 2,
       k2 * 1.68,
       m.seed,
-      deck === undefined && outside(),
-      spread < 1 ? undefined : [k, m.x, m.z].join(),
+      (deck === undefined || beneath !== undefined) && outside(),
+      spread < 1 ? undefined : [k, m.x, m.z, m.level].join(),
+      beneath,
     );
   }
 }

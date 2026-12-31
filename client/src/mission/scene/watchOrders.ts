@@ -14,10 +14,12 @@ import {
   airlockExit,
   dropReturn,
   launchZ,
+  passageAdvice,
   powerExit,
   relayGuard,
   rifleZ,
   ringZ,
+  routeGuard,
   transmatGuide,
   transit,
 } from './guidance.ts';
@@ -98,7 +100,8 @@ function missionOrders(tracked: number): Orders {
   const interact = touchMode ? 'Use' : padMode ? 'A' : keys.interact;
   if (missionOf(run)) return missionTasks(run, interact, tracked);
   const { step, sites, host, thrown } = run;
-  const live = host.filter((h) => h.hp > 0 && h.t >= 0),
+  const blocked = relayGuard(host, step);
+  const live = host.filter((h) => routeGuard(step, h) && h.t >= 0),
     enemy = live.sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
   const bulk = live.find((h) => h.kind === 'bulwark');
   const use = touchMode ? 'Tap Use' : 'Press ' + interact;
@@ -118,13 +121,14 @@ function missionOrders(tracked: number): Orders {
     step,
     run.p.z,
     sites.every((site) => site.linked),
-    !relayGuard(host),
+    !blocked,
     run.furthestZ,
     !!run.rack,
   );
   if (travel) {
     const stops = [stop(0, travel.z, travel.destination, travel.name + ' passage')];
-    return [travel.title, stops, 'Follow the amber route.', 'Arrows point uphill.'];
+    const advice = passageAdvice(run, touchMode ? 'touch' : padMode ? 'pad' : 'keys', prefs);
+    return [travel.title, stops, 'Follow the amber route.', advice ?? 'Arrows point uphill.'];
   }
   if (step === 'breach' || step === 'survivors' || step === 'pad') {
     const power = step === 'breach',
@@ -192,7 +196,7 @@ function missionOrders(tracked: number): Orders {
       const link = use + ' to link the ' + side + ' relay.';
       return ['Link ground relays', stops, inside ? link : 'Enter the ' + side + ' ring.', inside ? '' : link];
     }
-    if (step === 'pad' && relayGuard(host)) {
+    if (step === 'pad' && blocked) {
       if (!enemy) return ['Watch the flanks', [], 'Dorset patrol inbound.', 'Stay near cover.'];
       return [
         'Clear the relay yard',
@@ -208,7 +212,7 @@ function missionOrders(tracked: number): Orders {
         'Clear the remaining Lattice to open the route.',
         '',
       ];
-    if (relayGuard(host)) return ['Clear the area', [], 'Watch the vents.', 'More Lattice are coming.'];
+    if (blocked) return ['Clear the area', [], 'Watch the vents.', 'More Lattice are coming.'];
     if (power || log)
       return [
         log ? 'Reach the drop zone' : 'Reach quarantine',

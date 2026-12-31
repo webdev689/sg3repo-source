@@ -164,7 +164,7 @@ impl Enemy {
             Kind::Bulwark => crate::foes::BULWARK_HEALTH.iter().sum(),
             Kind::Husk if self.flicker.is_some() => 7.2,
             Kind::Husk => 5.,
-            Kind::Skitter => 2.,
+            Kind::Skitter => self.shrike.map_or(2., crate::shrike::Shrike::health),
             Kind::Nest => crate::foes::NEST_HEALTH,
             Kind::Soldier => self.rifle.map_or(3., |gun| gun.class.health()),
         }
@@ -178,7 +178,7 @@ impl Enemy {
     /// Its height as it stands, metres.
     #[must_use]
     pub fn size(&self) -> f64 {
-        self.kind.size() * self.rank.scale()
+        if self.shrike.is_some() { 0.86 } else { self.kind.size() * self.rank.scale() }
     }
 
     pub(crate) fn scale(&self) -> f64 {

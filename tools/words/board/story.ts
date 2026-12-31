@@ -55,6 +55,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
       { from: 'dialogue/tape' },
       { from: 'passageDialogue/afterArchive', nth: [1, 2] },
       { from: 'passageDialogue/afterArchive', nth: [3] },
+      { from: 'specimen/ossuary_contact', ...Venn },
     ],
   ],
   [
