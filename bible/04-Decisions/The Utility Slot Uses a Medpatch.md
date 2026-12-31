@@ -41,7 +41,8 @@ on the slot use the same room command.
 - The Ammo Box fills carried personal firearms, including the stowed weapon. The room checks at both ends of
   the carry film. If already full or interrupted before use, the soldier keeps the box. Vehicles and ordnance
   use their own supplies ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
-- A drone launches once per sortie. It follows its owner for up to 45 seconds, then burns out harmlessly.
+- A drone launches once per sortie. It follows at its owner's right shoulder
+  ([[A Drone Flies at the Right Shoulder, in Plain View]]) for up to 45 seconds, then burns out harmlessly.
   Emptying the reserve or losing the soldier also ends the flight. The slot shows seconds and reserve.
   Boarding a vehicle suspends healing and shooting while the clock keeps running. The flight stays with its
   soldier during a disconnect or a Last Stand change of control.

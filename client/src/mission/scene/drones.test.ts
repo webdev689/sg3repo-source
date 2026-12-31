@@ -8,11 +8,13 @@ import type { G, Point } from '../render/g.ts';
 import { basis, modelPlanes, project, zoom } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { drawDrones } from './drones.ts';
+import { orbitalLayout } from './quickOrbitals.ts';
 import { delta } from './ribbon.ts';
+import { edges, screenOf } from './screen.ts';
 
 globalThis.OffscreenCanvas = Paper as unknown as typeof OffscreenCanvas;
 const p = { x: 0, y: 1.61, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0 };
-const med: DroneState = { x: -1.08, y: 2.16, z: -1.4, yaw: 0, kind: 'medDrone', grade: 2, remaining: 55, left: 24 };
+const med: DroneState = { x: 1.08, y: 2.16, z: -1.4, yaw: 0, kind: 'medDrone', grade: 2, remaining: 55, left: 24 };
 const gun: DroneState = { ...med, kind: 'supportDrone', remaining: 7 };
 const trace = { x: 4, y: 0.7, z: -12, born: 9.98 };
 const close = (a: Point, b: Point) => assert.ok(Math.hypot(...delta(a, b)) < 1e-6, a.join(',') + ' / ' + b.join(','));
@@ -67,8 +69,8 @@ test('Only a confirmed transfer draws a link. It goes to the correct shoulder th
   const linked = view({ ...med, healing: true }, true, remote);
   assert.equal(linked.quads.length, 6);
   const end = (i: number) => lerpPoint(linked.quads[i]![2], linked.quads[i]![3], 0.5);
-  close(end(1), [-0.21, 1.25, 0]);
-  close(end(4), [3, 1.25, -6.21]);
+  close(end(1), [0.21, 1.25, 0]);
+  close(end(4), [3, 1.25, -5.79]);
   const own = view(gun, true, remote);
   assert.equal(own.quads.length, 3);
   close(lerpPoint(own.quads[1]![2], own.quads[1]![3], 0.5), end(4));
@@ -113,7 +115,7 @@ test('the field skips an unseen airframe without losing a shot or healing link c
   assert.equal(link.quads.length, 3);
 });
 
-test('At the shoulder the whole rig clears the reticle on a phone, tablet, monitor and wide display.', () => {
+test('At the shoulder the whole rig is in plain view on a phone, tablet, monitor and wide display.', () => {
   const lens = basis(p);
   for (const drone of [med, gun]) {
     const { models } = view(drone);
@@ -123,11 +125,15 @@ test('At the shoulder the whole rig clears the reticle on a phone, tablet, monit
       [1920, 1080],
       [3440, 1440],
     ] as const) {
+      // Right of the panels, under the Orbitals tab and off the reticle.
+      const e = edges(screenOf({ width: w, height: h, ratio: 1 }));
+      const { top, height } = orbitalLayout(e, h < 400);
+      const tab = ((top + height) * h) / e.h;
       for (const [{ vertices }, x, y, z, origin] of models) {
         for (let i = 0; i < vertices.length; i += 8) {
           const at = move([x, y, z], [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], origin);
           const px = project(p, lens, ...at, w, h);
-          assert.ok(px.x > 0 && px.x < w * 0.4 && px.y > 0 && px.y < h * 0.49);
+          assert.ok(px.x > w * 0.63 && px.x < w && px.y > tab && px.y < h * 0.49, `${w}x${h}: ${px.x}, ${px.y}`);
         }
       }
     }
