@@ -280,9 +280,17 @@ fn everyone_who_goes_down_is_who_their_crew_says_they_are() {
         assert_eq!([rig.run.player.hp, health(&others[0]), health(&others[1])], [95., 110., 100.]);
         assert_eq!([most(&others[0]), most(&others[1])], [110., 100.]);
         order(&mut rig, Command::HoldPosition);
-        let there = place(&mates(&rig)[0]);
-        husk(&mut rig, [there[0], there[1] - 1.5], 1e6);
-        assert!(until(&mut rig, 90., Held { z: -1., ..IDLE }, |rig| down(&mates(rig)[0])), "they never fell");
+        // Keep the rescuer inside the perimeter even when the guard dodges a swing.
+        // Attack from all sides so this measures the revive skill independently of evasion.
+        let [x, z] = place(&mates(&rig)[0]);
+        rig.run.player.z = z + 10.;
+        for (east, south) in [(0., -1.2), (1.2, 0.), (-1.2, 0.), (0., 1.2)] {
+            husk(&mut rig, [x + east, z + south], 1e6);
+        }
+        let pool = number(&squad(&rig), "charges");
+        assert!(until(&mut rig, 90., IDLE, |rig| down(&mates(rig)[0])), "they never fell");
+        assert!(!down(&squad(&rig)));
+        assert_eq!(number(&squad(&rig), "charges"), pool);
         let [x, z] = place(&mates(&rig)[0]);
         (rig.run.player.x, rig.run.player.z) = (x + 1., z);
         quiet(&mut rig, 0.1, IDLE);

@@ -5,6 +5,8 @@ code:
   - crates/mission/src/ordnance.rs
   - crates/mission/src/ordnance
   - crates/mission/src/support.rs
+  - crates/mission/src/squad/support.rs
+  - crates/mission/src/squad/support/marks.rs
   - crates/mission/src/land/flight.rs
   - client/src/mission/operations/flightGround.ts
   - client/src/platform/ordnance.ts#ordnance
@@ -134,6 +136,30 @@ ground to land on, the beacon goes away and the call stays available.
 
 Before the first mission, the intro's own calls keep their one press, and its Kinetic strike stays there
 ([[The Intro's Own Orbitals Stay in the Intro]]).
+
+## Squad support
+
+Use **Support** in the [[Operations]] squad orders. Aim at a visible enemy to request a strike, or aim clear
+to ask for Field supplies when short. Point at a recruit to put that soldier on the radio. They choose a visible
+contact of their own or a supply site. The squad reports a refused or interrupted request on the visor.
+
+Each commander's recruits share a separate reserve of the six strike types and Field supplies equipped on that
+commander's vessel. It follows the same ranks, planetary bonuses, aircraft rearm and use limits. A call leaves
+the player's wrist charges untouched. Vehicle and equipment deliveries and Conquest loans stay with the commander.
+One recruit can be on the radio at a time across a Company, with 18 seconds between confirmed calls.
+
+After six seconds in the field, the recruits check every 0.8 seconds. They can request supplies for a commander
+down to 40% health or below a quarter of their primary ammunition. In a fight they look for groups of four,
+elites, nests and hostile vehicles. They check the spotter, target, line of sight and friendly positions again
+after 0.65 seconds. A strike that passes those checks locks on the normal strike clock. Stay clear of its
+warning area even after the call. A crate arrives on the field supply clock if the site remains accessible
+and in the caller’s sight and range. Expeditions have no orbital support.
+
+Losing the caller or disconnecting before confirmation frees the radio and costs nothing. Confirmed calls
+keep their cost and cooldown through disconnects. Before firing, the squad checks the path of friendly
+soldiers and vehicles, the actual impact point of each shell, and changes to a rail or beam target.
+They withhold unsafe shots. Rounds already in flight and burning ground remain dangerous. Delayed burn
+kills from a recruit’s beam count for that recruit even if they have since gone down.
 
 ## The strikes
 

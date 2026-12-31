@@ -26,6 +26,36 @@ const MOUTH: f64 = 0.09;
 /// Ground is lit by squares this wide.
 const SQUARE: f64 = 0.52;
 
+/// Heat can settle after its beam has cut out, or after the observer has gone down.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Source {
+    seat: usize,
+    slot: Option<u32>,
+}
+
+impl From<usize> for Source {
+    fn from(seat: usize) -> Self {
+        Self { seat, slot: None }
+    }
+}
+
+impl Source {
+    pub(super) fn write(self, out: &mut Writer<'_>) {
+        if let Some(slot) = self.slot {
+            out.unseen(|out| {
+                out.whole("heatSeat", self.seat as u32);
+                out.whole("heatSlot", slot);
+            });
+        }
+    }
+}
+
+impl Run {
+    pub(crate) fn fire_source(&self) -> Source {
+        Source { seat: self.seat, slot: self.firing_spotter() }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 struct Glob {
     at: [f64; 3],
@@ -38,7 +68,7 @@ struct Glob {
     /// What broke off a hard face, fell from one or scattered from the beam.
     loose: bool,
     /// The seat of whoever's fire it is.
-    by: usize,
+    by: Source,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -54,7 +84,7 @@ struct Patch {
     steep: bool,
     next: f64,
     out: Option<f64>,
-    by: usize,
+    by: Source,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -73,7 +103,16 @@ impl Default for Fire {
 }
 
 impl Fire {
-    pub(crate) fn emit(&mut self, at: [f64; 3], speed: [f64; 3], push: f64, loose: bool, now: f64, by: usize) {
+    pub(crate) fn emit(
+        &mut self,
+        at: [f64; 3],
+        speed: [f64; 3],
+        push: f64,
+        loose: bool,
+        now: f64,
+        by: impl Into<Source>,
+    ) {
+        let by = by.into();
         let seed = f64::from(self.serial) * 0.618 % 1. * 50. + self.random.draw();
         self.serial += 1;
         self.globs.push(Glob { at, speed, born: now, seed, size: 1., push, met: Vec::new(), loose, by });
@@ -99,7 +138,8 @@ impl Fire {
         out.open("globs", "[");
         for glob in &self.globs {
             out.open("", "[");
-            let (loose, by) = (if glob.loose { 1. } else { 0. }, glob.by as f64);
+            glob.by.write(out);
+            let (loose, by) = (if glob.loose { 1. } else { 0. }, glob.by.seat as f64);
             for value in
                 glob.at.into_iter().chain(glob.speed).chain([glob.born, glob.seed, glob.size, glob.push, loose, by])
             {
@@ -111,6 +151,7 @@ impl Fire {
         out.open("patches", "[");
         for patch in &self.patches {
             out.open("", "[");
+            patch.by.write(out);
             for value in patch.at.into_iter().chain(patch.way).chain([patch.fuel, patch.heat, patch.born, patch.seed]) {
                 out.number("", value);
             }
@@ -131,7 +172,16 @@ impl Run {
     }
 
     /// Fuel left on something. What lands on fuel feeds it; what is too much runs on.
-    pub(crate) fn soak(&mut self, at: [f64; 3], way: [f64; 3], solid: Option<usize>, fuel: f64, heat: f64, by: usize) {
+    pub(crate) fn soak(
+        &mut self,
+        at: [f64; 3],
+        way: [f64; 3],
+        solid: Option<usize>,
+        fuel: f64,
+        heat: f64,
+        by: impl Into<Source>,
+    ) {
+        let by = by.into();
         let [x, y, z] = at;
         let square = |along: f64, wide: f64| libm::floor(along / wide) as i32;
         let steep = way[1] < 0.55;
@@ -168,13 +218,15 @@ impl Run {
     }
 
     /// Harm from somebody's heat, which is told a few times a second and not with every tick.
-    pub(crate) fn sear(&mut self, index: usize, harm: f64, by: usize) {
+    pub(crate) fn sear(&mut self, index: usize, harm: f64, by: impl Into<Source>) {
+        let by = by.into();
         let ordeal = &mut self.host[index].ordeal;
         (ordeal.owed, ordeal.by) = (ordeal.owed + harm, by);
     }
 
     /// Fire on a body: a little harm from the stream, the rest from burning. Nothing is thrown.
-    pub(crate) fn scorch(&mut self, index: usize, harm: f64, burn: f64, by: usize) {
+    pub(crate) fn scorch(&mut self, index: usize, harm: f64, burn: f64, by: impl Into<Source>) {
+        let by = by.into();
         let foe = &mut self.host[index];
         if matches!(foe.kind, Kind::Bulwark | Kind::Nest) || foe.ordeal.gone.is_some() {
             return;
@@ -199,7 +251,8 @@ impl Run {
         if owed <= 0. || foe.hp <= 0. || owed < foe.hp && self.t - foe.ordeal.told < 0.2 {
             return;
         }
-        self.as_commander(foe.ordeal.by, |run| run.sear_through(index, owed));
+        let by = foe.ordeal.by;
+        self.as_commander(by.seat, |run| run.as_spotter(by.slot, |run| run.sear_through(index, owed)));
     }
 
     fn sear_through(&mut self, index: usize, owed: f64) {
@@ -266,7 +319,9 @@ impl Run {
         }
         if let Some(id) = self.hull_on(glob.at, way, reach) {
             if self.draw_fire() < TELLS {
-                self.as_commander(glob.by, |run| run.hit_hull(id, HULL, [x, y, z], false));
+                self.as_commander(glob.by.seat, |run| {
+                    run.as_spotter(glob.by.slot, |run| run.hit_hull(id, HULL, [x, y, z], false))
+                });
             }
             return false;
         }

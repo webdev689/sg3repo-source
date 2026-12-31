@@ -25,7 +25,16 @@ function withSquad(squad = squadOf(), fields: Partial<FieldRun> = {}) {
   const tick = (pad: ReturnType<typeof padOf> | null = null) => ({ ...controls(shell, pad), ...shell.take() });
   return { shell, send, tick, asked: (pad?: ReturnType<typeof padOf>) => tick(pad).acts };
 }
-const orders: MissionAct[] = ['follow', 'holdPosition', 'regroup', 'revive'];
+const orders: MissionAct[] = [
+  'follow',
+  'holdPosition',
+  'regroup',
+  'revive',
+  'moveHold',
+  'focusFire',
+  'requestSupport',
+  'evacuate',
+];
 const pack: Partial<FieldRun> = {
   brought: [{ slot: 13, id: 'pack', ready: true, wait: 0 }],
   gun: 'Lobber',
@@ -86,6 +95,19 @@ test('going down with Orbitals toggled frees the squad controls on the same stag
   shell.stepped({ ...shell.run!, squad: { ...squadOf(), fall: down } }, []);
   assert.deepEqual(shell.take(), {});
   assert.equal(shell.quick.active, false);
+});
+
+test('losing the last standing recruit releases an open touch tab and its shortcuts', () => {
+  const { shell, send, asked } = withSquad(undefined, pack);
+  shell.touchMode = true;
+  painted(shell);
+  send(pointer('down', 'touch', 24, 133), pointer('up', 'touch', 24, 133));
+  assert.ok(shell.orders.open);
+  shell.stepped({ ...shell.run!, squad: squadOf([null, down, down, down]) }, []);
+  assert.ok(!shell.orders.active);
+  assert.equal(asked(), undefined);
+  send(key('q'));
+  assert.ok(shell.orbitalsOpen);
 });
 
 test('a controller gives orders with the pad held down and a face button, which then does nothing of its own', () => {
@@ -166,6 +188,79 @@ test('in Last Stand the numbers choose who the player goes on as, among those st
   assert.notDeepEqual(revives.asked(), [{ take: 1 }], 'while a revive is left somebody comes instead');
 });
 
+test('a deliberate lift never spends a revive, takes a pickup or starts a held interaction', () => {
+  const squad: SquadState = { ...squadOf([null, down]), aid: { does: 'revive', slot: 1, held: 0, seconds: 3 } };
+  const keyboard = withSquad(squad);
+  keyboard.send(pointer('down', 'mouse', 300, 130, 2), key('e'));
+  const lifted = keyboard.tick();
+  assert.deepEqual(lifted.acts, ['carry']);
+  assert.ok(!lifted.interact);
+  const controller = withSquad(squad);
+  assert.deepEqual(controller.asked(padOf([0, 6])), ['carry']);
+  assert.deepEqual(controller.asked(padOf([0, 6])), undefined);
+  const touch = withSquad(squad);
+  touch.shell.touchMode = true;
+  painted(touch.shell);
+  const [x, y] = spot(touchButtons().find(([name]) => name === 'CARRY')!);
+  touch.send(pointer('down', 'touch', x, y), pointer('up', 'touch', x, y));
+  assert.deepEqual(touch.asked(), ['carry']);
+  const normal = withSquad(squad);
+  normal.send(key('e'));
+  const held = normal.tick();
+  assert.equal(held.interact, true);
+  assert.equal(held.acts, undefined);
+  normal.send(key('e', false));
+  assert.ok(!normal.tick().interact);
+  const empty = withSquad({ ...squad, charges: 0, aid: { ...squad.aid!, does: 'carry', seconds: 0 } });
+  empty.send(key('e'));
+  assert.deepEqual(empty.asked(), ['carry']);
+});
+
+test('RB with squad orders selects the second group once, without grenades or face button actions', () => {
+  for (let i = 0; i < 4; i++) {
+    const { asked } = withSquad();
+    assert.equal(asked(padOf([13, 5])), undefined);
+    assert.deepEqual(asked(padOf([13, 5, i])), [orders[i + 4]]);
+    assert.equal(asked(padOf([13, 5, i])), undefined);
+    assert.equal(asked(padOf([13])), undefined);
+    assert.equal(asked(padOf()), undefined);
+  }
+});
+
+test('a set-down press released between ticks queues exactly once on every input', () => {
+  const carried: Fall = { ...down, state: 'carry', by: 0 };
+  const squad: SquadState = { ...squadOf([null, carried]), aid: { does: 'lower', slot: 1, held: 0, seconds: 0 } };
+  const keyboard = withSquad(squad);
+  keyboard.send(key('e'), key('e', false));
+  const tick = keyboard.tick();
+  assert.deepEqual(tick.acts, ['setDown']);
+  assert.ok(!tick.interact);
+  assert.equal(keyboard.asked(), undefined);
+  const controller = withSquad(squad);
+  assert.deepEqual(controller.asked(padOf([0])), ['setDown']);
+  assert.equal(controller.asked(padOf([0])), undefined);
+  const touch = withSquad(squad);
+  touch.shell.touchMode = true;
+  painted(touch.shell);
+  assert.ok(!touchButtons().some(([name]) => name === 'CARRY'));
+  const [x, y] = spot(touchButtons().find(([name]) => name === 'USE')!);
+  touch.send(pointer('down', 'touch', x, y), pointer('up', 'touch', x, y));
+  assert.deepEqual(touch.asked(), ['setDown']);
+});
+
+test('an unused order modifier never consumes pack ammo, throws a frag or presses Use', () => {
+  for (const squad of [squadOf(), squadOf([null, down, down, down])]) {
+    const { tick, asked } = withSquad(squad, pack);
+    const pressed = tick(padOf([13, 5]));
+    assert.equal(pressed.acts, undefined);
+    assert.equal(asked(padOf()), undefined);
+  }
+  const { tick, shell } = withSquad(squadOf([null, down, down, down]), pack);
+  const input = tick(padOf([13, 5, 0]));
+  assert.ok(!shell.orders.open && !input.interact);
+  assert.equal(input.acts, undefined);
+});
+
 test('T and D-pad down refill once on release with orders available, never after an order', () => {
   const { shell, send, asked } = withSquad(undefined, pack);
   send(key('t'));
@@ -192,7 +287,7 @@ test('holding orders to read them and letting go never uses the pack', () => {
   shell.run = { ...shell.run, t: 4 };
   assert.equal(asked(padOf()), undefined);
   assert.ok(!shell.orders.active);
-  send(key('t'), key('5'), key('t', false));
+  send(key('t'), key('9'), key('t', false));
   assert.equal(asked(), undefined, 'a missed number was still an attempt to order');
   send(key('t'), key('t', true, true), key('t', false));
   assert.equal(asked(), undefined, 'a repeating key is held even if the room has not advanced');
@@ -275,4 +370,20 @@ test('custom squad holds own the number row and release before its movement shor
   assert.equal(given.z, 0);
   send(key('l', false), key('1', false), key('1'));
   assert.equal(tick().z, 1);
+});
+
+test('custom aim, interaction and order keys cover deliberate lift, lowering and all the new orders', () => {
+  const squad: SquadState = { ...squadOf([null, down]), aid: { does: 'revive', slot: 1, held: 0, seconds: 3 } };
+  const { shell, send, asked } = withSquad(squad);
+  shell.prefs = { ...shell.prefs, customKeys: { standard: { interact: 'O', aim: 'L', orders: 'N' } } };
+  send(key('l'), key('o'), key('o', false), key('l', false));
+  assert.deepEqual(asked(), ['carry']);
+  shell.stepped({ ...shell.run!, squad: { ...squad, aid: { does: 'lower', slot: 1, held: 0, seconds: 0 } } }, []);
+  send(key('o'), key('o', false));
+  assert.deepEqual(asked(), ['setDown']);
+  shell.stepped({ ...shell.run!, squad }, []);
+  for (let i = 4; i < 8; i++) {
+    send(key('n'), key(String(i + 1)), key(String(i + 1), false), key('n', false));
+    assert.deepEqual(asked(), [orders[i]]);
+  }
 });

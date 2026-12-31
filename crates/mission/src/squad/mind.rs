@@ -14,6 +14,11 @@ use alloc::vec::Vec;
 
 mod goals;
 mod steer;
+mod tactics;
+#[cfg(test)]
+mod tactics_tests;
+
+use tactics::{Bound, Purpose};
 
 pub(super) use goals::beside;
 
@@ -78,6 +83,8 @@ pub(super) struct Mind {
     /// How far they have walked with a hull in their way, metres, and whether they squeeze by it.
     rounds: f64,
     squeezes: bool,
+    /// A short move to clear a warning, step out of a firing line or break contact to treat a wound.
+    bound: Option<Bound>,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
     /// The nearest they have been to whoever they are sent to, metres: straight there, and by the way they go. And the
@@ -107,6 +114,7 @@ impl Mind {
             side: 1.,
             rounds: 0.,
             squeezes: false,
+            bound: None,
             mending: None,
             nearest: [f64::INFINITY; 2],
             balked: 0.,
@@ -117,6 +125,7 @@ impl Mind {
     pub(super) fn forget(&mut self) {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
+        self.bound = None;
         self.trail.clear();
         (self.nearest, self.balked) = ([f64::INFINITY; 2], 0.);
     }
@@ -138,6 +147,10 @@ impl Mind {
         }
     }
 
+    pub(super) fn can_spot(&self) -> bool {
+        self.mending.is_none() && self.falling == 0. && self.bound.is_none_or(|step| step.why != Purpose::Dodge)
+    }
+
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         match self.mending {
             Some(age) => out.number("mending", age),
@@ -150,6 +163,11 @@ impl Mind {
             }
             if let Some(at) = self.roof {
                 out.list("roof", &at);
+            }
+            if let Some(step) = self.bound {
+                out.list("bound", &step.to);
+                out.number("boundUntil", step.until);
+                out.whole("purpose", step.why as u32);
             }
             out.number("steerX", self.steer[0]);
             out.number("steerZ", self.steer[1]);
@@ -198,7 +216,10 @@ impl Squad {
 
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
     pub(super) fn think(&mut self, run: &mut Run, at: usize, door: Option<[f64; 2]>, dt: f64) -> Option<Shot> {
-        self.mates[at].handle();
+        let mate = &mut self.mates[at];
+        mate.handle();
+        // A stair guide can take over during a dodge. Its clock still runs while ground steering is idle.
+        mate.mind.bound = mate.mind.bound.filter(|step| run.t < step.until);
         // Down on one knee over somebody, or getting up themselves, they do nothing else.
         if self.busy(self.mates[at].slot) || run.t < self.mates[at].fresh - FRESH + RISES {
             let mate = &mut self.mates[at];
@@ -208,15 +229,21 @@ impl Squad {
         }
         let laden = self.carries(self.mates[at].slot);
         let look = {
-            let mind = &mut self.mates[at].mind;
+            let mate = &mut self.mates[at];
+            let mind = &mut mate.mind;
+            // A command forces an immediate look. Restore staggered scans on the next cycle.
+            let forced = mind.looks == 0.;
             mind.looks -= dt;
             let look = mind.looks <= 0.;
             if look {
-                mind.looks += LOOKS;
+                mind.looks += if forced { LOOKS * (1. - f64::from(mate.slot) / 4.) } else { LOOKS };
             }
             look
         };
         if look {
+            self.mates[at].focus = self.mates[at].focus.filter(|&(id, until)| {
+                run.t < until && run.host.iter().any(|foe| foe.id == id && foe.hp > 0. && foe.ordeal.gone.is_none())
+            });
             let target = if laden { None } else { self.pick(run, at) };
             let mind = &mut self.mates[at].mind;
             let id = target.map(|index| run.host[index].id);
@@ -224,9 +251,18 @@ impl Squad {
                 (mind.target, mind.aimed, mind.pull) = (id, 0., 0);
             }
         }
-        let target = self.mates[at].mind.target;
-        let target = run.host.iter().position(|foe| Some(foe.id) == target && foe.hp > 0. && !foe.phased());
-        self.mend(run, at, target, dt);
+        let mind = &mut self.mates[at].mind;
+        let target =
+            mind.target.and_then(|id| run.host.iter().position(|foe| foe.id == id && super::arms::exposed(foe)));
+        if mind.target.is_some() && target.is_none() {
+            (mind.target, mind.aimed, mind.pull) = (None, 0., 0);
+        }
+        if !laden {
+            self.mend(run, at, target, dt);
+        }
+        if self.change_magazine(run, at, target, laden) {
+            self.mates[at].reload();
+        }
         // A disconnect or a dismount can hand us a soldier already beyond the line. Take the
         // return route immediately, even under fire. A hold order there resumes on safe ground.
         let here = self.mates[at].at();
@@ -258,10 +294,7 @@ impl Squad {
         match target {
             Some(index) if free => self.engage(run, at, index, dt),
             _ => {
-                // Between fights they fill the magazine.
-                if mate.rounds * 2 < mate.kit.arms().mag && mate.mind.mending.is_none() && !laden {
-                    mate.reload();
-                }
+                mate.mind.aimed = 0.;
                 None
             }
         }
@@ -373,19 +406,26 @@ impl Squad {
         let Some(land) = run.land.as_deref() else { return };
         let here = self.mates[at].at();
         let gap = apart(here, goal.at);
+        let step = self.bounds(run, at, goal, foe, look, laden);
         let mind = &mut self.mates[at].mind;
         // In a fight they stand and shoot while they are near enough to where they belong.
-        let slack = if foe.is_some() && !goal.bent { LEASH } else { goal.slack };
+        let skirmish = !goal.bent && !goal.hurry;
+        let slack = if foe.is_some() && skirmish { LEASH } else { goal.slack };
         mind.moving = gap > if mind.moving { goal.slack * 0.6 } else { slack };
         let foe = foe.map(|index| &run.host[index]);
         let far = foe.map_or(f64::INFINITY, |foe| apart(here, [foe.x, foe.z]));
-        let pressed = foe.filter(|foe| foe.kind != Kind::Nest && far < BACKS && !goal.bent && gap < LEASH);
+        let pressed = foe.filter(|foe| foe.kind != Kind::Nest && far < BACKS && skirmish && gap < LEASH);
         // A gun made for close work is taken closer.
         let reach = self.mates[at].kit.reach();
-        let closes = foe.filter(|_| !goal.bent && gap < LEASH * 0.8 && far > reach && far < reach + LEASH);
+        let closes = foe.filter(|_| skirmish && gap < LEASH * 0.8 && far > reach && far < reach + LEASH);
         let mut pace = 0.;
         let mut toward = here;
-        if let Some(foe) = pressed {
+        if let Some(step) = step {
+            toward = step.to;
+            if apart(here, toward) > 0.28 {
+                pace = if step.why == Purpose::Dodge { RUN } else { WALK };
+            }
+        } else if let Some(foe) = pressed {
             let away = max(0.01, far);
             toward = [here[0] + (here[0] - foe.x) / away * 2., here[1] + (here[1] - foe.z) / away * 2.];
             pace = GIVES;
@@ -413,7 +453,8 @@ impl Squad {
             toward = [foe.x, foe.z];
             pace = WALK;
         }
-        let low = run.player.motion.low && foe.is_none() && self.mates[at].order == Order::Follow && !laden;
+        let low = step.is_some_and(|step| step.why == Purpose::Cover && pace == 0.)
+            || run.player.motion.low && foe.is_none() && self.mates[at].order == Order::Follow && !laden;
         let mate = &mut self.mates[at];
         mate.sprint = pace == RUN;
         let span = apart(here, toward);

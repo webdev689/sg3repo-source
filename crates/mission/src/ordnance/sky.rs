@@ -3,7 +3,7 @@
 //! creature, cover, the soil or the player.
 
 use super::blast::{ARTILLERY, girth, height, vertical_gap};
-use super::flight::{Attack, BOMB_END, Fletcher, GUN_END, vector};
+use super::flight::{Attack, BOMB_END, Fletcher, GUN_END, RELEASE, vector};
 use super::sight::{Met, along, dot, meets, unit_of};
 use crate::destruction::collapse::ROUND;
 use crate::json::Writer;
@@ -92,6 +92,9 @@ impl Pass {
 impl Run {
     /// The bomb. Whether it is still to come, or its jet still in the sky.
     pub(crate) fn artillery(&mut self, age: f64, dt: f64, at: [f64; 3], army: Option<crate::conquest::Side>) -> bool {
+        if age >= RELEASE && age - dt < RELEASE && !self.safe_release(at, ARTILLERY.push, HIT - RELEASE) {
+            return false;
+        }
         if age >= HIT && age - dt < HIT {
             self.strike_charge(at, &ARTILLERY, army);
             self.happened("bomb", at, [0., 1., 0.], "soil", 0.);
@@ -158,7 +161,7 @@ impl Run {
         [x, self.floor_under(x, z, 24.), z]
     }
 
-    fn strafe_shot(&self, pass: &mut Pass, index: u32) -> Shot {
+    fn strafe_shot(&self, pass: &mut Pass, index: u32) -> Option<Shot> {
         let side: i8 = if index.is_multiple_of(2) { 1 } else { -1 };
         let craft = pass.flight.craft(OPENS + f64::from(index) / RATE);
         let breech = craft.place([f64::from(side) * 2.42, -1., 0.27]);
@@ -169,19 +172,32 @@ impl Run {
         // A shot from above a ridge may need more than the usual 170 m to reach its aim.
         let reach = max(170., hypot(&[aim[0] - at[0], aim[1] - at[1], aim[2] - at[2]]) + 12.);
         let met = self.met(at, way, reach);
-        Shot { at, way, side, index, left: met.map_or(reach, |met| met.far), met }
+        let left = met.map_or(reach, |met| met.far);
+        if self.firing_spotter().is_some() {
+            // Check the actual firing line as well as the intended and intercepted impacts.
+            let flight = left / SPEED;
+            if !self.safe_release(aim, SPLASH, flight)
+                || met.is_some_and(|hit| !self.safe_release(hit.at, SPLASH, flight))
+                || !self.clear_strafe_path(at, way, left)
+                || self.vehicles.iter().any(|car| !car.hostile && car.intercept(at, way, left).is_some())
+            {
+                return None;
+            }
+        }
+        Some(Shot { at, way, side, index, left, met })
     }
 
     /// Whether the pass is still in the sky or on the ground.
     pub(crate) fn strafe(&mut self, pass: &mut Pass, age: f64, dt: f64) -> bool {
         let clock = age - OPENS;
         while pass.next < COUNT && clock >= f64::from(pass.next) / RATE - 1e-9 {
-            let shot = self.strafe_shot(pass, pass.next);
-            if pass.next == 0 {
+            let index = pass.next;
+            pass.next += 1;
+            let Some(shot) = self.strafe_shot(pass, index) else { continue };
+            if index == 0 {
                 self.happened("guns", shot.at, shot.way, "sky", 0.);
                 self.loud(pass.flight.from);
             }
-            pass.next += 1;
             pass.shots.push(shot);
         }
         let mut shots = core::mem::take(&mut pass.shots);

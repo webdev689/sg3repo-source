@@ -1,6 +1,6 @@
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { aboveHull } from '../../rules/vehicles.ts';
-// What the player is told of their squad on a mission: who is with them and how each is, the four orders behind the
+// What the player is told of their squad on a mission: who is with them and how each is, the orders behind the
 // Squad tab, who needs them and where, what use does for whoever lies in reach, and what a fallen player waits for.
 // It keeps to the left edge under the player's own plate, as the vessel's calls keep to the right. The words are
 // stand-ins.
@@ -21,10 +21,23 @@ import type { Edges } from './screen.ts';
 import { pin, type Prompt, type Seen } from './wayHud.ts';
 
 export const squadTint = '#86d8cc';
-export const orders = ['FOLLOW', 'HOLD POSITION', 'REGROUP', 'REVIVE'] as const;
+/** The menu, touch targets and shortcuts share the same action order. */
+export const squadChoices = [
+  { act: 'follow', name: 'FOLLOW' },
+  { act: 'holdPosition', name: 'HOLD POSITION' },
+  { act: 'regroup', name: 'REGROUP' },
+  { act: 'revive', name: 'REVIVE' },
+  { act: 'moveHold', name: 'MOVE & HOLD' },
+  { act: 'focusFire', name: 'FOCUS FIRE' },
+  { act: 'requestSupport', name: 'SUPPORT' },
+  { act: 'evacuate', name: 'CARRY' },
+] as const;
 const words: Record<SquadOrder, string> = { follow: 'FOLLOW', hold: 'HOLD', regroup: 'REGROUP' };
 const barks: Record<SquadLine, string> = {
   follow: 'With you.',
+  moving: 'Moving to your mark.',
+  focus: 'Focusing fire.',
+  support: 'Calling support.',
   hold: 'Holding here.',
   regroup: 'Coming to you.',
   reviving: 'Hold on, I have you.',
@@ -36,7 +49,7 @@ const barks: Record<SquadLine, string> = {
 const says = 2.4;
 const buttons = ['A', 'B', 'X', 'Y'];
 
-type Party = Pick<Run, 'squad' | 'members' | 'company'> & {
+type Party = Pick<Run, 'squad' | 'members' | 'company' | 'returnToArea'> & {
   readonly conquest?: { readonly medics: readonly number[] } | undefined;
 } & { readonly dead: number | boolean };
 /** The soldiers beside the player, on a mission they were not sent on alone. */
@@ -62,23 +75,37 @@ export const obeys = (company: Party['company'], mate: Mate) =>
 /** With no revive left and their own soldier down, whom the player can go on as. */
 export function successors(squad: SquadState | undefined) {
   if (!squad?.fall || squad.charges) return [];
-  return squad.mates.filter((mate) => !mate.fall && !mate.out && (!commander(mate) || mate.away));
+  // A standing human keeps the mission in the rescue phase, even with no charges.
+  if (squad.mates.some((mate) => !mate.fall && commander(mate) && !mate.away)) return [];
+  return squad.mates.filter((mate) => !mate.fall && !mate.out);
 }
 
 /** Whether the player has anybody to give an order to, and the breath to give it. */
 export const commands = (run: Party) =>
-  !!party(run) && !run.squad!.fall && run.squad!.mates.some((mate) => obeys(run.company, mate));
+  !!party(run) &&
+  !run.squad!.fall &&
+  run.squad!.mates.some((mate) => !mate.out && !mate.fall && obeys(run.company, mate));
 
 const row = 15,
   wide = 210;
 /** Where each part of the squad's block sits. */
-export function squadLayout(e: Edges, touch: boolean, mates: number) {
+export function squadLayout(e: Edges, touch: boolean, mates: number, returning = false) {
   const left = 13 + e.l,
     top = 76 + e.t,
     tab = top + mates * row + 2,
     height = touch ? 29 : 23,
     stride = touch ? 31 : 25;
-  return { left, top, tab, height, list: tab + height + 2, stride, half: (wide - 2) / 2, width: wide };
+  const list = Math.max(tab + height + 2, touch && returning ? 162 + e.y : 0);
+  return { left, top, tab, height, list, stride, half: (wide - 2) / 2, width: wide };
+}
+
+/** Keep the two extra touch columns above the movement stick and just clear of the reticle. */
+export function orderCell(layout: ReturnType<typeof squadLayout>, touch: boolean, index: number) {
+  const extra = touch && index >= 4;
+  const width = touch ? 74 : layout.half;
+  const x = layout.left + ((extra ? 2 : 0) + (index % 2)) * (width + 2);
+  const y = layout.list + ((extra ? index - 4 : index) >> 1) * layout.stride;
+  return { x, y, width, height: layout.stride - 2 };
 }
 
 /** Where Last Stand begins, over its title. */
@@ -109,11 +136,17 @@ export function squadHit(
     return x >= left && x < left + width && heirs[at] ? at : null;
   }
   if (!commands(run)) return null;
-  const { left, tab, height, list, stride, half } = squadLayout(e, touch, squad.mates.length);
-  if (x < left || x >= left + wide) return null;
-  if (y >= tab && y < tab + height) return x < left + half ? 'tab' : null;
-  const at = Math.floor((y - list) / stride) * 2 + Number(x >= left + half + 1);
-  return open && y >= list && y < list + 2 * stride ? at : null;
+  const layout = squadLayout(e, touch, squad.mates.length, !!run.returnToArea);
+  const { left, tab, height, half } = layout;
+  if (y >= tab && y < tab + height && x >= left && x < left + half) return 'tab';
+  if (open) {
+    for (let i = 0; i < squadChoices.length; i++) {
+      const cell = orderCell(layout, touch, i);
+      if (x >= cell.x && x < cell.x + cell.width && y >= cell.y && y < cell.y + cell.height)
+        return i === 7 && !squad.charges ? null : i;
+    }
+  }
+  return null;
 }
 
 /** How one of them is, in a word or two; how far they are, of one who is not the player's to order. */
@@ -124,7 +157,9 @@ function state(run: Run, mate: Mate) {
   if (mending !== null || patch !== null) return 'HEALING';
   if (repairing) return 'REPAIRING';
   if (away) return 'AWAY';
-  if (errand !== null) return 'TO AID';
+  if (errand !== null) return mate.evacuate || !run.squad?.charges ? 'CARRY' : 'TO AID';
+  if (mate.focus !== undefined && (mate.focusUntil ?? 0) > run.t) return 'FOCUS';
+  if (mate.holdAt && Math.hypot(p.x - mate.holdAt[0], p.z - mate.holdAt[2]) > 1.5) return 'MOVING';
   if (aboard !== undefined && obeys(run.company, mate)) return 'ABOARD';
   return obeys(run.company, mate) ? words[order] : `${Math.round(near(p.x, p.z))} M`;
 }
@@ -145,7 +180,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   const touch = mode === 'touch',
     pen = fieldPen(ctx, signal),
     { box, text, bevel, mask } = pen,
-    at = squadLayout(edge, touch, squad.mates.length);
+    at = squadLayout(edge, touch, squad.mates.length, !!run.returnToArea);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const { said } = squad;
@@ -202,17 +237,23 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   });
   if (led && open)
     fieldMotion.draw(ctx, 'squadOrders', () =>
-      orders.forEach((name, i) => {
-        const x = left + (i % 2) * (half + 2),
-          y = at.list + (i >> 1) * at.stride,
-          tall = at.stride - 2,
-          line = y + Math.floor(tall / 2);
-        const able = i < 3 || squad.mates.some(({ fall, out }) => fall && !out);
-        bevel(x, y, half, tall, 3, C.ink, '#091420f5');
-        box(x + 1, y + 4, 1, tall - 8, able ? squadTint : C.blue);
-        if (!touch)
-          keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), x + 4, line - 5, able ? C.ice : C.blue, 13);
-        text(i === 3 ? aidOrder(squad.charges) : name, x + (touch ? 9 : 21), line - 3, able ? C.ice : C.blue);
+      squadChoices.forEach(({ name, act }, i) => {
+        if (act === 'evacuate' && !squad.charges) return;
+        const { x, y, width, height: tall } = orderCell(at, touch, i);
+        const line = y + Math.floor(tall / 2);
+        const rescue = act === 'revive' || act === 'evacuate';
+        const able = !rescue || squad.mates.some(({ fall, out }) => fall?.by === null && !out);
+        const extra = i >= 4;
+        const key = mode === 'pad' ? (extra ? 'RB+' : '') + buttons[i % 4]! : String(i + 1);
+        const cap = key.length > 1 ? 29 : 13;
+        bevel(x, y, width, tall, 3, C.ink, '#091420f5');
+        box(x + 1, y + 4, 1, tall - 8, able ? (extra ? C.gold : squadTint) : C.blue);
+        if (!touch) keycap(pen, key, x + 4, line - 5, able ? C.ice : C.blue, cap);
+        let title: string = act === 'revive' ? aidOrder(squad.charges) : name;
+        if (touch && act === 'holdPosition') title = 'HOLD HERE';
+        if (squad.pointed !== null && act === 'moveHold') title = 'MOVE ALL';
+        if (squad.pointed !== null && act === 'focusFire') title = 'ALL FOCUS';
+        text(title, x + (touch ? 6 : cap + 8), line - 3, able ? C.ice : C.blue);
       }),
     );
   ctx.restore();
@@ -285,7 +326,7 @@ export const squadPins = (run: Party & Seen) =>
 const does = { revive: 'Revive', carry: 'Carry', lower: 'Set down' } as const;
 
 /** What use does for whoever lies in reach; or, for a fallen player, who is coming. */
-export function squadHint(run: Party, use: string): Prompt | undefined {
+export function squadHint(run: Party, use: string, mode: InputMode = 'keys'): Prompt | undefined {
   // Somebody alone is only told of what the army beside them does for them.
   const squad = party(run) ?? (run.squad?.fall ? run.squad : undefined);
   if (!squad) return;
@@ -302,7 +343,16 @@ export function squadHint(run: Party, use: string): Prompt | undefined {
     return [whose ? `You are down · ${whose} is coming` : 'You are down'];
   }
   if (!aid) return;
-  const what = does[aid.does] + ' ' + callOf(run, aid.slot);
+  const patient = callOf(run, aid.slot);
+  const phase = mates.find(({ slot }) => slot === aid.slot)?.fall?.state;
+  if (phase === 'lift') return ['Lifting ' + patient];
+  if (phase === 'lower') return ['Setting down ' + patient];
+  if (aid.does === 'revive' && !aid.held) {
+    if (mode === 'touch') return [`${patient} · Hold Use to revive or tap Carry`];
+    const lift = mode === 'pad' ? 'LT + A' : 'RMB + ' + use;
+    return [`${use}   Hold to revive · ${patient}     ${lift}   Carry`];
+  }
+  const what = does[aid.does] + ' ' + patient;
   return aid.seconds ? [`${use}   Hold · ${what}`, { progress: aid.held / aid.seconds }] : [`${use}   ${what}`];
 }
 

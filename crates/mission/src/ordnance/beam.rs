@@ -103,6 +103,9 @@ impl Run {
         let mut best: Option<(u32, [f64; 2], f64)> = None;
         for (id, at, kind) in afoot.chain(hulls) {
             let (off, nest) = (far(at[0], at[1]), kind == Kind::Nest);
+            if !self.safe_release([at[0], 0., at[1]], EDGE, 0.25) {
+                continue;
+            }
             if beam.target == Some(id) && !nest && off <= SEEK + 4. {
                 return Some((id, at));
             }
@@ -176,6 +179,7 @@ impl Run {
     }
 
     fn beam_burn(&mut self, foot: [f64; 3], dt: f64) {
+        let source = self.fire_source();
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             if foe.phased() || foe.t < 0. || foe.kind == Kind::Bulwark || foe.ordeal.gone.is_some() {
@@ -190,14 +194,14 @@ impl Run {
             if far < CORE {
                 if stood {
                     self.host[index].ordeal.char = min(1., self.host[index].ordeal.char + dt * 7.);
-                    self.sear(index, HARM * dt, self.seat);
+                    self.sear(index, HARM * dt, source);
                     self.settle_harm(index);
                 }
                 if self.host[index].hp <= 0. && !matches!(self.host[index].kind, Kind::Soldier | Kind::Nest) {
                     self.leave(index, true);
                 }
             } else {
-                self.scorch(index, if stood { RIM * heat(far) * dt } else { 0. }, 2.8, self.seat);
+                self.scorch(index, if stood { RIM * heat(far) * dt } else { 0. }, 2.8, source);
             }
         }
         for (seat, me) in self.standing() {
@@ -247,8 +251,12 @@ impl Run {
             }
             return age < FIRES + BURNS + 0.7 + TOLD;
         }
+        let source = self.fire_source();
         if beam.foot.is_none() {
             let foot = self.beneath_vessel(beam.x, beam.z);
+            if !self.safe_release(foot.0, EDGE, dt) {
+                return false;
+            }
             beam.foot = Some(foot);
             self.happened("beamOn", foot.0, SEE, "sky", 0.);
             self.loud(foot.0);
@@ -260,13 +268,17 @@ impl Run {
                 let a = f64::from(i) * 0.7;
                 let [out, along_z, up] = [self.draw_fire(), self.draw_fire(), self.draw_fire()];
                 let speed = [libm::cos(a) * 3. * (1. + out), 3. + 3. * up, libm::sin(a) * 3. * (1. + along_z)];
-                self.works.fire.emit([foot.0[0], foot.0[1] + 0.3, foot.0[2]], speed, 0.5, true, self.t, self.seat);
+                self.works.fire.emit([foot.0[0], foot.0[1] + 0.3, foot.0[2]], speed, 0.5, true, self.t, source);
             }
         }
         self.beam_steer(beam, dt);
         let foot = self.beneath_vessel(beam.x, beam.z);
         beam.foot = Some(foot);
         let (at, solid) = foot;
+        if !self.safe_release(at, EDGE, dt) {
+            self.happened("beamOff", at, SEE, if solid { "wall" } else { "soil" }, 0.);
+            return false;
+        }
         self.beam_burn(at, dt);
         if beam.ticks.is_multiple_of(6) {
             self.beam_cut(beam, at, solid);
@@ -285,7 +297,7 @@ impl Run {
             let (cos, sin) = (libm::cos(turn), libm::sin(turn));
             let from = [at[0] + cos * 0.6, at[1] + 0.25, at[2] + sin * 0.6];
             let up = 2.6 + 2.6 * self.draw_fire();
-            self.works.fire.emit(from, [cos * fast, up, sin * fast], 0.5, true, self.t, self.seat);
+            self.works.fire.emit(from, [cos * fast, up, sin * fast], 0.5, true, self.t, source);
         }
         // The melted soil behind it goes on burning at its sides.
         if !solid && self.draw_fire() < dt * 4.5 {
@@ -295,7 +307,7 @@ impl Run {
             let (x, z) = (at[0] - vz / n * side, at[2] + vx / n * side);
             let fuel = 0.7 + 0.7 * self.draw_fire();
             let y = self.soil(x, z);
-            self.soak([x, y, z], [0., 1., 0.], None, fuel, 0.7, self.seat);
+            self.soak([x, y, z], [0., 1., 0.], None, fuel, 0.7, source);
         }
         true
     }

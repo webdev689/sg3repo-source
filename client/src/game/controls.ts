@@ -100,8 +100,24 @@ export class BladeInput {
  *  and to get in or out of a vehicle. */
 const held = (run: FieldRun) => holdToRevive(run.rescue?.phase) || !!missionOf(run) || !!run.hatch;
 
-function interaction(shell: Shell, source: Source) {
+function interaction(shell: Shell, source: Source, aiming = false) {
   const { run } = shell;
+  // Keep an interrupted revive distinct from a deliberate lift. A tap that starts a
+  // carry must not also activate a crate, vehicle or action held under the patient.
+  if (
+    run?.squad?.aid &&
+    !shell.wrist.active &&
+    !shell.quick.active &&
+    !shell.route &&
+    shell.playable() &&
+    !mountOf(run)
+  ) {
+    const aid = run.squad.aid;
+    if (aid.does === 'lower') return shell.act('setDown');
+    if (!aid.held && (aid.does === 'carry' || (aiming && aid.does === 'revive'))) return shell.act('carry');
+    shell.interaction.press(source);
+    return;
+  }
   // A crate or a weapon in reach is the next press, even beside a vehicle to get into.
   const taking =
     run && !mountOf(run) && ((!missionOf(run) && run.support?.crate?.near) || run.landed?.some(({ near }) => near));
@@ -227,7 +243,7 @@ function key(shell: Shell, raw: string, down: boolean, repeat: boolean, code: st
   if (k === 't' && repeat) shell.orders.cancelTap();
   if (!shell.wrist.active) shell.pressed.add(k);
   if (repeat) return;
-  if (k === 'e') return interaction(shell, 'keyboard');
+  if (k === 'e') return interaction(shell, 'keyboard', shell.zoom || shell.pressed.has('k'));
   const seat = seatOf(shell, k);
   if (seat) return (void shell.pressed.delete(k), shell.act(seat));
   if (!shell.wrist.active && k === 'j' && shell.playable() && (shell.run?.gun || shell.run?.blade?.drawn))
@@ -389,6 +405,7 @@ function fingerDown(shell: Shell, id: number, x: number, y: number): void {
   });
   const k = button ? button[4] : steers(x) && !(shell.run && drivenFor(shell.run)) ? 'move' : 'turn';
   if (k === 'pause') return shell.togglePause();
+  if (k === 'carry') return shell.act('carry');
   if (k === 't') return refill(shell);
   if (k === 'q') {
     if (!shell.quick.active && shell.run?.support?.selected) {
@@ -504,7 +521,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     } else if (free && shell.playable()) {
       if (quick && tap(12)) shell.beginOrbitals('pad');
       if (!b(12)) quick?.release('pad');
-      if (tap(13) && !shell.orders.waitForRelease) openOrders(shell, 'pad');
+      const orderChord = b(13) && b(5);
+      if (tap(13) && !shell.orders.waitForRelease) openOrders(shell, 'pad', orderChord);
+      if (orderChord) shell.orders.cancelTap();
       if (!b(13)) shell.orders.release('pad', tap(9) ? undefined : shell);
       for (let i = 0; i < 4; i++) if (!b(i)) quick?.loose('pad' + i);
       const left = tap(14) && !toolOffered(run) ? seatOf(shell, 'j') : undefined;
@@ -532,19 +551,20 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       } else {
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && (run.gun || run.blade?.drawn)) shell.triggerTap = true;
-        if (shell.orders.active || successors(run.squad).length) {
+        if (orderChord || shell.orders.active || successors(run.squad).length) {
           shell.bladeInput.clear();
-          for (let i = 0; i < 4; i++) if (tap(i)) pick(shell, i);
+          const offset = shell.orders.active && b(5) && !successors(run.squad).length ? 4 : 0;
+          for (let i = 0; i < 4; i++) if (tap(i)) pick(shell, i + offset);
         } else {
           shell.bladeInput.pad(shell, b(1), tap(1));
-          if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad');
+          if (tap(0) && stage.screen !== 'hub') interaction(shell, 'pad', b(6));
           if (tap(2)) shell.action('r');
           if (tap(3) && stage.screen !== 'hub') shell.action('x');
         }
         const right = tap(15) && seatOf(shell, 'k');
         if (left) shell.act(left);
         if (right) shell.act(right);
-        if (tap(5)) shell.action('g');
+        if (tap(5) && !orderChord && !shell.orders.active && !successors(run.squad).length) shell.action('g');
         if (tap(15) && !right) shell.action(shell.profile?.drill ? 'h' : 'v');
       }
       if (tap(4)) shell.action(' ');
