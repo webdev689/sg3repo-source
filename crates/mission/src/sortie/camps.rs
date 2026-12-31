@@ -3,7 +3,7 @@
 //! for as long as its creatures are after a soldier, and pays whoever destroys them all with supplies. No one is
 //! there in the run until a soldier comes near: the camp remembers how many are left of whom.
 
-use super::{Sortie, apart, level::HUSK};
+use super::{Sortie, apart, bands::placement::unoccupied, level::HUSK};
 use crate::json::Writer;
 use crate::operation::write_moment;
 use crate::parts::Status;
@@ -90,13 +90,14 @@ pub(super) struct Camp {
     pub(super) z: f64,
     pub(super) nests: Vec<Nest>,
     /// How many of its creatures live, and how many of those there was no room for when it came to life.
-    guards: u32,
+    pub(super) guards: u32,
     /// Local squad size on first approach. Returning can never replenish a detail.
     strength: Option<usize>,
     /// How many of the original roster have been admitted, including casualties.
     admitted: u32,
     returning: Vec<Guard>,
     kept: u32,
+    retry: f64,
     pub(super) awake: bool,
     /// Seconds until a nest hatches.
     hatch: f64,
@@ -118,6 +119,7 @@ impl Camp {
             admitted: 0,
             returning: Vec::new(),
             kept: 0,
+            retry: 0.,
             awake: false,
             hatch: 0.,
             cleared: None,
@@ -132,6 +134,13 @@ impl Camp {
     /// Whether it still sends patrols out and draws them in: nests do, and a post never did.
     pub(super) fn lives(&self) -> bool {
         self.cleared.is_none() && self.size != Size::Post
+    }
+
+    pub(super) fn remaining(&self) -> u32 {
+        if self.cleared.is_some() {
+            return 0;
+        }
+        self.nests.iter().filter(|nest| nest.left > 0.).count() as u32
     }
 
     /// Puts a post's guards over the place of a job, as many as it takes.
@@ -150,6 +159,10 @@ impl Camp {
             out.unseen(|out| {
                 out.whole("party", strength as u32);
                 out.whole("admitted", self.admitted);
+                if self.awake && self.kept != 0 {
+                    out.whole("deferred", self.kept);
+                    out.number("retry", self.retry);
+                }
                 out.open("returning", "[");
                 for guard in &self.returning {
                     out.open("", "{");
@@ -191,9 +204,17 @@ impl Sortie {
                 continue;
             }
             self.count(run, id, dt);
+            let camp = &self.camps[id];
+            if camp.kept != 0 && self.t >= camp.retry && far < WAKES {
+                self.admit_guards(run, id, true);
+            }
             // None of it goes from under a soldier's eyes, however far they have come after one.
             let ours = |foe: &&crate::parts::Enemy| foe.roam.is_some_and(|roam| roam.band == id);
-            let after = |foe: &crate::parts::Enemy| foe.hp > 0. && run.nearest(foe.x, foe.z) < WAKES;
+            let after = |foe: &crate::parts::Enemy| {
+                foe.hp > 0.
+                    && (!run.vacant(WAKES, |x, z| apart([foe.x, foe.z], [x, z]))
+                        || run.front.as_deref().is_some_and(|front| front.in_contact(foe)))
+            };
             if far > SLEEPS && !run.host.iter().filter(ours).any(after) {
                 self.camps[id].awake = false;
                 // Keep pending guards as well. A partial wake must neither duplicate a leader nor
@@ -223,13 +244,26 @@ impl Sortie {
             // second pair at a nest. A lone soldier still meets the original eight guards.
             camp.guards += strength.saturating_sub(1) as u32 + u32::from(!held && strength >= 3);
         }
-        let (at, radius, guards, heavy) = ([camp.x, camp.z], camp.radius(), camp.guards, camp.size == Size::Heavy);
-        let nests = camp.nests.clone();
-        for nest in nests.iter().filter(|nest| nest.left > 0.) {
+        camp.kept = camp.guards;
+        for nest in camp.nests.iter().filter(|nest| nest.left > 0.) {
             let index = run.hatch(Kind::Nest, Rank::Minor, nest.x, nest.z, 0.);
             let foe = &mut run.host[index];
             foe.hp = foe.full * nest.left;
             foe.roam = Some(super::Roam::new(id));
+        }
+        self.admit_guards(run, id, false);
+    }
+
+    /// A full field or a blocked site defers guards. A later arrival gets an emergence
+    /// warning, never a fresh roster. Do not reroll the leader when a place opens.
+    fn admit_guards(&mut self, run: &mut Run, id: usize, late: bool) {
+        let camp = &mut self.camps[id];
+        camp.retry = self.t + 1.;
+        let (at, radius, guards, heavy) = ([camp.x, camp.z], camp.radius(), camp.kept, camp.size == Size::Heavy);
+        let held = camp.holds.is_some();
+        let strength = camp.strength.unwrap_or(1);
+        if late && radius < 10. && !run.vacant(10. - radius, |x, z| apart(at, [x, z])) {
+            return;
         }
         // Reserve the first Husk slot for the leader, even on a partial initial wake.
         let leader = if heavy && self.level >= 3 {
@@ -237,16 +271,27 @@ impl Sortie {
         } else {
             (held && self.level >= 2).then_some(Rank::Major)
         };
-        self.camps[id].kept = guards;
+        let mut warning = false;
         for _ in 0..guards.min(self.room(run)) {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
-            let spot = (0..6)
-                .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
+            let spot = (0..6).find_map(|_| {
+                land.beside(&mut self.random, at, 1.5, radius)
+                    .filter(|&at| unoccupied(run, run.front.as_deref(), at, 10., 1.))
+            });
             let Some(spot) = spot else { continue };
+            let delay = if late {
+                if !warning {
+                    run.sound_at("bwHatch", spot[0], spot[1]);
+                    warning = true;
+                }
+                0.85 + f64::from(guards - self.camps[id].kept) * 0.08
+            } else {
+                0.
+            };
             self.camps[id].kept -= 1;
             if let Some(guard) = self.camps[id].returning.pop() {
-                let index = run.hatch(guard.kind, guard.rank, spot[0], spot[1], 0.);
+                let index = run.hatch(guard.kind, guard.rank, spot[0], spot[1], delay);
                 if guard.beam {
                     self.champion(run);
                     run.promote(index, guard.rank);
@@ -254,12 +299,15 @@ impl Sortie {
                 let foe = &mut run.host[index];
                 foe.hp = guard.hp;
                 foe.roam = Some(super::Roam::new(id));
+                if !self.bands[id].hunts(self.t) {
+                    foe.after = crate::foes::siege::Quarry::Band;
+                }
                 foe.status = Status::Idle;
                 continue;
             }
             let n = self.camps[id].admitted;
             self.camps[id].admitted += 1;
-            self.recruit(run, id, spot, n, 0.);
+            self.recruit(run, id, spot, n, delay);
             let index = run.host.len() - 1;
             if held && self.level == 1 {
                 // Recompute base health when converting a beam carrier to a regular caller.
@@ -282,7 +330,7 @@ impl Sortie {
     /// What is left of its nests and its guards, and what its nests hatch.
     fn count(&mut self, run: &mut Run, id: usize, dt: f64) {
         let rules = self.rules();
-        let (hunting, room) = (self.bands[id].hunts(self.t), self.room(run));
+        let hunting = self.bands[id].hunts(self.t);
         let camp = &mut self.camps[id];
         let ours = |foe: &&crate::parts::Enemy| foe.hp > 0. && foe.roam.is_some_and(|roam| roam.band == id);
         let there = run.host.iter().filter(ours).filter(|foe| foe.kind != Kind::Nest).count() as u32;
@@ -300,7 +348,7 @@ impl Sortie {
             }
         }
         let standing = camp.nests.iter().filter(|nest| nest.left > 0.).count();
-        if camp.cleared.is_none() && standing == 0 && (fell || there == 0) {
+        if camp.cleared.is_none() && standing == 0 && (fell || camp.guards == 0) {
             camp.cleared = Some(self.t);
             (camp.guards, camp.kept) = (there, 0);
             camp.returning.clear();
@@ -309,26 +357,46 @@ impl Sortie {
                 run.sound_at("beaconDrop", camp.x, camp.z);
             }
         }
+        if fell {
+            self.reduce_nest(id);
+        }
+        let camp = &mut self.camps[id];
         if !hunting || standing == 0 || run.nearest(camp.x, camp.z) > HATCHES {
             return;
         }
         let urgent = run.host.iter().filter(ours).any(|foe| foe.hasten_hatch());
         camp.hatch = if urgent { rules.hatch } else { camp.hatch + dt * standing as f64 };
         let full = rules.guards[camp.size as usize] * 3 / 2;
-        if camp.hatch < rules.hatch || camp.guards >= full || room == 0 {
+        if camp.hatch < rules.hatch || camp.guards >= full {
+            return;
+        }
+        let home = [camp.x, camp.z];
+        let free = full - camp.guards;
+        let room = self.room(run).min(self.available(home)).min(free);
+        if room == 0 {
             return;
         }
         self.camps[id].hatch = 0.;
         let pick = (self.random.draw() * standing as f64) as usize;
         let from = self.camps[id].nests.iter().filter(|nest| nest.left > 0.).nth(pick).map(|nest| [nest.x, nest.z]);
         let Some([x, z]) = from else { return };
-        run.enemy_sound("bwHatch", x, z);
-        for n in 0..rules.clutch.min(room) {
+        let mut hatched = 0;
+        for _ in 0..rules.clutch.min(room) {
             let Some(land) = &run.land else { return };
-            if let Some(spot) = land.beside(&mut self.random, [x, z], 1.4, 3.4) {
-                self.recruit(run, id, spot, n, 0.01);
+            let spot = (0..3).find_map(|_| {
+                land.beside(&mut self.random, [x, z], 1.4, 3.4)
+                    .filter(|&at| unoccupied(run, run.front.as_deref(), at, 1.2, 1.))
+            });
+            if let Some(spot) = spot {
+                if hatched == 0 {
+                    run.enemy_sound("bwHatch", x, z);
+                }
+                self.spend(home, 1);
+                self.recruit(run, id, spot, hatched, 0.01);
+                hatched += 1;
             }
         }
+        self.camps[id].guards += hatched;
     }
 }
 
@@ -390,3 +458,7 @@ fn a_squad_cannot_reroll_a_wounded_leader_or_replace_a_casualty_by_leaving() {
         assert_eq!(roster(run), without);
     });
 }
+
+#[cfg(test)]
+#[path = "camps_tests.rs"]
+mod admission_tests;

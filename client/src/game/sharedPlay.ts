@@ -32,6 +32,7 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
   let menu = false,
     begun = false;
   return {
+    director: rules.director,
     members: start.soldiers.map(toldOf),
     start,
     sent: start.planned,

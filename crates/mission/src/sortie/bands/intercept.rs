@@ -1,5 +1,7 @@
 //! The pressure the mission already owns and the separate patrols feeding the line.
+use super::placement::Arrival;
 use super::{Band, Run, Sortie, State, apart};
+use crate::front::Front;
 use crate::sortie::Task;
 
 impl Sortie {
@@ -25,7 +27,10 @@ impl Sortie {
 
     /// A sortie against an actual outpost, on the approach from the nearest surviving nest.
     /// Leave space for mission-critical raids even when several patrols are engaged.
-    pub(crate) fn intercept(&mut self, run: &mut Run, goal: [f64; 2], region: usize, quiet: bool) {
+    pub(crate) fn intercept(&mut self, run: &mut Run, goal: [f64; 2], region: usize, front: &Front) {
+        if self.engaged() || !self.raids.is_empty() || !self.flanks.is_empty() || self.outcome.is_some() {
+            return;
+        }
         let room = self.room(run).saturating_sub(self.rules().pack);
         if room < 3 {
             return;
@@ -35,18 +40,27 @@ impl Sortie {
             .iter()
             .filter(|camp| camp.lives())
             .map(|camp| [camp.x, camp.z])
+            .filter(|&at| self.available(at) >= 3)
             .min_by(|&a, &b| apart(a, goal).total_cmp(&apart(b, goal)))
         else {
             return;
         };
         let eye = [goal[0], run.grade(goal[0], goal[1]) + 1.45, goal[1]];
-        let Some(at) = run
-            .cover(&mut self.random, eye, [32., 55.], Some(source))
-            .filter(|&at| run.vacant(if quiet { 82. } else { 32. }, |x, z| apart(at, [x, z])))
-        else {
+        // The front is borrowed out of the run while it dispatches the interception.
+        let arrival = Arrival::Post(front);
+        let Some(at) = run.cover_where(
+            &mut self.random,
+            eye,
+            [32., 55.],
+            Some(source),
+            Some((super::RADIUS, arrival.clearance())),
+        ) else {
             return;
         };
-        let count = room.min(4 + region as u32 + self.level as u32);
-        self.muster(run, at, count, Band { next: alloc::vec![source], ..Band::new(goal) });
+        let count = room.min(4 + region as u32 + self.level as u32).min(self.available(source));
+        let before = run.host.len();
+        self.arrive(run, at, count, Band { assault: true, next: alloc::vec![source], ..Band::new(goal) }, arrival);
+        // A refused flank costs no reserves. Count only bodies that actually found room.
+        self.spend(source, (run.host.len() - before) as u32);
     }
 }

@@ -48,6 +48,9 @@ code:
   - client/src/page/menuOutcome.ts
   - tools/survey
   - tools/company/crossingSurvey.ts
+  - tools/company/fieldDirector.test.ts
+  - crates/company/src/link_tests/field_tests.rs
+  - crates/mission/tests/field_cost.rs
   - client/src/mission/scene/machinePanels.ts
   - client/src/mission/scene/landing.ts
   - client/src/mission/scene/stores.ts
@@ -843,6 +846,84 @@ See [[The War]] for what the next squad inherits.
   from 48 and its other guns from 70. A band finds its way round what stands between (`land/trail.rs`), spreads out at a
   run (`foes/throng.rs`), and closes from every side. One that has lost its soldier looks round, then goes home; one of
   it left behind takes up with another band.
+- **Field Director** (`sortie/bands/director.rs`) runs only on open operations. Six seconds after landing,
+  then once per second, it considers one formation for the quietest eligible part of the squad. Nearby
+  commanders within 75 m share the wait, including on rejoin. Split parties share two live
+  patrols and the existing enemy limits. The Director
+  leaves room for a full objective pack, waits through calls, carries and fights, and gives priority to
+  crossings. Difficulty, nearby threats, contested sites, mission progress and the transmitter affect the wait.
+  A cleared nest removes its local source. An exhausted sector stays exhausted.
+- **Regional forces** are assigned when the orders load. A colony sets aside
+  `14 + 4 × difficulty index + 10 × live nests` creatures beyond its initial garrison.
+  Marching columns have already been paid for. Crossings that need new actors, ambient groups,
+  assaults on friendly outposts, a surface guardian and successful camp hatches draw on the
+  remaining stock. Reusing a group costs nothing. An operation with only posts has three crossings'
+  worth of guards per post. Objective waves, breaches and room nests have their own rules.
+- **Losing a nest** removes its share of uncommitted stock and of a migration that hasn't left yet.
+  Clearing the colony cancels the remaining departure. Troops already marching survive the loss.
+  A post with guards awaiting safe ground or a free slot still counts as occupied. It retries
+  once per second in range. Late arrivals give an audible warning and emerge in sequence.
+  Destroying the last nest still clears its camp. Successful hatches stop at the garrison limit.
+  No survey replenishes the colony. An operation ends this history when the squad returns to orbit.
+- **Territory** follows camps, caches, staffed outposts and separate job sites. Within 135 m, the nearest
+  region changes how quickly quiet time accrues. A real sighting or sound can raise an alert. A report
+  keeps the area on alert for 38 seconds after its last active search. The strongest state wins in
+  this order. Cleared sites stay cleared even when an existing patrol crosses them.
+
+  | State | Condition | Rate |
+  | --- | --- | --- |
+  | Cleared | A marked camp or guard post has fallen | 0.45 |
+  | Alerted | A local band has a recent contact report | 1.32 |
+  | Infested | At least two live nests or twelve assigned enemies | 1.18 |
+  | Occupied | Enemies, a live nest or a lost friendly installation | 1.00 |
+  | Quiet | None of the above | 0.85 |
+
+- **Movement across the map** uses up to 32 columns on routes derived from the deployment navigation
+  field, shared by the room's prediction copies. Far away, a group's place follows from its route and
+  the mission clock. Distant groups can take a concealed approach, with one formation attempt per survey.
+  Nearby members become regular enemies with individual sight, damage and movement. One band at a time
+  can replan a trail per tick. Heavy fighting, a job in progress and the raid reserve take precedence.
+- **Migrations** move 10, 14, 20, 24 or 30 Skitterlings from a large colony, when a route is available.
+  A staffed post is the first choice. The group sets out after 36–78 seconds. A smaller file can turn
+  toward a cache or ruined post. The migration can enter in two groups, each up to 9, 12 or 15 with
+  one, two or at least three local soldiers. An isolated post admits up to eight per file. Visibility,
+  the terrain, available room and danger can all reduce the force. The rear may follow an unengaged
+  vanguard for twelve seconds. Every enemy within 65 m still contributes to local pressure.
+- **Patrol intelligence** samples active mobile groups twice a second. A confirmed loss can send
+  another group to the last report. A direct hit identifies the shooter only with a clear view.
+  An explosion can prompt a search without identifying a nearby soldier. Reports rotate between
+  groups so an isolated messenger cannot stall a separate contact.
+  A wounded survivor must reach shouting distance to pass on a warning.
+  Two unambiguous sightings of the same fleeing soldier can send a flanking band toward an estimated
+  crossing. Losing sight leaves the search at that point. No order grants a target through cover.
+- **The friendly line** sends an available pair along a surveyed route while a sentry remains at the
+  post. Spot a real incoming assault within 95 m to warn the defenders automatically. A visible
+  approach turns the guards toward the reported position. Withdrawing raiders end the warning.
+  When one member is wounded, another healthy pair can patrol. A lost post can increase the extraction
+  force. Hard and higher can roll a single roaming Bulwark on a suitable satellite in hostile territory.
+  It replaces the optional sentry. Hunt reserves its own boss.
+- **Local diagnostics** require a separate developer WebAssembly module. Build with
+  `cargo build --locked --release --target wasm32-unknown-unknown -p mission-wasm --features director`
+  and copy `target/wasm32-unknown-unknown/release/mission_wasm.wasm` to `generated/wasm/director.wasm`.
+  Start the development client on loopback and include `director=1` in the query string.
+  For Company, both services must also be local. A Company deployment compiles one module and
+  gives each prediction copy independent memory. A missing or unusable diagnostic module falls
+  back to the normal mission. The overlay reads the predicted simulation twice
+  a second. It draws each group's position, order and destination, region strength and reserves,
+  per-seat waits and use of the active budget. Release modules omit both inspection exports.
+- **Small roaming groups** of two to five use the regular band navigator. Husks investigate unopened supplies
+  and posts. Skitterling packs can approach from the direction of a living nest. Each member needs a
+  walkable route and cover from the whole squad. A passing group sees and hears each soldier separately.
+  A nearby soldier behind a wall cannot hide a visible teammate or inherit that teammate’s pursuit.
+  When extraction starts, an idle patrol nearby can turn toward the transmitter without seeing its defenders.
+- **Distant patrols** can leave simulation once the whole surviving band is hidden, over 160 m from
+  everyone and free of combat and building searches. Up to 24 routes retain the survivors, their wounds
+  and the calls already spent. A sleeping patrol advances along a short clear leg using mission time.
+  It returns together when a concealed approach opens. The room and each page replay the same decisions
+  from the same orders and turns. The agreement check includes the hidden state. The wrist does not.
+- **Raids** favour a split party working a job or defending extraction. On exposed ground the alarm and
+  staggered emergence warn the squad. Invalid placements are skipped. Use `survey_field_replays` with the
+  map packets below to check the room and returning pages, and `field_cost` for local timing samples.
 - **Crossings** in open country use new ground shared by every commander (`sortie/bands/travel.rs`). The first
   opportunity comes after 65–97 m, then every 300, 245, 225, 210 or 200 m from Easy to Grim. Quiet routes can
   still have traffic. The band crosses a reachable lane ahead, preferably from an existing group. A new group

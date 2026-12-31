@@ -258,3 +258,10 @@ pub extern "C" fn mission_agreement() -> u64 {
 #[cfg(test)]
 #[path = "door_tests.rs"]
 mod tests;
+
+/// Only the diagnostic module offers this read. A missing deployment returns JSON null.
+#[cfg(feature = "director")]
+#[unsafe(no_mangle)]
+pub extern "C" fn mission_director() -> u64 {
+    door::hand_over(with_run(|run| run.director_json()).unwrap_or_else(|| "null".to_owned()).into_bytes())
+}

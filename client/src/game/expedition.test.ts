@@ -6,7 +6,7 @@ import { warWith } from '../../../shared/war/warForTests.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { leaveChart } from './campaign.ts';
+import { leaveChart, startsAs } from './campaign.ts';
 import type { Departure } from './departure.ts';
 import type { Deployment } from './deployment.ts';
 import type { Locked, Site } from './missionPlan.ts';
@@ -159,6 +159,25 @@ test('a mission locked in outlives a campaign made anew for the same commander, 
   lock();
   assert.deepEqual(pads(null), [true, 'TRANSMAT PAD']);
   assert.deepEqual(pads('go'), [false, 'PADS CLOSED']);
+});
+
+test('a room lost and joined again under the scan on the way down leaves the trip as it was', () => {
+  const { missions } = aboard(true, false);
+  const stays = () => {
+    const joined = { started: true, next: 'go', begun: true, bound: false, switching: false, owed: false } as const;
+    return startsAs({ ...joined, inMission: missions.away, was: 'orbit' }).stays;
+  };
+  assert.deepEqual([stays(), missions.idle], [false, true], 'on the deck the campaign is shown from its start');
+  let landed = 0;
+  missions.route.arrive(
+    'Transmitting.',
+    () => void landed++,
+    undefined,
+    () => undefined,
+  );
+  assert.deepEqual([stays(), missions.idle], [true, false]);
+  missions.route.step(TRANSFER.cover);
+  assert.equal(landed, 1);
 });
 
 test('a Company is heard from aboard and from the city, and whoever leads says what they locked in', () => {

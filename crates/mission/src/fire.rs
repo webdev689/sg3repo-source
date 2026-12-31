@@ -480,6 +480,7 @@ impl Run {
         } else {
             self.lattice_hit(index, dmg, at);
         }
+        self.alert_shooter(index);
         self.host[index].hurt = 0.16;
         self.burst(at, "#e7472b", 8, 3.0);
         if self.host[index].hp <= 0.0 {

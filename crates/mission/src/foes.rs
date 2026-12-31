@@ -62,6 +62,7 @@ impl Run {
             if enemy.kind == Kind::Bulwark && self.outside() {
                 self.move_enemy(index, &mut enemy, dt, &mut field);
             } else {
+                self.observe_band(&mut enemy, dt);
                 self.choose_prey(&mut enemy);
                 self.go_for(index, &mut enemy, dt, &mut field);
             }

@@ -3,9 +3,11 @@ use crate::armory::Loadout;
 use crate::land::field;
 use crate::land::ground::Solid;
 use crate::operation::Operation;
+use crate::sortie::bands::placement::SAFE;
 use crate::sortie::{Camp, Size, State};
 use crate::squad::{Commander, Kits, Manifest};
 use crate::tables::Gun;
+use crate::tables::Kind;
 use crate::worlds::Worlds;
 use crate::{Held, Input, Options, Profile};
 
@@ -19,7 +21,7 @@ fn the_outdoor_rear_pair_never_consumes_an_expedition_relay_reserve() {
     assert_eq!(levels.map(|level| level.crossing()), [4, 8, 9, 10, 10]);
 }
 
-fn field_run(cover: &[Solid], people: usize) -> Run {
+pub(in crate::sortie::bands) fn field_run(cover: &[Solid], people: usize) -> Run {
     let mut land = field::land(cover);
     let operation = Operation::read(&field::orders(1), &mut land).expect("field orders");
     if people == 1 {
@@ -43,14 +45,14 @@ fn field_run(cover: &[Solid], people: usize) -> Run {
     Run::company(land, operation, &manifest, 7).expect("company")
 }
 
-fn with(run: &mut Run, act: impl FnOnce(&mut Sortie, &mut Run)) {
+pub(in crate::sortie::bands) fn with(run: &mut Run, act: impl FnOnce(&mut Sortie, &mut Run)) {
     run.with_operation(|operation, run| {
         let Operation::Sortie(sortie) = operation else { panic!("open mission") };
         act(sortie, run);
     });
 }
 
-fn at(run: &mut Run, seat: usize, [x, z]: Point) {
+pub(in crate::sortie::bands) fn at(run: &mut Run, seat: usize, [x, z]: Point) {
     run.as_commander(seat, |run| {
         [run.player.x, run.player.z] = [x, z];
     });
@@ -173,7 +175,7 @@ fn objectives_pause_crossings_and_hard_fights_leave_twenty_seconds() {
         sortie.jobs[0].state = State::Running;
         assert!(sortie.break_needed(run));
         sortie.jobs[0].state = State::Open;
-        sortie.muster(run, [0., 131.], 4, Band::called([0., 131.], 1.));
+        sortie.muster(run, [0., 116.], 4, Band::called([0., 116.], 1.));
         sortie.t = 4.;
         sortie.travel_tick(run);
         run.host.clear();
@@ -249,6 +251,25 @@ fn travel_history_is_in_the_room_fingerprint_and_not_in_the_hud() {
     with(&mut run, |sortie, _| assert!(sortie.travel.mark([3., 2.])));
     assert_ne!(copy.fingerprint(), run.fingerprint());
     assert_eq!(copy.state_json(), run.state_json());
+}
+
+#[test]
+fn an_unseen_raid_or_a_sighting_of_another_seat_changes_only_the_fingerprint() {
+    let mut original = field_run(&COVER, 2);
+    with(&mut original, |sortie, run| {
+        sortie.muster(run, [16., 28.], 3, Band::new([0., 27.]));
+    });
+    let hidden = |change: fn(&mut Sortie, &mut Run)| {
+        let mut copy = original.clone();
+        with(&mut copy, change);
+        assert_ne!(copy.fingerprint(), original.fingerprint());
+        assert_eq!(copy.state_json(), original.state_json());
+    };
+    hidden(|sortie, _| sortie.raids.push(0.5));
+    hidden(|sortie, _| sortie.wait += 0.25);
+    hidden(|sortie, _| sortie.random.state ^= 1);
+    hidden(|sortie, _| sortie.bands.last_mut().expect("team").sightings[1] = sortie.t);
+    hidden(|_, run| run.host[0].roam.as_mut().expect("scout").looks += 0.1);
 }
 
 #[test]
@@ -478,3 +499,6 @@ fn survey_crossings() {
     }
     assert!(total > 0);
 }
+
+#[path = "senses_tests.rs"]
+mod senses;

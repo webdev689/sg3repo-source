@@ -122,7 +122,8 @@ the other players in the room. The watch changes neither the roster nor the shar
   it. Where it does not load, the pad says so and offers to try again.
 - The way down and the way back are the scan of the trip to Sol Court (`missionRoute.ts`). The old view stays until the
   scan covers it, and the ground, which takes about two seconds to build, is made under it.
-- The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was.
+- The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was,
+  or the way down to it under the scan.
   Leaving the mission, from its results or the pause menu, comes back to the pad.
 - What is locked in lasts until the squad goes down, another mission is planned or the page is closed. In a room, only a
   region being fought over can be planned, and one whose front has closed since is refused at the pads with the reason

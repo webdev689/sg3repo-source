@@ -25,6 +25,10 @@ fn bytes(wholes: &[i32]) -> Vec<u8> {
 /// 400 m of level ground, closed 4 m short of its edge, with stalls about where they land: the bytes `Land::read`
 /// takes.
 fn ground() -> Vec<u8> {
+    ground_with(&[])
+}
+
+fn ground_with(screens: &[[i32; 8]]) -> Vec<u8> {
     const SIDE: usize = 401;
     let mut out = bytes(&[mission::land::FORM, -200_000, -200_000, 1000, SIDE as i32, SIDE as i32]);
     out.extend([1200_i16.to_le_bytes(); SIDE * SIDE].as_flattened());
@@ -38,12 +42,13 @@ fn ground() -> Vec<u8> {
     };
     let places: Vec<[i32; 2]> =
         (-4..=4).flat_map(|x| (-4..=4).map(move |z| [x * 9, 145 + z * 9])).filter(clear).collect();
-    out.extend(bytes(&[places.len() as i32 * 2]));
+    out.extend(bytes(&[places.len() as i32 * 2 + screens.len() as i32]));
     for [x, z] in &places {
         for high in [2500, 800] {
             out.extend(bytes(&[3, x * 1000, 12_000, z * 1000, 4000, high, 4000, 0]));
         }
     }
+    out.extend(screens.iter().flat_map(|wall| bytes(wall)));
     out.extend(bytes(&[places.len() as i32]));
     out.extend((0..places.len() as i32).flat_map(|n| bytes(&[n * 2, 2, 6, 4, 0, 1, 6])));
     out
@@ -609,3 +614,5 @@ fn four_pages_rejoin_an_expedition_during_charge() {
         assert_eq!(state.get("expedition").and_then(|run| run.get("powered")), Some(&Value::Bool(true)));
     }
 }
+
+mod field_tests;

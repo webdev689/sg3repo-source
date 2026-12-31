@@ -82,6 +82,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   own** ([[The Score and the Sounds]]). Not yet known: how it sounds over a long session and in a live Company.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]). Claude's calls stand meanwhile.
+- **Open Operations have a Field Director**: enemy patrols and columns walk between real places, look for a patrol that
+  never came back and run out of soldiers for good, and friendly posts are attacked and defended without the player
+  ([[Operations]]). A patrol can now pass a squad that stands still at its landing. Not yet known: how it plays with
+  four people, how hard it is above Normal, and how it runs on a phone.
 - **Loot, the grid inventory, the workshop, patrols, vehicle crews and rescues are in**, all on one store. The two
   pull requests they came in each had their own, so Claude joined them: the calls that took are a table for the owner
   to change ([[Everything Found on a Mission Goes Into One Store]]).
