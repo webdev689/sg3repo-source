@@ -153,13 +153,15 @@ down to 40% health or below a quarter of their primary ammunition. In a fight th
 elites, nests and hostile vehicles. They check the spotter, target, line of sight and friendly positions again
 after 0.65 seconds. A strike that passes those checks locks on the normal strike clock. Stay clear of its
 warning area even after the call. A crate arrives on the field supply clock if the site remains accessible
-and in the caller’s sight and range. Expeditions have no orbital support.
+and in the caller’s sight and range. As from the wrist, a crate left behind or already shared does not stop
+another. Expeditions have no orbital support.
 
 Losing the caller or disconnecting before confirmation frees the radio and costs nothing. Confirmed calls
 keep their cost and cooldown through disconnects. Before firing, the squad checks the path of friendly
 soldiers and vehicles, the actual impact point of each shell, and changes to a rail or beam target.
-They withhold unsafe shots. Rounds already in flight and burning ground remain dangerous. Delayed burn
-kills from a recruit’s beam count for that recruit even if they have since gone down.
+They withhold unsafe shots. A Fletcher that keeps its bomb flies on, and its warnings end. Rounds already in
+flight and burning ground remain dangerous. Delayed burn kills from a recruit’s beam count for that recruit even
+if they have since gone down.
 
 ## The strikes
 

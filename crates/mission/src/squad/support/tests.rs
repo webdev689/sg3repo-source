@@ -134,7 +134,7 @@ fn field_supplies_arrive_for_the_wounded_without_overwriting_a_crate_or_wrist_ti
     run.squad_support();
     assert_eq!(pending(&run).unwrap().piece, SUPPLY);
     let mut interrupted = run.clone();
-    let existing = [5., 165.];
+    let existing = [run.player.x + 5., run.player.z];
     assert!(interrupted.leave_crate(existing));
     confirm(&mut interrupted);
     assert_eq!(interrupted.support.supplies, Some(existing));
@@ -148,6 +148,23 @@ fn field_supplies_arrive_for_the_wounded_without_overwriting_a_crate_or_wrist_ti
     run.player.hp = 25.;
     run.command(Command::RequestSupport);
     assert!(pending(&run).is_none(), "the reserve is rearming");
+}
+
+#[test]
+fn a_crate_left_behind_or_already_shared_does_not_end_the_squads_supplies() {
+    for (far, shared, calls) in [(40., 0, true), (3., 1, true), (3., 0, false)] {
+        let mut run = deployed();
+        run.player.hp = 25.;
+        let old = [run.player.x + far, run.player.z];
+        (run.support.supplies, run.support.shared) = (Some(old), shared);
+        run.squad_support();
+        assert_eq!(pending(&run).is_some(), calls, "a crate {far} m off, shared {shared}");
+        if calls {
+            confirm(&mut run);
+            assert_ne!(run.support.supplies, Some(old));
+            assert!(run.collect_supplies() && run.player.hp > 25.);
+        }
+    }
 }
 
 #[test]
@@ -271,6 +288,26 @@ fn check_the_whole_strafing_lane_and_cancel_if_a_friendly_enters_it() {
     confirm(&mut run);
     assert!(run.works.strikes.is_empty());
     assert!(run.squad.as_ref().unwrap().radio.reserve[0].is_none());
+}
+
+#[test]
+fn a_strafing_run_that_spares_a_friend_at_first_still_opens_with_its_report() {
+    let mut run = deployed();
+    let by = Caller::Squadmate { seat: 0, slot: 1 };
+    run.launch(STRAFE, [0., 12., 126.], 0., 7, ordnance::LOCK, by);
+    let friend = &mut run.squad.as_mut().unwrap().mates[1].body;
+    (friend.x, friend.z) = (0., 128.);
+    let heard = |run: &Run| {
+        run.events.iter().filter(|event| matches!(event, crate::events::Event::Ordnance { what: "guns", .. })).count()
+    };
+    for _ in 0..74 {
+        run.advance_works(DT);
+    }
+    assert_eq!(heard(&run), 0, "the first rounds would pass the friend too near");
+    for _ in 0..60 {
+        run.advance_works(DT);
+    }
+    assert_eq!(heard(&run), 1);
 }
 
 #[test]
@@ -402,6 +439,12 @@ fn the_fletcher_holds_its_bomb_if_a_friendly_enters_before_release() {
     assert_eq!(run.works.strikes.len(), 1);
     run.player.z = 127.;
     for _ in 0..70 {
+        run.advance_works(DT);
+    }
+    let shown = run.state_json();
+    assert!(shown.contains("\"bomber\""), "the jet flies on over the friend it spared");
+    assert!(!shown.contains("\"release\""), "with its bomb still under it");
+    for _ in 0..350 {
         run.advance_works(DT);
     }
     assert!(run.works.strikes.is_empty());

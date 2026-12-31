@@ -264,7 +264,6 @@ function drawTiles(ctx: Ctx, rows: readonly Receipt[], now: number, steady: bool
   const columns = wrist ? tile.columns : 2;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
-  ctx.textBaseline = 'alphabetic';
   for (let i = 0; i < rows.length; i++) {
     const item = rows[rows.length - 1 - i]!;
     const color = lootColor(item);

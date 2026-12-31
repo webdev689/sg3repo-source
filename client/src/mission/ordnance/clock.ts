@@ -21,6 +21,8 @@ export const strikes = (slot: number): boolean => slot >= PIECE.artillery && slo
 
 /** The Artillery Strike: the bomb hits, and the jet is over the beacon a little before. */
 export const BOMB = { hits: 3.4, over: 3.4 - 0.72, falls: 0.98 } as const;
+/** Whether a bomb is still to hit. A jet that keeps it, to spare a friend below, flies on with no `release`. */
+export const bombDue = ({ age, bomber }: StrikeWork) => age < BOMB.hits && (!bomber || !!bomber.release);
 /** The Strafing Run: when the guns open, how long they fire and their lane, metres. */
 export const PASS = {
   opens: 2.6,

@@ -6,7 +6,7 @@ use crate::json::Writer;
 use crate::ordnance::{self, ARTILLERY, BARRAGE, BEAM, Caller, Calls, RAILCANNON, STRAFE, WALKING};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::support::{IMPACT_AT, SUPPLY};
+use crate::support::{IMPACT_AT, SUPPLY, Support};
 use alloc::boxed::Box;
 
 mod marks;
@@ -234,13 +234,12 @@ impl Run {
     }
 
     fn needs_drop(&self, ordered: bool) -> bool {
-        if self.gunner.is_some() || self.support.supplies.is_some() {
-            return false;
-        }
-        if self.squad.iter().flat_map(|team| team.commanders()).any(|own| {
-            own.support.flight.is_some_and(|cast| cast.slot == SUPPLY)
-                || own.support.supplies.is_some_and(|[x, z]| self.near(x, z) < 12.)
-        }) {
+        // One left behind or already shared doesn't count, as from the wrist.
+        let at_hand = |support: &Support| {
+            support.flight.is_some_and(|cast| cast.slot == SUPPLY)
+                || !support.had(self.seat) && support.supplies.is_some_and(|[x, z]| self.near(x, z) < 12.)
+        };
+        if self.gunner.is_some() || self.every_support().any(at_hand) {
             return false;
         }
         let low = self.profile.starter.and_then(|gun| self.supply_left(gun)).is_some_and(|(left, max)| left * 4 < max);
@@ -299,13 +298,10 @@ impl Run {
         }
         let [x, z] = call.at;
         if call.piece == SUPPLY {
-            if !self.needs_drop(call.ordered)
-                || self.near(x, z) > 8.
-                || !self.valid_drop(mate, call.at)
-                || !self.leave_crate(call.at)
-            {
+            if !self.needs_drop(call.ordered) || self.near(x, z) > 8. || !self.valid_drop(mate, call.at) {
                 return false;
             }
+            (self.support.supplies, self.support.shared) = (Some(call.at), 0);
             self.sound_at("beaconDrop", x, z);
             self.advise("Field supplies on the ground");
         } else {

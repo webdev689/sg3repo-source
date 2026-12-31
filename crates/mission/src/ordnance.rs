@@ -323,7 +323,7 @@ impl Run {
             strike.age += dt;
             if let Caller::Observer(side, _) = strike.by {
                 let on = match &mut strike.work {
-                    Work::Artillery(_) => self.artillery(strike.age, dt, strike.at, Some(side)),
+                    Work::Artillery(jet) => self.artillery(jet, strike.age, dt, strike.at, Some(side)),
                     Work::Guns(salvo) => self.salvo(salvo, strike.piece, strike.age, Some(side)),
                     _ => false,
                 };
@@ -340,7 +340,7 @@ impl Run {
             let stood = self.health();
             let on = self.as_commander(seat, |run| {
                 run.as_spotter(caller, |run| match &mut strike.work {
-                    Work::Artillery(_) => run.artillery(strike.age, dt, strike.at, None),
+                    Work::Artillery(jet) => run.artillery(jet, strike.age, dt, strike.at, None),
                     Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
                     Work::Beam(beam) => run.beam(beam, strike.age, dt),
                     Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age, None),

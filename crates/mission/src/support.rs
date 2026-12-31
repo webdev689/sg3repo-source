@@ -58,7 +58,7 @@ pub struct Support {
     pub impact: Option<Flight>,
     pub supplies: Option<[f64; 2]>,
     /// Which commanders have had their share of what lies there, a bit each. It stays until all have.
-    shared: u8,
+    pub(crate) shared: u8,
     /// What is left of each piece brought to a mission.
     pub calls: Calls,
     selected_at: f64,
@@ -114,7 +114,7 @@ impl Support {
     }
 
     /// Whether a commander has had their share of what lies there.
-    const fn had(&self, seat: usize) -> bool {
+    pub(crate) const fn had(&self, seat: usize) -> bool {
         self.shared & 1 << seat != 0
     }
 }

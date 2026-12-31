@@ -194,7 +194,12 @@ impl Squad {
                 self.relieve(run, slot, place);
                 continue;
             }
-            let Some(at) = self.free_hand(run, place) else { return };
+            let Some(at) = self.free_hand(run, place) else {
+                if slot == self.me && !self.last_stand() {
+                    self.call_back(run, place);
+                }
+                return;
+            };
             let near = |mate: &Mate| mate.own.is_some() && apart(self.mates[at].at(), place) < HEARS;
             let theirs = if slot == self.me {
                 !self.last_stand() || self.others_stand()
@@ -209,6 +214,16 @@ impl Squad {
                 self.mates[at].errand = Some(slot);
                 self.mates[at].mind.forget();
             }
+        }
+    }
+
+    /// With a revive left and every hand taken, the nearest one sent to carry somebody leaves them for the player, who
+    /// is down and can't order it. `tend` sets down whoever is over their shoulders.
+    fn call_back(&mut self, run: &Run, to: [f64; 2]) {
+        let sent = |mate: &&Mate| mate.up() && !mate.out && mate.evacuate && self.leads(run.seat, mate);
+        let nearest = self.mates.iter().filter(sent).min_by(|a, b| apart(a.at(), to).total_cmp(&apart(b.at(), to)));
+        if let Some(slot) = nearest.and_then(|mate| mate.errand) {
+            self.release(slot);
         }
     }
 
@@ -297,7 +312,10 @@ impl Squad {
                         let on_it = |hand: Hand| hand.held && hand.offer.is_some_and(|(whom, _)| whom == slot);
                         of(id).is_some_and(on_it) && !self.spent[id as usize]
                     };
-                    let theirs = sent.filter(|&id| gap(self, id) <= REACH);
+                    // One sent to carry waits for a revive another began to end, and then lifts.
+                    let lifts = |id| self.mate(id).is_some_and(|mate| mate.evacuate);
+                    let theirs =
+                        sent.filter(|&id| gap(self, id) <= REACH && !(lifts(id) && fall.state() == State::Revive));
                     // Whoever has begun goes on with it, and a player comes before a squadmate.
                     let first = fall.helper().filter(|&id| pressed(id) || Some(id) == theirs);
                     let ours = first.or_else(|| (0..4).find(|&id| pressed(id))).or(theirs);

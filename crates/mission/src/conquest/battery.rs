@@ -123,7 +123,7 @@ impl Conquest {
             };
             let [x, _, z] = shot.at;
             match &shot.work {
-                ordnance::Work::Artillery(_) if shot.age < ordnance::sky::HIT => {
+                ordnance::Work::Artillery(jet) if shot.age < ordnance::sky::HIT && !jet.kept => {
                     warnings.push((side, [x, z], ordnance::blast::ARTILLERY.edge));
                 }
                 ordnance::Work::Guns(salvo) => {

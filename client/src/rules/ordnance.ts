@@ -63,7 +63,7 @@ export interface StrikeWork {
   readonly z: number;
   readonly yaw: number;
   readonly seed: number;
-  /** The bomb leaves the belly at this point, even on a pass raised to clear a ridge. */
+  /** The bomb leaves the belly at this point, even on a pass raised to clear a ridge, unless the jet keeps it. */
   readonly bomber?: Fletcher & { readonly release?: Triple };
   readonly jet?: StrafingJet;
   readonly fired?: number;

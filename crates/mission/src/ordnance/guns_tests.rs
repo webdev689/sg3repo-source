@@ -7,6 +7,7 @@ use crate::land::Land;
 use crate::land::ground::{self, Ground};
 use crate::ordnance::BARRAGE;
 use crate::ordnance::blast::ARTILLERY;
+use crate::ordnance::flight::{Attack, Fletcher};
 use crate::ordnance::sky::HIT;
 use crate::rank::Rank;
 use crate::tables::Kind;
@@ -28,7 +29,8 @@ fn a_bomb_fells_a_miniboss_husk_but_a_surviving_flicker_can_take_another_hit() {
     let flicker = run.host.len();
     run.hatch_flicker(Rank::Miniboss, 40., 0., 0.);
     let beacon = [40., 0., 0.];
-    run.artillery(HIT, DT, beacon, None);
+    let mut jet = Fletcher::plan(None, beacon, 0., Attack::Bomb);
+    run.artillery(&mut jet, HIT, DT, beacon, None);
     assert_eq!(run.host[husk].hp, 0.);
     let survivor = &run.host[flicker];
     assert!(survivor.hp > 0. && survivor.ordeal.toss.is_some() && survivor.ordeal.gone.is_none());

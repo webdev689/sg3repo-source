@@ -313,3 +313,16 @@ fn losing_a_target_between_looks_stops_a_burst_immediately() {
     assert_eq!(first(&run).mind.target, None);
     assert_eq!(first(&run).mind.pull, 0);
 }
+
+#[test]
+fn a_dressing_begun_before_a_lift_is_finished_under_the_load() {
+    let mut run = field_with(&[], 2);
+    run.drop_mate(1);
+    let mate = &mut run.squad.as_mut().unwrap().mates[0];
+    (mate.body.hp, mate.mind.mending) = (40., Some(0.1));
+    run.command(crate::Command::Evacuate);
+    step(&mut run, 420);
+    let squad = run.squad.as_ref().unwrap();
+    assert!(squad.carries(squad.mates[0].slot));
+    assert!(first(&run).body.hp > 40. && first(&run).mind.mending.is_none());
+}

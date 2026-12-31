@@ -989,14 +989,16 @@ each called five seconds ahead. They make for a machine that must stand for five
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
 - **Squad orders** use the Squad tab, T and a number, or D-pad down and a face button. Tap T or D-pad down
   to refill from the Ordnance Pack. A commander orders only their own recruits. The first four commands keep
-  their original shortcuts. Hold RB with D-pad down to use the next four on a controller.
+  their original shortcuts. On a controller, hold D-pad down and then RB for the next four: RB on its own throws a
+  grenade.
   - 1 Follow, 2 Hold position and 3 Regroup go to the recruit in view or the whole team. Aim at a parked
     vehicle and Regroup to assign a driver. Follow, Hold position and Regroup call helpers back and set patients down.
-  - 4 Revive sends a helper. When the pool runs out, the same button sends them to carry the casualty.
-    With charges left, 8 Carry orders a lift without spending a charge. The commander can switch their own
-    approaching helper to Carry before treatment starts. Once hands are on a patient, a second helper cannot
-    take over. Follow, Hold position and Regroup interrupt a lift. A carrier follows the commander until
-    extraction starts, then takes the patient to the ring.
+  - 4 Revive sends a helper. When the pool runs out, the same button sends them to carry the casualty. With charges
+    left, 8 Carry orders a lift without spending a charge. The commander can switch their own approaching helper to
+    Carry before treatment starts. Once hands are on a patient, a second helper cannot take over. If the commander
+    goes down with a revive left and no recruit is free, one who was sent to carry sets the casualty down and comes to
+    them. Follow, Hold position and Regroup interrupt a lift. A carrier follows the commander until extraction starts,
+    then takes the patient to the ring.
   - 5 Move and hold assigns separate positions around the patch of ground under the crosshair, within 40 m.
     6 Focus fire marks the enemy in sight for up to 12 seconds. Both go to all available recruits in the
     commander's crew and leave active rescues alone, even when a recruit stands under the crosshair.

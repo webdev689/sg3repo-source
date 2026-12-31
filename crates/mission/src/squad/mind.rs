@@ -257,7 +257,8 @@ impl Squad {
         if mind.target.is_some() && target.is_none() {
             (mind.target, mind.aimed, mind.pull) = (None, 0., 0);
         }
-        if !laden {
+        // One begun before the lift is finished under the load.
+        if !laden || self.mates[at].mind.mending.is_some() {
             self.mend(run, at, target, dt);
         }
         if self.change_magazine(run, at, target, laden) {

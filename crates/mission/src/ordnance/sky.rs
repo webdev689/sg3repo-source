@@ -44,6 +44,8 @@ struct Shot {
 pub(crate) struct Pass {
     flight: Fletcher,
     next: u32,
+    /// Whether a round has left it yet. The first ones may be held, to spare a friend.
+    opened: bool,
     random: Random,
     shots: Vec<Shot>,
     /// How many rounds each creature has been given, so that they are shared out.
@@ -91,11 +93,18 @@ impl Pass {
 
 impl Run {
     /// The bomb. Whether it is still to come, or its jet still in the sky.
-    pub(crate) fn artillery(&mut self, age: f64, dt: f64, at: [f64; 3], army: Option<crate::conquest::Side>) -> bool {
-        if age >= RELEASE && age - dt < RELEASE && !self.safe_release(at, ARTILLERY.push, HIT - RELEASE) {
-            return false;
+    pub(crate) fn artillery(
+        &mut self,
+        jet: &mut Fletcher,
+        age: f64,
+        dt: f64,
+        at: [f64; 3],
+        army: Option<crate::conquest::Side>,
+    ) -> bool {
+        if age >= RELEASE && age - dt < RELEASE {
+            jet.kept = !self.safe_release(at, ARTILLERY.push, HIT - RELEASE);
         }
-        if age >= HIT && age - dt < HIT {
+        if age >= HIT && age - dt < HIT && !jet.kept {
             self.strike_charge(at, &ARTILLERY, army);
             self.happened("bomb", at, [0., 1., 0.], "soil", 0.);
         }
@@ -106,6 +115,7 @@ impl Run {
         Pass {
             flight: Fletcher::plan(self.land.as_deref(), at, yaw, Attack::Guns),
             next: 0,
+            opened: false,
             random: Random { state: seed },
             shots: Vec::new(),
             claims: Vec::new(),
@@ -194,7 +204,7 @@ impl Run {
             let index = pass.next;
             pass.next += 1;
             let Some(shot) = self.strafe_shot(pass, index) else { continue };
-            if index == 0 {
+            if !core::mem::replace(&mut pass.opened, true) {
                 self.happened("guns", shot.at, shot.way, "sky", 0.);
                 self.loud(pass.flight.from);
             }

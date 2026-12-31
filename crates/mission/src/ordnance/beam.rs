@@ -103,10 +103,10 @@ impl Run {
         let mut best: Option<(u32, [f64; 2], f64)> = None;
         for (id, at, kind) in afoot.chain(hulls) {
             let (off, nest) = (far(at[0], at[1]), kind == Kind::Nest);
-            if !self.safe_release([at[0], 0., at[1]], EDGE, 0.25) {
+            if off > SEEK + 4. || !self.safe_release([at[0], 0., at[1]], EDGE, 0.25) {
                 continue;
             }
-            if beam.target == Some(id) && !nest && off <= SEEK + 4. {
+            if beam.target == Some(id) && !nest {
                 return Some((id, at));
             }
             let [x, z] = self.nearest_soldier(at);

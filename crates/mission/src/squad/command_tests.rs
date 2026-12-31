@@ -277,3 +277,38 @@ fn one_soldier_hidden_by_a_wall_or_on_another_deck_does_not_take_the_whole_order
     run.squad.as_mut().expect("team").mates[0].body.motion.height += 3.2;
     assert_eq!(run.pointed(), None);
 }
+
+/// A patient by the player, and one recruit on their feet at `x`.
+fn with_helper(x: f64) -> Run {
+    let mut run = patient();
+    let mut mate = Mate::new(2, field::kits(1)[0], run.soldier, run.player, 1);
+    mate.body.x = x;
+    run.squad.as_mut().expect("team").mates.push(mate);
+    run
+}
+
+#[test]
+fn the_last_recruit_standing_sets_a_patient_down_to_revive_their_commander() {
+    let mut run = with_helper(1.5);
+    let charges = party(&run).left();
+    run.command(Command::Evacuate);
+    step(&mut run, false, LIFT_TICKS + 10);
+    assert!(party(&run).carries(2));
+    run.drop_player();
+    step(&mut run, false, LOWER_TICKS + REVIVE_TICKS + 60);
+    assert!(party(&run).down.is_none(), "nobody else can help and the player cannot order it");
+    assert_eq!(party(&run).left(), charges - 1);
+    assert_eq!(casualty(&run), State::Down);
+}
+
+#[test]
+fn a_carry_order_never_takes_over_a_revive_the_player_let_go_of() {
+    let mut run = with_helper(6.);
+    let charges = party(&run).left();
+    run.command(Command::Evacuate);
+    step(&mut run, true, 90);
+    assert_eq!(casualty(&run), State::Revive);
+    step(&mut run, false, LIFT_TICKS + 5);
+    assert!(party(&run).carries(2), "{:?}", casualty(&run));
+    assert_eq!(party(&run).left(), charges);
+}
