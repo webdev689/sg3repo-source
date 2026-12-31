@@ -28,7 +28,7 @@ effects is in [[The Crew Between Missions]].
 
 ## Field controls
 
-The short field lessons from [[First Contact]] continue on deployments. On a mission, hold a ready
+Timed control tips appear only on deployments. On a mission, hold a ready
 Orbital row while aiming, then release it to throw. On touch, drag from that row. The opening throws
 on selection. On a controller, hold RB for the rows after the first four. A spent Fletcher can go
 back to rearm.

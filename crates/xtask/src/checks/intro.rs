@@ -63,7 +63,7 @@ const CEILINGS: [(&str, usize); 7] = [
     ("client/src/mission/scene/compass.ts", 25),
     ("client/src/mission/scene/director.ts", 2),
     ("client/src/mission/scene/effects.ts", 4),
-    ("client/src/mission/scene/hud.ts", 22),
+    ("client/src/mission/scene/hud.ts", 21),
     ("client/src/mission/scene/paint.ts", 37),
     ("client/src/mission/scene/world.ts", 33),
 ];

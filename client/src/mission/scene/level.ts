@@ -32,6 +32,14 @@ export function groundDig(x: number, z: number, feet: number, craters: Craters =
   return dug && field && feet > field.height(x, z, -Infinity) + 0.05 ? 0 : dug;
 }
 
+/** Run::soles leaves flight alone. On impact the ground can be lower than the room's undeformed lift. */
+export function shrikeBase(
+  { x, z, lift = 0, ordeal }: Pick<Host, 'x' | 'z' | 'lift' | 'ordeal'>,
+  craters: Craters = run.craters,
+) {
+  return lift - groundDig(x, z, lift, craters) + (ordeal?.up ?? 0);
+}
+
 /** What the open ground adds to a height over it: its own, less any crater. */
 export function relief(x: number, z: number, feet?: number, craters: Craters = run.craters) {
   const ground = grade(x, z, feet);
@@ -64,6 +72,15 @@ export function floorUnder(x: number, y: number, z: number, craters: Craters = r
   if (storey !== undefined || !field) return storey ?? groundAt(x, z, craters);
   const floor = field.height(x, z, y + 0.05);
   return floor - groundDig(x, z, floor, craters);
+}
+
+/** The roof opening is in the raised wreck deck, high above the world's zero plane. */
+export function shrikeFloor(
+  { x, z, lift = 0 }: Pick<Host, 'x' | 'z' | 'lift'>,
+  ramps: Ramps | undefined,
+  craters: Craters = run.craters,
+) {
+  return !field && ramps?.length ? standing(ramps, x, z) : floorUnder(x, lift, z, craters);
 }
 
 /** What the shadow under whoever's soles are at `y` lies on, as `g.contact` takes it: the ground as it rises, or the

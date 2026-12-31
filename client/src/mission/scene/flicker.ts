@@ -2,8 +2,8 @@
 // Everything outside the cell is geometry in the wreck's depth buffer.
 import { facing, sideFrom } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
-import { flickerPose } from '../hostiles/assaultPose.ts';
 import { flickerFrame } from '../hostiles/flickerArt.ts';
+import { flickerCel } from '../hostiles/flickerClock.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
@@ -287,24 +287,6 @@ function bleedHeat(g: G, at: Point, u: number) {
   }
 }
 
-// The room advances actions at 60 Hz. The artwork samples the corresponding
-// normalised phases independently of display rate.
-function pose(e: Host, f: Flicker): [string, number] {
-  if (e.hp <= 0 || f.state === 'death') return [f.burst ? 'burst' : 'death', clamp(e.age / 2.4)];
-  if (e.hurt > 0 && (f.state === 'idle' || f.state === 'walk' || f.state === 'listen'))
-    return ['hurt', clamp(1 - e.hurt / 0.16)];
-  // The room keeps ticking while the pilot is uphill. Reserve the crown
-  // turn for the 39-tick countdown when they round the bend or fire early.
-  if (f.state === 'idle' || (f.state === 'listen' && f.ready === 39)) return ['idle', (f.tick / 108) % 1];
-  if (f.state === 'listen') return ['listen', clamp(f.ready === undefined ? f.tick / 39 : 1 - f.ready / 39)];
-  if (f.state === 'walk') {
-    const stride = ((f.tick * 1.8) / (60 * 1.06)) % 1;
-    return ['walk', f.backing ? (1 - stride) % 1 : stride];
-  }
-  const ticks = { charge: 69, fire: 41, shift: 29, stun: 65, recover: 48 };
-  return [f.state, clamp(f.tick / ticks[f.state])];
-}
-
 /** Pose this spawn on its actual deck. A preview can omit the live run's wound painter. */
 export function drawFlicker(
   g: G,
@@ -319,9 +301,9 @@ export function drawFlicker(
     tall = enemySize.husk * size;
   unit = native * size;
   const attack = e.hp > 0 && e.assault;
-  const [clip, u, yaw = f.yaw] = attack ? flickerPose(attack) : pose(e, f);
+  const [clip, phase, yaw, u] = flickerCel(e, f);
   const dir = facing(sin(yaw), cos(yaw), sideFrom(g.cam, e.x, e.z));
-  const cel = readFrame(e.id, clip, u, dir, g);
+  const cel = readFrame(e.id, clip, phase, dir, g);
   // A promoted Husk uses the same emergence as the rest of its band, sockets included.
   const lift = e.lift ?? 0;
   const rising = e.contact ? 0 : (1 - ease(e.appearance ?? 1)) * 0.85;
@@ -387,7 +369,9 @@ export function drawFlicker(
   if (active && f.ray) {
     if (clip === 'charge' && u < 0.6)
       for (const hand of cel.hands) gather(g, socket(hand), u, f.tick / 60, true, steady);
-    const muzzle: Point = [e.x, base + 0.93 * size, e.z];
+    // The room measures the damage ray from lift. Craters and emergence
+    // move only the painted bore and its first span.
+    const muzzle: Point = [e.x, lift + 0.93 * size, e.z];
     const start = clip === 'fire' ? bore : lerpPoint(muzzle, bore, ease(u / 0.59));
     beam(g, f, start, muzzle, f.ray, u, steady);
   } else if (clip === 'stun' || clip === 'recover') {

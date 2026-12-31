@@ -20,6 +20,21 @@ impl Run {
         self.promote(index, Rank::Minor);
     }
 
+    // Only the authored roof breach admits a flyer into the wreck. Leave
+    // the archive patrol, drills and generated interiors alone.
+    pub(crate) fn ossuary_contact(&mut self) {
+        let index = self.hatch(Kind::Skitter, Rank::Minor, -18., 7., 0.);
+        let deck = self.footing(-18., 7.);
+        let foe = &mut self.host[index];
+        foe.shrike = Some(crate::shrike::Shrike::new(0));
+        foe.lift = deck + 6.2;
+        foe.cool = 1.65;
+        self.promote(index, Rank::Minor);
+        if self.note.as_ref().is_none_or(|note| self.t >= note.end) {
+            self.venn("Shrike overhead! Shoot while it charges or keep moving.", 3.2);
+        }
+    }
+
     pub(crate) fn specimen_contact(&mut self) {
         let Some(foe) = self.host.iter().find(|foe| foe.flicker.is_some() && foe.hp > 0.) else {
             return;
@@ -28,7 +43,7 @@ impl Run {
             self.enemy_sound("flickerIdle", foe.x, foe.z);
         }
         if self.note.as_ref().is_none_or(|note| self.t >= note.end) {
-            self.venn("On your six! That’s a Flicker.", 4.);
+            self.venn("Flicker up ahead. Watch where that beam stops.", 4.);
         }
     }
 
@@ -77,7 +92,14 @@ impl Run {
         let foe = &mut self.host[index];
         let damage = if foe.intent.protected > self.t { damage * 0.55 } else { damage };
         foe.hurt = 0.16;
-        if let Some(flicker) = &mut foe.flicker {
+        if let Some(wing) = &mut foe.shrike {
+            foe.hp -= damage;
+            if foe.hp > 0. && wing.hit() {
+                foe.status = crate::parts::Status::Idle;
+                let at = (foe.x, foe.z);
+                self.enemy_voice("shrikeStun", "flickerStun", at.0, at.1);
+            }
+        } else if let Some(flicker) = &mut foe.flicker {
             foe.hp -= damage * flicker.multiplier() + if flicker.rupture(foe.rank) { 0.4 } else { 0. };
             if foe.hp > 0. {
                 let cue = if flicker.hit(foe.rank) { "flickerStun" } else { "flickerHurt" };
@@ -92,6 +114,12 @@ impl Run {
     pub(crate) fn lattice_down(&mut self, index: usize) {
         let foe = &mut self.host[index];
         let (kind, size, x, z, lift) = (foe.kind, foe.size(), foe.x, foe.z, foe.lift);
+        if let Some(wing) = &mut foe.shrike {
+            wing.die();
+            self.enemy_voice("shrikeDown", "skitterDown", x, z);
+            self.burst([x, lift + 0.43, z], "#b43827", 14, 3.);
+            return;
+        }
         let cue = if let Some(flicker) = &mut foe.flicker {
             flicker.die();
             "flickerDeath"

@@ -22,8 +22,8 @@ export function trackLattice(
   const past = clear ? undefined : history.get(previous);
   const prior = past && past.t <= run.t ? past.tracks : undefined;
   let tracks: Map<number, Track> | undefined;
-  for (const { kind, id, hp, x, z, t } of run.host) {
-    if ((kind !== 'husk' && kind !== 'skitter') || hp <= 0 || t < 0) continue;
+  for (const { kind, id, hp, x, z, t, shrike } of run.host) {
+    if (shrike || (kind !== 'husk' && kind !== 'skitter') || hp <= 0 || t < 0) continue;
     tracks ??= new Map();
     const last = prior?.get(id);
     if (!last || last.kind !== kind || last.t > t) {

@@ -5,10 +5,13 @@ use crate::maths::max;
 use crate::parts::Enemy;
 use crate::rank::Class;
 
-/// A Scout's or a Flicker's line holding still, the moment to leave it.
+/// A Scout, Flicker or Shrike’s line holding still, the moment to leave it.
 pub(super) fn aimed_at_you(foe: &Enemy) -> bool {
     let scout = foe.rifle.filter(|gun| gun.class == Class::Scout && !gun.blade && foe.wind);
-    foe.hp > 0. && (scout.is_some_and(|gun| gun.locked(foe.age)) || foe.flicker.as_ref().is_some_and(Flicker::locked))
+    foe.hp > 0.
+        && (scout.is_some_and(|gun| gun.locked(foe.age))
+            || foe.flicker.as_ref().is_some_and(Flicker::locked)
+            || foe.shrike.is_some_and(crate::shrike::Shrike::locked))
 }
 
 impl Pilot {

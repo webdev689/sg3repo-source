@@ -5,6 +5,7 @@ import type { Assault, BossForm } from '../../rules/enemies.ts';
 import type { Host } from '../run.ts';
 import type { G, Point } from '../render/g.ts';
 import { attackClock, contactTime, latticePose, flickerPose, nestPose } from '../hostiles/assaultPose.ts';
+import { flickerCel } from '../hostiles/flickerClock.ts';
 import { drillPose } from '../hostiles/assaultDrill.ts';
 import { gestureAssault } from '../hostiles/guardianAssault.ts';
 import { pose } from '../hostiles/guardianPose.ts';
@@ -171,6 +172,30 @@ function sample(a: Assault) {
   assert.ok(i >= 0 && i < { Walk: 12, Sprint: 16, Idle: 24, Raise: 12, AimFire: 10, Reload: 36 }[clip]);
   return drill;
 }
+
+test('Flicker specials hold the body, track the live aim and restart recoil on off-grid contacts', () => {
+  const f = {
+    state: 'idle',
+    tick: 0,
+    yaw: 0,
+    backing: false,
+    burst: false,
+    demo: false,
+    locked: false,
+    invulnerable: false,
+  } as const;
+  const at = (move: AttackName, t: number) => flickerCel(actor(cast(move, t)), f);
+  const pulse = contactTime(cast('pulse', 0), 1);
+  assert.equal(at('pulse', pulse - 1 / 60)[1], 1);
+  assert.deepEqual(at('pulse', pulse).slice(0, 2), ['fire', 0]);
+  assert.equal(at('pulse', pulse + 2 / 60)[1], 0);
+  assert.ok(at('pulse', pulse + 2 / 60)[3] > 0);
+  assert.ok(at('pulse', pulse + 3 / 60)[1] > 0);
+  assert.equal(at('sweep', 1)[1], at('sweep', 1 + 1 / 60)[1]);
+  assert.notEqual(at('sweep', 1)[2], at('sweep', 1 + 1 / 60)[2]);
+  assert.equal(at('eruption', 0.36)[0], 'listen');
+  assert.deepEqual(at('eruption', 0.37).slice(0, 2), ['charge', 0]);
+});
 
 test('every move has its own motion and visual cue, sampled without frame history', () => {
   const poses = new Set<string>();

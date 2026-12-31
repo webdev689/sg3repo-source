@@ -135,6 +135,17 @@ export interface FlickerState {
   shift?: { from: [number, number, number]; to: [number, number, number] };
 }
 
+/** A winged Lattice strain. Both the flight path and the committed bolt belong to the room. */
+export interface ShrikeState {
+  readonly morph: 0 | 1 | 2;
+  readonly phase: 'cruise' | 'charge' | 'fire' | 'recover' | 'stun' | 'death';
+  /** Through this phase, 0 to 1. A death reaches 1 on ground contact. */
+  readonly progress: number;
+  /** World bearing. Zero faces +Z. */
+  readonly yaw: number;
+  readonly aim: readonly [number, number, number];
+}
+
 /** A Bulwark's broken shoulder: which, 1 the right, where and facing which way it broke, and when. */
 export interface Wound extends Spot {
   readonly j: number;
@@ -187,6 +198,7 @@ export interface MissionEnemy extends SoldierState {
   readonly stride?: number;
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
+  readonly shrike?: ShrikeState;
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';
   readonly rank: Rank;
   readonly x: number;

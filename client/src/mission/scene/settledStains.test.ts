@@ -208,3 +208,16 @@ test('a mark follows every crater and furrow that reaches it', () => {
     );
   }
 });
+
+test('a Shrike stain below a bridge follows the lower slope and crater after the body leaves', () => {
+  const craters: Crater[] = [{ x: 0, z: -6, radius: 1, depth: 0.28 }];
+  const ground = (x: number, z: number) => height(x, z) + 2;
+  const bridge = { ...field, height: (x: number, z: number, below = Infinity) => (below >= 8 ? 8 : ground(x, z)) };
+  const mark: Mark = { x: 0, z: -6, type: 'ichor', level: -6, radius: 0.66, seed: 0, born: 1 };
+  assert.ok(frame({ t: 3, marks: [mark], craters }, [], bridge) > 1);
+  for (const [, a, b, c, d] of tiles) {
+    for (const [x, y, z] of [a, b, c, d]) {
+      assert.ok(Math.abs(y - (ground(x, z) - depthOf(craters, x, z) + 0.023)) < 1e-6);
+    }
+  }
+});

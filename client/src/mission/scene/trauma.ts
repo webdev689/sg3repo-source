@@ -2,7 +2,7 @@
 // Its floor and actor bindings live exactly as long as this run's sparks.
 import { deckAt } from './deckContact.ts';
 import { field as terrain } from './frame.ts';
-import { boots, inOpen, standing } from './level.ts';
+import { boots, inOpen, shrikeBase, shrikeFloor, standing } from './level.ts';
 import type { FlickerState, MissionEnemy } from '../../rules/enemies.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
@@ -12,7 +12,13 @@ import { atan2, clamp, cos, hypot, max, min, pi, sin } from './shared.ts';
 
 type Sample = Pick<MissionState, 'p' | 'host' | 't' | 'trace' | 'frag' | 'support'> &
   Partial<Pick<MissionState, 'ramps' | 'marks' | 'squad'>> & { craters?: Readonly<Run['craters']> };
-type Deposit = Spot & { deck?: number | undefined };
+export type Deposit = Spot & {
+  deck?: number | undefined;
+  /** Sample the ground below an overhead deck even after the actor is gone. */
+  beneath?: number | undefined;
+  /** A free-flying wound transfers blood to the first floor or roof below. */
+  airborne?: boolean | undefined;
+};
 export type Cut = Deposit & {
   born: number;
   yaw: number;
@@ -66,6 +72,18 @@ function angleOf(e: MissionEnemy, from: Spot) {
   return atan2(e.x - from.x, from.z - e.z);
 }
 
+function beneathBridge(e: MissionEnemy) {
+  const lift = e.lift ?? 0;
+  return e.shrike && terrain && terrain.height(e.x, e.z) > lift + 0.05 ? lift : undefined;
+}
+
+function releaseHeight(e: MissionEnemy, s: Sample, deck: number | undefined) {
+  const lift = e.lift ?? 0;
+  if (!e.shrike) return max(0, lift - (deck ?? standing(s.ramps, e.x, e.z)));
+  const craters = s.craters ?? [];
+  return max(0, shrikeBase(e, craters) - (deck ?? shrikeFloor(e, s.ramps, craters)));
+}
+
 // Assisted aim can land in padding outside the painted cel. Bring it back to the
 // nearest region of the silhouette before placing a wound or ejecting a fragment.
 function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
@@ -76,8 +94,8 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     soldier = e.kind === 'soldier',
     boss = e.kind === 'bulwark',
     lift = e.lift ?? 0,
-    deck = deckAt(terrain, e.x, e.z, lift),
-    origin = soldier ? 0.018 + boots(e, s.craters ?? []) : lift,
+    deck = deckAt(terrain, e.x, e.z, lift, !!e.shrike),
+    origin = e.shrike ? shrikeBase(e, s.craters ?? []) : soldier ? 0.018 + boots(e, s.craters ?? []) : lift,
     // Whichever commander's strike or Frag went off nearest.
     [blast = null] = handsOf(s)
       .flatMap(({ impact, frag }) =>
@@ -110,10 +128,12 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
     height,
     width,
     deck,
-    lift: max(0, lift - (deck ?? standing(s.ramps, e.x, e.z))),
+    beneath: beneathBridge(e),
+    lift: releaseHeight(e, s, deck),
     // Deaths v2 already paints one lethal spray. Transfer only its flat spatter
     // here so the ground keeps the stain after the body falls out of view.
     baked: soldier && e.hp <= 0,
+    airborne: !!e.shrike,
     tier: e.hp <= 0 ? (shot && shot.kind !== 'Gatling' ? 2 : 3) : e.hp < e.full * 0.5 ? 1 : 0,
   };
 }
@@ -121,7 +141,7 @@ function cutAt(e: MissionEnemy, s: Sample, shot: Trace | null): Cut {
 type Mark = MissionState['marks'][number];
 /** The authoritative mark outlives its actor. Keep its old height even after support vanishes. */
 export function markDeck(mark: Mark) {
-  return terrain && mark.level > 0 ? terrain.height(mark.x, mark.z) + mark.level : undefined;
+  return terrain && mark.level !== 0 ? terrain.height(mark.x, mark.z) + mark.level : undefined;
 }
 
 export class Trauma {
@@ -142,16 +162,24 @@ export class Trauma {
       if (e.kind === 'nest' || e.t < 0 || e.hp >= e.full) continue;
       // The room retires old off-camera actors. Their first landing is a world
       // contact, independent of that roster and of later camera turns.
-      if (e.kind === 'soldier' && e.hp <= 0 && !this.pools.has(e.id)) {
-        const age = e.age - landed(e);
+      if ((e.kind === 'soldier' || e.shrike) && e.hp <= 0 && !this.pools.has(e.id)) {
+        // A Shrike can fall from any height. Start the pool on the room's
+        // landing tick, never on a ground Skitterling's authored animation.
+        const age = e.shrike
+          ? e.shrike.phase === 'death' && e.shrike.progress >= 1 && !e.ordeal?.up
+            ? 0
+            : -1
+          : e.age - landed(e);
         if (age >= 0) {
           this.pools.set(e.id, {
             x: e.x,
             z: e.z,
-            deck: deckAt(terrain, e.x, e.z, e.lift ?? 0),
+            deck: deckAt(terrain, e.x, e.z, e.lift ?? 0, !!e.shrike),
+            beneath: beneathBridge(e),
+            airborne: !!e.shrike,
             born: s.t - age,
             yaw: e.downYaw ?? s.p.yaw,
-            variant: 5 + (e.id % 3),
+            variant: e.shrike ? 3 + (e.id & 1) : 5 + (e.id % 3),
           });
         }
       }
@@ -178,13 +206,14 @@ export class Trauma {
       const a = w.latest,
         flow = w.pressure * (1 - (s.t - a.born) / dryTime);
       if (flow < 0.06) continue;
-      const deck = deckAt(terrain, e.x, e.z, e.lift ?? 0);
+      const deck = deckAt(terrain, e.x, e.z, e.lift ?? 0, !!e.shrike);
       this.drips.push({
         ...a,
         x: e.x + cos(s.p.yaw) * a.width,
         z: e.z + sin(s.p.yaw) * a.width,
         deck,
-        lift: max(0, (e.lift ?? 0) - (deck ?? standing(s.ramps, e.x, e.z))),
+        beneath: beneathBridge(e),
+        lift: releaseHeight(e, s, deck),
         yaw: s.p.yaw,
         born: s.t,
       });
@@ -229,6 +258,7 @@ export class Trauma {
     const wet = host.some((e) => {
       if (
         e.kind === 'soldier' ||
+        e.shrike ||
         e.kind === 'nest' ||
         e.hp > 0 ||
         Math.abs((e.lift ?? 0) - (deck ?? standing(ramps, e.x, e.z))) > 0.1

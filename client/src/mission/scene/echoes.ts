@@ -49,12 +49,6 @@ export function echoes(g: G, run: Run, steady: boolean) {
   }
   ventEyes(g, z, t, steady);
   palm(g, z);
-  if (z <= 15.4 && z > 8.6 && !steady) {
-    // Something crosses the hole in the roof, against the light, while the pilot is under it.
-    const p = (15.4 - z) / 6.8,
-      x = -20.6 + p * 11.4;
-    draw('skitter', 'walk', x, 8.36, 2.7, 1.24, facing(1, 0, sideFrom(g.cam, x, 2.7)), p * 1.6);
-  }
 }
 
 /** The body left on Triage's far table, its head on the pillow. It lies along the table wherever the pilot looks from,

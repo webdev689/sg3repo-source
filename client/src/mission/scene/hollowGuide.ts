@@ -8,7 +8,7 @@ type State = Pick<Run, 'hollow' | 'blade' | 'p'> & Partial<Pick<Run, 'host'>>;
 
 export function hollowGuide({ hollow, blade, p, host }: State, touch: boolean, pad: boolean, prefs?: FieldControls) {
   if (!hollow || hollow.beat >= 8) return;
-  const { target, beat, pickup, threats, taken, canCut, since, cuts } = hollow;
+  const { target, beat, pickup, threats, taken, canCut, cuts } = hollow;
   const use = touch ? 'Use' : pad ? 'A' : fieldKeys(prefs).interact;
   const key = pad ? 'B' : fieldKeys(prefs).melee;
   const strike = touch ? (blade?.drawn ? 'Strike' : 'Quick cut') : pad || !blade?.drawn ? key : 'Click';
@@ -57,13 +57,7 @@ export function hollowGuide({ hollow, blade, p, host }: State, touch: boolean, p
     detail: cuts + ' of ' + hollow.seals.length + ' cut',
     action: press + ' to cut the red strands.',
     hint: 'Move close and face the seam.',
-    field: canCut
-      ? strike + '   Cut through the growth'
-      : close
-        ? 'Move close and face the red seam'
-        : beat === 1 && since < 4
-          ? 'Approach the red strands'
-          : '',
+    field: canCut ? strike + '   Cut through the growth' : close ? 'Move close and face the red seam' : '',
   };
 }
 

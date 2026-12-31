@@ -211,6 +211,21 @@ pub(crate) fn intercept(from: [f64; 3], dir: [f64; 3], end: f64) -> Option<f64> 
 }
 
 impl crate::Run {
+    fn in_ossuary(&self) -> bool {
+        self.player.z > -6. && self.player.z < 30.
+    }
+
+    pub(crate) fn passage_airspace(&self, x: f64, y: f64, z: f64) -> bool {
+        let [near, far] = TORN;
+        self.step == crate::Step::Survivors
+            && self.fall_at.is_some()
+            && z > near + 1.
+            && z < far - 1.
+            && section(z).is_some_and(|(centre, radius, deck)| {
+                x >= centre - radius + 1.5 && x <= centre + 0.3 && y >= deck && y > self.wall_at(x, z, 0.65)
+            })
+    }
+
     /// Keep a high-water mark. Backtracking, opening the wrist, or idling cannot
     /// spend the contact before the player is in sight of the grille.
     pub(crate) fn advance_corridor(&mut self, dt: f64) {
@@ -229,6 +244,18 @@ impl crate::Run {
             && self.t >= start + 0.74
         {
             self.panned("bwSlam", self.pan(-11.65, 9.));
+            if self.step == Survivors
+                && !self.profile.practice
+                && self.land.is_none()
+                && self.route.complete()
+                && self.in_ossuary()
+            {
+                self.ossuary_contact();
+            }
+        }
+        // Run before the high-water check so retreating also breaks pursuit.
+        if self.step == Survivors && self.fall_at.is_some() && !self.in_ossuary() {
+            self.host.retain(|foe| foe.shrike.is_none() || foe.hp <= 0.);
         }
         let before = self.furthest_z;
         if z >= before {
@@ -312,4 +339,9 @@ pub(crate) fn clearance(z: f64) -> f64 {
         return f64::INFINITY;
     }
     span(z).map_or(4.83, |(a, b)| crown_at(a, b, (a.z - z) / (a.z - b.z)))
+}
+
+// Keep the approach under the torn roof and clear of the fallen rack on starboard.
+pub(crate) fn flight_path(age: f64) -> [f64; 2] {
+    [-18.1 + 2.65 * libm::sin(age * 1.35), 7. + 2.7 * libm::sin(age * 0.97)]
 }

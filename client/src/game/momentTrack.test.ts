@@ -228,3 +228,11 @@ test('a skipped render across a breach still delivers one glass cue, never one o
   assert.equal(hear(10.57, 7, 0.76)[0]?.[0], 'looseGlass');
   assert.deepEqual(hear(10.67, 7, 0.86), []);
 });
+
+test('an airborne Shrike never adds ground strides or a duplicate skitter cry to its room cues', () => {
+  const tick = mission();
+  for (let i = 0; i < 20; i++) {
+    const flyer = foe('skitter', 2, 2 * (i % 2), -4, { shrike: {}, lift: 4, hp: 40 - i });
+    assert.deepEqual(tick(i * 0.1, { host: [flyer] }), []);
+  }
+});

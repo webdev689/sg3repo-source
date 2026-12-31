@@ -14,7 +14,7 @@ import { handsFull } from '../squad.ts';
 import { restrainedBy } from './assaultState.ts';
 import { boostState } from './boostGauge.ts';
 import { bladeAvailable } from './gear.ts';
-import { binding, dropReturn, openingLesson } from './guidance.ts';
+import { binding, dropReturn } from './guidance.ts';
 import { heavyHint, type Hands } from './heavyHint.ts';
 import { orbitalKey, orbitalReady, orbitalSlots, rearms } from './quickOrbitals.ts';
 import { aidOrder, commands, obeys } from './squadHud.ts';
@@ -139,15 +139,7 @@ export class FieldGuide {
     return words;
   }
 
-  hint(
-    run: Run,
-    file: Profile,
-    mode: Hands,
-    secondary: boolean,
-    tracked: number,
-    bracketed: boolean,
-    prefs?: FieldControls,
-  ) {
+  hint(run: Run, file: Profile, mode: Hands, secondary: boolean, tracked: number, prefs?: FieldControls) {
     const { p, t, step, gun, armory, blade, squad } = run;
     if (
       !quiet(run, file) ||
@@ -159,23 +151,24 @@ export class FieldGuide {
     )
       return;
     const mission = missionOf(run);
-    if (mission && (mission.outcome || mission.use || !['locked', 'ready'].includes(mission.exit.phase))) return;
+    const stage = stageOf(step);
+    // The opening needs the actual beacon and pickup controls. Its optional
+    // advice stays on the wrist and never spends a deployment lesson.
+    if (!mission) {
+      if (run.action !== 'idle') return;
+      if (stage.heavy) return callGuide(run, file, mode, false, prefs);
+      if (stage.heavyLanded && run.thrown && gun && bladeAvailable(run)) return 'Move to the Gatling';
+      return;
+    }
+    if (mission.outcome || mission.use || !['locked', 'ready'].includes(mission.exit.phase)) return;
     if (this.alias !== file.alias || t < this.clock) {
       if (this.alias !== file.alias) this.told.clear();
       this.alias = file.alias;
       this.start = -Infinity;
     }
     this.clock = t;
-    const stage = stageOf(step);
     if (run.action === 'fire') return run.brought ? heavyHint(run, mode, prefs) : undefined;
-    if (stage.heavy) return callGuide(run, file, mode, false, prefs);
-    if (stage.relay && run.support?.available[PIECE.boost - 1]) {
-      const call = callGuide(run, file, mode, false, prefs);
-      if (call) return this.offer('relay', call);
-    }
-    if (!stage.rescue && (!gun || !bladeAvailable(run) || stage.heavyInbound)) return;
-    if (bracketed && stage.transmat === 'power') return this.offer('burst', 'Amber brackets · Sidestep the burst');
-    if (stage.heavyLanded && run.thrown) return 'Move to the Gatling';
+    if (!gun || !bladeAvailable(run)) return;
     // An idle Honorblade leaves Utility available. A swing or climb occupies both hands.
     if (
       run.utility?.item.kind === 'medkit' &&
@@ -190,7 +183,7 @@ export class FieldGuide {
       );
       if (heal) return heal;
     }
-    if (mission?.exit.phase === 'ready') {
+    if (mission.exit.phase === 'ready') {
       const exit = this.offer('exit', 'Call the transmat at the pad. Stay in the ring.');
       if (exit) return exit;
     }
@@ -241,10 +234,6 @@ export class FieldGuide {
         );
         if (lesson) return lesson;
       }
-    }
-    if (!mission) {
-      const lesson = openingLesson(run, mode, secondary, tracked, prefs);
-      return lesson && this.offer(...lesson);
     }
     if (mission.exit.phase === 'ready') return;
     if (run.hold?.fort?.outage) return this.offer('outage', 'Reset the breaker at the machine');
