@@ -15,9 +15,12 @@ import {
   isStock,
   isSupplyKind,
   moveCargo,
+  occupied,
   splitBlocked,
   stackLimit,
+  stackSpace,
   salvage,
+  transferFit,
   type SupplyKind,
   validGrid,
   validLegacyGrid,
@@ -40,6 +43,15 @@ import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, issue, reservedGear, type Roster } from './recruitRoster.ts';
 import { crossTrained, type Starfarer, starfarerRecord } from './starfarer.ts';
+import {
+  keptPortions,
+  type Portion,
+  supplyTrace,
+  type SupplyTrace,
+  traceMove,
+  transferSupply,
+  validPortions,
+} from './supplyTrace.ts';
 
 export { isStock };
 const sizes = ['Small', 'Medium', 'Large'] as const;
@@ -68,7 +80,7 @@ export interface Supply extends Partial<Position> {
   locked?: boolean;
   plus?: number;
   /** Supply serials absorbed at another desk. Kept in the save, never in field commands or loot. */
-  joined?: { from: string; count: number }[];
+  joined?: Portion[];
 }
 export type Storage = Record<string, CargoGrid>;
 /** Gear takes the same allowance in a pack, a mount or a rack. Pooled workshop goods and rewards are exempt. */
@@ -179,24 +191,7 @@ function mappedStorage(crew: Roster) {
         (isSupplyKind(kind) || validStack(kind, tier, count)),
     );
     intact(locked === undefined || typeof locked === 'boolean');
-    if (entry.joined !== undefined) {
-      intact(isSupplyKind(kind) && Array.isArray(entry.joined));
-      const sources = new Set<string>();
-      for (const link of entry.joined) {
-        intact(
-          link &&
-            typeof link.from === 'string' &&
-            /^i[a-z0-9]+$/.test(link.from) &&
-            parseInt(link.from.slice(1), 36) <= itemSerial &&
-            link.from !== id &&
-            !sources.has(link.from) &&
-            whole(link.count) &&
-            link.count > 0 &&
-            link.count <= count,
-        );
-        sources.add(link.from);
-      }
-    }
+    if (entry.joined !== undefined) intact(isSupplyKind(kind) && validPortions(entry.joined, id, itemSerial, count));
     ids.add(id);
     place({ id, kind, count, tier, ...(locked && { locked }), ...(plus && { plus }) }, entry);
   }
@@ -269,12 +264,9 @@ export function storageOf(crew: Roster): Storage {
 }
 
 /** Store just coordinates against existing serials. The gun, its XP and its perk list stay together. */
-export function saveGrids(crew: Roster, grids: Storage) {
+export function saveGrids(crew: Roster, grids: Storage, previous = supplyTrace(crew.goods)) {
   const guns = new Map(crew.guns.map((gun) => [gun.id, gun]));
   const goods: Supply[] = [];
-  const previous = new Map(
-    (crew.goods ?? []).flatMap((slot) => (slot.joined ? [[slot.id, slot.joined] as const] : [])),
-  );
   for (const [where, grid] of Object.entries(grids))
     for (const item of grid.items) {
       const { id, kind, x, y, tier, count, turned, locked } = item;
@@ -286,7 +278,7 @@ export function saveGrids(crew: Roster, grids: Storage) {
         if (locked) gun.locked = true;
         else delete gun.locked;
       } else if (kind !== 'credits' && kind !== 'alloy' && kind !== 'shards') {
-        const joined = previous.get(id)?.map((link) => ({ from: link.from, count: Math.min(count, link.count) }));
+        const joined = previous.has(id) && keptPortions(previous.get(id), count);
         goods.push({
           ...position,
           id,
@@ -295,7 +287,7 @@ export function saveGrids(crew: Roster, grids: Storage) {
           tier,
           ...(locked && { locked }),
           ...(item.plus && { plus: item.plus }),
-          ...(joined?.length && { joined }),
+          ...(joined && joined.length && { joined }),
         });
       }
     }
@@ -324,33 +316,92 @@ export function forfeitGun(crew: Roster, id: string) {
   }
 }
 
-/** Only a physical transfer can move an old serial's liability to another stack. A link may
- * span several merges. On a split, send the joined units first and keep only the actual remainder. */
-function traceSupply(crew: Roster, before: readonly Supply[], id: string) {
-  const old = new Map(before.map((slot) => [slot.id, slot]));
-  const source = old.get(id);
-  if (!source || !isSupplyKind(source.kind)) return;
-  const inherited = (source.joined ?? []).map((link) => ({ ...link }));
-  const goods = crew.goods ?? [];
-  const remainder = goods.find((slot) => slot.id === id);
-  for (const slot of goods) {
-    if (slot.id === id || slot.kind !== source.kind || slot.tier !== source.tier) continue;
-    const added = slot.count - (old.get(slot.id)?.count ?? 0);
-    if (added <= 0) continue;
-    const links = new Map((slot.joined ?? []).map((link) => [link.from, link.count]));
-    for (const link of inherited) {
-      const moved = Math.min(link.count, added);
-      link.count -= moved;
-      if (moved && link.from !== slot.id) links.set(link.from, (links.get(link.from) ?? 0) + moved);
+export type Organization = 'stack' | 'stow';
+
+const position = (a: CargoSlot, b: CargoSlot) => a.y - b.y || a.x - b.x;
+
+/** Keep the earliest cells. Walk each compatible group in both directions so an overflow
+ * goes to the next physical pile, independent of the order in which the hold was saved. */
+function stackGrid(grid: CargoGrid, where: string, trace?: SupplyTrace) {
+  const groups = new Map<string, CargoSlot[]>();
+  for (const item of grid.items) {
+    if (item.count >= stackLimit(item, where)) continue;
+    const key = [item.kind, item.tier, !!item.locked].join('/');
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+  const changed = new Map<string, CargoSlot>();
+  let moved = 0;
+  for (const group of groups.values()) {
+    group.sort(position);
+    let first = 0;
+    for (let last = group.length - 1; first < last; last--) {
+      const item = group[last]!;
+      let count = item.count;
+      while (count && first < last) {
+        const target = group[first]!;
+        const room = stackSpace(item, target, where);
+        const take = Math.min(count, room);
+        if (take && trace && isSupplyKind(item.kind)) transferSupply(trace, item.id, target.id, take);
+        count -= take;
+        group[first] = { ...target, count: target.count + take };
+        changed.set(target.id, group[first]!);
+        if (take === room) first++;
+      }
+      if (count !== item.count) {
+        changed.set(item.id, { ...item, count });
+        moved++;
+      }
     }
-    links.set(id, (links.get(id) ?? 0) + added);
-    slot.joined = [...links].map(([from, count]) => ({ from, count }));
   }
-  if (remainder && source.joined) {
-    const kept = inherited.filter((link) => link.count);
-    if (kept.length) remainder.joined = kept;
-    else delete remainder.joined;
+  if (!moved) return { grid, moved };
+  const items = grid.items.map((item) => changed.get(item.id) ?? item).filter((item) => item.count);
+  return { grid: { ...grid, items }, moved };
+}
+
+/** Plan with the same grids on the client and at the desk. Only the desk tracks the
+ * deployed serials and commits the finished manifest, once per action. */
+function organize(grids: Storage, id: string, action: Organization, crew?: Roster) {
+  let storage = { ...grids };
+  let moved = 0;
+  const trace = crew && supplyTrace(crew.goods);
+  const cells = (holds: Storage) => occupied(holds[vessel]!) + occupied(holds[id]!);
+  if (action === 'stack') {
+    for (const where of [vessel, id]) {
+      const plan = stackGrid(storage[where]!, where, trace);
+      storage[where] = plan.grid;
+      moved += plan.moved;
+    }
+  } else {
+    for (const item of grids[id]!.items.filter((slot) => !slot.locked).sort(position)) {
+      const hold = storage[vessel]!;
+      const target = transferFit(hold, item, vessel);
+      if (target) {
+        const { x, y, turned } = target;
+        const next = moveCargo(storage, { item: item.id, from: id, to: vessel, x, y, turned: !!turned });
+        if (!next) throw Error('Could not combine these items.');
+        storage = next;
+      }
+      // A rack can fill halfway through an unload, including after a partial top-up.
+      const pack = storage[id]!;
+      const left = pack.items.find((slot) => slot.id === item.id);
+      if (left) {
+        loadAboard(storage, left);
+        storage[id] = { ...pack, items: pack.items.filter((slot) => slot !== left) };
+      }
+      if (trace) traceMove(trace, item, hold, storage[vessel]!);
+      moved++;
+    }
   }
+  if (moved && crew) saveGrids(crew, storage, trace);
+  return { storage, moved, freed: cells(grids) - cells(storage) };
+}
+
+export const organizeStorage = (grids: Storage, id: string, action: Organization) => organize(grids, id, action);
+export function organizeGear(crew: Roster, grids: Storage, id: string, action: Organization) {
+  if (action !== 'stack' && action !== 'stow') throw Error('Unknown storage action.');
+  return organize(grids, id, action, crew);
 }
 
 /** All values and prices come from the desk. A request may only name serials at this Starfarer's station. */
@@ -383,10 +434,9 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
       );
     if (!moved && splitBlocked(item, order.to, used)) throw Error('Gear full: make room before splitting this stack.');
     if (!moved) throw Error('Make room there first.');
-    const before = crew.goods ?? [];
-    saveGrids(crew, moved);
-    if (isSupplyKind(item.kind)) traceSupply(crew, before, item.id);
-    return;
+    const trace = supplyTrace(crew.goods);
+    traceMove(trace, item, shown[order.to]!, moved[order.to]!);
+    return saveGrids(crew, moved, trace);
   }
   if (action === 'lock') {
     const items = grid.items.map((entry) => (entry === item ? { ...item, locked: !item.locked } : entry));

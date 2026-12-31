@@ -81,6 +81,7 @@ export function sameBreakdown(before?: Selection, after?: Selection) {
     old.tier === slot.tier &&
     old.count === slot.count &&
     old.variant === slot.variant &&
+    old.plus === slot.plus &&
     JSON.stringify(old.weapon) === JSON.stringify(slot.weapon)
   );
 }
@@ -89,6 +90,7 @@ function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slo
     return data.materials === undefined ? 'Locked. Extraction is still required.' : 'Locked.';
   if (old.locked && !slot.locked) return 'Unlocked.';
   if (from.key !== bay.key) return `${cargoName(data, slot)} moved to ${bay.name}.`;
+  if (slot.count > old.count) return `${cargoName(data, slot)} combined · ${full(slot.count)} in ${bay.name}.`;
   // A spare can leave this stack by moving or by dismantling.
   if (slot.count < old.count && isPart(slot.kind))
     return `${cargoName(data, slot)} · ${full(slot.count)} remaining here.`;

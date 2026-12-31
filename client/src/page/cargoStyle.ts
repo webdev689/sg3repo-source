@@ -18,12 +18,29 @@ export const cargoStyle = `
 #cgCard .sfWing:after{transform:scaleX(-1)}
 #cgCard .sfWing svg{width:2.1em;height:1.65em;filter:drop-shadow(0 2px 0 #0009)}
 #cgCard .sfTop h2{margin:0;white-space:nowrap;display:flex;align-items:center;gap:.38em;font:2em var(--title);letter-spacing:.02em;text-transform:uppercase}
-#cgCard #cgClose{display:flex;align-items:center;gap:.75em;padding:0 1.1em;min-height:max(2.45em,32px);background:var(--plate);box-shadow:var(--raised);color:var(--text);border:1px solid;border-color:var(--edge);font:1em var(--label)}
+#cgCard #cgClose{display:flex;align-items:center;gap:.75em;padding:0 1.1em;min-height:max(2.45em,36px);background:var(--plate);box-shadow:var(--raised);color:var(--text);border:1px solid;border-color:var(--edge);font:1em var(--label)}
 #cgCard #cgClose i{width:.77em;height:.77em;position:relative;display:block;background:linear-gradient(45deg,transparent 42%,currentColor 43% 57%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 43% 57%,transparent 58%)}
 #cgCard #cgClose:focus-visible{outline:1px solid var(--gold);outline-offset:-2px}
 #cgCard p{font:1em/1.36 var(--label);letter-spacing:normal;margin:.5em 0;color:var(--text)}
 #cgCard .cgReading summary{font:1em/1.38 var(--label);letter-spacing:normal}
 #cgCard .sfIdIcon{height:.7em;width:1.05em;color:var(--gold)}
+#cgCard .cgTools{display:flex;gap:.55em}
+#cgCard .sfTop:has(.cgTools) #cgClose{order:1}
+#cgCard button[data-cargo-tool]{min-height:max(34px,2.55em);padding:0 .85em;font:1em var(--label);box-shadow:var(--raised);color:var(--ice);border:1px solid #518781;background:linear-gradient(#1c474b,#112e33);white-space:nowrap}
+#cgCard button[data-cargo-tool]:disabled{background:var(--plate);color:#b4c6d4;border-color:#506479;opacity:.8;cursor:default}
+#cgCard button[data-cargo-tool]:enabled:is(:focus-visible,:hover){outline:2px solid var(--gold);outline-offset:-2px}
+#cgCard .cgBay [data-cargo-tool]{flex:none;margin-top:auto}
+@media(max-width:700px){
+ #cgCard .sfTop:has(.cgTools){gap:.6em}
+ #cgCard .sfTop:has(.cgTools) .sfWing{display:none}
+ #cgCard .sfTop:has(.cgTools) h2{font-size:1.64em}
+ #cgCard button[data-cargo-tool]{padding-inline:.55em}
+}
+@media(max-width:535px){
+ #cgCard .sfTop:has(.cgTools){flex-wrap:wrap;padding-block:.4em}
+ #cgCard .cgTools{order:2;width:100%}
+ #cgCard .cgTools button{flex:1}
+}
 #cgCard .cgBody{display:grid;grid-template-columns:1fr 1fr .94fr;min-height:0;gap:.9em;padding:.9em}
 #cgCard .cgBody[data-wide]{grid-template-columns:10fr 7fr 8fr}
 #cgCard .cgBody[data-solo]{grid-template-columns:1fr 1fr;padding-inline:9%}
@@ -450,5 +467,14 @@ export const cargoStyle = `
  #cgCard .mlStats>section+section b{grid-column:2}
  #cgCard .mlStats h4{text-align:right}
  #cgCard .mlStats .sfReading i{display:none}
+}
+@media (pointer:coarse) and (min-height:551px){
+ #cgCard #cgClose,#cgCard button[data-cargo-tool]{min-height:max(40px,2.55em)}
+}
+@media (pointer:coarse){
+ #cgCard .cgGrid>button.cgSlot{margin:0}
+}
+@media (orientation:portrait) and (max-width:480px){
+ #cgCard .cgBody[data-wide] .cgPack>.cgBay:not(.cgKit)>.cgRail{flex-direction:column;align-items:start}
 }
 `;

@@ -348,16 +348,11 @@ impl Finds {
         }
     }
 
-    fn order(&mut self, run: &mut Run, pad: usize, word: u32) {
+    fn one_order(&mut self, run: &mut Run, pad: usize, opened: Option<usize>, word: u32) {
         let seat = run.seat;
-        let source = self.source(run, pad);
         let search = &mut self.seats[seat];
-        if word >> 30 != pad as u32 || ((word >> 17) & 8191) != (search.revision & 8191) {
-            return;
-        }
         let scrap = |kind: &str| self.stock.one(kind, format!("field-p{seat}-{}-{kind}", search.serial), 1, 0);
         let pack = &mut self.packs[pad];
-        let opened = source.and_then(|id| search.index(id).ok());
         let grid = opened.map(|index| &mut search.sources[index].grid);
         // A stack can grow even when every cell is occupied. Track the quantity taken at the source.
         let taking = (word >> 15) & 3 == 1 && word & (256 | 128) == 256;
@@ -561,7 +556,7 @@ impl Finds {
 }
 
 impl Run {
-    /// The only actions allowed are moving, toggling a lock, scrapping for materials and closing.
+    /// Handle quick loot, individual moves, locks, dismantling and closing the current source.
     pub(crate) fn cargo(&mut self, word: u32) {
         if word == 1 {
             if let Some(operation) = &mut self.operation {

@@ -518,3 +518,56 @@ fn the_squad_s_alloy_is_one_haul_and_a_pile_both_commanders_took_counts_once() {
     assert_eq!(items(&cargo(&mut run, 0), "pack").len(), 2, "each commander has their own pile there");
     assert_eq!(haul(&run), pile);
 }
+
+#[test]
+fn quick_loot_on_both_pads_recovers_one_shared_haul_and_keeps_the_original_weapon() {
+    let mut run = mission(SEED, true);
+    for seat in 0..2 {
+        put(&mut run, seat, ALLOY);
+    }
+    play(&mut run, 0.7, [USE; 2]);
+    // Wrong pad, unknown operand, stale search and a commander outside reach.
+    run.seen_by(1, |run| run.act(&Act::Cargo((1 << 17) | 2)));
+    order(&mut run, 1, 1, 3);
+    order(&mut run, 1, 0, 2);
+    put(&mut run, 1, LANDING);
+    order(&mut run, 1, 1, 2);
+    put(&mut run, 1, ALLOY);
+    assert!(items(&cargo(&mut run, 1), "pack").is_empty());
+    // Use the wire decoder and the live squad tick. Both commanders can keep
+    // firing while collecting the same deposit in one frame.
+    let inputs = [0u32, 1].map(|seat| {
+        let word = (seat << 30) | (1 << 17) | 2;
+        let raw = format!(r#"{{"fire":true,"acts":[{{"cargo":{word}}}]}}"#);
+        Input::from_json(&parse(&raw).expect("input JSON")).expect("quick loot")
+    });
+    run.tick_company([Some(&inputs[0]), Some(&inputs[1]), None, None]);
+    for seat in 0..2 {
+        assert_eq!(number(&soldier(&run, seat), "shots"), 1.);
+        assert!(items(&cargo(&mut run, seat), "source").is_empty());
+        assert_eq!(receipts(&mut run, seat), [("alloy".into(), 3)]);
+    }
+    assert_eq!(number(&result(&run), "alloy"), 3.);
+    put(&mut run, 1, WEAPON);
+    play(&mut run, 0.2, [IDLE; 2]);
+    play(&mut run, 0.7, [IDLE, USE]);
+    let shown = cargo(&mut run, 1);
+    let revision = number(&shown, "revision") as u32;
+    let original = items(&shown, "source");
+    assert_eq!(original.len(), 2);
+    order(&mut run, 1, 1, 2);
+    assert_eq!(cargo(&mut run, 1), shown);
+    order(&mut run, 1, revision, 2);
+    let after = cargo(&mut run, 1);
+    assert!(items(&after, "source").is_empty());
+    for item in original {
+        assert!(
+            items(&after, "pack")
+                .iter()
+                .any(|row| row.get("id") == item.get("id") && row.get("tier") == item.get("tier"))
+        );
+    }
+    order(&mut run, 1, revision, 2);
+    assert_eq!(cargo(&mut run, 1), after);
+    assert_eq!(receipts(&mut run, 1), [("alloy".into(), 3), ("weapon".into(), 1)]);
+}
