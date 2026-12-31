@@ -848,7 +848,8 @@ See [[The War]] for what the next squad inherits.
   it left behind takes up with another band.
 - **Field Director** (`sortie/bands/director.rs`) runs only on open operations. Six seconds after landing,
   then once per second, it considers one formation for the quietest eligible part of the squad. Nearby
-  commanders share the wait. Split parties share two live patrols and the existing enemy limits. The Director
+  commanders within 75 m share the wait, including on rejoin. Split parties share two live
+  patrols and the existing enemy limits. The Director
   leaves room for a full objective pack, waits through calls, carries and fights, and gives priority to
   crossings. Difficulty, nearby threats, contested sites, mission progress and the transmitter affect the wait.
   A cleared nest removes its local source. An exhausted sector stays exhausted.
@@ -860,6 +861,9 @@ See [[The War]] for what the next squad inherits.
   worth of guards per post. Objective waves, breaches and room nests have their own rules.
 - **Losing a nest** removes its share of uncommitted stock and of a migration that hasn't left yet.
   Clearing the colony cancels the remaining departure. Troops already marching survive the loss.
+  A post with guards awaiting safe ground or a free slot still counts as occupied. It retries
+  once per second in range. Late arrivals give an audible warning and emerge in sequence.
+  Destroying the last nest still clears its camp. Successful hatches stop at the garrison limit.
   No survey replenishes the colony. An operation ends this history when the squad returns to orbit.
 - **Territory** follows camps, caches, staffed outposts and separate job sites. Within 135 m, the nearest
   region changes how quickly quiet time accrues. A real sighting or sound can raise an alert. A report
@@ -886,19 +890,25 @@ See [[The War]] for what the next squad inherits.
   the terrain, available room and danger can all reduce the force. The rear may follow an unengaged
   vanguard for twelve seconds. Every enemy within 65 m still contributes to local pressure.
 - **Patrol intelligence** samples active mobile groups twice a second. A confirmed loss can send
-  another group to the last report. A wounded survivor must reach shouting distance to pass on a warning.
+  another group to the last report. A direct hit identifies the shooter only with a clear view.
+  An explosion can prompt a search without identifying a nearby soldier. Reports rotate between
+  groups so an isolated messenger cannot stall a separate contact.
+  A wounded survivor must reach shouting distance to pass on a warning.
   Two unambiguous sightings of the same fleeing soldier can send a flanking band toward an estimated
   crossing. Losing sight leaves the search at that point. No order grants a target through cover.
 - **The friendly line** sends an available pair along a surveyed route while a sentry remains at the
   post. Spot a real incoming assault within 95 m to warn the defenders automatically. A visible
-  approach turns the guards toward the reported position. A lost post can increase the extraction
+  approach turns the guards toward the reported position. Withdrawing raiders end the warning.
+  When one member is wounded, another healthy pair can patrol. A lost post can increase the extraction
   force. Hard and higher can roll a single roaming Bulwark on a suitable satellite in hostile territory.
   It replaces the optional sentry. Hunt reserves its own boss.
 - **Local diagnostics** require a separate developer WebAssembly module. Build with
   `cargo build --locked --release --target wasm32-unknown-unknown -p mission-wasm --features director`
   and copy `target/wasm32-unknown-unknown/release/mission_wasm.wasm` to `generated/wasm/director.wasm`.
   Start the development client on loopback and include `director=1` in the query string.
-  For Company, both services must also be local. The overlay reads the predicted simulation twice
+  For Company, both services must also be local. A Company deployment compiles one module and
+  gives each prediction copy independent memory. A missing or unusable diagnostic module falls
+  back to the normal mission. The overlay reads the predicted simulation twice
   a second. It draws each group's position, order and destination, region strength and reserves,
   per-seat waits and use of the active budget. Release modules omit both inspection exports.
 - **Small roaming groups** of two to five use the regular band navigator. Husks investigate unopened supplies

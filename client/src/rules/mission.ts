@@ -566,9 +566,8 @@ const AGAIN_MS = 2000;
 
 /** The mission's module, fetched and compiled, and asked for once more where that fails. Throws `MissionNotLoaded`
  *  where it fails again. */
-export function loadModule(
-  url = new URL('../../../generated/wasm/mission.wasm', import.meta.url),
-): Promise<WebAssembly.Module> {
+export function loadModule(): Promise<WebAssembly.Module> {
+  const url = new URL('../../../generated/wasm/mission.wasm', import.meta.url);
   const compiled = () => WebAssembly.compileStreaming(fetch(url));
   return compiled()
     .catch(() => new Promise((again) => setTimeout(again, AGAIN_MS)).then(compiled))
@@ -578,5 +577,4 @@ export function loadModule(
 }
 
 /** The mission, loaded as the page starts. */
-export const loadMission = async (developer?: Promise<WebAssembly.Module>) =>
-  missionFrom(await (developer ?? loadModule()), !!developer);
+export const loadMission = async () => missionFrom(await loadModule());

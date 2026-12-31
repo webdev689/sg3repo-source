@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { openCompanyDoor } from '../../../shared/rooms/companyDoor.ts';
 import { MISSION_WASM, ROOM_WASM } from '../../../shared/rooms/roomWasmForTests.ts';
-import { companyFrom, loadCompany } from '../rules/company.ts';
-import { loadMission, missionFrom } from '../rules/mission.ts';
+import { companyFrom, loadFieldRules } from '../rules/company.ts';
+import { missionFrom } from '../rules/mission.ts';
 import { OPTIONS } from './deploymentForTests.ts';
 import { DirectorView } from './directorView.ts';
 import { together } from './sharedPlay.ts';
@@ -16,6 +16,41 @@ test('the release module has no inspector and is refused when developer exports 
   assert.throws(() => companyFrom(MISSION_WASM, true), /lacks function company_director/);
 });
 
+test('a regular Company deployment loads mission.wasm once and uses separate rules memory', async (t) => {
+  const bytes = new Uint8Array(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+  const served = t.mock.method(globalThis, 'fetch', (url: URL) => {
+    assert.ok(url.pathname.endsWith('/generated/wasm/mission.wasm'));
+    return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } }));
+  });
+  const [solo, shared] = await loadFieldRules(true);
+  assert.ok(shared);
+  assert.equal(served.mock.callCount(), 1);
+  solo.make(null, OPTIONS, 42);
+  assert.ok(solo.state());
+  assert.equal(shared.state(), null);
+  assert.equal(shared.director, undefined);
+  assert.equal(solo.director, undefined);
+});
+
+test('a missing or incompatible inspector leaves regular solo and Company deployments available', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const bytes = new Uint8Array(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+  let missing = true;
+  const served = t.mock.method(globalThis, 'fetch', (url: URL) => {
+    if (url.pathname.endsWith('/director.wasm') && missing) return Promise.reject(new TypeError('missing director'));
+    return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } }));
+  });
+  for (const company of [false, true]) {
+    const [solo, shared] = await new DirectorView().rules(company);
+    assert.equal(solo.director, undefined);
+    assert.equal(!!shared, company);
+    assert.equal(shared?.director, undefined);
+    missing = false;
+  }
+  assert.equal(warn.mock.callCount(), 2);
+  assert.equal(served.mock.callCount(), 4);
+});
+
 const path = process.env.STARGRIM_DIRECTOR_WASM;
 if (path)
   test('the inspector reads a solo run and one of two Company pages without changing turns or the normal view', async (t) => {
@@ -25,8 +60,9 @@ if (path)
       assert.ok(url.pathname.endsWith('/generated/wasm/director.wasm'));
       return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': 'application/wasm' } }));
     });
-    const module = new DirectorView().module();
-    const [rules, guest, compiled] = await Promise.all([loadMission(module), loadCompany(module), module]);
+    const [rules, guest] = await new DirectorView().rules(true);
+    assert.ok(guest);
+    const compiled = new WebAssembly.Module(bytes);
     assert.equal(served.mock.callCount(), 1);
     assert.throws(() => missionFrom(compiled), /exports function mission_director/);
     assert.throws(() => companyFrom(compiled), /exports function company_director/);

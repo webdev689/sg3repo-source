@@ -3,7 +3,7 @@
 import type { FlownGround } from '../../../shared/rooms/rally.ts';
 import type { DirectorSource } from './director.ts';
 import type { MissionInput } from './input.ts';
-import { loadModule, type MissionEvent, type MissionState } from './mission.ts';
+import { loadModule, missionFrom, type MissionEvent, type MissionState } from './mission.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 
 export interface SharedMission extends DirectorSource {
@@ -53,5 +53,8 @@ export function companyFrom(module: WebAssembly.Module, developer = false): Shar
   };
 }
 
-export const loadCompany = async (developer?: Promise<WebAssembly.Module>): Promise<SharedMission> =>
-  companyFrom(await (developer ?? loadModule()), !!developer);
+/** Fetch and compile once per deployment. Never share instance memory between solo and Company. */
+export async function loadFieldRules(company: boolean) {
+  const module = await loadModule();
+  return [missionFrom(module), company ? companyFrom(module) : undefined] as const;
+}

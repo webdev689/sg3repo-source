@@ -128,6 +128,9 @@ impl Group {
 pub(in crate::sortie) struct Intelligence {
     sample: f64,
     rest: f64,
+    // Give each eligible witness a turn even when the first one has nobody to tell.
+    next_warning: usize,
+    next_flight: usize,
     records: Vec<Record>,
     missing: Vec<Missing>,
     runner: Option<Runner>,
@@ -146,6 +149,14 @@ impl Intelligence {
             self.runner = None;
         }
         self.sample = 0.;
+    }
+
+    /// A wiped band can be reassigned this very tick, before the next survey.
+    /// Confirm the loss with the ordinary group count while the old leader still belongs to it.
+    pub(super) fn casualty(&mut self, band: usize, actor: u32) {
+        if self.records.get(band).is_some_and(|record| record.leader == Some(actor)) {
+            self.sample = 0.;
+        }
     }
 
     pub(super) fn retreat(&self, band: usize) -> Option<Place> {
@@ -326,12 +337,15 @@ impl Sortie {
                 && !record.ran
                 && apart(group.at(), band.seen) > 6.
             {
-                survivor.get_or_insert(id);
+                if survivor.is_none_or(|first| first < plan.next_warning && id >= plan.next_warning) {
+                    survivor = Some(id);
+                }
             } else if now >= record.flank_again
                 && let (Some(first), Some(last)) = (before, record.sight)
+                && flight.is_none_or(|(prior, _)| prior < plan.next_flight && id >= plan.next_flight)
                 && let Some(route) = last.escape(first, group.at())
             {
-                flight.get_or_insert((id, route));
+                flight = Some((id, route));
             }
         }
         let due = plan.missing.first().is_some_and(|lost| now >= lost.due);
@@ -340,6 +354,7 @@ impl Sortie {
         }
         let spare = self.room(run).saturating_sub(self.rules().pack);
         if let Some(from) = survivor {
+            self.intelligence.next_warning = from + 1;
             let band = &self.bands[from];
             let at = groups[from].at();
             let away = |point| apart(point, band.seen) > apart(at, band.seen) && apart(point, at) < 30.;
@@ -367,9 +382,10 @@ impl Sortie {
                 return;
             }
         }
-        if let Some((from, route)) = flight
-            && let Some(to) =
-                self.listener(spare, groups, route.ahead, |at| route.beside(at) && apart(groups[from].at(), at) < 90.)
+        let Some((from, route)) = flight else { return };
+        self.intelligence.next_flight = from + 1;
+        if let Some(to) =
+            self.listener(spare, groups, route.ahead, |at| route.beside(at) && apart(groups[from].at(), at) < 90.)
             && let Some(land) = run.land.as_deref()
         {
             let [x, z] = route.ahead;
@@ -384,6 +400,8 @@ impl Sortie {
         let plan = &self.intelligence;
         out.number("intelSample", plan.sample);
         out.number("intelRest", plan.rest);
+        out.whole("warnTurn", plan.next_warning as u32);
+        out.whole("flankTurn", plan.next_flight as u32);
         for (id, record) in plan.records.iter().enumerate() {
             let Some(leader) = record.leader else { continue };
             out.whole("watchBand", id as u32);

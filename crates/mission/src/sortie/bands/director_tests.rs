@@ -255,3 +255,31 @@ fn solo_ai_recruits_share_the_commanders_schedule_and_change_only_local_strength
     assert_eq!(team.host.len(), solo.host.len() + 1);
     assert!(team.host.iter().all(|foe| hidden_from_team(&team, [foe.x, foe.z], foe.kind)));
 }
+
+#[test]
+fn a_returning_commander_cannot_cancel_a_nearby_partys_recovery() {
+    let mut run = mission(2);
+    with(&mut run, |sortie, run| {
+        let wait = [Some([0., 150.]), Some([2., 150.]), None, None];
+        for delayed in [0, 1] {
+            sortie.director.delay = [0.; SEATS];
+            sortie.director.delay[delayed] = 30.;
+            assert_eq!(sortie.sector(run, &wait, 6), None, "seat {delayed} is still recovering");
+            let mut split = wait;
+            split[1] = Some([150., 0.]);
+            let (seat, _, _) = sortie.sector(run, &split, 6).expect("the other road remains eligible");
+            assert_eq!(seat, 1 - delayed);
+        }
+    });
+}
+
+#[test]
+fn a_downed_or_absent_commander_cannot_charge_a_new_patrol() {
+    let mut run = mission(2);
+    with(&mut run, |sortie, run| {
+        let away = [Some([0., 150.]), None, None, None];
+        sortie.director.delay = [0., 30., 0., 0.];
+        assert_eq!(sortie.sector(run, &away, 6), Some((0, [0., 150.], 0)));
+        assert_eq!(sortie.director.delay[1], 30.);
+    });
+}

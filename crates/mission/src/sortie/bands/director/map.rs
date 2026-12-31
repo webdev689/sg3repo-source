@@ -70,14 +70,13 @@ impl Sortie {
         }
         out.close("]");
         out.open("pressure", "[");
-        for (seat, body) in run.standing() {
-            if run.squad.as_ref().is_some_and(|party| party.is_away(seat)) {
-                continue;
-            }
+        let party = run.field_party();
+        for (seat, body) in party.iter().enumerate() {
+            let Some([x, z]) = *body else { continue };
             out.open("", "{");
             out.whole("seat", seat as u32);
-            out.number("x", body.x);
-            out.number("z", body.z);
+            out.number("x", x);
+            out.number("z", z);
             out.number("value", self.director.delay[seat]);
             out.close("}");
         }
@@ -85,7 +84,7 @@ impl Sortie {
         out.open("groups", "[");
         for (id, road) in world.roads.iter().enumerate() {
             let (at, to) = road.position(self.t);
-            let near = run.nearest(at[0], at[1]) < 185.;
+            let near = party.iter().flatten().any(|&body| apart(at, body) < 185.);
             Group {
                 id,
                 tier: if near { "distant" } else { "strategic" },
@@ -116,6 +115,8 @@ impl Sortie {
             }
             .write(out);
         }
+        // Band slots grow throughout the sortie. Put guardians in the odd offsets, separate
+        // from the even band offsets, so a newly created band never renumbers a guardian.
         let bands = slots + MAX_ROUTES;
         let mut live = alloc::vec![(0,[0.;2]);self.bands.len()];
         for foe in run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
@@ -127,16 +128,26 @@ impl Sortie {
                 *count += 1;
             } else if foe.kind == Kind::Bulwark {
                 let at = [foe.x, foe.z];
-                let to = run.front.as_deref().and_then(|front| front.guard_route(foe)).unwrap_or(at);
+                // Show the primary locked lane through windup and impact. Once committed,
+                // a moving soldier cannot redirect the blow or the displayed arrow.
+                let locked = foe.wind || foe.status == Status::Attack;
+                let mark = if locked {
+                    foe.volley.as_ref().and_then(|order| order.tracks.first()).map(|[_, end]| [end.x, end.z])
+                } else if foe.t >= 0. {
+                    run.guard_mark(foe)
+                } else {
+                    None
+                };
+                let to = mark.or_else(|| run.front.as_deref()?.guard_route(foe)).unwrap_or(at);
                 Group {
-                    id: bands + self.bands.len() + foe.id as usize,
+                    id: bands + 2 * foe.id as usize + 1,
                     tier: "live",
                     at,
                     from: at,
                     to,
                     count: 1,
                     order: "bulwark",
-                    alert: false,
+                    alert: locked || mark.is_some(),
                 }
                 .write(out);
             }
@@ -167,7 +178,7 @@ impl Sortie {
             let to =
                 self.intelligence.retreat(id).map_or(if alert { band.seen } else { band.bound }, |[x, _, z]| [x, z]);
             Group {
-                id: band.field.map_or(bands + id, |slot| slots + slot),
+                id: band.field.map_or(bands + 2 * id, |slot| slots + slot),
                 tier: "live",
                 at,
                 from,
@@ -179,5 +190,64 @@ impl Sortie {
             .write(out);
         }
         out.close("]");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::json::{Value, parse};
+    use crate::parts::{Spot, Volley};
+    use crate::sortie::bands::travel::tests::{at, field_run, with};
+
+    fn guardian(run: &Run) -> Value {
+        let map = parse(&run.director_json()).expect("snapshot");
+        let Some(Value::Array(groups)) = map.get("groups") else { panic!("groups") };
+        groups.iter().find(|group| group.get("order").and_then(Value::text) == Some("bulwark")).expect("sentry").clone()
+    }
+
+    #[test]
+    fn the_same_guardian_keeps_its_id_as_the_operation_adds_bands() {
+        let mut run = field_run(&[], 1);
+        run.spawn(Kind::Bulwark, 0., 12., 0.);
+        let before = guardian(&run);
+        with(&mut run, |sortie, _| sortie.bands.push(Band::new([9., 18.])));
+        assert_eq!(before.get("id"), guardian(&run).get("id"));
+    }
+
+    #[test]
+    fn the_guardians_visible_target_yields_to_the_locked_strike_until_it_lands() {
+        let mut run = field_run(&[], 1);
+        at(&mut run, 0, [0., 20.]);
+        let index = run.spawn(Kind::Bulwark, 0., 12., 0.);
+        assert_eq!(run.guard_mark(&run.host[index]), Some([0., 20.]));
+        let before = run.fingerprint();
+        let seen = guardian(&run);
+        assert_eq!(run.fingerprint(), before);
+        assert_eq!(seen.get("alert"), Some(&Value::Bool(true)));
+        assert_eq!(seen.get("toZ").and_then(Value::number), Some(20.));
+        let foe = &mut run.host[index];
+        foe.wind = true;
+        foe.volley = Some(Volley {
+            tracks: alloc::vec![[Spot { x: 0., z: 12. }, Spot { x: 0., z: 18. }]],
+            phase: 0,
+            radius: 1.,
+            power: 18.,
+            start: 0.,
+            finish: 1.,
+        });
+        assert_eq!(guardian(&run).get("toZ").and_then(Value::number), Some(18.));
+        run.host[index].wind = false;
+        run.host[index].status = Status::Attack;
+        assert_eq!(guardian(&run).get("toZ").and_then(Value::number), Some(18.));
+    }
+
+    #[test]
+    fn each_company_page_lists_the_same_seats_in_order() {
+        let mut run = field_run(&[], 4);
+        let before = run.director_json();
+        for seat in 1..4 {
+            run.as_commander(seat, |run| assert_eq!(run.director_json(), before));
+        }
     }
 }

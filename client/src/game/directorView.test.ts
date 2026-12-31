@@ -42,6 +42,7 @@ const status: DirectorState = {
 function strokes() {
   const images: [unknown, number, number, number, number][] = [];
   const labels: string[] = [];
+  const locations = new Map<string, [number, number]>();
   const positions: number[][] = [];
   const routes: number[][] = [];
   const ctx = new Proxy(
@@ -50,11 +51,14 @@ function strokes() {
         images.push([image, ...(coords.slice(-4) as [number, number, number, number])]),
       translate: (...args: number[]) => positions.push(args),
       lineTo: (...args: number[]) => images.length && routes.push(args),
-      fillText: (name: string) => labels.push(name),
+      fillText: (name: string, x: number, y: number) => {
+        locations.set(name, [x, y]);
+        labels.push(name);
+      },
     },
     { get: (obj, key) => (Reflect.get(obj, key) as unknown) ?? (() => {}) },
   ) as unknown as Pen;
-  return { ctx, images, labels, positions, routes };
+  return { ctx, images, labels, locations, positions, routes };
 }
 
 test('director plots true chart coordinates for every tier, group goals, region control, cap and seat wait', () => {
@@ -96,6 +100,30 @@ test('director plots true chart coordinates for every tier, group goals, region 
   assert.ok(labels.includes('48 / 48'));
   assert.equal(labels.includes('#8 patrol'), false);
   assert.equal(labels.includes('P4 9s'), false);
+});
+
+test('stacked commanders and collocated group IDs stay legible at the map edge in either layout', () => {
+  for (const compact of [true, false]) {
+    const { ctx, images, locations } = strokes();
+    const pressure = [3, 0, 2, 1].map((seat) => ({ seat, x: seat < 2 ? 102 : 169, z: -300, value: 8 }));
+    const groups = [89, 90].map((id) => ({ ...group, id, tier: 'live' as const, x: 102, z: -300 }));
+    drawDirector(ctx, chart, { ...status, pressure, groups }, 0, compact);
+    const [, left, top, side] = images[0]!;
+    const occupied: [number, number, number][] = [];
+    for (const [name, half] of [
+      ['1·2·3·4', 20],
+      ['89', 9],
+      ['90', 9],
+    ] as const) {
+      const position = locations.get(name);
+      assert.ok(position, name);
+      const [x, y] = position;
+      assert.ok(x >= left + half && x <= left + side - half && y >= top + 5 && y <= top + side - 5);
+      for (const [otherX, otherY, otherHalf] of occupied)
+        assert.ok(Math.abs(otherX - x) >= half + otherHalf || Math.abs(otherY - y) >= 10);
+      occupied.push([x, y, half]);
+    }
+  }
 });
 
 test('no chart or callback on a release or closed deployment, one canvas, two surveys a second and no stale frame on rewind', (t) => {

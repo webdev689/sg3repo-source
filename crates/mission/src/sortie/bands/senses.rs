@@ -11,21 +11,48 @@ impl Band {
 }
 
 impl Run {
-    pub(crate) fn observe_band(&mut self, foe: &mut Enemy, dt: f64) {
-        let Some(roam) = foe.roam.as_mut() else { return };
-        if foe.hp <= 0. || foe.t + dt < 0. {
+    /// The hit still belongs to the soldier who fired it. A gunner can hit over
+    /// cover without showing their body. In that case the shot still makes noise.
+    pub(crate) fn alert_shooter(&mut self, index: usize) {
+        let foe = &self.host[index];
+        let Some(roam) = foe.roam else { return };
+        if foe.hp <= 0. || foe.t < 0. {
             return;
         }
-        // A hit names its source before the nearest-soldier choice can overwrite it.
-        let hit = foe.hurt > 0. && foe.field_hit.is_none_or(|at| self.t - at > 0.2);
-        if !hit {
-            if foe.kind == Kind::Nest || foe.intent.cast.is_some() {
-                return;
+        self.with_operation(|operation, run| {
+            let Operation::Sortie(sortie) = operation else { return };
+            let band = &mut sortie.bands[roam.band];
+            let foe = &run.host[index];
+            if !band.sent
+                && let Some((slot, body, ..)) = run.band_candidates(foe.prey).find(|&(slot, ..)| slot == foe.prey)
+                && let Some(land) = run.land.as_deref()
+                && land.sees(&run.damage, run.band_eye(foe), [body.x, body.y, body.z])
+            {
+                band.sight(sortie.t, slot, body);
             }
-            roam.looks -= dt;
-            if roam.looks > 0. {
-                return;
+        });
+    }
+
+    fn band_eye(&self, foe: &Enemy) -> [f64; 3] {
+        [foe.x, self.soles(foe) + foe.size() * 0.75, foe.z]
+    }
+
+    pub(crate) fn observe_band(&mut self, foe: &mut Enemy, dt: f64) {
+        let Some(roam) = foe.roam.as_mut() else { return };
+        if foe.hp <= 0. {
+            if foe.age == 0.
+                && let Some(Operation::Sortie(sortie)) = self.operation.as_deref_mut()
+            {
+                sortie.intelligence.casualty(roam.band, foe.id);
             }
+            return;
+        }
+        if foe.t + dt < 0. || foe.kind == Kind::Nest || foe.intent.cast.is_some() {
+            return;
+        }
+        roam.looks -= dt;
+        if roam.looks > 0. {
+            return;
         }
         roam.looks = LOOKS;
         let band = roam.band;
@@ -47,15 +74,9 @@ impl Sortie {
         if band.sent {
             return;
         }
-        if foe.hurt > 0. && foe.field_hit.is_none_or(|at| run.t - at > 0.2) {
-            if let Some((slot, body, _, _)) = run.band_candidates(foe.prey).find(|&(slot, ..)| slot == foe.prey) {
-                band.sight(self.t, slot, body);
-            }
-            return;
-        }
         let Some(land) = run.land.as_deref() else { return };
         let reach = if band.wary(self.t) { HUNTS } else { SEES };
-        let eye = [foe.x, run.soles(foe) + foe.size() * 0.75, foe.z];
+        let eye = run.band_eye(foe);
         let mut best = f64::INFINITY;
         let mut seen = None;
         let mut heard = None;

@@ -119,7 +119,7 @@ impl Front {
         let repair_time = if self.has(super::ENGINEERS) { 5.2 } else { 8. };
         let mut standing = run.standing();
         standing.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
-        let warned = self.warn(run, &standing);
+        let warned = self.warn(run, op, &standing);
         for (i, site) in self.sites.iter_mut().enumerate() {
             site.covered = false;
             site.contested = false;

@@ -307,3 +307,62 @@ fn investigation_queue_is_bounded_and_never_borrows_an_objective_raid() {
         assert!(sortie.intelligence.missing.is_empty());
     });
 }
+
+#[test]
+fn a_confirmed_loss_survives_band_reuse_between_scheduled_surveys() {
+    let mut run = field_run(&[], 1);
+    at(&mut run, 0, [0., 135.]);
+    let old = patrol(&mut run, [0., 30.], [-50., 30.], 2);
+    run.tick(&Input::default());
+    let fallen = [run.host[0].x, run.host[0].lift, run.host[0].z];
+    run.fell(0);
+    run.fell(1);
+    run.tick(&Input::default());
+    assert_eq!(patrol(&mut run, [75., 30.], [80., 30.], 2), old);
+    for _ in 0..40 {
+        run.tick(&Input::default());
+    }
+    with(&mut run, |sortie, _| {
+        assert_eq!(sortie.intelligence.missing.len(), 1);
+        assert_eq!(sortie.intelligence.missing[0].at, fallen);
+        assert_eq!(sortie.intelligence.records[old].peak, 2);
+    });
+}
+
+#[test]
+fn an_isolated_survivor_cannot_block_a_warning_in_a_different_sector() {
+    let mut run = field_run(&[], 2);
+    let isolated = patrol(&mut run, [-110., 30.], [-130., 30.], 1);
+    let near = patrol(&mut run, [0., 30.], [-40., 30.], 1);
+    let listener = patrol(&mut run, [18., 30.], [18., 80.], 2);
+    for foe in &mut run.host[..2] {
+        foe.hp = foe.full * 0.3;
+    }
+    at(&mut run, 0, [-125., 30.]);
+    at(&mut run, 1, [-21., 30.]);
+    let input = Input::default();
+    for _ in 0..45 {
+        run.tick_company([Some(&input), Some(&input), None, None]);
+    }
+    assert_eq!(order(&mut run, isolated), "");
+    assert_eq!(order(&mut run, near), "retreat");
+    with(&mut run, |sortie, _| assert_eq!(sortie.intelligence.runner.expect("relay").to, listener));
+}
+
+#[test]
+fn a_fleeing_commander_without_a_nearby_flank_does_not_consume_another_sectors_intercept() {
+    let mut run = field_run(&[], 2);
+    patrol(&mut run, [-120., 30.], [-135., 30.], 2);
+    patrol(&mut run, [0., 30.], [-35., 30.], 2);
+    let flank = patrol(&mut run, [54., 70.], [54., 120.], 2);
+    at(&mut run, 0, [-104., 30.]);
+    at(&mut run, 1, [16., 30.]);
+    let moving = Input { held: Held { x: 1., ..Held::default() }, look: Some((0., 0.)), ..Input::default() };
+    for _ in 0..95 {
+        run.tick_company([Some(&moving), Some(&moving), None, None]);
+        if order(&mut run, flank) == "intercept" {
+            break;
+        }
+    }
+    assert_eq!(order(&mut run, flank), "intercept");
+}

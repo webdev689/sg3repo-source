@@ -6,7 +6,8 @@ import type { Screen } from '../mission/scene/screen.ts';
 import { stickReach } from '../mission/scene/touch.ts';
 import { amber, cutOn, glow, muted, night, paper } from '../mission/scene/watchInk.ts';
 import type { DirectorGroup, DirectorRegion, DirectorSource, DirectorState } from '../rules/director.ts';
-import { loadModule } from '../rules/mission.ts';
+import { companyFrom, loadFieldRules } from '../rules/company.ts';
+import { missionFrom } from '../rules/mission.ts';
 import { label } from './courtControls.ts';
 import { OVERLAY_SCALE } from './layers.ts';
 
@@ -43,6 +44,14 @@ function groupMark(ctx: Pen, x: number, y: number, tier: DirectorGroup['tier'], 
     ctx.stroke();
   }
 }
+
+interface Marker {
+  x: number;
+  y: number;
+  half: number;
+}
+
+const overlaps = (a: Marker, b: Marker) => Math.abs(a.x - b.x) < a.half + b.half && Math.abs(a.y - b.y) < 11;
 
 function map(
   ctx: Pen,
@@ -94,30 +103,69 @@ function map(
     }
     ctx.stroke();
   }
-  for (const group of groups) groupMark(ctx, across(group.x), down(group.z), group.tier, group.alert);
-  for (const group of focus) {
+  const taken: Marker[] = [];
+  for (const group of groups) {
     const x = across(group.x),
       y = down(group.z);
-    const middle = x < left + side / 2 ? x + 15 : x - 15;
-    ctx.fillStyle = night;
-    ctx.fillRect(middle - 9, y - 5, 18, 10);
-    label(ctx, String(group.id), middle, y, 9, group.alert ? red : tiers[group.tier], 17, 'DM', 'center');
+    groupMark(ctx, x, y, group.tier, group.alert);
+    taken.push({ x, y, half: group.alert ? 7 : 5 });
   }
-  // Commanders land within a few metres of each other. Merge only overlapping labels,
-  // independent of the rules' party membership, and keep each wait in the table.
-  const badges: { x: number; y: number; seats: number[] }[] = [];
+  // Badges grow as seats join them. Check the new width against earlier badges,
+  // including any that were moved inward at the edge of the chart.
+  const badges: (Marker & { seats: number[] })[] = [];
   for (const member of pressure) {
-    const x = across(member.x),
+    const seats = [member.seat + 1];
+    let x = across(member.x),
       y = down(member.z);
-    const other = badges.find((badge) => Math.hypot(badge.x - x, badge.y - y) < 10);
-    if (other) other.seats.push(member.seat + 1);
-    else badges.push({ x, y, seats: [member.seat + 1] });
+    for (;;) {
+      const half = seats.length * 5;
+      const badge = {
+        x: Math.max(left + half, Math.min(left + side - half, x)),
+        y: Math.max(top + 5, Math.min(top + side - 5, y)),
+        half,
+        seats,
+      };
+      const other = badges.findIndex((placed) => overlaps(badge, placed));
+      if (other < 0) {
+        badges.push(badge);
+        break;
+      }
+      const merged = badges.splice(other, 1)[0]!;
+      seats.push(...merged.seats);
+      x += ((merged.x - x) * merged.seats.length) / seats.length;
+      y += ((merged.y - y) * merged.seats.length) / seats.length;
+    }
   }
-  for (const { x, y, seats } of badges) {
-    const half = 5 + (seats.length - 1) * 5;
-    const center = Math.max(left + half, Math.min(left + side - half, x));
-    cutOn(ctx, center - half, y - 5, half * 2, 10, 3, glow, night);
-    label(ctx, seats.join('·'), center, y, 9, night, half * 2 - 2, 'DM', 'center');
+  taken.push(...badges);
+  for (const { x, y, half, seats } of badges) {
+    cutOn(ctx, x - half, y - 5, half * 2, 10, 3, glow, night);
+    label(ctx, seats.sort((a, b) => a - b).join('·'), x, y, 9, night, half * 2 - 2, 'DM', 'center');
+  }
+  // Keep each rotating ID beside its own marker, clear of the other ID and commanders.
+  // If the chart is crowded the coordinates and ID remain in the rows below it.
+  for (const group of focus) {
+    const x = Math.max(left + 9, Math.min(left + side - 9, across(group.x))),
+      y = Math.max(top + 5, Math.min(top + side - 5, down(group.z))),
+      offset = x < left + side / 2 ? 18 : -18;
+    const choices = [
+      [offset, 0],
+      [-offset, 0],
+      [0, 12],
+      [0, -12],
+      [offset, 12],
+      [offset, -12],
+    ] as const;
+    for (const [horizontal, vertical] of choices) {
+      const center = Math.max(left + 9, Math.min(left + side - 9, x + horizontal));
+      const middle = Math.max(top + 5, Math.min(top + side - 5, y + vertical));
+      const candidate = { x: center, y: middle, half: 9 };
+      if (taken.some((placed) => overlaps(candidate, placed))) continue;
+      taken.push(candidate);
+      ctx.fillStyle = night;
+      ctx.fillRect(center - 9, middle - 5, 18, 10);
+      label(ctx, String(group.id), center, middle, 9, group.alert ? red : tiers[group.tier], 17, 'DM', 'center');
+      break;
+    }
   }
   ctx.restore();
 }
@@ -131,7 +179,7 @@ export function drawDirector(ctx: Pen, chart: GroundChart, state: DirectorState,
   ctx.clearRect(0, 0, width, height);
   cutOn(ctx, 1, 1, width - 2, tall - 2, 7, '#071320f5', '#486173');
   label(ctx, 'FIELD DIRECTOR', 9, 14, 14, amber, 105, 'Barlow');
-  label(ctx, 'ACTIVE', 133, 14, 10, muted, 44);
+  label(ctx, 'BUDGET', 133, 14, 10, muted, 44);
   const { groups, regions, pressure, active, limit } = state;
   const reserves = regions.reduce((sum, region) => sum + region.reserve, 0);
   label(ctx, active + ' / ' + limit, 225, 14, 11, active >= limit ? red : paper, 52, 'DM', 'right');
@@ -170,7 +218,7 @@ export function drawDirector(ctx: Pen, chart: GroundChart, state: DirectorState,
       control[status],
     );
   }
-  label(ctx, 'PARTY WAIT', column, wait, 10, glow, 109);
+  label(ctx, 'QUIET WAIT', column, wait, 10, glow, 109);
   for (const { seat, value } of pressure)
     label(
       ctx,
@@ -211,8 +259,18 @@ export class DirectorView {
   private compact: boolean | undefined;
 
   /** Load only on deployment. The solo run and Company prediction still own separate instances. */
-  module() {
-    return loadModule(new URL('../../../generated/wasm/director.wasm', import.meta.url));
+  async rules(company: boolean) {
+    try {
+      const module = await WebAssembly.compileStreaming(
+        fetch(new URL('../../../generated/wasm/director.wasm', import.meta.url)),
+      );
+      return [missionFrom(module, true), company ? companyFrom(module, true) : undefined] as const;
+    } catch (error) {
+      // An absent or stale optional build should never block a deployment. Validate the normal
+      // module independently and keep its usual retry and error handling.
+      console.warn('Field Director unavailable. Loading regular mission rules.', error);
+      return loadFieldRules(company);
+    }
   }
 
   draw(source: Source | undefined, time: number | undefined, ctx: Pen, screen: Screen, touch: boolean) {

@@ -1,6 +1,6 @@
 //! Only the optional satellite can field a surface guardian. A roaming one replaces its
 //! sentry, with deployment and route both decided before the first landing update.
-use super::{Kind, Run, Sortie, apart};
+use super::{Enemy, Kind, Run, Sortie, apart};
 use crate::front::Front;
 use crate::maths::Random;
 use crate::sortie::Order;
@@ -9,6 +9,12 @@ type Point = [f64; 2];
 const CLEAR: f64 = 2.4;
 
 impl Sortie {
+    /// Reaching the post turns a band home. Splinter groups still on the approach
+    /// retain their own orders, even after the lead band turns back.
+    pub(crate) fn assaulting(&self, foe: &Enemy, post: Point) -> bool {
+        foe.roam.and_then(|roam| self.bands.get(roam.band)).is_some_and(|band| band.assault && band.bound == post)
+    }
+
     /// The returned endpoints belong only to the roaming variant. Ordinary Axis sentries
     /// still use their live nest. Reserve Hunt's target even before the beacon is armed.
     pub(crate) fn satellite_guard(
@@ -40,7 +46,7 @@ impl Sortie {
                 && run.vacant(70., |a, b| apart(at, [a, b]))
                 && run.host.iter().all(|foe| foe.hp <= 0. || apart(at, [foe.x, foe.z]) > 4.)
                 && run.vehicles.iter().all(|car| car.gap(x, z) > 4.)
-                && front.line().all(|ally| apart(at, [ally.x, ally.z]) > 4.)
+                && !front.occupied(x, z, 4.)
         };
         let at @ [x, z] = (0..16).find_map(|_| land.beside(&mut dice, camp, 9., 21.).filter(|&spot| valid(spot)))?;
         let leg = if wandering {

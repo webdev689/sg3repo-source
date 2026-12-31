@@ -2,6 +2,7 @@
 //! normal orders, ammunition, combat and death. Only their dispatch needs tracking.
 use super::{Enemy, Front, Point, Run, State, Task, Writer, gap, here, live};
 use crate::conquest::Conquest;
+use crate::operation::Operation;
 use crate::parts::Player;
 use crate::vehicle::turret::way;
 
@@ -34,8 +35,12 @@ impl Front {
     /// Switch ends on a slow clock. A blocked leg cannot pin the guardian indefinitely.
     /// Combat always takes priority, and no soldier's position is used to choose a leg.
     pub(crate) fn guard_route(&self, foe: &Enemy) -> Option<Point> {
+        self.guard_lane(foe).map(|ends| ends[(self.t / 23.) as usize % 2])
+    }
+
+    pub(crate) fn guard_lane(&self, foe: &Enemy) -> Option<[Point; 2]> {
         let (id, ends) = self.events.patrol?;
-        (foe.id == id).then(|| ends[(self.t / 23.) as usize % 2])
+        (foe.id == id).then_some(ends)
     }
 
     pub(super) fn attacking(&self) -> bool {
@@ -51,10 +56,13 @@ impl Front {
     /// One radio call when an attending commander looks at the approaching attackers.
     /// A snapshot of a sighting turns the sentry and recalls the wings. Nobody is granted
     /// a target lock, and an unseen force does not announce itself to the squad.
-    pub(super) fn warn(&mut self, run: &Run, standing: &[(usize, Player)]) -> Option<usize> {
+    pub(super) fn warn(&mut self, run: &Run, op: &Operation, standing: &[(usize, Player)]) -> Option<usize> {
         let attack = self.events.assault.as_mut()?;
         let post = &self.sites[attack.post];
-        let raiders = run.host.iter().filter(|foe| (attack.first..=attack.last).contains(&foe.id) && foe.hp > 0.);
+        let Operation::Sortie(sortie) = op else { return None };
+        let raiders = run.host.iter().filter(|foe| {
+            (attack.first..=attack.last).contains(&foe.id) && foe.hp > 0. && sortie.assaulting(foe, post.at)
+        });
         if self.evac || self.t >= attack.until || post.state == State::Lost || raiders.clone().next().is_none() {
             self.events.assault = None;
             return None;
@@ -109,7 +117,9 @@ impl Front {
         let count = self.base_count();
         if self.sites[..count].iter().any(|site| site.alarm)
             || self.details.iter().zip(&self.friends).any(|(detail, man)| {
-                live(man) && self.sites[detail.home].task == Task::Post && detail.route != detail.home
+                // A casualty may withdraw permanently to a different post. Only a wing
+                // still on an active search or response occupies the patrol slot.
+                live(man) && matches!(detail.watch.duty, super::duties::Duty::Search | super::duties::Duty::Respond)
             })
         {
             return;

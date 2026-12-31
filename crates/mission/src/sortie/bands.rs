@@ -18,7 +18,7 @@ pub(super) mod director;
 mod events;
 pub(super) mod intelligence;
 mod intercept;
-mod placement;
+pub(super) mod placement;
 mod senses;
 pub(super) mod travel;
 

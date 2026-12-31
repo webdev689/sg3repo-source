@@ -238,7 +238,7 @@ export async function runGame(
   });
   const missions = new Expedition({
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
-    load: () => startField(device, layers, stamps, !!squad, director?.module()),
+    load: () => startField(device, layers, stamps, !!squad, director),
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
     settled,

@@ -141,3 +141,104 @@ fn a_returning_commander_can_report_an_actual_approach_once_in_clear_sight() {
     assert!(!line.attacking());
     assert!(!line.sites[attack.post].alarm);
 }
+
+#[test]
+fn a_wounded_rifleman_withdrawing_to_another_post_cannot_block_future_patrols() {
+    let mut run = play(false, 1, 0);
+    run.host.clear();
+    let mut line = run.front.take().expect("garrison");
+    let hurt = line.details.iter().position(|detail| detail.home == 0 && detail.wing).expect("wing");
+    line.friends[hurt].hp = line.friends[hurt].full * 0.25;
+    line.sites[2].state = State::Held;
+    line.t = 12.;
+    run.with_operation(|op, run| {
+        line.update_sites(run, op);
+        line.command(run, op);
+        assert_eq!(line.details[hurt].route, 2);
+        assert_eq!(line.details[hurt].watch.duty, Duty::Withdraw);
+        line.t = 35.;
+        line.command(run, op);
+    });
+    assert_eq!(line.details[hurt].watch.duty, Duty::Withdraw);
+    assert!(line.details.iter().any(|detail| detail.home == 0 && detail.watch.duty == Duty::Search));
+    assert!(line.details.iter().any(|detail| detail.home == 0 && detail.watch.duty == Duty::Sentry));
+}
+
+#[test]
+fn survivors_on_the_return_leg_no_longer_warn_the_post() {
+    let mut run = play(false, 1, 1);
+    for _ in 0..120 {
+        run.tick(&Input::default());
+    }
+    let mut line = run.front.take().expect("garrison");
+    let attack = line.events.assault.expect("remote assault");
+    let post = line.sites[attack.post].at;
+    run.host.retain(|foe| foe.id == attack.first);
+    let raider = &mut run.host[0];
+    let [x, z] = here(raider);
+    [raider.x, raider.z] = post;
+    // The first living attacker arriving at the post sends the band back to the nest.
+    run.front = Some(line);
+    run.tick(&Input::default());
+    line = run.front.take().expect("garrison");
+    run.vehicles.clear();
+    let raider = run.host.iter_mut().find(|foe| foe.id == attack.first).expect("survivor");
+    [raider.x, raider.z] = [x, z];
+    assert!(live(raider));
+    stand(&mut run, [x, z + 25.]);
+    run.player.yaw = 0.;
+    run.player.pitch = -0.04;
+    run.with_operation(|op, run| line.update_sites(run, op));
+    assert!(!line.attacking());
+    assert!(line.reported(attack.post).is_none());
+    assert!(!line.sites[attack.post].alarm);
+}
+
+#[test]
+fn guardian_deployment_respects_riflemen_still_appearing() {
+    let mut packet = orders(false, 2, Some(4));
+    packet[4..8].copy_from_slice(&12_u32.to_le_bytes());
+    let mut run = crate::conquest::tests::deployed(&mut map(), &packet);
+    let mut line = run.front.take().expect("garrison");
+    line.muster(&mut run);
+    assert!(line.line().next().is_none());
+    let deploy = |run: &mut Run, line: &Front| {
+        run.with_operation(|op, run| {
+            let Operation::Sortie(sortie) = op else { panic!("open operation") };
+            let at = sortie.satellite().expect("optional nest");
+            sortie.satellite_guard(run, at, line.region, line);
+        });
+        here(run.host.iter().find(|foe| foe.kind == Kind::Bulwark).expect("guardian"))
+    };
+    let candidate = deploy(&mut run.clone(), &line);
+    let man = &mut line.friends[0];
+    [man.x, man.z] = candidate;
+    let actual = deploy(&mut run, &line);
+    assert!(gap(actual, candidate) > 4.);
+}
+
+#[test]
+fn a_wanderer_can_close_on_a_target_along_its_patrol_even_while_passing_a_nest() {
+    let mut run = play(false, 1, 3);
+    run.host.clear();
+    let mut line = run.front.take().expect("garrison");
+    line.noise(95.);
+    run.with_operation(|op, run| line.command(run, op));
+    run.front = Some(line);
+    stand(&mut run, [60., 30.]);
+    run.spawn(Kind::Nest, 10., 30., 0.);
+    let index = run.spawn(Kind::Bulwark, 30., 30., 0.);
+    let mut guardian = run.host[index].clone();
+    assert_eq!(run.guard_mark(&guardian), Some([60., 30.]));
+    run.guard(&mut guardian, DT);
+    assert_eq!(here(&guardian), [30., 30.], "a fixed sentry still keeps to its nest");
+    run.front.as_mut().expect("garrison").events.patrol = Some((guardian.id, [[60., 30.], [14., 30.]]));
+    run.guard(&mut guardian, DT);
+    assert!(guardian.x > 30.);
+    // Away from every nest, the same pursuit limit still applies to the route.
+    [guardian.x, guardian.z] = [60., 47.];
+    stand(&mut run, [60., 77.]);
+    assert_eq!(run.guard_mark(&guardian), Some([60., 77.]));
+    run.guard(&mut guardian, DT);
+    assert_eq!(here(&guardian), [60., 47.]);
+}

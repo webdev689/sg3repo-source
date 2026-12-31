@@ -189,17 +189,20 @@ impl Run {
                 return;
             }
         }
-        let nest = self
-            .host
-            .iter()
-            .filter(|actor| actor.kind == Kind::Nest && actor.hp > 0. && actor.t >= 0.)
-            .map(|actor| [actor.x, actor.z])
-            .filter(|&at| distance(foe, at) < NOTICE)
-            .min_by(|&a, &b| distance(foe, a).total_cmp(&distance(foe, b)));
-        let mut status = Status::Idle;
-        // The optional surface patrol walks a surveyed leg while unengaged. It still uses the
-        // same sight, pursuit limit, planted steps and committed attacks as a nest sentry.
+        // A wandering guardian keeps to the surveyed route. Only a fixed guardian
+        // needs to search the active population for a surviving nest.
         let route = self.front.as_ref().and_then(|front| front.guard_route(foe));
+        let nest = if route.is_some() {
+            None
+        } else {
+            self.host
+                .iter()
+                .filter(|actor| actor.kind == Kind::Nest && actor.hp > 0. && actor.t >= 0.)
+                .map(|actor| [actor.x, actor.z])
+                .filter(|&at| distance(foe, at) < NOTICE)
+                .min_by(|&a, &b| distance(foe, a).total_cmp(&distance(foe, b)))
+        };
+        let mut status = Status::Idle;
         if let Some(goal) = mark.or(route).or(nest) {
             let dist = max(0.01, distance(foe, goal));
             let (vx, vz) = ((goal[0] - foe.x) / dist, (goal[1] - foe.z) / dist);
@@ -221,10 +224,17 @@ impl Run {
                     return;
                 }
             }
-            let guard = nest.is_none_or(|post| distance(foe, post) < 16.);
-            if (guard || mark.is_none())
-                && let Some((pace, [drive, swing])) = forms::stride(foe, dist, mark.is_some(), dt)
-            {
+            // A sentry protects its nest. A wanderer protects the whole surveyed leg.
+            // Passing a nest must not pin it just outside striking range of a target.
+            let guard = mark.is_none()
+                || match self.front.as_ref().and_then(|front| front.guard_lane(foe)) {
+                    Some(ends) => {
+                        let [from, to] = ends.map(|[x, z]| Spot { x, z });
+                        area_dist(foe.x, foe.z, from, to) < 16.
+                    }
+                    None => nest.is_none_or(|post| distance(foe, post) < 16.),
+                };
+            if guard && let Some((pace, [drive, swing])) = forms::stride(foe, dist, mark.is_some(), dt) {
                 let side = if foe.round.is_multiple_of(2) { 1. } else { -1. };
                 let step = if drive < 0. { -0.6 } else { 0.6 };
                 for (forward, across) in [(drive, swing), (step, 0.8 * side), (step, -0.8 * side)] {

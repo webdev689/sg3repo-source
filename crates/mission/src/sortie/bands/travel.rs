@@ -225,21 +225,14 @@ impl Sortie {
         if self.break_needed(run) {
             self.travel.pause(self.t + REST);
         }
-        let mut players = run.standing();
-        players.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
-        players.sort_unstable_by_key(|(seat, _)| *seat);
-        let mut groups = Vec::with_capacity(SEATS);
+        let positions = run.field_party();
         let mut present = [false; SEATS];
-        let mut positions = [None; SEATS];
-        for (seat, body) in &players {
-            positions[*seat] = Some([body.x, body.z]);
-        }
-        for (seat, body) in players {
-            let at = [body.x, body.z];
-            if groups.iter().any(|&other| apart(at, other) <= PARTED) {
+        for (seat, &at) in positions.iter().enumerate() {
+            let Some(at) = at else { continue };
+            if (0..seat).any(|prior| present[prior] && positions[prior].is_some_and(|other| apart(at, other) <= PARTED))
+            {
                 continue;
             }
-            groups.push(at);
             present[seat] = true;
             if self.t < self.travel.rest || !run.land.as_deref().is_some_and(|land| outside(land, at)) {
                 // Survey this ground without charging the next crossing for time spent under a roof,
@@ -285,6 +278,7 @@ impl Sortie {
         let spare = self.room(run).saturating_sub(self.rules().pack);
         let Some((id, onward)) = self.bands.iter().enumerate().skip(self.reserved()).find_map(|(id, band)| {
             if band.crossing.is_some()
+                || band.assault
                 || !band.next.is_empty()
                 || band.wary(self.t)
                 || !(2..=spare).contains(&band.count)

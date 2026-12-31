@@ -1,7 +1,7 @@
 import { worldAtlas } from '../gpu/conquestAtlas.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
-import { loadCompany } from '../rules/company.ts';
-import { loadMission } from '../rules/mission.ts';
+import { loadFieldRules } from '../rules/company.ts';
+import type { DirectorView } from './directorView.ts';
 import type { Kit } from './missionRoute.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -37,12 +37,11 @@ export async function startField(
   layers: Layers,
   stamps: Stamps,
   company: boolean,
-  developer?: Promise<WebAssembly.Module>,
+  director: DirectorView | null,
 ): Promise<Kit> {
-  const [rules, pen, shared] = await Promise.all([
-    loadMission(developer),
+  const [[rules, shared], pen] = await Promise.all([
+    director?.rules(company) ?? loadFieldRules(company),
     renderer(device, () => layers.world, stamps, true, worldAtlas(device)),
-    company ? loadCompany(developer) : undefined,
     loadTravel(),
   ]);
   return shared ? [rules, pen, shared] : [rules, pen];

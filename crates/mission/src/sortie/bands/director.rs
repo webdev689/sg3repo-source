@@ -153,11 +153,11 @@ impl Sortie {
     /// request a group. Every body, including that soldier, still vetoes visible placements.
     fn sector(&mut self, run: &Run, party: &[Option<Point>; SEATS], spare: u32) -> Option<(usize, Point, usize)> {
         let land = run.land.as_deref()?;
-        let mut pick = None;
-        let mut lowest = u32::MAX;
-        for offset in 0..SEATS {
-            let seat = (self.director.turn + offset) % SEATS;
-            let Some(at) = party[seat] else { continue };
+        // Charge every seat first. A rejoining seat with no wait must not bypass
+        // its nearby squad's recovery, whichever seat the survey examines first.
+        let mut eligible = [None; SEATS];
+        for (seat, &at) in party.iter().enumerate() {
+            let Some(at) = at else { continue };
             if !outside(land, at) {
                 continue;
             }
@@ -175,7 +175,18 @@ impl Sortie {
             }
             let pace = self.pace(run, at);
             self.director.delay[seat] = max(0., self.director.delay[seat] - SAMPLE * pace);
-            if self.director.delay[seat] > 0. || local >= lowest {
+            eligible[seat] = Some((at, local));
+        }
+        let mut pick = None;
+        let mut lowest = u32::MAX;
+        for offset in 0..SEATS {
+            let seat = (self.director.turn + offset) % SEATS;
+            let Some((at, local)) = eligible[seat] else { continue };
+            if local >= lowest
+                || party.iter().enumerate().any(|(other, point)| {
+                    self.director.delay[other] > 0. && point.is_some_and(|point| apart(point, at) <= PARTY)
+                })
+            {
                 continue;
             }
             // The slot after the last recorded route represents an unvisited sector.
@@ -220,12 +231,7 @@ impl Sortie {
         if spare == 0 {
             return;
         }
-        let mut party = [None; SEATS];
-        for (seat, body) in run.standing() {
-            if !run.squad.as_ref().is_some_and(|squad| squad.is_away(seat)) {
-                party[seat] = Some([body.x, body.z]);
-            }
-        }
+        let party = run.field_party();
         // Charge elapsed quiet time once before either kind of patrol can claim the
         // survey. A failed local placement must not continually preempt a passing column.
         let waiting = self.sector(run, &party, spare);

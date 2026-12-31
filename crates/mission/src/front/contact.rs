@@ -37,6 +37,15 @@ impl Front {
         }) || self.in_contact(foe)
     }
 
+    /// Deployment reserves a rifleman's space before the delay that makes him visible
+    /// and targetable. Dead soldiers no longer claim room for placement.
+    pub(crate) fn occupied(&self, x: f64, z: f64, radius: f64) -> bool {
+        self.friends.iter().any(|man| {
+            let (dx, dz) = (man.x - x, man.z - z);
+            man.hp > 0. && dx * dx + dz * dz <= radius * radius
+        })
+    }
+
     pub(crate) fn line(&self) -> impl Iterator<Item = &Enemy> {
         self.friends.iter().filter(|soldier| live(soldier))
     }

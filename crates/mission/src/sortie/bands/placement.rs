@@ -17,13 +17,22 @@ pub(super) fn outside(land: &Land, [x, z]: Point) -> bool {
 /// The same field, current destruction, hulls and soldiers the band will meet on its first step.
 fn available(run: &Run, land: &Land, front: Option<&Front>, at: Point, clearance: f64) -> bool {
     let [x, z] = at;
-    land.free(x, z, 0.6)
-        && land.reaches(x, z)
-        && outside(land, at)
-        && run.vacant(clearance, |px, pz| apart(at, [px, pz]))
-        && run.vehicles.iter().all(|car| car.gap(x, z) >= 3.)
-        && !run.host.iter().any(|foe| foe.hp > 0. && apart(at, [foe.x, foe.z]) < GAP)
-        && !front.is_some_and(|line| line.line().any(|ally| apart(at, [ally.x, ally.z]) < GAP))
+    land.free(x, z, 0.6) && land.reaches(x, z) && outside(land, at) && unoccupied(run, front, at, clearance, 3.)
+}
+
+/// Delayed actors already own their footprint. Reserve it until they die or leave.
+pub(in crate::sortie) fn unoccupied(
+    run: &Run,
+    front: Option<&Front>,
+    [x, z]: Point,
+    clearance: f64,
+    hull: f64,
+) -> bool {
+    let square = |px: f64, pz: f64| (x - px) * (x - px) + (z - pz) * (z - pz);
+    run.vacant(clearance * clearance, square)
+        && run.vehicles.iter().all(|car| car.gap(x, z) >= hull)
+        && !front.is_some_and(|line| line.occupied(x, z, GAP))
+        && !run.host.iter().any(|foe| foe.hp > 0. && square(foe.x, foe.z) < GAP * GAP)
 }
 
 /// Check the whole height and both shoulders. A bollard can hide just the centre.
