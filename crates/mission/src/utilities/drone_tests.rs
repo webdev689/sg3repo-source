@@ -117,7 +117,7 @@ fn a_med_drone_follows_and_debits_only_hp_restored_including_a_partial_last_puls
 }
 
 #[test]
-fn a_drone_flies_at_the_right_shoulder_clear_of_the_health_panel_and_folds_in_on_that_side() {
+fn a_drone_flies_at_the_right_shoulder_clear_of_the_health_panel_and_holds_still_by_a_wall() {
     use core::f64::consts::FRAC_PI_2;
     for kind in ["medDrone", "supportDrone"] {
         let mut run = issue(kind, 0, false);
@@ -133,13 +133,21 @@ fn a_drone_flies_at_the_right_shoulder_clear_of_the_health_panel_and_folds_in_on
                 assert!((is - should).abs() < 1e-3, "{kind} at {yaw}: {is} for {should}");
             }
         }
-        // The wall runs from z 143.5 to 144.5. Stand close by and look along it, with the wall on the right.
-        let mut run = issue(kind, 0, true);
-        deploy(&mut run);
-        (run.player.x, run.player.z, run.player.yaw) = (0., 145., -FRAC_PI_2);
-        advance(&mut run, 120);
-        let (me, drone) = (run.player, run.drone.unwrap());
-        assert!(drone.at[2] > 144.5 && drone.at[2] <= me.z, "{kind}: {:?} through the wall", drone.at);
+        // The wall runs from z 143.5 to 144.5. Stand by it and look along it, with the wall on the right: the drone
+        // draws near and holds still, in view until there is no room for it.
+        for (gap, share) in [(1.2, 1.), (0.9, 0.75), (0.7, 0.5), (0.5, 0.)] {
+            let mut run = issue(kind, 0, true);
+            deploy(&mut run);
+            (run.player.x, run.player.z, run.player.yaw) = (0., 144.5 + gap, -FRAC_PI_2);
+            advance(&mut run, 120);
+            for _ in 0..12 {
+                advance(&mut run, 1);
+                let (me, [x, y, z]) = (run.player, run.drone.unwrap().at);
+                let across = if share > 0. { 1.08 * share } else { 0.42 };
+                assert!((me.z - z - across).abs() < 1e-3, "{kind} {gap} from a wall: {}", me.z - z);
+                assert!((me.x - x - 1.4 * share).abs() < 1e-3 && y > me.y, "{kind} {gap} from a wall");
+            }
+        }
     }
 }
 

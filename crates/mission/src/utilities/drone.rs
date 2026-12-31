@@ -57,9 +57,6 @@ impl Drone {
         let eye = [me.x, me.y, me.z];
         let lift = if run.gunner.is_some() { 2.5 } else { 0.55 };
         let offset = [1.4 * sin + 1.08 * cos, lift, -1.4 * cos + 1.08 * sin];
-        let gain = min(1., 12. * dt);
-        let next: Point = core::array::from_fn(|i| self.at[i] + (eye[i] + offset[i] - self.at[i]) * gain);
-        let line: Point = core::array::from_fn(|i| next[i] - eye[i]);
         let open = |point: Point| {
             let ray = core::array::from_fn(|i| point[i] - eye[i]);
             let [x, y, z] = point;
@@ -68,12 +65,15 @@ impl Drone {
                 .is_none_or(|land| land.bed(x, z) < y - 0.2 && !land.field.blocked([x, y - 0.18, z], 0.32, 0.36))
                 && run.field_hit(eye, ray, 1.).is_none()
         };
-        self.at = if hypot(&line) <= 4. && open(next) {
-            next
-        } else {
-            let close = [me.x + 0.42 * cos, me.y + 0.25, me.z + 0.42 * sin];
-            if open(close) { close } else { [me.x, me.y + 0.22, me.z] }
-        };
+        // By a wall it draws nearer on the same line, still in view; with no room there it folds in at the shoulder.
+        let near = |share: f64| -> Point { core::array::from_fn(|i| eye[i] + offset[i] * share) };
+        let close = [me.x + 0.42 * cos, me.y + 0.25, me.z + 0.42 * sin];
+        let berth = [near(1.), near(0.75), near(0.5), close].into_iter().find(|at| open(*at));
+        let berth = berth.unwrap_or([me.x, me.y + 0.22, me.z]);
+        let gain = min(1., 12. * dt);
+        let next: Point = core::array::from_fn(|i| self.at[i] + (berth[i] - self.at[i]) * gain);
+        let line: Point = core::array::from_fn(|i| next[i] - eye[i]);
+        self.at = if hypot(&line) <= 4. && open(next) { next } else { berth };
         if self.trace.is_none_or(|(_, born)| run.t - born > 0.42) {
             self.yaw = me.yaw;
         }
