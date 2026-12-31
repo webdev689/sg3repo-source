@@ -5,7 +5,8 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
-import { BEACON_GAP, BEACON_SECONDS, padsOf, type Say } from '../../shared/rooms/rally.ts';
+import { reserves } from './missionRelief.ts';
+import { BEACON_GAP, BEACON_SECONDS, nextRelief, padsOf, type Say, type Soldier } from '../../shared/rooms/rally.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
@@ -31,6 +32,7 @@ export interface AtPads extends Player {
   say: Say;
   beacon?: { readonly destination: string; readonly since: number };
   goers: readonly Goer[];
+  relief?: readonly Soldier[];
 }
 
 /** Pings borrow the Company's authenticated transport, never the authority of its mission.
@@ -104,11 +106,15 @@ export async function equipmentOf(
   all: readonly AtPads[],
   load: (whose: Whose) => Promise<string | null>,
   now: () => number,
+  ours?: Foundry,
 ) {
   const seats = seatsOf(all, now());
   const files = await Promise.all(all.map((each) => load(each)));
   const saved = files.map((file) => arrivedOf(file, now()));
   return () => {
+    // Another session may have withdrawn an invitation. Never let it persist through a ready heartbeat.
+    const guests = () => teamOf(all, ours).flatMap(({ soldier }) => soldier.relief?.id ?? []);
+    const before = guests();
     let changed = false;
     for (const [index, each] of all.entries()) {
       const fresh = saved[index]!;
@@ -117,6 +123,7 @@ export async function equipmentOf(
       if (!same || (each.crew && !fresh.crew)) {
         each.crew = NOBODY;
         each.goers = [];
+        each.relief = [];
         changed = true;
         continue;
       }
@@ -124,18 +131,28 @@ export async function equipmentOf(
       if (kit(next, fresh.crew) !== kit(each.goers, each.crew)) changed = true;
       Object.assign(each, fresh, { goers: next });
     }
-    return changed;
+    return changed || JSON.stringify(guests()) !== JSON.stringify(before);
   };
 }
 
-/** The leaders of human seats come first. The rest of the pads hold soldiers from their crews. */
-export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level: number) {
+/** Human commanders first, then their chosen crews. Only spare pads can take an AI. */
+function teamOf(all: readonly AtPads[], ours?: Foundry) {
   const whose = padsOf(all.length);
+  const used = new Set<string>();
   // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
-  const team = whose.flatMap((seat, pad) => {
-    const goer = all[seat]!.goers[whose.slice(0, pad).filter((other) => other === seat).length];
-    return goer ? [{ ...goer, seat }] : [];
+  return whose.flatMap<{ seat: number } & Goer>((seat, pad) => {
+    const owner = all[seat]!;
+    const goer = owner.goers[whose.slice(0, pad).filter((other) => other === seat).length];
+    if (goer) return [{ ...goer, seat }];
+    if (pad < all.length) return [];
+    const soldier = nextRelief(reserves(owner.relief, ours).relief, used);
+    if (!soldier?.relief) return [];
+    return [{ seat, id: soldier.relief.id, held: null, soldier }];
   });
+}
+
+export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level: number, ours?: Foundry) {
+  const team = teamOf(all, ours);
   const perks = perksOf(
     war,
     all.map(({ pledge }) => pledge),

@@ -172,7 +172,7 @@ export class AccountLink {
 
   /** Never replay a send or report under a renewed session. Read the room again after a move. */
   async chat({ channel, scope, text, id, ask }: ChatAsk): Promise<ChatAnswer> {
-    const body = id !== undefined ? { channel, scope, id } : { channel, scope, text };
+    const body = id !== undefined ? { channel, scope, id } : { channel, scope, text, radio: true };
     const path = id !== undefined ? '/v1/chat/report' : '/v1/chat';
     const reply = await this.send('POST', path, body, await this.token());
     const { error, reported } = reply.body;
@@ -190,11 +190,14 @@ export class AccountLink {
   /** Whom the player is tied to, after doing `ask` where one is given; or the accounts' refusal, in words. A session
    *  they no longer know is left for the room's next join to let go of, as the game still plays as it. Throws
    *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
-  async social(ask?: { readonly ask: string; readonly name: string }): Promise<Answered['body'] | string> {
+  async social(
+    ask?: { readonly ask: string; readonly name: string },
+    watch = false,
+  ): Promise<Answered['body'] | string> {
     const answer = await this.send(
       'POST',
       ask && ask.ask !== 'court' ? '/v1/social/ask' : '/v1/social',
-      ask,
+      watch ? { ...ask, watch: true } : ask,
       await this.token(),
     );
     if (answer.status === 200) return answer.body;

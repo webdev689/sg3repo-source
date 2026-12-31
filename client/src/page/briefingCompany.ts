@@ -10,6 +10,7 @@ type Mate = BriefCompany['mates'][number];
 export interface Spot {
   readonly nth: number;
   readonly mate?: Mate;
+  readonly reserves?: Mate['squad'];
 }
 export const own: readonly Spot[] = [0, 1, 2, 3].map((nth) => ({ nth }));
 
@@ -22,7 +23,8 @@ export function spotsOf(company: BriefCompany | null | undefined): readonly Spot
   return padsOf(here.length).map((seat) => {
     const mate = here[seat]!,
       nth = filled[seat]!++;
-    return mate === mates[you] ? { nth } : { nth, mate };
+    const owner = mate === mates[you] ? { nth } : { nth, mate };
+    return nth && mate.relief ? { ...owner, reserves: mate.relief } : owner;
   });
 }
 

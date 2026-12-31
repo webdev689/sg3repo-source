@@ -4,6 +4,7 @@
  * player is found by theirs; a guest is told none of it. Its read says the player is playing.
  */
 
+import { watch, watchAction } from './commandWatch.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
 import { departures, interest, post, retract, service } from './departures.ts';
@@ -116,10 +117,13 @@ const ASKS: Readonly<Record<string, (database: Db, own: string, them: string, no
 
 const NAME_FIRST = 'Name your account in Settings to add friends.';
 
-export async function social({ deps, now, request }: Asked, { account, username }: Session): Promise<Response> {
-  if (username === null) return json({ username: null });
-  const ties = await socialOf(deps.database, account, username, now);
+async function reply({ deps, now, request }: Asked, { account, username }: Session, refresh: boolean): Promise<Response> {
   const body = !request.bodyUsed && request.body && (await bodyOf(request));
+  const extra = refresh || (body && body['watch'] === true)
+    ? { watch: await watch(deps.database, account, now, username !== null) }
+    : {};
+  if (username === null) return json({ username: null, ...extra });
+  const ties = { ...(await socialOf(deps.database, account, username, now)), ...extra };
   if (!body || body['ask'] !== 'court') return json(ties);
   const name = body['name'];
   const board = await departures(deps.database, account, now);
@@ -130,6 +134,8 @@ export async function social({ deps, now, request }: Asked, { account, username 
   return json({ ...ties, board, inspected });
 }
 
+export const social = (asked: Asked, session: Session) => reply(asked, session, false);
+
 /** Does what the player asks of the one named, or leaves their Company, and answers all of it as it is then. */
 export async function socialAsk(asked: Asked, session: Session): Promise<Response> {
   const { database } = asked.deps;
@@ -137,7 +143,10 @@ export async function socialAsk(asked: Asked, session: Session): Promise<Respons
   if (session.username === null) return refused(409, NAME_FIRST);
   const body = await bodyOf(asked.request);
   const ask = body?.['ask'];
-  if (ask === 'post') {
+  if (ask === 'watch') {
+    const why = await watchAction(database, own, body?.['name'], asked.now);
+    if (why) return refused(409, why);
+  } else if (ask === 'post') {
     const why = await post(database, own, body?.['name'], asked.now);
     if (why) return refused(409, why);
   } else if (ask === 'leave') await leave(database, own);
@@ -150,5 +159,5 @@ export async function socialAsk(asked: Asked, session: Session): Promise<Respons
     const why = await act(database, own, them.id, asked.now);
     if (why !== null) return refused(409, why);
   }
-  return social(asked, session);
+  return reply(asked, session, ask === 'watch' || body?.['watch'] === true);
 }

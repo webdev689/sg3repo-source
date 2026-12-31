@@ -19,7 +19,7 @@ import {
   utilityCount,
   utilities,
 } from '../../../shared/crew/supplies.ts';
-import { toldOf } from '../../../shared/rooms/rally.ts';
+import { nextRelief, toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
@@ -181,6 +181,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
  <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}${protection}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
+  readonly role?: string;
   readonly record: Starfarer | null;
   readonly pack?: CargoGrid;
   readonly name: string;
@@ -210,10 +211,13 @@ export function everyone(
   spots: readonly Spot[] = own,
 ): (Stood | undefined)[] {
   const mine = standing(menu, muster, pads);
-  return spots.map(({ nth, mate }) => {
-    if (!mate) return mine[nth];
-    const one = mate.squad[nth];
-    return one && { record: toldOf(one), name: one.name, call: one.call, gun: one.gun ?? undefined };
+  const used = new Set<string>();
+  return spots.map(({ nth, mate, reserves }) => {
+    if (!mate && mine[nth]) return mine[nth];
+    const one = mate?.squad[nth] ?? (nth && muster !== undefined ? nextRelief(reserves, used) : undefined);
+    if (!one) return;
+    const { name, call, gun, relief } = one;
+    return { record: toldOf(one), name, call, gun: gun ?? undefined, ...(relief && { role: relief.role }) };
   });
 }
 
@@ -252,7 +256,8 @@ export function squadPanel(
     const one = stood[pad],
       { nth, mate } = spot,
       chosen = !!muster && !mate && nth === pads.chosen,
-      title = `<span>Pad </span>${pad + 1}${whose(spot, shared)}`;
+      label = one?.role ? ` / AI ${text(one.role)}` : whose(spot, shared),
+      title = `<span>Pad </span>${pad + 1}${label}`;
     const pick =
       muster && !mate
         ? button(
@@ -267,7 +272,7 @@ export function squadPanel(
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
     return `<article class="brPad${kind}"${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
   });
-  const others = stood.filter((one, pad) => one && spots[pad]!.mate).length;
+  const others = stood.filter((one, pad) => one && (one.role || spots[pad]!.mate)).length;
   const crew = muster?.crew.length
     ? `<div class="brCrew" role="group" aria-label="Crew">${muster.crew.map((each) => tile(each, pads, numbers)).join('')}</div>`
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;

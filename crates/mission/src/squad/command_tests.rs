@@ -312,3 +312,34 @@ fn a_carry_order_never_takes_over_a_revive_the_player_let_go_of() {
     assert!(party(&run).carries(2), "{:?}", casualty(&run));
     assert_eq!(party(&run).left(), charges);
 }
+
+#[test]
+fn a_visiting_medic_covers_a_nearby_commander_and_has_no_personal_cargo() {
+    use crate::soldier::Role;
+    let mut run = two(&[], &[], [0., 150.], [3., 150.]);
+    let mut medic = Mate::new(2, field::kits(1)[0], run.soldier, run.player, 1);
+    medic.body.x = 3.2;
+    medic.soldier.role = Some(Role::Medic);
+    run.squad.as_mut().expect("squad").mates.push(medic);
+    assert!(run.own_pack(0) && run.own_pack(1) && !run.own_pack(2));
+    run.drop_player();
+    step(&mut run, false, 1);
+    assert_eq!(party(&run).mates[1].errand, Some(0));
+    assert!(party(&run).mates[0].errand.is_none());
+}
+
+#[test]
+fn last_stand_uses_the_relief_body_without_granting_an_inventory() {
+    use crate::soldier::Role;
+    let mut run = two(&[], &[], [0., 150.], [3., 150.]);
+    let squad = run.squad.as_mut().expect("squad");
+    squad.mates[0].soldier.role = Some(Role::Scout);
+    squad.charges = 0;
+    run.player.hp = 0.;
+    run.drop_player();
+    run.take_over(1);
+    assert_eq!(run.soldier.role, Some(Role::Scout));
+    assert_eq!(run.pack_pad(), None);
+    assert!(run.own_pack(0));
+    assert!(!run.own_pack(1));
+}

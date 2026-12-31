@@ -1,0 +1,82 @@
+// The accounts supply named commanders on request. The room issues their field kit and keeps
+// them off the human roster, wallet and manifests of gear brought from a vessel.
+import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
+import type { Pilot } from '../../shared/commanders.ts';
+import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
+import { trainingSlots } from '../../shared/crew/serviceRank.ts';
+import { crewLabel, crewRow, fieldRecord, starfarerRecord } from '../../shared/crew/starfarer.ts';
+import { PADS, type Soldier } from '../../shared/rooms/rally.ts';
+
+const roles = {
+  Medic: { weapon: 0, skill: 'F1', drills: ['Rescue', 'Equipment'] },
+  Scout: { weapon: 4, skill: 'F3', drills: ['Movement', 'Rescue'] },
+  Gunner: { weapon: 2, skill: 'F2', drills: ['Equipment', 'Movement'] },
+  Engineer: { weapon: 6, skill: 'F6', drills: ['Equipment', 'Rescue'] },
+} as const satisfies Record<Pilot['role'], { weapon: number; skill: string; drills: readonly string[] }>;
+
+const habits = { Careful: 'T4', Bold: 'T2', Loyal: 'T1', Restless: 'T5', Quiet: 'T3' } as const;
+const count = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
+
+function assigned(value: unknown): value is Pick<
+  Pilot,
+  'id' | 'name' | 'role' | 'trait' | 'pledge' | 'seed' | 'kit' | 'sorties' | 'wins'
+> {
+  return (
+    crewRow(value) &&
+    crewLabel(value.id) &&
+    crewLabel(value.name) &&
+    value.name.length <= 40 &&
+    typeof value.pledge === 'string' &&
+    Object.hasOwn(FACTION_NAMES, value.pledge) &&
+    typeof value.role === 'string' &&
+    Object.hasOwn(roles, value.role) &&
+    typeof value.trait === 'string' &&
+    Object.hasOwn(habits, value.trait) &&
+    count(value.seed) &&
+    count(value.kit) &&
+    value.kit <= 4 &&
+    count(value.sorties) &&
+    count(value.wins)
+  );
+}
+
+/** A contested front only admits the side actually chosen. The accounts select the candidates. */
+export function reserves(available: readonly Soldier[] | undefined, ours: Foundry | undefined) {
+  const relief = available?.filter((soldier) => !ours || soldier.faction === ours);
+  return relief?.length ? { relief } : {};
+}
+
+/** Never trust a page's squad IDs, equipment, identity or rank for a reinforcement. */
+export function reliefOf(value: unknown): Soldier[] {
+  if (!Array.isArray(value)) return [];
+  const reserves: Soldier[] = [];
+  const seen = new Set<string>();
+  for (const entry of value.slice(0, 16) as unknown[]) {
+    if (!assigned(entry) || seen.has(entry.id)) continue;
+    const { name, id, pledge, kit, seed, role, trait, sorties, wins } = entry;
+    const { weapon, drills, skill } = roles[role];
+    const points = Math.min(100, sorties + wins * 2);
+    const member = openingRecruit(name, { seed, points });
+    const person = starfarerRecord(
+      { ...member, faction: pledge, skill, habit: habits[trait], drills: drills.slice(0, trainingSlots(points)) },
+      name,
+    );
+    if (!person) continue;
+    // Both art variants use the same gun family. A veteran keeps their own identity and equipment.
+    const gun = { foundry: pledge, variant: weapon + (seed & 1), sight: kit >= 2 ? 1 : 0 };
+    reserves.push({
+      name: person.name,
+      call: `AI ${name}`,
+      seed: person.seed,
+      faction: pledge,
+      points,
+      gun,
+      field: fieldRecord(person),
+      relief: { id, role, trait },
+    });
+    seen.add(id);
+    if (reserves.length === PADS - 1) break;
+  }
+  return reserves;
+}

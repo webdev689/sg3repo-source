@@ -5,6 +5,7 @@
  * of it twice, whichever is written last.
  */
 
+import { comradeReport } from './commandRecords.ts';
 import type { Receipt } from '../../shared/crew/deliveries.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import { countDeeds, deedsOf, recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
@@ -188,6 +189,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
         row.file,
         undefined,
         row.crew,
+        alone ? comradeReport(database, account, game, sortie, said['relief'], JSON.stringify(next)) : undefined,
       )
     )
       return true;

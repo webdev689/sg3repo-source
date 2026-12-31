@@ -5,6 +5,7 @@ import { Builder, ByteBuffer } from 'flatbuffers';
 import { Frames, FromRoomBody, Ground, Rally as Rallied, Stretch } from '../../generated/messages/ts/from_room.ts';
 import { Say as Said, ToRoom, ToRoomBody, Turns } from '../../generated/messages/ts/to_room.ts';
 import { type ArmoryChoice, FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
+import type { Pilot } from '../../shared/commanders.ts';
 import { commandRecord } from '../../shared/crew/commandRecord.ts';
 import { flightCargo } from '../../shared/crew/flightCargo.ts';
 import { going, type Muster, mustered } from '../../shared/crew/muster.ts';
@@ -17,6 +18,7 @@ import type { Perk } from '../../shared/war/perks.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 import { finished } from './fromRoom.ts';
 import type { Gone } from './missionPay.ts';
+import { reliefOf } from './missionRelief.ts';
 
 /** The file of a commander who has none a mission can be made from. */
 const RECRUIT = { version: 3, alias: 'Kestrel', save: 'orbit', cleared: true };
@@ -29,6 +31,7 @@ export interface Arrived {
   readonly slot: number;
   readonly file: string | null;
   readonly crew: string | null;
+  readonly relief?: readonly Pilot[];
 }
 /** One of those a commander takes down: their id in the crew and their gun's, and what the rest are told of them. */
 export interface Goer {
@@ -55,7 +58,7 @@ function read(json: unknown): Record<string, unknown> {
 /** What the room goes by of a commander as they arrive (`Arrived`): their crew as it is at `now`, null for none, and
  *  how many missions it has won. */
 export function arrivedOf(saved: string | null, now: number) {
-  const { slot, file: kept, crew: held } = read(saved),
+  const { slot, file: kept, crew: held, relief } = read(saved),
     file = read(kept),
     { alias } = file;
   let crew: Muster | null = null,
@@ -74,7 +77,8 @@ export function arrivedOf(saved: string | null, now: number) {
     }
   }
   const pledge = isFoundry(file.pledge) ? file.pledge : null;
-  return { slot: Number(slot ?? 0), file, crew, wins, name: callsignOf(alias), pledge };
+  const picked = typeof alias === 'string' ? reliefOf(relief) : [];
+  return { slot: Number(slot ?? 0), file, crew, wins, name: callsignOf(alias), pledge, relief: picked };
 }
 
 /** The seed of the intro in a commander's file, null for none. */
@@ -143,6 +147,10 @@ const aboard = (all: readonly { crew: Muster | null }[], { seat, id }: Seated) =
 export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly Seated[]): Gone[] =>
   team.map((goer) => {
     const { seat, id, held, soldier } = goer;
+    // Orders use the sponsoring seat. Ownership never does, even in Last Stand.
+    if (soldier.relief) {
+      return { seat: -1, id, name: soldier.name, call: soldier.call, held: null, relief: soldier.relief.id };
+    }
     const { down, secondaryHeld } = aboard(all, goer) ?? {};
     return {
       seat,
@@ -172,11 +180,11 @@ export function manifestOf(
       kit: team[seat]!.soldier.gun,
     })),
     mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-    soldiers: team.map(({ soldier }) => soldier.field),
+    soldiers: team.map(({ soldier: { field, relief } }) => (relief ? { ...field, role: relief.role } : field)),
     cargo: flightCargo(
       team.map((goer) => {
         const { seat, soldier } = goer;
-        const own = aboard(all, goer);
+        const own = soldier.relief ? undefined : aboard(all, goer);
         return {
           seat,
           faction: soldier.faction,

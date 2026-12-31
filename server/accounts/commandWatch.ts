@@ -1,0 +1,290 @@
+// Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
+import type { Contact, Pilot, Watch } from '../../shared/commanders.ts';
+import { companyOf } from './companies.ts';
+import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
+import { validPilot } from './commandRecords.ts';
+import { speak } from './commandVoice.ts';
+import type { Db } from './database.ts';
+import { HOUR, MINUTE } from './limits.ts';
+
+interface Tie {
+  pilot: string;
+  bond: Contact['bond'];
+  history: number;
+  memory: string;
+  line: string;
+  muted: number;
+  auxiliary: number;
+  invited: number;
+  cooldown: number;
+  seen: number;
+}
+
+interface Preferences {
+  fill: number;
+  radio: number;
+  invites: number;
+  regiment: string;
+  asked: number;
+}
+
+interface Duty {
+  owner: string;
+  pilot: string;
+  automatic: number;
+  since: number;
+  until: number;
+}
+
+const defaults: Preferences = { fill: 0, radio: 1, invites: 1, regiment: '', asked: 0 };
+const lease = 15 * MINUTE;
+
+async function desk(database: Db, own: string, now: number) {
+  const company = await companyOf(database, own);
+  const leader = company?.leader ?? own;
+  const free = 4 - (company?.members.length ?? 1);
+  const [settings, friendships, seats, location] = await database.batch<Preferences & Tie & Duty & {
+    planet: string; city: number; orbit: number; excluded: string;
+  }>([
+    database.prepare('SELECT * FROM command_preferences WHERE account_id = ?1').bind(own),
+    database.prepare('SELECT * FROM command_contacts WHERE account_id = ?1').bind(own),
+    database.prepare(
+      'SELECT * FROM command_duty WHERE until > ?1 ORDER BY automatic, since, pilot',
+    ).bind(now),
+    database.prepare(
+      `SELECT (SELECT copy FROM places WHERE account_id = ?1 AND until > ?2) AS city,
+        (SELECT copy FROM orbits WHERE account_id = ?1 AND until > ?2) AS orbit,
+        (SELECT planet FROM orbits WHERE account_id = ?1 AND until > ?2) AS planet,
+        (SELECT json_group_array(pilot) FROM command_contacts WHERE bond = 'blocked'
+           AND account_id IN (SELECT value FROM json_each(?3))) AS excluded`,
+    ).bind(own, now, JSON.stringify(company?.members ?? [own])),
+  ]);
+  const preferences: Preferences = settings?.results[0] ?? defaults;
+  const ties = new Map<string, Tie>(friendships?.results.map((tie) => [tie.pilot, tie]));
+  const busy = new Map<string, Duty>(seats?.results.map((seat) => [seat.pilot, seat]));
+  const here = location!.results[0]!;
+  const excluded = new Set(JSON.parse(here.excluded || '[]') as string[]);
+  const assigned = [...busy.values()].filter((seat) => seat.owner === leader && !excluded.has(seat.pilot)).slice(0, free);
+  return { preferences, ties, busy, here, excluded, assigned, free, leader };
+}
+
+type Desk = Awaited<ReturnType<typeof desk>>;
+
+function reserve(database: Db, owner: string, id: string, now: number, automatic: boolean, free: number) {
+  // Count inside the write, including other requests arriving while we were reading the board.
+  return database.prepare(
+    `INSERT INTO command_duty (pilot, owner, automatic, since, until)
+     SELECT ?1, ?2, ?3, ?4, ?5
+     WHERE (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4) < ?6
+       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?2 AND pilot = ?1 AND bond = 'blocked')
+       AND NOT EXISTS (SELECT 1 FROM company_members JOIN companies ON companies.id = company_id
+         WHERE account_id = ?2 AND leader_id != ?2)
+     ON CONFLICT (pilot) DO UPDATE SET owner = ?2, automatic = ?3, since = ?4, until = ?5
+       WHERE command_duty.until <= ?4`,
+  ).bind(id, owner, Number(automatic), now, now + lease, free);
+}
+
+async function staff(database: Db, own: string, view: Desk, people: Pilot[], now: number) {
+  const { leader, assigned, free, preferences, ties, busy, excluded } = view;
+  if (leader !== own) return false;
+  const keep = assigned.map((seat) => seat.pilot);
+  const stale = [...busy.values()].filter((seat) => seat.owner === own && !keep.includes(seat.pilot));
+  const edits = stale.map((seat) =>
+    database.prepare('DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?2 AND since = ?3')
+      .bind(own, seat.pilot, seat.since),
+  );
+  if (assigned.some((seat) => seat.until <= now + lease / 2))
+    edits.push(database.prepare('UPDATE command_duty SET until = ?2 WHERE owner = ?1 AND until > ?3')
+      .bind(own, now + lease, now));
+  if (preferences.fill && free > keep.length) {
+    const used = new Set(keep.map((id) => people[Number(id.slice(1))]!.role));
+    const options = people.filter((person) =>
+      person.online && !excluded.has(person.id) && !busy.has(person.id) && (ties.get(person.id)?.cooldown ?? 0) <= now,
+    );
+    const interest = (person: Pilot) => {
+      const tie = ties.get(person.id);
+      return (tie?.auxiliary ? 80 : 0) + (tie?.bond === 'friend' ? 40 : 0) + (person.union === preferences.regiment ? 18 : 0)
+        + (person.planet === view.here.planet ? 8 : 0) + Math.min(10, tie?.history ?? 0) + (used.has(person.role) ? 0 : 15)
+        + (roll(person.seed + Math.floor(now / HOUR)) % 9);
+    };
+    for (let slot = keep.length; slot < free && options.length; slot++) {
+      const best = options.reduce((a, b) => interest(a) > interest(b) ? a : b);
+      options.splice(options.indexOf(best), 1);
+      used.add(best.role);
+      edits.push(reserve(database, own, best.id, now, true, free));
+    }
+  }
+  if (!edits.length) return false;
+  await database.batch(edits);
+  return true;
+}
+
+// An invitation requires an actual shared sortie. A declined invitation cannot repeat on the next poll.
+async function approach(database: Db, own: string, view: Desk, people: Pilot[], now: number) {
+  const { preferences, ties, busy } = view;
+  if (!preferences.invites || (preferences.asked && now - preferences.asked < 6 * HOUR)) return;
+  const list = [...ties.values()].filter((tie) =>
+    tie.history && !tie.muted && (tie.bond === 'none' || tie.bond === 'friend') &&
+    tie.cooldown <= now && !busy.has(tie.pilot) && people[Number(tie.pilot.slice(1))]?.online,
+  );
+  const tie = list.sort((a, b) => b.seen - a.seen || b.history - a.history)[0];
+  if (!tie) return;
+  const pilot = people[Number(tie.pilot.slice(1))]!;
+  if (pilot.trait === 'Quiet' && tie.history < 2) return;
+  const friend = tie.bond === 'friend';
+  const line = friend ? 'Got room for another run? I can bring my ' + pilot.role.toLowerCase() + '.' :
+    'Good running with you. ' + tie.memory + ' Keep in touch?';
+  await database.batch([
+    database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own),
+    database.prepare(
+      `UPDATE command_contacts SET line = ?3, bond = ?4, invited = ?5, cooldown = ?6
+       WHERE account_id = ?1 AND pilot = ?2 AND muted = 0 AND bond = ?7
+         AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND invites = 1 AND asked = ?8)`,
+    ).bind(own, tie.pilot, line, friend ? 'friend' : 'request', friend ? now + 10 * MINUTE : 0,
+      now + 24 * HOUR, tie.bond, preferences.asked),
+    database.prepare('UPDATE command_preferences SET asked = ?2 WHERE account_id = ?1 AND asked = ?3')
+      .bind(own, now, preferences.asked),
+  ]);
+  Object.assign(tie, { line, bond: friend ? 'friend' : 'request', invited: friend ? now + 10 * MINUTE : 0 });
+}
+
+export async function watch(database: Db, own: string, now: number, named = true, note = ''): Promise<Watch> {
+  const records = await population(database, now);
+  const people = records.map((record, index) => pilot(index, record, now));
+  let view = await desk(database, own, now);
+  if (named && await staff(database, own, view, people, now)) view = await desk(database, own, now);
+  if (named) await approach(database, own, view, people, now);
+  const { preferences, here, assigned, ties, busy, leader } = view;
+  const planet = here.planet ?? 'Raum';
+  const available = people.filter((person) => !busy.has(person.id));
+  const where = locations(available, planet, now, here.city ?? 1, here.orbit ?? 0);
+  const visible = (person: Pilot) => ties.get(person.id)?.bond !== 'blocked';
+  const court = where.court.filter(visible);
+  const orbit = where.orbit.filter(visible);
+  const party = assigned.map((seat) => aboard(people[Number(seat.pilot.slice(1))]!, now, planet));
+  const cards = new Map<string, Pilot>();
+  for (const id of ties.keys()) {
+    const tie = ties.get(id)!;
+    if (tie.history && !tie.auxiliary && tie.bond === 'none' && !tie.muted && now - tie.seen > 7 * 24 * HOUR) continue;
+    const person = people[Number(id.slice(1))]!;
+    cards.set(id, busy.has(id) ? { ...person, task: 'Attached to another crew', listing: '' } : person);
+  }
+  for (const person of available.filter((entry) => entry.union === preferences.regiment)) cards.set(person.id, person);
+  for (const person of available.filter((entry) => entry.listing && visible(entry)).slice(0, 8)) cards.set(person.id, person);
+  for (const person of [...court, ...orbit, ...party]) cards.set(person.id, person);
+  const contacts = [...cards.values()].map((person): Contact => {
+    const tie = ties.get(person.id);
+    const assigned = party.some((other) => other.id === person.id);
+    const muted = !!tie?.muted;
+    return {
+      ...person,
+      bond: tie?.bond ?? 'none',
+      assigned,
+      invited: !!(preferences.invites && !muted && !assigned && tie && tie.invited > now),
+      shared: tie?.history ?? 0,
+      memory: tie?.memory ?? '',
+      line: muted ? '' : tie?.line ?? '',
+      auxiliary: !!tie?.auxiliary,
+      muted,
+    };
+  });
+  return { now, planet, court, orbit, party, contacts, leader: leader === own, note, union: preferences.regiment,
+    fill: !!preferences.fill, invites: !!preferences.invites, radio: !!preferences.radio };
+}
+
+export async function relief(database: Db, own: string, now: number): Promise<Pilot[]> {
+  const { assigned } = await desk(database, own, now);
+  if (!assigned.length) return [];
+  const records = await population(database, now);
+  return assigned.map(({ pilot: id }) => {
+    const index = Number(id.slice(1));
+    return pilot(index, records[index]!, now);
+  });
+}
+
+export async function watchAction(database: Db, own: string, name: unknown, now: number) {
+  if (typeof name !== 'string' || name.length > 36) return 'Choose an AI commander.';
+  const [verb, id] = name.split(':');
+  const view = await desk(database, own, now);
+  const { preferences, leader, ties, free, busy, assigned } = view;
+  const edits = [database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own)];
+  const release = (automatic: boolean) => database.prepare(
+    'DELETE FROM command_duty WHERE owner = ?1 AND (pilot = ?2 OR (?3 = 1 AND automatic = 1))',
+  ).bind(own, id ?? '', Number(automatic));
+  if (verb === 'fill' || verb === 'radio' || verb === 'invites') {
+    if (verb === 'fill' && leader !== own) return 'Only the Company leader can call reinforcements.';
+    edits.push(database.prepare(`UPDATE command_preferences SET ${verb} = 1 - ${verb} WHERE account_id = ?1`).bind(own));
+    if (verb === 'fill' && preferences.fill) edits.push(release(true));
+    if (verb === 'invites' && preferences.invites) edits.push(database.prepare(
+      "UPDATE command_contacts SET invited = 0, bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1",
+    ).bind(own));
+  } else if (verb === 'leave') {
+    edits.push(database.prepare("UPDATE command_preferences SET regiment = '' WHERE account_id = ?1").bind(own));
+  } else {
+    if (!validPilot(id)) return 'Choose an AI commander.';
+    const person = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
+    const tie = ties.get(id);
+    const bond = tie?.bond ?? 'none';
+    if (bond === 'blocked' && verb !== 'unblock') return 'That commander is blocked.';
+    if (verb === 'unblock' && bond !== 'blocked') return 'That commander is not blocked.';
+    edits.push(database.prepare('INSERT OR IGNORE INTO command_contacts (account_id, pilot) VALUES (?1, ?2)').bind(own, id));
+    const set = (columns: string, ...values: (string | number)[]) =>
+      database.prepare('UPDATE command_contacts SET ' + columns + ' WHERE account_id = ?1 AND pilot = ?2')
+        .bind(own, id, ...values);
+    switch (verb) {
+      case 'friend':
+        edits.push(set("bond = 'friend', line = ?3", bond === 'request' ? 'Good. See you at the pads.' : 'Added you. Fly safe.'));
+        break;
+      case 'remove':
+      case 'decline':
+      case 'block':
+      case 'unblock':
+        edits.push(set("bond = ?3, invited = 0, auxiliary = 0, line = '', cooldown = ?4",
+          verb === 'block' ? 'blocked' : 'none', now + 7 * 24 * HOUR));
+        if (verb === 'block') edits.push(release(false));
+        break;
+      case 'mute':
+        edits.push(set('muted = 1 - muted, invited = 0'));
+        break;
+      case 'pass':
+        edits.push(set('invited = 0, cooldown = ?3', now + 24 * HOUR));
+        break;
+      case 'dismiss':
+        if (leader !== own) return 'Only the leader can dismiss a crew.';
+        edits.push(release(false), set('invited = 0, cooldown = ?3', now + HOUR));
+        break;
+      case 'invite': {
+        if (leader !== own || view.excluded.has(id)) return 'This crew cannot accept that invitation.';
+        if (!person.online && (tie?.invited ?? 0) <= now) return 'Off duty. Try again later.';
+        if (busy.has(id)) return 'Already assigned to a crew.';
+        const replace = assigned.findLast((seat) => seat.automatic);
+        if (assigned.length >= free) {
+          if (!replace) return 'The Company is full.';
+          edits.push(database.prepare('DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?2 AND automatic = 1')
+            .bind(own, replace.pilot));
+        }
+        edits.push(set("invited = 0, line = 'I’ll meet you at the pads.'"), reserve(database, own, id, now, false, free));
+        const result = await database.batch(edits);
+        return result.at(-1)?.meta.changes ? null : 'That spot has already been taken.';
+      }
+      case 'enlist':
+        edits.push(database.prepare('UPDATE command_preferences SET regiment = ?2 WHERE account_id = ?1')
+          .bind(own, person.union));
+        break;
+      case 'auxiliary':
+        if (bond !== 'friend') return 'Add this commander as a friend first.';
+        edits.push(set('auxiliary = 1 - auxiliary'));
+        break;
+      case 'hail':
+      case 'plan':
+      case 'recall':
+        if (tie?.muted) return 'Unmute this commander first.';
+        edits.push(set('line = ?3', speak(person, verb, now, tie?.memory ?? '')));
+        break;
+      default:
+        return 'Unknown commander action.';
+    }
+  }
+  await database.batch(edits);
+  return null;
+}

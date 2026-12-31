@@ -63,8 +63,12 @@ export class RoomObject extends DurableObject<Env> {
       flies = solo !== null || own?.place === 'mission';
     const load = ({ account, slot }: Signed, played?: boolean) => accounts.loadSave(account, savedGame(slot), played);
     const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
-      const [file, crew] = await Promise.all([load(whose, played), accounts.crew(whose.account, whose.slot)]);
-      return JSON.stringify({ slot: whose.slot, file, crew } satisfies Arrived);
+      const [file, crew, relief] = await Promise.all([
+        load(whose, played),
+        accounts.crew(whose.account, whose.slot),
+        accounts.relief(whose.account),
+      ]);
+      return JSON.stringify({ slot: whose.slot, file, crew, ...(relief.length && { relief }) } satisfies Arrived);
     };
     const saves: Saves = flies
       ? {

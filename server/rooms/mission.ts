@@ -1,6 +1,4 @@
-// A Company shares chart pings here. Its leader locks the mission and the room waits for the squad at the pads.
-// The room runs each turn, restores returning players, pays the squad and reports the result to the war.
-// Solo commanders have their own room.
+// The room locks the mission, runs each turn, restores returning players, pays the squad and reports to the war.
 import type { Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { mustersAt } from '../../shared/crew/muster.ts';
@@ -31,6 +29,7 @@ import type { Counted } from '../accounts/war.ts';
 import { welcomeBytes } from './fromRoom.ts';
 import { accountReply, type MissionOrders, revised } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
+import { reserves } from './missionRelief.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
 import { beacons, equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
 import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
@@ -55,8 +54,7 @@ const LATE = 30;
 const GROUNDS = 3;
 /** A one-second status update counts as one second of inputs. Chart pings never extend the heartbeat. */
 const SAID_FOR = TICK_HZ;
-/** A page a little behind is told what was taken lately, this many times back. One further back, as it comes to the
- *  mission or comes back to it, is brought on by whole pieces of it (`Host::piece`), some of them a message. */
+/** Late pages receive recent turns. Returning pages catch up in whole pieces (`Host::piece`). */
 const RECENT = 30;
 const PIECE = 2 * TICK_HZ;
 const PIECES = 8;
@@ -200,6 +198,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...(review && { review }),
       squad: goers.map(({ soldier }) => soldier),
       ...beacons.report(there.get(player)),
+      ...reserves(there.get(player)?.relief, planned?.cause?.sides?.ours),
     }));
     return {
       ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, locked, refused, told },
@@ -286,7 +285,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     calm();
     const all = atPads(),
       [drawn, began] = [seed(), now()],
-      { manifest, team } = rosterOf(all, orders.war!, drawn, planned!.level),
+      { manifest, team } = rosterOf(all, orders.war!, drawn, planned!.level, planned!.cause?.sides?.ours),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -402,7 +401,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   }
 
   async function checkEquipment() {
-    const apply = await equipmentOf(atPads(), parts.load, now);
+    const apply = await equipmentOf(atPads(), parts.load, now, planned?.cause?.sides?.ours);
     return () => {
       if (apply()) {
         // A ready heartbeat still names the old kit. Ask the leader to lock the revised plan.

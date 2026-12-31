@@ -8,6 +8,7 @@ use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::RADIUS;
 use crate::operation::Operation;
 use crate::run::Run;
+use crate::soldier::{Mark, Role};
 
 /// Where a squadmate wants to be, how near is near enough, and whether they hurry.
 #[derive(Clone, Copy, Debug)]
@@ -64,6 +65,46 @@ impl Squad {
         self.mates[..at].iter().filter(|mate| self.leads(run.seat, mate)).count()
     }
 
+    /// A visiting soldier can break formation to support a nearby objective while the leader stays in reach.
+    /// The ordinary navigation, firing and dodge rules still decide how to reach the site.
+    fn support_goal(&self, run: &Run, at: usize, leader: [f64; 2]) -> Option<Goal> {
+        let mate = &self.mates[at];
+        let role = mate.soldier.role?;
+        let work = run.operation.as_deref()?;
+        if work.exit().phase != Exit::Locked || run.player.motion.low || self.down.is_some() || mate.focus.is_some() {
+            return None;
+        }
+        let reach = match role {
+            Role::Medic => return None,
+            Role::Scout => 32.,
+            Role::Gunner => 24.,
+            Role::Engineer => 19.,
+        };
+        let reach = if mate.soldier.has(Mark::T2) {
+            reach + 6.
+        } else if mate.soldier.has(Mark::T1) {
+            reach * 0.65
+        } else {
+            reach
+        };
+        let centre = match work {
+            Operation::Conquest(battle) => battle.relief_post(leader, reach)?,
+            Operation::Hold(hold) if role == Role::Engineer && hold.assault() => hold.core(),
+            _ => return None,
+        };
+        if apart(leader, centre) > reach {
+            return None;
+        }
+        let land = run.land.as_deref()?;
+        let turn = f64::from(mate.slot) * 2.1;
+        let point @ [x, z] = [centre[0] + 4. * libm::sin(turn), centre[1] + 4. * libm::cos(turn)];
+        if land.past(x, z).is_some() || !land.free(x, z, ROOM) || run.hulled(point, land.height(x, z)) {
+            return None;
+        }
+        let hurry = apart(mate.at(), point) > RUNS;
+        Some(Goal { pad: None, at: point, slack: 1.8, hurry, bent: false, feet: None })
+    }
+
     /// What their order, their errand and the way out make of this tick.
     /// `door` is where they get in beside a player who sits in a vehicle.
     pub(super) fn goal(&mut self, run: &Run, at: usize, door: Option<[f64; 2]>) -> Goal {
@@ -108,6 +149,11 @@ impl Squad {
                 Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true, feet: None }
             }
             _ => {
+                if self.mates[at].order == Order::Follow
+                    && let Some(goal) = self.support_goal(run, at, me)
+                {
+                    return goal;
+                }
                 self.mates[at].order = Order::Follow;
                 let place = self.place_of(run, at);
                 let heading = self.heading[pad as usize];

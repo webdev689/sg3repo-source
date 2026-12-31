@@ -1,0 +1,86 @@
+-- Simulation identities have no credentials, spendable player currency, ballot or human membership.
+CREATE TABLE command_population (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  hour INTEGER NOT NULL,
+  body TEXT NOT NULL
+);
+
+CREATE TABLE command_preferences (
+  account_id TEXT PRIMARY KEY REFERENCES accounts (id) ON DELETE CASCADE,
+  fill INTEGER NOT NULL DEFAULT 0,
+  invites INTEGER NOT NULL DEFAULT 1,
+  radio INTEGER NOT NULL DEFAULT 1,
+  regiment TEXT NOT NULL DEFAULT '',
+  asked INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE command_contacts (
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  pilot TEXT NOT NULL,
+  bond TEXT NOT NULL DEFAULT 'none',
+  muted INTEGER NOT NULL DEFAULT 0,
+  auxiliary INTEGER NOT NULL DEFAULT 0,
+  history INTEGER NOT NULL DEFAULT 0,
+  memory TEXT NOT NULL DEFAULT '',
+  line TEXT NOT NULL DEFAULT '',
+  invited INTEGER NOT NULL DEFAULT 0,
+  cooldown INTEGER NOT NULL DEFAULT 0,
+  seen INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (account_id, pilot)
+);
+
+-- One timed reservation per commander, never a human Company seat. A late heartbeat cannot evict its new holder.
+CREATE TABLE command_duty (
+  pilot TEXT PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  automatic INTEGER NOT NULL,
+  since INTEGER NOT NULL,
+  until INTEGER NOT NULL
+);
+CREATE INDEX duty_owner ON command_duty (owner, until);
+CREATE INDEX duty_expiry ON command_duty (until);
+
+-- Each accepted sortie records its own crew memories in the same transaction as the mission payment.
+CREATE TABLE command_actions (
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  game TEXT NOT NULL,
+  receipt TEXT NOT NULL,
+  pilot TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  won INTEGER NOT NULL,
+  memory TEXT NOT NULL,
+  PRIMARY KEY (account_id, game, receipt, pilot)
+);
+CREATE INDEX command_action_time ON command_actions (at);
+CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
+  INSERT INTO command_contacts (account_id, pilot, history, memory, seen)
+    VALUES (NEW.account_id, NEW.pilot, 1, NEW.memory, NEW.at)
+    ON CONFLICT (account_id, pilot) DO UPDATE SET history = history + 1,
+      memory = CASE WHEN NEW.at >= seen THEN NEW.memory ELSE memory END,
+      seen = max(seen, NEW.at) WHERE bond != 'blocked';
+END;
+
+-- Typed radio traffic is stored away from human authors. Replies are visible only with their source line.
+CREATE TABLE command_radio (
+  id TEXT PRIMARY KEY,
+  room TEXT NOT NULL,
+  audience TEXT,
+  pilot TEXT NOT NULL,
+  callsign TEXT NOT NULL,
+  words TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  source TEXT UNIQUE REFERENCES chat_lines (id) ON DELETE CASCADE,
+  cadence INTEGER NOT NULL,
+  UNIQUE (room, cadence)
+);
+CREATE INDEX radio_age ON command_radio (sent_at);
+CREATE INDEX radio_room ON command_radio (room, sent_at);
+CREATE TABLE command_reports (
+  reporter TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+  line_id TEXT NOT NULL,
+  pilot TEXT NOT NULL,
+  words TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (reporter, line_id)
+);
+CREATE INDEX command_report_time ON command_reports (at);

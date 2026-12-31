@@ -1,0 +1,159 @@
+// AI commanders share the Social and Relay surfaces. Their IDs and actions stay out of account lookups.
+import { FACTION_NAMES } from '../../../shared/armory.ts';
+import type { Contact, Pilot, Watch } from '../../../shared/commanders.ts';
+import { presets } from '../../../shared/crew/marketBanners.ts';
+import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
+import type { SocialGroup, SocialView } from '../platform/social.ts';
+import { fabric } from './commanderBanner.ts';
+import { plainText as text } from './starfarerCard.ts';
+
+export function contactById(data: SocialView, id: string): Contact | undefined {
+  if (!id.startsWith('ai:')) return;
+  return data.watch?.contacts.find((row) => row.id === id.slice(3));
+}
+
+const waiting = (row: Contact) => row.bond !== 'blocked' && !row.muted && (row.invited || row.bond === 'request');
+export const watchRequests = (data: SocialView) =>
+  data.account === 'named' && data.watch?.invites ? data.watch.contacts.filter(waiting).length : 0;
+
+function banner(row: Pilot, detail: string) {
+  const image = fabric(Math.abs(row.seed) % presets.length);
+  return `${image}<span class="soIdentity"><strong>${text(row.name)}</strong><small>${text(detail)}</small></span><b class="soMe">AI</b>`;
+}
+
+function roster(row: Contact, detail: string) {
+  const state = waiting(row) ? ' soWaits' : row.online ? '' : ' soOffline';
+  return `<button class="soBanner${state}" type="button" data-player="ai:${text(row.id)}" aria-controls="soCard" aria-haspopup="dialog">${banner(row, detail)}</button>`;
+}
+
+function relation(row: Contact) {
+  if (row.bond === 'blocked') return 'Blocked';
+  if (row.bond === 'request') return 'Friend request';
+  if (row.invited) return 'Deployment invitation';
+  if (row.assigned) return 'Assigned · ' + row.role;
+  if (row.auxiliary) return 'Union auxiliary';
+  if (row.muted) return 'Muted';
+  return row.online ? row.task : 'Off duty';
+}
+
+const heading = (title: string) => `<div class="soLocation"><b>${text(title)}</b></div>`;
+type Option = [verb: string, label: string];
+const button = ([verb, label]: Option, busy = false) =>
+  `<button type="button" data-watch="${verb}"${busy ? ' disabled' : ''}><b>${text(label)}</b></button>`;
+
+function settings(data: Watch): Option[] {
+  const choices: Option[] = [
+    ['invites', data.invites ? 'AI requests · On' : 'AI requests · Off'],
+    ['radio', data.radio ? 'AI radio · On' : 'AI radio · Off'],
+  ];
+  if (data.leader) choices.unshift(['fill', data.fill ? 'Auto-fill · On' : 'Auto-fill · Off']);
+  if (data.union) choices.push(['leave', 'Leave AI Union']);
+  return choices;
+}
+
+/** Global commands have no target. Every other command needs the current contact and the latest permission. */
+function options(data: Watch, row: Contact): Option[] {
+  if (row.bond === 'blocked') return [['unblock', 'Unblock commander']];
+  const choices: Option[] = [];
+  if (data.leader) {
+    if (row.assigned) choices.push(['dismiss', 'Dismiss from squad']);
+    else if (row.invited || row.online)
+      choices.push(['invite', row.invited ? 'Accept deployment' : row.listing ? 'Answer listing' : 'Invite to squad']);
+  }
+  if (row.invited) choices.push(['pass', 'Decline deployment']);
+  if (row.bond === 'request') choices.push(['friend', 'Accept friend request'], ['decline', 'Decline request']);
+  else if (row.bond === 'none') choices.push(['friend', 'Add AI friend']);
+  if (row.online && !row.muted)
+    choices.push(['hail', 'Check in'], ['plan', 'Ask about orders'], ['recall', 'Recall a mission']);
+  if (!data.union && row.union) choices.push(['enlist', 'Join ' + row.union]);
+  if (data.union && row.bond === 'friend')
+    choices.push(['auxiliary', row.auxiliary ? 'Release auxiliary' : 'Add Union auxiliary']);
+  if (row.bond === 'friend') choices.push(['remove', 'Remove AI friend']);
+  choices.push(['mute', row.muted ? 'Unmute' : 'Mute'], ['block', 'Block commander']);
+  return choices;
+}
+
+export function watchOrder(data: SocialView, id: string, verb: string) {
+  const watch = data.watch;
+  if (!watch || data.account !== 'named') return;
+  const row = contactById(data, id);
+  if (id && !row) return;
+  const choices = row ? options(watch, row) : settings(watch);
+  if (!choices.some(([key]) => key === verb)) return;
+  return verb + ':' + (row?.id ?? '');
+}
+
+function present(data: SocialView, watch: Watch) {
+  const people = data.game.filter((member) => member.vessel === undefined).length;
+  const ships = new Set(data.game.flatMap((member) => (member.vessel ? [member.vessel] : []))).size + 1;
+  const squad = watch.party.slice(0, Math.max(0, 4 - people));
+  const here =
+    data.place === 'space'
+      ? watch.court.slice(0, Math.max(0, COURT_PLACES - people))
+      : data.place === 'orbit'
+        ? [...squad, ...watch.orbit.slice(0, Math.max(0, ORBIT_PLACES - ships))]
+        : squad;
+  const rows = new Map(watch.contacts.map((row) => [row.id, row]));
+  const seen = new Set<string>();
+  const list = here.flatMap(({ id }) => {
+    const row = rows.get(id);
+    if (!row || row.bond === 'blocked' || seen.has(id)) return [];
+    seen.add(id);
+    const caption = data.place === 'orbit' && !row.assigned ? row.vessel : row.task;
+    return [roster(row, row.role + ' · ' + caption)];
+  });
+  return list.length ? heading('AI commanders · ' + list.length) + list.join('') : '';
+}
+
+export function watchList(data: SocialView, key: SocialGroup) {
+  const watch = data.watch;
+  if (!watch) return '';
+  if (key === 'game') return present(data, watch);
+  const named = data.account === 'named';
+  if (key === 'friends') {
+    if (!named) return '';
+    const contacts = watch.contacts
+      .filter((row) => row.bond !== 'none' || row.invited || row.assigned || row.muted || row.auxiliary)
+      .sort((a, b) => Number(waiting(b)) - Number(waiting(a)) || Number(b.assigned) - Number(a.assigned));
+    const controls = settings(watch).map((choice) => button(choice));
+    const status = watch.note ? `<p>${text(watch.note)}</p>` : '';
+    const hint = watch.leader ? 'Players take priority on deployment.' : 'The leader manages AI assignments.';
+    return (
+      `${heading('AI contacts')}<div class="soBoard"><div class="soMore">${controls.join('')}</div><p>${hint}</p>${status}<p role="status" data-watch-status></p></div>` +
+      contacts.map((row) => roster(row, relation(row))).join('')
+    );
+  }
+  const active = watch.contacts.filter((row) => row.bond !== 'blocked');
+  const postings = active.filter((row) => row.online && row.listing && !row.assigned);
+  const offers = postings.map((row) => roster(row, row.wing + ' · ' + row.listing));
+  const units = active.filter((row) => row.union === watch.union || row.auxiliary);
+  const union = watch.union
+    ? heading(watch.union + ' · AI Union') +
+      units.map((row) => roster(row, row.auxiliary ? 'Auxiliary' : relation(row))).join('')
+    : `${heading('AI Unions')}<div class="soBoard"><p>${named ? 'Select a commander to join their Union.' : 'Name your account in Settings to join.'}</p></div>`;
+  const empty = '<div class="soBoard"><p>No AI wings recruiting.</p></div>';
+  return heading('AI departures') + (offers.join('') || empty) + union;
+}
+
+export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
+  const watch = data.watch!;
+  const call = banner(row, row.role + ' · ' + row.trait);
+  const controls = connected ? options(watch, row).map((item) => button(item, busy)).join('') : '';
+  const service = [
+    FACTION_NAMES[row.pledge] + ' · Level ' + row.level,
+    row.vessel + ' · ' + row.planet,
+    row.wing + ' · ' + row.union,
+    row.sorties + ' sorties · ' + row.wins + ' wins · ' + row.shared + ' together',
+    row.assigned ? 'Assigned to your squad' : row.listing,
+    row.memory,
+  ];
+  const report = service.filter(Boolean).map((line) => `<span>${text(line)}</span>`).join('');
+  const notice = connected ? message : 'Name your account in Settings to interact.';
+  const radio =
+    row.line && !row.muted ? `<div class="soRecord"><b>AI radio</b><span>${text(row.line)}</span></div>` : '';
+  const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}`;
+  return `<div class="soBanner soHero">${call}</div>
+    ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : profile}
+    <p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>
+    <div class="soMore">${controls}</div>`;
+}

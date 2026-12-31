@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { Contact, Watch } from '../../../shared/commanders.ts';
+import { socialView, soloRoster } from '../platform/social.ts';
+import { groupHeading, groupList, playerDetails } from './socialPanel.ts';
+import { watchOrder, watchRequests } from './watchPanel.ts';
+
+const pilot: Contact = {
+  id: 'p15',
+  seed: 2318045,
+  name: 'Lowell',
+  level: 16,
+  pledge: 'Dorset',
+  vessel: 'Iron Dawn',
+  role: 'Medic',
+  trait: 'Careful',
+  union: 'Salt Company',
+  task: 'Taking on supplies',
+  planet: 'Raum',
+  online: true,
+  sorties: 134,
+  wins: 83,
+  modules: 3,
+  kit: 2,
+  wing: 'Grey 14',
+  listing: 'Defense · Normal',
+  bond: 'request',
+  assigned: false,
+  invited: true,
+  shared: 3,
+  memory: 'Held the hill.',
+  line: 'Meet <me> there.',
+  muted: false,
+  auxiliary: false,
+};
+
+function service(change: Partial<Contact> = {}, prefs: Partial<Watch> = {}) {
+  const row = { ...pilot, ...change };
+  const watch: Watch = {
+    now: 1,
+    planet: 'Raum',
+    court: [row],
+    orbit: [],
+    party: [],
+    contacts: [row],
+    fill: true,
+    invites: true,
+    radio: true,
+    leader: true,
+    union: '',
+    note: '',
+    ...prefs,
+  };
+  return socialView({
+    ...soloRoster('Kes', 'space', 'Sol Court'),
+    account: 'named',
+    departures: { notices: [], volunteers: [], canPost: true, hardest: 1 },
+    watch,
+  });
+}
+
+test('AI inspection and offers never claim human counts, memberships or action buttons', () => {
+  const data = service();
+  assert.match(groupHeading(data, 'game'), /1 player/);
+  assert.match(groupList(data, 'game'), /data-player="ai:p15".*Lowell.*>AI</);
+  assert.match(groupList(data, 'union'), /Post for 10 minutes.*AI departures.*Defense · Normal/s);
+  assert.equal(watchRequests(data), 1);
+  const card = playerDetails(data, 'ai:p15', true, null, '');
+  assert.match(card, /134 sorties · 83 wins · 3 together/);
+  assert.match(card, /Meet &lt;me&gt; there/);
+  assert.match(card, /Accept deployment.*Accept friend request.*Join Salt Company/s);
+  assert.doesNotMatch(card, /data-social-action|<me>/);
+  assert.equal(data.friends.length, 0);
+  assert.equal(watchOrder(data, '@p15', 'friend'), undefined);
+  assert.equal(watchOrder(data, 'ai:p15', 'friend'), 'friend:p15');
+  assert.equal(watchOrder(data, 'ai:p15', 'invite'), 'invite:p15');
+  assert.equal(watchOrder(data, 'ai:p15', 'lead'), undefined);
+  assert.equal(watchOrder(data, '', 'radio'), 'radio:');
+  assert.equal(watchOrder(data, '', 'fill'), 'fill:');
+});
+
+test('blocks, guests and changes of leader revoke stale commands, while auxiliaries stay in their AI Union', () => {
+  const data = service({ bond: 'blocked' });
+  assert.equal(watchRequests(data), 0);
+  assert.doesNotMatch(groupList(data, 'game'), /Lowell/);
+  assert.match(groupList(data, 'friends'), /Blocked/);
+  assert.equal(watchOrder(data, 'ai:p15', 'unblock'), 'unblock:p15');
+  assert.equal(watchOrder(data, 'ai:p15', 'hail'), undefined);
+  assert.equal(watchOrder({ ...service(), account: 'guest' }, 'ai:p15', 'hail'), undefined);
+  const other = service({ muted: true, bond: 'friend', auxiliary: true }, { leader: false, union: 'Salt Company' });
+  assert.match(groupList(other, 'union'), /Salt Company · AI Union.*Auxiliary/s);
+  assert.equal(watchOrder(other, '', 'leave'), 'leave:');
+  assert.equal(watchOrder(other, '', 'fill'), undefined);
+  assert.equal(watchOrder(other, 'ai:p15', 'invite'), undefined);
+  assert.equal(watchOrder(other, 'ai:p15', 'auxiliary'), 'auxiliary:p15');
+  assert.equal(watchRequests(other), 0);
+});
+
+test('a full human Court suppresses local AI without removing the relationship', () => {
+  const data = service({ bond: 'friend' });
+  data.game = Array.from({ length: 16 }, (_, i) => ({ id: '@' + i, name: 'Human ' + i, online: true }));
+  assert.doesNotMatch(groupList(data, 'game'), /Lowell/);
+  assert.match(groupList(data, 'friends'), /Lowell/);
+});

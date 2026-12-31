@@ -14,6 +14,7 @@ use crate::maths::{hypot, max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
+use crate::soldier::Role;
 use alloc::vec::Vec;
 use core::mem::swap;
 use rules::recovery::{Event, Helper, LIFT_TICKS, REACH, REVIVE_TICKS, Recovery, State, Treatment};
@@ -133,10 +134,13 @@ impl Squad {
         };
         let hands = self.mates.iter().enumerate().filter(|(_, mate)| free(mate));
         let riding = |mate: &Mate| mate.seat.is_some() || mate.escort.is_some();
+        // Prefer the medic within a step of the nearest helper. Never wait for one across the map.
+        let cost = |mate: &Mate| {
+            let gap = apart(mate.at(), to);
+            if mate.soldier.role == Some(Role::Medic) && gap < 10. { gap * 0.8 } else { gap }
+        };
         hands
-            .min_by(|(_, a), (_, b)| {
-                riding(a).cmp(&riding(b)).then_with(|| apart(a.at(), to).total_cmp(&apart(b.at(), to)))
-            })
+            .min_by(|(_, a), (_, b)| riding(a).cmp(&riding(b)).then_with(|| cost(a).total_cmp(&cost(b))))
             .map(|(at, _)| at)
     }
 

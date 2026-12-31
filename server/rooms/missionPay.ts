@@ -52,6 +52,8 @@ export interface Result {
 /** A soldier who went, by the seat of the commander whose crew has them under `id`, and the gun they went with under
  *  `held`. */
 export interface Gone {
+  /** The stable ID of a visiting AI, which has no account or owned cargo in this room. */
+  readonly relief?: string;
   readonly seat: number;
   readonly id: string;
   readonly held: string | null;
@@ -72,6 +74,8 @@ export interface Went {
   readonly until: number;
 }
 export interface Paid extends Went {
+  /** Only actual teammates from the frozen manifest, never a page's invitation list. */
+  readonly relief?: readonly string[];
   readonly credits: number;
   readonly alloy: number;
   readonly shards: number;
@@ -114,8 +118,10 @@ export function payOf(
     { alloy, shards } = home ? result : { alloy: 0, shards: 0 };
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
+  const relief = team.flatMap((one) => one.relief ?? []);
   return {
     ...{ ...went, credits, alloy, shards },
+    ...(there && ended && relief.length > 0 && { relief }),
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       level: planned.level,

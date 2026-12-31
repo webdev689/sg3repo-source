@@ -121,7 +121,10 @@ impl Run {
     }
 
     pub(crate) fn own_pack(&self, pad: usize) -> bool {
-        self.squad.as_ref().map_or(pad == 0, |squad| squad.owners[pad] == self.seat)
+        // A reinforcement follows the sponsoring seat's orders without acquiring access to that crew's cargo.
+        let Some(squad) = self.squad.as_ref() else { return pad == 0 };
+        let soldier = squad.mate(pad as u32).map_or(self.soldier, |mate| mate.soldier);
+        squad.owners[pad] == self.seat && soldier.role.is_none()
     }
 
     /// Last Stand can put a commander in somebody else's body, never in their inventory.

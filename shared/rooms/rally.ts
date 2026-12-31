@@ -1,6 +1,7 @@
 // A Company at its transmat pads and on the mission it goes down to, as its room and its pages tell each other of it:
 // JSON inside the messages `Say` and `Rally`. The room holds a page's word to these shapes before it heeds any of it.
 
+import type { Pilot } from '../commanders.ts';
 import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
@@ -132,6 +133,8 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
 /** A soldier as the rest of the Company is told of them, and the gun they go down with, null for the one in their
  *  commander's file. */
 export interface Soldier {
+  /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
+  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'>;
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;
@@ -196,6 +199,8 @@ export interface Mustered {
   readonly down: boolean;
   readonly mark: Spot | null;
   readonly squad: readonly Soldier[];
+  /** In preference order. These soldiers only fill spare pads, never a commander's first. */
+  readonly relief?: readonly Soldier[];
 }
 
 /** A mission under way. */
@@ -244,6 +249,13 @@ export interface Rally {
  *  whoever leads first. */
 export const padsOf = (commanders: number): number[] =>
   Array.from({ length: PADS }, (_none, pad) => (pad < commanders ? pad : (pad - commanders) % commanders));
+
+/** Reserve once across the whole squad, even when two players invited the same AI. */
+export function nextRelief(available: readonly Soldier[] | undefined, used: Set<string>) {
+  const one = available?.find(({ relief }) => relief && !used.has(relief.id));
+  if (one?.relief) used.add(one.relief.id);
+  return one;
+}
 
 /** The mark of a mission's ground, by which two are told to be the same. */
 export function markOf({ land, orders }: FlownGround): string {

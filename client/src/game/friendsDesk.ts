@@ -10,7 +10,7 @@ import { accountsFailed } from './accountDesk.ts';
  *  who waits for an answer. A friend in the city can be joined where the player may go there (`visits`). */
 export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean): SocialSnapshot {
   if (!ties) return place;
-  if (ties.username === null) return { ...place, account: 'guest' };
+  if (ties.username === null) return { ...place, account: 'guest', ...(ties.watch && { watch: ties.watch }) };
   const { company, friends, asking, asked, invites, invited, blocked } = ties;
   const known = new Map([...(company?.members ?? []), ...friends].map((friend) => [friend.name, friend]));
   const tie = (name: string) => ({
@@ -48,6 +48,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
   return {
     ...place,
     account: 'named',
+    ...(ties.watch && { watch: ties.watch }),
     ...(city && { departures, postedBy: ties.username }),
     leads: company?.leader === ties.username,
     game: place.game.map((player) => {
@@ -68,6 +69,11 @@ const waitingOf = (ties: Ties | null): string[] => [
   ...(ties?.board?.volunteers ?? []).map((name) => `${name} is interested in your Company`),
   ...(ties?.invites ?? []).map((name) => `${name} invites you to their Company`),
   ...(ties?.asking ?? []).map((name) => `${name} wants to be friends`),
+  ...(ties?.watch?.invites
+    ? ties.watch.contacts
+        .filter((pilot) => !pilot.muted && pilot.bond !== 'blocked' && (pilot.invited || pilot.bond === 'request'))
+        .map((pilot) => `AI · ${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
+    : []),
 ];
 
 export interface FriendsOut {
@@ -131,7 +137,8 @@ export class FriendsDesk {
       if (social) this.out.menus({ kind: 'roster', social });
     } else if (menu === 'can' && this.news.length > 0) {
       const [first] = this.news;
-      const said = this.news.length === 1 ? first : `${this.news.length} players wait for your answer`;
+      const who = this.news.some((line) => line.startsWith('AI · ')) ? 'commanders' : 'players';
+      const said = this.news.length === 1 ? first : `${this.news.length} ${who} wait for your answer`;
       this.out.menus({ kind: 'news', text: `${said}: pause and open Social.` });
       this.news = [];
     }
@@ -146,7 +153,7 @@ export class FriendsDesk {
   }
 
   private async answer({ ask, action, id }: Extract<Choice, { kind: 'social' }>): Promise<void> {
-    const name = id.slice(1);
+    const name = action === 'watch' ? id : id.slice(1);
     let refused: string | null = null;
     if (action !== 'join') refused = await this.link.ask(action, name).catch(accountsFailed);
     else if (this.out.canVisit()) this.out.visit(name);

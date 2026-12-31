@@ -104,6 +104,7 @@ export interface BriefCompany {
     /** Where they would land, as they marked it on the map. */
     readonly mark: Point | null;
     readonly squad: readonly Soldier[];
+    readonly relief?: readonly Soldier[];
   }[];
   /** Which of them the player is. */
   readonly you: number;
