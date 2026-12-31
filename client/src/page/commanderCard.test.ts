@@ -93,10 +93,21 @@ test('Shops & resources follows the live hall, wallet and field controls, even a
       assert.doesNotMatch(guide, /Training/);
     }
   }
-  const guide = (shared: boolean) =>
-    pausedCard(pausedAt('search', { context: 'deployment', ...(shared && { shared: true }) }), freshPrefs(false));
+  const guide = (shared: boolean, alone = false) =>
+    pausedCard(
+      pausedAt('search', {
+        context: 'deployment',
+        ...(shared && { shared: true }),
+        ...(alone && { alone: true, squad: true }),
+      }),
+      freshPrefs(false),
+    );
   assert.match(guide(false), /This run pays no rewards/);
+  assert.doesNotMatch(guide(false), /anyone extracts/);
   assert.doesNotMatch(guide(true), /This run pays no rewards/);
+  assert.match(guide(true), /anyone extracts/);
+  assert.match(guide(true, true), /Extract to keep the Alloy/);
+  assert.doesNotMatch(guide(true, true), /anyone extracts/);
   assert.doesNotMatch(pausedCard(pausedAt('wake', { context: 'intro' }), freshPrefs(false)), /fundOpen|fundCard/);
 });
 

@@ -39,6 +39,11 @@ export function resourceGuide(
     ? 'Hire at your faction’s hall. Equip purchases at <b>Crew</b> aboard your vessel.'
     : 'Pledge to a faction to hire at its hall and use <b>Crew</b> aboard your vessel.';
   const practice = location === 'deployment' && !run.shared;
+  const recovery = practice
+    ? '<b>Training</b> · This run pays no rewards.'
+    : location === 'deployment' && run.alone
+      ? 'Extract to keep the Alloy, Shards and personal loot in your pack.'
+      : 'If anyone extracts, the squad shares packed Alloy and Shards. Extract with personal loot to keep it.';
   const row = (kind: keyof typeof funds, purpose: string, earn: string, spend: string) => {
     const item = { kind, tier: 0 };
     return `<section style="--coin:${lootColor(item)}">
@@ -67,6 +72,6 @@ export function resourceGuide(
       'Search satchels during online missions. If you find Shards, move them to your pack.',
       'Open <b>Cosmetic Shop</b> at a <b>Sol Memorial</b> terminal in the square or at <b>Sol Relay</b> in the vessel passage.',
     )}
-    <p class="fundRoute">${practice ? '<b>Training</b> · This run pays no rewards. ' : !run.online && !run.shared ? '<b>Offline missions pay no rewards.</b> ' : ''}If anyone extracts, the squad shares packed Alloy and Shards. Extract with personal loot to keep it.</p>
+    <p class="fundRoute">${!practice && !run.online && !run.shared ? '<b>Offline missions pay no rewards.</b> ' : ''}${recovery}</p>
     </div></dialog>`;
 }
