@@ -34,7 +34,10 @@ on selection. On a controller, hold RB for the rows after the first four. A spen
 back to rearm.
 
 With a crew, tap T or D-pad down to refill from a pack. Holding the same control gives orders to
-the soldier’s own crew. The fourth order changes from Revive to Carry when the squad runs out of charges.
+the soldier’s own crew. Aim at the ground to move the squad, or at an enemy to focus fire. Hold RB for the
+second group on a controller. Order 4 sends a helper to revive and order 8 sends one to carry. When the pool
+runs out, order 4 becomes Carry. Close to another soldier, hold Use to revive or aim and press Use to lift.
+Touch has a separate Carry button. See [[Operations]] for all eight orders.
 
 A Medpatch prompt needs a wound it can treat and a patch in the utility slot. A drawn Honorblade
 allows a patch between strikes. During a swing, climb or throw, optional field lessons wait.

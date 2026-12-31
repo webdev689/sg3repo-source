@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
-import { style, type Ramp } from './look.ts';
+import { style, attireFrom, type Ramp } from './look.ts';
+import { garmentOf } from './attire.ts';
+import { dressRescue, fieldWear, rescueFit } from './rescueFit.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
-import { carryPose, layDown, pronePose, rescueCell, rescuePose, reskin } from './rescueCarry.ts';
+import { carryPose, layDown, pronePose, rescueCell, rescuePose } from './rescueCarry.ts';
 
 type State = Parameters<typeof rescuePose>[0];
 type Phase = NonNullable<State['rescue']>['phase'];
@@ -147,15 +149,84 @@ test('in first person the deck and hands exchange Hale once in each direction', 
   assert.deepEqual(deck('revive', 1.2), pose('aid', 0));
 });
 
-test('a fallen squadmate keeps their own skin, and the kit keeps the colors it was painted in', () => {
-  const ink = (hex: number) => (0xff000000 | ((hex & 255) << 16) | (hex & 0xff00) | (hex >> 16)) >>> 0;
-  const [arm, shaded, trousers, buckle] = [ink(0xe19864), ink(0xbc7c4e), ink(0x654535), ink(0xc58b48)];
-  const his = ['#130901', '#412612', '#83542f', '#865731', '#ac7043', '#c98c5a', '#f1a46c'] as const;
-  const dark = ['#080504', '#1f130f', '#3a241b', '#3c261c', '#52372a', '#694739', '#856352'] as const;
-  for (const kit of [trousers, buckle, 0]) assert.equal(reskin(kit, his, dark), kit);
-  const [light, shade] = [reskin(arm, his, dark), reskin(shaded, his, dark)].map((pixel) => pixel & 255);
-  assert.ok(light! > 0x69 && light! < 0x85, 'between the same two shades of the other skin');
-  assert.ok(shade! < light! && shade! > 0x52, 'the shading stays');
-  assert.equal(reskin(arm, his, dark) >>> 24, 255);
-  assert.equal(reskin(ink(0xf1a46c), his, his), ink(0xf1a46c));
+test('the pair keeps each soldier behind the nearer hands and lets shorter hair reveal the sleeve', () => {
+  const face = 18 * 96 + 48;
+  const known = (ink: number) => ({
+    head: (dir: number) => {
+      assert.equal(dir, ink === 8 ? 7 : 2);
+      const h = new Uint32Array(96 * 80);
+      h[face] = ink;
+      return h;
+    },
+    garment: garmentOf(attireFrom)!,
+    skin: [9],
+    boots: [1],
+  });
+  const carrier = (2 << 12) | face;
+  const casualty = (1 << 15) | (7 << 12) | face;
+  const map = new Uint32Array([
+    2,
+    16,
+    0,
+    carrier,
+    1,
+    casualty,
+    2 | (10 << 16),
+    0,
+    2,
+    casualty + 1,
+    3,
+    carrier,
+    3,
+    casualty,
+    4,
+    carrier + 1,
+  ]);
+  const pixels = new Uint32Array(5);
+  dressRescue(map, 0, pixels, known(4), known(8));
+  assert.deepEqual([...pixels], [4, 8, 9, 8, 0]);
+  assert.throws(() => rescueFit(map.buffer), /Incomplete/);
 });
+
+if (stage) {
+  test('the staged field rescue keeps both native heads and uniforms through every pose', () => {
+    const [path, digest, size] = ART['mission/crew/rescue-fit'];
+    const image = readFileSync(join(stage, path));
+    assert.equal(image.length, size);
+    assert.equal(createHash('sha256').update(image).digest('hex'), digest);
+    const map = rescueFit(Uint8Array.from(inflateSync(image)).buffer);
+    const rig = validateRig(JSON.parse(readFileSync(join(stage, ART['mission/crew/rig'][0]), 'utf8')) as Rig);
+    const member = (outfit: number, hair = 1, beard = 1, headset = 0, skin = 2) =>
+      fieldWear(rig, wardrobe(style({ outfit: attireFrom + outfit, hair, beard, headset, skin })));
+    const carrier = member(2),
+      patient = member(1);
+    const paint = (cell: number, by = carrier, other = patient) => {
+      const pixels = new Uint32Array(cell < 136 ? 96 * 80 : 288 * 213);
+      dressRescue(map, cell, pixels, by, other);
+      return pixels;
+    };
+    // Identical skin. Hair and uniform alone must change what is drawn.
+    const curls = member(1, 3),
+      hat = member(1, 1, 1, 2),
+      coat = member(3),
+      bald = member(2, 0);
+    for (let cell = 0; cell < 138; ++cell) {
+      const ref = paint(cell);
+      const diff = (other: Uint32Array) => ref.some((v, i) => v !== other[i]);
+      assert.ok(diff(paint(cell, carrier, coat)), 'patient clothing ' + cell);
+      if (cell >= 136) assert.deepEqual(paint(cell, bald), ref, 'carrier is out of the ground picture');
+      else {
+        assert.ok(diff(paint(cell, member(0))), 'carrier clothing ' + cell);
+        assert.ok(diff(paint(cell, bald)), 'carrier hair ' + cell);
+      }
+      assert.ok(diff(paint(cell, carrier, curls)), 'patient hair ' + cell);
+      assert.ok(diff(paint(cell, carrier, hat)), 'patient hat ' + cell);
+    }
+    for (const cell of [0, 16, 31, 32, 36, 128, 132, 136, 137]) {
+      assert.notDeepEqual(paint(cell), paint(cell, carrier, member(1, 1, 5)), 'beard ' + cell);
+      assert.notDeepEqual(paint(cell), paint(cell, carrier, member(1, 1, 1, 0, 5)), 'skin ' + cell);
+    }
+    assert.deepEqual(paint(31), paint(128));
+    assert.notDeepEqual(paint(136), paint(137));
+  });
+}

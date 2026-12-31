@@ -10,8 +10,9 @@ use std::process::Command;
 /// Keep about 5 KB above each measured release to catch unexpected growth. Both include the
 /// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
 /// Regional forces, intelligence and garrison behavior, with the blades' upgrades, bring the
-/// releases to 2,111,952 and 2,142,688 bytes. The optional director inspection module is built separately.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_117_000), ("mission-wasm", "mission", 2_148_000)];
+/// releases to 2,111,952 and 2,142,688 bytes. Squad orders, rescue and orbital support add about
+/// 48 KB per module. The optional director inspection module is built separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_165_000), ("mission-wasm", "mission", 2_196_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

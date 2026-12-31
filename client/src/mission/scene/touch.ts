@@ -105,6 +105,7 @@ const buttons = (): Button[] => {
     if (run.squad?.aid) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
   }
+  if (!caught && run.squad?.aid?.does === 'revive' && !run.squad.aid.held) arr.push(['CARRY', 509, 244, 24, 'carry']);
   const movement = run.p.motion;
   const ledge = movement?.ledge ?? 0;
   const boost = profile.boostPack && boostState(run) === 'armed';

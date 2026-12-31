@@ -49,7 +49,8 @@ import { axisFades } from './axisFilm.ts';
 import { departBars } from './departFilm.ts';
 import { Vault } from './vault.ts';
 import { fieldLockBottom } from './lockHud.ts';
-import { standTop, successors } from './squadHud.ts';
+import { squadLayout, standTop, successors } from './squadHud.ts';
+import { mountOf } from '../mount.ts';
 import { paintWorld } from './world.ts';
 import { reels, stageOf } from '../../platform/introStage.ts';
 
@@ -364,8 +365,14 @@ export function paint(frame: Frame): Shown {
   }
   if (stageOf(s).play) {
     hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist, frame.ordersOpen);
-    if (run.loot && !run.dead && s !== 'orbit')
-      drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
+    if (run.loot && !run.dead && s !== 'orbit') {
+      const mates = run.squad?.mates.length;
+      const squad =
+        touchMode && mates && !mountOf(run)
+          ? { list: squadLayout(edge, true, mates).list, open: !!frame.ordersOpen }
+          : undefined;
+      drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady, squad);
+    }
     if (touchMode) touchHud(frame.orbitalsOpen);
   }
   annunciate(frame.orbitalsOpen);

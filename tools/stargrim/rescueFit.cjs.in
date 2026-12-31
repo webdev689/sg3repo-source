@@ -1,0 +1,98 @@
+
+// The same rig draws squad members in their field attire. A surface records
+// garment coordinates. A head on top of that surface may be bald or wear a cap,
+// and either soldier's head can pass behind its partner or a nearer arm.
+const maps = new WeakMap();
+function mapOf(frame) {
+  let map = maps.get(frame);
+  if (!map) {
+    map = { cloth: new Uint32Array(frame.length), heads: new Uint32Array(frame.length) };
+    maps.set(frame, map);
+  }
+  return map;
+}
+function surfaceOf(frame, i, part, u, v) {
+  const map = mapOf(frame);
+  map.cloth[i] = part | (u << 8) | (v << 16);
+  map.heads[i] = 0;
+}
+function headOf(frame, x, y, u, v, dir, patient) {
+  if (x < 0 || x >= 96 || y < 0 || y >= 80) return;
+  const i = x + 96 * y;
+  const { heads } = mapOf(frame);
+  heads[i] = (heads[i] << 16) | (Number(patient) << 15) | (dir << 12) | (u + 96 * v);
+}
+// Until the hands arrive the rig copies its loose down cell into the shared queue.
+function putDown(body, frame, delta) {
+  const src = mapOf(body), dst = mapOf(frame);
+  for (let i = 0; i < body.length; ++i) {
+    const at = i + delta;
+    if (body[i]) {
+      dst.cloth[at] = src.cloth[i];
+      dst.heads[at] = src.heads[i];
+    } else if (src.heads[i]) dst.heads[at] = (dst.heads[at] << 16) | src.heads[i];
+  }
+}
+
+// Each occupied texel contributes one surface and up to two head samples.
+// Store only visible samples, with a start offset per cell in 32-bit words.
+const fitted = { helmet: 3, fit: true, partner: { ...hale, fit: true } };
+const together = module.exports.character(data, fitted);
+const ground = module.exports.character(data, { ...fitted, passengerOnly: true });
+const records = Array(139).fill(0);
+function texel(cel, i, at) {
+  const { cloth, heads } = mapOf(cel);
+  const fabric = cloth[i];
+  if (fabric) {
+    const pixel = cel[i];
+    const light = Math.round(((pixel & 255) + ((pixel >>> 8) & 255) * 2 + ((pixel >>> 16) & 255)) / 4);
+    records.push(at | ((fabric & 255) << 16), (fabric >>> 8) | (light << 16));
+  } else if (cel[i]) records.push(at | (1 << 16), 0); // Stitch in a pinhole.
+  if (heads[i] >>> 16) records.push(at, heads[i] >>> 16);
+  if (heads[i] & 65535) records.push(at, heads[i] & 65535);
+}
+sampleX = sampleY = 0;
+for (let cell = 0; cell < 136; cell++) {
+  records[cell] = records.length;
+  const { frame } = cell < 32 ? together('pickup', cell || 1, 0)
+    : cell < 128 ? together('carry', (cell >> 3) - 4, cell % 8) : together('carryIdle', 0, cell % 8);
+  for (let i = 0; i < frame.length; i++) texel(frame, i, i);
+}
+// Keep the cradle's 3x sampling and rib movement. The squad faces the same
+// way as pickup cell zero, so the patient stays put at both handoffs. The
+// rig places them two rows in front here and two behind in the intro.
+for (let cell = 136; cell < 138; ++cell) {
+  records[cell] = records.length;
+  for (let sy = 0; sy < 3; ++sy) for (let sx = 0; sx < 3; ++sx) {
+    sampleX = (sx - 1) / 3;
+    sampleY = (sy - 1) / 3;
+    const { frame } = ground('pickup', 1, 0);
+    for (let y = 0; y < 71; ++y) for (let x = 0; x < 96; ++x) {
+      const inhale = cell === 137 && y >= 52 && y < 67 && x >= 31 && x <= 46;
+      texel(frame, 96 * (y + 4 + Number(inhale)) + x, 288 * (y * 3 + sy) + x * 3 + sx);
+    }
+  }
+}
+records[138] = records.length;
+// Group the six bytes of each record by channel before deflation. Adjacent
+// texels differ by only one or two places, except at the ends of rows.
+const count = (records.length - 139) / 2;
+const result = Buffer.alloc(139 * 4 + count * 6);
+for (let cell = 0; cell <= 138; cell++) {
+  const start = (records[cell] - 139) / 2;
+  result.writeUInt32LE(start, cell * 4);
+  let previous = 0;
+  for (let i = records[cell]; i < records[cell + 1]; i += 2) {
+    const offset = 139 * 4 + (i - 139) / 2;
+    const at = records[i] & 65535;
+    const delta = (at - previous) & 65535;
+    result[offset] = delta;
+    result[offset + count] = delta >>> 8;
+    result[offset + count * 2] = records[i] >>> 16;
+    result[offset + count * 3] = records[i + 1];
+    result[offset + count * 4] = records[i + 1] >>> 8;
+    result[offset + count * 5] = records[i + 1] >>> 16;
+    previous = at;
+  }
+}
+process.stdout.write(result);

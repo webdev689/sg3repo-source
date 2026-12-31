@@ -34,7 +34,7 @@ const HULL: f64 = 340.;
 const HELD_UP: f64 = 0.24;
 const RELEASE_AT: f64 = 0.66;
 const LOCK_AT: f64 = 1.39;
-const IMPACT_AT: f64 = 2.39;
+pub(crate) const IMPACT_AT: f64 = 2.39;
 /// The seconds between two calls of the supplies in the opening.
 const OPENING_WAIT: f64 = 18.;
 /// Seconds from the lock to the link that brings a weapon or a pack.

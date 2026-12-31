@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 /// Seconds since the throw. The bomb comes off level and its fins slow it before impact.
 const OVER: f64 = HIT - 0.72;
-const RELEASE: f64 = HIT - 0.98;
+pub(super) const RELEASE: f64 = HIT - 0.98;
 pub(super) const BOMB_END: f64 = HIT + 0.95 + TOLD;
 pub(super) const GUN_END: f64 = OPENS + FIRING + 5.;
 /// A sphere enclosing the nose, tail, slung guns and both 8.45 m wings, even in the bank.

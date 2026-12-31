@@ -35,6 +35,24 @@ impl Rifle {
     }
 }
 impl Cast {
+    /// A squadmate can react to the same fixed warning a player sees, until that beat lands.
+    pub(crate) fn threatens(&self, run: &Run, pad: u32, body: Point) -> bool {
+        !self.field
+            && !self.natural()
+            && !self.held
+            && !self.spent
+            && self.action.spec().damage > 0.
+            && (!self.control() || self.victim == pad)
+            && self.beat < self.hits()
+            && self.touches(body, self.beat)
+            && !self.blocked(run, body)
+    }
+
+    pub(crate) fn danger_ends(&self) -> f64 {
+        let spec = self.action.spec();
+        self.born + spec.wind + spec.active
+    }
+
     fn blocked(&self, run: &Run, body: Point) -> bool {
         let from = self.start(self.beat);
         let to = self.end_at(self.beat);

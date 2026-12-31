@@ -148,7 +148,7 @@ pub enum Command {
     Refill,
     /// Change how the Lobber's grenades go off.
     Fuse,
-    /// The four orders to the squad.
+    /// The original orders to the squad.
     Follow,
     HoldPosition,
     Regroup,
@@ -157,10 +157,17 @@ pub enum Command {
     SeatGun,
     SeatLeft,
     SeatRight,
+    // Append commands to keep older Company input indices stable.
+    Carry,
+    MoveHold,
+    FocusFire,
+    RequestSupport,
+    Evacuate,
+    SetDown,
 }
 
 impl Command {
-    pub const ALL: [Self; 27] = [
+    pub const ALL: [Self; 33] = [
         Self::Skip,
         Self::Frag,
         Self::Ordnance,
@@ -188,6 +195,12 @@ impl Command {
         Self::SeatGun,
         Self::SeatLeft,
         Self::SeatRight,
+        Self::Carry,
+        Self::MoveHold,
+        Self::FocusFire,
+        Self::RequestSupport,
+        Self::Evacuate,
+        Self::SetDown,
     ];
 
     #[must_use]
@@ -220,6 +233,12 @@ impl Command {
             Self::SeatGun => "seatGun",
             Self::SeatLeft => "seatLeft",
             Self::SeatRight => "seatRight",
+            Self::Carry => "carry",
+            Self::MoveHold => "moveHold",
+            Self::FocusFire => "focusFire",
+            Self::RequestSupport => "requestSupport",
+            Self::Evacuate => "evacuate",
+            Self::SetDown => "setDown",
         }
     }
 }

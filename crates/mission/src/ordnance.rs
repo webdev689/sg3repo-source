@@ -199,10 +199,11 @@ pub struct Works {
     pub(crate) noises: Vec<([f64; 3], f64)>,
 }
 
-/// Only a commander can earn personal credit or spend a vessel's supplies.
+/// A squadmate uses the owning vessel and earns their own kills, with a separate reserve.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Caller {
     Commander(usize),
+    Squadmate { seat: usize, slot: u32 },
     Observer(Side, u32),
 }
 
@@ -270,13 +271,13 @@ impl Run {
 
     pub(crate) fn launch(&mut self, piece: u32, at: [f64; 3], yaw: f64, seed: u32, age: f64, by: Caller) {
         let rank = match by {
-            Caller::Commander(_) => self.support.calls.rank(piece),
+            Caller::Commander(_) | Caller::Squadmate { .. } => self.support.calls.rank(piece),
             Caller::Observer(..) => 1,
         };
         let work = match piece {
             ARTILLERY => {
                 let attack = match by {
-                    Caller::Commander(_) => flight::Attack::Bomb,
+                    Caller::Commander(_) | Caller::Squadmate { .. } => flight::Attack::Bomb,
                     Caller::Observer(..) => flight::Attack::Observer,
                 };
                 Work::Artillery(flight::Fletcher::plan(self.land.as_deref(), at, yaw, attack))
@@ -295,7 +296,7 @@ impl Run {
         self.works.strikes.push(Strike { piece, by, age, at, yaw, seed, hurt: Vec::new(), killed: 0, work });
     }
 
-    fn seed_piece(&mut self) -> u32 {
+    pub(crate) fn seed_piece(&self) -> u32 {
         let mut random = Random { state: self.scatter.state ^ (libm::round(self.t * 1000.) as u32) };
         random.draw();
         random.state
@@ -317,6 +318,7 @@ impl Run {
         if self.land.is_none() {
             return;
         }
+        self.clear_abandoned_support();
         for mut strike in core::mem::take(&mut self.works.strikes) {
             strike.age += dt;
             if let Caller::Observer(side, _) = strike.by {
@@ -330,13 +332,19 @@ impl Run {
                 }
                 continue;
             }
-            let Caller::Commander(seat) = strike.by else { continue };
+            let (seat, caller) = match strike.by {
+                Caller::Commander(seat) => (seat, None),
+                Caller::Squadmate { seat, slot } => (seat, Some(slot)),
+                Caller::Observer(..) => continue,
+            };
             let stood = self.health();
-            let on = self.as_commander(seat, |run| match &mut strike.work {
-                Work::Artillery(_) => run.artillery(strike.age, dt, strike.at, None),
-                Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
-                Work::Beam(beam) => run.beam(beam, strike.age, dt),
-                Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age, None),
+            let on = self.as_commander(seat, |run| {
+                run.as_spotter(caller, |run| match &mut strike.work {
+                    Work::Artillery(_) => run.artillery(strike.age, dt, strike.at, None),
+                    Work::Strafe(pass) => run.strafe(pass, strike.age, dt),
+                    Work::Beam(beam) => run.beam(beam, strike.age, dt),
+                    Work::Guns(salvo) => run.salvo(salvo, strike.piece, strike.age, None),
+                })
             });
             for ((same, left), (id, hp)) in self.health().into_iter().zip(stood) {
                 if same == id && left < hp && hp > 0. {
@@ -391,6 +399,10 @@ impl Run {
             if let Caller::Observer(side, id) = strike.by {
                 out.text("army", side.name());
                 out.whole("observer", id);
+            }
+            if let Caller::Squadmate { seat, slot } = strike.by {
+                out.whole("squadmate", slot);
+                out.unseen(|out| out.whole("vessel", seat as u32));
             }
             if strike.by != Caller::Commander(self.seat) {
                 out.flag("anothers", true);
