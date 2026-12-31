@@ -42,8 +42,10 @@ the Meerkat periscope at 3.56 m and the Mastiff canopy at 4.04 m. A bridge can l
 Zoom changes magnification in place. The scripted chase uses the same roof optic. The road height
 is sampled at the bearing. The first hit test begins 1.4 m ahead and the old range offset is retained
 only for damage falloff. The outside view projects the same sight ray at the range supplied by the room.
-The impact mark still follows the actual barrel and the predicted flight of the round. The frame uses the existing
-mission renderer, field HUD, damage cues and steady camera setting.
+The frame uses the existing mission renderer, field HUD, damage cues and steady camera setting.
+
+On 2026-12-31 the owner asked to remove the moving second reticle. Both views keep the gunner's crosshair.
+The tank and walker still use the predicted impact for range and short-round warnings.
 
 At large bank angles the roof can reach the centre of the sight. The first-person pass keeps clearance
 along the normal of the roof before applying its depression stop. It skips the exterior track and tyre

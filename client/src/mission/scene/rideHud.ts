@@ -1,15 +1,7 @@
-// The readings of a player in a vehicle's turret, in the chase and on a battlefield alike: the crosshair and where the
-// barrel truly points, the hull and the heat, and who is about to fire.
+// The gunner's crosshair, hull, heat and enemy warnings in the chase and on the battlefield.
 import { fieldMotion } from '../hudMotion.ts';
 import { fullHealth } from '../../platform/fieldSoldier.ts';
-import {
-  frameName,
-  type Arms,
-  type GunSeatState,
-  type PursuitState,
-  type Supplies,
-  type VehicleState,
-} from '../../rules/vehicles.ts';
+import { frameName, type Arms, type PursuitState, type Supplies, type VehicleState } from '../../rules/vehicles.ts';
 import type { Point } from '../render/g.ts';
 import { beltLow, bracketSize, loadSeconds, stationGun, worn, type Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
@@ -25,8 +17,8 @@ import { pilot } from './fieldArms.ts';
 import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
-import { gunNotice, impactArrow, impactInView } from './gunSight.ts';
-import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shared.ts';
+import { gunNotice } from './gunSight.ts';
+import { angle, atan2, clamp, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
 /** On the road the range belongs to the gunner's vehicle, independent of the camera arm. */
 export function rangeFrom(car: Pick<VehicleState, 'x' | 'z'>, eye: Pick<VehicleState, 'x' | 'z'>) {
@@ -135,17 +127,8 @@ function tankMeter({ car, raider }: Foe) {
   fieldRail(pen, x + 6, y + 23, wide - 15, 7, clamp(car.hp / car.full), fill, light, dark);
 }
 
-type Sighted = Mount & Pick<GunSeatState, 'falls'>;
-/** Where a round fired now would land: as the rules have it for a called vehicle, whose hull leans with the ground, and
- *  along the barrel for one that keeps to a road. */
-export function layOf({ x, y, z, turret: { yaw, pitch } }: VehicleState, mount: Sighted): Point {
-  if (mount.falls) return mount.falls;
-  const far = hypot(mount.target[0] - x, mount.target[2] - z);
-  return [x + sin(yaw) * cos(pitch) * far, y + 2.52 + sin(pitch) * far, z - cos(yaw) * cos(pitch) * far];
-}
-
-/** The crosshair is where a round is meant to go, and the ring round a dot is where the barrel points now. */
-export function crosshair(car: VehicleState, mount: Sighted) {
+/** The roof sight follows the gunner's aim even while the turret is catching up. */
+export function crosshair(car: VehicleState, mount: Mount) {
   const pin = g.cam.focus && g.project(...g.cam.focus);
   const x = pin ? pin.x : 384 + edge.x,
     y = pin ? pin.y : 216 + edge.y;
@@ -153,21 +136,7 @@ export function crosshair(car: VehicleState, mount: Sighted) {
   const hot = turret.locked,
     spent = mount.rounds?.[0] === 0;
   const tone = hot || spent ? red : mount.marked === null ? white : gold;
-  const lay = g.project(...layOf(car, mount));
   ctx.save();
-  const error = hypot(lay.x - x, lay.y - y);
-  if (!impactInView(car, lay.x, lay.y, lay.depth, mount.close))
-    impactArrow(x, y, lay.x - x, lay.y - y, hot || spent ? red : gold);
-  else if (error > 5) {
-    ctx.beginPath();
-    ctx.arc(lay.x, lay.y, clamp(error - 3.5, 2, 4.5), 0, 2 * pi);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.strokeStyle = tone;
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-  }
   ctx.translate(x, y);
   const gap = 7 + (prefs.steady ? 0 : 5 * run.recoil);
   for (const [w, colour] of [
@@ -190,7 +159,7 @@ export function crosshair(car: VehicleState, mount: Sighted) {
   rect(-1.5, -1.5, 3, 3, ink);
   rect(-1, -1, 2, 2, tone);
   // The barrels' heat bends round the right of it, and the whole arc blinks while the gun is locked.
-  if (hot || spent) gunNotice(spent ? 'NO AMMO' : 'OVERHEATED', 0, 0, lay.y >= y - 12, true);
+  if (hot || spent) gunNotice(spent ? 'NO AMMO' : 'OVERHEATED', 0, 0, true);
   if (spent || (!hot && turret.heat < 0.01)) {
     ctx.restore();
     return;

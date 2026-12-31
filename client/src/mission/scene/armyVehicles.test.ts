@@ -26,7 +26,7 @@ registerHooks({
           'export const insideOf=(g,c,t,chair,hand)=>({shell:{part:"cabin/"+(chair??"outside")+"/"+c.roam.crew+"/"+!!hand},fill(){}});',
       );
     if (specifier.endsWith('/vehicleOpticsCase.ts'))
-      return code('export const opticsReady=()=>true,warmOptics=()=>{},clearsBrow=()=>true;');
+      return code('export const opticsReady=()=>true,warmOptics=()=>{};');
     return next(specifier, context);
   },
 });

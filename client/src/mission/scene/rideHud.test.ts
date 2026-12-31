@@ -80,23 +80,7 @@ test('each gun has the matching aiming mark and the range uses the actual impact
   assert.deepEqual(sightRange(car, { target, falls: [6, 5, 8] }), { metres: 5, short: true });
 });
 
-test('large sight corrections stay on the actual impact until it leaves the glass', async () => {
-  const { impactOnGlass } = await import('./gunSight.ts');
-  for (const [w, h] of [
-    [768, 432],
-    [932, 432],
-    [768, 576],
-    [1280, 432],
-  ] as const) {
-    assert.ok(impactOnGlass(w / 2 + 190, h / 2 + 90, 18, w, h, 0));
-    assert.ok(!impactOnGlass(w / 2, h / 2, -4, w, h, 0));
-    assert.ok(!impactOnGlass(w / 2, h - 55, 22, w, h, 0));
-    assert.ok(impactOnGlass(w / 2, h - 55, 22, w, h, 1));
-    assert.ok(!impactOnGlass(w + 10, h / 2, 18, w, h, 1));
-  }
-});
-
-test('both exterior crosshairs follow the projected sight while the impact stays on the room prediction', async () => {
+test('both exterior sights keep one crosshair at the projected aim point', async () => {
   const { crosshair } = await import('./rideHud.ts');
   const dots: number[][] = [];
   const rings: number[][] = [];
@@ -120,8 +104,8 @@ test('both exterior crosshairs follow the projected sight while the impact stays
   const g = {
     cam: { x: 0, y: 0, z: 0, focus },
     project: (x: number) => ({
-      x: x === 1 ? 381 : x === 4 ? 340 : 384,
-      y: x === 1 ? 247 : x === 4 ? 281 : 216,
+      x: x === 1 ? 381 : x > 2 ? 340 : 384,
+      y: x === 1 ? 247 : x > 2 ? 281 : 216,
       depth: 60,
     }),
   };
@@ -132,13 +116,16 @@ test('both exterior crosshairs follow the projected sight while the impact stays
     run: { p: { yaw: 0, pitch: 0 } },
     screen: REF_SCREEN,
   } as unknown as Frame);
-  const car = { x: 0, z: 0, turret: { heat: 0 }, frame: 'mastiff' };
-  const seat = { target: focus, falls, close: 0 };
-  for (const sight of [crosshair, ballisticSight]) {
+  for (const frame of ['panther', 'meerkat', 'mastiff']) {
+    const sight = frame === 'panther' ? crosshair : ballisticSight;
+    const turret = { heat: 0, yaw: Math.PI / 2, pitch: 0 };
+    const car = { x: 0, y: 0, z: 0, turret, frame };
+    // The chase has no impact prediction. Turning the roof gun must not add a barrel marker.
+    const seat = { target: focus, falls: frame === 'panther' ? undefined : falls, close: 0 };
     dots.length = rings.length = 0;
     sight(...([car, seat] as unknown as Parameters<typeof ballisticSight>));
     assert.deepEqual(dots[0], [381, 247]);
-    assert.deepEqual(rings[0], [340, 281]);
+    assert.deepEqual(rings, []);
   }
 });
 
@@ -156,53 +143,49 @@ test('the Meerkat diamond follows its rotating joint on a bank and range stays r
   assert.equal(rangeFrom({ x: 5, z: -8 }, { x: 2, z: -4 }), 5);
 });
 
-test('the roof sight and ballistic sight keep their direction cue through a cutout, behind cover and off-screen', async () => {
+test('traverse and off-screen impacts leave the sight, range and warnings in place', async () => {
   const { crosshair } = await import('./rideHud.ts');
   const skip = () => undefined;
-  const marks: number[][] = [];
-  const rings: number[][] = [];
+  const strokes: number[][] = [];
   const labels: [string, number, number][] = [];
+  const point = (x: number, y: number) => strokes.push([x, y]);
   const ctx = {
     save: skip,
     restore: skip,
     fillRect: skip,
     beginPath: skip,
-    translate: skip,
-    lineTo: skip,
+    translate: point,
+    lineTo: point,
+    moveTo: point,
     stroke: skip,
-    moveTo: (x: number, y: number) => marks.push([x, y]),
-    arc: (x: number, y: number, r: number) => rings.push([x, y, r]),
+    arc: point,
     fillText: (text: string, x: number, y: number) => labels.push([text, x, y]),
   };
-  const hit = { x: 0, y: 216, depth: 10 };
+  const hit = { x: 384, y: 216, depth: 10 };
   const g = {
-    cam: { x: 0, y: 0, z: 0 },
+    cam: { x: 0, y: 0, z: 0, gunner: 1 },
     project: (x: number) => (x === 1 ? hit : { x: 384, y: 216, depth: 40 }),
   };
   const screen = { ...REF_SCREEN, safe: [0, 42, 21, 38] };
   setFrame({ ctx, g, run: { p: { yaw: 0, pitch: 0 } }, prefs: { steady: true }, screen } as unknown as Frame);
   const seat = { target: [0, 0, -60], falls: [1, 0, -60], rounds: [0, 240], close: 0 };
-  for (const sight of [crosshair, ballisticSight]) {
-    const car = { x: 0, z: 0, frame: sight === crosshair ? 'panther' : 'mastiff', turret: { locked: true, heat: 1 } };
+  for (const frame of ['panther', 'meerkat', 'mastiff']) {
+    const sight = frame === 'panther' ? crosshair : ballisticSight;
+    const car = { id: 1, x: 0, z: 0, frame, turret: { locked: true, heat: 1 } };
     const draw = (x: number, y: number, depth = 10) => {
-      marks.length = rings.length = labels.length = 0;
       Object.assign(hit, { x, y, depth });
       sight(...([car, seat] as unknown as Parameters<typeof ballisticSight>));
-      assert.ok(labels.some(([label]) => label === 'NO AMMO'));
-      assert.ok(!labels.some(([label]) => label === 'OVERHEATED'));
+      return { strokes: strokes.splice(0), labels: labels.splice(0) };
     };
-    draw(54, 216);
-    assert.ok(marks.some(([x, y]) => x === 331 && y === 216));
-    assert.equal(rings.length, 0);
-    draw(815, 216, -1);
-    assert.ok(marks.some(([x, y]) => x === 437 && y === 216));
-    if (sight === ballisticSight) assert.ok(labels.some(([label, x]) => label === '60 M' && x < 384));
-    draw(384, 440);
-    assert.ok(marks.some(([x, y]) => x === 384 && y === 252));
-    draw(390.5, 216);
-    assert.ok(rings.some(([x, y, r]) => x === 390.5 && y === 216 && (r ?? Infinity) <= 3));
-    draw(384, 186);
-    assert.ok(rings.some(([x, y]) => x === 384 && y === 186));
-    assert.ok(labels.some(([label, , y]) => label === 'NO AMMO' && y === (sight === crosshair ? 34 : 250)));
+    const aligned = draw(384, 216);
+    assert.ok(aligned.strokes.length > 0);
+    assert.deepEqual(
+      aligned.labels.map(([label]) => label),
+      frame === 'panther' ? ['NO AMMO'] : ['60 M', 'NO AMMO'],
+    );
+    assert.deepEqual(draw(384, 186), aligned);
+    assert.deepEqual(draw(54, 216), aligned);
+    assert.deepEqual(draw(815, 216, -1), aligned);
+    assert.deepEqual(draw(384, 440), aligned);
   }
 });

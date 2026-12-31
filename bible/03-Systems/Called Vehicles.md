@@ -93,12 +93,12 @@ its saved ranks. Slots 20, 21 and 22 call the Autocannon, Siege Gun and Grenadie
 - The Autocannon trades volume for direct hits against armor. Its bolt, belt and heat indicator move together.
 - The Siege Gun takes a heavy shell. Plant both feet and brace to reduce spread by 90% and recoil by 80%.
   The breech slides open between shots. The counter uses the remaining load time.
-- The Grenadier fires over cover. Each shot indexes the drum. Watch the ring for a short impact
-  and give the gun time to cool between volleys.
+- The Grenadier fires over cover. Each shot indexes the drum. Watch for `SHORT` when the round will land
+  before the target. Give the gun time to cool between volleys.
 
 The pilot moves relative to the sights. The hips turn to follow the gun, so the pilot can strafe past a doorway while
-covering it. Walking speed on level ground is 6.5 m/s. A sprint reaches 10 m/s. The sight ring predicts the point of
-impact. A wall between the shoulder and muzzle stops the round even if the barrel pokes through.
+covering it. Walking speed on level ground is 6.5 m/s. A sprint reaches 10 m/s. A wall between the shoulder and
+muzzle stops the round even if the barrel pokes through.
 
 Hold Sprint while moving. The walker leans into the run and lifts both feet between strides. The cockpit
 rolls a little with each footfall ([[Swings and Rides Shake the View Much Less]]). Aiming dampens the movement, and
@@ -185,10 +185,9 @@ From any seat, press V on a keyboard,
 press D-pad right on a controller or tap VIEW to switch to third person. Use the same control to return.
 The camera choice lasts until the game restarts ([[First Person in Every Vehicle]]).
 
-Each gun has two aiming marks. The crosshair is where its gunner looks, and the ring is where a round fired now
-would land, however the hull stands. The tank and walker show the horizontal range to the actual impact.
-A short round turns the ring amber even if the marks coincide. The sight shows an arrow when the projected impact
-leaves the usable glass, including under a corner of the visor. An aligned shot uses one mark.
+Each gun has one crosshair where the gunner aims. The tank and walker show the horizontal range to the predicted
+impact on the right. If a round will land short, the range turns amber and the sight shows `SHORT` unless a
+higher priority warning is active.
 The pitch scale comes up on zoom. A straight bar on the tank and an arc on the walker show breech progress,
 low cooling reserve or a lockout. The lower panel keeps the round count and heat or loading progress visible
 between shots. Bearing and elevation sit
