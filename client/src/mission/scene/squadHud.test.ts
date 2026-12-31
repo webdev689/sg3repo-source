@@ -17,8 +17,21 @@ import {
   squadHit,
   squadLayout,
   squadPins,
+  squadStatus,
   successors,
 } from './squadHud.ts';
+
+test('teammates distinguish active drone launches, box refills and treatment, with casualty states first', () => {
+  const run = sent();
+  const mate = run.squad!.mates[0]!;
+  assert.equal(squadStatus(run, { ...mate, patch: 0 }), 'HEALING');
+  assert.equal(squadStatus(run, { ...mate, mending: 0 }), 'HEALING');
+  assert.equal(squadStatus(run, { ...mate, device: 'ammoCrate' }), 'RESUPPLY');
+  for (const device of ['medDrone', 'supportDrone'] as const) {
+    assert.equal(squadStatus(run, { ...mate, device }), 'LAUNCH');
+    assert.equal(squadStatus(run, { ...mate, device, fall: fall('down', null) }), 'DOWN');
+  }
+});
 
 const edges = { l: 0, r: 0, t: 0, b: 0, x: 0, y: 0, w: 768, h: 432 };
 const fall = (state: Fall['state'], by: number | null, age = 1): Fall => ({ state, by, age });

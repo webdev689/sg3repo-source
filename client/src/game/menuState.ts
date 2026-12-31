@@ -16,7 +16,7 @@ import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { serviceReadings } from '../platform/fieldSoldier.ts';
 import type { ShellOut } from './shellOut.ts';
 import { debriefed, pauseContext, returnReading, type Deployment } from '../platform/missionAccess.ts';
-import { cargoView } from './cargoView.ts';
+import { cargoView, issuedDevice } from './cargoView.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
@@ -220,6 +220,7 @@ export function pausedOf(
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),
     ...(field && run.utilityEmpty && !run.utility && !run.tool && { utilityEmpty: true as const }),
+    ...(field && issuedDevice(run)),
     ordnance: run.ordnance,
     ...(run.squad?.mates.length && { squad: true, canOrder: commands(run) }),
     frags: run.frags,

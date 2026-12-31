@@ -8,7 +8,7 @@ import { rankNames, rankForService } from './serviceRank.ts';
 import { drills } from './training.ts';
 import { active, fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
 import type { FieldEffect, FieldRecord, FieldSource } from './fieldSources.ts';
-import { type Brought, isSupplyTier, throwableOf, utilityOf } from './supplies.ts';
+import { type Brought, issuedUtility, isDrone, isSupplyTier, type SupplyTier, throwableOf } from './supplies.ts';
 
 export type Trait = FieldSource;
 export type ActiveEffect = Trait & FieldEffect;
@@ -42,6 +42,8 @@ export interface Starfarer {
   rescues: number;
   pack: string;
   utility: string;
+  /** Resolved at muster, never a second copy of a purchase on the recruit's file. */
+  utilityTier?: SupplyTier;
   throwable: string;
   brought?: Brought;
 }
@@ -87,7 +89,7 @@ export const crossTrained = ({ traits, loan }: Pick<Starfarer, 'traits' | 'loan'
 /** What a mission's rules go by of a soldier (`crates/mission/src/soldier.rs`). */
 export function fieldRecord(person: Starfarer): FieldRecord {
   const { traits, drills, effects, bionics } = person,
-    utility = utilityOf(person),
+    { kind: utility, tier: utilityTier } = issuedUtility(person),
     throwable = throwableOf(person);
   const kind = (letter: string) => traits.find(({ id }) => id.startsWith(letter))?.id ?? '';
   return {
@@ -98,6 +100,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
     ...heldBlade(person),
     ...(utility !== 'medkit' && { utility }),
+    ...((utility === 'ammoCrate' || isDrone(utility)) && { utilityTier }),
     ...(throwable !== 'frag' && {
       throwable,
       ...(person.brought?.kind === throwable && { brought: person.brought.tier }),

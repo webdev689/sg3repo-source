@@ -164,3 +164,20 @@ test('the cargo title follows the actual deposit, remaining satchel or weapon ca
     assert.equal(cargoView({ ...run, hold: { ...hold, finds } })?.label, label);
   }
 });
+
+test('the shared pack follows a deployed drone until shutdown without refreshing every frame', () => {
+  const { shell, said, clear } = shellAt('operation', { context: 'deployment' });
+  const item = { kind: 'medDrone', grade: 2, phase: 'idle', ms: 0 } as const;
+  const drone = { kind: 'medDrone', grade: 2, x: 1, y: 2, z: 3, yaw: 0, remaining: 80, left: 30 } as const;
+  const deployed = { ...state(1, true), utility: { item, held: false, stock: 0 }, drone };
+  shell.stepped({ ...state(1), utility: { item, held: false, stock: 1 } }, []);
+  assert.ok(said.some((msg) => msg.kind === 'menu' && msg.menu?.kind === 'paused' && msg.menu.device?.stock === 1));
+  clear();
+  shell.stepped(deployed, []);
+  assert.ok(said.some((msg) => msg.kind === 'cargoView' && msg.cargo.device?.flying));
+  clear();
+  shell.stepped({ ...deployed, drone: { ...drone, left: 25, remaining: 75 } }, []);
+  assert.ok(!said.some((msg) => msg.kind === 'cargoView'));
+  shell.stepped({ ...deployed, drone: { ...drone, left: 0, spent: 3 } }, []);
+  assert.ok(said.some((msg) => msg.kind === 'cargoView' && msg.cargo.device?.flying === false));
+});

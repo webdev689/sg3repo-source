@@ -6,7 +6,7 @@ import { gearPosition, gearRow, keycap, keyLegend, type InputMode as Mode } from
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { patchable, utilityStock } from '../../platform/fieldSoldier.ts';
 import { grenadeReady, liveThrow } from '../demolition.ts';
-import { fragClock } from '../../platform/itemFacts.ts';
+import { droneReserve, fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
 import { takesRows, type Performed } from '../dialogue.ts';
@@ -27,7 +27,8 @@ type StripState = BladeState &
   Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
     note: Pick<Performed, 'who' | 'command'> | null;
   };
-type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'utilityEmpty' | 'weaponEffects'>;
+type State = StripState &
+  Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'utilityEmpty' | 'drone' | 'weaponEffects'>;
 
 type ThrowState = Pick<State, 'step' | 'rack' | 'frags' | 'squad'>;
 export function throwEnabled({ step, rack, frags, squad }: ThrowState, drill = false) {
@@ -50,14 +51,18 @@ export function equipment(run: State, file: File) {
   const utility =
     (!run.utilityEmpty || !!run.utility) && stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
   const stock = utility ? utilityStock(run, file) : 0;
+  const kind = run.utility?.item.kind ?? 'medkit';
+  const flight = run.drone;
   return {
     utility,
-    // The utility slot names its key where it opens the pack or hands over the tool, and wherever a patch would heal.
+    ...(utility && flight && flight.kind === kind && flight.spent === undefined && { flight }),
+    // A spent device has no second action. A charged one works even at full health.
     inspect:
       utility &&
-      (run.utility?.item.kind === 'repairTool' ||
-        pauseContext(run, file) === 'deployment' ||
-        (stock > 0 && patchable(run))),
+      (kind === 'repairTool' ||
+        (!run.utility?.held &&
+          stock > 0 &&
+          (kind !== 'medkit' || pauseContext(run, file) === 'deployment' || patchable(run)))),
     stock,
     teachThrow: false,
     stowed: !!run.blade?.drawn || run.canFrag === false,
@@ -264,6 +269,19 @@ export function gearSlots(
     }
     gearPlate(p, x, y, w, h, tint);
     picture(isThrow, x + 6, y + 2);
+    if (!isThrow && kit.flight) {
+      const { kind, grade, left, remaining } = kit.flight;
+      const colour = kind === 'medDrone' ? C.teal : C.gold;
+      const value = String(Math.ceil(remaining));
+      const width = value.length * 6 + 5;
+      bevel(x + 2, y + 2, 23, 11, 2, C.ink, C.night);
+      text(Math.ceil(left) + 's', x + 5, y + 4, left <= 5 ? C.warn : C.ice);
+      bevel(x + w - width - 2, y + h - 16, width, 11, 2, C.ink, C.night);
+      text(value, x + w - width, y + h - 14, colour);
+      box(x + 4, y + h - 4, w - 8, 2, C.steel);
+      box(x + 4, y + h - 4, Math.ceil(((w - 8) * remaining) / droneReserve(kind, grade)), 2, colour);
+      continue;
+    }
     if (fuse !== null) {
       const tenths = Math.ceil(fuse * 10);
       bevel(x + 4, y + 3, 29, 10, 2, C.night, C.ink);
@@ -296,7 +314,13 @@ export function gearSlots(
   }
 }
 
-const pictures: Record<UtilityItem['kind'], ItemArt> = { medkit: 'medkit', ammoCrate: 'ammo', repairTool: 'repair' };
+const pictures: Record<UtilityItem['kind'], ItemArt> = {
+  medkit: 'medkit',
+  ammoCrate: 'ammo',
+  repairTool: 'repair',
+  medDrone: 'medDrone',
+  supportDrone: 'supportDrone',
+};
 
 export function drawGear(
   ctx: OffscreenCanvasRenderingContext2D,

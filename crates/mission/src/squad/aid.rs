@@ -543,6 +543,12 @@ impl Run {
         mate.edge = crate::armory::Edge::default();
         swap(&mut self.player, &mut mate.body);
         swap(&mut self.soldier, &mut mate.soldier);
+        // A disconnected commander can have a drone still flying over the soldier we take.
+        // Its stock and flight belong to that soldier. The casualty leaves neither behind.
+        self.drone = mate.own.as_mut().and_then(|own| {
+            own.patched = -5.;
+            own.drone.take()
+        });
         (self.service, self.wind) = (self.service.handed_over(), crate::second_wind::SecondWind::default());
         swap(&mut squad.me, &mut mate.slot);
         swap(&mut squad.fresh, &mut mate.fresh);
@@ -558,6 +564,7 @@ impl Run {
         // An ordnance weapon and its pack stay with the soldier who had them.
         self.ammo.retain(|(gun, _)| !gun.ordnance());
         self.heavy = crate::ordnance::heavy::Heavy::default();
+        self.patched = -5.;
         self.outfit(theirs);
         self.fill_slot();
         self.frags = self.issued_frags();

@@ -1,6 +1,7 @@
 // A source opens once, on the first authoritative tick of an interaction.
 // Later corrections refresh only the cargo, keeping focus and the live pause menu.
 import { samePack } from '../../../shared/fieldCargo.ts';
+import { supplyTier } from '../platform/supplyGrades.ts';
 import type { CargoView } from '../platform/messages.ts';
 import { oreState, parcel } from '../mission/findSource.ts';
 import { missionOf } from '../mission/activeMission.ts';
@@ -11,6 +12,13 @@ import type { Shell } from './shell.ts';
 /** A run that has gone on for this long, seconds, is up to date: while its room says nothing, a page plays a second and
  *  a half of it by itself. */
 const SETTLES = 2;
+
+export function issuedDevice({ utility, drone }: FieldRun) {
+  const kind = utility?.item.kind;
+  if (!utility || !kind || kind === 'repairTool' || kind === 'medkit') return {};
+  const flying = drone?.kind === kind && drone.spent === undefined;
+  return { device: { kind, grade: supplyTier(utility.item.grade), stock: utility.stock, flying } };
+}
 
 export function cargoView(run: FieldRun): CargoView | undefined {
   const mission = missionOf(run);
@@ -25,12 +33,22 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   return {
     ...state,
     label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
+    ...issuedDevice(run),
     ...{ frags: run.frags, medkit: run.profile.haul?.field.medkit ?? [] },
     ...(run.grenade && { grenade: run.grenade }),
   };
 }
-const carried = ({ frags, grenade, profile }: FieldRun) =>
-  String([frags, grenade?.kind, grenade?.grade, profile.haul?.field.medkit]);
+const carried = ({ frags, grenade, profile, utility, drone }: FieldRun) =>
+  String([
+    frags,
+    grenade?.kind,
+    grenade?.grade,
+    profile.haul?.field.medkit,
+    utility?.item.kind,
+    utility?.stock,
+    utility?.item.grade,
+    drone && drone.spent === undefined,
+  ]);
 
 /** Keeps the pack's desk to the run. */
 export class CargoDesk {

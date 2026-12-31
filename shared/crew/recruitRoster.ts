@@ -95,6 +95,9 @@ export interface PersonalMarket {
   /** Each district keeps its own standing and the serial for its next crate. */
   factions?: Partial<Record<RecruitFaction, { points: number; opened: number }>>;
   patch?: 1 | 2;
+  ammoCrate?: 1 | 2;
+  medDrone?: SupplyTier;
+  supportDrone?: SupplyTier;
   inferno?: SupplyTier;
   vortex?: SupplyTier;
   /** Medpatches and Frags from when they were sold one at a time, until they are paid back (`commanderCrew.ts`). A page

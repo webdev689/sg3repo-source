@@ -126,9 +126,10 @@ pub struct Run {
     pub used: [Option<f64>; 11],
     pub repair: f64,
     pub amount: Option<f64>,
-    /// The Medpatch in hand, and when the last one healed.
+    /// The shared consumable animation, last confirmation and any flight still in the air.
     pub patch: Option<crate::utilities::PatchUse>,
     pub patched: f64,
+    pub(crate) drone: Option<crate::utilities::Drone>,
     /// The recovery only a recruit with Second Wind has.
     pub(crate) wind: crate::second_wind::SecondWind,
     pub chain: u32,
@@ -270,6 +271,7 @@ impl Run {
             amount: None,
             patch: None,
             patched: -5.0,
+            drone: None,
             wind: crate::second_wind::SecondWind::default(),
             chain: 0,
             last_kill: -5.0,

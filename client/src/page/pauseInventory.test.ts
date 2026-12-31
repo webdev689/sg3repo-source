@@ -290,3 +290,18 @@ test('the deployed blade opens a read-only field inspection and stays outside th
   assert.doesNotMatch(inventory({ ...run, rescue: { order: 'Help', action: 'Revive', hint: '' } }, null), /equipMelee/);
   assert.doesNotMatch(inventory(packed(NONE, []), null), /equipMelee/);
 });
+
+test('the utility strip follows the issued device and never counts packed patches as launches', () => {
+  const issued = (kind: 'medDrone' | 'supportDrone' | 'ammoCrate', stock: number, flying = false) =>
+    slotOf(packed(NONE, [stack('medkit', 3)], { device: { kind, grade: 2, stock, flying } }), 'Utility');
+  const box = issued('ammoCrate', 2);
+  assert.match(worded(box).said, /Rare Ammo Box, 2/);
+  assert.equal(box.inspection?.facts.art, 'ammo');
+  const active = issued('medDrone', 0, true);
+  assert.match(worded(active).said, /Rare Med Drone, Live/);
+  assert.equal(active.inspection?.count, 0);
+  assert.equal(active.inspection?.facts.stats[0]?.value, '150 HP');
+  const spent = issued('supportDrone', 0);
+  assert.match(worded(spent).said, /Rare Support Drone, Spent/);
+  assert.equal(spent.inspection?.facts.stats[0]?.value, '90 rounds');
+});

@@ -305,6 +305,7 @@ export function toldOf({ name, call, faction, seed, points, field }: Soldier): S
     ...{ id: `told-${seed}`, name, call, faction, seed, points, rank: rankNames[rankForService(points)] },
     ...{ birthplace: '', job: '', personality: '', pack: '' },
     utility: field?.utility ? utilities[field.utility] : '',
+    ...(field?.utilityTier !== undefined && { utilityTier: field.utilityTier }),
     throwable: field?.throwable ? throwables[field.throwable] : '',
     ...(field?.throwable && field.brought !== undefined && { brought: { kind: field.throwable, tier: field.brought } }),
     ...heldBlade(field ?? {}),

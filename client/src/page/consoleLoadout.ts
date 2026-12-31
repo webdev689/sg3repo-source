@@ -14,12 +14,14 @@ import {
   type Throwable,
   utilities,
   type Utility,
-  utilityOf,
+  issuedUtility,
+  isDrone,
 } from '../../../shared/crew/supplies.ts';
 import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { gradeInk, lootIcon, lootTier } from '../platform/loot.ts';
 import { meleeArt } from '../platform/meleeArt.ts';
+import { utilityOptions } from './cargoLoadout.ts';
 import { packCount } from './cargoPanel.ts';
 import { rail } from './envoyPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
@@ -91,11 +93,13 @@ function gear(board: GearBoard, book: Catalog, person: Starfarer) {
 function issue(board: GearBoard, person?: Starfarer) {
   const { supplies } = board;
   const { frags, patches } = issueOf(supplies);
-  const holds = person ? utilityOf(person) : 'medkit';
+  const holds = person ? issuedUtility(person, supplies).kind : 'medkit';
   const throwing = person && issuedThrow(person, supplies).kind;
   const store = (id: string, count: number, tier?: number, slot?: ['utility', Utility] | ['throwable', Throwable]) => {
-    const facts = itemFacts(id)!;
-    const grade = tier === undefined ? '' : ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>`;
+    const facts = itemFacts(id, tier)!;
+    const payload = isDrone(id) ? ' · ' + facts.stats[0]!.value : '';
+    const grade =
+      tier === undefined ? '' : ` <small style="color:${gradeInk[tier]}">${lootTier(tier)}${payload}</small>`;
     const inside = `${itemArt(facts, tier)}<b>${text(facts.name)}${grade}</b><strong>× ${count}</strong>`;
     const held = !slot || slot[1] === holds || slot[1] === (throwing ?? 'frag');
     if (!slot || !person || person.loan) return held ? `<div class="cnStore">${inside}</div>` : '';
@@ -105,6 +109,11 @@ function issue(board: GearBoard, person?: Starfarer) {
     const tier = person ? gradeOf(person, supplies, kind) : undefined;
     return tier === undefined ? [] : [store(kind, frags, tier, ['throwable', kind])];
   });
+  const kit = person
+    ? utilityOptions({ person, supplies })
+        .map(({ kind, tier, count }) => store(kind, count, kind === 'repairTool' ? undefined : tier, ['utility', kind]))
+        .join('')
+    : store('medkit', patches, supplies.patch);
   const choose =
     !person || person.loan
       ? ''
@@ -114,10 +123,7 @@ function issue(board: GearBoard, person?: Starfarer) {
           ? 'One utility, one throwable'
           : 'Choose one utility';
   return `${choose ? `<small class="cnIssue">${choose}</small>` : ''}<div class="cnStores">${
-    store('medkit', patches, supplies.patch, ['utility', 'medkit']) +
-    store(utilities.repairTool, 1, undefined, ['utility', 'repairTool']) +
-    store('frag', frags, undefined, choices.length ? ['throwable', 'frag'] : undefined) +
-    choices.join('')
+    kit + store('frag', frags, undefined, choices.length ? ['throwable', 'frag'] : undefined) + choices.join('')
   }</div>`;
 }
 

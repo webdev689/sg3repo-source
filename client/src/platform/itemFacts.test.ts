@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { itemName, type ItemKey, materials, parts, salvage, skins } from '../../../shared/crew/cargo.ts';
 import { fragClock, goodsName, itemFacts } from './itemFacts.ts';
-import { lootName } from './loot.ts';
+import { lootIcon, lootName } from './loot.ts';
 import { fieldFrag } from './market.ts';
 
 const rust = (file: string) =>
@@ -97,4 +97,34 @@ test('the Repair Tool’s card has the rules’ reach and pace', () => {
 
 test('unknown equipment stays unclassified', () => {
   for (const unknown of ['', 'Utility', '__proto__', 'toString', 'Other']) assert.equal(itemFacts(unknown), undefined);
+});
+
+test('equipment facts and icons show three distinct issues per utility', () => {
+  for (const kind of ['ammoCrate', 'medDrone', 'supportDrone'] as const) {
+    const art = new Set<string>();
+    for (const tier of [0, 1, 2]) {
+      const facts = itemFacts(kind, tier)!;
+      assert.deepEqual(itemFacts(facts.name, tier), facts);
+      assert.equal(facts.slot, 'Utility');
+      const capacity =
+        kind === 'ammoCrate'
+          ? String(tier + 1)
+          : kind === 'medDrone'
+            ? 50 * (tier + 1) + ' HP'
+            : 30 * (tier + 1) + ' rounds';
+      assert.ok(facts.stats.some((row) => row.value === capacity));
+      art.add(lootIcon({ kind: facts.art, tier }));
+    }
+    assert.equal(art.size, 3);
+  }
+  assert.notEqual(lootIcon({ kind: 'medDrone', tier: 2 }), lootIcon({ kind: 'supportDrone', tier: 2 }));
+});
+
+test('grade changes only the reserve of a drone', () => {
+  for (const kind of ['medDrone', 'supportDrone']) {
+    const base = itemFacts(kind, 0)!;
+    assert.equal(base.stats[1]?.value, kind === 'medDrone' ? '12 HP/s' : '22 m');
+    assert.equal(base.stats[2]?.value, '45 s');
+    for (const tier of [1, 2]) assert.deepEqual(itemFacts(kind, tier)!.stats.slice(1), base.stats.slice(1));
+  }
 });

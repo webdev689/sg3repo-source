@@ -14,7 +14,7 @@ import {
   type WornPiece,
   type ProtectionSlot,
 } from '../../../shared/crew/protection.ts';
-import { goodsName } from '../platform/itemFacts.ts';
+import { goodsName, itemFacts } from '../platform/itemFacts.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import type { WeaponSlot, CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
@@ -26,13 +26,18 @@ import {
   issueOf,
   isThrowable,
   isUtility,
-  utilityOf,
+  issueUtilities,
+  isDrone,
+  issuedUtility,
+  utilityGrade,
+  utilityCount,
   type Supplies,
   type Utility,
   type Throwable,
 } from '../../../shared/crew/supplies.ts';
 import { lootTier } from '../platform/loot.ts';
-import { cargoInk, isGraded } from './cargoIcon.ts';
+import { itemArt } from './itemInspection.ts';
+import { cargoInk } from './cargoIcon.ts';
 import { progress } from './weaponInspection.ts';
 import { rarityFrame } from './rarityFrame.ts';
 import { plainText as text } from './starfarerCard.ts';
@@ -66,18 +71,24 @@ export function capacityOf(stats: { mag: number; capacity: number }, heat: boole
   return loaded + Math.floor(((stats.capacity - loaded) * 3) / 4);
 }
 
-function issued({ person, supplies }: Loadout, pocket: Pocket) {
-  const { patches, frags } = issueOf(supplies);
-  const { kind: throwing } = issuedThrow(person, supplies);
-  const holding = utilityOf(person);
-  const options: (Utility | Throwable)[] =
-    pocket === 'utility' ? ['medkit', 'repairTool'] : ['frag', 'inferno', 'vortex'];
-  return options.flatMap((kind) => {
-    const tier = isThrowable(kind) ? gradeOf(person, supplies, kind) : kind === 'medkit' ? supplies.patch : 0;
+/** The console and the storage desk both issue the best grade the commander has unlocked. */
+export function utilityOptions({ person, supplies }: Loadout) {
+  const holding = issuedUtility(person, supplies).kind;
+  return issueUtilities.flatMap((kind) => {
+    const tier = utilityGrade(person, supplies, kind);
     if (tier === undefined) return [];
-    const count = isThrowable(kind) ? frags : kind === 'medkit' ? patches : 1;
-    const item: CargoSlot = { id: kind, kind, tier, count, x: 0, y: 0 };
-    return [{ item, active: kind === holding || kind === throwing }];
+    return [{ kind, tier, count: utilityCount(kind, tier, supplies), active: kind === holding }];
+  });
+}
+
+function issued(kit: Loadout, pocket: Pocket) {
+  if (pocket === 'utility') return utilityOptions(kit);
+  const { person, supplies } = kit;
+  const { kind: throwing } = issuedThrow(person, supplies);
+  return (['frag', 'inferno', 'vortex'] as const).flatMap((kind) => {
+    const tier = gradeOf(person, supplies, kind);
+    if (tier === undefined) return [];
+    return [{ kind, tier, count: issueOf(supplies).frags, active: kind === throwing }];
   });
 }
 
@@ -97,14 +108,18 @@ export function equipment(data: CargoPanel) {
      <strong>${text(name)}</strong>${slot?.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
   };
   const pocket = (key: Pocket, label: string) => {
-    const item = issued(kit, key).find((option) => option.active)?.item;
+    const item = issued(kit, key).find((option) => option.active);
     if (!item)
       return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="Choose ${label}">
       <i>+</i><small>${label}</small><strong>Empty</strong></button>`;
-    const name = text(cargoName(data, item));
-    const short = item.kind === 'repairTool' ? 'Drill' : item.kind === 'medkit' ? 'Medpatch' : name.split(' ')[0];
-    return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="Change ${label} · ${name} × ${item.count}">
-      <i>${artwork(data, item)}</i><small>${label}</small><strong>${short}</strong><b>×${item.count}</b></button>`;
+    const { kind, tier, count } = item;
+    const facts = itemFacts(kind, tier)!;
+    const name = text(facts.name);
+    const short = kind === 'repairTool' ? 'Drill' : kind === 'medkit' ? 'Medpatch' : name.split(' ')[0];
+    const grade = kind === 'repairTool' ? '' : lootTier(tier) + ' ';
+    const title = `Change ${label} · ${grade}${name} × ${count}`;
+    return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="${title}" aria-label="${title}">
+      <i>${itemArt(facts, tier)}</i><small>${label}</small><strong>${short}</strong><b>×${count}</b></button>`;
   };
   const guard = (key: ProtectionSlot) => {
     const bay = data.lockers.find((one) => one.protection === key);
@@ -138,16 +153,18 @@ export function issueChoices(data: CargoPanel, pocket: Pocket) {
   const kit = data.kit!;
   const label = pocket === 'utility' ? 'Utility' : 'Throw';
   const choices = issued(kit, pocket)
-    .map(({ item, active }) => {
-      const grade = isGraded(item.kind) ? lootTier(item.tier) : 'Standard issue';
-      return `<button class="cgIssue" type="button" data-issue="${item.kind}" aria-pressed="${active}">
-      <i>${artwork(data, item)}</i><strong>${text(cargoName(data, item))} ×${item.count}</strong>
-      <small>${grade} · ${active ? 'Equipped' : 'Equip'}</small></button>`;
+    .map(({ kind, tier, count, active }) => {
+      const grade = kind === 'repairTool' ? 'Standard issue' : lootTier(tier);
+      const facts = itemFacts(kind, tier)!;
+      const payload = isDrone(kind) ? ' · ' + facts.stats[0]!.value : '';
+      return `<button class="cgIssue" type="button" data-issue="${kind}" aria-pressed="${active}" title="${text(facts.summary)}">
+      <i>${itemArt(facts, tier)}</i><strong>${text(facts.name)} ×${count}</strong>
+      <small>${grade}${payload} · ${active ? 'Equipped' : 'Equip'}</small></button>`;
     })
     .join('');
   const hint =
     pocket === 'utility'
-      ? 'Choose Medpatches or the Repair Tool. On foot, draw the tool and hold fire beside a damaged vehicle.'
+      ? 'Choose one utility. Unlock drones and extra Ammo Boxes at a faction desk.'
       : 'Recruits can use grenades they brought or your crew unlocked at a faction desk.';
   return `<div class="cgReading"><div class="cgLocation">${text(kit.person.call)} · Loadout</div><h3>${label}</h3>${choices}<p>${hint}</p><p>Issued separately from packed reserves.</p></div>`;
 }
@@ -174,7 +191,13 @@ export function fittingOrder(
     if (position(data, mount) && mounted(data, mount) !== id) return { gun: id, slot: mount };
   }
   const { person, supplies } = data.kit;
-  if (mount === 'utility' && isUtility(kind) && utilityOf(person) !== kind) return { utility: kind };
+  if (
+    mount === 'utility' &&
+    isUtility(kind) &&
+    issuedUtility(person, supplies).kind !== kind &&
+    utilityGrade(person, supplies, kind) !== undefined
+  )
+    return { utility: kind };
   if (
     mount === 'throwable' &&
     isThrowable(kind) &&
@@ -212,7 +235,7 @@ export function fitButtons(data: CargoPanel, from: Locker, item: CargoSlot) {
     );
   const pocket = isUtility(item.kind) ? 'utility' : isThrowable(item.kind) ? 'throwable' : undefined;
   if (!pocket) return '';
-  if (issued(kit, pocket).some(({ item: piece, active }) => active && item.kind === piece.kind))
+  if (issued(kit, pocket).some(({ kind, active }) => active && item.kind === kind))
     return '<p>Already issued · Extra stock stays here.</p>';
   if (!fittingOrder(data, pocket, item)) return '<p>Reserve only · Unlock at a faction desk to issue.</p>';
   return button(pocket, pocket === 'utility' ? 'Equip utility' : 'Equip throw');

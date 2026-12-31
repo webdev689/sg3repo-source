@@ -417,3 +417,41 @@ test('the rotating animated tin has a distinct inventory stencil and matching co
   }
   assert.equal(samples.size, 3);
 });
+
+test('vendored utilities show box counts or the actual drone reserve before, during and after purchase', () => {
+  const board = trusted(browse('Crimson', 0));
+  const found: string[] = [];
+  for (const [index, offer] of board.items.entries()) {
+    const { item } = offer;
+    if (item.kind !== 'utility' || item.id === 'medkit') continue;
+    found.push(item.id + item.tier);
+    const visible = trade(board, index);
+    const capacity =
+      item.id === 'ammoCrate'
+        ? '× ' + (item.tier + 1)
+        : item.id === 'medDrone'
+          ? 50 * (item.tier + 1) + ' HP'
+          : 30 * (item.tier + 1) + ' rounds';
+    assert.ok(visible.includes(capacity));
+    assert.ok(visible.includes(lootIcon({ kind: item.id === 'ammoCrate' ? 'ammo' : item.id, tier: item.tier })));
+    assert.doesNotMatch(visible, /Heals<|Medpatches each|undefined|NaN/);
+    const order = orderSummary('Crimson', offer, board);
+    assert.ok(order.includes(item.name));
+    assert.match(order, /crew console/);
+    assert.match(bought(item), /Equip it at the crew console/);
+    if (item.id !== 'ammoCrate') {
+      assert.ok(order.includes(capacity));
+      assert.match(inspector(offer), /45 s.*self-destructs/s);
+    }
+  }
+  assert.deepEqual(found.sort(), [
+    'ammoCrate1',
+    'ammoCrate2',
+    'medDrone0',
+    'medDrone1',
+    'medDrone2',
+    'supportDrone0',
+    'supportDrone1',
+    'supportDrone2',
+  ]);
+});

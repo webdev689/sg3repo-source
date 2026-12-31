@@ -2,6 +2,9 @@
 import { medpatchLimit } from '../../../shared/cargo.ts';
 import type { SupplyTier } from '../../../shared/crew/supplies.ts';
 export type { SupplyTier };
+/** Armory v13's weapon rarity colours, Common to Isotope. */
+export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
+
 export const supplyTiers = [0, 1, 2] as const;
 
 export function supplyTier(tier: number): SupplyTier {

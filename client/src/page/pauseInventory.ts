@@ -144,15 +144,36 @@ function spares(cargo: CargoView | undefined): number[] {
 }
 
 /** `run` once its soldier carries what `cargo` says. */
-export function repacked({ grenade: _before, ...run }: Paused, cargo: CargoView): Paused {
-  const { frags, grenade, medkit } = cargo,
+export function repacked({ grenade: _before, device: _device, ...run }: Paused, cargo: CargoView): Paused {
+  const { frags, grenade, medkit, device } = cargo,
     { haul } = run;
   const next = grenade && { grenade };
-  return { ...run, ...next, cargo, frags, ...(haul && { haul: { ...haul, field: { ...haul.field, medkit } } }) };
+  return {
+    ...run,
+    ...next,
+    ...(device && { device }),
+    cargo,
+    frags,
+    ...(haul && { haul: { ...haul, field: { ...haul.field, medkit } } }),
+  };
 }
 
 /** The strip of each run shown: its markup, the presses on it and a change of its pack all read the same items. */
 const strips = new WeakMap<Paused, Item[]>();
+
+function issuedSlot({ kind, grade, stock, flying }: NonNullable<Paused['device']>): Item {
+  const facts = itemFacts(kind, grade)!;
+  return {
+    id: 'Utility',
+    label: 'Utility',
+    name: lootTier(grade) + ' ' + facts.name,
+    art: slotArt(facts.art, grade),
+    count: flying ? 'Live' : stock ? String(stock) : 'Spent',
+    inspection: carriedItem(kind, stock, grade),
+    available: true,
+    detail: flying ? 'In flight. ' + facts.summary : stock ? facts.summary : 'Spent for this mission.',
+  };
+}
 
 /** Starfarer shares its visible slots with input. Orbital equipment stays in the mission record. */
 export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } {
@@ -190,7 +211,9 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
           available: false,
           detail: 'No utility equipped.',
         }
-      : issued;
+      : run.device && !run.rescue
+        ? issuedSlot(run.device)
+        : issued;
   const secondary = items.find((item) => item.id === 'Secondary');
   const blade = !run.rescue && isMelee(run.melee) && meleeOf(run.melee, run.meleeTier, run.meleePlus);
   const melee: Item[] = blade

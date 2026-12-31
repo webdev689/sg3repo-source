@@ -20,7 +20,7 @@ import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { acoustics, roomSend } from './shiftAcoustics.ts';
-import { UtilitySound } from './utilitySound.ts';
+import { UtilitySound, utilityTake } from './utilitySound.ts';
 import { changeTo, entrance, type Dying } from './musicChange.ts';
 import { quickened } from './quickened.ts';
 import { Contacts, floorPassed, interrupts, Reports, sameEncounter, Takes } from './scoreTables.ts';
@@ -118,6 +118,7 @@ export class Score {
         this.reflect(this.space);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
+        this.tools = new UtilitySound(audio, this.buses, this.load);
         if (this.fielded) this.aftermath('prepare');
         this.guns([...this.armed]);
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
@@ -175,6 +176,7 @@ export class Score {
     this.retryCueAt = Infinity;
     this.pending = Promise.resolve();
     this.generation++;
+    this.tools?.stop();
     this.strike(null);
     this.effects.cut(this.audio, () => true, 0.12);
     this.last.clear();
@@ -188,6 +190,7 @@ export class Score {
   }
   /** Ends what still sounds of a mission, and lets its music up again. */
   private leave(fade: number): void {
+    this.tools?.stop();
     this.reports.clear(this.last);
     this.effects.cut(this.audio, (effect) => !!soundOf(effect).on || gunReport(effect), fade);
     if (this.audio) this.effects.ducking.lift(this.buses, this.audio.currentTime);
@@ -198,6 +201,7 @@ export class Score {
     if (planet) this.result = null;
     this.world = planet;
     if (!this.audio || !this.buses || !this.bank) return;
+    if (planet) void this.tools?.prepare('ammoCrate').catch(this.failed);
     this.bank.landscape(planet?.ground);
     this.bank.ready(planet ? soundsOn(planet.ground) : []);
     if (!this.music || (!planet && !this.planets)) return;
@@ -224,6 +228,7 @@ export class Score {
     else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !MUSIC[this.target]?.inside)) {
+      this.tools?.stop();
       this.strike(null);
       if (this.audio) this.effects.ducking.lift(this.buses, this.audio.currentTime, false);
       this.effects.cut(this.audio, (effect) => !['click', 'buzz', 'comm'].includes(effect), 0.084);
@@ -240,11 +245,9 @@ export class Score {
     this.seq++;
     this.pending = Promise.resolve();
     this.retryCueAt = Infinity;
-    // On a rapid return to the previous target, keep the pending-layer flag.
-    // The interrupted transition may have installed only its lead so far.
+    // On a rapid return, keep the pending flag. The interrupted transition may have installed only its lead so far.
     this.transition();
   }
-
   rescue(cue: RescueSound | null): void {
     if (!this.audio || !this.buses || (cue && this.paused)) return;
     if (cue)
@@ -339,14 +342,12 @@ export class Score {
     const gun = armoryEvent(name);
     const clock = gun && spot ? name + '@' + (typeof shot === 'object' ? shot.slot : '') : name;
     if (this.paused) return;
+    const take = utilityTake(name);
+    if (take) return void this.tools?.trigger(take).catch(this.failed);
     if (shot !== undefined && !film && gunReport(name)) {
       t = this.reports.start(name, t, shot, this.generation);
       this.last.set(clock, t);
     } else if (!film && !floorPassed(this.last, clock, t)) return;
-    if (name === 'utility.start' || name === 'utility.stop') {
-      this.tools ??= new UtilitySound(audio, buses, this.load);
-      return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch(this.failed);
-    }
     if (!film) {
       // The player's own reload stops for what they do next, and no reload does for what somebody else does.
       const stops = (effect: string, place?: Spot) =>
@@ -363,7 +364,6 @@ export class Score {
       const { standIn } = soundOf(name);
       return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
-    // The kit builds a blade's sounds of several takes. A gun's are recordings.
     if (gun && !soundOf(name).recording) {
       const ticket = this.generation;
       const valid = () => !this.paused && ticket === this.generation && this.last.get(clock) === t;
@@ -433,6 +433,7 @@ export class Score {
     if (flag) {
       this.seq++;
       this.generation++;
+      this.tools?.stop();
       this.effects.cancelReports(this.audio);
       this.suspend(this.audio);
     } else {
@@ -524,7 +525,6 @@ export class Score {
     if (cue.inside) void bank.buffer('orbit.flickerHurt').catch(() => undefined);
 
     // Let the room start independently if the base music is still decoding.
-    // A short grace period keeps the normal cached order deterministic.
     const offline = 'startRendering' in audio;
     let started = false;
     const atmosphere = bed.then(async (sample) => {

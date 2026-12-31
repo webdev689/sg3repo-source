@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Run } from '../run.ts';
-import { equipment, equipmentTarget, fieldStrip, stripTarget } from './gear.ts';
+import { gearPosition, gearRow } from '../arms/hud.ts';
+import { painter, C } from '../arms/painter.ts';
+import { equipment, equipmentTarget, fieldStrip, gearSlots, stripTarget } from './gear.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 
@@ -244,5 +246,74 @@ test('custom keys follow the strip through climbing and boarding without changin
       ['M', 'm'],
       ['I', 'i'],
     ]);
+  }
+});
+
+test('in flight the HUD reads the active reserve and clock without implying another charge is equipped', () => {
+  const drone = { kind: 'medDrone', x: 1, y: 2, z: 3, yaw: 0, grade: 1, left: 22.5, remaining: 65.4 } as const;
+  const item = { kind: drone.kind, grade: drone.grade, phase: 'idle', ms: 0 } as const;
+  const run = { ...yard(), drone, utility: { item, stock: 0, held: false } };
+  const kit = equipment(run, { haul });
+  assert.equal(kit?.stock, 0);
+  assert.equal(kit?.flight, drone);
+  assert.equal(kit?.inspect, false);
+  assert.equal(equipment({ ...run, drone: { ...drone, kind: 'supportDrone' } }, { haul })?.flight, undefined);
+  assert.equal(equipment({ ...run, drone: { ...drone, spent: 7 } }, { haul })?.flight, undefined);
+});
+
+test('device keycaps follow the active control scheme and disappear once the charge has been spent', () => {
+  const e = edges({ width: 935, height: 432, safe: [0, 18, 7, 21] });
+  const { x, y } = gearPosition(e, false);
+  const run = { ...yard(), context: 'deployment' as const };
+  const prefs = { customKeys: { standard: { utility: 'L' } } };
+  const pen = painter({ rect() {}, icon() {} }, { glyphs: {} });
+  const readings: string[] = [];
+  const add = (label: string, _u: number, v: number) => {
+    if (v < y + gearRow.height) readings.push(label);
+  };
+  const brush = { ...pen, text: add, mask: (u: number, v: number) => add('arrow', u, v) };
+  for (const kind of ['ammoCrate', 'medDrone', 'supportDrone'] as const) {
+    const item = { kind, grade: 1, phase: 'idle', ms: 0 } as const;
+    for (const mode of ['keys', 'pad', 'touch'] as const) {
+      for (const stock of [0, 1]) {
+        readings.length = 0;
+        const kit = equipment({ ...run, utility: { item, held: false, stock } }, { haul })!;
+        gearSlots(brush, kit, e, mode, () => {}, prefs);
+        assert.deepEqual(readings, [
+          ...(stock && mode !== 'touch' ? [mode === 'keys' ? 'L' : 'arrow'] : []),
+          String(stock),
+        ]);
+        assert.equal(equipmentTarget(e, x + 12, y + 15, true, true, false, kit.utility), 'f');
+      }
+    }
+  }
+});
+
+test('the drone clock, remaining charge and capacity bar follow the equipped grade on every HUD', () => {
+  for (const kind of ['medDrone', 'supportDrone'] as const) {
+    const medical = kind === 'medDrone';
+    const remaining = medical ? 75 : 45;
+    const drone = { kind, grade: 2, x: 1, y: 2, z: 3, yaw: 0, left: 4.2, remaining };
+    const item = { kind, grade: 2, phase: 'idle', ms: 0 } as const;
+    const kit = equipment({ ...yard(), drone, utility: { item, stock: 0, held: false } }, { haul })!;
+    for (const mode of ['keys', 'touch', 'pad'] as const) {
+      const e = edges(REF_SCREEN);
+      const { y } = gearPosition(e, false);
+      const pen = painter({ rect() {}, icon() {} }, { glyphs: {} });
+      const labels: [string, string][] = [],
+        bars: number[] = [];
+      const text = (s: string, _u: number, v: number, ink = '') => {
+        if (v < y + gearRow.height) labels.push([s, ink]);
+      };
+      const box = (_u: number, v: number, w: number) => {
+        if (v === y + gearRow.height - 4) bars.push(w);
+      };
+      gearSlots({ ...pen, text, box }, kit, e, mode, () => {});
+      assert.deepEqual(labels, [
+        ['5s', C.warn],
+        [String(remaining), medical ? C.teal : C.gold],
+      ]);
+      assert.deepEqual(bars, [36, 18]);
+    }
   }
 });

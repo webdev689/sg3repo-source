@@ -73,9 +73,17 @@ impl Own {
             Some(flying) => crate::state::frag(out, flying),
             None => out.null("frag"),
         }
-        match self.patch {
-            Some(patch) => out.number("patch", patch.age(soldier, t)),
-            None => out.null("patch"),
+        if let Some(drone) = self.drone {
+            drone.write(out, t);
+        }
+        match (self.patch, soldier.issue()) {
+            (Some(patch), None) => out.number("patch", patch.age(soldier, t)),
+            (Some(patch), Some(issue)) => {
+                out.null("patch");
+                out.text("device", issue.name());
+                out.unseen(|out| out.number("deviceAge", patch.age(soldier, t)));
+            }
+            (None, _) => out.null("patch"),
         }
         if self.tool.and_then(|carried| carried.contact(soldier)).is_some() {
             out.flag("repairing", true);
@@ -208,6 +216,9 @@ impl Mate {
             Some(slot) => out.whole("errand", slot),
             None => out.null("errand"),
         }
+        if let Some(issue) = self.soldier.issue() {
+            out.unseen(|out| issue.write_stock(out));
+        }
         out.whole("patches", self.patches);
         out.whole("kills", self.kills);
         out.flag("out", self.out);
@@ -244,4 +255,44 @@ impl Mate {
         }
         out.close("}");
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_drone_stays_with_its_soldier_when_last_stand_changes_who_controls_them() {
+    use crate::{Act, Command, Held, Input};
+    let mut run = super::tests::two_commanders();
+    let idle = Input { held: Held::default(), look: None, acts: vec![] };
+    let press = Input { acts: vec![Act::Command(Command::Utility)], ..idle.clone() };
+    let together = [Some(&idle), Some(&idle), None, None];
+    let away = [Some(&idle), None, None, None];
+    run.as_commander(1, |guest| {
+        let raw = r#"{"handling":"","habit":"","conditioning":"","skill":"","drills":[],"effects":[],
+            "bionics":["left arm"],"utility":"medDrone","utilityTier":1}"#;
+        guest.soldier = Soldier::read(&parse(raw).unwrap()).unwrap();
+        guest.fill_slot();
+    });
+    run.tick_company([Some(&idle), Some(&press), None, None]);
+    let view = run.state_json();
+    assert!(view.contains(r#""patch":null,"device":"medDrone""#));
+    for _ in 0..70 {
+        run.tick_company(together);
+    }
+    run.tick_company(away);
+    let airborne = run.seen_by(1, |guest| guest.drone.unwrap());
+    run.squad.as_mut().unwrap().charges = 0;
+    run.player.hp = 0.;
+    run.drop_player();
+    run.take_over(1);
+    assert!(!run.fallen());
+    assert_eq!(run.drone, Some(airborne));
+    assert!(run.seen_by(1, |guest| guest.fallen() && guest.drone.is_none()));
+    run.player.hp = 80.;
+    for _ in 0..15 {
+        run.tick_company(together);
+    }
+    assert_eq!(run.player.hp, 83.);
+    assert_eq!(run.state_json().matches(r#""drone":{"kind":"medDrone""#).count(), 1);
+    run.command(Command::Utility);
+    assert!(run.patch.is_none());
 }

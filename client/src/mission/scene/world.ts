@@ -70,6 +70,7 @@ import { brokenFence, departing } from './departFilm.ts';
 import { ringAhead } from './axisStage.ts';
 import { drawYard, roadCrew } from './yard.ts';
 import { drawRepairs } from './repairSparks.ts';
+import { drawDrones } from './drones.ts';
 
 /** The world seen from `c`. */
 export function paintWorld(c: Camera) {
@@ -248,6 +249,7 @@ function presence(c: Camera, exterior: boolean) {
   // pose of each one drawn is painted anew most frames.
   const view = viewSides(),
     planes = field && view;
+  if (planes) drawDrones(g, run, prefs.steady, planes);
   for (const e of run.host) {
     // The room picks a safe entry lane at activation. Show loose soil only
     // at that final position, never giving away an unused gate before a spawn.

@@ -3,13 +3,21 @@
 import { type ItemArt, lootName, lootTier, type LootKind } from './loot.ts';
 import { type ItemKey, itemName } from '../../../shared/crew/cargo.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
-import { type Grenade, isThrowable, throwables, utilities } from '../../../shared/crew/supplies.ts';
+import {
+  type Grenade,
+  type Drone,
+  isDrone,
+  isThrowable,
+  throwables,
+  utilities,
+  utilityCount,
+} from '../../../shared/crew/supplies.ts';
 import { medpatchLimit, medpatchPercent, supplyTier, supplyTiers } from './supplyGrades.ts';
 
 /** Seconds from starting the throw to release and recovery, then from release to burst and despawn. */
 export const fragClock = { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 };
 
-export type ItemId = typeof fieldFrag.id | Grenade | LootKind | 'shards' | 'Repair Tool';
+export type ItemId = typeof fieldFrag.id | Grenade | LootKind | 'shards' | 'Repair Tool' | 'ammoCrate' | Drone;
 export interface ItemFacts {
   readonly id: ItemId;
   readonly art: ItemArt;
@@ -147,7 +155,59 @@ const repairTool: ItemFacts = {
   ],
 };
 
-const resources: Record<Exclude<ItemId, 'Frag' | Grenade | 'medkit' | 'Repair Tool'>, ItemFacts> = {
+/** Equipment projections only. The deployed soldier owns both the flight clock and reserve. */
+export const flightSeconds = 45;
+export const droneReserve = (kind: Drone, tier: number) => (kind === 'medDrone' ? 50 : 30) * (1 + supplyTier(tier));
+
+function drone(kind: Drone, tier?: number): ItemFacts {
+  const medical = kind === 'medDrone';
+  const capacity = (grade: number) => droneReserve(kind, grade) + (medical ? ' HP' : ' rounds');
+  return {
+    id: kind,
+    art: kind,
+    name: utilities[kind],
+    slot: 'Utility',
+    category: 'Drone',
+    purpose: medical ? 'Linked healing' : 'Covering fire',
+    summary: medical
+      ? 'Flies beside you. The healing link pauses at full health, saving the rest of its charge.'
+      : 'Flies beside you and fires up to 4 rounds per second at nearby enemies in sight.',
+    stats: [
+      stat(medical ? 'Healing' : 'Ammo', tier === undefined ? 'By grade' : capacity(tier)),
+      medical ? stat('Heal rate', '12 HP/s') : stat('Range', '22 m'),
+      stat('Flight limit', flightSeconds + ' s'),
+      stat('Per mission', '1'),
+    ],
+    notes: [
+      note('Reserve by grade', supplyTiers.map((grade) => lootTier(grade) + ' ' + capacity(grade)).join(' · ')),
+      note(
+        'Deployment',
+        'Launch on foot. The drone goes idle while you ride and self-destructs when its reserve or time runs out.',
+      ),
+    ],
+  };
+}
+
+function ammoBox(tier?: number): ItemFacts {
+  const boxes = (grade: number) => utilityCount('ammoCrate', supplyTier(grade));
+  return {
+    id: 'ammoCrate',
+    art: 'ammo',
+    name: utilities.ammoCrate,
+    slot: 'Utility',
+    category: 'Supply',
+    purpose: 'Personal resupply',
+    summary:
+      'Fills ammunition for your personal weapons, including a stowed second gun. A full load leaves the box intact.',
+    stats: [stat('Refill', '100%'), stat('Boxes per mission', tier === undefined ? 'By grade' : String(boxes(tier)))],
+    notes: [
+      note('Boxes by grade', supplyTiers.map((grade) => lootTier(grade) + ' × ' + boxes(grade)).join(' · ')),
+      note('Compatibility', 'Vehicles, drones and ordnance weapons use separate ammunition.'),
+    ],
+  };
+}
+
+const resources: Record<Exclude<LootKind, 'medkit'> | 'shards', ItemFacts> = {
   credits: {
     id: 'credits',
     name: supplies.credits,
@@ -188,6 +248,7 @@ const resources: Record<Exclude<ItemId, 'Frag' | Grenade | 'medkit' | 'Repair To
 
 /** Unknown equipment stays unclassified. Never infer an effect from a slot name. */
 export function itemFacts(id: string, tier?: number): ItemFacts | undefined {
+  if (isDrone(id)) return drone(id, tier);
   const thrown = id.toLowerCase();
   if (isThrowable(thrown) && thrown !== 'frag') return grenade(thrown, tier);
   switch (id) {
@@ -202,6 +263,14 @@ export function itemFacts(id: string, tier?: number): ItemFacts | undefined {
     case 'alloy':
     case 'shards':
       return resources[id];
+    case utilities.medDrone:
+      return drone('medDrone', tier);
+    case utilities.supportDrone:
+      return drone('supportDrone', tier);
+    case 'ammoCrate':
+    case utilities.ammoCrate:
+      return ammoBox(tier);
+    case 'repairTool':
     case utilities.repairTool:
       return repairTool;
     default:

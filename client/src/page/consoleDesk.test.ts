@@ -612,3 +612,34 @@ test('each piece of the loadout opens the storage on its own slot, and closing i
     assert.ok(page.activeElement.matches(`[data-gear=${slot}]`), slot);
   }
 });
+
+test('the crew console and storage share drone unlocks, best grades and issued Ammo Boxes', async () => {
+  const fresh = await station();
+  assert.equal(fresh.page.querySelector('[data-utility=medDrone]'), null);
+  assert.ok(fresh.page.find('[data-utility=ammoCrate]'));
+  const { page, board, press } = await station((crew) => {
+    crew.market = {
+      version: 1,
+      patches: 0,
+      weapons: [],
+      outfits: [],
+      glyphs: [],
+      lastPurchase: 0,
+      ammoCrate: 2,
+      medDrone: 0,
+      supportDrone: 1,
+    };
+  });
+  await press('[data-utility=medDrone]');
+  assert.equal(board().crew[0]!.utility, 'Med Drone');
+  assert.match(page.find('[data-utility=medDrone]').textContent, /Common.*50 HP/);
+  await press('#cgOpen');
+  await press('[data-mount=utility]');
+  assert.equal(page.find('[data-issue=medDrone]').getAttribute('aria-pressed'), 'true');
+  assert.match(page.find('[data-issue=supportDrone]').textContent, /Uncommon.*60 rounds/);
+  await press('[data-issue=supportDrone]');
+  assert.equal(board().crew[0]!.utility, 'Support Drone');
+  await press('[data-issue=ammoCrate]');
+  assert.equal(board().crew[0]!.utility, 'Ammo Box');
+  assert.match(page.find('[data-issue=ammoCrate]').textContent, /Ammo Box ×3\s*Rare/);
+});
