@@ -14,9 +14,8 @@ import { drawCompass, type Waypoint } from './compass.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { pilot } from './fieldArms.ts';
-import { ctx, edge, g, padMode, prefs, run, touchMode } from './frame.ts';
+import { ctx, edge, g, prefs, run } from './frame.ts';
 import { fieldPen } from './gear.ts';
-import { hint } from './hud.ts';
 import { ballisticSight, gunNotice, sightPoint } from './gunSight.ts';
 import { angle, atan2, clamp, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
@@ -318,13 +317,4 @@ export function rideHud(chase: PursuitState, mount: Mount) {
   if (tank) fieldMotion.draw(ctx, 'tank', () => tankMeter(tank), -4);
   if (run.dead) return;
   drawCompass(ctx, edge, run.p.yaw, live.map(foePin));
-  // As the chase begins, and wherever a saved run starts on the road.
-  if (run.age > 1 && run.age < 8 && !chase.raiders.length && (chase.pace > 15 || run.t < 12))
-    hint(
-      touchMode
-        ? 'Hold FIRE   Shoot     AIM   Steady     VIEW   Camera'
-        : padMode
-          ? 'Hold RT   Shoot     LT   Steady     D-pad →   Camera'
-          : 'Hold click   Shoot     Right click   Steady     V   Camera',
-    );
 }

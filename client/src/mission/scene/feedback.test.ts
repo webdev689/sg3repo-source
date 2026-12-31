@@ -7,7 +7,7 @@ import { damageFilm, feedback } from './feedback.ts';
 import { steers, touchHud } from './touch.ts';
 import { escape, lockAdvice } from './bulwark.ts';
 import { confirmed, feetAt, injuries, rifleLanes, swipes } from './signals.ts';
-import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker, threatRange } from './guidance.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { lockBounds } from './warning.ts';
 
@@ -302,6 +302,18 @@ test('Fletcher hands off to the inner ring, distinct from the larger charging ci
   assert.deepEqual(fieldClock('strafe', 0), { progress: 0, seconds: '6.3' });
   assert.equal(fieldClock('strafe', 5.6).seconds, '0.7');
   assert.deepEqual(fieldClock('strafe', 6.3), { progress: 1, seconds: '0.1' });
+});
+
+test('a Shrike passing overhead keeps its true range until the pilot looks up', () => {
+  const edge = edges(REF_SCREEN);
+  const high = { x: 320, y: -38, depth: 3 };
+  assert.equal(threatRange(edge, high, 3, 4), 5);
+  assert.equal(threatRange(edge, high, 0, 4), 4);
+  assert.equal(threatRange(edge, { ...high, y: 138 }, 3, 4), undefined);
+  const behind = { ...high, depth: -2 };
+  assert.equal(threatRange(edge, behind, 3, 4), 5);
+  assert.equal(threatRange(edge, behind, 3), undefined);
+  assert.equal(threatRange(edge, behind, 8), 8);
 });
 
 test('map pins clear pause, the radio, action buttons and weapon sights on phones and desktop', () => {

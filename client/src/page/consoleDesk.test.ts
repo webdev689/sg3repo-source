@@ -613,6 +613,129 @@ test('each piece of the loadout opens the storage on its own slot, and closing i
   }
 });
 
+test('up and down follow the roster, and Tab reaches storage without changing the soldier', async () => {
+  const { page, chosen, tap } = await station();
+  const first = chosen();
+  page.find('[data-who][aria-pressed=true]').focus();
+  await tap(13);
+  assert.notEqual(chosen(), first);
+  await tap(12);
+  assert.equal(chosen(), first);
+  page.press('Tab');
+  assert.ok(page.activeElement.matches('#cgOpen'));
+  assert.equal(chosen(), first);
+});
+
+test('the selected soldier and section survive storage and workshop changes, including shortcut entry', async () => {
+  const { page, press, chosen, tap, orders } = await station();
+  const id = chosen();
+  await press('[data-room=Training]');
+  assert.equal(page.find('#cnLoadout').hidden, true);
+  assert.ok(page.find('#cnTraining').offsetWidth);
+  await tap(15);
+  assert.equal(page.find('[data-room=Armory]').getAttribute('aria-pressed'), 'true');
+  await tap(3);
+  assert.ok(page.find('#cgCard').open);
+  await tap(1);
+  assert.ok(page.activeElement.matches('#cgOpen'));
+  await tap(15);
+  assert.ok(page.activeElement.matches('#cnWorkshop'));
+  await tap(0);
+  await press('#wk [data-wk=close]');
+  assert.equal(chosen(), id);
+  assert.ok(page.find('#cnArmory').offsetWidth);
+  assert.equal(page.find('#cnLoadout').offsetWidth, 0);
+  page.press('s');
+  assert.ok(page.find('#cgCard').open);
+  assert.equal(orders.length, 0);
+});
+
+test('pack access opens the selected pack, shows the resolved stack count and stows only loose unlocked cargo', async () => {
+  const { page, press, chosen, board, storage, said, orders, late } = await station((crew) => {
+    const where = crew.soldiers[0]!.id;
+    for (let x = 0; x < 4; x++)
+      crew.goods!.push({
+        id: 'i' + (++crew.itemSerial!).toString(36),
+        kind: 'frag',
+        tier: 0,
+        count: 2,
+        x,
+        y: 0,
+        where,
+        ...(x === 3 && { locked: true }),
+      });
+  });
+  const pack = () => board().storage[chosen()!]!.items;
+  await press('#cnPack');
+  assert.ok(page.find('[data-grid="1"] [aria-pressed=true]'));
+  const stack = '[data-cargo-tool=stack]';
+  const stow = '[data-cargo-tool=stow]';
+  assert.ok(!page.find(stack).disabled);
+  const respond = late();
+  await press(stack);
+  await press(stow);
+  assert.equal(orders.length, 1);
+  assert.equal(said(storage), waiting);
+  await respond();
+  assert.deepEqual(
+    pack().map((i) => i.count),
+    [3, 3, 2],
+  );
+  assert.ok(page.find(stack).disabled);
+  assert.equal(said(stow), 'Stow unlocked (2)');
+  await press(stow);
+  assert.equal(pack().length, 1);
+  assert.equal(pack()[0]!.locked, true);
+  assert.equal(board().storage.vessel!.items.find((item) => item.kind === 'frag')?.count, 6);
+  assert.equal(page.find(stow).disabled, true);
+  await press('#cgClose');
+  assert.ok(page.activeElement.matches('#cnPack'));
+  assert.match(said('#cnPack'), /1 \/ \d+ cells/);
+});
+
+test('storage starts aboard, empty packs have guidance and a side-scrolled roster stays in view', async () => {
+  const { page, press, said, storage, chosen, orders } = await station();
+  const roster = '.cnRoster .evStrip';
+  const who = chosen();
+  page.find(roster).scrollLeft = 164;
+  await press('#cgOpen');
+  assert.ok(page.activeElement.matches('[data-grid="0"] .cgSlot[aria-pressed=true]'));
+  await press('#cgClose');
+  assert.equal(page.find(roster).scrollLeft, 164);
+  await press('#cnPack');
+  assert.match(said(storage), /Pack empty/);
+  await press('#cgClose');
+  assert.equal(chosen(), who);
+  assert.equal(orders.length, 0);
+});
+
+test('a dismantle question protects the pack against bulk actions until answered', async () => {
+  const { page, press, spare, orders } = await station((crew) => {
+    const where = crew.soldiers[0]!.id;
+    for (let x = 0; x < 2; x++)
+      crew.goods!.push({
+        id: 'i' + (++crew.itemSerial!).toString(36),
+        where,
+        x,
+        y: 0,
+        count: 1,
+        tier: 0,
+        kind: 'frag',
+      });
+  });
+  await press(`[data-gun=${spare}]`);
+  await press('#cgOpen');
+  const tools = () => page.querySelectorAll('[data-cargo-tool]');
+  assert.equal(tools().length, 2);
+  assert.ok(tools().every((button) => !button.disabled));
+  await press('[data-do=dismantle]');
+  assert.ok(tools().every((button) => button.disabled));
+  for (const button of tools()) button.click();
+  await press('[data-do=cancel]');
+  assert.ok(tools().every((button) => !button.disabled));
+  assert.equal(orders.length, 0);
+});
+
 test('the crew console and storage share drone unlocks, best grades and issued Ammo Boxes', async () => {
   const fresh = await station();
   assert.equal(fresh.page.querySelector('[data-utility=medDrone]'), null);

@@ -125,6 +125,7 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 | Skitterling | Lesser, Minor | 2 | bites |
 | Husk | Lesser, Minor, Major | 5 | strikes |
 | Flicker | Minor, Major, Miniboss | 7.2 | a beam, its line solid for the last 17 ticks |
+| Shrike | Lesser, Minor | 2.8, 3.4 or 4.4, by its kind | one shot from the air |
 | Bulwark | Boss | its organs' own | [[The Hollow Orbit's Parts]] |
 
 - Three bite or strike a soldier at once, two in the story and on a mission.
@@ -138,6 +139,11 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 - **A Bulwark on a mission** guards an extra nest, on Hard or above ([[Operations]]). It notices a soldier or a crewed
   vehicle in sight within 36 m, locks the opening's attacks from within 24 m, and goes back to its nest.
 - Hits inside one charge stun a Flicker: 3 for a Minor, 5 for a Major, 12 for a Miniboss.
+- **Shrikes fly** (`shrike.rs`). The Needle, the Fan and the Thorn differ in health, height, pace and shot. In open
+  country one can take a Skitterling's place in a band: never on Easy, up to two at once on Normal and five on Grim.
+  One more waits at the wreck's torn roof ([[First Contact]]). A Shrike aims for about a second and holds its line for
+  the last third of it, so a step aside or cover makes the shot miss. A hit while it aims stops the shot. The shot also
+  hits a vehicle. The dead one falls to the deck or the ground under it.
 - The Miniboss Flicker stands a quarter taller. Under 35% of its health it aims in three quarters of the time and shifts
   more often.
 
@@ -168,7 +174,7 @@ The native claws keep their original contact timing. The ordinary rifle, beam an
 
 ## Limits
 
-- The new attack balance still needs a live squad and a phone performance check.
+- The new attack balance still needs a live squad and a phone performance check. So do the Shrikes.
 
 - No enemy comes as an Elite.
 - A shot's warning is seen and not heard, but for the sounds each gun already made.

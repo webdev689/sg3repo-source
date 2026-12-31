@@ -1,17 +1,25 @@
 import {
   type CargoMove,
   type CargoOrder,
-  firstFit,
   gearLimit,
   type CargoGrid,
-  stackSpace,
   splitBlocked,
   fitAt,
   footprint,
-  moveCargo,
   roomToBreak,
 } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { type Selection, adjacent, answered, filledBy, gesture, LIFT, sameBreakdown } from './cargoSelection.ts';
+import {
+  blockedStack,
+  combineMove,
+  placementHint,
+  rotation,
+  markTransfer,
+  cargoTools,
+  type Drag,
+  type CargoTool,
+} from './cargoTools.ts';
 import { isReward } from '../../../shared/crew/cargo.ts';
 import { isProtection, protectionSlot } from '../../../shared/crew/protection.ts';
 import { goodsName } from '../platform/itemFacts.ts';
@@ -23,35 +31,27 @@ import { inspect, navigateGrid } from './inspect.ts';
 import { isMelee } from '../../../shared/crew/melee.ts';
 import { standardBlade, wornBlade } from './meleeView.ts';
 
-type Drag = Selection & {
-  pointer: number;
-  /** A finger's or a pen's, which scrolls the storage too. */
-  touch: boolean;
-  /** When it came down, milliseconds. */
-  since: number;
-  x: number;
-  y: number;
-  u: number;
-  v: number;
-  turned: boolean;
-  button: HTMLButtonElement;
-  active: boolean;
-};
 export function cargoDesk(
   root: HTMLElement,
   initial: CargoPanel,
   send: (order: CargoOrder) => void,
   onClose?: () => void,
   equip?: (request: EquipRequest) => void,
+  manage?: (action: CargoTool) => void,
 ) {
   let data = initial,
     selected: Selection | undefined,
-    drag: Drag | undefined,
+    drag: Drag<HTMLButtonElement> | undefined,
     lift: ReturnType<typeof setTimeout> | undefined,
     preview: HTMLElement | undefined;
   let pocket: 'utility' | 'throwable' | 'melee' | undefined;
   let hovering: HTMLElement | undefined;
   let confirming: false | 'dismantle' | 'upgrade' = false;
+  let available: HTMLButtonElement[] = [];
+  function ask(next: typeof confirming) {
+    confirming = next;
+    for (const button of available) button.disabled = !!next;
+  }
   let placing = false;
   let suppressClick = false;
   let tapped: HTMLButtonElement | undefined;
@@ -81,28 +81,14 @@ export function cargoDesk(
       .forEach((button) => button.setAttribute('aria-pressed', 'false'));
     selected = choice;
     placing = false;
-    confirming = false;
+    ask(false);
     say();
     mergedInto = undefined;
     returnFocus = undefined;
     const plan = choice && cargoTransfer(data, choice.bay, choice.slot);
-    const filled = plan && filledBy(plan.destination.grid, plan.result[plan.destination.key]!);
-    const recipients = new Map(filled?.map(({ id, count }) => [id, count]));
+    const { recipients, arrival } = markTransfer(data, plan);
     body.querySelector('.cgArrival')?.remove();
-    if (plan) {
-      const { destination, result } = plan;
-      // The shared move appends at most one new stack after topping up existing ones.
-      const added = result[destination.key]!.items[destination.grid.items.length];
-      if (added) {
-        const { width, height } = footprint(added, added.turned);
-        const mark = root.ownerDocument.createElement('i');
-        mark.className = 'cgArrival';
-        mark.textContent = '+' + shortCount(String(added.count), true);
-        mark.setAttribute('aria-hidden', 'true');
-        mark.setAttribute('style', `grid-area:${added.y + 1}/${added.x + 1}/span ${height}/span ${width}`);
-        body.querySelector('[data-grid="' + data.lockers.indexOf(destination) + '"]')!.append(mark);
-      }
-    }
+    if (arrival) body.querySelector(arrival.host)!.insertAdjacentHTML('beforeend', arrival.html);
     body.querySelectorAll('.cgBay[data-active]').forEach((bay) => bay.removeAttribute('data-active'));
     for (const button of buttons()) {
       const { slot } = itemOf(button);
@@ -158,12 +144,24 @@ export function cargoDesk(
     const change = fitted ? undefined : pocket;
     const gear = active?.getAttribute('data-issue');
     const card = (i: number) => cells(data, data.lockers[i]!, i);
+    const tool = active?.getAttribute('data-cargo-tool');
     const pack = data.lockers.findIndex((b) => b.key !== 'vessel' && b.key !== 'source' && !b.fixed);
     const other = data.lockers.findIndex((b) => b.key === 'vessel' || b.key === 'source');
     const wide = other >= 0 && data.lockers[other]!.grid.width > 7;
     body.toggleAttribute('data-solo', other < 0);
     body.toggleAttribute('data-wide', wide);
     body.innerHTML = `${other >= 0 ? card(other) : ''}<div class="cgPack">${card(pack)}${equipment(data)}</div><aside class="cgInfo" aria-label="Inspect item"></aside>`;
+    const tools = manage && cargoTools(data);
+    dialog.querySelector('.cgTools')?.remove();
+    if (tools && manage) {
+      dialog.querySelector(tools.host)!.insertAdjacentHTML('beforeend', tools.html);
+      for (const control of dialog.querySelectorAll<HTMLButtonElement>('[data-cargo-tool]'))
+        control.onclick = (event) => {
+          event.stopPropagation();
+          if (!drag && !confirming && !(event.detail > 1)) manage(control.dataset['cargoTool'] as CargoTool);
+        };
+    }
+    available = Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-cargo-tool]:enabled'));
     const { materials: stock, gearUsed } = data;
     const count = gearUsed === undefined ? '' : `Gear ${gearUsed}/${gearLimit} · `;
     total.textContent = stock === undefined ? 'Unbanked' : `${count}${full(stock)} ${goodsName('material', stock)}`;
@@ -179,8 +177,9 @@ export function cargoDesk(
     const asking = confirming === 'dismantle' && same && sameBreakdown(selected, choice);
     if (change && data.kit) {
       choosePocket(change);
-      if (focused)
+      if (tool || focused)
         (
+          (tool ? dialog.querySelector<HTMLButtonElement>(`[data-cargo-tool="${tool}"]:enabled`) : null) ??
           body.querySelector<HTMLButtonElement>('[data-issue="' + gear + '"]:enabled') ??
           body.querySelector<HTMLButtonElement>('[data-mount="' + change + '"]')
         )?.focus();
@@ -200,23 +199,33 @@ export function cargoDesk(
     const current =
       (pointed && slots.find((button) => itemOf(button).slot.id === pointed)) ||
       slots.find((button) => itemOf(button).slot === choice?.slot);
-    if (focused && !asking) {
+    if (tool && !asking) {
+      const nextTool = dialog.querySelector<HTMLButtonElement>(`[data-cargo-tool="${tool}"]:enabled`);
+      (nextTool ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus();
+    } else if (focused && !asking) {
       const again = restore && same ? body.querySelector<HTMLButtonElement>(`[data-do="${restore}"]:enabled`) : null;
       (again ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus({ preventScroll: true });
     }
     // A fixed cell size can put the last column outside a phone's visible hold. Reveal both axes,
     // including the outer scroll area when moving between the pack and a mounted weapon.
-    current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!asking && !tool) current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function submit(move: CargoMove, result?: Record<string, CargoGrid>) {
     const old = selected?.slot;
-    if (move.from === move.to && old && move.x === old.x && move.y === old.y && move.turned === !!old.turned)
+    if (
+      move.from === move.to &&
+      old &&
+      old.id === move.item &&
+      move.x === old.x &&
+      move.y === old.y &&
+      move.turned === !!old.turned
+    )
       return say();
     if (move.to === 'source' && move.from === 'pack' && selected?.slot.locked)
       return say('Unlock this item before leaving it behind.');
     if (old && isReward(old.kind) && move.to !== 'vessel') return say('Keep faction rewards in vessel storage.');
     const shown = grids();
-    const next = result ?? moveCargo(shown, move, undefined, data.gearUsed);
+    const next = result ?? moveAndStack(shown, move, undefined, data.gearUsed);
     if (!next && old && splitBlocked(old, move.to, data.gearUsed))
       return say('Gear full: make room before splitting this stack.');
     if (!next) return say('That space is occupied or too small.');
@@ -237,14 +246,10 @@ export function cargoDesk(
     submit(plan.move, plan.result);
   }
   function rotate({ bay, slot }: Selection) {
-    const size = footprint(slot);
-    if (bay.fixed || size.width === size.height) return;
-    const move = { from: bay.key, to: bay.key, item: slot.id, x: slot.x, y: slot.y, turned: !slot.turned };
-    if (moveCargo(grids(), move)) return submit(move);
-    const space = { ...bay.grid, items: bay.grid.items.filter((i) => i !== slot) };
-    const pos = firstFit(space, { ...slot, turned: !slot.turned });
-    if (!pos || !!pos.turned === !!slot.turned) return say('No room to rotate this item.');
-    submit({ ...move, x: pos.x, y: pos.y });
+    if (bay.fixed || footprint(slot).width === footprint(slot).height) return;
+    const move = rotation(grids(), bay, slot);
+    if (move) submit(move);
+    else say('No room to rotate this item.');
   }
   body.onclick = (event) => {
     if (suppressClick && event.detail) {
@@ -282,7 +287,7 @@ export function cargoDesk(
           const plan = reinforcement(data, selected.slot);
           if (!plan?.ready) return;
           placing = false;
-          confirming = 'upgrade';
+          ask('upgrade');
           const actions = body.querySelector<HTMLElement>('.cgActions')!;
           actions.setAttribute('data-confirm', 'upgrade');
           actions.innerHTML = `<p>Spend ${plan.spend} for +${plan.next}?<br>${plan.result}</p>
@@ -321,30 +326,18 @@ export function cargoDesk(
     }
     if (button.hasAttribute('data-n')) {
       const current = itemOf(button);
-      if (
-        placing &&
-        selected &&
-        !confirming &&
-        !current.bay.fixed &&
-        !event.shiftKey &&
-        (event.detail ?? 0) <= 1 &&
-        stackSpace(selected.slot, current.slot, current.bay.key)
-      ) {
-        const { x, y, turned } = current.slot;
-        return submit({ from: selected.bay.key, to: current.bay.key, item: selected.slot.id, x, y, turned: !!turned });
+      let reason;
+      if (placing && selected && !confirming && !current.bay.fixed && !event.shiftKey && (event.detail ?? 0) <= 1) {
+        const move = combineMove(selected.bay.key, selected.slot, current.bay.key, current.slot);
+        if (move) return submit(move);
+        reason = blockedStack(selected.slot, current.slot, current.bay.key);
       }
       select(current);
       if (event.shiftKey || double) return transfer(current);
       if (event.detail === 1) tapped = button;
       if (!current.bay.fixed) {
         placing = true;
-        say(
-          data.lockers.some(
-            (bay) => !bay.fixed && bay.grid.items.some((other) => stackSpace(current.slot, other, bay.key)),
-          )
-            ? 'Choose a matching stack to combine, or select a free cell.'
-            : 'Select a free cell or drag the item into place.',
-        );
+        say(reason || placementHint(data, current));
       }
       return;
     }
@@ -370,7 +363,7 @@ export function cargoDesk(
       return say('No room for its materials. Free one cell first.');
     if (action === 'dismantle' || action === 'cancel') {
       placing = false;
-      confirming = action === 'dismantle' ? 'dismantle' : false;
+      ask(action === 'dismantle' ? 'dismantle' : false);
       say(confirming ? 'Check the quantity before dismantling.' : undefined);
       const detail = body.querySelector<HTMLElement>('.cgInfo')!;
       detail.innerHTML = inspectCargo(data, bay, slot, !!confirming);
@@ -395,21 +388,27 @@ export function cargoDesk(
       return;
     }
     const grid = over?.closest<HTMLElement>('[data-grid]');
-    if (!grid || !body.contains(grid)) return;
+    if (!grid || !body.contains(grid)) return void say('Release to cancel');
     const to = data.lockers[Number(grid.dataset['grid'])]!;
-    if (to.fixed) return;
+    if (to.fixed) return void say('Release to cancel');
     const rect = grid.getBoundingClientRect();
     const cell = rect.width / to.grid.width;
     const { slot, bay, u, v, touch } = drag;
     const button = over?.closest<HTMLButtonElement>('.cgSlot');
     const hovered = button && itemOf(button).slot;
-    const matching = hovered && stackSpace(slot, hovered, to.key) ? hovered : undefined;
+    const merge = hovered && combineMove(bay.key, slot, to.key, hovered);
+    const matching = merge && hovered;
+    const reason = !merge && hovered && blockedStack(slot, hovered, to.key);
+    if (reason) {
+      say(reason);
+      return;
+    }
     const turned = matching ? !!matching.turned : drag.turned;
     const size = footprint(slot, turned);
     const left = matching?.x ?? Math.round((x - rect.left) / cell - size.width * u);
     const top = matching?.y ?? Math.round((y - rect.top) / cell - size.height * v);
-    const move = { from: bay.key, item: slot.id, to: to.key, x: left, y: top, turned };
-    const valid = !!moveCargo(grids(), move, undefined, data.gearUsed);
+    const move = merge ?? { from: bay.key, item: slot.id, to: to.key, x: left, y: top, turned };
+    const valid = !!moveAndStack(grids(), move, undefined, data.gearUsed);
     preview = root.ownerDocument.createElement('i');
     preview.className = 'cgDrop';
     const art = drag.button.querySelector('.cgArt')!.cloneNode(true) as Element;
@@ -482,10 +481,16 @@ export function cargoDesk(
     cancelDrag();
     if (order && equip) equip(order);
     else if (move) submit(move);
-    else if (active) say('The item stayed in place.');
+    else if (active && status.textContent?.includes('Release to cancel')) say('The item stayed in place.');
   };
-  body.onpointercancel = cancelDrag;
-  body.addEventListener('lostpointercapture', cancelDrag);
+  function interrupted(event: PointerEvent) {
+    if (!drag || drag.pointer !== event.pointerId) return;
+    if (drag.active) say('Placement canceled.');
+    suppressClick = true;
+    cancelDrag();
+  }
+  body.onpointercancel = interrupted;
+  body.addEventListener('lostpointercapture', interrupted);
   // The browser pans under a finger unless each move of a lifted item is kept from it.
   body.addEventListener(
     'touchmove',
@@ -562,12 +567,18 @@ export function cargoDesk(
     open(button: HTMLButtonElement, item?: string, slot?: string) {
       origin = button;
       selected = undefined;
+      ask(false);
+      mergedInto = returnFocus = undefined;
       pocket = undefined;
       suppressClick = false;
       if (!dialog.open) dialog.showModal();
       draw(item);
       const mount = slot && body.querySelector<HTMLButtonElement>(`[data-mount=${slot}]`);
-      if (!mount) return dialog.querySelector<HTMLButtonElement>('#cgClose')!.focus();
+      if (!mount)
+        return (
+          body.querySelector<HTMLButtonElement>('.cgSlot[aria-pressed=true]') ??
+          dialog.querySelector<HTMLButtonElement>('#cgClose')!
+        ).focus({ preventScroll: true });
       mount.scrollIntoView({ block: 'nearest' });
       mount.focus();
       mount.click();

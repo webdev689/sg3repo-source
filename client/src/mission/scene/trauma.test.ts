@@ -258,3 +258,38 @@ test('the room stain keeps the nest floor after the dead actor leaves the roster
   assert.equal(markDeck(mark), 9);
   assert.equal(markDeck({ ...mark, level: 0 }), undefined);
 });
+
+test('Shrike injuries remain in the air until the room reports a landing on the deck', () => {
+  setFrame({ run: { craters: [] }, screen: REF_SCREEN, field: { height: () => 2 } } as unknown as Frame);
+  const surface = new Trauma();
+  const air = {
+    ...target,
+    kind: 'skitter' as const,
+    lift: 5,
+    shrike: { phase: 'cruise', progress: 0 },
+  } as MissionEnemy;
+  surface.advance({ ...sample, trace: { ...trace, y: 5.43 }, host: [air] });
+  assert.equal(surface.spray[0]?.airborne, true);
+  assert.equal(surface.spray[0]?.lift, 3);
+  const dead = { ...air, hp: 0, age: 1, lift: 2.3, shrike: { phase: 'death', progress: 0.99 } } as MissionEnemy;
+  surface.advance({ ...sample, t: 2, host: [dead] });
+  assert.equal(surface.pools.size, 0);
+  surface.advance({ ...sample, t: 2.1, host: [{ ...dead, lift: 2, shrike: { ...dead.shrike!, progress: 1 } }] });
+  assert.equal(surface.pools.get(air.id)?.born, 2.1);
+  surface.advance({ ...sample, t: 2.5, host: [{ ...dead, lift: 2, shrike: { ...dead.shrike!, progress: 1 } }] });
+  assert.equal(surface.pools.get(air.id)?.born, 2.1);
+  setFrame({ run: {}, screen: REF_SCREEN } as unknown as Frame);
+});
+
+test('a Shrike under a bridge keeps its spray and landing pool under the deck', () => {
+  const height = (_x: number, _z: number, below = Infinity) => (below >= 8 ? 8 : 2);
+  setFrame({ run: { craters: [] }, screen: REF_SCREEN, field: { height } } as unknown as Frame);
+  const surface = new Trauma();
+  const air = { ...target, kind: 'skitter', lift: 4, shrike: { phase: 'cruise', progress: 0 } } as MissionEnemy;
+  surface.advance({ ...sample, trace: { ...trace, y: 4.43 }, host: [air] });
+  assert.equal(surface.spray[0]?.beneath, 4);
+  const dead = { ...air, hp: 0, lift: 2, shrike: { phase: 'death', progress: 1 } } as MissionEnemy;
+  surface.advance({ ...sample, t: 2, host: [dead] });
+  assert.equal(surface.pools.get(dead.id)?.beneath, 2);
+  setFrame({ run: {}, screen: REF_SCREEN } as unknown as Frame);
+});

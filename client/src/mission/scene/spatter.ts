@@ -6,11 +6,11 @@ import { bladeFlight } from '../hostiles/sever.ts';
 import type { Resident } from '../hostiles/lattice.ts';
 import type { Host, Particle, Spot } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
-import { flickerGround, dryTime, surfaceFor, type Cut } from './trauma.ts';
+import { flickerGround, dryTime, surfaceFor, type Cut, type Deposit } from './trauma.ts';
 import { field as terrain, g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { deckAt, supported } from './deckContact.ts';
-import { groundAt, standing } from './level.ts';
+import { groundAt, relief, standing } from './level.ts';
 import { clamp, cos, ease, enemySize, max, min, pi, sin, stature } from './shared.ts';
 
 function visible(p: Spot, radius: number) {
@@ -20,14 +20,14 @@ function visible(p: Spot, radius: number) {
 }
 /** How far blood lies over the ground, metres. */
 const film = 0.026;
-type Deposit = Spot & { deck?: number | undefined };
 function ground(p: Deposit) {
   if (p.deck !== undefined) return p.deck;
+  if (p.beneath !== undefined) return relief(p.x, p.z, p.beneath);
   return outside() ? groundAt(p.x, p.z) : standing(run.ramps, p.x, p.z);
 }
 const floor = (p: Deposit) => film + ground(p);
 function lay(c: Picture, p: Deposit, size: number, yaw = 0, rise = 0, settled?: unknown) {
-  if (p.deck !== undefined && !supported(terrain, p.x, p.z, p.deck)) return;
+  if (p.deck !== undefined && !supported(terrain, p.x, p.z, p.deck, p.airborne)) return;
   groundStamp(
     c,
     p.x,
@@ -38,20 +38,24 @@ function lay(c: Picture, p: Deposit, size: number, yaw = 0, rise = 0, settled?: 
     yaw,
     p.deck === undefined && outside(),
     settled,
+    p.beneath,
   );
 }
 
 // A vertical sheet along the original tangent, never a spray that turns with the camera.
 // The base meets the ground. Discard below-ground pixels before the floor transfer.
-function eject(c: Picture, cut: Cut, width: number, height: number) {
-  if (cut.deck !== undefined && !supported(terrain, cut.x, cut.z, cut.deck)) return;
+function eject(c: Picture, cut: Cut, width: number, height: number, altitude = 0) {
+  if (cut.deck !== undefined && !supported(terrain, cut.x, cut.z, cut.deck, cut.airborne)) return;
   const { yaw, x, z } = cut,
-    bottom = floor(cut);
+    bottom = floor(cut) + altitude;
   const a = sin(yaw),
     b = cos(yaw);
   const at = (u: number, v: number): Point => [x + b * u - a * 0.075, bottom + v, z + a * u + b * 0.075];
   g.tile(c, at(-width, height), at(width, height), at(width, 0), at(-width, 0));
 }
+
+/** Keep an airborne spray at its native size on the same gravity as a fragment. */
+const airborneDrop = (c: Cut, age: number) => (c.airborne ? max(0, c.lift - 6.6 * age * age) : 0);
 
 function spray(c: Cut) {
   if (!visible(c, 22)) return;
@@ -60,11 +64,12 @@ function spray(c: Cut) {
   const row = Math.floor(age * 20 + 1e-6);
   const col = 2 * c.tier + Number(c.side > 0);
   const size = clamp(c.height / 46, 0.013, 0.026);
+  const altitude = airborneDrop(c, age);
   if (!c.baked && row < 16 && (!prefs.steady || c.tier >= 2)) {
     const cel = bloodCel('spray', col, row, 96);
-    eject(cel, c, 128 * size, ((c.height + c.lift) * 96) / 46);
+    eject(cel, c, 128 * size, ((c.height + (c.airborne ? 0 : c.lift)) * 96) / 46, altitude);
   }
-  if (row >= 12) lay(bloodCel('spatter', col, Number(age >= dryTime)), c, size, c.yaw, 0, c);
+  if (row >= 12 && !altitude) lay(bloodCel('spatter', col, Number(age >= dryTime)), c, size, c.yaw, 0, c);
 }
 
 function drip(c: Cut) {
@@ -73,20 +78,29 @@ function drip(c: Cut) {
   const row = Math.floor(age * 20 + 1e-6);
   const tier = clamp(Math.round((c.height - 0.42) / 0.32), 0, 3);
   const distance = [18, 28, 40, 56][tier]!;
+  const altitude = airborneDrop(c, age);
   if (row < 8 + 2 * tier) {
     if (!prefs.steady)
       eject(
         bloodCel('drip', 2 * tier + Number(c.side > 0), row, distance + 6),
         c,
         0.4,
-        (c.height + c.lift) * (1 + 6 / distance),
+        (c.height + (c.airborne ? 0 : c.lift)) * (1 + 6 / distance),
+        altitude,
       );
     return;
   }
+  if (altitude) return;
   const drift = 0.036 * tier * c.side;
   lay(
     bloodCel('mark', tier, Number(age >= dryTime)),
-    { x: c.x + drift * cos(c.yaw), z: c.z + drift * sin(c.yaw), deck: c.deck },
+    {
+      x: c.x + drift * cos(c.yaw),
+      z: c.z + drift * sin(c.yaw),
+      deck: c.deck,
+      beneath: c.beneath,
+      airborne: c.airborne,
+    },
     0.026,
     c.yaw,
     0.001,
@@ -200,7 +214,7 @@ export function severedPart(
 export function fragment(a: Particle) {
   const q = run.t - a.born;
   if (q < 0 || q >= a.life || !visible(a, 35)) return;
-  const tissue = a.color === '#e7472b' || a.color === '#b43827' || a.color === '#af3440';
+  const tissue = a.color === '#e7472b' || a.color === '#b43827' || a.color === '#af3440' || a.color === '#ae362e';
   // A soldier's hit throws its blood as streaks.
   if (prefs.blood === false && (tissue || a.color === '#922d31')) return;
   const x = a.x + a.vx * q,

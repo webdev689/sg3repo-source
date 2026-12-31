@@ -9,6 +9,8 @@ import { FlickerArt, type flickerFrame } from '../hostiles/flickerArt.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host } from '../run.ts';
 import { drawFlicker } from './flicker.ts';
+import { setFrame, type Frame } from './frame.ts';
+import { REF_SCREEN } from './screen.ts';
 import { enemySize } from './shared.ts';
 
 globalThis.OffscreenCanvas = class {
@@ -126,6 +128,57 @@ test('waiting uphill never spends the crown turn that opens the demonstration', 
   assert.ok(Math.abs(poses[2]![2] - 1 / 3) < 1e-8);
 });
 
+test('the idle and stride hold Husk-rate drawings across seeks without stretching the loops', () => {
+  const { draw, poses } = scene();
+  function phase(state: 'walk' | 'idle', tick: number, backing = false) {
+    draw({ state, tick, backing }, true);
+    return poses.pop()![2];
+  }
+  const idle = Array.from({ length: 108 }, (_, tick) => phase('idle', tick));
+  const step = Array.from({ length: 36 }, (_, tick) => phase('walk', tick));
+  assert.equal(new Set(idle).size, 16);
+  assert.equal(new Set(step).size, 10);
+  assert.equal(phase('idle', 108), 0);
+  // Three 1.06 m strides at 1.8 m/s take exactly 106 ticks.
+  for (let tick = 35; tick >= 0; tick--) {
+    assert.equal(phase('walk', tick + 106 * 200), step[tick]);
+    assert.equal(phase('walk', tick) + phase('walk', tick, true), step[tick] ? 1 : 0);
+  }
+  assert.equal(phase('idle', 6), 0);
+  assert.equal(phase('walk', 3), 0);
+});
+
+test('short hit reactions hold the first, middle and final drawings without delaying the next pose', () => {
+  for (const state of ['idle', 'walk', 'listen'] as const) {
+    const { draw, poses, e } = scene();
+    for (let tick = 0; tick < 10; tick++) {
+      e.hurt = 0.16 - tick / 60;
+      draw({ state, tick });
+    }
+    assert.ok(poses.every((p) => p[1] === 'hurt'));
+    assert.deepEqual(
+      poses.map((p) => p[2]),
+      [0, 0, 0, 0, 0.5, 0.5, 0.5, 1, 1, 1],
+    );
+    e.hurt = 0;
+    draw({ state, tick: 10 });
+    assert.equal(poses.at(-1)![1], state);
+  }
+});
+
+test('the gallery turn and recovery hold the last cel, while the seam pulse stays on the countdown', () => {
+  const { draw, poses, sprites } = scene();
+  for (let tick = 1; tick < 39; tick++) draw({ state: 'listen', tick: tick + 1109, ready: 39 - tick });
+  assert.equal(new Set(poses.map((p) => p[2])).size, 13);
+  assert.equal(poses.at(-1)![2], 1);
+  assert.equal(poses[8]![2], poses[9]![2]);
+  assert.notEqual(sprites[8]![9], sprites[9]![9]);
+  poses.length = 0;
+  for (let tick = 0; tick < 48; tick++) draw({ state: 'recover', tick });
+  assert.equal(new Set(poses.map((p) => p[2])).size, 16);
+  assert.equal(poses.at(-1)![2], 1);
+});
+
 test('it shows the side the eye sees, wherever in the view it is', () => {
   const { draw, g, e, poses } = scene();
   g.cam.yaw = 0.7;
@@ -226,6 +279,29 @@ test('live fire aligns with the simulated lane and leaves no impact in air, incl
   assert.ok(blocked.glows.some((p) => p[4] === '#ff4416' && p[0] > 10.72));
 });
 
+test('a crater lowers the painted bore but leaves the locked lane and damage ray at room height', () => {
+  const { draw, g, e, sprites, quads } = scene();
+  const depth = 0.45;
+  setFrame({
+    g,
+    field: { height: () => floor, solids: [] },
+    run: { craters: [{ x: e.x, z: e.z, radius: 2, depth }] },
+    screen: REF_SCREEN,
+  } as unknown as Frame);
+  try {
+    for (const state of ['charge', 'fire'] as const) {
+      quads.length = 0;
+      draw({ state, tick: state === 'fire' ? 5 : 52, demo: false, ray: [-6, floor + 0.93, 143] });
+      const spans = quads.filter((q) => q[4] === (state === 'fire' ? '#fffbcf' : '#ff7151'));
+      near(middle(spans[0]![2], spans[0]![3]), [11 - 1.65, floor + 0.93, 143]);
+      near(middle(spans[1]![0], spans[1]![1]), [11 - 1.65, floor + 0.93, 143]);
+    }
+    assert.equal(sprites[0]![2], floor - depth - 24 * unit);
+  } finally {
+    setFrame({ run: {}, screen: REF_SCREEN } as unknown as Frame);
+  }
+});
+
 test('lowering the camera into the live lane never projects an oversized flash across the lens', () => {
   for (const state of ['charge', 'fire'] as const)
     for (const steady of [true, false]) {
@@ -293,7 +369,28 @@ test('retreat reverses the stride without reversing the host’s gaze, and unsum
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
-if (stage)
+if (stage) {
+  test('the staged bank repaints once per exposure, including the native charge and recoil', () => {
+    const bytes = inflateSync(readFileSync(join(stage, ART['mission/hostiles/flicker'][0])));
+    const art = new FlickerArt(new Uint8Array(bytes).buffer);
+    art.beginRun(179);
+    const { draw, g } = scene();
+    const frame = art.frame.bind(art);
+    for (const [state, ticks, expected] of [
+      ['idle', 108, 16],
+      ['walk', 36, 10],
+      ['listen', 39, 13],
+      ['recover', 48, 16],
+      ['charge', 69, 23],
+      ['fire', 41, 14],
+    ] as const) {
+      let uploads = 0;
+      g.dirty = () => uploads++;
+      for (let tick = 0; tick < ticks; tick++) draw({ state, tick }, true, frame);
+      assert.equal(uploads, expected, state);
+    }
+  });
+
   test('the staged pose bank keeps the painted bore attached through recoil and mirroring', () => {
     const bytes = inflateSync(readFileSync(join(stage, ART['mission/hostiles/flicker'][0])));
     const art = new FlickerArt(new Uint8Array(bytes).buffer);
@@ -315,7 +412,7 @@ if (stage)
       assert.ok(positions.size > 2);
     }
   });
-else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('the seams on the real Flicker cel warm as the wrists converge and stay quiet in steady mode', () => {
   const radiance = (tick: number, steady: boolean) => {

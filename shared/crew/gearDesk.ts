@@ -4,7 +4,17 @@ import { bladeOf, isMelee, meleeSlot, type MeleeId } from './melee.ts';
 import type { CargoOrder } from '../cargo.ts';
 import { type Cargo, takeCargo, vessel } from './cargo.ts';
 import { isProtection, protectionSlot, protectionCost } from './protection.ts';
-import { exchange, handleCargo, saveGrids, stacksOf, type Storage, storageOf, type WeaponSlot } from './storage.ts';
+import {
+  exchange,
+  handleCargo,
+  type Organization,
+  organizeGear,
+  saveGrids,
+  stacksOf,
+  type Storage,
+  storageOf,
+  type WeaponSlot,
+} from './storage.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
@@ -34,6 +44,7 @@ export type GearOrder = { readonly revision: string; readonly id: string } & (
   | { readonly utility: Utility }
   | { readonly throwable: Throwable }
   | { readonly cargo: CargoOrder }
+  | { readonly organize: Organization }
   | { readonly protection: 'equip' | 'remove' | 'upgrade'; readonly item: string }
 );
 export interface CrewGun {
@@ -176,10 +187,17 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   const shown = boardOf(crew);
   if (!order) return shown;
   if (order.revision !== shown.revision) throw Error(stale);
+  const storage = 'cargo' in order || 'organize' in order;
   const person = crew.soldiers.find(
-    ({ id, status }) => id === order.id && (status === 'active' || ('cargo' in order && status === 'loan')),
+    ({ id, status }) => id === order.id && (status === 'active' || (storage && status === 'loan')),
   );
   if (!person) throw Error('Only your own Starfarers can be equipped.');
+  if ('organize' in order) {
+    const { moved } = organizeGear(crew, shown.storage, person.id, order.organize);
+    if (!moved) return shown;
+    file.write(crew);
+    return boardOf(crew);
+  }
   if ('protection' in order) {
     suit(crew, shown.storage, order);
     file.write(crew);

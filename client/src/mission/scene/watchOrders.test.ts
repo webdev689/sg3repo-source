@@ -19,7 +19,7 @@ function scene(
   x: number,
   z: number,
   mode = 'keys',
-  prefs: Pick<Frame['prefs'], 'keyPreset' | 'ordnanceMode'> = {},
+  prefs: Pick<Frame['prefs'], 'keyPreset' | 'ordnanceMode' | 'customKeys'> = {},
 ) {
   const run = {
     step,
@@ -130,6 +130,73 @@ test('the Codex never sends the recruit through an exit while another wave is du
     assert.equal(orders()[0], step === 'breach' ? 'Reach quarantine' : 'Reach the drop zone');
     assert.equal(navigation(run).waypoints[0]?.id, 0);
   }
+});
+
+test('live enemy advice on the wrist follows the two actual strafe bindings and never advertises a demonstration', () => {
+  for (const [mode, keys] of [
+    ['keys', 'O / L'],
+    ['pad', 'Left stick'],
+    ['touch', 'Drag left side'],
+  ] as const) {
+    const prefs = { customKeys: { standard: { left: 'O', right: 'L' } } };
+    const run = scene('survivors', -17, 16, mode, prefs);
+    run.sites = [-26, 26].map((x) => ({ ...station(x, 70), linked: true }));
+    run.host = [{ x: -17, z: 7, hp: 3, t: 0, shrike: { phase: 'charge' } }] as unknown as Run['host'];
+    assert.equal(orders()[3], keys + '   Sidestep the Shrike’s bolt');
+    // The glass encounter is on the way to the archive. A Flicker at a
+    // recorder is a guard and must keep the clearance order on the wrist.
+    const gallery = scene('survivors', 11, 150, mode, prefs);
+    gallery.sites = [-26, 26].map((x) => station(x, 70));
+    const marker = { x: 11, z: 143, hp: 3, t: 0 };
+    gallery.host = [{ ...marker, flicker: { state: 'charge', demo: false } }] as unknown as Run['host'];
+    assert.equal(orders()[3], keys + '   Sidestep when the beam locks');
+    for (const change of [
+      { state: 'listen', demo: false },
+      { state: 'charge', demo: true },
+    ]) {
+      gallery.host = [{ ...marker, flicker: change }] as unknown as Run['host'];
+      assert.equal(orders()[3], 'Arrows point uphill.');
+    }
+  }
+});
+
+test('the roof encounter keeps the drop zone on the Codex and compass while the HUD tracks the Shrike', () => {
+  for (const [mode] of controls) {
+    const run = scene('survivors', -17, 16, mode);
+    run.sites = [-26, 26].map((x) => ({ ...station(x, 70), linked: true }));
+    const before = orders();
+    const pins = navigation(run).waypoints;
+    assert.equal(before[0], 'Reach the drop zone');
+    assert.equal(pins.length, 1);
+    const wing = { x: -17.5, z: 7, hp: 3, t: -0.1, shrike: { phase: 'cruise' } };
+    run.host = [wing] as unknown as Run['host'];
+    assert.deepEqual(orders(), before);
+    assert.deepEqual(navigation(run).live, []);
+    wing.t = 0;
+    assert.deepEqual(orders().slice(0, 3), before.slice(0, 3));
+    assert.match(orders()[3], /Shrike/);
+    assert.deepEqual(navigation(run).waypoints, pins);
+    assert.deepEqual(navigation(run).live, [wing]);
+    wing.hp = 0;
+    assert.deepEqual(orders(), before);
+    assert.deepEqual(navigation(run).waypoints, pins);
+    assert.deepEqual(navigation(run).live, []);
+  }
+});
+
+test('a nearer optional flight never hides a mandatory guard or discloses a staged one', () => {
+  const run = scene('survivors', 0, 70);
+  run.sites = [-26, 26].map((x) => ({ ...station(x, 70), linked: true }));
+  const guard = { x: 9, z: 70, hp: 2, t: -1 };
+  run.host = [{ x: -3, z: 70, hp: 3, t: 1, shrike: {} }, guard] as unknown as Run['host'];
+  assert.deepEqual(orders().slice(0, 2), ['Clear the area', []]);
+  assert.deepEqual(navigation(run).waypoints, []);
+  guard.t = 0;
+  assert.equal(orders()[1][0]!.x, guard.x);
+  assert.equal(navigation(run).waypoints[0]?.distance, guard.x);
+  guard.hp = 0;
+  assert.equal(orders()[0], 'Reach the drop zone');
+  assert.equal(navigation(run).waypoints[0]?.threat, undefined);
 });
 
 test('the Codex separates keyboard layout from how the orbital list is opened', () => {

@@ -248,6 +248,9 @@ impl Sortie {
         } else {
             run.hatch(kind, rank, x, z, delay);
         }
+        if n == 2 && kind == Kind::Skitter && self.level > 0 && band >= self.reserved() {
+            run.try_shrike(self.level, self.random.state);
+        }
         if let Some(foe) = run.host.last_mut() {
             foe.roam = Some(Roam::new(band));
             // A squadmate sees the new arrival before its first movement tick.
@@ -329,6 +332,7 @@ impl Sortie {
             }
         }
         if !wary
+            && foe.shrike.is_none()
             && band.crossing.is_none()
             && !band.assault
             && let Some(lead) = self.explore(run, foe, roam)

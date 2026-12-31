@@ -150,9 +150,9 @@ export class MomentTrack {
     for (const foe of army) {
       const key = friendly ? -1 - foe.id : foe.id;
       const was = last.get(foe.id);
-      // A Flicker walks on nothing, and has its own voice.
+      // The room voices Flickers and Shrikes. Neither leaves footfalls.
       const feet = FEET[foe.kind];
-      if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) {
+      if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker || foe.shrike) {
         this.walked.delete(key);
         continue;
       }
@@ -168,7 +168,7 @@ export class MomentTrack {
     for (const foe of run.host) {
       const [call, hurt, half] = VOICES[foe.kind] ?? [];
       const was = last.get(foe.id);
-      if (!call || !hurt || !half || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker) continue;
+      if (!call || !hurt || !half || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker || foe.shrike) continue;
       if (Math.hypot(foe.x - run.p.x, foe.z - run.p.z) > half * HEARD) continue;
       const due = this.calls.get(foe.id);
       const cried = foe.hp < was.hp;

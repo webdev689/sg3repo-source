@@ -8,7 +8,7 @@ import type { Host } from '../run.ts';
 import { fade } from './draw.ts';
 import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
-import { boots, groundDig, soil } from './level.ts';
+import { boots, groundDig, shrikeBase, shrikeBody, soil } from './level.ts';
 import { SOFT } from './rideCamera.ts';
 import { clamp, ease, enemySize, max, min } from './shared.ts';
 import type { Nozzle } from '../ordnance/stream.ts';
@@ -70,6 +70,10 @@ const BUILD: Record<Host['kind'], readonly [high: number, wide: number]> = {
 };
 /** Where a body's feet are, wherever a blast has thrown it. */
 export const bodyOf: Scene['body'] = (e: Host) => {
+  if (e.shrike) {
+    const { high, wide } = shrikeBody;
+    return { y: shrikeBase(e), tall: high, high, wide };
+  }
   const [high, wide] = BUILD[e.kind];
   const risen = e.kind === 'soldier' || e.contact ? 0 : (1 - ease(e.appearance)) * enemySize[e.kind] * 0.85;
   const ground = e.kind === 'soldier' ? boots(e) : (e.lift ?? 0) - groundDig(e.x, e.z, e.lift ?? 0);

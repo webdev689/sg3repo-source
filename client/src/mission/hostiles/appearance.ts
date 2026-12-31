@@ -1,6 +1,6 @@
 // One room-issued run seed and the original spawn number, including during replay and death.
-// These streams never advance simulation randomness. Family is zero-based in all three source rigs.
-export type Species = 'husk' | 'skitter' | 'flicker';
+// These streams never advance simulation randomness. Family is zero-based in the source rigs.
+export type Species = 'husk' | 'skitter' | 'flicker' | 'shrike';
 export type LatticeLook = {
   host: number;
   family: number;
@@ -18,7 +18,7 @@ export function mix(v: number) {
   return (v ^ (v >>> 16)) >>> 0;
 }
 
-const salt = { husk: 0x376ac333, skitter: 0x39f1aae2, flicker: 0x71a55e13 };
+const salt = { husk: 0x376ac333, skitter: 0x39f1aae2, flicker: 0x71a55e13, shrike: 0x839f4b7b };
 
 export function latticeLook(runSeed: number, kind: Species, spawnId: number): LatticeLook {
   const key = mix(runSeed ^ salt[kind]);

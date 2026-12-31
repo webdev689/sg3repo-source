@@ -23,6 +23,7 @@ import { deckLevel } from '../wreck/incline.ts';
 import { contactScene, contactVisible, entryPose } from './scare.ts';
 import { fieldBlood, fragment, stagger } from './spatter.ts';
 import { drawFlicker } from './flicker.ts';
+import { drawShrike } from './shrike.ts';
 import type { Run } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Raum, Wreck } from './elsewhere.ts';
@@ -258,6 +259,15 @@ function presence(c: Camera, exterior: boolean) {
       const puff = sin(q * pi);
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
       g.sprite(wisp(2), x, 0.026 + 0.13 * q + boots(e), e.z, puff * 1.84, puff * 0.55);
+    }
+    if (e.shrike) {
+      if (!contactVisible(e)) continue;
+      const damage = ordealOf(e);
+      if (damage?.[2] === 0) continue;
+      const visible = inView(view, e.x, (e.lift ?? 0) + (e.ordeal?.up ?? 0), e.z, REACHES);
+      // A shot can be on screen long before its owner is.
+      drawShrike(g, e, prefs.steady, visible, damage);
+      continue;
     }
     if (e.limbs || e.guardedUntil || e.ralliedUntil) showCondition(g, e, t, prefs.steady);
     if (e.assault && !e.flicker && e.kind !== 'soldier') drawAssault(g, e, prefs.steady, attackFloor);

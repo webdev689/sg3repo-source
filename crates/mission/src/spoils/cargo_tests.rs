@@ -205,6 +205,20 @@ fn an_internal_merge_updates_both_yields_and_never_loses_a_deployed_identity() {
 }
 
 #[test]
+fn an_internal_merge_fills_the_selected_stack_then_other_compatible_piles() {
+    let mut pack = Grid::empty(5, 1);
+    pack.items =
+        vec![pile("i1", 0, 1), pile("field-1", 1, 1), pile("field-a", 2, 4), pile("i2", 3, 5), pile("field-b", 4, 9)];
+    pack.items[0].locked = true;
+    pack.items[1].tier = 1;
+    assert!(apply((1 << 15) | (2 << 9) | 4, &mut pack, None, |_| None));
+    assert_eq!(pack.items.iter().map(|item| item.count).collect::<Vec<_>>(), [1, 1, 8, 10]);
+    assert_eq!(pack.items[2].id, "i2");
+    assert_eq!(pack.items[2].found, 3);
+    assert!(sound(&pack));
+}
+
+#[test]
 fn parts_goods_and_supplies_join_only_equal_unlocked_or_equally_locked_stacks() {
     for kind in ["grip", "wire", "solar", "frag", "vortex", "inferno", "repairTool"] {
         let gain = u32::from(supply(kind));
@@ -253,6 +267,25 @@ fn spare_use_preserves_deployed_units_even_when_new_units_arrive_in_later_slots(
     assert_eq!((pack.items[0].count, pack.items[1].count), (2, 2));
     assert_eq!(pack.items.len(), 4);
     assert!(sound(&pack));
+}
+
+#[test]
+fn quick_loot_takes_shared_piles_then_large_items_and_keeps_roll_order_on_ties() {
+    let mut grid = Grid::empty(5, 4);
+    assert!(grid.quick_order().is_empty());
+    let currency = |kind| slot(kind, kind, (0, 0), r#""width":1,"height":1,"yield":[0,0,0]"#);
+    for item in [
+        pile("item", 0, 1),
+        handgun((0, 0), false),
+        currency("alloy"),
+        Slot { id: "g2".into(), ..handgun((0, 0), true) },
+        currency("shards"),
+    ] {
+        assert!(grid.stow(item));
+    }
+    let before = grid.clone();
+    assert_eq!(grid.quick_order().into_iter().rev().collect::<Vec<_>>(), [2, 4, 1, 3, 0]);
+    assert_eq!(grid, before);
 }
 
 #[test]

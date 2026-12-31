@@ -3,8 +3,10 @@ import { choiceBase, shiftListed, shiftHint, shiftOrders, shiftPins, shiftStrip 
 import { fieldLock } from './lockHud.ts';
 import type { FieldFront } from '../../rules/operation.ts';
 import { lineHint, linePin, lineStrip } from './lineHud.ts';
+import { quickLabel } from './finds.ts';
+import { type LootStatus, openFind } from '../findSource.ts';
 import { missionOf, type MissionKinds } from '../activeMission.ts';
-import { wayHint } from './wayHud.ts';
+import { type Prompt, wayHint } from './wayHud.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
@@ -56,7 +58,32 @@ export function missionStrips(run: On, tracked = -1) {
   else sortieStrips(run, tracked);
   if (run.front && !fieldLock() && live(run)) lineStrip(run, (run.hold ?? run.sortie)?.exit);
 }
-export function missionHint(run: On, use: string) {
+/** Preserve rescue, boarding and objective prompts. Only the room's current
+ * search offer can be replaced with the controls for its revealed contents. */
+export function missionHint(
+  run: On & { readonly lootStatus?: LootStatus },
+  use: string,
+  inspect?: string,
+): Prompt | undefined {
+  const base = offerHint(run, use);
+  if (!inspect) return base;
+  const status = run.lootStatus;
+  const source = openFind(run)?.source;
+  const packed = status?.packed?.length ? 'Packed ' + quickLabel(status.packed) : undefined;
+  if (source && base?.[1]?.progress !== undefined) {
+    const count = source.items.length;
+    const choice = inspect + '   Inspect';
+    if (status?.blocked) return [(packed ?? 'No room') + ' · ' + count + ' left     ' + choice];
+    // The room decides which rows fit. Never imply it will take the first
+    // weapon when only smaller items or a partial stack can be packed.
+    const contents = count === 1 ? quickLabel(source.items) : count + ' stacks';
+    return [use + '   Hold to pack · ' + contents + '     ' + choice, { progress: status?.progress ?? 0 }];
+  }
+  if (!base && packed) return [packed];
+  return base;
+}
+
+function offerHint(run: On, use: string) {
   if (run.expedition) return shiftHint(run, use);
   // As in an Expedition, boarding takes priority over loot. Keep the gate and dismount
   // controls that can get a soldier to the pad.

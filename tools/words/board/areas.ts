@@ -52,7 +52,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Vehicles': 'scene/rideHud scene/called* scene/vehicleOptics scene/boostGauge',
       'Orbital and air support': 'scene/quickOrbitals scene/strike* scene/support* scene/transmat',
       'Map and compass': 'scene/chart scene/compass scene/fieldUnit scene/fieldPlan',
-      'Searching and recordings': 'scene/finds mission/findSource scene/recorder scene/vault',
+      'Searching and recordings': 'scene/finds mission/findSource scene/missionHud scene/recorder scene/vault',
       'Operations': 'scene/sortieHud scene/wayHud scene/contactHud',
       'Defense': 'scene/holdHud',
       'Patrols who need help': 'scene/lineHud scene/lineOrders',

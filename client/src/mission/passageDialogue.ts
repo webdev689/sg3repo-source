@@ -28,10 +28,17 @@ const approachSeal: readonly Cue[] = [
 ];
 
 const afterArchive: readonly Cue[] = [
-  [57, 50, 1.9, 'You', 'What are the Lattice?'],
-  [47, 40, 5.5, 'Venn', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
+  // From the archive's gate a sprint still hears both out, with a beat left before the crane drops its load.
+  [62, 50, 1.5, 'You', 'What are the Lattice?'],
+  [52, 40, 5.3, 'Venn', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
   [-16, -33, 3.2, 'Venn', 'Something is up ahead. Take it slow.'],
 ];
+
+/** Follow the room's roster so a kill or a bypass ends the warning and clears the wrist advice. */
+export function passageThreat({ step, host }: Pick<MissionState, 'step' | 'host'>) {
+  if (step === 'survivors') return host?.find((foe) => foe.hp > 0 && foe.t >= 0 && (foe.flicker || foe.shrike));
+  return;
+}
 
 export class PassageDialogue {
   private shown = new Set<Cue>();

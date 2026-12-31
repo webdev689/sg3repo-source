@@ -61,15 +61,11 @@ test('a hand comes to the cell window as the pilot nears it, and leaves its prin
   assert.equal(glimpse(cellZ + 6, { far: cellZ - 9 }).hands, 1, 'the print stays');
 });
 
-test('one creature crosses the torn roof as the pilot walks in under it, and none with reduced motion', () => {
-  const walks = (z: number, more = {}) => glimpse(z, more).creatures.filter((name) => name.startsWith('skitter walk'));
-  assert.deepEqual(
-    [16, 8].map((z) => walks(z).length),
-    [0, 0],
-  );
-  assert.equal(walks(12).length, 1);
-  assert.deepEqual(walks(12, { t: 1 }), walks(12, { t: 40 }), 'it moves with the pilot, not the clock');
-  assert.deepEqual(walks(12, { steady: true }), []);
+test('the torn roof belongs to the live Shrike, with no phantom runner after a kill or on a return', () => {
+  for (const steady of [false, true]) {
+    for (const z of [16, 12, 8]) assert.deepEqual(glimpse(z, { steady }).creatures, []);
+    assert.deepEqual(glimpse(19, { far: 12, steady }).creatures, []);
+  }
 });
 
 test('the body in Triage lies whole on its table however far the pilot has come, and never turns with the pilot', () => {
@@ -103,19 +99,15 @@ test('the body in Triage lies whole on its table however far the pilot has come,
   assert.ok(Math.min(...seen.map((corner) => corner[1]!)) - top < 0.02, 'it rests on the top');
 });
 
-test('what crosses the pilot’s way shows the side the pilot sees, and the same one as they look about', () => {
-  // One goes off down the passage, and one crosses the roof: seen from under it, and from far to one side.
-  for (const [z, x, side] of [
-    [242, section(242)!.x, 5],
-    [12, section(12)!.x, 2],
-    [12, -30, 3],
-  ] as const)
-    for (const yaw of [-0.8, 0, 0.8]) {
-      const seen: number[] = [];
-      (Hostiles as { frame: unknown }).frame = (...[, pose, , , dir]: [string, string, number, number, number]) =>
-        pose === 'walk' && seen.push(dir);
-      const g = { cam: { x, y: 1.6, z, yaw, pitch: 0 }, glow() {}, tile() {}, sprite() {}, cast() {} } as unknown as G;
-      echoes(g, { t: 1, p: { z }, furthestZ: z } as unknown as Run, false);
-      assert.deepEqual(seen, [side], `from ${x}, ${z}, the lens at ${yaw}`);
-    }
+test('the runner in Pumps shows the same side as the pilot looks about', () => {
+  const z = 242,
+    x = section(z)!.x;
+  for (const yaw of [-0.8, 0, 0.8]) {
+    const seen: number[] = [];
+    (Hostiles as { frame: unknown }).frame = (...[, pose, , , dir]: [string, string, number, number, number]) =>
+      pose === 'walk' && seen.push(dir);
+    const g = { cam: { x, y: 1.6, z, yaw, pitch: 0 }, glow() {}, tile() {}, sprite() {}, cast() {} } as unknown as G;
+    echoes(g, { t: 1, p: { z }, furthestZ: z } as unknown as Run, false);
+    assert.deepEqual(seen, [5], `from ${x}, ${z}, the lens at ${yaw}`);
+  }
 });

@@ -95,8 +95,8 @@ export function deckAt(field: Field | undefined, x: number, z: number, below: nu
 }
 
 /** Keep a mark only while its original support still exists. */
-export function supported(field: Field | undefined, x: number, z: number, y: number) {
-  const deck = deckAt(field, x, z, y);
+export function supported(field: Field | undefined, x: number, z: number, y: number, slabs = false) {
+  const deck = deckAt(field, x, z, y, slabs);
   return deck !== undefined && Math.abs(deck - y) < 0.07;
 }
 

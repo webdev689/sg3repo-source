@@ -219,9 +219,12 @@ Atelier tin to storage. It cannot increase that stack or award a new Atelier tin
 
 ### Field recovery and storage
 
-Hold E to mine an Alloy deposit or open a weapon case or satchel. The first completed hold fractures the
-deposit for that commander and opens the field grid. Transfer the contents into the pack to take them. The
-broken rock stays in place and a bag marks any remaining cargo. Each commander searches independently.
+Hold Interact to mine a deposit or search a container. The first completed search reveals the contents
+on the HUD. Keep holding for another 0.35 seconds to pack what fits, or release and open the Starfarer
+screen to inspect individual items. Use the inventory binding on the keyboard, Start on a pad, or II on
+touch. The room checks the current soldier, pack revision and reach. Shared resources go first, then
+larger items. The pack keeps its layout. Any excess stays at the source. The broken rock stays in place
+and a bag marks any remaining cargo. Each commander searches independently.
 The squad counts the same Alloy units once. Shards appear in a satchel on one mission in four. Extra items
 are rolled as the mission begins.
 
@@ -258,6 +261,10 @@ that a loss or a return can be settled against what went down.
 
 A crew from before loads whole (`migrateCargo` in `storage.ts`): a stack over its new limit moves aboard, and a Sealed
 reliquary or a Resonant core, which now takes 2 × 2 cells, finds another place in the same hold or goes aboard too.
+
+A delayed mission report can arrive after two or more stacks have been combined and split again. Supply
+stacks retain the quantity that came from each deployed serial. Each unit is counted once when the crew
+receives the report, even if it passed through several stacks along the way.
 
 Vessel storage holds 65,535 per stack of stackable goods and opens another stack for excess recovered goods.
 Guns, armor and headgear always keep separate serials. A supply that yields

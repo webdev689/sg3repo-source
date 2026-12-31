@@ -23,7 +23,23 @@ registerHooks({
       : next(specifier, context),
 });
 globalThis.OffscreenCanvas = class {
-  readonly getContext = () => new Proxy({}, { get: () => () => undefined, set: () => true });
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+  readonly getContext = () =>
+    new Proxy(
+      {},
+      {
+        get: (_, name) =>
+          name === 'createImageData'
+            ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) })
+            : () => undefined,
+        set: () => true,
+      },
+    );
 } as unknown as typeof OffscreenCanvas;
 
 const { depthOf } = await import('./fragments.ts');
@@ -33,11 +49,15 @@ const street = 20;
 const open: Partial<Field> = { height: () => street, solids: [] };
 
 /** Paints what `run` holds as seen from `cam`: the corners of each picture laid flat. */
-function paint(run: object, { cam = {}, on = open, traces = [] as Point[][] } = {}) {
+function paint(
+  run: object,
+  { cam = {}, on = open, traces = [] as Point[][], sprites = [] as Parameters<FieldG['sprite']>[] } = {},
+) {
   const laid: Point[][] = [];
   const eye = { x: 3, y: street + 1.6, z: 9, yaw: 0.7, pitch: 0, fov: 1.8, ...cam };
   const known = {
     cam: eye,
+    sprite: (...args: Parameters<FieldG['sprite']>) => void sprites.push(args),
     quad: (a: Point, b: Point, c: Point, d: Point) => void traces.push([a, b, c, d]),
     tile: (_picture: unknown, ...corners: Point[]) => void laid.push(corners.slice(0, 4)),
   };
@@ -53,6 +73,44 @@ function paint(run: object, { cam = {}, on = open, traces = [] as Point[][] } = 
   paintWorld(eye);
   return laid;
 }
+
+test('the mission draws the live Shrike in place of a ground actor and keeps its bolt when it leaves view', () => {
+  const sprites: Parameters<FieldG['sprite']>[] = [];
+  const traces: Point[][] = [];
+  const cam = { yaw: 0 };
+  const shrike = { phase: 'fire', morph: 2, progress: 0.72, yaw: 0, aim: [3, street + 1.3, -2] };
+  const e = {
+    id: 17,
+    t: 2,
+    x: 3,
+    z: -4,
+    hp: 4,
+    lift: street + 3,
+    appearance: 1,
+    hurt: 0,
+    status: 'attack',
+    kind: 'skitter',
+    shrike,
+  };
+  paint({ host: [e] }, { traces, sprites, cam });
+  assert.equal(sides.length, 0);
+  assert.equal(sprites.length, 1);
+  assert.ok(Math.abs(sprites[0]![2] + sprites[0]![5] / 2 - e.lift - 0.43) < 1e-9);
+  assert.equal(traces.length, 3);
+  traces.length = 0;
+  sprites.length = 0;
+  paint({ host: [{ ...e, z: 19 }] }, { traces, sprites, cam });
+  assert.equal(sprites.length, 0);
+  assert.equal(traces.length, 3);
+  // The room reports the undeformed ground at rest. Only the corpse sinks into the excavation.
+  const craters = [{ x: e.x, z: e.z, radius: 4, depth: 1 }];
+  const down = { ...e, hp: 0, lift: street, shrike: { ...shrike, phase: 'death', progress: 1 } };
+  paint({ host: [e, { ...down, id: 18 }], craters }, { sprites, cam });
+  assert.equal(sprites.length, 2);
+  const center = (index: number) => sprites[index]![2] + sprites[index]![5] / 2;
+  assert.ok(Math.abs(center(0) - e.lift - 0.43) < 1e-9);
+  assert.ok(Math.abs(center(1) - street + depthOf(craters, e.x, e.z) - 0.43) < 1e-9);
+});
 
 test('whoever faces the player shows their front wherever in the view they are, and the rest of them as they turn', () => {
   const cam = { x: 3, z: 9, yaw: 0.7 };

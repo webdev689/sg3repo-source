@@ -9,13 +9,13 @@ import {
   footprint,
   isSupplyKind,
   materialLimit,
-  moveCargo,
   splitBlocked,
   stackLimit,
   occupied,
   salvage,
   transferFit,
 } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { fieldValue } from '../../../shared/fieldCargo.ts';
 import { isCurrency } from '../../../shared/loot.ts';
 import { full, pawnQuote, stackBadge } from './quantity.ts';
@@ -62,6 +62,7 @@ export interface CargoPanel {
   /** The Materials aboard, for the vessel's storage; none for a pack in the field. */
   readonly materials?: number;
   readonly gearUsed?: number;
+  readonly canTake?: boolean;
   readonly notice?: string;
   readonly book?: Catalog;
 }
@@ -103,6 +104,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
   const total = grid.width * grid.height;
   const room = total - used;
   const meter = `<div class="cgCapacity" role="meter" aria-label="Occupied cells" aria-valuemin="0" aria-valuenow="${used}" aria-valuemax="${total}" aria-valuetext="${room} ${room === 1 ? 'cell' : 'cells'} free"${room === 0 ? ' data-full' : ''}><i style="width:${(100 * used) / total}%"></i></div>`;
+  const shortcut = !mini && data.lockers.filter((bay) => !bay.fixed).length > 1;
   const items = grid.items
     .map((slot, n) => {
       const { width, height } = footprint(slot, slot.turned);
@@ -112,7 +114,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
       const { weapon } = slot;
       const description = `${gradeName(slot, ' ')}${text(weaponLabel(cargoName(data, slot), weapon))}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
-      return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
+      return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}${shortcut ? ' · Shift + click or Shift + Enter to transfer' : ''}"${shortcut ? ' aria-keyshortcuts="Shift+Enter"' : ''} aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
       ${slot.kind === 'weapon' || isMelee(slot.kind) ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
       ${stackBadge(slot.count)}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
@@ -175,7 +177,7 @@ export function cargoTransfer(data: CargoPanel, from: Locker, slot: CargoSlot) {
   if (!target) return;
   const { x, y, turned } = target;
   const move = { item: slot.id, from: from.key, to, x, y, turned: !!turned };
-  const result = moveCargo({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
+  const result = moveAndStack({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
   if (!result) return;
   const left = result[from.key]!.items.find(({ id }) => id === slot.id)?.count ?? 0;
   return { move, destination, result, left };

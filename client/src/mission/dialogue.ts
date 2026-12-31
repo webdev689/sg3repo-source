@@ -7,7 +7,7 @@ import { caption, cleanAlias, isDirected } from '../platform/directions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
 import { FieldSpeech, type FieldVoice, type SpeechRun } from './fieldSpeech.ts';
 import { rescueLine } from './rescueDialogue.ts';
-import { PassageDialogue } from './passageDialogue.ts';
+import { PassageDialogue, passageThreat } from './passageDialogue.ts';
 import { besideFallen, recorderRange, replaySite } from './records.ts';
 type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
@@ -302,15 +302,17 @@ export class OrbitDialogue {
       this.pending = { who, text, born: t, end: t + seconds };
     }
     const contact = step === 'breach' && age < 13.28;
-    const approach = this.passage.read(run, Boolean(fallen || contact), this.mask, wrist);
+    // The room times the gallery and roof calls to first contact. Cut an
+    // unfinished conversation instead of bringing it back mid-sentence.
+    const warning = note?.who === 'Venn' && passageThreat(run) ? liveCaption(note, t) : null;
+    const approach = this.passage.read(run, Boolean(fallen || contact || warning), this.mask, wrist);
     let line: Performed | null = null;
     if (run.dead || wrist) {
       line = null;
     } else if (step === 'search' && run.rescue && run.rescue.phase !== 'done') {
       line = rescueLine(run);
-    } else if (step === 'survivors' && note?.who === 'Venn' && run.host?.some((foe) => foe.flicker)) {
-      // The gallery warning follows first contact, independent of passage briefings.
-      if (t >= note.born && t < note.end) line = note;
+    } else if (warning) {
+      line = warning;
     } else if (['repair', 'depart', 'chase', 'tank', 'axis'].includes(step)) {
       // From here the rules speak every line, as the beats they belong to come round.
       line = note;

@@ -1,6 +1,7 @@
 // What each of The Hollow Orbit's menus shows of the run, as `src/interface.js` reads it when it opens one: the
 // pause menu's one look at the run, the forms' fields, and defeat's checkpoint. The page builds
 // the menu from it.
+import type { LootStatus } from '../mission/findSource.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
@@ -51,6 +52,7 @@ function named(kit: Kit, gun: Gun): MenuGun {
 export type FieldRun = MissionState &
   Deployment & {
     readonly weaponEffects?: WeaponEffectSnapshot;
+    readonly lootStatus?: LootStatus;
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
     readonly company?: Company;

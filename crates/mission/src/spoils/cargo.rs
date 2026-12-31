@@ -262,6 +262,18 @@ impl Default for Grid {
     }
 }
 
+/// These lists hold only a crate's rolls or the cells of one loot grid. Insertion
+/// sort keeps equal rolls in order without shipping two general sorts in both modules.
+fn order_small<T, K: Ord>(items: &mut [T], key: impl Fn(&T) -> K) {
+    for i in 1..items.len() {
+        let mut j = i;
+        while j > 0 && key(&items[j]) < key(&items[j - 1]) {
+            items.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}
+
 impl Grid {
     pub const fn empty(width: u32, height: u32) -> Self {
         Self { width, height, items: Vec::new() }
@@ -291,7 +303,7 @@ impl Grid {
     /// then restore roll order so the hidden crate's first prize stays first.
     pub(super) fn container(items: Vec<Slot>) -> Option<Self> {
         let mut order: Vec<_> = items.into_iter().enumerate().collect();
-        order.sort_unstable_by_key(|(n, slot)| (core::cmp::Reverse(slot.width * slot.height), *n));
+        order_small(&mut order, |(_, slot)| core::cmp::Reverse(slot.width * slot.height));
         let mut grid = Self::empty(5, 4);
         let mut indices = [0; 4];
         for (i, (n, item)) in order.into_iter().enumerate() {
@@ -415,6 +427,35 @@ impl Grid {
         self.items.iter().position(|slot| slot.x == moved.x && slot.y == moved.y && slot.accepts(moved))
     }
 
+    /// Pop the shared resources first, then bulky pieces before loose parts can
+    /// obstruct them. Break ties by the original roll. Never rearrange the pack.
+    pub(super) fn quick_order(&self) -> Vec<usize> {
+        // Pop from the end, so start with the last roll to preserve ties.
+        let mut order: Vec<_> = (0..self.items.len()).rev().collect();
+        order_small(&mut order, |&i| {
+            let item = &self.items[i];
+            let shared = matches!(item.kind.as_str(), "alloy" | "shards");
+            (shared, item.width * item.height)
+        });
+        order
+    }
+
+    /// The same source-to-pack move as a drag. A matching stack can accept a
+    /// partial transfer even when there is no room for a new stack.
+    pub(super) fn quick_move(&self, origin: &Self, index: usize) -> Option<u32> {
+        let item = &origin.items[index];
+        let (x, y, turned) = if let Some(stack) = self.items.iter().find(|stack| stack.accepts(item)) {
+            (stack.x, stack.y, stack.turned)
+        } else {
+            let mut next = item.clone();
+            if !self.place(&mut next) {
+                return None;
+            }
+            (next.x, next.y, next.turned)
+        };
+        Some((1 << 15) | ((index as u32) << 9) | 256 | (u32::from(turned) << 6) | (y << 3) | x)
+    }
+
     /// Fill a named stack first, then any others in stable order. The same serial follows
     /// any remainder, into a free slot if possible or back to the source if the pack is full.
     fn collect(&mut self, source: &mut Self, index: usize, mut moved: Slot) -> bool {
@@ -441,6 +482,7 @@ impl Grid {
 
     fn combine(&mut self, index: usize, mut moved: Slot, target: usize) {
         self.items[target].fill(&mut moved);
+        self.fill_stacks(&mut moved);
         if moved.count == 0 {
             self.items.remove(index);
         } else {

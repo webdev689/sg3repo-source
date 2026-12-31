@@ -11,7 +11,7 @@ use crate::tables::Kind;
 
 impl Run {
     /// Whether it goes for a soldier this tick, as every creature elsewhere does. If not, it has made its move.
-    pub(super) fn roused(&mut self, index: usize, foe: &mut Enemy, dt: f64) -> bool {
+    pub(crate) fn roused(&mut self, index: usize, foe: &mut Enemy, dt: f64) -> bool {
         let Some(mut roam) = foe.roam else { return true };
         let mut lead = Lead::Hunt;
         self.with_operation(|operation, run| {
@@ -19,6 +19,17 @@ impl Run {
                 lead = sortie.lead(run, foe, &mut roam);
             }
         });
+        if foe.shrike.is_some() && !matches!(lead, Lead::Hunt) {
+            let goal = match lead {
+                Lead::Walk(at, haste) => Some((at, haste)),
+                Lead::Inspect([x, _, z]) => Some(([x, z], 0.78)),
+                _ => None,
+            };
+            let moved = self.shrike_patrol(foe, goal, dt);
+            roam.stuck = if goal.is_some() && !moved { roam.stuck + dt } else { 0. };
+            (foe.after, foe.roam) = (Quarry::Band, Some(roam));
+            return false;
+        }
         let mut toward = None;
         match lead {
             Lead::Hunt => {

@@ -51,6 +51,11 @@ test('the room offers the blade before any gun, then gives control back to the i
 
 test('facing and range come from the room, including after manually sheathing', () => {
   const taken = room({ taken: true, beat: 1, target: { x: 0, z: 417 } });
+  for (const since of [0, 2, 3.99, 4, 9]) {
+    const far = { ...taken, hollow: { ...taken.hollow!, since } };
+    assert.equal(hollowGuide(far, false, false)?.field, '');
+    assert.equal(hollowGuide(far, false, false)?.order, 'Cut through the growth');
+  }
   const at = { ...taken, p: { ...taken.p, z: 418 } };
   assert.ok(bladeAvailable(at));
   assert.ok(bladeAvailable({ ...at, rescue: { phase: 'loss', age: 0.8 } }));

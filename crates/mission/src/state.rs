@@ -65,6 +65,9 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     if let Some(flicker) = &foe.flicker {
         flicker.write(out);
     }
+    if let Some(wing) = foe.shrike {
+        wing.write(out);
+    }
     out.number("x", foe.x);
     out.number("z", foe.z);
     out.whole("id", foe.id);

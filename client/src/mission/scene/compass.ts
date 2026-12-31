@@ -12,7 +12,17 @@ import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
 import { missionOf, missionPins } from './missionHud.ts';
 import { squadPins } from './squadHud.ts';
-import { airlockExit, launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
+import {
+  airlockExit,
+  launchZ,
+  powerExit,
+  relayGuard,
+  rifleZ,
+  ringRadius,
+  ringZ,
+  routeGuard,
+  transit,
+} from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
 import { yardGuide } from '../repairs.ts';
@@ -59,7 +69,7 @@ export function navigation(run: Run, target = -1, drill = false) {
   const boss = live.find((h) => h.kind === 'bulwark');
   // The room keeps a completed pair locked until the last patrol arrives and falls.
   // Only hostiles already present can have a bearing.
-  const clear = !live.length && (!complete || !relayGuard(run.host));
+  const clear = complete && !relayGuard(run.host, s);
   const waypoints: Waypoint[] = [];
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints: [...waypoints, ...supply(run)], live, boss });
@@ -128,9 +138,13 @@ export function navigation(run: Run, target = -1, drill = false) {
     for (const site of selected && !selected.linked ? [selected] : pending) {
       add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current);
     }
-  } else if (complete && live.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
-    const close = live.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b));
-    threat(close, 'contact');
+  } else if (complete && !clear && (s === 'pad' || s === 'breach' || s === 'survivors')) {
+    const guards = live.filter((h) => routeGuard(s, h));
+    if (guards.length)
+      threat(
+        guards.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b)),
+        'contact',
+      );
   } else if (complete && clear && (s === 'breach' || s === 'survivors'))
     add(0, s === 'breach' ? powerExit : launchZ, 0, false, true);
   return result();
