@@ -206,13 +206,14 @@ const advice = (menu: OperationsMenu, id: string, prefs?: Parameters<typeof oper
 
 test('a shortfall points to the real mining and transfer actions, including when a prerequisite hides the shortfall', () => {
   const poor = { ...MENU, bank: { credits: 3000, alloy: 0 } };
-  const actions = { customKeys: { standard: { interact: 'G', grenade: 'E' } } };
+  const actions = { customKeys: { standard: { interact: 'G', grenade: 'E', codex: 'L' } } };
   for (const card of [
     operationsAdvice(poor, moduleOffer(poor, 1, 1), null, actions),
     advice(poor, 'supply', actions),
     advice(poor, 'panther', actions),
   ]) {
     assert.match(card, /Offline missions pay no rewards/);
+    assert.match(card, /data-hand="keys">Codex \(L\)<.*data-hand="pad">Codex \(View\)<.*data-hand="touch">Codex</);
     assert.match(card, /data-hand="keys">G<.*data-hand="pad">A<.*data-hand="touch">Use</);
     assert.match(
       card,
@@ -240,6 +241,11 @@ test('First Watch follows the chosen weapon, slot, input, pack restriction and n
     /First Watch.*Slot 2 equipped.*Hold O for Orbitals.*Hold 2 to aim.*D-pad ↑.*Tap Orbitals.*Release to throw/,
   );
   assert.match(card, /To pack/);
+  for (const [position, id] of menu.brought.entries()) {
+    const hint = advice(menu, id);
+    assert.ok(hint.includes('Hold D-pad ↑ for Orbitals. Hold ' + 'ABXY'[position] + ' to aim.'));
+    assert.ok(hint.includes('Hold ' + (position + 1) + ' to aim.'));
+  }
   assert.match(advice(menu, 'pack'), /First Watch.*Swap packs in slot 4/);
   assert.match(advice(menu, 'panther'), /First Watch.*Choose a numbered slot/);
   assert.match(advice(menu, 'beam'), /First Watch.*Unlock rank 1.*Modules open higher ranks/);

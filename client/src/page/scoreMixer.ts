@@ -569,7 +569,7 @@ export class EffectMixer {
       this.active.delete(oldest);
     }
     const bus = busOf(buses, name);
-    const local = !sample.at && (gunReport(name) || ['plasma', 'gun', 'beam', 'auto', 'gatling'].includes(name));
+    const local = !sample.at && gunReport(name);
     const report = local ? closeReport(audio, bus, t, name) : undefined;
     const gain = gainOn(audio, effectGain(name, sample), report?.input ?? bus);
     const panner = link(place(audio, name, side, t, sample.at), gain);

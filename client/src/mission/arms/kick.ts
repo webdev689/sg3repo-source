@@ -24,7 +24,19 @@ export function shotClock(s: Shot) {
   return { elapsed: Math.max(0, t - fire.atMs / 1000), offset: clip.sceneOffset?.[cel], cel };
 }
 
-export type Pulse = Trace & { seed: number; yaw: number; distance: number; power?: number };
+type Issue = Pick<NonNullable<WeaponState['armory']>, 'foundry' | 'weapon' | 'variant' | 'secondaryActive'>;
+export type Pulse = Trace & { seed: number; yaw: number; distance: number; power?: number; issue?: Issue };
+
+/** Two issued weapons may be identical, even down to their foundry, model and cadence. */
+export function firedBy(shot: Pulse, gun: string | null, armory?: Issue) {
+  if (shot.kind !== gun) return false;
+  const issued = shot.issue;
+  return issued
+    ? armory?.foundry === gun &&
+        issued.variant === armory.variant &&
+        !!issued.secondaryActive === !!armory.secondaryActive
+    : true;
+}
 
 const history = new WeakMap<Particle[], Pulse[]>();
 const empty: readonly Pulse[] = [];
@@ -40,6 +52,7 @@ export function noteShot(
     trace: Trace | null;
     p: { x: number; y: number; z: number; yaw: number };
     kick?: { power: number; shotYaw: number };
+    armory?: Issue;
   },
   clear: boolean,
 ) {
@@ -53,8 +66,19 @@ export function noteShot(
   while (shots.length && s.t - shots[0]!.born > 3.1) shots.shift();
   if (shots.at(-1)?.born !== a.born && s.t - a.born < 0.25) {
     const p = s.p;
+    const kit = s.armory;
+    // A round can strike after a weapon change. Retain its model without holding its entire state.
     shots.push({
       ...a,
+      ...(kit &&
+        kit.foundry === a.kind && {
+          issue: {
+            foundry: kit.foundry,
+            weapon: kit.weapon,
+            variant: kit.variant,
+            secondaryActive: !!kit.secondaryActive,
+          },
+        }),
       seed: Math.round(a.born * 60),
       yaw: s.kick?.shotYaw ?? p.yaw,
       ...(s.kick && { power: s.kick.power }),
@@ -74,7 +98,12 @@ function stray(seed: number, frame: number, axis: number) {
   return (((mixed >>> 0) % 2001) - 1000) / 1000;
 }
 
-export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
+export function kickOf(
+  shots: readonly Pulse[],
+  time: number,
+  aim: number,
+  source?: { gun: Shot['gun']; armory?: Issue },
+) {
   let pitch = 0,
     yaw = 0,
     bloom = 0;
@@ -83,6 +112,7 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
     const age = time - shot.born;
     if (age < 0) continue;
     if (age > 0.8) break;
+    if (source && !firedBy(shot, source.gun, source.armory)) continue;
     bloom += 3 * (shot.power ?? 1) * Math.exp(-age / 0.12);
     // Only old recordings need the range's simulated angular spring.
     if (shot.power !== undefined) continue;
@@ -131,11 +161,12 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
 export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
   if (s.steady || shake === 0) return { x: 0, y: 0 };
   const last = shots.at(-1);
+  if (last && !firedBy(last, s.gun ?? null, s.armory)) return { x: 0, y: 0 };
   if (last?.power !== undefined) {
     // The room already raised the aim and applied the grip. A brief hip jolt
     // clears before the next shot, leaving the sight on the exact firing ray.
     const age = time - last.born;
-    if (s.aim > 0.5 || last.kind !== s.gun || age < 0 || age >= 0.05) return { x: 0, y: 0 };
+    if (s.aim > 0.5 || age < 0 || age >= 0.05) return { x: 0, y: 0 };
     return { x: 0, y: Math.round(shake * Math.min(3, 2 * last.power) * (1 - age / 0.05)) };
   }
   shake *= 1 - (equip(s.gun ?? null, s.armory)?.tuning?.recoil ?? 0) / 100;

@@ -12,9 +12,10 @@ impl Run {
     /// The one squadmate the player looks straight at, whom an order is then for alone.
     pub(super) fn pointed(&self) -> Option<u32> {
         let me = &self.player;
+        let (yaw, pitch) = self.bore_angles();
         let off = |mate: &Mate| {
             let bearing = libm::atan2(mate.body.x - me.x, me.z - mate.body.z);
-            crate::maths::angle(bearing - me.yaw).abs()
+            crate::maths::angle(bearing - yaw).abs()
         };
         let squad = self.squad.as_ref()?;
         let near = |mate: &&Mate| {
@@ -25,7 +26,7 @@ impl Run {
             }
             let eye = [me.x, me.y, me.z];
             let y = mate.body.motion.height + 0.95;
-            let aim = me.y + gap * libm::tan(me.pitch);
+            let aim = me.y + gap * libm::tan(pitch);
             (aim - y).abs() <= 0.95 + gap * POINTED
                 && self.rifle_sight(eye, [mate.body.x, aim.clamp(y - 0.55, y + 0.6), mate.body.z])
         };
@@ -66,7 +67,7 @@ impl Run {
                 return squad.send_help(run, pointed, command == Command::Evacuate);
             }
             if command == Command::FocusFire {
-                return squad.focus_fire(run);
+                return run.along_bore(run.bore_angles(), |run| squad.focus_fire(run));
             }
             let station = if command == Command::MoveHold {
                 let Some(place) = run.ordered_position() else {
@@ -125,7 +126,8 @@ impl Run {
     /// Stop at the first surface. A wall, a hull or the top of an inaccessible prop isn't a post.
     fn ordered_position(&self) -> Option<[f64; 3]> {
         let me = &self.player;
-        let (eye, ray) = ([me.x, me.y, me.z], way(me.yaw, me.pitch));
+        let (yaw, pitch) = self.bore_angles();
+        let (eye, ray) = ([me.x, me.y, me.z], way(yaw, pitch));
         let hit = self.met(eye, ray, 40.)?;
         if self.facing_of(&hit)[1] < 0.65
             || self.hull_hit(eye, ray, hit.far).is_some()
@@ -140,7 +142,8 @@ impl Run {
     /// Spread the team either side of the centre while remaining on the same walkable floor.
     fn post_beside(&self, [x, y, z]: [f64; 3], index: usize) -> Option<[f64; 3]> {
         let land = self.land.as_deref()?;
-        let (sin, cos) = (libm::sin(self.player.yaw), libm::cos(self.player.yaw));
+        let (yaw, _) = self.bore_angles();
+        let (sin, cos) = (libm::sin(yaw), libm::cos(yaw));
         let offsets = match index {
             0 => &[(0., 0.)][..],
             1 => &[(-2.4, 0.), (-1.6, 1.2), (0., 2.4)][..],
@@ -168,7 +171,8 @@ impl Run {
             return false;
         }
         let me = &self.player;
-        let (eye, ray) = ([me.x, me.y, me.z], way(me.yaw, me.pitch));
+        let (yaw, pitch) = self.bore_angles();
+        let (eye, ray) = ([me.x, me.y, me.z], way(yaw, pitch));
         let Some((far, id)) = self.first_hull(None, eye, ray, 8.) else { return false };
         let Some(car) = self.vehicle(id).copied() else { return false };
         if !car.intact()

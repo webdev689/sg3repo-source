@@ -28,7 +28,16 @@ export function resourceGuide(
   const use = run.touch ? 'Use' : run.pad ? 'A' : text(keys.interact);
   const directory = run.touch ? 'Tap Directory' : run.pad ? 'Press View' : 'Press Tab';
   const location = pauseContext(run);
-  const entry = location === 'city' ? 'You’re in Sol Court.' : 'Land at Sol Court from orbit around Raum.';
+  // The Court and vessel have their own controls. Only mining and the Codex use field bindings.
+  const land = run.touch ? 'Sol Court' : run.pad ? 'Y' : 'N';
+  const talk = run.touch ? 'tap the prompt' : run.pad ? 'press A' : 'press E';
+  const entry =
+    location === 'city'
+      ? 'You’re in Sol Court.'
+      : `From the vessel in orbit around Raum, hold <b>${land}</b> to land in Sol Court.`;
+  const crew = view.profile?.pledge
+    ? 'Hire at your faction’s hall. Equip purchases at <b>Crew</b> aboard your vessel.'
+    : 'Pledge to a faction to hire at its hall and use <b>Crew</b> aboard your vessel.';
   const practice = location === 'deployment' && !run.shared;
   const row = (kind: keyof typeof funds, purpose: string, earn: string, spend: string) => {
     const item = { kind, tier: 0 };
@@ -39,24 +48,24 @@ export function resourceGuide(
   return `<dialog id="fundCard" aria-labelledby="fundTitle">
     ${inspectionTitle('fund', 'Shops &amp; resources', mark('perk'))}
     <div class="fundBody">
-    <p class="fundRoute">${entry} ${directory} and select <b>${hall ?? 'a faction hall'}</b>. Follow the pin to the envoy and choose <b>Trade &amp; requests</b>.</p>
+    <p class="fundRoute">${entry} ${directory} and select <b>${hall ?? 'a faction hall'}</b>. Follow the pin to the envoy, ${talk} and choose <b>Trade &amp; requests</b>.</p>
     ${row(
       'credits',
       'Gear and recruits',
       'Finish the main objective and extract for full mission pay. Sell spare items from vessel storage at any faction shop.',
-      'Buy gear under <b>Trade</b>. Hire at your faction’s hall. Equip purchases at <b>Crew</b> aboard your vessel.',
+      `Buy gear under <b>Trade</b>. ${crew}`,
     )}
     ${row(
       'alloy',
       'Ship modules and ordnance',
-      `${map} on a mission. Silver hexagons mark nearby deposits. Hold <b>${use}</b> at the deposit, select Alloy and choose <b>To pack</b>.`,
+      `${map} on a mission. Silver hexagons mark nearby deposits. Hold <b>${use}</b> to mine a silver-veined rock, select Alloy and choose <b>To pack</b>.`,
       'Spend Alloy at <b>Operations</b> by the hangar. Upgrade modules to unlock higher ordnance ranks.',
     )}
     ${row(
       'shards',
       'Cosmetics',
       'Search satchels during online missions. If you find Shards, move them to your pack.',
-      'Select <b>Sol Memorial</b> in the directory. Open <b>Cosmetic Shop</b> at a terminal to preview outfits, banners and weapon finishes.',
+      'Open <b>Cosmetic Shop</b> at a <b>Sol Memorial</b> terminal in the square or at <b>Sol Relay</b> in the vessel passage.',
     )}
     <p class="fundRoute">${practice ? '<b>Training</b> · This run pays no rewards. ' : !run.online && !run.shared ? '<b>Offline missions pay no rewards.</b> ' : ''}If anyone extracts, the squad shares packed Alloy and Shards. Extract with personal loot to keep it.</p>
     </div></dialog>`;

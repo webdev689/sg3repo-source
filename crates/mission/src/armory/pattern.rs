@@ -1,5 +1,5 @@
 //! Recoil belongs to a live weapon. The room keeps the player's input at rest and offsets the bore only
-//! while resolving an accepted round. A mouse update may replace that input on any tick without erasing climb.
+//! while resolving an accepted round or a sighted order. New look input cannot erase climb.
 use super::handling::Shot;
 use super::{Archetype, Loadout};
 use crate::json::Writer;
@@ -85,12 +85,25 @@ impl Kick {
     }
 }
 
+impl super::Firearm {
+    fn recovering(&self, now: f64) -> Option<Kick> {
+        self.kick.filter(|k| now >= k.at && now < k.at + HOLD + k.release)
+    }
+
+    /// A stowed copy and another commander's weapon still affect their next shot. Keep these in the
+    /// room's agreement even when the local view has no reason to draw a sight for either one.
+    pub(crate) fn write_recovery(&self, out: &mut Writer<'_>, now: f64, key: &str) {
+        if let Some(kick) = self.recovering(now) {
+            out.text(key, kick.gun.name());
+            kick.write(out, now);
+        }
+    }
+}
+
 impl Run {
     fn live_kick(&self) -> Option<Kick> {
-        self.firearm.kick.filter(|k| {
+        self.firearm.recovering(self.t).filter(|k| {
             self.gun == Some(k.gun)
-                && self.t >= k.at
-                && self.t < k.at + HOLD + k.release
                 && self.action != crate::parts::Action::Equip
                 && !self.dead
                 && self.gunner.is_none()
@@ -101,6 +114,8 @@ impl Run {
     pub(crate) fn write_kick(&self, out: &mut Writer<'_>) {
         if let Some(kick) = self.live_kick() {
             kick.write(out, self.t);
+        } else {
+            out.unseen(|out| self.firearm.write_recovery(out, self.t, "selectedKick"));
         }
     }
 
@@ -108,12 +123,29 @@ impl Run {
         self.live_kick().map_or((0., 0.), |k| k.offsets(self.t))
     }
 
+    /// Sighted orders and the next bullet use the same ray, even at the limits of the player's look.
+    pub(crate) fn bore_angles(&self) -> (f64, f64) {
+        self.displaced(self.kick_offset())
+    }
+
+    fn displaced(&self, (yaw, pitch): (f64, f64)) -> (f64, f64) {
+        (
+            if yaw == 0. { self.player.yaw } else { angle(self.player.yaw + yaw) },
+            if pitch == 0. { self.player.pitch } else { clamp(self.player.pitch + pitch, -1.28, 1.26) },
+        )
+    }
+
+    pub(crate) fn along_bore(&mut self, bore: (f64, f64), resolve: impl FnOnce(&mut Self)) {
+        let raw = (self.player.yaw, self.player.pitch);
+        (self.player.yaw, self.player.pitch) = bore;
+        resolve(self);
+        (self.player.yaw, self.player.pitch) = raw;
+    }
+
     pub(crate) fn fire_bore(&mut self, gun: Gun, shot: Option<Shot>) {
         let prior = self.live_kick();
-        let (yaw, pitch) = self.kick_offset();
-        let (raw_yaw, raw_pitch) = (self.player.yaw, self.player.pitch);
-        let shot_yaw = if yaw == 0. { raw_yaw } else { angle(raw_yaw + yaw) };
-        let shot_pitch = clamp(raw_pitch + pitch, -1.28, 1.26);
+        let (yaw, pitch) = prior.map_or((0., 0.), |k| k.offsets(self.t));
+        let (shot_yaw, shot_pitch) = self.displaced((yaw, pitch));
         let (rise, drift, release) = profile(gun, self.equipped(gun));
         let (path, weight) = match gun {
             Gun::Crimson => (&CRIMSON, 0.94),
@@ -126,7 +158,7 @@ impl Run {
         let index = prior.map_or(0, |k| (k.index + 1) % 12);
         // Use the uncapped recoil cost snapshotted before this shot. A kill may change the next shot's
         // perks. The spread calculation already uses this cost and must not apply it twice.
-        let power = shot.as_ref().map_or_else(|| self.soldier.recoil(), |s| s.kick);
+        let power = shot.as_ref().map_or_else(|| self.soldier.recoil(), |round| round.kick);
         let stance = if self.player.motion.low { 0.80 } else { 1. };
         let moving = self.player.vx.abs() + self.player.vz.abs() > 0.05;
         let hold = stance * if moving { 1.16 } else { 1. } * (1. - 0.39 * self.aim);
@@ -149,13 +181,9 @@ impl Run {
             shot_pitch,
             power,
             yaw: clamp(horizontal, -2.2 * DEG, 2.2 * DEG),
-            pitch: clamp(vertical, 0., (6.4 * DEG).min(1.26 - raw_pitch).max(0.)),
+            pitch: clamp(vertical, 0., clamp(1.26 - self.player.pitch, 0., 6.4 * DEG)),
         });
-        self.player.yaw = shot_yaw;
-        self.player.pitch = shot_pitch;
-        self.resolve_round(gun, shot);
-        self.player.yaw = raw_yaw;
-        self.player.pitch = raw_pitch;
+        self.along_bore((shot_yaw, shot_pitch), |run| run.resolve_round(gun, shot));
     }
 }
 

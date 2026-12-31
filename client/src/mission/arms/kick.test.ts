@@ -68,6 +68,18 @@ test('a room shot retains its firing ray and power without a second angular spri
   assert.deepEqual(recoilPixels({ ...hip, gun: 'Crimson' }, log, trace.born), rest);
 });
 
+test('switching to even an identical secondary leaves the previous gun’s bloom behind', () => {
+  const fx: Particle[] = [];
+  const armory = { foundry: 'Dorset' as const, variant: 7, weapon: 'Breacher' };
+  const primary = { gun: 'Dorset', armory };
+  const secondary = { ...primary, armory: { ...armory, secondaryActive: true } };
+  noteShot([], fx, { p, t: 0, trace: shot(0, 'Dorset'), kick: { power: 0.5, shotYaw: 0 }, armory }, false);
+  const log = shotsFor(fx);
+  assert.equal(kickOf(log, 0, 0, primary).bloom, 1.5);
+  assert.equal(kickOf(log, 0, 0, secondary).bloom, 0);
+  assert.equal(kickOf(log, 0, 0, { gun: 'Crimson' }).bloom, 0);
+});
+
 test('a fluid gun kicks as it fires, and a flash lights the gun for two frames', () => {
   const c: Particle[] = [];
   noteShot([], c, { p, t: 0, trace: shot(0, 'Jovian') }, false);

@@ -13,7 +13,7 @@ import { Marks } from '../mission/ordnance/marks.ts';
 import { noteShot } from '../mission/arms/kick.ts';
 import type { Particle, Run } from '../mission/run.ts';
 import { FixedStep } from './fixedStep.ts';
-import { RangeDrills, crewTarget, neighbour } from './rangeDrills.ts';
+import { RangeDrills, atDepth, crewTarget, neighbour } from './rangeDrills.ts';
 
 export interface RangeTrigger {
   yaw: number;
@@ -84,6 +84,7 @@ export class LanePartner {
   private left = 0;
   private volley = 0;
   private elapsed = 0;
+  private contact: Run['trace'] = null;
   rounds = 0;
   readonly holes = new Marks();
   get time() {
@@ -97,15 +98,24 @@ export class LanePartner {
   }
   tick() {
     const now = (this.elapsed += interval);
-    if (!this.left && now >= this.until) this.left = 2 + ((this.member.seed + this.volley++) % 4);
+    if (!this.left && now >= this.until) {
+      this.left = 2 + ((this.member.seed + this.volley++) % 4);
+      this.holes.reset();
+    }
     const sighted = this.left > 0 || now >= this.until - 0.36;
     if (this.gun.step(0, 0, this.left > 0, sighted, false)) {
       this.rounds++;
-      // The crew always aim at the centre. A new puncture replaces the previous one.
-      this.holes.reset();
+      // The recruit holds center. Project each discharge before its own kick as in the player's lane.
+      const { yaw, pitch } = firedLook(this.gun.state);
+      const depth = crewTarget.depth + neighbour.z;
+      const spot = atDepth(depth, yaw, pitch);
+      const x = neighbour.x + spot.x,
+        y = spot.y,
+        z = -crewTarget.depth;
+      this.contact = { ...this.gun.state.trace!, x, y, z };
       this.holes.hole({
-        at: [crewTarget.x, crewTarget.y, -crewTarget.depth],
-        born: now + rifleTravel(crewTarget.depth + neighbour.z),
+        at: [x, y, z],
+        born: now + rifleTravel(depth),
         face: [0, 0, 1],
         material: 'metal',
         size: 0.096,
@@ -120,7 +130,7 @@ export class LanePartner {
     return {
       ...state,
       p: { ...pose, ...neighbour },
-      trace: trace && { ...trace, x: crewTarget.x, y: crewTarget.y, z: -crewTarget.depth },
+      trace: trace && this.contact,
       dead: 0,
       note: null,
       fx: this.gun.effects,

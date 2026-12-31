@@ -71,13 +71,17 @@ function records(store: Store, key: string) {
   return book;
 }
 
+/** Where the actual muzzle ray crosses a vertical plane, relative to the shooter's lane. */
+export function atDepth(depth: number, yaw: number, pitch: number) {
+  return { x: depth * Math.tan(yaw), y: EYE + (depth * Math.tan(pitch)) / Math.cos(yaw) };
+}
+
 export function strike(plates: readonly Plate[], yaw: number, pitch: number) {
   let hit: { plate: Plate; x: number; y: number; distance: number } | undefined;
   if (Math.cos(yaw) <= 0) return;
   for (const plate of plates) {
     if (hit && hit.plate.depth <= plate.depth) continue;
-    const x = plate.depth * Math.tan(yaw);
-    const y = EYE + (plate.depth * Math.tan(pitch)) / Math.cos(yaw);
+    const { x, y } = atDepth(plate.depth, yaw, pitch);
     const distance = Math.hypot(x - plate.x, y - plate.y) / plate.radius;
     if (distance <= 1) hit = { plate, x, y, distance };
   }

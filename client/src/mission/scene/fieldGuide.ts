@@ -1,5 +1,5 @@
 // Short lessons for the existing field plate. Interactions and warnings keep first use of it.
-import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
+import { fieldKeys, orbitalHint, orbitalKey, type FieldControls } from '../../platform/keyBindings.ts';
 import { fullHealth, patchable } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
@@ -21,7 +21,7 @@ import { field } from './frame.ts';
 import { bladeAvailable } from './gear.ts';
 import { binding, dropReturn, openingLesson } from './guidance.ts';
 import { heavyHint, type Hands } from './heavyHint.ts';
-import { orbitalKey, orbitalReady, orbitalSlots, rearms } from './quickOrbitals.ts';
+import { orbitalReady, orbitalSlots, rearms } from './quickOrbitals.ts';
 import { aidOrder, commands, obeys } from './squadHud.ts';
 
 function quiet(run: Run, file: Profile) {

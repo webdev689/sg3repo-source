@@ -484,6 +484,7 @@ impl Run {
 impl Other {
     pub(crate) fn write(self, out: &mut Writer<'_>, now: f64) {
         self.firearm.write(out, "otherArmory", self.kit, now, false);
+        out.unseen(|out| self.firearm.write_recovery(out, now, "stowedKick"));
     }
 }
 

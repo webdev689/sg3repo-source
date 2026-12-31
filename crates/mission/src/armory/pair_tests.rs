@@ -252,6 +252,32 @@ fn company(paired: usize) -> Run {
 }
 
 #[test]
+fn company_agreement_includes_a_guests_active_and_stowed_recovery_without_showing_it_to_the_host() {
+    let mut run = company(1);
+    run.as_commander(1, |guest| {
+        guest.pose(Action::Idle);
+        guest.shoot();
+        assert!(guest.firearm.kick.is_some());
+    });
+    for stowed in [false, true] {
+        if stowed {
+            run.as_commander(1, |guest| guest.command(Command::Secondary));
+        }
+        let mut missing = run.clone();
+        missing.as_commander(1, |guest| {
+            let gun = if stowed { &mut guest.other.as_mut().unwrap().firearm } else { &mut guest.firearm };
+            assert!(gun.kick.take().is_some());
+        });
+        assert_eq!(run.state_json(), missing.state_json());
+        assert_ne!(run.fingerprint(), missing.fingerprint());
+        missing.t += 1.;
+        let mut settled = run.clone();
+        settled.t = missing.t;
+        assert_eq!(settled.fingerprint(), missing.fingerprint());
+    }
+}
+
+#[test]
 fn a_company_keeps_the_pair_with_its_commander_and_fingerprints_both_reserves() {
     let mut run = company(1);
     assert!(run.other.is_none());

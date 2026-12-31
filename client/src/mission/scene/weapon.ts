@@ -66,7 +66,7 @@ export function weaponState(): WeaponState {
   return {
     ...(run.armory ? { armory: run.armory } : {}),
     ...(run.blade && !full ? { blade: run.blade } : {}),
-    ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim).bloom } : {}),
+    ...(run.trace ? { bloom: kickOf(shotsFor(run.fx), run.t, run.aim, run).bloom } : {}),
     ...(movement ? { motion: movement } : {}),
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),
     ...(heavy ? { heavy } : {}),

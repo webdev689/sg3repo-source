@@ -3,7 +3,7 @@
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH } from '../platform/ordnanceEmblems.ts';
 import { interiorOf } from '../platform/interiors.ts';
-import { fieldKeys, orbitalHint, type FieldControls } from '../platform/keyBindings.ts';
+import { fieldKeys, orbitalHint, orbitalKey, type FieldControls } from '../platform/keyBindings.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
@@ -156,9 +156,11 @@ const hands = (keys: string, pad: string, touch: string) =>
 
 function alloyLesson(menu: OperationsMenu, offer: Offer, prefs?: FieldControls) {
   if (!menu.reviewOrdnance && (offer.price === null || menu.bank.alloy >= offer.price)) return '';
-  const use = hands(fieldKeys(prefs).interact, 'A', 'Use');
+  const keys = fieldKeys(prefs);
+  const use = hands(keys.interact, 'A', 'Use');
+  const map = hands(`Codex (${keys.codex})`, 'Codex (View)', 'Codex');
   const offline = menu.online ? '' : 'Offline missions pay no rewards. ';
-  return `<p class="opLesson"><b>Alloy</b> · ${offline}In online missions, check the Codex for silver hexagons. Hold ${use} to mine silver-veined rocks. Select Alloy, then <strong>To pack</strong>. Shared when anyone extracts.</p>`;
+  return `<p class="opLesson"><b>Alloy</b> · ${offline}In online missions, open the ${map} and look for silver hexagons. Hold ${use} to mine silver-veined rocks. Select Alloy, then <strong>To pack</strong>. Shared when anyone extracts.</p>`;
 }
 
 function fieldLesson(menu: OperationsMenu, piece: Ordnance, prefs?: FieldControls) {
@@ -167,8 +169,8 @@ function fieldLesson(menu: OperationsMenu, piece: Ordnance, prefs?: FieldControl
   let tip: string;
   if (place >= 0) {
     const call = hands(
-      `${orbitalHint(prefs)} for Orbitals. Hold ${place + 1} to aim.`,
-      'Hold D-pad ↑ for Orbitals. Hold the marked button to aim.',
+      `${orbitalHint(prefs)} for Orbitals. Hold ${orbitalKey(place, false)} to aim.`,
+      `Hold D-pad ↑ for Orbitals. Hold ${orbitalKey(place, true)} to aim.`,
       'Tap Orbitals. Hold the row and drag to aim.',
     );
     tip = `Slot ${place + 1} equipped. ${call} Release to throw.`;

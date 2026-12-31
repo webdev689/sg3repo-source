@@ -166,3 +166,23 @@ test('only close discharges shape their own attack, leaving spatial fire, reload
   }
   assert.equal(voices.length, 7, 'one voice per shot, reload or spin-down');
 });
+
+test('starter and handheld Gatling rounds in a single frame keep separate attacks and stop queued reports at pause', async () => {
+  const { host, score, voices, context } = await range();
+  score.guns(['plasma', 'gun', 'auto', 'beam', 'gatling']);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  for (const voice of ['plasma', 'gun', 'auto', 'beam', 'gatling']) {
+    context.currentTime += 1;
+    const previous = voices.length;
+    host.run([0, 0.08, 0.16].map((shot) => ({ kind: 'fx' as const, voice, pan: 0, shot })));
+    const shots = voices.slice(previous);
+    assert.equal(shots.length, 3, voice);
+    assert.ok(shots[0]!.startTime! < shots[1]!.startTime! && shots[1]!.startTime! < shots[2]!.startTime!);
+    context.currentTime += 0.008;
+    score.pause(true);
+    assert.equal(shots[0]!.stopTime, undefined);
+    assert.equal(shots[1]!.stopTime, 0);
+    assert.equal(shots[2]!.stopTime, 0);
+    score.pause(false);
+  }
+});

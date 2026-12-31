@@ -85,7 +85,7 @@ export class RangeView {
     }
     if (partner) {
       const shot = partner.snapshot();
-      const impact = shot.trace ? { x: crewTarget.x, y: crewTarget.y, age: shot.t - shot.trace.born } : undefined;
+      const impact = shot.trace ? { x: shot.trace.x, y: shot.trace.y, age: shot.t - shot.trace.born } : undefined;
       rangePlate(world, crewTarget, impact, steady);
       (this.actor ??= laneActor())(world, partner.look, shot, steady);
     }

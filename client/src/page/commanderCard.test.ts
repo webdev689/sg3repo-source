@@ -85,7 +85,11 @@ test('Shops & resources follows the live hall, wallet and field controls, even a
       assert.match(guide, /To pack/);
       assert.match(guide, /Offline missions pay no rewards/);
       assert.match(guide, /anyone extracts/);
-      assert.match(guide, /Cosmetic Shop/);
+      assert.match(guide, /Cosmetic Shop.*Sol Memorial.*Sol Relay.*vessel passage/);
+      assert.ok(guide.includes('hold <b>' + (run.touch ? 'Sol Court' : run.pad ? 'Y' : 'N') + '</b> to land'));
+      assert.ok(guide.includes(run.touch ? 'tap the prompt' : run.pad ? 'press A' : 'press E'));
+      assert.match(guide, /Hire at your faction’s hall/);
+      assert.doesNotMatch(guide, /Pledge to a faction/);
       assert.doesNotMatch(guide, /Training/);
     }
   }
@@ -94,4 +98,15 @@ test('Shops & resources follows the live hall, wallet and field controls, even a
   assert.match(guide(false), /This run pays no rewards/);
   assert.doesNotMatch(guide(true), /This run pays no rewards/);
   assert.doesNotMatch(pausedCard(pausedAt('wake', { context: 'intro' }), freshPrefs(false)), /fundOpen|fundCard/);
+});
+
+test('a city visitor without a campaign pledge sees the route and the Crew requirement', () => {
+  for (const record of [null, crew]) {
+    const city = pausedAt('orbit', { context: 'city' });
+    const html = pausedCard(city, freshPrefs(false), false, null, record);
+    const guide = html.split('<dialog id="fundCard"')[1]!.split('</dialog>')[0]!;
+    assert.match(guide, /You’re in Sol Court.*Press Tab/);
+    assert.match(guide, /Pledge to a faction.*Crew/);
+    assert.doesNotMatch(guide, /to land|Hire at your faction’s hall/);
+  }
 });
