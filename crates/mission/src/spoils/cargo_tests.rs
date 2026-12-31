@@ -270,6 +270,25 @@ fn spare_use_preserves_deployed_units_even_when_new_units_arrive_in_later_slots(
 }
 
 #[test]
+fn quick_loot_takes_shared_piles_then_large_items_and_keeps_roll_order_on_ties() {
+    let mut grid = Grid::empty(5, 4);
+    assert!(grid.quick_order().is_empty());
+    let currency = |kind| slot(kind, kind, (0, 0), r#""width":1,"height":1,"yield":[0,0,0]"#);
+    for item in [
+        pile("item", 0, 1),
+        handgun((0, 0), false),
+        currency("alloy"),
+        Slot { id: "g2".into(), ..handgun((0, 0), true) },
+        currency("shards"),
+    ] {
+        assert!(grid.stow(item));
+    }
+    let before = grid.clone();
+    assert_eq!(grid.quick_order().into_iter().rev().collect::<Vec<_>>(), [2, 4, 1, 3, 0]);
+    assert_eq!(grid, before);
+}
+
+#[test]
 fn all_legal_shapes_fit_a_five_by_four_grid_in_roll_order() {
     let shape =
         |id: &str, (w, h)| slot(id, "material", (0, 0), &format!(r#""width":{w},"height":{h},"yield":[0,0,0]"#));
