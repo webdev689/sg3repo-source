@@ -72,8 +72,8 @@ parked vehicle from [[Called Vehicles]].
   original view. The scripted chase puts the optic directly over the Panther's roof bearing and tests the
   road height there. The first hit test starts 1.4 m along that ray. The old distance behind the optic
   only sets damage falloff. The player can toggle an exterior view in any modern seat.
-  The gunner's exterior camera follows the local look and projects the same aim point and impact from behind
-  the hull. A low ceiling or a wall can force the camera back inside until the path clears.
+  The gunner's exterior camera follows the local look and projects the same aim point from behind the hull.
+  A low ceiling or a wall can force the camera back inside until the path clears.
 - **The Panther roof sight and Meerkat periscope** show the same barrel as the outside rig.
   `barrelSight.ts` places its pivot below the reticle and follows a limited amount of the actual traverse.
   The Panther tracer runs straight from the visible muzzle to the recorded hit, including in the chase.

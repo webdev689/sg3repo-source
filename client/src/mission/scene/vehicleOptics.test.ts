@@ -7,7 +7,7 @@ import { drawCalled } from './calledVehicles.ts';
 import { type Frame, setFrame } from './frame.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 import { instrumentReadings, vehicleOptics } from './vehicleOptics.ts';
-import { caseOf, clearsBrow, opticsReady, warmOptics } from './vehicleOpticsCase.ts';
+import { caseOf, opticsReady, warmOptics } from './vehicleOpticsCase.ts';
 
 const sight: Mount = {
   id: 0,
@@ -201,15 +201,5 @@ test('a captured or wrecked vehicle retains its fitting when the crew packet is 
   ] as const) {
     const hull = { ...car(frame), arms };
     assert.equal(instrumentReadings(hull, sight, 0, true).serial, expected);
-  }
-});
-
-test('a round under the sloped visor lip uses a cue until zoom clears the glass', () => {
-  for (const x of [43, 725]) {
-    for (const frame of ['mastiff', 'meerkat'] as const) {
-      assert.ok(!clearsBrow(frame, x, 50, 768, 0));
-      assert.ok(clearsBrow(frame, x, 50, 768, 1));
-    }
-    assert.ok(clearsBrow('panther', x, 50, 768, 0));
   }
 });

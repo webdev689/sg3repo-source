@@ -1,7 +1,6 @@
 // Cache small pieces of the three sights. Keep every bolt off the centre glass and every
 // painted part off the live gauges. There is no viewport-sized buffer or per-frame bake.
 import type { Painter } from '../arms/painter.ts';
-import { clamp, ease } from './shared.ts';
 import {
   black,
   bolt,
@@ -22,19 +21,6 @@ const profile = {
   meerkat: { rail: 10, post: 14, width: 147, drop: 75 },
   mastiff: { rail: 6, post: 9, width: 89, drop: 98 },
 };
-
-/** The slanted visor lips still cover part of the rectangular HUD at the top corners.
- * Test the outside of the impact ring against the same bevel used by the cached sprite. */
-export function clearsBrow(frame: Frame, x: number, y: number, w: number, close: number) {
-  const { post, drop, rail, width } = profile[frame];
-  const zoom = ease(close);
-  const u = Math.min(x, w - x) + Math.round(14 * zoom) - 11;
-  const v = y + Math.round(38 * zoom) - 11;
-  if (v >= drop) return true;
-  const k = clamp((v - rail) / (drop - rail));
-  const reach = frame === 'panther' ? 1 - Math.sqrt(1 - (1 - k) ** 2) : 1 - k;
-  return u > post + (width - post) * reach + 2;
-}
 
 function brow(p: Painter, frame: Frame, skin: Finish) {
   const { box, bevel, line } = p;
