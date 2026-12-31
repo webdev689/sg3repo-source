@@ -107,7 +107,7 @@ test('E, the door and the touch prompt enter a separate lane and return to the s
     assert.equal(JSON.stringify(shell.run), before);
     assert.deepEqual(shell.take(), {});
     assert.equal(score.filter((cue) => cue.kind === 'fx' && cue.voice === 'gate').length, 2);
-    if (!touch) assert.ok(asked.includes('lock true'));
+    if (!touch) assert.ok(!asked.includes('lock false'), 'the view keeps the pointer all along');
     assert.equal(berth.visits, 1);
   }
 });

@@ -238,8 +238,8 @@ test('a lock refused so soon after the player’s own Escape is asked for again,
   escape();
   const late = browser(3);
   context.mock.timers.enable({ apis: ['setTimeout'] });
-  const pass = async (ms: number) => {
-    context.mock.timers.tick(ms);
+  const pass = async (span: number) => {
+    context.mock.timers.tick(span);
     for (let i = 0; i < 9; i++) await Promise.resolve();
   };
   late.lock.want(true);
