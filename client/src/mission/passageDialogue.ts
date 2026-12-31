@@ -28,9 +28,9 @@ const approachSeal: readonly Cue[] = [
 ];
 
 const afterArchive: readonly Cue[] = [
-  [57, 50, 1.9, 'You', 'What are the Lattice?'],
-  // A sprint from the recorder still leaves a beat before the crane drops its load.
-  [47, 40, 3.95, 'Venn', 'Abominations. The Axis remakes the living in its own image.'],
+  // From the archive's gate a sprint still hears both out, with a beat left before the crane drops its load.
+  [62, 50, 1.5, 'You', 'What are the Lattice?'],
+  [52, 40, 5.3, 'Venn', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
   [-16, -33, 3.2, 'Venn', 'Something is up ahead. Take it slow.'],
 ];
 

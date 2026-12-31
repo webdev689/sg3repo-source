@@ -53,7 +53,7 @@ function plate(slot: string, title: string, piece?: Piece) {
  <i aria-hidden="true">${art}</i><div><small${ink}>${label}</small><b>${text(name)}</b>${detail ? `<small>${text(detail)}</small>` : ''}</div></button>`;
 }
 
-/** What they wear and hold, a slot each, as Storage & loadout has them. */
+/** What they wear and hold, a slot each, as Vessel storage has them. */
 function gear(board: GearBoard, book: Catalog, person: Starfarer) {
   const gun = (slot: 'primary' | 'secondary') => {
     const held = board.guns.find(

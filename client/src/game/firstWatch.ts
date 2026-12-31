@@ -329,7 +329,7 @@ export class FirstWatch {
       const station = this.station;
       if (station && (station !== 'table' || current === 'map' || current === 'intel')) {
         const hint = stationHint(station, touch, !!padMode, this.actor);
-        if (current === 'crew') return point('Check your crew', hint, 'Select a Starfarer for Storage & loadout.');
+        if (current === 'crew') return point('Check your crew', hint, 'Select a Starfarer for Vessel storage.');
         if (current === 'range' && station === 'operations')
           return point('Open Operations', hint, 'Or try the firing range opposite Crew.');
         if (current === 'range') return point('Firing range (optional)', hint, 'Or open Operations by the hangar.');

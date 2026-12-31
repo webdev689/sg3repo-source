@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { body, given } from '../../../shared/rustForTests.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 import { reels } from '../platform/introStage.ts';
-import { captionAt, timeline } from '../platform/directions.ts';
+import { captionAt, desired, timeline } from '../platform/directions.ts';
 import { reading } from './crew/reading.ts';
 import { breakerTalk, OrbitDialogue, originalCall } from './dialogue.ts';
 
@@ -381,7 +381,7 @@ test('the long walk is spoken once each way through it, and a sprint never talks
     const lamps = walked('survivors', 60, -34, pace, 3);
     assert.deepEqual(
       lamps.slice(0, 2),
-      ['What are the Lattice?', 'Abominations. The Axis remakes the living in its own image.'],
+      ['What are the Lattice?', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
       `${pace}`,
     );
     assert.match(lamps.at(-1)!, /up ahead/);
@@ -535,9 +535,10 @@ test('walking and sprinting leave a breath before the cargo hits, then a single 
   for (const pace of [3.95, 6.25]) {
     const radio = new OrbitDialogue();
     const lines: NonNullable<MissionState['note']>[] = [];
-    const impact = 100 + (60 - 21) / pace + 0.74;
-    for (let age = 0; age < 94 / pace; age += 0.05) {
-      const z = 60 - age * pace;
+    // From the archive's gate, which holds the pilot until both recorders are found.
+    const impact = 100 + (62.35 - 21) / pace + 0.74;
+    for (let age = 0; age < 96 / pace; age += 0.05) {
+      const z = 62.35 - age * pace;
       const host = 100 + age >= impact && z > -6 ? [wing] : [];
       const note = host.length ? { who: 'Venn', text: roofCall, born: impact, end: impact + 3.2 } : null;
       const run = sample('survivors', age, 3, { p: { x: -17, z }, furthestZ: z, host, note });
@@ -550,6 +551,7 @@ test('walking and sprinting leave a breath before the cargo hits, then a single 
     assert.match(lines[0]!.text, /What are the Lattice/);
     assert.match(lines[1]!.text, /Axis/);
     assert.ok(lines[1]!.end < impact - 0.3);
+    for (const { text, born, end } of lines.slice(0, 2)) assert.ok(end - born >= desired(text, 'Four') - 0.01, text);
     assert.equal(lines[2]!.text, roofCall);
     assert.match(lines[3]!.text, /up ahead/);
   }

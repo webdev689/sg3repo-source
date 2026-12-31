@@ -11,7 +11,7 @@ The owner's answer to whether a blade also gains what a gun has ([[Melee Weapons
 
 ## What it settles
 
-- A blade upgrades from +1 to +10 in **Storage & loadout**, as a vest or a helm does. Its + shows beside its name.
+- A blade upgrades from +1 to +10 in **Vessel storage**, as a vest or a helm does. Its + shows beside its name.
 - Blades still have no levels, perks or attachments.
 
 ## Claude's calls

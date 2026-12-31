@@ -102,8 +102,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and the Shard Atelier sells four more outfits and three weapon finishes that move** ([[The Economy]],
   [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
   play, and how a trade and a moving finish go on a real phone.
-- **The crew console shows each Starfarer's gear in one place, and closing any screen gives the pointer back**
-  ([[The Vessel's Stations]], [[The Game Thread]]). Not yet known: whether Firefox and Safari give it back too.
+- **The crew console keeps Vessel storage and the workshop beside its four sections, one press combines stacks or
+  stows a pack, and closing any screen gives the pointer back** ([[The Vessel's Stations]], [[The Game Thread]]). A
+  search on a mission stays on the HUD: hold on to pack what fits ([[The Economy]]). Not yet known: whether Firefox and
+  Safari give the pointer back too, and how a shared search goes on a slow connection.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
@@ -129,6 +131,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.
+- **Shrikes fly in open country from Normal up and at the wreck's torn roof, and the intro has no timed control tips**
+  ([[The Enemies]], [[First Contact]]). Not yet known: how fair their shots are with a full squad, and how they run on a
+  phone.
 - **Rocks, pipes and stairs are solid only where they show, vehicles go by the ground under them, and a blast cuts a
   hole in a large wall where it lands** ([[Operations]], [[The Hollow Orbit's Parts]]). Not yet known: how it plays in
   a live Company and on a phone, and whether the place where the owner met invisible walls is now open.
