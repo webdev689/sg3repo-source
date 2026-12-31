@@ -2,6 +2,7 @@
 CREATE TABLE command_population (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   hour INTEGER NOT NULL,
+  last_seq INTEGER NOT NULL DEFAULT 0,
   body TEXT NOT NULL
 );
 
@@ -52,7 +53,20 @@ CREATE TABLE command_actions (
   PRIMARY KEY (account_id, game, receipt, pilot)
 );
 CREATE INDEX command_action_time ON command_actions (at);
+-- Several people can be paid for one deployment. Count it once for each pilot, even if
+-- the first accepted payment arrives after the clock has advanced past the sortie.
+CREATE TABLE command_sorties (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  receipt TEXT NOT NULL,
+  pilot TEXT NOT NULL,
+  at INTEGER NOT NULL,
+  won INTEGER NOT NULL,
+  UNIQUE (receipt, pilot)
+);
+CREATE INDEX command_sortie_time ON command_sorties (at);
 CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
+  INSERT INTO command_sorties (receipt, pilot, at, won)
+    VALUES (NEW.receipt, NEW.pilot, NEW.at, NEW.won) ON CONFLICT (receipt, pilot) DO NOTHING;
   INSERT INTO command_contacts (account_id, pilot, history, memory, seen)
     VALUES (NEW.account_id, NEW.pilot, 1, NEW.memory, NEW.at)
     ON CONFLICT (account_id, pilot) DO UPDATE SET history = history + 1,
@@ -113,6 +127,33 @@ CREATE TABLE command_flights (
   receipt TEXT PRIMARY KEY,
   owner TEXT NOT NULL,
   pilots TEXT NOT NULL,
+  company TEXT,
+  inactive TEXT NOT NULL DEFAULT '[]',
+  revision INTEGER NOT NULL DEFAULT 0,
   until INTEGER NOT NULL
 );
+CREATE INDEX command_flight_company ON command_flights (company, owner, until);
 CREATE INDEX command_flight_expiry ON command_flights (until);
+
+-- A Company keeps its human channel throughout a deployment. A question still waiting
+-- on the old roster must not wake a replacement, even on a quick exit and rejoin.
+-- Only the latest line can ever prompt a reply. Delivered messages stay untouched.
+CREATE TRIGGER launch_radio AFTER INSERT ON command_flights WHEN NEW.company IS NOT NULL BEGIN
+  UPDATE chat_lines SET allow_radio = 0 WHERE allow_radio = 1 AND id = (
+    SELECT id FROM chat_lines WHERE room = json_array('company', NEW.company)
+    ORDER BY sent_at DESC, rowid DESC LIMIT 1
+  ) AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = chat_lines.id);
+END;
+CREATE TRIGGER handoff_radio AFTER UPDATE OF inactive ON command_flights
+WHEN NEW.company IS NOT NULL AND NEW.inactive != OLD.inactive BEGIN
+  UPDATE chat_lines SET allow_radio = 0 WHERE allow_radio = 1 AND id = (
+    SELECT id FROM chat_lines WHERE room = json_array('company', NEW.company)
+    ORDER BY sent_at DESC, rowid DESC LIMIT 1
+  ) AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = chat_lines.id);
+END;
+CREATE TRIGGER landing_radio AFTER DELETE ON command_flights WHEN OLD.company IS NOT NULL BEGIN
+  UPDATE chat_lines SET allow_radio = 0 WHERE allow_radio = 1 AND id = (
+    SELECT id FROM chat_lines WHERE room = json_array('company', OLD.company)
+    ORDER BY sent_at DESC, rowid DESC LIMIT 1
+  ) AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = chat_lines.id);
+END;

@@ -131,6 +131,7 @@ export class DeckCompany {
     if (!place || leader !== this.leader) {
       this.seen = null;
       this.localPilots = [];
+      this.visitors.reset();
     }
     if (leader !== this.leader) {
       this.link.leave();
@@ -234,6 +235,9 @@ export class DeckCompany {
     orbitPilots: readonly string[] = [],
   ): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
+    // Social reads before the door sensors and draw. All three need the same seats this frame,
+    // particularly on the first frame after a real member joins.
+    if (this.traffic) this.sensed ??= this.occupants();
     const flown = this.fly(profile);
     const where = others.length || orbitPilots.length ? flown.planet : vesselName(flown.intro);
     const here = this.stood
@@ -254,7 +258,7 @@ export class DeckCompany {
 
   /** Include a commander approaching from behind the camera in both doorway sensors. */
   onWatch() {
-    this.sensed = this.occupants();
+    this.sensed ??= this.occupants();
     return this.sensed.filter((person) => person.id !== this.link.selfId);
   }
 

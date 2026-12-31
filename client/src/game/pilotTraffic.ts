@@ -32,15 +32,16 @@ export function pilotTraffic(read: () => Watch | undefined, clock: Pick<Clock, '
   };
 }
 
-// Social snapshots are immutable between reads. Index the block list once, even in a full city.
+// A Company may still have assigned pilots down on a mission when a friend comes aboard late.
+// Index their absence and the block list once per immutable Social snapshot.
 const hidden = new WeakMap<Watch, ReadonlySet<string>>();
-export function blockedPilots(watch: Watch) {
-  let blocked = hidden.get(watch);
-  if (!blocked) {
-    blocked = new Set(watch.contacts.filter((entry) => entry.bond === 'blocked').map((entry) => entry.id));
-    hidden.set(watch, blocked);
-  }
-  return blocked;
+export function absentPilots(watch: Watch) {
+  const prior = hidden.get(watch);
+  if (prior) return prior;
+  const absent = new Set(watch.contacts.filter((entry) => entry.bond === 'blocked').map((entry) => entry.id));
+  for (const person of watch.deployed ?? []) absent.add(person.id);
+  hidden.set(watch, absent);
+  return absent;
 }
 
 /** A commander walking out has already given up their place in Social. */
@@ -78,41 +79,35 @@ function shipOf(pilot: Pilot, place: number): CrewedShip {
   };
 }
 
-// Fill the closest empty berths on alternating sides. Keep prior positions while occupied, even if the
-// results change order. A human always gets their assigned place, including the current player's ship.
+// A pilot prefers the same berth for everyone in the orbit, including a second viewer joining
+// after someone else has moved. Resolve conflicts in a stable order and always seat humans first.
 export class PilotBerths {
   private prior: Orbit | null = null;
   private visitors: Watch | undefined;
   private ships: readonly CrewedShip[] = [];
+
+  get current(): boolean {
+    return !!this.visitors;
+  }
 
   around(orbit: Orbit | null, traffic?: ReturnType<Traffic>, planet?: string): readonly CrewedShip[] {
     const watch = traffic?.watch;
     const local = !planet || watch?.planet.trim().toLowerCase() === planet.trim().toLowerCase();
     const visitors = local ? watch : undefined;
     if (orbit === this.prior && visitors === this.visitors) return this.ships;
-    const continuing = !!orbit && orbit.place === this.prior?.place;
     this.prior = orbit;
     this.visitors = visitors;
     if (!orbit || !visitors?.orbit.length) return (this.ships = orbit?.ships ?? []);
     const ships: CrewedShip[] = [...orbit.ships];
     const held = new Set([orbit.place, ...ships.map((ship) => ship.place)]);
-    const blocked = blockedPilots(visitors);
-    const pilots = visitors.orbit.filter((pilot) => !blocked.has(pilot.id));
-    const remaining = new Map(pilots.slice(0, ORBIT_PLACES - held.size).map((pilot) => [pilot.id, pilot]));
-    if (continuing) {
-      for (const { pilot, place } of this.ships) {
-        const kept = pilot && remaining.get(pilot);
-        if (!kept || held.has(place)) continue;
-        ships.push(shipOf(kept, place));
-        remaining.delete(kept.id);
-        held.add(place);
-      }
-    }
-    let step = 0;
-    for (const pilot of remaining.values()) {
-      while (++step < ORBIT_PLACES) {
+    const absent = absentPilots(visitors);
+    const pilots = visitors.orbit.filter((pilot) => pilot.online && !absent.has(pilot.id));
+    const remaining = pilots.slice(0, ORBIT_PLACES - held.size).sort((a, b) => a.seed - b.seed);
+    for (const pilot of remaining) {
+      const preferred = (pilot.seed >>> 0) % ORBIT_PLACES;
+      for (let step = 0; step < ORBIT_PLACES; step++) {
         const side = step % 2 ? 1 : -1;
-        const place = (orbit.place + side * Math.ceil(step / 2) + ORBIT_PLACES) % ORBIT_PLACES;
+        const place = (preferred + side * Math.ceil(step / 2) + ORBIT_PLACES) % ORBIT_PLACES;
         if (held.has(place)) continue;
         ships.push(shipOf(pilot, place));
         held.add(place);

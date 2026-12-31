@@ -1,5 +1,5 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { muster, standDown } from './commandFlights.ts';
+import { muster, seated, standDown } from './commandFlights.ts';
 import { population } from './commandPopulation.ts';
 import { relief } from './commandWatch.ts';
 import { handle } from './api.ts';
@@ -62,8 +62,12 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     return crew;
   }
 
-  reserve(receipt: string, account: string, slot: number, pilots: string[]) {
-    return muster(this.env.DB, receipt, account, slot, pilots, Date.now());
+  reserve(receipt: string, account: string, slot: number, pilots: string[], company: string | null) {
+    return muster(this.env.DB, receipt, account, slot, pilots, Date.now(), company);
+  }
+
+  seated(receipt: string, inactive: string[], revision: number) {
+    return seated(this.env.DB, receipt, inactive, revision);
   }
 
   release(receipt: string) {

@@ -122,3 +122,17 @@ test('a full human Court suppresses local AI without removing the relationship',
   assert.doesNotMatch(groupList(data, 'game'), /Lowell/);
   assert.match(groupList(data, 'friends'), /Lowell/);
 });
+
+test('active flights hide unavailable actions and retain recent squadmates in Friends', () => {
+  const away = service({ bond: 'none', invited: false, available: false });
+  assert.equal(watchOrder(away, 'ai:p15', 'invite'), undefined);
+  assert.match(groupList(away, 'friends'), /Lowell/);
+  const active = service(
+    { bond: 'none', shared: 0, task: 'In the field', invited: false },
+    { deployed: [pilot], hosted: true },
+  );
+  assert.equal(watchOrder(active, 'ai:p15', 'invite'), undefined);
+  assert.equal(watchOrder(active, '', 'standdown'), undefined);
+  assert.match(groupList(active, 'friends'), /In the field/);
+  assert.equal(watchOrder(active, 'ai:p15', 'block'), 'block:p15');
+});

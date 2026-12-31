@@ -385,7 +385,7 @@ export class Expedition {
       home = mission && flown && (company?.below(flown) ?? flown),
       fleets = this.parts.war?.war?.fleets,
       planet = mission ? mission.play.sent.at.split('/')[0] : flown?.planet.trim().toLowerCase(),
-      view = fleets && planet ? { planet, fleets } : undefined;
+      view = planet ? { planet, ...(fleets && { fleets }) } : undefined;
     if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away, null, view);
     mission.field.home = home;
     orbit.frame(

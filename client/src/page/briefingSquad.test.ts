@@ -421,9 +421,9 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
     faction: 'Jovian',
     seed: 23,
     points: 4,
-    gun: null,
+    gun: { foundry: 'Jovian', variant: 5, sight: 1, tuning: {} },
     field: null,
-    relief: { id: 'pilot-42', role: 'Scout', trait: 'Bold' },
+    relief: { id: 'p42', role: 'Scout', trait: 'Bold', kit: 3 },
   } as const;
   const owner: Mate = {
     ...{ name: 'Mariner', leads: true, down: false, ready: false, mark: null, squad: [], relief: [guest] },
@@ -433,7 +433,7 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
   const crew = crewOf(['a']);
   const show = (pads: Pads) => squadPanel(menu, crew, pads, { spots: spotsOf(company) });
   const open = padsOf(crew);
-  assert.match(show(open), /Pad <\/span>2 \/ AI Scout.*AI Gale/s);
+  assert.match(show(open), /Pad <\/span>2 \/ AI Scout.*AI Gale.*Legendary/s);
   const placed = put(open, 'd');
   assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ AI Scout/s);
   assert.equal(show(placed).match(/AI Scout/g)?.length, 1);

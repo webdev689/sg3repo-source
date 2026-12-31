@@ -31,6 +31,8 @@ export type SquadLine = SquadOrder | 'reviving' | 'carrying' | 'up' | 'down' | '
 /** The commanders of a shared mission by their seat, the player's own seat, and whose each soldier is. */
 export interface Company {
   readonly borrowed?: boolean;
+  /** Visiting AI can take a player's orders in a private squad but never bring back personal cargo. */
+  readonly relief?: readonly number[];
   readonly seat: number;
   readonly names: readonly string[];
   readonly owners: readonly number[];

@@ -155,6 +155,22 @@ export async function createHomecoming(
     line = 0;
     last = -1;
   }
+  function guestsHere(awake: boolean, others: ReturnType<CourtPresence['roster']>, greeting?: HomeFrame['gesture']) {
+    const guests = visitors.frame(
+      awake && presence?.selfId ? traffic?.() : undefined,
+      guide,
+      scene.sight,
+      others,
+      player,
+      greeting,
+    );
+    if (presence && traffic) presence.localPilots = assignedPilots(guests);
+    return guests;
+  }
+  // Pausing freezes the canvas, but assignments and human arrivals keep changing under Social.
+  function refreshVisitors() {
+    if (traffic && presence?.selfId) guestsHere(true, presence.roster());
+  }
   function draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, signal: Signal) {
     const view = frame.commander ?? camera;
     const { time: t, dt, steady } = frame,
@@ -190,8 +206,9 @@ export async function createHomecoming(
     }
     const before = { x: player.x, z: player.z };
     if (gesture && (t - began >= gestureDuration(gesture) || frame.x || frame.z)) gesture = undefined;
-    if (awake && !sitting && !talking && frame.gesture) {
-      gesture = frame.gesture;
+    const greeting = awake && dt > 0 && !sitting && !talking && !frame.x && !frame.z ? frame.gesture : undefined;
+    if (greeting) {
+      gesture = greeting;
       began = t;
     }
     if (awake) {
@@ -299,15 +316,7 @@ export async function createHomecoming(
       : fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
     const local = walking?.figure;
     // Only humans reserve benches or room places. Include visitors for the same depth, pose and Inspect passes.
-    const guests = visitors.frame(
-      awake && selfId ? traffic?.() : undefined,
-      guide,
-      scene.sight,
-      others,
-      player,
-      frame.gesture,
-    );
-    if (presence && traffic) presence.localPilots = assignedPilots(guests);
+    const guests = guestsHere(awake, others, greeting);
     const present = guests.length ? [...others, ...guests] : others;
     const figures = actors.figures(desk ? [] : present, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     const visible = figures.map((figure) => figure.person);
@@ -469,6 +478,7 @@ export async function createHomecoming(
   return {
     ...(presence && { presence }),
     reset,
+    refreshVisitors,
     draw,
     canBoard: () => readyToBoard,
     // The route keeps this court for the next visit, and the HUD draws the emblems again then, so they stay open.

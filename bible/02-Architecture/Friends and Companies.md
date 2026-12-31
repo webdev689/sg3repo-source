@@ -118,6 +118,11 @@ mission report. A commander can ask to stay in touch after a shared deployment. 
 take precedence. An AI Union is a roster of pilots and selected auxiliaries. It grants no human leadership,
 money or votes.
 
+With an empty campaign database, the watch uses the same starting fronts as the war. Payments enter a queue
+in the same transaction as the service record. The next watch advances the career once per pilot and receipt,
+including delayed payments witnessed by several players. The checkpoint records the last processed entry.
+An overlapping hourly job must reread the winning checkpoint. Housekeeping keeps unprocessed entries.
+
 The accounts assign the visible pilots. The city uses its path planner and existing Commander rig, the bridge
 uses the same ship portraits as [[The Shared Orbit]], and missions use the squad in [[The Shared Mission]].
 An assigned pilot is unavailable to other Companies. At deployment the room reserves the complete set by
@@ -128,10 +133,17 @@ with an assigned pilot can choose **Host reinforcements** under Friends before l
 so a player holding their invitation can join in progress. **Stop hosting** disbands a solo host between
 flights. Human invites and blocks still apply.
 
+The leader's active commander file guides automatic assignments by foundry. Only the pilots who actually
+launch are eligible to speak in the field. The room reports a numbered seat snapshot after a takeover,
+disconnect, return or reclaim. An older snapshot cannot restore a speaker. A voluntary return releases
+the seat at once. A lost link leaves time for the player to reconnect while the AI flies. If a guest never
+boards or stops sending turns, the loan expires. Human gear and pay stay with the original launch roster.
+
 **Chat** uses the current channel and a verified audience. Replies use short authored lines selected from the
 speaker's duties, role, personality and the topic. Each reply is linked to the question. The same blocks,
 expiry and private audience that hide a question hide the reply. A player can report a line or turn off AI
-radio without silencing people. The radio does not send player text to another service.
+radio without silencing people. A change of pilots cancels a pending Company reply.
+The radio does not send player text to another service.
 
 Apply accounts migration `0023_commanders.sql` before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,

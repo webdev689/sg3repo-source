@@ -3,39 +3,59 @@
 import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { answerTo, aside, intent, speak } from './commandVoice.ts';
-import { roll } from './commandPopulation.ts';
+import { pilotNames, roll } from './commandPopulation.ts';
+import { activePilot } from './commandFlights.ts';
 import { watch } from './commandWatch.ts';
 import type { Db } from './database.ts';
 
 export interface Audience {
   room: string;
   audience: string | null;
+  prompt?: string | null;
 }
 
-interface Transmission extends ChatLine {
+export interface Transmission extends Omit<ChatLine, 'source'> {
   pilot: string;
   source: string | null;
 }
 
 const quiet = 115000;
 const wait = 11500;
-const audienceOf = `voice.room = ?1 AND voice.audience IS ?2
-  AND voice.sent_at > ?3 - 900000 AND voice.sent_at <= ?3
-  AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?4 AND pilot = voice.pilot
-    AND (muted = 1 OR bond = 'blocked'))
-  AND NOT EXISTS (SELECT 1 FROM command_reports WHERE reporter = ?4 AND line_id = voice.id)
-  AND (voice.source IS NULL OR voice.source IN (SELECT value FROM json_each(?5)))`;
+const listening = `NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0)`;
+const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = voice.pilot
+    AND (muted = 1 OR bond = 'blocked'))`;
+
+// Only the newest human message can invite a reply. Never wake a full roster for a sender
+// who opted out, a private line from an older audience or a message that was already answered.
+export function radioStatus(member: string) {
+  return `SELECT here.*, ${listening} AS enabled,
+    (SELECT CASE WHEN line.allow_radio = 1 AND line.audience IS here.audience
+      AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = line.author_id AND radio = 0)
+      AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = line.id)
+      THEN line.id END
+     FROM chat_lines AS line WHERE line.room = here.room AND line.sent_at >= ?2 - 28000
+     ORDER BY line.sent_at DESC, line.rowid DESC LIMIT 1) AS prompt FROM (${member}) AS here`;
+}
+
+export function radioHistory(member: string) {
+  return `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source
+    FROM (${member}) AS here JOIN command_radio AS voice ON voice.room = here.room AND voice.audience IS here.audience
+    WHERE voice.sent_at > ?2 - 900000 AND voice.sent_at <= ?2 AND ${listening} AND ${audible}
+    AND NOT EXISTS (SELECT 1 FROM command_reports WHERE reporter = ?1 AND line_id = voice.id)
+    ORDER BY voice.sent_at DESC LIMIT 12`;
+}
 
 function mix(words: ChatLine[], heard: Transmission[]) {
   // A busy public channel belongs to the people in it. Never push a human line out of the feed.
   const count = Math.min(8, CHAT_LINES - words.length);
   if (count <= 0) return words;
-  const voices = heard.slice(0, count).map(({ id, name, text, at, pilot }) => ({
+  const voices = heard.slice(0, count).map(({ id, name, text, at, pilot, source }) => ({
     id,
     name: '[AI] ' + name,
     text,
     at,
     pilot,
+    ...(source && { source }),
   }));
   return [...words, ...voices].sort((a, b) => a.at - b.at);
 }
@@ -57,12 +77,23 @@ export async function reportRadio(
      JOIN (${member}) AS viewer ON viewer.room = voice.room AND viewer.audience IS voice.audience
      WHERE voice.room = ?4 AND voice.audience IS ?5 AND voice.sent_at > ?2 - 900000 AND voice.id = ?6
        AND (voice.source IS NULL OR voice.source IN (${visible}))
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = voice.pilot
-         AND (muted = 1 OR bond = 'blocked'))`,
+       AND ${listening} AND ${audible}`,
     )
     .bind(account, now, hash, place.room, place.audience, id)
     .run();
   return result.meta.changes > 0;
+}
+
+/** Undefined means open conversation. Null reserves an explicit mention for people. */
+export function radioTarget(line: string) {
+  // A question to @Ben about a pilot belongs to Ben. Prefer a single explicit
+  // mention to a bare callsign, and ignore ordinary messages between players.
+  const mentions = new Set([...line.matchAll(/@(\w+)/g)].map((match) => match[1]!));
+  if (mentions.size > 1) return null;
+  const first = /^(?:(?:hey|hello|hi|yo|o7)[,\s]+)?(\w+)\b/.exec(line)?.[1];
+  const lastName = /,\s*(\w+)[!.?]*$/.exec(line)?.[1];
+  const target = mentions.size ? [...mentions][0] : [first, lastName].find((word) => word && pilotNames.has(word));
+  return target && !pilotNames.has(target) ? null : target;
 }
 
 export async function radio(
@@ -74,29 +105,17 @@ export async function radio(
   words: ChatLine[],
   member: string,
   hash: string,
+  history: Transmission[],
 ) {
   if (words.length >= CHAT_LINES) return words;
-  const ids = JSON.stringify(words.map((word) => word.id));
-  const enabled = await database
-    .prepare('SELECT radio FROM command_preferences WHERE account_id = ?1')
-    .bind(account)
-    .first<{ radio: number }>();
-  if (enabled?.radio === 0) return words;
-  const heard = (
-    await database
-      .prepare(
-        `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source
-     FROM command_radio AS voice WHERE ${audienceOf} ORDER BY voice.sent_at DESC LIMIT 12`,
-      )
-      .bind(place.room, place.audience, now, account, ids)
-      .all<Transmission>()
-  ).results;
+  const ids = new Set(words.map((word) => word.id));
+  const heard = history.filter((voice) => !voice.source || ids.has(voice.source));
   const latest = words.at(-1);
   const last = heard[0];
   const age = latest ? now - latest.at : Infinity;
   const seed = [...(latest?.id ?? place.room)].reduce((acc, char) => roll(acc + char.charCodeAt(0)), 17);
   const delay = 2100 + (seed % 4400);
-  const answer = !!latest && age >= delay && age <= 28000 && !heard.some((voice) => voice.source === latest.id);
+  const answer = !!latest && age >= delay && latest.id === place.prompt;
   const gap = last ? now - last.at : Infinity;
   const previous = mix(words, heard);
   const follow =
@@ -115,15 +134,17 @@ export async function radio(
   if (!answer && !follow && (now % quiet > 12000 || roll(window + place.room.length) % 3 !== 0)) return previous;
   const line = answer ? latest.text.toLowerCase() : '';
   const kind = intent(line);
+  const target = radioTarget(line);
+  if (answer && (target === null || (!target && !kind))) return previous;
   const roster = await watch(database, account, now, false);
-  const group = channel === 'company' ? roster.party : channel === 'court' ? roster.court : roster.orbit;
+  const group =
+    channel === 'company' ? (roster.deployed ?? roster.party) : channel === 'court' ? roster.court : roster.orbit;
   const eligible = group.filter(
     (person) => !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
   );
   if (!eligible.length) return previous;
-  const tokens = new Set(line.split(/[^a-z0-9_]+/));
-  const direct = eligible.find((person) => tokens.has(person.name.toLowerCase()));
-  if (answer && !direct && (!kind || /@\w/.test(line))) return previous;
+  const direct = eligible.find((person) => person.name.toLowerCase() === target);
+  if (target && !direct) return previous;
   const fresh = eligible.filter((person) => !heard.slice(0, 2).some((voice) => voice.pilot === person.id));
   const pool = fresh.length ? fresh : eligible;
   const prior = last && eligible.find((person) => person.id === last.pilot);
@@ -148,9 +169,18 @@ export async function radio(
     .prepare(
       `INSERT OR IGNORE INTO command_radio (id, room, audience, pilot, callsign, words, sent_at, source, cadence)
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11 FROM (${member})
-     WHERE room = ?4 AND audience IS ?5
+     WHERE room = ?4 AND audience IS ?5 AND ${listening}
+       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = ?7
+         AND (muted = 1 OR bond = 'blocked'))
+       AND ${
+         channel === 'company'
+           ? `(${activePilot})`
+           : `NOT EXISTS (SELECT 1 FROM command_duty WHERE pilot = ?7 AND until > ?2)
+          AND NOT EXISTS (SELECT 1 FROM command_flights WHERE until > ?2 AND ?7 IN (SELECT value FROM json_each(pilots)))`
+       }
        AND (?10 IS NULL OR EXISTS (SELECT 1 FROM chat_lines AS original
          WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5 AND original.allow_radio = 1
+           AND original.id = (SELECT id FROM chat_lines WHERE room = ?4 ORDER BY sent_at DESC, rowid DESC LIMIT 1)
            AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = original.author_id AND radio = 0)
            AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = original.author_id
              AND pilot = ?7 AND (muted = 1 OR bond = 'blocked'))))

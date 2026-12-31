@@ -1,8 +1,10 @@
 // The accounts supply named commanders on request. The room issues their field kit and keeps
 // them off the human roster, wallet and manifests of gear brought from a vessel.
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
-import type { Pilot } from '../../shared/commanders.ts';
-import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
+import { type Pilot, validPilot } from '../../shared/commanders.ts';
+import { gunLevels, gunRecord } from '../../shared/crew/marketWeapon.ts';
+import { rollTraits, tuningOf } from '../../shared/crew/weaponKit.ts';
+import { openingRecruit, standardRoll } from '../../shared/crew/recruitRoster.ts';
 import { trainingSlots } from '../../shared/crew/serviceRank.ts';
 import { crewLabel, crewRow, fieldRecord, starfarerRecord } from '../../shared/crew/starfarer.ts';
 import { PADS, type Soldier } from '../../shared/rooms/rally.ts';
@@ -18,12 +20,15 @@ const habits = { Careful: 'T4', Bold: 'T2', Loyal: 'T1', Restless: 'T5', Quiet: 
 const count = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
 
-type Assignment = Pick<Pilot, 'id' | 'name' | 'role' | 'trait' | 'pledge' | 'seed' | 'kit' | 'sorties' | 'wins'>;
+type Assignment = Pick<
+  Pilot,
+  'id' | 'name' | 'role' | 'trait' | 'pledge' | 'seed' | 'level' | 'kit' | 'sorties' | 'wins'
+>;
 
 function assigned(value: unknown): value is Assignment {
   return (
     crewRow(value) &&
-    crewLabel(value.id) &&
+    validPilot(value.id) &&
     crewLabel(value.name) &&
     value.name.length <= 40 &&
     typeof value.pledge === 'string' &&
@@ -33,6 +38,8 @@ function assigned(value: unknown): value is Assignment {
     typeof value.trait === 'string' &&
     Object.hasOwn(habits, value.trait) &&
     count(value.seed) &&
+    count(value.level) &&
+    value.level > 0 &&
     count(value.kit) &&
     value.kit <= 4 &&
     count(value.sorties) &&
@@ -63,7 +70,29 @@ export function reliefOf(value: unknown): Soldier[] {
     );
     if (!person) continue;
     // Both art variants use the same gun family. A veteran keeps their own identity and equipment.
-    const gun = { foundry: pledge, variant: weapon + (seed & 1), sight: kit >= 2 ? 1 : 0 };
+    const variant = weapon + (seed & 1);
+    // The grade rolls the traits. The weapon shares the pilot's level up to the ordinary weapon cap.
+    const issued = gunRecord({
+      ...standardRoll(),
+      id: '',
+      f: pledge,
+      type: variant,
+      rarity: kit,
+      level: Math.min(gunLevels, entry.level),
+      perks: rollTraits('relief' + seed, pledge, kit),
+      lost: false,
+      history: [],
+      standard: false,
+      owner: name,
+    });
+    if (!issued) continue;
+    const gun = {
+      foundry: pledge,
+      variant,
+      sight: kit >= 2 ? 1 : 0,
+      tuning: tuningOf(issued),
+      perks: issued.perks.filter(({ active }) => active).map(({ name }) => name),
+    };
     reserves.push({
       name: person.name,
       call: `AI ${name}`,
@@ -72,7 +101,7 @@ export function reliefOf(value: unknown): Soldier[] {
       points,
       gun,
       field: fieldRecord(person),
-      relief: { id, role, trait },
+      relief: { id, role, trait, kit },
     });
     seen.add(id);
     if (reserves.length === PADS - 1) break;

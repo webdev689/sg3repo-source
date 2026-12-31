@@ -70,15 +70,22 @@ export class ChatBook {
     for (const key of channels) {
       const room = this.rooms[key];
       if (!room.feed) continue;
-      const lines = room.feed.lines.filter((line) => !this.state?.blocked.includes(line.name));
+      const shown = room.feed.lines.filter(
+        (line) => !this.state?.blocked.includes(line.name) && (!line.pilot || this.state?.radio !== false),
+      );
+      const lines = shown.filter((line) => !line.source || shown.some((origin) => origin.id === line.source));
       if (lines.length !== room.feed.lines.length) room.feed = { ...room.feed, lines };
       for (const id of room.unseen)
-        if (!lines.some((line) => line.id === id && this.visible(line))) room.unseen.delete(id);
+        if (!lines.some((line) => line.id === id && this.visible(line, room))) room.unseen.delete(id);
     }
   }
 
-  visible(line: ChatLine) {
-    return !this.muted.has(line.name) && !this.state?.blocked.includes(line.name);
+  visible(line: ChatLine, room = this.room) {
+    if (this.muted.has(line.name) || this.state?.blocked.includes(line.name)) return false;
+    if (line.pilot && this.state?.radio === false) return false;
+    if (!line.source) return true;
+    const source = room.feed?.lines.find((origin) => origin.id === line.source);
+    return !!source && !this.muted.has(source.name) && !this.state?.blocked.includes(source.name);
   }
 
   close() {
@@ -168,12 +175,13 @@ export class ChatBook {
       if (!sent.scope) next.feed = answer;
       next.message = 'Channel changed. Your old draft was cleared.';
     } else {
-      if (room.feed && channel !== this.channel) {
-        const seen = new Set(room.feed.lines.map((line) => line.id));
-        for (const line of answer.lines)
-          if (!seen.has(line.id) && line.name !== answer.self && this.visible(line)) room.unseen.add(line.id);
-      }
+      const previous = room.feed;
       room.feed = answer;
+      if (previous && channel !== this.channel) {
+        const seen = new Set(previous.lines.map((line) => line.id));
+        for (const line of answer.lines)
+          if (!seen.has(line.id) && line.name !== answer.self && this.visible(line, room)) room.unseen.add(line.id);
+      }
       room.readError = '';
       if (sent.text) {
         room.draft = '';

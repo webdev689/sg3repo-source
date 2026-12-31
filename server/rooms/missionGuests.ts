@@ -6,6 +6,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import type { FlownGround, Start } from '../../shared/rooms/rally.ts';
 import { accountReply } from './missionOrders.ts';
 import type { Gone, Result } from './missionPay.ts';
+import type { Reservations } from './missionReservations.ts';
 import { type AtPads, ownsSeat, type Seat, seatsOf, type Whose } from './missionSeats.ts';
 
 export type Reinforce = (whose: Whose) => Promise<boolean>;
@@ -37,10 +38,81 @@ export interface Flown {
   over: number;
 }
 
+interface Guest {
+  readonly owner: Seat;
+  readonly name: string;
+  /** A guest has a limited time to board or reclaim a lost link. Only fresh turns extend a loan. */
+  seen: number;
+  received: number;
+  away: boolean;
+}
+
 export class Loans {
-  private readonly issued = new Map<number, Seat>();
+  private readonly issued = new Map<number, Guest>();
+  private readonly seated: Reservations['seated'];
+  private reporting = false;
+  private pending: string[] | undefined;
   private readonly asking = new Map<string, number>();
   private openings = 0;
+
+  constructor(seated?: Reservations['seated']) {
+    this.seated = seated;
+  }
+
+  /** Send a complete snapshot in order. A slow accounts service must never block simulation ticks. */
+  private async report(receipt: string) {
+    const send = this.seated;
+    if (!send || this.reporting) return;
+    this.reporting = true;
+    while (this.pending) {
+      const inactive = this.pending;
+      this.pending = undefined;
+      await accountReply(() => send(receipt, inactive)).catch((error: unknown) => {
+        console.error('Could not report AI relief duty', error);
+      });
+    }
+    this.reporting = false;
+  }
+
+  private publish(flight: Flown) {
+    const { names, soldiers, reserveFrom, receipt } = flight.start;
+    if (reserveFrom === undefined) return;
+    const next = names.slice();
+    const inactive: string[] = [];
+    for (let seat = reserveFrom; seat < names.length; seat++) {
+      const guest = this.issued.get(seat);
+      const soldier = soldiers[seat]!;
+      if (guest && !guest.away) {
+        next[seat] = guest.name;
+        inactive.push(soldier.relief!.id);
+      } else next[seat] = soldier.call;
+    }
+    flight.start = { ...flight.start, names: next };
+    if (receipt && this.seated) {
+      this.pending = inactive;
+      void this.report(receipt);
+    }
+  }
+
+  /** A lost connection holds the chair briefly. Choosing to return frees it at once. */
+  leave(flight: Flown, seat: number) {
+    const guest = this.issued.get(seat);
+    if (!guest || guest.away) return;
+    if (flight.left.delete(seat)) this.issued.delete(seat);
+    else {
+      guest.away = true;
+      guest.seen = flight.clock;
+      guest.received = flight.door.received(seat);
+    }
+    this.publish(flight);
+  }
+
+  board(flight: Flown, seat: number) {
+    const guest = this.issued.get(seat);
+    if (!guest?.away) return;
+    guest.away = false;
+    this.publish(flight);
+  }
 
   get count() {
     return this.issued.size;
@@ -49,7 +121,9 @@ export class Loans {
   seatOf(flight: Flown, each: AtPads): number {
     const seat = flight.seats.findIndex((owner) => ownsSeat(owner, each));
     if (seat >= 0) return seat;
-    for (const [index, owner] of this.issued) if (ownsSeat(owner, each)) return index;
+    const side = flight.start.planned.cause?.sides?.ours;
+    if (side && side !== each.pledge) return -1;
+    for (const [index, { owner }] of this.issued) if (ownsSeat(owner, each)) return index;
     return -1;
   }
 
@@ -59,7 +133,7 @@ export class Loans {
     const side = start.planned.cause?.sides?.ours;
     if (side && side !== each.pledge) return false;
     // Switching commander slots cannot put one account in two chairs.
-    for (const owner of this.issued.values()) if (owner.account === each.account) return false;
+    for (const { owner } of this.issued.values()) if (owner.account === each.account) return false;
     return !seats.some((owner) => owner.account === each.account);
   }
 
@@ -74,13 +148,26 @@ export class Loans {
   }
 
   /** Poll once a second, only when someone could take an opening. Recheck before issuing it. */
-  refresh(flight: Flown, people: Iterable<AtPads>) {
+  refresh(flight: Flown, people: Iterable<AtPads>, grace: number) {
     if (flight.start.reserveFrom === undefined) return false;
+    const previous = this.count;
+    for (const [seat, guest] of this.issued) {
+      const received = flight.door.received(seat);
+      if (!guest.away && guest.received !== received) {
+        guest.received = received;
+        guest.seen = flight.clock;
+      } else if (flight.clock - guest.seen >= grace) {
+        flight.door.leave(seat);
+        this.issued.delete(seat);
+      }
+    }
+    const expired = this.count !== previous;
+    if (expired) this.publish(flight);
     const needed = [...people].some((person) => this.eligible(flight, person));
     const mask = needed ? ((JSON.parse(flight.door.result()) as Result).joinable ?? 0) : 0;
     const changed = this.openings !== mask;
     this.openings = mask;
-    return changed;
+    return changed || expired;
   }
 
   async claim(
@@ -102,10 +189,14 @@ export class Loans {
     const result = JSON.parse(flight.door.result()) as Result;
     const seat = this.next(flight, result.joinable ?? 0);
     if (seat < 0) return false;
-    this.issued.set(seat, seatsOf([each], began)[0]!);
-    const names = flight.start.names.slice();
-    names[seat] = each.name;
-    flight.start = { ...flight.start, names };
+    this.issued.set(seat, {
+      owner: seatsOf([each], began)[0]!,
+      name: each.name,
+      seen: flight.clock,
+      received: flight.door.received(seat),
+      away: false,
+    });
+    this.publish(flight);
     return true;
   }
 }

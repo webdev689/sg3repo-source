@@ -1,10 +1,7 @@
 import type { Sortie } from '../../shared/crew/sortie.ts';
 import type { Db } from './database.ts';
-import { POPULATION } from './commandPopulation.ts';
-
-export function validPilot(value: unknown): value is string {
-  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
-}
+import { validPilot } from '../../shared/commanders.ts';
+export { validPilot };
 
 // A client cannot claim a shared tour. Only the room's paid manifest supplies IDs. Keep receipts and
 // their memories in the same batch. A lost race that writes no earnings must write no history either.

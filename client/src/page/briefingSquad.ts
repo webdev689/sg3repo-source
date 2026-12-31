@@ -1,6 +1,7 @@
 // Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
+import { lootTier } from '../../../shared/loot.ts';
 import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { occupied, type CargoGrid } from '../../../shared/cargo.ts';
 import { protectionSummary } from '../../../shared/crew/protection.ts';
@@ -217,7 +218,15 @@ export function everyone(
     const one = mate?.squad[nth] ?? (nth && muster !== undefined ? nextRelief(reserves, used) : undefined);
     if (!one) return;
     const { name, call, gun, relief } = one;
-    return { record: toldOf(one), name, call, gun: gun ?? undefined, ...(relief && { role: relief.role }) };
+    const tier = relief?.kit;
+    return {
+      record: toldOf(one),
+      name,
+      call,
+      gun: gun ?? undefined,
+      ...(relief && { role: relief.role }),
+      ...(tier !== undefined && { grade: { tier, rarity: lootTier(tier) } }),
+    };
   });
 }
 

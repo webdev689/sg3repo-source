@@ -134,7 +134,7 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
  *  commander's file. */
 export interface Soldier {
   /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
-  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'>;
+  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number };
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;

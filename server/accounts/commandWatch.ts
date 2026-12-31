@@ -1,11 +1,13 @@
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import type { Contact, Pilot, Watch } from '../../shared/commanders.ts';
 import { closeHost, hostRelief } from './hostRelief.ts';
+import { currentFlight } from './commandFlights.ts';
 import { companyOf } from './companies.ts';
 import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
 import { validPilot } from './commandRecords.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
+import { COURT_PLACES, ORBIT_PLACES, savedGame, SLOTS } from '../../shared/rooms/roomNames.ts';
 import { HOUR, MINUTE } from './limits.ts';
 
 interface Tie {
@@ -39,6 +41,7 @@ interface Duty {
 
 const defaults: Preferences = { fill: 0, radio: 1, invites: 1, regiment: '', asked: 0 };
 const lease = 15 * MINUTE;
+const slots = JSON.stringify(Array.from({ length: SLOTS }, (_unused, index) => savedGame(index)));
 
 async function desk(database: Db, own: string, now: number) {
   const company = await companyOf(database, own);
@@ -51,7 +54,11 @@ async function desk(database: Db, own: string, now: number) {
         planet: string;
         city: number;
         orbit: number;
+        people: number;
+        berths: number;
         excluded: string;
+        deployed: string | null;
+        pledge: string | null;
       }
   >([
     database.prepare('SELECT * FROM command_preferences WHERE account_id = ?1').bind(own),
@@ -70,10 +77,20 @@ async function desk(database: Db, own: string, now: number) {
         `SELECT (SELECT copy FROM places WHERE account_id = ?1 AND until > ?2) AS city,
         (SELECT copy FROM orbits WHERE account_id = ?1 AND until > ?2) AS orbit,
         (SELECT planet FROM orbits WHERE account_id = ?1 AND until > ?2) AS planet,
+        (SELECT count(*) FROM places WHERE until > ?2 AND copy =
+           (SELECT copy FROM places WHERE account_id = ?1 AND until > ?2)) AS people,
+        (SELECT count(DISTINCT place) FROM orbits WHERE until > ?2 AND (planet, copy) =
+           (SELECT planet, copy FROM orbits WHERE account_id = ?1 AND until > ?2)) AS berths,
+        (SELECT CASE WHEN json_valid(body) THEN json_extract(body, '$.pledge') END FROM saves WHERE account_id = ?1 AND game = json_extract(?4, '$[' ||
+           coalesce((SELECT slot FROM places WHERE account_id = ?1 AND slot >= 0 AND until > ?2),
+           (SELECT slot FROM orbits WHERE account_id = ?1 AND slot >= 0 AND until > ?2), 0) || ']')) AS pledge,
+        (SELECT (SELECT json_group_array(value) FROM json_each(flight.pilots)
+           WHERE value NOT IN (SELECT value FROM json_each(flight.inactive)))
+           FROM command_flights AS flight WHERE ${currentFlight} ORDER BY flight.until DESC, flight.receipt DESC LIMIT 1) AS deployed,
         (SELECT json_group_array(pilot) FROM command_contacts WHERE bond = 'blocked'
            AND account_id IN (SELECT value FROM json_each(?3))) AS excluded`,
       )
-      .bind(own, now, JSON.stringify(company?.members ?? [own])),
+      .bind(own, now, JSON.stringify(company?.members ?? [own]), slots),
   ]);
   const preferences: Preferences = settings?.results[0] ?? defaults;
   const ties = new Map<string, Tie>(friendships?.results.map((tie) => [tie.pilot, tie]));
@@ -94,13 +111,17 @@ function reserve(database: Db, owner: string, id: string, now: number, automatic
     .prepare(
       `INSERT INTO command_duty (pilot, owner, automatic, since, until)
      SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) < ?6
+     WHERE NOT EXISTS (SELECT 1 FROM command_flights AS flight WHERE flight.until > ?4
+        AND (flight.owner = ?2 OR flight.company = (SELECT company_id FROM company_members WHERE account_id = ?2)))
+       AND (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) < ?6
        AND (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) <
           4 - max(1, (SELECT count(*) FROM company_members WHERE company_id =
             (SELECT company_id FROM company_members WHERE account_id = ?2)))
        AND NOT EXISTS (SELECT 1 FROM command_flights, json_each(command_flights.pilots) WHERE until > ?4 AND value = ?1)
        AND (?3 = 0 OR EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?2 AND fill = 1))
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?2 AND pilot = ?1 AND bond = 'blocked')
+       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE pilot = ?1 AND bond = 'blocked'
+         AND (account_id = ?2 OR account_id IN (SELECT account_id FROM company_members WHERE company_id =
+            (SELECT company_id FROM company_members WHERE account_id = ?2))))
        AND NOT EXISTS (SELECT 1 FROM company_members JOIN companies ON companies.id = company_id
          WHERE account_id = ?2 AND leader_id != ?2)
      ON CONFLICT (pilot) DO UPDATE SET owner = ?2, automatic = ?3, since = ?4, until = ?5
@@ -125,7 +146,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         .prepare('UPDATE command_duty SET until = ?2 WHERE owner = ?1 AND until > ?3')
         .bind(own, now + lease, now),
     );
-  if (preferences.fill && free > keep.length) {
+  if (preferences.fill && view.here.deployed === null && free > keep.length) {
     const used = new Set(keep.map((id) => people[Number(id.slice(1))]!.role));
     const options = people.filter(
       (person) =>
@@ -135,16 +156,20 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         !busy.has(person.id) &&
         (ties.get(person.id)?.cooldown ?? 0) <= now,
     );
+    // Break otherwise identical ties differently across leaders arriving on the same watch.
+    const rotation = Array.from(own).reduce((seed, char) => roll(seed + char.charCodeAt(0)), Math.floor(now / HOUR));
     const interest = (person: Pilot) => {
       const tie = ties.get(person.id);
       return (
+        // On contested fronts, a commander cannot deploy on the opposing side.
+        (person.pledge === view.here.pledge ? 180 : 0) +
         (tie?.auxiliary ? 80 : 0) +
         (tie?.bond === 'friend' ? 40 : 0) +
         (person.union === preferences.regiment ? 18 : 0) +
         (person.planet === view.here.planet ? 8 : 0) +
         Math.min(10, tie?.history ?? 0) +
         (used.has(person.role) ? 0 : 15) +
-        (roll(person.seed + Math.floor(now / HOUR)) % 9)
+        (roll(person.seed + rotation) % 900) / 100
       );
     };
     for (let slot = keep.length; slot < free && options.length; slot++) {
@@ -162,6 +187,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
 function canInvite(view: Desk, own: string, id: string) {
   return (
     view.leader === own &&
+    view.here.deployed === null &&
     !view.busy.has(id) &&
     !view.excluded.has(id) &&
     (view.assigned.length < view.free || view.assigned.some((seat) => seat.automatic))
@@ -171,7 +197,8 @@ function canInvite(view: Desk, own: string, id: string) {
 // An invitation requires an actual shared sortie. A declined invitation cannot repeat on the next poll.
 async function approach(database: Db, own: string, view: Desk, people: Pilot[], now: number) {
   const { preferences, ties, busy } = view;
-  if (!preferences.invites || (preferences.asked && now - preferences.asked < 6 * HOUR)) return;
+  if (view.here.deployed !== null || !preferences.invites || (preferences.asked && now - preferences.asked < 6 * HOUR))
+    return;
   const list = [...ties.values()].filter((tie) => {
     if (!tie.history || tie.muted || tie.cooldown > now) return false;
     const pilot = people[Number(tie.pilot.slice(1))];
@@ -183,9 +210,14 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
   if (!tie) return;
   const pilot = people[Number(tie.pilot.slice(1))]!;
   const friend = tie.bond === 'friend';
-  const line = friend
-    ? 'Got room for another run? I can bring my ' + pilot.role.toLowerCase() + '.'
-    : 'Good running with you. ' + tie.memory + ' Keep in touch?';
+  const ask = {
+    Quiet: ['Room for one?', 'Glad we made contact. Add me?'],
+    Loyal: ['Got room for another run? I can bring my ' + pilot.role.toLowerCase() + '.', 'Keep in touch?'],
+    Careful: ['Checking my kit. Got a spare pad?', 'I’d fly with you again. Stay in touch?'],
+    Bold: ['Ready to go again? I’ll take point.', 'Next one’s on me. Add me?'],
+    Restless: ['Still around? I’m looking for a drop.', 'Find me when you’re heading out again.'],
+  }[pilot.trait];
+  const line = friend ? ask[0]! : tie.memory + ' ' + ask[1]!;
   const result = await database.batch([
     database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own),
     database
@@ -217,16 +249,28 @@ export async function watch(database: Db, own: string, now: number, named = true
   const records = await population(database, now);
   const people = records.map((record, index) => pilot(index, record, now));
   let view = await desk(database, own, now);
-  if (named && (await staff(database, own, view, people, now))) view = await desk(database, own, now);
+  for (let attempt = 0; named && attempt < 3; attempt++) {
+    if (!(await staff(database, own, view, people, now))) break;
+    view = await desk(database, own, now);
+    if (!view.preferences.fill || view.assigned.length >= view.free) break;
+  }
   if (named && (await approach(database, own, view, people, now)) === false) view = await desk(database, own, now);
   const { preferences, here, assigned, ties, busy, leader } = view;
   const planet = here.planet ?? 'Raum';
   const available = people.filter((person) => !busy.has(person.id));
   const where = locations(available, planet, now, here.city ?? 1, here.orbit ?? 0);
   const visible = (person: Pilot) => ties.get(person.id)?.bond !== 'blocked';
-  const court = where.court.filter(visible);
-  const orbit = where.orbit.filter(visible);
+  // A player takes a place before any viewer's block list is applied. The same pilots
+  // are present for everyone in a copy, including the speakers on its radio.
+  const court = where.court.slice(0, Math.max(0, COURT_PLACES - here.people)).filter(visible);
+  const orbit = where.orbit.slice(0, Math.max(0, ORBIT_PLACES - here.berths)).filter(visible);
   const party = assigned.map((seat) => aboard(people[Number(seat.pilot.slice(1))]!, now, planet));
+  const deployed =
+    here.deployed === null
+      ? undefined
+      : (JSON.parse(here.deployed) as string[])
+          .filter((id) => validPilot(id) && !view.excluded.has(id))
+          .map((id) => ({ ...people[Number(id.slice(1))]!, online: true, task: 'In the field', listing: '', planet }));
   const cards = new Map<string, Pilot>();
   for (const id of ties.keys()) {
     const tie = ties.get(id)!;
@@ -237,7 +281,7 @@ export async function watch(database: Db, own: string, now: number, named = true
   for (const person of available.filter((entry) => entry.union === preferences.regiment)) cards.set(person.id, person);
   for (const person of available.filter((entry) => entry.listing && visible(entry)).slice(0, 8))
     cards.set(person.id, person);
-  for (const person of [...court, ...orbit, ...party]) cards.set(person.id, person);
+  for (const person of [...court, ...orbit, ...party, ...(deployed ?? [])]) cards.set(person.id, person);
   const contacts = [...cards.values()].map((person): Contact => {
     const tie = ties.get(person.id);
     const assigned = party.some((other) => other.id === person.id);
@@ -246,6 +290,7 @@ export async function watch(database: Db, own: string, now: number, named = true
       ...person,
       bond: tie?.bond ?? 'none',
       assigned,
+      available: !!(person.online && canInvite(view, own, person.id)),
       invited: !!(preferences.invites && !muted && tie && tie.invited > now && canInvite(view, own, person.id)),
       shared: tie?.history ?? 0,
       memory: tie?.memory ?? '',
@@ -260,6 +305,7 @@ export async function watch(database: Db, own: string, now: number, named = true
     court,
     orbit,
     party,
+    ...(deployed && { deployed }),
     contacts,
     leader: leader === own,
     hosted: view.hosted,
@@ -291,21 +337,26 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
   const view = await desk(database, own, now);
   const { preferences, leader, ties, free, busy, assigned } = view;
   const edits = [database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own)];
-  const release = (automatic: boolean) =>
-    database
-      .prepare('DELETE FROM command_duty WHERE owner = ?1 AND (pilot = ?2 OR (?3 = 1 AND automatic = 1))')
-      .bind(own, id ?? '', Number(automatic));
+  const release = () =>
+    database.prepare('DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?2').bind(own, id ?? '');
   if (verb === 'fill' || verb === 'radio' || verb === 'invites') {
     if (verb === 'fill' && leader !== own) return 'Only the Company leader can call reinforcements.';
     edits.push(
       database.prepare(`UPDATE command_preferences SET ${verb} = 1 - ${verb} WHERE account_id = ?1`).bind(own),
     );
-    if (verb === 'fill' && preferences.fill) edits.push(release(true));
-    if (verb === 'invites' && preferences.invites)
+    if (verb === 'fill')
       edits.push(
         database
           .prepare(
-            "UPDATE command_contacts SET invited = 0, bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1",
+            'DELETE FROM command_duty WHERE owner = ?1 AND automatic = 1 AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND fill = 0)',
+          )
+          .bind(own),
+      );
+    if (verb === 'invites')
+      edits.push(
+        database
+          .prepare(
+            "UPDATE command_contacts SET invited = 0, bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1 AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND invites = 0)",
           )
           .bind(own),
       );
@@ -314,7 +365,13 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
     edits.push(database.prepare("UPDATE command_preferences SET regiment = '' WHERE account_id = ?1").bind(own));
   } else {
     if (!validPilot(id)) return 'Choose an AI commander.';
-    const person = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
+    const original = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
+    const deployed = (JSON.parse(view.here.deployed ?? '[]') as string[]).includes(id);
+    const person = deployed
+      ? { ...original, online: true, task: 'In the field', listing: '' }
+      : assigned.some((seat) => seat.pilot === id)
+        ? aboard(original, now, view.here.planet ?? 'Raum')
+        : original;
     const tie = ties.get(id);
     const bond = tie?.bond ?? 'none';
     if (bond === 'blocked' && verb !== 'unblock') return 'That commander is blocked.';
@@ -349,7 +406,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
             now + 7 * 24 * HOUR,
           ),
         );
-        if (verb === 'block') edits.push(release(false));
+        if (verb === 'block') edits.push(release());
         break;
       case 'mute':
         edits.push(set('muted = 1 - muted, invited = 0'));
@@ -359,9 +416,10 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         break;
       case 'dismiss':
         if (leader !== own) return 'Only the leader can dismiss a crew.';
-        edits.push(release(false), set('invited = 0, cooldown = ?3', now + HOUR));
+        edits.push(release(), set('invited = 0, cooldown = ?3', now + HOUR));
         break;
       case 'invite': {
+        if (view.here.deployed !== null) return 'Wait until your squad is back on deck.';
         if (leader !== own || view.excluded.has(id)) return 'This crew cannot accept that invitation.';
         if (!person.online && (tie?.invited ?? 0) <= now) return 'Off duty. Try again later.';
         if (busy.has(id)) return 'Already assigned to a crew.';
@@ -388,9 +446,10 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         return result[spot]?.meta.changes ? null : 'That spot has already been taken.';
       }
       case 'enlist':
+        if (preferences.regiment) return 'Leave your current Union first.';
         edits.push(
           database
-            .prepare('UPDATE command_preferences SET regiment = ?2 WHERE account_id = ?1')
+            .prepare("UPDATE command_preferences SET regiment = ?2 WHERE account_id = ?1 AND regiment = ''")
             .bind(own, person.union),
         );
         break;

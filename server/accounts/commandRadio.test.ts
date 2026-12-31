@@ -6,8 +6,10 @@ import { accounts } from './accountsForTests.ts';
 import { stay } from './places.ts';
 import { answerTo, intent } from './commandVoice.ts';
 import { keepSave } from './saves.ts';
-import { savedGame } from '../../shared/rooms/roomNames.ts';
+import { COURT_PLACES, ORBIT_PLACES, savedGame } from '../../shared/rooms/roomNames.ts';
 import { orbit } from './orbit.ts';
+import { muster, seated, standDown } from './commandFlights.ts';
+import type { Statement } from './database.ts';
 
 async function lobby() {
   const made = accounts();
@@ -66,6 +68,11 @@ test('a delayed Court answer is shared once and follows the source line, room, m
   assert.match(reply.name, /^\[AI\] /);
   assert.match(reply.text, /deposit/i);
   assert.ok(reply.pilot);
+  assert.equal(reply.source, sent.lines[0]!.id);
+  assert.equal(readChatFeed({ ...feed, lines: [reply] }), null);
+  assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p500' }] }), null);
+  assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p09' }] }), null);
+  assert.equal(readChatFeed({ ...feed, lines: [{ ...sent.lines[0], source: reply.id }] }), null);
   assert.deepEqual((await ada.read('court')).lines, feed.lines);
   assert.equal((await cal.read('court')).lines.length, 0);
   assert.equal(await rows('chat_lines'), 1);
@@ -177,4 +184,171 @@ test('the same host can use private AI chat before and after opening a Company, 
   const answer = (await ada.read('company')).lines.at(-1)!;
   assert.ok(hosted.party.some((member) => member.id === answer.pilot));
   assert.equal((await ben.read('court')).lines.length, 0);
+});
+
+test('quiet polls, legacy sends and unrelated human chat use a single batch after authentication', async () => {
+  const { ada, ben, clock, tripsOf, planOf } = await lobby();
+  const roster = await ada.order('fill:');
+  const target = roster.court[0]!;
+  const first = await ada.send('court', '@Ben is ' + target.name + ' ready?');
+  const check = async () => {
+    clock.now += 8000;
+    const trips = await tripsOf(() => ben.read('court'));
+    assert.equal(trips.length, 2);
+    const history = trips.at(-1)!.find((sql) => sql.includes('voice.callsign'))!;
+    const plan = await planOf(history);
+    assert.ok(
+      plan.some((step) => step.includes('radio_room (room=?')),
+      plan.join(' '),
+    );
+    assert.ok((await ben.read('court')).lines.every((line) => !line.pilot));
+  };
+  await check();
+  await ada.send('court', 'maybe tomorrow');
+  await check();
+  await ada.read('court', { text: 'hello', scope: first.scope, radio: false });
+  await check();
+});
+
+test('a reported or blocked human question takes its reply out of the same feed', async () => {
+  const { ada, ben, clock, ask } = await lobby();
+  const prompt = await ada.send('court', 'hey, what level are you?');
+  clock.now += 8500;
+  const feed = await ben.read('court');
+  assert.equal(feed.lines.length, 2);
+  const report = (id: string) =>
+    ask('POST', '/v1/chat/report', { token: ben.token, body: { channel: 'court', scope: feed.scope, id } });
+  assert.equal((await report(prompt.lines[0]!.id)).status, 200);
+  assert.equal((await ben.read('court')).lines.length, 0);
+  assert.equal((await report(feed.lines[1]!.id)).status, 404);
+  assert.equal((await ada.read('court')).lines.length, 2);
+  clock.now += 15000;
+  await ada.send('court', 'where is the shop?');
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 2);
+  const blocked = await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'block', name: 'Ada' } });
+  assert.equal(blocked.status, 200);
+  assert.equal((await ben.read('court')).lines.length, 0);
+});
+
+test('the sole pilot in flight can answer after the deck lease ends and stand-down closes private chat', async () => {
+  const { ada, ask, database, clock } = await lobby();
+  const file = { alias: 'Ada', intro: { seed: 7 } };
+  assert.ok(await keepSave(database, ada.id, savedGame(0), JSON.stringify(file), clock.now, true));
+  const deck = await ada.order('fill:');
+  const pilot = deck.party[1]!;
+  const before = await ada.read('company');
+  assert.ok(await muster(database, 'private', ada.id, 0, [pilot.id], clock.now));
+  const deployed = await ada.order('fill:');
+  assert.equal(deployed.party.length, 0);
+  assert.deepEqual(
+    deployed.deployed?.map((row) => row.id),
+    [pilot.id],
+  );
+  const sent = await ada.send('company', 'where are you?');
+  assert.notEqual(sent.scope, before.scope);
+  clock.now += 8000;
+  const answer = (await ada.read('company')).lines.at(-1)!;
+  assert.equal(answer.pilot, pilot.id);
+  assert.match(answer.text, /in the field/i);
+  await standDown(database, 'private');
+  const body = { channel: 'company', scope: sent.scope, text: 'still here?' };
+  assert.equal((await ask('POST', '/v1/chat', { token: ada.token, body })).status, 409);
+});
+
+test('a pad claimed between reading a Company roster and speaking cancels the old pilot’s reply', async () => {
+  const { ada, ben, ask, database, clock, rows } = await lobby();
+  const file = { alias: 'Ada', intro: { seed: 7 } };
+  assert.ok(await keepSave(database, ada.id, savedGame(0), JSON.stringify(file), clock.now, true));
+  await ada.order('fill:');
+  const deck = await ada.order('host:');
+  const pilot = deck.party[0]!;
+  assert.ok(await muster(database, 'late', ada.id, 0, [pilot.id], clock.now));
+  const invite = await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name: 'Ben' } });
+  assert.equal(invite.status, 200);
+  const join = await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'accept', name: 'Ada' } });
+  assert.equal(join.status, 200);
+  const sent = await ben.send('company', '@' + pilot.name + ' what level are you?');
+  clock.now += 8000;
+  let replaced = false;
+  const batch = database.batch.bind(database);
+  database.batch = async <Row>(statements: Statement[]) => {
+    const answer = await batch<Row>(statements);
+    if (statements.some((item) => 'sql' in item && String(item.sql).includes(' AS deployed'))) {
+      database.batch = batch;
+      await seated(database, 'late', [pilot.id], 1);
+      replaced = true;
+    }
+    return answer;
+  };
+  assert.deepEqual((await ada.read('company')).lines, sent.lines);
+  assert.equal(replaced, true);
+  assert.equal(await rows('command_radio'), 0);
+  assert.deepEqual((await ben.read('company')).lines, sent.lines);
+  clock.now += 15000;
+  await ada.send('company', 'anyone here?');
+  clock.now += 8000;
+  assert.equal((await ben.read('company')).lines.length, 2);
+  assert.equal(await rows('command_radio'), 0);
+});
+
+test('full copies give every place to players before choosing public speakers', async () => {
+  const { ada, ben, clock, rows, database } = await lobby();
+  const extra = Array.from({ length: ORBIT_PLACES - 1 }, (_unused, index) => 'crew' + index);
+  const guests = JSON.stringify(extra);
+  await database
+    .prepare('INSERT INTO accounts (id, created_at) SELECT value, ?2 FROM json_each(?1)')
+    .bind(guests, clock.now)
+    .run();
+  const people = [ada.id, ben.id, ...extra.slice(0, COURT_PLACES - 2)];
+  await stay(
+    database,
+    1,
+    people.map((account) => ({ account, network: account, slot: 0 })),
+    people,
+    clock.now,
+  );
+  const full = await ada.order('invites:');
+  assert.equal(full.court.length, 0);
+  await ada.send('court', 'ready?');
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 1);
+  assert.equal(await rows('command_radio'), 0);
+  await stay(database, 1, [], [], clock.now);
+  const file = { alias: 'Ada', planet: 'Raum', cleared: true, intro: { vessel: 'Iron Dawn', livery: 0 } };
+  assert.ok(await keepSave(database, ada.id, savedGame(0), JSON.stringify(file), clock.now, true));
+  await orbit(database, ada.id, 0, clock.now);
+  await database
+    .prepare(
+      `INSERT INTO orbits (account_id,ship,planet,copy,place,callsign,vessel,livery,until,slot)
+    SELECT value,value,'Raum',0,key+1,value,'Dawn',0,?2,0 FROM json_each(?1)`,
+    )
+    .bind(guests, clock.now + 90000)
+    .run();
+  assert.equal((await ada.order('invites:')).orbit.length, 0);
+  await ada.send('orbit', 'hey, anyone around?');
+  clock.now += 8000;
+  assert.equal((await ada.read('orbit')).lines.length, 1);
+  assert.equal(await rows('command_radio'), 0);
+  // A passenger aboard another vessel does not take an extra berth.
+  await database.prepare('UPDATE orbits SET place = 0, ship = ?1 WHERE account_id = ?2').bind(ada.id, extra[0]!).run();
+  assert.equal((await ada.order('invites:')).orbit.length, 1);
+});
+
+test('a human sharing an AI callsign keeps priority in their own room even if they leave before a reply', async () => {
+  const { ada, ben, clock, rows, database } = await lobby();
+  const watch = await ada.order('invites:');
+  const target = watch.court[0]!;
+  await database
+    .prepare('UPDATE accounts SET username = ?2, username_key = lower(?2) WHERE id = ?1')
+    .bind(ben.id, target.name)
+    .run();
+  await ada.send('court', '@' + target.name + ' what level are you?');
+  await database.prepare('UPDATE places SET copy = 3 WHERE account_id = ?1').bind(ben.id).run();
+  clock.now += 8000;
+  assert.equal((await ada.read('court')).lines.length, 1);
+  assert.equal(await rows('command_radio'), 0);
+  await ada.send('court', '@' + target.name + ' what ship do you fly?');
+  clock.now += 8000;
+  assert.equal((await ada.read('court')).lines.at(-1)?.pilot, target.id);
 });

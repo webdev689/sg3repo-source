@@ -273,7 +273,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     for (let seat = all.length; seat < names.length; seat++) door.leave(seat);
     told = null;
     flown = {
-      loans: new Loans(),
+      loans: new Loans(parts.seated),
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
       seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
@@ -366,7 +366,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     for (const each of down) flight.last[seatOf(each)] = flight.clock;
     if (ended !== null && !flight.over++) settle(flight, true);
     flight.deserted = down.length ? 0 : flight.deserted + 1;
-    if (flight.clock % TICK_HZ === 0 && flight.loans.refresh(flight, there.values())) news();
+    if (flight.clock % TICK_HZ === 0 && flight.loans.refresh(flight, there.values(), DESERTED * TICK_HZ)) news();
     if (flight.over ? down.length && flight.over < ENDS * TICK_HZ : flight.deserted < patience) return;
     if (!flight.over) settle(flight, false);
     flown = null;
@@ -437,7 +437,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   /** What a page that follows the mission is told of it now: all it has yet to hear of the last half second, or the
    *  next pieces of what it missed. */
   function stretches(flight: Flown, commander: Commander): Uint8Array[] {
-    if (!commander.next || commander.next > flight.told) return [];
+    if (!commander.next || commander.next > flight.told || !landed(commander)) return [];
     const lately = flight.recent.filter(
       (_stretch, index) => (flight.recent[index + 1]?.first ?? Infinity) > commander.next,
     );
@@ -468,6 +468,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         ...{ say: SILENT, goers: [], heard: 0 },
         ...{ owedRally: true, owedGround: false, grounds: 0, next: 0, quiet: 0 },
       });
+      // The first bulletin should offer a vacant place instead of telling the arrival they missed departure.
+      if (flown) flown.loans.refresh(flown, there.values(), DESERTED * TICK_HZ);
       news();
       return joins;
     },
@@ -477,7 +479,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       there.delete(player);
       if (count !== null) calm();
       const seat = seatOf(commander);
-      if (seat >= 0) leave(flown!, seat);
+      if (seat >= 0) {
+        leave(flown!, seat);
+        flown!.loans.leave(flown!, seat);
+      }
       // One that has ended and been paid for has nothing to wait for.
       if (flown && !flown.over && !there.size) forsake(flown);
       plan();
@@ -533,10 +538,14 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       }
       if (JSON.stringify(say) === was) return ANSWER.taken;
       commander.goers = goersOf(commander, say.squad);
-      if (bound(commander)) flown!.left.delete(seatOf(commander));
-      else if (before) {
-        flown!.left.add(seatOf(commander));
-        leave(flown!, seatOf(commander));
+      const seat = seatOf(commander);
+      if (bound(commander)) {
+        flown!.left.delete(seat);
+        flown!.loans.board(flown!, seat);
+      } else if (before) {
+        flown!.left.add(seat);
+        leave(flown!, seat);
+        flown!.loans.leave(flown!, seat);
       }
       commander.next = landed(commander) ? say.down!.from || 1 : 0;
       commander.owedGround = bound(commander) && say.down?.ground !== '' && !commander.next;
@@ -569,7 +578,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         commander.owedRally = false;
         return rallyBytes(rallyFor(commander));
       }
-      if (flown && commander.owedGround) {
+      if (flown && commander.owedGround && bound(commander)) {
         commander.owedGround = false;
         if (++commander.grounds <= GROUNDS) return groundBytes(flown.ground);
       }

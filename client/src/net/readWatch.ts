@@ -1,16 +1,15 @@
 // Human social records remain usable when an older service omits AI, or sends an incomplete watch.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import type { Contact, Pilot, Watch } from '../../../shared/commanders.ts';
+import { POPULATION, validPilot, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
 
 const words = (value: unknown) => typeof value === 'string' && value.length <= 512;
-const list = (value: unknown) => Array.isArray(value) && value.length <= 500;
+const list = (value: unknown) => Array.isArray(value) && value.length <= POPULATION;
 const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
 function pilot(value: unknown): value is Pilot {
   if (!value || typeof value !== 'object') return false;
   const row = value as Pilot;
   return (
-    words(row.id) &&
-    /^p\d{1,3}$/.test(row.id) &&
+    validPilot(row.id) &&
     words(row.name) &&
     !!row.name &&
     Object.hasOwn(FACTION_NAMES, row.pledge) &&
@@ -29,6 +28,7 @@ function contact(value: unknown): value is Contact {
   return (
     ['none', 'request', 'friend', 'blocked'].includes(row.bond) &&
     [row.assigned, row.invited, row.muted, row.auxiliary].every((flag) => typeof flag === 'boolean') &&
+    (row.available === undefined || typeof row.available === 'boolean') &&
     count(row.shared) &&
     words(row.memory) &&
     words(row.line)
@@ -47,15 +47,20 @@ export function readWatch(value: unknown): Watch | undefined {
     !data.contacts.every(contact)
   )
     return;
-  const ids = new Set(data.contacts.map((row) => row.id));
+  const ids = new Map(data.contacts.map((row) => [row.id, row]));
   if (ids.size !== data.contacts.length) return;
-  for (const rows of [data.court, data.orbit, data.party]) {
+  const groups = [data.court, data.orbit, data.party];
+  if (data.deployed !== undefined) groups.push(data.deployed);
+  for (const rows of groups) {
     if (!list(rows)) return;
     const seen = new Set<string>();
     for (const row of rows) {
-      if (!pilot(row) || !ids.has(row.id) || seen.has(row.id)) return;
+      if (!pilot(row) || seen.has(row.id)) return;
+      const card = ids.get(row.id);
+      if (!card || card.name !== row.name || card.seed !== row.seed || card.pledge !== row.pledge) return;
       seen.add(row.id);
     }
   }
+  if (data.party.length > 3 || (data.deployed?.length ?? 0) > 3) return;
   return data;
 }

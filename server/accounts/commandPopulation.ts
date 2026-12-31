@@ -1,13 +1,13 @@
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
-import type { Pilot } from '../../shared/commanders.ts';
+import { type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { FACTIONS } from '../../shared/war/territory.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
-import type { Front, War } from '../../shared/war/war.ts';
+import { begin, type Front, type War } from '../../shared/war/war.ts';
 import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
 
-export const POPULATION = 500;
+export { POPULATION };
 export function roll(key: number) {
   let state = Math.imul(key ^ (key >>> 16), 0x7feb352d);
   state = Math.imul(state ^ (state >>> 15), 0x846ca68b);
@@ -35,6 +35,9 @@ function callsign(tag: number) {
   const index = ((tag - 300) * 137) % 400;
   return handles[index % handles.length]! + tails[Math.floor(index / handles.length)]!;
 }
+// Let a chat poll recognize a call without projecting all 500 service records.
+export const pilotNames = new Set(Array.from({ length: POPULATION }, (_unused, tag) => callsign(tag).toLowerCase()));
+
 const first =
   'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(
     ' ',
@@ -160,11 +163,11 @@ function develop(record: RecordOfService, success: boolean, level: number) {
 
 function send(index: number, records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
   const record = records[index]!;
+  record.front = '';
   if (leave.has('p' + index)) {
     record.order = 'On attachment';
     return;
   }
-  record.front = '';
   if (!awake(index, hour)) {
     record.order = 'Off duty';
     return;
@@ -233,6 +236,7 @@ export function advance(records: RecordOfService[], hour: number, fronts: readon
 export const startWatch = () => Array.from({ length: POPULATION }, (_unused, index) => enlisted(index));
 
 interface Archive {
+  last_seq: number;
   hour: number;
   body: string;
 }
@@ -243,11 +247,13 @@ export async function population(database: Db, now: number) {
   const hour = Math.floor(now / HOUR);
   if (cache?.database === database && cache.hour === hour) return cache.records;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const row = await database.prepare('SELECT hour, body FROM command_population WHERE id = 1').first<Archive>();
+    const row = await database
+      .prepare('SELECT hour, body, last_seq FROM command_population WHERE id = 1')
+      .first<Archive>();
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
     if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;
-      const [map, attached, reports] = await database.batch<{ body: string; pilot: string; won: number }>([
+      const [map, attached, reports] = await database.batch<{ body: string; pilot: string; won: number; seq: number }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
         database
           .prepare(
@@ -256,23 +262,21 @@ export async function population(database: Db, now: number) {
           )
           .bind(now),
         database
-          .prepare(
-            'SELECT pilot, max(won) AS won FROM command_actions WHERE at >= ?1 AND at < ?2 GROUP BY receipt, pilot',
-          )
-          .bind(previous * HOUR, hour * HOUR),
+          .prepare('SELECT seq, pilot, won FROM command_sorties WHERE seq > ?1 ORDER BY seq')
+          .bind(row?.last_seq ?? 0),
       ]);
       const war = map?.results[0]?.body;
-      const fronts = war ? (JSON.parse(war) as War).fronts : [];
+      const fronts = war ? (JSON.parse(war) as War).fronts : begin(hour).fronts;
       const leave = new Set(attached?.results.map(({ pilot }) => pilot));
       for (const report of reports?.results ?? []) develop(records[Number(report.pilot.slice(1))]!, !!report.won, 1);
       // Do not generate months of missions against one stale frontier following an extended outage.
       for (let tick = Math.max(previous + 1, hour - 23); tick <= hour; tick++) advance(records, tick, fronts, leave);
       const write = await database
         .prepare(
-          `INSERT INTO command_population (id, hour, body) VALUES (1, ?1, ?2)
-         ON CONFLICT (id) DO UPDATE SET hour = ?1, body = ?2 WHERE hour = ?3`,
+          `INSERT INTO command_population (id, hour, body, last_seq) VALUES (1, ?1, ?2, ?4)
+         ON CONFLICT (id) DO UPDATE SET hour = ?1, body = ?2, last_seq = ?4 WHERE hour = ?3`,
         )
-        .bind(hour, JSON.stringify(records), previous)
+        .bind(hour, JSON.stringify(records), previous, reports?.results.at(-1)?.seq ?? row?.last_seq ?? 0)
         .run();
       if (!write.meta.changes) continue;
     }

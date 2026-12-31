@@ -11,7 +11,8 @@ import {
   type ChatLine,
   cleanLine,
 } from '../../shared/chat.ts';
-import { radio, reportRadio } from './commandRadio.ts';
+import { currentFlight } from './commandFlights.ts';
+import { radio, radioStatus, radioHistory, radioTarget, reportRadio, type Transmission } from './commandRadio.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { AWAY_MS } from './companies.ts';
 import type { Db } from './database.ts';
@@ -35,24 +36,34 @@ const PRESENT: Record<ChatChannel, string> = {
       AND (ship = ?1 OR EXISTS (SELECT 1 FROM company_members JOIN companies ON companies.id = company_id
         WHERE company_members.account_id = ?1 AND companies.leader_id = orbits.ship))
       AND NOT EXISTS (SELECT 1 FROM places WHERE account_id = ?1 AND slot >= 0 AND until > ?2)`,
-  company: `WITH present AS (
+  company: `WITH deployed AS (
+      SELECT receipt, pilots, inactive FROM command_flights AS flight WHERE ${currentFlight}
+        ORDER BY flight.until DESC, flight.receipt DESC LIMIT 1
+    ), attached AS (
+      SELECT value AS pilot, receipt AS since FROM deployed, json_each(pilots)
+        WHERE value NOT IN (SELECT value FROM json_each(inactive))
+          AND value NOT IN (SELECT pilot FROM command_contacts WHERE account_id = ?1 AND bond = 'blocked')
+      UNION ALL SELECT pilot, since FROM command_duty WHERE owner = ?1 AND until > ?2
+        AND NOT EXISTS (SELECT 1 FROM deployed)
+    ), present AS (
       SELECT company_id, account_id, seat FROM company_members JOIN chat_seats USING (account_id)
       JOIN seen USING (account_id) WHERE seen_at >= ?2 - ${AWAY_MS}
         AND company_id = (SELECT company_id FROM company_members WHERE account_id = ?1) ORDER BY seat)
     SELECT json_array('company', company_id) AS room, seat,
       (SELECT json_group_array(seat) FROM present) AS audience, NULL AS planet FROM present
     WHERE account_id = ?1 AND ((SELECT count(*) FROM present) >= 2 OR
-       EXISTS (SELECT 1 FROM command_hosts AS hosted JOIN command_duty ON owner = hosted.account_id
-         WHERE hosted.account_id = ?1 AND until > ?2))
-    UNION ALL SELECT json_array('attachment', ?1, group_concat(pilot || '-' || since, ',' ORDER BY pilot)), NULL, NULL, NULL
-      FROM command_duty WHERE owner = ?1 AND until > ?2
-      AND NOT EXISTS (SELECT 1 FROM company_members WHERE account_id = ?1) HAVING count(*) > 0`,
+       (EXISTS (SELECT 1 FROM command_hosts WHERE account_id = ?1 AND company_id = present.company_id)
+         AND EXISTS (SELECT 1 FROM attached)))
+    UNION ALL SELECT json_array('attachment', ?1, json_group_array(json_array(pilot, since) ORDER BY pilot)), NULL, NULL, NULL
+      FROM attached WHERE NOT EXISTS (SELECT 1 FROM company_members WHERE account_id = ?1) HAVING count(*) > 0`,
 };
 
 interface Place {
   readonly room: string;
   readonly audience: string | null;
   readonly planet: string | null;
+  readonly enabled?: number;
+  readonly prompt?: string | null;
 }
 
 const scopeFor = (hash: string, { room, audience }: Place) => hashOf(JSON.stringify([hash, room, audience]));
@@ -108,27 +119,50 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     return result.meta.changes === 1 ? json({ reported: true }) : refused(404, 'That message cannot be reported.');
   }
 
-  const writes = [];
+  const statements = [];
   if (before) {
     const text = typeof body['text'] === 'string' ? cleanLine(body['text']) : null;
     if (!text) return refused(400, `Use one visible message of up to ${CHAT_LENGTH} characters.`);
     const folded = foldedLine(text);
     const why = refusalForLine(folded);
     if (why) return refused(400, why);
-    const radioOn = Number(body['radio'] === true);
-    writes.push(
+    // A username can coincide with a callsign. If a player with that name is here, the
+    // question belongs to them even if they leave before another page polls for a reply.
+    const target = body['radio'] === true ? radioTarget(text.toLowerCase()) : null;
+    const reserved = target
+      ? `AND NOT EXISTS (SELECT 1 FROM accounts AS recipient WHERE recipient.username_key = ?10
+          AND EXISTS (SELECT 1 FROM (${PRESENT[channel].replace(/\?1\b/g, 'recipient.id')}) AS addressed
+            WHERE addressed.room = ?4 AND addressed.audience IS ?5))`
+      : '';
+    const radioOn = Number(target !== null);
+    statements.push(
       database
         .prepare(
           `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded, allow_radio)
        SELECT ?6, ?1, room, audience, ?2, ?7, ?8,
-         ?9 AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0)
+         ?9 AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0) ${reserved}
        FROM (${member})
        WHERE room = ?4 AND audience IS ?5 AND ${ALLOWED}`,
         )
-        .bind(account, now, hash, before.room, before.audience, crypto.randomUUID(), text, folded, radioOn),
+        .bind(
+          account,
+          now,
+          hash,
+          before.room,
+          before.audience,
+          crypto.randomUUID(),
+          text,
+          folded,
+          radioOn,
+          ...(target ? [target] : []),
+        ),
     );
   }
-  const where = database.prepare(member).bind(account, now, hash);
+  // Get all three views in the same transaction. Neither an old scope nor a hidden prompt can
+  // reappear between the human feed and its replies.
+  const listening = body['radio'] === true;
+  if (listening) statements.push(database.prepare(radioHistory(member)).bind(account, now, hash));
+  const where = database.prepare(listening ? radioStatus(member) : member).bind(account, now, hash);
   const feed = database
     .prepare(
       `SELECT line.id, accounts.username AS name, line.words AS text, line.sent_at AS at
@@ -137,7 +171,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
        WHERE ${VISIBLE} ORDER BY line.sent_at DESC, line.rowid DESC LIMIT ${CHAT_LINES}`,
     )
     .bind(account, now, hash);
-  const batch = await database.batch<Place | ChatLine>([...writes, where, feed]);
+  const batch = await database.batch<Place | ChatLine | Transmission>([...statements, where, feed]);
   const place = batch.at(-2)?.results[0] as Place | undefined;
   if (!place || (before && (place.room !== before.room || place.audience !== before.audience))) return changed();
   if (before && !batch[0]?.meta.changes) {
@@ -155,8 +189,18 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     scope: await scopeFor(hash, place),
     ...(planet && { planet }),
     lines:
-      body['radio'] === true
-        ? await radio(database, account, channel, place, now, lines, member, hash).catch((error: unknown) => {
+      listening && place.enabled
+        ? await radio(
+            database,
+            account,
+            channel,
+            place,
+            now,
+            lines,
+            member,
+            hash,
+            batch.at(-3)!.results as Transmission[],
+          ).catch((error: unknown) => {
             console.error('AI radio unavailable', error);
             return lines;
           })

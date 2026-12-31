@@ -25,6 +25,12 @@ export function chatPlace(
   return court ? 'court' : orbit ? 'orbit' : mission && shell.playable() ? 'mission' : null;
 }
 
+// The deployed roster supersedes the deck, even when every AI seat was taken by a player.
+function hasCompany(ties: Ties | null) {
+  const watch = ties?.watch;
+  return !!ties?.company?.members.length || !!(watch?.deployed ?? watch?.party)?.length;
+}
+
 /** One post per change of place or ties, never one per frame. Blocking here also updates Social. */
 export class ChatDesk {
   private readonly accounts: Pick<AccountLink, 'chat' | 'revision'>;
@@ -60,7 +66,8 @@ export class ChatDesk {
       location,
       session: revision,
       self: current?.username ?? '',
-      company: !!current?.company || !!current?.watch?.party.length,
+      company: hasCompany(current),
+      ...(current?.watch?.radio === false && { radio: false }),
       blocked,
     });
   }
@@ -80,9 +87,7 @@ export class ChatDesk {
     const reject = (answer: string, reset = false): ChatAnswer => ({ kind: 'chatAnswer', ask, answer, reset });
     if (revision !== this.revision || !this.here || this.ties === this.stale || !this.ties?.username)
       return this.menus(reject('Open chat again after signing in.', true));
-    if (
-      choice.channel === 'company' ? !this.ties.company && !this.ties.watch?.party.length : choice.channel !== this.here
-    )
+    if (choice.channel === 'company' ? !hasCompany(this.ties) : choice.channel !== this.here)
       return this.menus(reject('This channel is unavailable here.', true));
     try {
       const target = block?.startsWith('[AI] ') ? choice.pilot : undefined;

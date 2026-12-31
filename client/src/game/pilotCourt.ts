@@ -8,13 +8,16 @@ import { shortest, type City } from '../gpu/raumData.ts';
 import { arrival } from './arrivalShots.ts';
 import { LANDINGS, landing } from './courtActors.ts';
 import { type CourtGuide, goals } from './courtGuide.ts';
-import { blockedPilots, type Traffic } from './pilotTraffic.ts';
+import { absentPilots, type Traffic } from './pilotTraffic.ts';
 import { pilotWalk, separation, toward, type Position, type Stop, type Walker } from './pilotWalk.ts';
 
 interface Errand {
   task: string;
+  dock: Position;
+  end: Stop;
   walk: NonNullable<ReturnType<typeof pilotWalk>>;
   joined?: number;
+  returning?: (seconds: number) => Walker | undefined;
   last?: Walker;
   greeting?: { at: number; kind: 'wave' | 'salute'; yaw: number };
 }
@@ -42,21 +45,41 @@ function destination(pilot: Pilot): Stop {
   return { x: face.nx * radius, z: face.nz * radius, yaw: face.yaw };
 }
 
-function plan(paths: Paths, pilot: Pilot, reserved: readonly Stop[], origin: Position) {
+function dockFor(pilot: Pilot, origin: Position, reserved: readonly Errand[]) {
+  const first = (pilot.seed >>> 0) % (LANDINGS - 1);
+  for (let i = 0; i < LANDINGS - 1; i++) {
+    const mark = landing(1 + ((first + i) % (LANDINGS - 1)));
+    const dock = { x: origin.x + mark.x, z: origin.z + mark.z };
+    if (!reserved.some((other) => separation(other.dock, dock) < 0.8)) return dock;
+  }
+  return;
+}
+
+function* destinations(pilot: Pilot): Generator<Stop> {
   const stop = destination(pilot);
-  const seed = pilot.seed >>> 0;
-  const mark = landing(1 + (seed % (LANDINGS - 1)));
-  const dock = { x: origin.x + mark.x, z: origin.z + mark.z };
-  // Never queue in a single spot. If the preferred seat or counter is occupied, wait just off to the side.
-  for (const width of [0, 1.22, -1.22, 2.1, -2.1]) {
-    const end = width
-      ? { x: stop.x + width * Math.cos(stop.yaw), z: stop.z + width * Math.sin(stop.yaw), yaw: stop.yaw }
-      : stop;
-    if (reserved.some((spot) => separation(spot, end) < 0.95)) continue;
-    const points = paths(end);
+  yield stop;
+  if (stop.sit) {
+    for (const seat of courtSeats) if (separation(seat, stop) > 0.8) yield { ...seat, sit: true };
+  }
+  // Each row of the queue stands a little farther from the counter.
+  const { x, z, yaw } = stop;
+  const sine = Math.sin(yaw);
+  const cosine = Math.cos(yaw);
+  for (const back of [0, 1.2, 2.4, 3.6]) {
+    for (const side of [0, 1.22, -1.22, 2.44, -2.44]) {
+      if (!back && !side) continue;
+      yield { x: x + side * cosine - back * sine, z: z + side * sine + back * cosine, yaw };
+    }
+  }
+}
+
+function plan(paths: Paths, pilot: Pilot, reserved: readonly Errand[], dock: Position) {
+  for (const end of destinations(pilot)) {
+    if (reserved.some((other) => separation(other.end, end) < 0.9)) continue;
+    const points = paths(end, dock);
     if (!points.length) continue;
-    const walk = pilotWalk(pilot, [dock, ...points], end);
-    if (walk) return { walk, end };
+    const walk = pilotWalk(pilot, points, end);
+    if (walk) return { walk, end, dock };
   }
   return undefined;
 }
@@ -64,7 +87,7 @@ function plan(paths: Paths, pilot: Pilot, reserved: readonly Stop[], origin: Pos
 export class PilotCourt {
   private readonly origin = arrival();
   private paths: Paths | undefined;
-  private readonly active = new Map<string, Errand & { end: Stop }>();
+  private readonly active = new Map<string, Errand>();
   private answered = -Infinity;
   private readonly retry = new Map<string, number>();
   private readonly leaving = new Map<string, (seconds: number) => Walker | undefined>();
@@ -87,8 +110,8 @@ export class PilotCourt {
     }
     const { watch, seconds } = traffic;
     const capacity = COURT_PLACES - 1 - humans.length;
-    const blocked = blockedPilots(watch);
-    const visiting = watch.court.filter((pilot) => !blocked.has(pilot.id)).slice(0, capacity);
+    const absent = absentPilots(watch);
+    const visiting = watch.court.filter((pilot) => pilot.online && !absent.has(pilot.id)).slice(0, capacity);
     const here = new Set(visiting.map((pilot) => pilot.id));
     this.initial ??= new Set(here);
     for (const [id, errand] of this.active) {
@@ -98,7 +121,7 @@ export class PilotCourt {
     }
     for (const id of this.initial) if (!here.has(id)) this.initial.delete(id);
     for (const id of this.leaving.keys()) {
-      if (here.has(id) || blocked.has(id) || watch.party.some((pilot) => pilot.id === id)) this.leaving.delete(id);
+      if (here.has(id) || absent.has(id) || watch.party.some((pilot) => pilot.id === id)) this.leaving.delete(id);
     }
     for (const [id, deadline] of this.retry) if (seconds >= deadline) this.retry.delete(id);
     const output: Walker[] = [];
@@ -109,12 +132,14 @@ export class PilotCourt {
       let errand = this.active.get(pilot.id);
       let pose = errand?.walk(seconds, errand.joined);
       // Bake at most one itinerary per frame. Keep walking to Arrivals before changing a route.
-      const changed = errand && !errand.greeting && pilot.task !== errand.task && pose?.distance === 0;
+      const changed =
+        errand && !errand.returning && !errand.greeting && pilot.task !== errand.task && pose?.along === 0;
       if (available && !this.retry.has(pilot.id) && (!errand || changed)) {
         available = false;
         this.paths ??= guide.pathsFrom(this.origin);
-        const reserved = [...this.active.values()].filter((each) => each !== errand).map(({ end }) => end);
-        const trip = plan(this.paths, pilot, reserved, this.origin);
+        const reserved = [...this.active.values()].filter((each) => each !== errand);
+        const dock = errand?.dock ?? dockFor(pilot, this.origin, reserved);
+        const trip = dock && plan(this.paths, pilot, reserved, dock);
         if (trip) {
           // People present when we arrived are already going about their business. Fresh arrivals
           // start on their own landing marks, a few steps apart even if Social delivered a whole squad.
@@ -126,10 +151,30 @@ export class PilotCourt {
         } else this.retry.set(pilot.id, seconds + 10);
       }
       if (!pose || !errand) continue;
+      // A person can claim a bench at any time. Turn and walk back from the real pose,
+      // keeping this visitor on the local roster throughout.
+      const { end } = errand;
+      if (
+        end.sit &&
+        !errand.returning &&
+        !errand.greeting &&
+        separation(end, pose) < 1.6 &&
+        (separation(player, end) < 0.85 || humans.some((each) => separation(each, end) < 0.85))
+      )
+        errand.returning = errand.walk.leave(pose, seconds);
+      if (errand.returning) {
+        const returning = errand.returning(seconds);
+        if (returning) {
+          errand.last = { ...returning, id: pose.id, level: pilot.level };
+          output.push(errand.last);
+          continue;
+        }
+        delete errand.returning;
+        errand.joined = seconds;
+        pose = errand.walk(seconds, seconds);
+      }
       const { x, z } = pose;
       const range = separation(player, pose);
-      if (pose.gesture === 'sit' && (range < 0.85 || humans.some((each) => separation(each, { x, z }) < 0.85)))
-        continue;
       const hello = errand.greeting;
       const age = hello ? seconds - hello.at : Infinity;
       if (hello && age >= 0 && age < 2.35) {

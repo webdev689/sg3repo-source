@@ -1,5 +1,10 @@
 import type { Foundry } from './armory.ts';
 
+export const POPULATION = 500;
+export function validPilot(value: unknown): value is string {
+  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
+}
+
 export interface Pilot {
   id: string;
   seed: number;
@@ -24,6 +29,7 @@ export interface Pilot {
 export interface Contact extends Pilot {
   bond: 'none' | 'friend' | 'request' | 'blocked';
   assigned: boolean;
+  available?: boolean;
   invited: boolean;
   shared: number;
   memory: string;
@@ -38,6 +44,8 @@ export interface Watch {
   orbit: Pilot[];
   planet: string;
   party: Pilot[];
+  /** Absent between flights. An empty array means people took every deployed AI seat. */
+  deployed?: Pilot[];
   contacts: Contact[];
   fill: boolean;
   invites: boolean;

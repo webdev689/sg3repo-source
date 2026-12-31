@@ -3,23 +3,28 @@ import { test } from 'node:test';
 import type { Pilot } from '../../shared/commanders.ts';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
+import { realClock } from '../../shared/rooms/clock.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { sayOf, SILENT } from '../../shared/rooms/rally.ts';
+import { warWith } from '../../shared/war/warForTests.ts';
+import { pilot, POPULATION, startWatch } from '../accounts/commandPopulation.ts';
 import { FILES, HOLD, idsOf, pads, WAR } from './missionForTests.ts';
+import { type Flown, Loans } from './missionGuests.ts';
 import { MissionOrders } from './missionOrders.ts';
 import { reliefOf, reserves } from './missionRelief.ts';
 import { equipmentOf } from './missionSeats.ts';
 import { arrivedOf, goersOf } from './missionWords.ts';
 
 const medic: Pilot = {
-  ...{ id: 'pilot-42', seed: 42, name: 'Ash', level: 17, vessel: 'Salt', union: 'North', task: 'Ready' },
+  ...{ id: 'p42', seed: 42, name: 'Ash', level: 17, vessel: 'Salt', union: 'North', task: 'Ready' },
   ...{ planet: 'Raum', online: true, sorties: 29, wins: 7, modules: 2, kit: 3, wing: 'Echo', listing: '' },
   pledge: 'Jovian',
   role: 'Medic',
   trait: 'Loyal',
 };
-const scout: Pilot = { ...medic, id: 'pilot-43', name: 'Reed', role: 'Scout', trait: 'Bold', seed: 43 };
-const gunner: Pilot = { ...medic, id: 'pilot-44', name: 'Dale', role: 'Gunner', seed: 44 };
+const scout: Pilot = { ...medic, id: 'p43', name: 'Reed', role: 'Scout', trait: 'Bold', seed: 43 };
+const gunner: Pilot = { ...medic, id: 'p44', name: 'Dale', role: 'Gunner', seed: 44 };
+const engineer: Pilot = { ...medic, id: 'p45', name: 'Gray', role: 'Engineer', seed: 45 };
 const relief = [medic, scout, gunner];
 
 test('the room issues a persistent soldier for each AI and filters duplicates and the opposing side', () => {
@@ -29,11 +34,38 @@ test('the room issues a persistent soldier for each AI and filters duplicates an
   assert.equal(team[0]!.field?.skill, 'F1');
   assert.deepEqual(team[0]!.field?.drills, ['Rescue']);
   assert.equal(team[0]!.call, 'AI Ash');
+  assert.deepEqual(reliefOf([{ ...medic, id: 'p500' }]), []);
+  for (const kit of [0, 1, 2, 3, 4]) {
+    const gun = reliefOf([{ ...medic, kit, level: 20 }])[0]!.gun!;
+    assert.equal(gun.perks?.length, kit, 'the pilot brings the same grade as their service record');
+  }
   assert.equal(team[1]!.gun?.variant, 5);
   assert.deepEqual(reserves(team, 'Jovian').relief, [team[0]]);
   assert.deepEqual(reserves(team, 'Crimson'), {});
   assert.deepEqual(sayOf(JSON.stringify({ ...SILENT, relief })), SILENT);
   assert.deepEqual(arrivedOf(JSON.stringify({ file: JSON.stringify({ ...FILES.ada, relief }) }), 0).relief, []);
+});
+
+test('every service record fields the pilot’s own faction, role, grade and unlocked traits', () => {
+  const records = startWatch();
+  assert.equal(records.length, POPULATION);
+  const roles = new Set<string>();
+  const grades = new Set<number>();
+  for (const [index, record] of records.entries()) {
+    const member = pilot(index, record, 0);
+    const deployed = reliefOf([member])[0]!;
+    const { id, role, trait, kit, level, pledge, name } = member;
+    assert.deepEqual(deployed.relief, { id, role, trait, kit });
+    assert.equal(deployed.call, 'AI ' + name);
+    assert.equal(deployed.faction, pledge);
+    assert.equal(deployed.gun?.foundry, pledge);
+    assert.equal(deployed.gun?.perks?.length, Math.min(kit, Math.floor(level / 5)));
+    assert.equal(deployed.gun?.tuning?.damage ?? 0, Math.min(level, 20) - 1);
+    roles.add(role);
+    grades.add(kit);
+  }
+  assert.equal(roles.size, 4);
+  assert.equal(grades.size, 5);
 });
 
 test('only the account service may assign relief, and a withdrawn invitation invalidates the countdown', async () => {
@@ -48,6 +80,7 @@ test('only the account service may assign relief, and a withdrawn invitation inv
       () => 0,
     );
   assert.equal((await check(relief))(), false);
+  assert.equal((await check([{ ...medic, kit: 0 }, scout, gunner]))(), true, 'the same pilot brings different kit');
   assert.equal((await check([]))(), true);
   assert.deepEqual(seat.relief, []);
   assert.equal(seat.goers.length, 1);
@@ -137,8 +170,15 @@ test('four humans take every pad and a private launch stays private', async () =
 
 test('an authenticated Company member can take a live AI body and reconnect without borrowing a career', async () => {
   const crew = crewOf(2, 'Harrow');
-  const room = pads({ ada: crew }, {}, undefined, undefined, relief, ({ account, slot }) =>
-    Promise.resolve(account === 'ben' && slot === 0),
+  const updates: [string, string[]][] = [];
+  const room = pads(
+    { ada: crew },
+    {},
+    undefined,
+    undefined,
+    relief,
+    ({ account, slot }) => Promise.resolve(account === 'ben' && slot === 0),
+    { seated: (receipt, inactive) => Promise.resolve(void updates.push([receipt, inactive])) },
   );
   const { arrives, pass, gone, paid, counted, over, restarts } = room;
   const ada = await arrives('ada', { flight: HOLD, squad: idsOf(crew), ready: true });
@@ -153,8 +193,11 @@ test('an authenticated Company member can take a live AI body and reconnect with
   ada.lands();
   pass(1);
   const ben = await arrives('ben');
+  assert.equal(ben.rally!.canRelieve, true, 'the first bulletin offers the opening');
   pass(1.1);
   assert.equal(ben.rally!.seat, null);
+  const borrowed = () => ada.state().squad.mates.find(({ seat }) => seat === 1)!;
+  assert.ok(borrowed().automated);
   assert.equal(ben.rally!.canRelieve, true);
   ben.reinforce(crypto.randomUUID());
   await settled();
@@ -170,13 +213,25 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(1);
   assert.equal(ben.state().squad.me, 1);
   assert.ok(ben.state().t > 2, 'caught up to the flight in progress');
+  assert.equal(borrowed().away, false);
+  assert.ok(!borrowed().automated);
   gone(ben);
   pass(2.5);
+  assert.ok(borrowed().automated);
+  assert.deepEqual(ada.rally!.start!.names, start.names, 'the AI takes the controls while the link is lost');
   const back = await arrives('ben');
   assert.equal(back.rally!.seat, 1);
+  assert.deepEqual(back.rally!.start!.names, start.names, 'the AI stays in control until the guest boards');
   back.lands();
   pass(1);
   assert.equal(back.state().squad.me, 1);
+  assert.equal(borrowed().away, false);
+  assert.equal(ada.rally!.start!.names[1], 'Quill');
+  assert.deepEqual(updates, [
+    [start.receipt, [medic.id]],
+    [start.receipt, []],
+    [start.receipt, [medic.id]],
+  ]);
   const before = back.state().t;
   ada.says({ down: null, at: 'vessel' });
   pass(1.2);
@@ -325,4 +380,155 @@ test('a late reservation after a countdown is cancelled cannot launch or hold th
   room.pass(0.5);
   assert.equal(ada.rally!.start, null);
   assert.equal(held.size, 0);
+});
+
+test('a voluntary return frees the same living AI for another member without touching a personal seat', async () => {
+  const files = { cal: { ...FILES.ben, alias: 'River' } };
+  const { arrives, pass, over, paid, restarts } = pads({}, files, undefined, undefined, [engineer], () =>
+    Promise.resolve(true),
+  );
+  const lead = await arrives('ada', { flight: HOLD, ready: true });
+  pass(3.3);
+  lead.lands();
+  const ben = await arrives('ben');
+  const cal = await arrives('cal');
+  const start = lead.rally!.start!;
+  pass(1.2);
+  ben.reinforce(start.receipt!);
+  await settled();
+  pass(0.1);
+  ben.lands();
+  pass(1);
+  assert.equal(ben.state().squad.me, 1);
+  assert.ok(!cal.rally!.canRelieve);
+  ben.says({ at: 'vessel', down: null });
+  pass(1.2);
+  assert.equal(ben.rally!.seat, null);
+  assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'AI Gray']);
+  assert.ok(cal.rally!.canRelieve);
+  cal.reinforce(start.receipt!);
+  await settled();
+  pass(0.1);
+  cal.lands();
+  pass(1);
+  assert.equal(cal.state().squad.me, 1);
+  assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'River']);
+  assert.equal(lead.rally!.start!.manifest, start.manifest);
+  assert.equal(lead.rally!.seat, 0);
+  over.how = over.done = true;
+  pass(0.3);
+  assert.deepEqual(
+    paid.map(({ account }) => account),
+    ['ada'],
+  );
+  assert.equal(restarts.count, 0);
+});
+
+for (const kind of ['open', 'conquest', 'expedition'] as const) {
+  test(`the ${kind} squad fields three AI roles and admits only eligible members`, async () => {
+    const files = { cal: { ...FILES.ada, alias: 'River' } };
+    const { arrives, pass, wages, paid, over, counted, restarts } = pads(
+      {},
+      files,
+      undefined,
+      undefined,
+      [engineer, scout, gunner],
+      () => Promise.resolve(true),
+    );
+    if (kind === 'conquest') wages(warWith({ region: HOLD.at, attacker: 'Jovian', defender: 'Dorset' }));
+    const lead = await arrives('ada', { flight: { ...HOLD, kind }, ready: true });
+    pass(3.3);
+    const start = lead.rally!.start!;
+    assert.equal(start.planned.kind, kind);
+    assert.deepEqual(
+      start.soldiers.map(({ relief }) => relief?.role),
+      [undefined, 'Engineer', 'Scout', 'Gunner'],
+    );
+    lead.lands();
+    const cal = await arrives('cal');
+    const ben = await arrives('ben');
+    pass(1.2);
+    assert.equal(lead.state().squad.mates.length, 3);
+    assert.equal(!!ben.rally!.canRelieve, kind !== 'conquest');
+    if (kind === 'conquest') {
+      ben.reinforce(start.receipt!);
+      await settled();
+      pass(0.1);
+      assert.equal(ben.rally!.seat, null);
+    }
+    assert.ok(cal.rally!.canRelieve);
+    cal.reinforce(start.receipt!);
+    await settled();
+    pass(0.1);
+    cal.lands();
+    pass(1);
+    assert.equal(cal.state().squad.me, 1);
+    assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'River', 'AI Reed', 'AI Dale']);
+    over.how = over.done = true;
+    pass(0.3);
+    assert.deepEqual(
+      paid.map(({ account }) => account),
+      ['ada'],
+    );
+    assert.deepEqual(paid[0]!.relief, [engineer.id, scout.id, gunner.id]);
+    assert.deepEqual(counted[0]?.pledges, ['Jovian']);
+    assert.equal(restarts.count, 0);
+  });
+}
+
+test('an unboarded, disconnected or stalled guest cannot hold a place forever with heartbeats alone', async () => {
+  const fresh = arrivedOf(JSON.stringify({ slot: 0, file: JSON.stringify(FILES.ben) }), 0);
+  const guest = { ...fresh, account: 'ben', options: 0, say: SILENT, goers: goersOf(fresh, []) };
+  const receipt = crypto.randomUUID();
+  let turns = 0;
+  const loans = new Loans();
+  const flight = {
+    clock: 1,
+    start: {
+      receipt,
+      reserveFrom: 1,
+      names: ['Harrow', 'AI Ash'],
+      soldiers: [null, ...reliefOf([medic])],
+      planned: {},
+    },
+    seats: [],
+    left: new Set<number>(),
+    door: { result: () => '{"joinable":2}', received: () => turns, leave: () => undefined },
+  } as unknown as Flown;
+  const advance = (ticks: number) => {
+    flight.clock += ticks;
+    loans.refresh(flight, [guest], 60);
+  };
+  const claim = () =>
+    loans.claim(
+      flight,
+      guest,
+      receipt,
+      () => Promise.resolve(true),
+      (millis, fire) => realClock.after(millis, fire),
+      () => flight.clock * 1000,
+      () => true,
+    );
+  advance(1);
+  assert.ok(await claim());
+  advance(60);
+  assert.equal(loans.seatOf(flight, guest), -1);
+  assert.deepEqual(flight.start.names, ['Harrow', 'AI Ash']);
+  assert.ok(await claim());
+  loans.board(flight, 1);
+  turns++;
+  advance(59);
+  advance(59);
+  assert.equal(loans.seatOf(flight, guest), 1, 'fresh inputs renew the loan');
+  advance(1);
+  assert.equal(loans.seatOf(flight, guest), -1, 'an idle input stream expires');
+  assert.ok(await claim());
+  loans.leave(flight, 1);
+  advance(59);
+  assert.equal(loans.seatOf(flight, guest), 1);
+  assert.equal(loans.seatOf(flight, { ...guest, slot: 2 }), -1);
+  advance(1);
+  assert.equal(loans.seatOf(flight, guest), -1);
+  assert.equal(loans.count, 0);
+  assert.ok(loans.offered(flight, guest));
 });

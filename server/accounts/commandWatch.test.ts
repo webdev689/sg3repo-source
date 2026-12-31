@@ -1,3 +1,7 @@
+import { companyOf } from './companies.ts';
+import { muster, seated, standDown } from './commandFlights.ts';
+import { keepSave } from './saves.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Watch } from '../../shared/commanders.ts';
@@ -358,4 +362,69 @@ test('joining another Company releases the former solo assignment for other play
   assert.equal(await rows('command_duty'), 0);
   assert.deepEqual(ids((await cal.order('invite', id)).party), [id]);
   assert.deepEqual(await ben.seats(), []);
+});
+
+test('the current file guides auto-fill and flight membership overrides deck leases and stale seat updates', async () => {
+  const { player, database, clock } = world();
+  const ada = await player('Ada');
+  const ben = await player('Ben');
+  const file = { alias: 'Ada', pledge: 'Jovian', intro: { seed: 91 } };
+  assert.ok(await keepSave(database, ada.account, savedGame(1), JSON.stringify(file), clock.now, true));
+  await stay(database, 1, [{ account: ada.account, network: 'Ada', slot: 1 }], [ada.account], clock.now);
+  const before = await ada.fill(true);
+  assert.equal(before.party.length, 3);
+  assert.ok(before.party.every((pilot) => pilot.pledge === file.pledge));
+  await ada.order('host');
+  const team = await companyOf(database, ada.account);
+  assert.ok(team);
+  const group = ids(before.party);
+  const reserve = (receipt: string, pilots: string[], company: string | null) =>
+    muster(database, receipt, ada.account, 1, pilots, clock.now, company);
+  assert.equal(await reserve('wrong', group, null), false);
+  assert.equal(await reserve('launch', group.slice(0, 2), team.id), true);
+  assert.equal(await reserve('other', group.slice(2), team.id), false);
+  accepted(await ada.social('invite', ben.username));
+  const arrived = snapshot(await ben.social('accept', ada.username));
+  assert.deepEqual(ids(arrived.deployed!), group.slice(0, 2));
+  await seated(database, 'launch', [group[0]!], 2);
+  await seated(database, 'launch', [], 1);
+  await seated(database, 'launch', [group[2]!], 3);
+  await ada.fill(false);
+  const sent = await ada.read();
+  assert.deepEqual(sent.party, []);
+  assert.deepEqual(ids(sent.deployed!), [group[1]]);
+  assert.equal((await ada.tryOrder('invite', sent.court[0]!.id)).status, 409);
+  await ben.order('block', group[1]);
+  assert.deepEqual((await ada.read()).deployed, []);
+  await seated(database, 'launch', [], 4);
+  assert.deepEqual(ids((await ben.read()).deployed!), [group[0]]);
+  accepted(await ben.social('leave', ''));
+  assert.equal((await ben.read()).deployed, undefined);
+  await standDown(database, 'launch');
+  assert.equal((await ada.read()).deployed, undefined);
+});
+
+test('concurrent automatic crews use distinct pilots and one Union must be left before another is joined', async () => {
+  const { player } = world();
+  const leaders = await Promise.all(['Ada', 'Ben', 'Cal', 'Dee'].map(player));
+  const filled = await Promise.all(leaders.map((leader) => leader.fill(true)));
+  assert.equal(new Set(filled.flatMap((view) => ids(view.party))).size, 12);
+  const [ada] = leaders;
+  const first = filled[0]!.court[0]!;
+  await ada!.order('enlist', first.id);
+  assert.equal((await ada!.tryOrder('enlist', first.id)).status, 409);
+  assert.equal((await ada!.read()).union, first.union);
+});
+
+test('a broken watch cannot hide human friends or report an accepted invitation as failed', async (context) => {
+  const { player, database } = world();
+  const ada = await player('Ada');
+  const ben = await player('Ben');
+  const log = context.mock.method(console, 'error', () => undefined);
+  await database.prepare('DROP TABLE command_population').run();
+  const sent = accepted(await ada.social('request', ben.username));
+  assert.equal(sent['watch'], undefined);
+  assert.deepEqual(sent['asked'], ['Ben']);
+  assert.deepEqual(accepted(await ben.roster())['asking'], ['Ada']);
+  assert.equal(log.mock.callCount(), 2);
 });

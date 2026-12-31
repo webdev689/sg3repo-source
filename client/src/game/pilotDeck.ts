@@ -1,7 +1,7 @@
 import type { Pilot } from '../../../shared/commanders.ts';
 import type { Visitor } from '../net/courtLink.ts';
 import { BRIDGE_MOUTH, BRIDGE_Z } from '../platform/vessel.ts';
-import { blockedPilots, type Traffic } from './pilotTraffic.ts';
+import { absentPilots, type Traffic } from './pilotTraffic.ts';
 import { pilotWalk, toward, type Position, type Stop } from './pilotWalk.ts';
 import { nearestPad } from './transmatPads.ts';
 
@@ -42,6 +42,11 @@ export class PilotDeck {
     { post: number; task: string; walk: ReturnType<typeof briefing>; joined?: number }
   >();
 
+  reset() {
+    this.last = -Infinity;
+    this.waiting.clear();
+  }
+
   occupants(traffic: ReturnType<Traffic>, people: readonly Visitor[], friends: number): readonly Visitor[] {
     const places = Math.max(0, 3 - Math.max(people.length, friends));
     const arriving = traffic && traffic.seconds - this.last < 2;
@@ -51,8 +56,8 @@ export class PilotDeck {
       return people;
     }
     const { watch, seconds } = traffic;
-    const blocked = blockedPilots(watch);
-    const aboard = watch.party.filter((pilot) => !blocked.has(pilot.id)).slice(0, places);
+    const absent = absentPilots(watch);
+    const aboard = watch.party.filter((pilot) => pilot.online && !absent.has(pilot.id)).slice(0, places);
     const posts = new Set([0, 1, 2]);
     for (const [id, berth] of this.waiting) {
       if (aboard.some((pilot) => pilot.id === id)) posts.delete(berth.post);
@@ -68,7 +73,7 @@ export class PilotDeck {
         this.waiting.set(pilot.id, berth);
       }
       let pose = berth.walk(seconds, berth.joined);
-      if (berth.task !== pilot.task && pose.distance === 0) {
+      if (berth.task !== pilot.task && pose.along === 0) {
         berth.task = pilot.task;
         berth.walk = briefing(pilot, berth.post);
         berth.joined = seconds;

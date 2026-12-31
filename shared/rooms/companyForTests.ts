@@ -72,7 +72,13 @@ export interface SeenState {
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {
     readonly me: number;
-    readonly mates: readonly { readonly slot: number; readonly p: { readonly x: number; readonly most: number } }[];
+    readonly mates: readonly {
+      readonly slot: number;
+      readonly seat?: number;
+      readonly away?: boolean;
+      readonly automated?: boolean;
+      readonly p: { readonly x: number; readonly most: number };
+    }[];
   };
 }
 

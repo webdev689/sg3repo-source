@@ -1,3 +1,4 @@
+import { COURT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { soloRoster, type SocialPlace, type SocialSnapshot } from '../platform/social.ts';
 import type { CourtPresence } from './homecoming.ts';
 import type { Shell } from './shell.ts';
@@ -30,7 +31,9 @@ export function courtRoster(
   }));
   return {
     ...local,
-    ...(presence.localPilots && { localPilots: presence.localPilots }),
+    ...(presence.localPilots && {
+      localPilots: presence.localPilots.slice(0, Math.max(0, COURT_PLACES - 1 - others.length)),
+    }),
     game: [...local.game, ...game],
   };
 }

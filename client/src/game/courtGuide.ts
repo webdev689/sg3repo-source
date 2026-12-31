@@ -311,9 +311,16 @@ export class CourtGuide {
     const guide = new CourtGuide(this.clear, this.stops);
     guide.tiles = this.occupancy();
     guide.prepare([origin]);
-    return (goal: CourtPoint): CourtPoint[] => {
+    return (goal: CourtPoint, start?: CourtPoint): CourtPoint[] => {
       if (!this.clear(goal.x, goal.z)) return [];
       const path = guide.route(goal).reverse();
+      // Leave each landing mark in its own lane where the first corner is reachable. Otherwise
+      // go by the tree root. Validate both alternatives with the same sweep used on the street.
+      if (start && path.length) {
+        if (!this.clear(start.x, start.z)) return [];
+        if (path[1] && this.free(start, path[1])) path[0] = start;
+        else path.unshift(start);
+      }
       // The player's local step handles narrow obstacles. Visitors sample whole segments, so verify
       // even the short edges between neighbouring grid centres before accepting a path.
       for (let i = 1; i < path.length; i++) if (!this.free(path[i - 1]!, path[i]!)) return [];

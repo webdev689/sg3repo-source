@@ -47,7 +47,7 @@ export function pads(
   orders?: MissionRoom['orders'],
   relief?: Arrived['relief'],
   reinforce?: MissionRoom['reinforce'],
-  reservations: Pick<MissionRoom, 'reserve' | 'release'> = {},
+  reservations: Pick<MissionRoom, 'reserve' | 'release' | 'seated'> = {},
 ) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */

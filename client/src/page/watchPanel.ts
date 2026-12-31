@@ -30,9 +30,11 @@ function relation(row: Contact) {
   if (row.bond === 'blocked') return 'Blocked';
   if (row.bond === 'request') return 'Friend request';
   if (row.invited) return 'Deployment invitation';
+  if (row.task === 'In the field') return row.task;
   if (row.assigned) return 'Assigned · ' + row.role;
   if (row.auxiliary) return 'Union auxiliary';
   if (row.muted) return 'Muted';
+  if (row.shared) return row.shared + ' together · ' + (row.online ? row.task : 'Off duty');
   return row.online ? row.task : 'Off duty';
 }
 
@@ -47,8 +49,8 @@ function settings(data: Watch, leads?: boolean): Option[] {
     ['radio', data.radio ? 'AI radio · On' : 'AI radio · Off'],
   ];
   if (data.leader) choices.unshift(['fill', data.fill ? 'Auto-fill · On' : 'Auto-fill · Off']);
-  if (data.hosted) choices.push(['standdown', 'Stop hosting']);
-  else if (!leads && data.leader && data.party.length) choices.push(['host', 'Host reinforcements']);
+  if (data.hosted && !data.deployed) choices.push(['standdown', 'Stop hosting']);
+  else if (!leads && data.leader && !data.deployed && data.party.length) choices.push(['host', 'Host reinforcements']);
   if (data.union) choices.push(['leave', 'Leave AI Union']);
   return choices;
 }
@@ -59,7 +61,7 @@ function options(data: Watch, row: Contact): Option[] {
   const choices: Option[] = [];
   if (data.leader) {
     if (row.assigned) choices.push(['dismiss', 'Dismiss from squad']);
-    else if (row.invited || row.online)
+    else if (!data.deployed && (row.invited || (row.available ?? row.online)))
       choices.push(['invite', row.invited ? 'Accept deployment' : row.listing ? 'Answer listing' : 'Invite to squad']);
   }
   if (row.invited) choices.push(['pass', 'Decline deployment']);
@@ -115,15 +117,26 @@ export function watchList(data: SocialView, key: SocialGroup) {
   if (key === 'friends') {
     if (!named) return '';
     const contacts = watch.contacts
-      .filter((row) => row.bond !== 'none' || row.invited || row.assigned || row.muted || row.auxiliary)
+      .filter(
+        (row) =>
+          row.bond !== 'none' ||
+          row.invited ||
+          row.assigned ||
+          row.muted ||
+          row.auxiliary ||
+          row.shared > 0 ||
+          row.task === 'In the field',
+      )
       .sort((a, b) => Number(waiting(b)) - Number(waiting(a)) || Number(b.assigned) - Number(a.assigned));
     const controls = settings(watch, data.leads).map((choice) => button(choice));
     const status = watch.note ? `<p>${text(watch.note)}</p>` : '';
-    const hint = watch.hosted
-      ? 'Hosting. Invite a player before launch. They can join an AI in the field with borrowed kit and no pay.'
-      : watch.leader
-        ? 'Players and selected crew take priority. Host before launch to allow late arrivals.'
-        : 'The leader manages AI assignments.';
+    const hint = watch.deployed
+      ? 'In the field. Changes to the squad apply on the next flight.'
+      : watch.hosted
+        ? 'Hosting. Invite a player before launch. They can join an AI in the field with borrowed kit and no pay.'
+        : watch.leader
+          ? 'Players and selected crew take priority. Host before launch to allow late arrivals.'
+          : 'The leader manages AI assignments.';
     return (
       `${heading('AI contacts')}<div class="soBoard"><div class="soMore">${controls.join('')}</div><p>${hint}</p>${status}<p role="status" data-watch-status></p></div>` +
       contacts.map((row) => roster(row, relation(row))).join('')

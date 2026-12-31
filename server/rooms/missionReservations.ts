@@ -5,6 +5,8 @@ import { type AtPads, pilotsOf, type Whose } from './missionSeats.ts';
 
 export interface Reservations {
   readonly reserve?: (receipt: string, leader: Whose, pilots: readonly string[]) => Promise<boolean>;
+  /** AI bodies currently under human control. The flight keeps its lease for reconnects. */
+  readonly seated?: (receipt: string, inactive: string[]) => Promise<void>;
   readonly release?: (receipt: string) => Promise<void>;
 }
 

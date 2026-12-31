@@ -1,3 +1,4 @@
+import { sweep } from './housekeeping.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { sent, sortie, now } from '../../shared/crew/crewForTests.ts';
@@ -126,4 +127,49 @@ test('flight ownership survives a change of duty and locks the complete set of p
   await standDown(database, 'first');
   assert.equal(await rows('command_flights'), 0);
   assert.equal(await watchAction(database, id, 'invite:' + group[0]!, now), null);
+});
+
+test('the first watch has departures before anyone requests the campaign map', async () => {
+  const {
+    deps: { database },
+    rows,
+  } = accounts();
+  const records = await population(database, now);
+  assert.ok(records.some((record, index) => pilot(index, record, now).listing));
+  assert.equal(await rows('war'), 0);
+});
+
+test('a late payment and two human witnesses advance one pilot once, including across a sweep', async () => {
+  const {
+    named,
+    ask,
+    rows,
+    deps: { database },
+  } = accounts();
+  const account = async (name: string) =>
+    ((await ask('GET', '/v1/me', { token: await named(name) })).body['account'] as { id: string }).id;
+  const ada = await account('Ada');
+  const ben = await account('Ben');
+  const age = now + 10 * 24 * HOUR;
+  await database
+    .prepare("INSERT INTO command_duty VALUES ('p7', ?1, 0, ?2, ?3)")
+    .bind(ada, now, age + 4 * HOUR)
+    .run();
+  const before = (await population(database, age))[7]!;
+  const record = (user: string) =>
+    database
+      .prepare("INSERT INTO command_actions VALUES (?1, 'game', 'rescue', 'p7', ?2, 1, 'Home.')")
+      .bind(user, now)
+      .run();
+  await Promise.all([record(ada), record(ben)]);
+  assert.equal(await rows('command_contacts'), 2);
+  assert.equal(await rows('command_sorties'), 1);
+  await sweep(database, age);
+  assert.equal(await rows('command_sorties'), 1);
+  const [first, second] = await Promise.all([population(database, age + HOUR), population(database, age + HOUR)]);
+  assert.equal(first[7]!.sorties, before.sorties + 1);
+  assert.equal(second[7]!.wins, before.wins + 1);
+  await sweep(database, age + HOUR);
+  assert.equal(await rows('command_sorties'), 0);
+  assert.equal((await population(database, age + 2 * HOUR))[7]!.sorties, before.sorties + 1);
 });

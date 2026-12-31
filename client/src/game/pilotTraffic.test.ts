@@ -7,10 +7,14 @@ import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Neighbour } from '../mission/keel/hullPictures.ts';
 import type { Profile } from '../mission/run.ts';
 import type { Ties } from '../net/socialLink.ts';
+import type { Heard } from '../net/channels.ts';
+import { people, welcome } from '../net/roomForTests.ts';
 import { READ_MS } from '../net/socialLink.ts';
 import { fieldLook } from '../../../shared/crew/portrait.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { validLivery } from '../platform/liveries.ts';
+import { courtRoster } from './courtRoster.ts';
+import { withTies } from './friendsDesk.ts';
 import { assignedPilots, PilotBerths, pilotTraffic } from './pilotTraffic.ts';
 import { pilotWalk, separation } from './pilotWalk.ts';
 
@@ -126,6 +130,48 @@ test('a real city wall diverts AI without changing player guidance, and visitors
   assert.equal(visitors.frame(undefined, guide, [], [], player).length, 0);
 });
 
+test('a commander recalled halfway home departs from the same footstep on both sides of a corner', () => {
+  const end = { x: 9, z: 4, yaw: 0 };
+  const walk = pilotWalk(pilot(0), [{ x: 0, z: 0 }, { x: 0, z: 4 }, end], end)!;
+  const lengths = new Set<number>();
+  for (let i = 0; i < 800; i++) {
+    const time = i / 20;
+    const pose = walk(time);
+    if (!pose.walking) continue;
+    const leave = walk.leave(pose, time);
+    const first = leave(time)!;
+    assert.ok(separation(pose, first) < 1e-6);
+    const later = leave(time + 0.75)!;
+    assert.ok(later.along <= first.along && later.distance >= first.distance);
+    if (pose.along < walk(time - 0.02).along) lengths.add(Number(pose.x > 0));
+  }
+  assert.equal(lengths.size, 2);
+});
+
+test('all visitors can queue for one counter and start at distinct landing marks', () => {
+  const guide = cityGuide({ blocks: [], people: [] });
+  const court = new PilotCourt();
+  const player = { x: 5, z: 19, yaw: 0 };
+  const crew = Array.from({ length: COURT_PLACES - 1 }, (_entry, i) => ({ ...pilot(i, 'Recruiting'), seed: 1 }));
+  const traffic = present(crew);
+  const steps = () => court.frame(traffic, guide, [], [], player);
+  for (let i = 0; i < crew.length; i++) steps();
+  const landed = steps();
+  assert.equal(landed.length, crew.length);
+  for (const [index, pilot] of landed.entries()) {
+    for (const other of landed.slice(index + 1)) assert.ok(separation(pilot, other) > 0.8);
+  }
+  const atCounter = new Map<string, { x: number; z: number }>();
+  for (let i = 0; i < 240 && atCounter.size !== crew.length; i++) {
+    traffic.seconds = i / 2;
+    for (const peer of steps()) if (!peer.walking && peer.along > 0) atCounter.set(peer.id, peer);
+  }
+  assert.equal(atCounter.size, crew.length);
+  for (const [id, pose] of atCounter) {
+    for (const [other, point] of atCounter) if (other !== id) assert.ok(separation(pose, point) >= 0.9);
+  }
+});
+
 test('Inspect opens an AI record, never a username, and one nearby visitor answers a greeting', () => {
   const guide = cityGuide({ blocks: [], people: [] });
   const visitors = new PilotCourt();
@@ -142,6 +188,50 @@ test('Inspect opens an AI record, never a username, and one nearby visitor answe
   });
   traffic.seconds += 1;
   assert.equal(visitors.frame(traffic, guide, [], [], player)[0]?.gesture, 'wave');
+});
+
+test('a guest can see a public visitor and a newly arrived human takes that place before the next draw', () => {
+  const peer = { id: '7', name: 'Ada', x: 0, z: 0, level: 10, account: 'Ada' };
+  const room = { selfId: '1', roster: () => [peer], localPilots: ['p0'] };
+  const { watch } = present([pilot(0)]);
+  const guest = { watch, username: null } as unknown as Ties;
+  const social = () => withTies(courtRoster('Kes', room), guest, false);
+  assert.equal(social().account, 'guest');
+  assert.deepEqual(social().localPilots, ['p0']);
+  assert.equal(social().game.length, 2);
+  room.roster = () =>
+    Array.from({ length: COURT_PLACES - 1 }, (_each, index) => ({
+      ...peer,
+      id: String(index + 2),
+      account: String(index + 2),
+    }));
+  assert.deepEqual(social().localPilots, []);
+  assert.equal(social().game.length, COURT_PLACES);
+  room.selfId = '';
+  assert.deepEqual(social().localPilots, []);
+});
+
+test('a visitor stands and walks away when a player takes their bench, staying on the local roster', () => {
+  const guide = cityGuide({ blocks: [], people: [] });
+  const court = new PilotCourt();
+  const player = { x: 0, z: 20, yaw: 0 };
+  const traffic = present([pilot(0, 'On leave')]);
+  let seated;
+  for (let i = 0; i < 90; i++) {
+    traffic.seconds = i / 2;
+    const [pose] = court.frame(traffic, guide, [], [], player);
+    if (pose?.gesture === 'sit') {
+      seated = pose;
+      break;
+    }
+  }
+  assert.ok(seated);
+  const [standing] = court.frame(traffic, guide, [], [seated], player);
+  assert.ok(standing && standing.id === seated.id && !standing.gesture);
+  assert.ok(separation(standing, seated) < 1e-6);
+  traffic.seconds += 1.5;
+  const [leaving] = court.frame(traffic, guide, [], [seated], player);
+  assert.ok(leaving?.walking && leaving.id === seated.id && separation(leaving, seated) > 1);
 });
 
 test('arrivals enter from the pads and outgoing pilots retrace their route and relinquish Inspect', () => {
@@ -227,6 +317,66 @@ test('a solo commander can host a pilot on deck without a Company socket or lead
   assert.equal(deck.onWatch().length, 0);
 });
 
+test('late boarders see only the pilots actually aboard until the Company comes home', () => {
+  const crew = [pilot(0, 'At the chart'), pilot(1, 'Standing by')];
+  const { watch, seconds } = present(crew);
+  const deck = new PilotDeck();
+  const stationed = { ...watch, court: [], orbit: [] };
+  const away = { ...stationed, deployed: [crew[1]!] };
+  assert.deepEqual(assignedPilots(deck.occupants({ watch: away, seconds }, [], 1)), ['p0']);
+  assert.deepEqual(assignedPilots(deck.occupants({ watch: stationed, seconds }, [], 1)), ['p0', 'p1']);
+  assert.deepEqual(deck.occupants(undefined, [], 0), []);
+});
+
+test('the first frame after a real boarding gives Social, the doors and the deck the same free seats', async () => {
+  let room: Heard | undefined;
+  const clock = new HandClock();
+  const social = {
+    ties: { username: 'Ada', company: { leader: 'Ada', members: [] } } as unknown as Ties,
+    read: () => undefined,
+  };
+  const traffic = present([pilot(0), pilot(1), pilot(2)]);
+  const deck = new DeckCompany(
+    (heard) => {
+      room = heard;
+      return Promise.resolve({ send: () => undefined, close: () => undefined });
+    },
+    clock,
+    social,
+    () => traffic,
+  );
+  const mine = { alias: 'Ada', look: fieldLook(1, 'Dorset'), title: 0 } as unknown as Profile;
+  const frame = () => deck.frame({ x: 0, z: -6.15, yaw: 0 }, mine, false);
+  frame();
+  await settled();
+  room!.message(welcome(3));
+  assert.deepEqual(deck.roster(mine)?.localPilots, ['p0', 'p1', 'p2']);
+  room!.message(people(1, [{ player: 7, name: 'Harrow', account: 'Ben', x: 1 }]));
+  frame();
+  const aboard = deck.roster(mine)!;
+  assert.deepEqual(aboard.localPilots, ['p0', 'p1']);
+  assert.deepEqual(
+    aboard.game.map(({ name }) => name),
+    ['Ada', 'Harrow'],
+  );
+  assert.deepEqual(assignedPilots(deck.onWatch()), aboard.localPilots);
+  room!.message(people(2, []));
+  frame();
+  assert.deepEqual(deck.roster(mine)?.localPilots, ['p0', 'p1', 'p2']);
+});
+
+test('different players sharing an orbit locate every pilot at the same berth', () => {
+  const traffic = present(Array.from({ length: 36 }, (_item, index) => pilot(index)));
+  const human = (place: number) => ({ place, livery: 0, modules: 0, pledge: null, name: 'Blue', crew: [] });
+  const pairs = (place: number, other: number) =>
+    new PilotBerths()
+      .around({ place, ships: [human(other)] }, traffic, 'raum')
+      .flatMap((ship) => (ship.pilot ? [[ship.place, ship.pilot]] : []));
+  const seats = pairs(0, 11);
+  assert.equal(seats.length, 36);
+  assert.deepEqual(pairs(11, 0), seats);
+});
+
 test('all 500 candidates still leave the player and every occupied berth alone, even with a stale planet', () => {
   const traffic = present(Array.from({ length: 500 }, (_unused, i) => pilot(i)));
   const berths = new PilotBerths();
@@ -306,12 +456,49 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
       ['Ada'],
     );
     assert.equal(reads, 1, 'a routine badge update needs no duplicate read');
+    orbit.frame('', false, false, null, { planet: 'Kestrel' });
+    assert.deepEqual(orbit.pilots(), [], 'a warp never carries old AI across when fleet reports are missing');
+    assert.deepEqual(
+      sky.map((ship) => ship.vessel),
+      ['Blue'],
+    );
     orbit.frame('', false, true);
     assert.deepEqual(orbit.pilots(), []);
     orbit.frame('', false);
     await settled();
     orbit.frame('', false);
     assert.equal(reads, 2, 'registration on a new planet refreshes even at the same berth');
+  } finally {
+    Keel.around = original;
+  }
+});
+
+test('offline and disconnected play never fabricate a live orbit or AI attendance', async () => {
+  const clock = new HandClock();
+  let reads = 0;
+  const traffic = present([pilot(0)]);
+  const original = Keel.around.bind(Keel);
+  Keel.around = () => new Set();
+  try {
+    for (const accounts of [null, { orbit: () => Promise.reject(new Error('offline')) }]) {
+      const orbit = new OrbitShips(
+        accounts,
+        () => 0,
+        clock,
+        () => false,
+        () => traffic,
+        () => {
+          reads++;
+        },
+      );
+      orbit.frame('', false);
+      await settled();
+      orbit.frame('', false);
+      assert.deepEqual(orbit.pilots(), []);
+      assert.deepEqual(orbit.crews(), []);
+      assert.equal(orbit.chartShips.size, 0);
+    }
+    assert.equal(reads, 0);
   } finally {
     Keel.around = original;
   }

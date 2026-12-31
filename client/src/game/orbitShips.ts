@@ -12,7 +12,7 @@ import { gaze } from '../mission/render/geometry.ts';
 import { skyClear } from '../mission/scene/cameraClearance.ts';
 import type { Field } from '../mission/scene/frame.ts';
 import { OrbitLink, type OrbitAccounts } from '../net/orbitLink.ts';
-import { blockedPilots, PilotBerths, type CrewedShip, type Traffic } from './pilotTraffic.ts';
+import { absentPilots, PilotBerths, type CrewedShip, type Traffic } from './pilotTraffic.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { dot } from '../gpu/raumPath.ts';
 import type { SocialPlayer } from '../platform/social.ts';
@@ -107,7 +107,13 @@ export class OrbitShips {
   /** Each frame: aboard whose vessel the player is, on its deck or on the mission `below` it, or null off both, and
    *  whether their view is `steady`, in which nothing drifts and each vessel is there or gone at once. None is round a
    *  vessel `away` between planets. */
-  frame(aboard: string | null, steady: boolean, away = false, below: Below | null = null, view?: FleetView): void {
+  frame(
+    aboard: string | null,
+    steady: boolean,
+    away = false,
+    below: Below | null = null,
+    view?: { readonly planet: string; readonly fleets?: FleetView['fleets'] },
+  ): void {
     if (away) this.link.leave();
     else this.link.frame(aboard, this.busy());
     const now = this.clock.now();
@@ -130,7 +136,8 @@ export class OrbitShips {
       return { id: (below ? SKY : SHIP) + ahead, at: drifted, heading, vessel, livery, modules, pledge };
     });
     // Only crewed vessels can have a name over them or be inspected in Social.
-    const navy = this.fleets.frame(away ? undefined : view, now, steady, below?.facing);
+    const fleet = !away && view?.fleets ? { planet: view.planet, fleets: view.fleets } : undefined;
+    const navy = this.fleets.frame(fleet, now, steady, below?.facing);
     const ships = navy.length ? [...this.hung, ...navy] : this.hung;
     if (below) below.pen.overhead(Keel.overhead(ships));
     else this.seen = Keel.around(ships);
@@ -143,16 +150,28 @@ export class OrbitShips {
     if (!orbit || fresh) this.flying.clear();
     this.own = orbit?.place ?? null;
     const traffic = this.traffic?.();
-    const blocked = traffic && blockedPilots(traffic.watch);
+    const absent = traffic && absentPilots(traffic.watch);
     const ships = this.berths.around(orbit, traffic, planet);
     if (!orbit) return;
     const there = new Map(ships.map((ship) => [ship.place, ship]));
-    // A human's verified berth always wins, even during an AI departure.
+    // A human's verified berth always wins, even during an AI departure. Never keep a second
+    // hull in the old sky when its pilot has moved to another berth, planet or our deck.
     for (const [place, each] of this.flying) {
       const incoming = there.get(place);
-      if (each.ship.pilot && (blocked?.has(each.ship.pilot) || (incoming && !incoming.pilot))) {
-        this.flying.delete(place);
-      } else each.leaving = !sameCrew(each.ship, incoming);
+      const { pilot } = each.ship;
+      if (pilot && pilot !== incoming?.pilot) {
+        if (
+          !this.berths.current ||
+          absent?.has(pilot) ||
+          (incoming && !incoming.pilot) ||
+          traffic?.watch.party.some(({ id }) => id === pilot) ||
+          ships.some((ship) => ship.pilot === pilot)
+        ) {
+          this.flying.delete(place);
+          continue;
+        }
+      }
+      each.leaving = !sameCrew(each.ship, incoming);
     }
     for (const [place, ship] of there) {
       const known = this.flying.get(place);

@@ -245,3 +245,50 @@ test('unread counts follow visible history through moderation and expiry, even w
     }
   }
 });
+
+test('muting a human also hides linked replies and unread counts across channels until unmuted', () => {
+  const { book } = start();
+  const reply = { id: 'voice', name: '[AI] Ward', pilot: 'p9', text: 'o7', at: 3, source: one.id };
+  const feed = { ...city, lines: [one, reply] };
+  book.heard({ kind: 'chatAnswer', ask: 1, answer: feed });
+  book.heard({ kind: 'chatAnswer', ask: 2, answer: crew });
+  book.read();
+  book.heard({ kind: 'chatAnswer', ask: 4, answer: { ...crew, lines: [one, two, reply] } });
+  assert.equal(book.rooms.company.unread, 2);
+  book.moderate(one.id, 'mute');
+  assert.equal(book.rooms.company.unread, 0);
+  assert.equal(book.visible(reply), false);
+  book.muted.clear();
+  assert.equal(book.visible(reply), true);
+  book.moderate(one.id, 'report');
+  book.heard({ kind: 'chatAnswer', ask: 5, answer: true });
+  assert.deepEqual(book.room.feed?.lines, []);
+  book.changed({ ...court, blocked: [one.name] });
+  assert.deepEqual(book.rooms.company.feed?.lines, [two]);
+});
+
+test('radio opt-out prunes delayed AI lines while preserving human messages and the current draft', () => {
+  const { book, asks } = start();
+  const pilot = { id: 'voice', name: '[AI] Ward', pilot: 'p9', text: 'o7', at: 2 };
+  const feed = { ...city, lines: [one, pilot] };
+  book.heard({ kind: 'chatAnswer', ask: 1, answer: feed });
+  book.room.draft = 'still here';
+  book.read();
+  book.changed({ ...court, radio: false });
+  assert.deepEqual(book.room.feed?.lines, [one]);
+  book.heard({ kind: 'chatAnswer', ask: 3, answer: feed });
+  assert.deepEqual(book.room.feed?.lines, [one]);
+  assert.equal(book.room.draft, 'still here');
+  book.changed(court);
+  book.read();
+  book.heard({ kind: 'chatAnswer', ask: 4, answer: feed });
+  book.moderate(pilot.id, 'block');
+  assert.deepEqual(asks.at(-1), {
+    kind: 'chat',
+    ask: 5,
+    scope: 'city',
+    channel: 'court',
+    block: pilot.name,
+    pilot: 'p9',
+  });
+});

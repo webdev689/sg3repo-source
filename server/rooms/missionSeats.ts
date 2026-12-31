@@ -158,7 +158,7 @@ export async function equipmentOf(
   const saved = files.map((file) => arrivedOf(file, now()));
   return () => {
     // Another session may have withdrawn an invitation. Never let it persist through a ready heartbeat.
-    const guests = () => pilotsOf(all, ours);
+    const guests = () => teamOf(all, ours).flatMap(({ soldier }) => (soldier.relief ? [soldier] : []));
     const before = guests();
     let changed = false;
     for (const [index, each] of all.entries()) {

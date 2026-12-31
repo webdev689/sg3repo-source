@@ -10,6 +10,7 @@ export interface ChatState {
   readonly self: string;
   readonly session?: number;
   readonly company: boolean;
+  readonly radio?: boolean;
   readonly blocked: readonly string[];
 }
 

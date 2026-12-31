@@ -65,7 +65,7 @@ export class RoomObject extends DurableObject<Env> {
     // An unavailable attachment service must not prevent a human pilot from boarding.
     const assigned = async (account: string) => {
       try {
-        return await accounts.relief(account);
+        return await accountReply(() => accounts.relief(account), undefined, 2000);
       } catch (error) {
         console.error('Could not load AI commanders', error);
         return [];
@@ -121,10 +121,13 @@ export class RoomObject extends DurableObject<Env> {
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (flies) {
+        let revision = 0;
         const missions = openMissionDoor({
           ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, orders },
           count: (result) => accounts.count(result),
-          reserve: (receipt, owner, pilots) => accounts.reserve(receipt, owner.account, owner.slot, [...pilots]),
+          reserve: (receipt, owner, pilots) =>
+            accounts.reserve(receipt, owner.account, owner.slot, [...pilots], own?.company ?? null),
+          seated: (receipt, inactive) => accounts.seated(receipt, inactive, ++revision),
           release: (receipt) => accounts.release(receipt),
           ...(own && {
             reinforce: async ({ account, slot }: Signed) => {

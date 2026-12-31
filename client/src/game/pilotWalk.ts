@@ -5,7 +5,8 @@ import { visiting } from './pilotTraffic.ts';
 
 export type Position = { x: number; z: number };
 export type Stop = Position & { yaw: number; sit?: boolean };
-export type Walker = Visitor & { distance: number };
+// The native rig advances by metres walked. Position on the route runs backwards on the way home.
+export type Walker = Visitor & { distance: number; along: number };
 export const separation = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.z - b.z);
 export const toward = (a: Position, b: Position) => Math.atan2(b.x - a.x, a.z - b.z);
 
@@ -77,6 +78,7 @@ export function pilotWalk(pilot: Pilot, points: Position[], destination: Stop, a
         z: spot.z,
         yaw,
         distance: returning ? 0 : total,
+        along: returning ? 0 : total,
         walking: false,
         ...(sit ? { gesture: 'sit' as const } : salute ? { gesture: 'salute' as const, gestureAge: -left - 1 } : {}),
       };
@@ -85,7 +87,7 @@ export function pilotWalk(pilot: Pilot, points: Position[], destination: Stop, a
     const moved = speed * (start < ramp ? (start * start) / (2 * ramp) : start - ramp / 2);
     const distance = age <= left ? moved : total - moved;
     const along = returning ? total - distance : distance;
-    return { ...common, ...step(along, returning), distance, walking: age > 0, sprint };
+    return { ...common, ...step(along, returning), distance, along, walking: age > 0, sprint };
   }
 
   // On reassignment turn back from the actual point along the route, even halfway round a corner.
@@ -96,9 +98,9 @@ export function pilotWalk(pilot: Pilot, points: Position[], destination: Stop, a
     return (seconds: number): Walker | undefined => {
       const elapsed = Math.max(0, seconds - started);
       const moved = Math.max(0, elapsed - pivot) * pace;
-      if (moved > pose.distance + pace * 0.55) return;
-      const distance = Math.max(0, pose.distance - moved);
-      const { x, z, yaw } = step(distance, true);
+      if (moved > pose.along + pace * 0.55) return;
+      const along = Math.max(0, pose.along - moved);
+      const { x, z, yaw } = step(along, true);
       return {
         ...identity,
         id: 'departing:' + pilot.id,
@@ -106,8 +108,9 @@ export function pilotWalk(pilot: Pilot, points: Position[], destination: Stop, a
         x,
         z,
         yaw: shortest(pose.yaw, yaw, smooth(elapsed / pivot)),
-        distance,
-        walking: moved > 0 && distance > 0,
+        along,
+        distance: pose.distance + Math.min(moved, pose.along),
+        walking: moved > 0 && along > 0,
         sprint,
       };
     };

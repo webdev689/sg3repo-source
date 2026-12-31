@@ -124,10 +124,17 @@ async function reply(
 ): Promise<Response> {
   const body = !request.bodyUsed && request.body && (await bodyOf(request));
   const human = username === null ? null : await socialOf(deps.database, account, username, now);
-  const extra =
-    refresh || (body && body['watch'] === true)
-      ? { watch: await watch(deps.database, account, now, username !== null) }
-      : {};
+  // A failed watch must not turn an accepted human action into a failed request.
+  // Guests have no other data to show. Let their first failed read retry normally.
+  const extra: { watch?: Awaited<ReturnType<typeof watch>> } = {};
+  if (refresh || (body && body['watch'] === true)) {
+    try {
+      extra.watch = await watch(deps.database, account, now, username !== null);
+    } catch (error) {
+      if (!human) throw error;
+      console.error('Could not load AI contacts', error);
+    }
+  }
   if (!human) return json({ username: null, ...extra });
   const ties = { ...human, ...extra };
   if (!body || body['ask'] !== 'court') return json(ties);
