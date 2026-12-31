@@ -52,6 +52,7 @@ type Keys = Readonly<Record<BindingId, string>>;
 type Changes = Partial<Keys>;
 export type CustomKeys = Readonly<Partial<Record<KeyPreset, Changes>>>;
 type Layout = { readonly keyPreset?: KeyPreset; readonly customKeys?: CustomKeys };
+export const selectedPreset = (prefs: Layout) => keyPresets.find(({ id }) => id === prefs.keyPreset) ?? keyPresets[0];
 export type FieldControls = Layout & { readonly ordnanceMode?: OrdnanceMode };
 
 const named = new Map([
@@ -161,7 +162,7 @@ export function bindingError(prefs: Layout, id: BindingId, key: string) {
   if (!allowed.has(key)) return 'Choose a different key.';
   const other = conflictFor(prefs, id, key);
   if (numbered(id, key) || (other && numbered(other, bindingKeys(prefs)[id])))
-    return 'Orbitals and squad orders use the number row to select an option. Choose a different key.';
+    return 'Orbitals and squad orders use the number row.';
   return undefined;
 }
 

@@ -6,11 +6,11 @@ import {
   captureKey,
   conflictFor,
   resetKeys,
+  selectedPreset,
   type BindingId,
   type CustomKeys,
 } from '../platform/keyBindings.ts';
 import type { Prefs } from '../platform/messages.ts';
-import { selectedPreset } from './settingsPanel.ts';
 import { isMovingSkin, type Foundry, type WeaponSkin } from '../../../shared/armory.ts';
 import { itemName } from '../../../shared/crew/cargo.ts';
 import { finishStep } from '../platform/weaponMotion.ts';

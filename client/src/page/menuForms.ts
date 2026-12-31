@@ -2,7 +2,7 @@ import { turnPages } from './pageMotion.ts';
 import type { EvidenceBook } from './evidenceBook.ts';
 import { evidenceContents } from './evidenceCard.ts';
 import { bindingDialog, inspect, showInspection } from './inspect.ts';
-import { reading, fill, selectedPreset, presetHint, keyGrid } from './settingsPanel.ts';
+import { reading, fill, presetHint, keyGrid } from './settingsPanel.ts';
 import { soloRoster } from '../platform/social.ts';
 import {
   socialActions,
@@ -26,7 +26,14 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { pauseControls } from './menuPauseText.ts';
-import { isKeyPreset, isOrdnanceMode, bindingKeys, bindingRows, ordnanceHint } from '../platform/keyBindings.ts';
+import {
+  isKeyPreset,
+  isOrdnanceMode,
+  bindingKeys,
+  bindingRows,
+  ordnanceHint,
+  selectedPreset,
+} from '../platform/keyBindings.ts';
 import type { Look, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 

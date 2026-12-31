@@ -84,7 +84,6 @@ export function settingsPanel(sections: readonly SettingsSection[], footer: stri
  <div class="stFoot"><span role="status">${symbol(3)}${text(note)}</span>${footer}</div>`;
 }
 
-export const selectedPreset = (prefs: Prefs) => keyPresets.find(({ id }) => id === prefs.keyPreset) ?? keyPresets[0];
 export const presetHint = (hint: string) => 'Defaults · ' + hint;
 
 export function keyEditor(prefs: Prefs) {
