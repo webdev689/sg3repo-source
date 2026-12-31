@@ -147,6 +147,7 @@ impl Run {
         if self.dead {
             return false;
         }
+        self.advance_drone(dt);
         // A gunner's trigger is the vehicle's.
         if self.gunner.is_some() {
             self.tend_wells(dt);

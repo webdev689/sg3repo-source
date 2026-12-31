@@ -24,7 +24,7 @@ impl Conquest {
 
     /// Hold fire when a friendly soldier steps across the line. Test the height of the actual
     /// segment, so troops in the street can fire underneath a friendly observer on a roof.
-    pub(in crate::conquest) fn masked(&self, run: &Run, side: Side, id: u32, from: [f64; 3], to: [f64; 3]) -> bool {
+    pub(crate) fn masked(&self, run: &Run, side: Side, id: u32, from: [f64; 3], to: [f64; 3]) -> bool {
         let ray = core::array::from_fn(|i| to[i] - from[i]);
         self.soldiers(run, side).any(|peer| peer.id != id && run.blocks_round(peer, from, ray, 1.))
     }

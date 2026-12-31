@@ -23,6 +23,33 @@ room heals the soldier with it ([[Utilities and Throwables Have Three Grades]]).
 | It rises over a drawn Honorblade too, and the blade comes back up after it; only a strike, a draw or a sheathe under way is finished first | The owner's report on 24 December: "you cant heal with the melee out". |
 | A reload in hand is finished first: the key does nothing until then | Both hold both hands; the patch used to heal while the reload went on. |
 | At full health on a deployment, the key still opens the utility's inspection | Nothing to heal, and ChatGPT's inspection stays reachable from the slot. |
-| The slot carries the Medpatch, or the Repair Tool for a Starfarer who is equipped with one ([[The Repair Tool Is a Utility a Starfarer Equips]]). The Ammo Crate's rules are in, but nothing in the campaign stocks a crate yet | A crate's stock is the room's still to come. |
+| A recruit can equip a Medpatch, Repair Tool, Ammo Box, Med Drone or Support Drone | One slot per soldier. The intro retains its own issue. |
 
-Related: [[The Armory and the Honorblade]]
+## Field devices
+
+Choose the utility for each soldier in the crew loadout or Storage. Every faction envoy sells permanent crew
+unlocks. Each sortie issues the best grade owned to each soldier equipped with it. The Common Ammo Box is
+standard issue. A recruit can arrive with an empty slot. The Utility key (F by default), D-pad left and a tap
+on the slot use the same room command.
+
+| Utility | Common | Uncommon | Rare |
+| --- | --- | --- | --- |
+| Ammo Box | 1 box | 2 boxes | 3 boxes |
+| Med Drone | 50 HP | 100 HP | 150 HP |
+| Support Drone | 30 rounds | 60 rounds | 90 rounds |
+
+- The Ammo Box fills carried personal firearms, including the stowed weapon. The room checks at both ends of
+  the carry film. If already full or interrupted before use, the soldier keeps the box. Vehicles and ordnance
+  use their own supplies ([[Only the Ordnance Pack Refills Ordnance Weapons]]).
+- A drone launches once per sortie. It follows its owner for up to 45 seconds, then burns out harmlessly.
+  Emptying the reserve or losing the soldier also ends the flight. The slot shows seconds and reserve.
+  Boarding a vehicle suspends healing and shooting while the clock keeps running. The flight stays with its
+  soldier during a disconnect or a Last Stand change of control.
+- The Med Drone sends up to 3 HP every quarter second. The link spends only the health it restores.
+  A full soldier can launch it in advance. It can heal a bionic soldier and cannot revive anyone.
+- The Support Drone fires at most four times a second. It looks for the closest exposed hostile within
+  22 metres, avoids sleeping targets and waits for a clear line past friendly bodies and cover. Its rounds
+  come from the drone. A missed opportunity spends nothing.
+
+See [[The Armory and the Honorblade]], [[Utilities and Throwables Have Three Grades]] and
+[[The Repair Tool Is a Utility a Starfarer Equips]].

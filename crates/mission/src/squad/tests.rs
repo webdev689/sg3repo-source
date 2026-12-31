@@ -46,7 +46,7 @@ fn whoever_is_killed_alone_in_the_middle_of_a_throw_is_through_with_it() {
 }
 
 /// Kestrel and Marlow on the squad tests' own field, each with a Jovian.
-fn two_commanders() -> Run {
+pub(super) fn two_commanders() -> Run {
     use crate::profile::Profile;
     use crate::tables::Gun;
     use crate::worlds::Worlds;

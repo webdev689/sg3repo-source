@@ -11,8 +11,9 @@ use std::process::Command;
 /// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
 /// Regional forces, intelligence and garrison behavior, with the blades' upgrades, bring the
 /// releases to 2,111,952 and 2,142,688 bytes. Squad orders, rescue and orbital support add about
-/// 48 KB per module. The optional director inspection module is built separately.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_165_000), ("mission-wasm", "mission", 2_196_000)];
+/// 48 KB per module, and the Ammo Box and the two drones about 10 KB, to 2,170,684 and 2,203,138.
+/// The optional director inspection module is built separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_175_000), ("mission-wasm", "mission", 2_207_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

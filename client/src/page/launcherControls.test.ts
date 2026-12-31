@@ -84,6 +84,16 @@ test('launcher labels match the rendered game controls across presets, equipment
         assert.doesNotMatch(empty, /Use Medpatch \/ Inspect Utility|Repair Tool in hand/);
         const equipped = pausedCard(deployedAt('operation'), saved);
         assert.ok(equipped.includes('Use Medpatch / Inspect Utility</th><td>' + keys.utility + '</td>'));
+        for (const [kind, action] of [
+          ['ammoCrate', 'Use Ammo Box'],
+          ['medDrone', 'Launch Med Drone'],
+          ['supportDrone', 'Launch Support Drone'],
+        ] as const) {
+          const device = { kind, grade: 1 as const, stock: 1, flying: false };
+          const controls = pauseControls(deployedAt('operation', { device }), saved);
+          assert.ok(controls.includes(action + '</th><td>' + keys.utility + '</td>'));
+          assert.doesNotMatch(controls, /Use Medpatch|Repair Tool in hand/);
+        }
         const aliases: Record<string, string> = {
           'Use utility': 'Repair Tool in hand / Put away',
           'Repair vehicle': 'Repair a vehicle',

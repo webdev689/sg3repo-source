@@ -171,7 +171,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   to say: what Sol Court plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
   asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
-- **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
+- **Ammo Boxes and two drones** use the same Utility slot ([[The Utility Slot Uses a Medpatch]]). Check balance with
+  four commanders and the timing of the link, shots and shutdown on phones.
 - **The intro's last ties**: the files of `client/src/mission/scene/` that still ask for its steps, each held to a count
   (`CEILINGS` in `checks/intro.rs`). Move them out, one file to a pull request ([[Running the Checks]]).
 - **The throw drill and the vault practice have no way in** since the title lost their buttons

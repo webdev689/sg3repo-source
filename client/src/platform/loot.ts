@@ -2,20 +2,19 @@
 import { isMovingSkin, type MovingSkin } from '../../../shared/armory.ts';
 import { finishCan } from './finishCan.ts';
 import { artAt } from './art.ts';
-import { supplyTier } from './supplyGrades.ts';
-
+import { droneIcon } from './droneArt.ts';
+import { gradeInk, supplyTier } from './supplyGrades.ts';
 import { isMelee, type MeleeId } from '../../../shared/crew/melee.ts';
 import { meleeArt } from './meleeArt.ts';
 import { issueIcon } from './issueArt.ts';
 import { isProtection, type Protection } from '../../../shared/crew/protection.ts';
 import { type ItemKey, type Reward, isReward, isPart } from '../../../shared/crew/cargo.ts';
-import type { Throwable } from '../../../shared/crew/supplies.ts';
+import { type Throwable, type Drone, isDrone } from '../../../shared/crew/supplies.ts';
 import type { LootLabel } from '../../../shared/loot.ts';
 export type { CommandBank, DropKind, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
 export { lootName, lootTier } from '../../../shared/loot.ts';
 
-/** Armory v13's weapon rarity colours, Common to Isotope. */
-export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
+export { gradeInk };
 
 export { currencies } from '../../../shared/loot.ts';
 const colors = ['#e1e7e4', '#92d69b', '#82c7ff', '#ffc174', '#e1a0ff'];
@@ -28,12 +27,12 @@ export function lootColor(item: LootLabel): string {
   return colors[supplyTier(item.tier)]!;
 }
 
-/** What has a picture: what lies on the ground, what is thrown and the Repair Tool. */
-export type ItemArt = LootLabel['kind'] | Throwable | 'repair';
+/** What has a picture: ground loot, throwables and utilities. */
+export type ItemArt = LootLabel['kind'] | Throwable | 'repair' | Drone;
 /** Logical cell size in the HUD. The deployed sheet can be higher resolution. */
 export const itemSide = 48;
 // First cell in derive_items.py. Each graded supply uses three consecutive frames, one a grade.
-const cells: Record<Exclude<ItemArt | ItemKey, Protection | MeleeId | Reward | MovingSkin>, number> = {
+const cells: Record<Exclude<ItemArt | ItemKey, Protection | MeleeId | Reward | MovingSkin | Drone>, number> = {
   credits: 0,
   alloy: 1,
   shards: 2,
@@ -89,7 +88,7 @@ export const itemColumns = sheetWidth / itemSide;
 
 /** Offset across both sheets. Only the first sheet is used in the HUD. */
 export function itemCell(
-  kind: Exclude<ItemArt | ItemKey, Protection | MeleeId | Reward | MovingSkin>,
+  kind: Exclude<ItemArt | ItemKey, Protection | MeleeId | Reward | MovingSkin | Drone>,
   tier: number,
 ): number {
   return (
@@ -101,6 +100,7 @@ export function itemCell(
 export function lootIcon({ kind, tier }: { readonly kind: ItemArt | ItemKey; readonly tier: number }): string {
   if (isMelee(kind)) return meleeArt(kind, undefined, tier);
   if (isMovingSkin(kind)) return finishCan(kind);
+  if (isDrone(kind)) return droneIcon(kind, tier);
   if (isProtection(kind) || isReward(kind)) return issueIcon(kind, gradeInk[tier] ?? gradeInk[0], tier);
   const offset = itemCell(kind, tier);
   const finds = offset >= sheetWidth;

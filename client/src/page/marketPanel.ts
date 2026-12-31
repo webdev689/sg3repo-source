@@ -38,7 +38,7 @@ import {
   type MarketItem,
 } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
-import { issueOf } from '../../../shared/crew/supplies.ts';
+import { issueOf, isDrone, utilityCount } from '../../../shared/crew/supplies.ts';
 import { fabric } from './commanderBanner.ts';
 import { lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { medpatchPercent } from '../platform/supplyGrades.ts';
@@ -62,6 +62,7 @@ const money = (item: MarketItem) => {
 /** What a soldier goes down with once `item` is bought: how many, and what of. */
 const packed = (item: MarketItem, held?: number) => {
   const { frags, patches } = issueOf({ pouch: true, patch: 0 });
+  if (item.kind === 'utility' && item.id !== 'medkit') return utilityCount(item.id, item.tier) + ' × ' + item.name;
   if (item.kind === 'reserve' && item.id === 'case') return `${held ?? patches + 1} Medpatches`;
   return item.kind === 'utility' ? `${held ?? patches} ${item.name}es` : `${held ?? frags} Frags`;
 };
@@ -122,6 +123,10 @@ export function values(offer: MarketOffer, book?: Catalog, paired = false) {
   ${reading(heat ? 'Heat limit' : 'Magazine', base.mag)}${reading(heat ? 'Charge' : 'Capacity', capacityOf(base, heat, paired))}</div></div>`;
   }
   const { frags, patches } = issueOf({ pouch: true, patch: 0 });
+  if (item.kind === 'utility' && item.id !== 'medkit') {
+    const stat = itemFacts(item.id, item.tier)!.stats[0]!;
+    return `<div class="mkFacts">${reading(stat.label, stat.value)}${reading('If equipped', '× ' + utilityCount(item.id, item.tier))}${reading('Collection', owned ? 'Owned' : 'Available')}</div>`;
+  }
   const stat = [
     item.kind === 'utility'
       ? reading('Heals', `${medpatchPercent(item.tier)}%`)
@@ -328,6 +333,7 @@ export function bought(item: MarketItem, held?: number) {
   if (item.kind === 'melee') return `${lootTier(item.tier)} ${item.name} added to vessel storage.`;
   if (item.kind === 'sale') return `Sold ${full(item.count)} × ${item.name} for ${proceeds(item)}.`;
   if (item.kind === 'grenade') return `${item.name} is yours to give out. Choose who throws it at the crew console.`;
+  if (item.kind === 'utility' && item.id !== 'medkit') return `${item.name} unlocked. Equip it at the crew console.`;
   if (isSupply(item)) return `Your crew now goes down with ${packed(item, held)} each.`;
   const worn = item.kind === 'outfit' ? ' You can wear it the next time you play.' : '';
   return `${item.name} added to your ${collection(item)}.${worn}`;
@@ -352,6 +358,9 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
     gives = protectionInfo(item.id, item.tier) + '. ' + gives;
   } else if (item.kind === 'grenade') {
     gives = `Any Starfarer can take ${offer.held} down in place of Frags. Choose who at the crew console.`;
+  } else if (item.kind === 'utility' && item.id !== 'medkit') {
+    const capacity = isDrone(item.id) ? itemFacts(item.id, item.tier)!.stats[0]!.value : undefined;
+    gives = `Equip at the crew console in place of Medpatches. Each mission gives the wearer ${packed(item)}${capacity ? ' (' + capacity + ')' : ''}.`;
   } else if (isSupply(item)) {
     const medkit = item.kind === 'utility' || (item.kind === 'reserve' && item.id === 'case');
     gives = (medkit ? 'Medpatch users carry ' : 'Every soldier carries ') + packed(item, offer.held) + ' from now on.';

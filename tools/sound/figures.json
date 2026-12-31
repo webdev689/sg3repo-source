@@ -1,5 +1,5 @@
 {
-  "fingerprint": "544fc58a",
+  "fingerprint": "b92a6066",
   "art": [
     "air/cinder",
     "air/crystal",
@@ -563,6 +563,9 @@
     "mission/arms/cues",
     "mission/flicker/voice",
     "mission/mastiff/voice",
+    "mission/utility/ready",
+    "mission/utility/supply",
+    "mission/utility/unclip",
     "music/axis",
     "music/chase",
     "music/depart",
@@ -648,6 +651,11 @@
         -24.6, -24.6, -24, -22.7, -22.5, -26.9, -27.5, -26.3, -26.4, -27.8, -28.8, -24.7, -22.9, -26, -27.1, -26.6,
         -25.9, -26.3, -26.2, -26.3, -26.3, -26.1, -26.3, -24.1, -21.5, -22.9, -26.5, -26, -26.1
       ]
+    },
+    "fieldUtilities": {
+      "peak": -10.8,
+      "rms": -37.9,
+      "curve": [-120, -35.1, -35.9, -120, -35.1, -35.8, -120]
     },
     "yard": {
       "peak": -6.8,

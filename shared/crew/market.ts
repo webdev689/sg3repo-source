@@ -3,7 +3,7 @@ import { FACTION_NAMES, type Archetype, type Foundry } from '../armory.ts';
 import type { Protection } from './protection.ts';
 import type { MeleeId } from './melee.ts';
 import { factions } from './portrait.ts';
-import type { Grenade, SupplyTier } from './supplies.ts';
+import { type Drone, type Grenade, isDrone, type SupplyTier } from './supplies.ts';
 
 // A shop identifies a service at Sol Court. Its public name does not identify an ambient NPC.
 export const marketNames = {
@@ -26,7 +26,8 @@ export type MarketItem =
   | { readonly kind: 'throwable'; readonly id: typeof fieldFrag.id; readonly name: string }
   | { readonly kind: 'grenade'; readonly id: Grenade; readonly tier: SupplyTier; readonly name: string }
   | { readonly kind: 'reserve'; readonly id: 'case' | 'sling'; readonly name: string }
-  | { readonly kind: 'utility'; readonly id: 'medkit'; readonly tier: 1 | 2; readonly name: string }
+  | { readonly kind: 'utility'; readonly id: 'medkit' | 'ammoCrate'; readonly tier: 1 | 2; readonly name: string }
+  | { readonly kind: 'utility'; readonly id: Drone; readonly tier: SupplyTier; readonly name: string }
   | {
       readonly kind: 'weapon';
       readonly id: Foundry;
@@ -93,12 +94,14 @@ const materials = { material: 10, highGrade: 60, anomalous: 400 };
 /** By grade. The better a gun, the more missions it takes. */
 const guns = [300, 450, 750, 1200, 2000];
 export const weaponPrice = (tier: number) => guns[tier]!;
+/** Drones start at Common. The first upgrade for standard issue is Uncommon. */
+export const utilityLevel = (item: Extract<MarketItem, { kind: 'utility' }>) => item.tier + Number(isDrone(item.id));
 export function priceOf(item: MarketItem) {
   switch (item.kind) {
     case 'weapon':
       return weaponPrice(weaponLot(item).tier);
     case 'utility':
-      return 300 * item.tier;
+      return 300 * utilityLevel(item);
     case 'throwable':
       return 300;
     case 'grenade':

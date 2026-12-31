@@ -69,6 +69,11 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if (key === 'f') {
       if (run.utility?.item.kind === 'repairTool') return shell.act('utility');
       if (!stage.frags || !utilityStock(run, run.profile)) return;
+      // A box checks ammunition in the room. A drone can launch before the first wound.
+      if (run.utility && run.utility.item.kind !== 'medkit') {
+        if (inMission(run.step, run.profile.practice, run.profile.drill)) shell.act('utility');
+        return;
+      }
       // The slot raises a Medpatch, which the room picks; at full health a deployment opens its inspection instead.
       if (patchable(run) && inMission(run.step, run.profile.practice, run.profile.drill)) return shell.act('utility');
       shell.togglePause('utility');

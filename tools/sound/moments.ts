@@ -142,6 +142,16 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
   'planet.desert': visit('bastion', 'desert'),
   'planet.crystal': visit('suture', 'crystal'),
   'planet.storm': visit('kestrel', 'storm'),
+  // A box refill and a drone launch. Each commits 0.54 s into the raise plus 0.50 s into use.
+  fieldUtilities: {
+    seconds: 7,
+    at: [
+      [1, effect('utility.unclip')],
+      [2.04, effect('utility.supply')],
+      [4, effect('utility.unclip')],
+      [5.04, effect('utility.ready')],
+    ],
+  },
   // The yard: the tool off the ring, the repair, the recruits, and the Panther starting.
   yard: {
     seconds: 24,

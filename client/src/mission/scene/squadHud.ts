@@ -150,10 +150,11 @@ export function squadHit(
 }
 
 /** How one of them is, in a word or two; how far they are, of one who is not the player's to order. */
-function state(run: Run, mate: Mate) {
+export function squadStatus(run: Run, mate: Mate) {
   const { fall, order, errand = null, mending = null, patch = null, repairing, out, away, aboard, p } = mate;
   if (out) return 'SAFE';
   if (fall) return fall.state === 'down' || fall.state === 'revive' ? 'DOWN' : 'CARRIED';
+  if (mate.device) return mate.device === 'ammoCrate' ? 'RESUPPLY' : 'LAUNCH';
   if (mending !== null || patch !== null) return 'HEALING';
   if (repairing) return 'REPAIRING';
   if (away) return 'AWAY';
@@ -216,7 +217,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         4,
         helped ? C.teal : C.blood,
       );
-      text(state(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
+      text(squadStatus(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
     });
     // The revives are everyone's together, so they stand beside the tab and by nobody's name.
     const beside = led ? left + half + 2 : left,

@@ -392,3 +392,24 @@ test('each pad displays only the protection sent by its own roster, and stale pa
   const stale = squadPanel(menu, crew, { chosen: 0, on: ['a', 'a', 'b', 'c'] });
   assert.equal(stale.match(/brEmpty/g)?.length, 3);
 });
+
+test('the briefing shows an equipped box stack or one drone per soldier', () => {
+  const crew = crewOf(['a']);
+  const [lead, ...rest] = crew.crew;
+  const showing = (utility: string) =>
+    squadPanel(
+      menu,
+      {
+        ...crew,
+        supplies: { pouch: false, patch: 0, medDrone: 0, supportDrone: 2, ammoCrate: 2 },
+        crew: [{ ...lead!, person: { ...lead!.person, utility } }, ...rest],
+      },
+      padsOf(crew),
+    );
+  assert.match(showing('Ammo Box'), /<b>3<\/b><small>Ammo Box/);
+  for (const name of ['Med Drone', 'Support Drone']) {
+    const shown = showing(name);
+    assert.ok(shown.includes('<b>1</b><small>' + name));
+    assert.doesNotMatch(shown, /Medpatches/);
+  }
+});

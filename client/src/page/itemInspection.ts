@@ -1,7 +1,7 @@
 // All supply inspections read a snapshot. Item facts carry no price, wallet or purchase commands.
 import { itemFacts, type ItemFacts } from '../platform/itemFacts.ts';
 import { lootColor, lootIcon, lootTier } from '../platform/loot.ts';
-import { isThrowable } from '../../../shared/crew/supplies.ts';
+import { isDrone, isThrowable } from '../../../shared/crew/supplies.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 
@@ -60,7 +60,8 @@ export function itemContents(reading: ItemReading) {
   const thrown = isThrowable(art),
     aid = art === 'medkit';
   const plain = art === 'repair' || (aid && tier === undefined);
-  const ink = () => lootColor({ kind: thrown || art === 'repair' ? 'medkit' : art, tier: tier ?? 0 });
+  const ink = () =>
+    lootColor({ kind: thrown || isDrone(art) || art === 'ammo' || art === 'repair' ? 'medkit' : art, tier: tier ?? 0 });
   const accent = art === 'frag' && tier === undefined ? '#ffc36c' : plain ? '#8de2be' : ink();
   const values = stats
     .map(({ label, value }) => `<div><small>${text(label)}</small><b>${text(value)}</b></div>`)
@@ -82,7 +83,7 @@ export function itemContents(reading: ItemReading) {
     <div class="sfRack siArt">${itemArt(facts, tier)}</div>
     <div class="siStats">${values}</div></div>
     <div class="siStock">${icon('supply')}${stock}${cost}${grades?.length ? gradeCounts(grades) : ''}</div></section>
-    <section class="sfPerks"><div class="sfIntrinsic">${icon(thrown ? 'burst' : aid ? 'aid' : 'storage')}
+    <section class="sfPerks"><div class="sfIntrinsic">${icon(thrown ? 'burst' : aid || art === 'medDrone' ? 'aid' : art === 'supportDrone' ? 'range' : 'storage')}
     <div><small>Function</small><h3>${text(facts.purpose)}</h3></div>
     <p>${text(summary)}</p></div>
     <div class="sfPerksTitle"><h3>Field notes</h3><i></i></div><ul>${notesList}</ul>

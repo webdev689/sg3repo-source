@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { drawItem } from '../itemArt.ts';
+import { gradeInk } from '../../platform/supplyGrades.ts';
 import type { ArtName } from '../../platform/art.ts';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import { fieldArt, heldUtility, selectUtility, utilityArt, type UtilityItem } from './fieldUtility.ts';
@@ -92,4 +94,56 @@ test('the item in the slot is asked for again after a pause once its pictures fa
   await play();
   await play();
   assert.equal(prepare.mock.callCount(), 3, 'nothing more is asked for once they are in');
+});
+
+test('drone deployment uses the consumable clock and its own graded art, including on a bionic arm', async () => {
+  const art = utilityArt(() => Promise.reject(Error('drones have no crate sheet')));
+  const colors = new Set<string>();
+  const ctx = {
+    save() {},
+    restore() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    fillStyle: '',
+    fillRect() {
+      colors.add(this.fillStyle);
+    },
+  };
+  for (const kind of ['medDrone', 'supportDrone'] as const) {
+    const item = { ...crate, kind };
+    await art.prepare(item);
+    for (const ms of [0, 499, 500]) {
+      colors.clear();
+      const use = { ...item, phase: 'use', ms } as const;
+      assert.equal(heldUtility({ item: use, stock: 1, held: true }, actor, 6), use);
+      art.draw(ctx as unknown as OffscreenCanvasRenderingContext2D, edges(REF_SCREEN), actor, use, 6);
+      assert.equal(colors.size > 0, ms < 500);
+    }
+  }
+});
+
+test('the HUD shows every drone grade clear of the flight clock and the utility key', () => {
+  for (const kind of ['medDrone', 'supportDrone'] as const) {
+    for (const grade of [0, 1, 2]) {
+      const marks: number[] = [];
+      const ctx = {
+        fillStyle: 'current',
+        imageSmoothingEnabled: false,
+        imageSmoothingQuality: 'low' as const,
+        drawImage() {
+          assert.fail('the drone should draw without a fetched atlas');
+        },
+        fillRect(x: number, y: number, w: number) {
+          if (this.fillStyle === gradeInk[grade]) {
+            assert.ok(x >= 25 && x + w < 44 && y < 8);
+            marks.push(x);
+          }
+        },
+      };
+      assert.ok(drawItem(ctx, kind, grade, 6, 2, 32));
+      assert.equal(marks.length, grade + 1);
+      assert.equal(ctx.fillStyle, 'current');
+    }
+  }
 });

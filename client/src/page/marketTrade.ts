@@ -101,7 +101,7 @@ export function tradeDetails(item: TradeItem) {
   switch (item.kind) {
     case 'reserve':
       return item.id === 'case'
-        ? 'One extra Medpatch at the best grade you own. Soldiers carrying a Repair Tool still bring the tool instead.'
+        ? 'One extra Medpatch at the best grade you own for each soldier equipped with Medpatches.'
         : 'One extra grenade of any kind on every mission. The sling and Frag pouch work together.';
     case 'part':
       return (

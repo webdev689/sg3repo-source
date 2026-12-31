@@ -12,13 +12,14 @@ import {
   districtMarket,
   fieldFrag,
   marketNames,
+  utilityLevel,
   type MarketCollection,
   type MarketId,
   type MarketItem,
   type MarketStock,
 } from './market.ts';
 import { bannerIds, presets } from './marketBanners.ts';
-import { throwables } from './supplies.ts';
+import { drones, throwables, utilities } from './supplies.ts';
 import { commander, defaults, options, style } from './look.ts';
 
 // The militia and officer's uniforms are issued. The old Envoy save slot is an alias, not a second garment.
@@ -114,6 +115,20 @@ function supplies(): MarketItem[] {
     { kind: 'reserve', id: 'case', name: 'Medpatch case' },
     { kind: 'reserve', id: 'sling', name: 'Frag sling' },
     ...grenades,
+    ...([1, 2] as const).map((tier): MarketItem => ({
+      kind: 'utility',
+      id: 'ammoCrate',
+      tier,
+      name: `${lootTier(tier)} ${utilities.ammoCrate}`,
+    })),
+    ...drones.flatMap((id) =>
+      ([0, 1, 2] as const).map((tier): MarketItem => ({
+        kind: 'utility',
+        id,
+        tier,
+        name: `${lootTier(tier)} ${utilities[id]}`,
+      })),
+    ),
   ];
 }
 
@@ -165,7 +180,7 @@ export function requiredLevel(item: MarketItem) {
     case 'part':
       return item.tier + 1;
     case 'utility':
-      return item.tier;
+      return utilityLevel(item);
     case 'material':
     case 'exchange':
       return item.id === 'anomalous' ? 4 : item.id === 'highGrade' ? 2 : 1;

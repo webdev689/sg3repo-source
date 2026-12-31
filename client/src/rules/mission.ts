@@ -23,7 +23,8 @@ import type {
 import type { DirectorSource } from './director.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
-import type { Kits, SquadState } from './squad.ts';
+import type { DroneState, Kits, SquadState } from './squad.ts';
+export type { DroneState } from './squad.ts';
 import { inputJson, missionWasm } from './missionWasm.ts';
 import type { MotorState } from './vehicles.ts';
 
@@ -217,13 +218,18 @@ export interface RescueState {
   readonly age: number;
 }
 
-/** What the utility slot has, in the hand or a press away, and how many: a Medpatch, and the milliseconds it is into
+/** What the utility slot has, in the hand or a press away, and how many: a consumable, and the milliseconds it is into
  *  its part of the film, or the Repair Tool, how it runs and the machine it is held to. */
 export interface UtilityState {
   readonly held: boolean;
   readonly stock: number;
   readonly item:
-    | { readonly kind: 'medkit'; readonly grade: number; readonly phase: 'idle' | 'enter' | 'use'; readonly ms: number }
+    | {
+        readonly kind: 'medkit' | 'ammoCrate' | DroneState['kind'];
+        readonly grade: number;
+        readonly phase: 'idle' | 'enter' | 'use';
+        readonly ms: number;
+      }
     | {
         readonly kind: 'repairTool';
         readonly grade: number;
@@ -304,8 +310,9 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly loot?: MissionLoot;
   readonly utility?: UtilityState;
   readonly utilityEmpty?: true;
+  readonly drone?: DroneState;
   /** What the slot last gave, and when. */
-  readonly utilityConfirmation?: { readonly kind: 'medkit'; readonly at: number };
+  readonly utilityConfirmation?: { readonly kind: 'medkit' | 'ammoCrate'; readonly at: number };
   readonly furthestZ?: number;
   readonly bridge?: number;
   readonly fallAt?: number;

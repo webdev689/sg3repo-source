@@ -135,3 +135,22 @@ test('Shift works with the weapon row, and holding an empty Q or T never selects
   hear(shell, [key('Shift'), row('Digit1', '!'), row('Digit2', '@'), row('Digit3', '#'), row('Digit4', '$')], VIEW);
   assert.deepEqual(shell.take().acts, ['primary', 'secondary', 'blade', 'utility']);
 });
+
+test('equipped boxes and drones take the utility key, pad and touch press even at full health', () => {
+  for (const kind of ['ammoCrate', 'medDrone', 'supportDrone'] as const) {
+    for (const stock of [0, 1]) {
+      const { shell } = shellAt('operation', {
+        context: 'deployment',
+        p: { ...runAt('operation').p, hp: 100 },
+        utility: { held: false, stock, item: { kind, grade: 1, phase: 'idle', ms: 0 } },
+      });
+      shell.prefs = { ...shell.prefs, customKeys: { standard: { utility: 'L' } } };
+      painted(shell);
+      hear(shell, [key('l')], VIEW);
+      controls(shell, padOf([14]));
+      hear(shell, [pointer('down', 'touch', 195, 352), pointer('up', 'touch', 195, 352)], VIEW);
+      assert.deepEqual(shell.take(), stock ? { acts: ['utility', 'utility', 'utility'] } : {}, kind);
+      assert.equal(shell.route, '');
+    }
+  }
+});

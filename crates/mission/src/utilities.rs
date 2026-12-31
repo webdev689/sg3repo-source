@@ -2,13 +2,68 @@
 //! cancellation. A consumable is checked again when it leaves the screen, even if it was available at draw.
 
 use crate::Run;
-use crate::json::Writer;
+use crate::json::{Value, Writer};
 use crate::maths::min;
 use crate::parts::{Action, Grenade, GrenadeKind};
 use crate::tick::DT;
 use crate::vehicle::condition::Condition;
 
-/// Both consumables clear the view half a second into use.
+mod drone;
+pub(crate) use drone::Drone;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Device {
+    Ammo,
+    Med,
+    Support,
+}
+
+impl Device {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Ammo => "ammoCrate",
+            Self::Med => "medDrone",
+            Self::Support => "supportDrone",
+        }
+    }
+}
+
+/// The room's manifest determines the issue. Stock belongs to the body until extraction.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Issue {
+    kind: Device,
+    grade: u32,
+    stock: u32,
+}
+
+impl Issue {
+    pub(crate) fn read(raw: &Value) -> Option<Option<Self>> {
+        let kind = match raw.get("utility").and_then(Value::text) {
+            Some("ammoCrate") => Device::Ammo,
+            Some("medDrone") => Device::Med,
+            Some("supportDrone") => Device::Support,
+            _ => return Some(None),
+        };
+        let grade = match raw.get("utilityTier") {
+            None => 0,
+            Some(value) => crate::haul::grade(value)?,
+        };
+        let stock = if kind == Device::Ammo { 1 + grade } else { 1 };
+        Some(Some(Self { kind, grade, stock }))
+    }
+
+    pub(crate) fn write_stock(self, out: &mut Writer<'_>) {
+        out.text("device", self.kind.name());
+        out.whole("grade", self.grade);
+        out.whole("stock", self.stock);
+    }
+
+    pub(crate) const fn name(self) -> &'static str {
+        self.kind.name()
+    }
+}
+
+/// All consumables clear the view half a second into use.
 pub const USE_TICKS: u32 = rules::TICK_HZ / 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -31,7 +86,7 @@ impl Medpatch {
     }
 }
 
-/// The patch the slot raises: the enter clip, then the use clip, healing `USE_TICKS` into the use.
+/// The carry film: the enter clip, then the use clip, committing `USE_TICKS` into the use.
 const RAISE: f64 = 0.54;
 const USED: f64 = 0.60;
 /// The page's healing film lasts this long after a heal.
@@ -39,9 +94,10 @@ const FILM: f64 = 0.68;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PatchUse {
-    grade: Medpatch,
+    /// None for a device. The room reads the device from the equipped soldier at contact.
+    patch: Option<Medpatch>,
     since: f64,
-    healed: bool,
+    committed: bool,
 }
 
 impl PatchUse {
@@ -58,6 +114,8 @@ impl Run {
             && !self.paused
             && !self.dead
             && self.player.hp > 0.
+            && self.gunner.is_none()
+            && !self.fallen()
             && !self.rescuing()
             && !self.player.motion.climbing()
             && !self.blade.moving()
@@ -145,7 +203,12 @@ impl Run {
     }
 
     fn patch_bin(&self, grade: Medpatch) -> Option<usize> {
-        if self.soldier.empty_utility() || !self.utility_ready() || !self.wounded() || self.steel() {
+        if self.soldier.empty_utility()
+            || self.soldier.issue().is_some()
+            || !self.utility_ready()
+            || !self.wounded()
+            || self.steel()
+        {
             return None;
         }
         // Older saves show the last three bins together. Spend from one actual bin, preserving the rest.
@@ -189,7 +252,7 @@ impl Run {
         largest
     }
 
-    /// The utility slot's press: the tool into the hand or back, or the patch the moment calls for.
+    /// The same key and carry clock for every issued item. Raising an item never spends it.
     pub(crate) fn use_slot(&mut self) {
         // A reload holds both hands, as the patch does.
         if self.patch.is_some() || matches!(self.action, Action::Reload | Action::Fill) {
@@ -198,12 +261,51 @@ impl Run {
         if self.tool.is_some() && !self.patch_first() {
             return self.switch_tool();
         }
-        let Some(grade) = self.next_patch() else { return };
+        let patch = if let Some(issue) = self.soldier.issue() {
+            if !self.utility_ready() || issue.stock == 0 {
+                return;
+            }
+            if issue.kind == Device::Ammo && !self.can_use_ammo_crate(issue.stock) {
+                self.advise("Ammo full.");
+                return;
+            }
+            self.sound("utility.unclip");
+            None
+        } else {
+            let Some(grade) = self.next_patch() else { return };
+            Some(grade)
+        };
         self.cancel_burst();
-        self.patch = Some(PatchUse { grade, since: self.t, healed: false });
+        self.patch = Some(PatchUse { patch, since: self.t, committed: false });
     }
 
-    /// A patch in hand heals once, half a second into its use, and is put away if the soldier can no longer use it.
+    /// Recheck at the last visible frame. In particular a resupply may have arrived during the use.
+    fn commit_utility(&mut self, patch: Option<Medpatch>) -> bool {
+        if let Some(grade) = patch {
+            return self.use_medpatch(grade);
+        }
+        let Some(mut issue) = self.soldier.issue().filter(|item| item.stock > 0) else { return false };
+        match issue.kind {
+            Device::Ammo => {
+                if !self.use_ammo_crate(&mut issue.stock) {
+                    return false;
+                }
+                self.sound("utility.supply");
+            }
+            Device::Med | Device::Support => {
+                if self.drone.is_some() {
+                    return false;
+                }
+                self.drone = Some(Drone::launch(self, issue));
+                self.sound("utility.ready");
+                issue.stock -= 1;
+            }
+        }
+        self.soldier.update_issue(issue);
+        true
+    }
+
+    /// A consumable that loses either hand before contact goes back into the slot unspent.
     pub(crate) fn advance_patch(&mut self) {
         let Some(patch) = self.patch else { return };
         if !self.utility_ready() {
@@ -211,13 +313,15 @@ impl Run {
             return;
         }
         let age = patch.age(self.soldier, self.t);
-        if !patch.healed && age >= RAISE + f64::from(USE_TICKS) * DT {
-            if !self.use_medpatch(patch.grade) {
+        if !patch.committed && age >= RAISE + f64::from(USE_TICKS) * DT {
+            if !self.commit_utility(patch.patch) {
                 self.patch = None;
                 return;
             }
-            self.patch = Some(PatchUse { healed: true, ..patch });
-            self.patched = self.t;
+            self.patch = Some(PatchUse { committed: true, ..patch });
+            if patch.patch.is_some() || self.soldier.issue().is_some_and(|issue| issue.kind == Device::Ammo) {
+                self.patched = self.t;
+            }
         }
         if age >= RAISE + USED {
             self.patch = None;
@@ -234,12 +338,16 @@ impl Run {
         let bins = &self.profile.haul.field.medkit;
         let spares = self.spare_patches();
         let stock = bins.iter().chain(&spares).sum::<u32>();
-        if !taken && (stock > 0 || self.patch.is_some()) {
+        if let Some(drone) = self.drone {
+            drone.write(out, self.t);
+        }
+        let issue = self.soldier.issue();
+        if !taken && (issue.is_some() || stock > 0 || self.patch.is_some()) {
             out.open("utility", "{");
             out.flag("held", self.patch.is_some());
-            out.whole("stock", stock);
+            out.whole("stock", issue.map_or(stock, |item| item.stock));
             out.open("item", "{");
-            out.text("kind", "medkit");
+            out.text("kind", issue.map_or("medkit", |item| item.kind.name()));
             // At rest, the patch the press would raise; at full health, the lowest carried.
             let lowest = bins
                 .iter()
@@ -247,9 +355,9 @@ impl Run {
                 .or_else(|| spares.iter().position(|&count| count > 0))
                 .unwrap_or(0)
                 .min(2);
-            let next = self.patch.map(|patch| patch.grade).or_else(|| self.next_patch());
+            let next = self.patch.and_then(|patch| patch.patch).or_else(|| self.next_patch());
             let grade = next.map_or(lowest, |grade| grade as usize);
-            out.whole("grade", u32::try_from(grade).unwrap_or(0));
+            out.whole("grade", issue.map_or_else(|| u32::try_from(grade).unwrap_or(0), |item| item.grade));
             let (phase, ms) = match self.patch {
                 Some(patch) => match patch.age(self.soldier, self.t) {
                     age if age < RAISE => ("enter", age),
@@ -264,7 +372,7 @@ impl Run {
         }
         if self.t - self.patched < FILM {
             out.open("utilityConfirmation", "{");
-            out.text("kind", "medkit");
+            out.text("kind", issue.map_or("medkit", |item| item.kind.name()));
             out.number("at", self.patched);
             out.close("}");
         }
