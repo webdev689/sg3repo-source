@@ -32,6 +32,9 @@ export function groundDig(x: number, z: number, feet: number, craters: Craters =
   return dug && field && feet > field.height(x, z, -Infinity) + 0.05 ? 0 : dug;
 }
 
+/** The room's Shrike body. The tips of the wings are outside this volume. */
+export const shrikeBody = { core: 0.43, wide: 0.57, high: 0.86, span: 3.04 } as const;
+
 /** Run::soles leaves flight alone. On impact the ground can be lower than the room's undeformed lift. */
 export function shrikeBase(
   { x, z, lift = 0, ordeal }: Pick<Host, 'x' | 'z' | 'lift' | 'ordeal'>,

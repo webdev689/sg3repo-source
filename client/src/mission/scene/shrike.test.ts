@@ -5,7 +5,7 @@ import type { G } from '../render/g.ts';
 import type { Host, Particle, Player } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
-import { shrikeBody } from './shared.ts';
+import { shrikeBody } from './level.ts';
 import { drawShrike } from './shrike.ts';
 import { swipes } from './signals.ts';
 import { trackLattice, latticeMotion } from './latticeMotion.ts';

@@ -8,9 +8,10 @@ import { gaze } from '../render/geometry.ts';
 import type { Host, Run } from '../run.ts';
 import { shotClearance } from './cameraClearance.ts';
 import { ink, rect } from './draw.ts';
+import { shrikeBody } from './level.ts';
 import { dot } from './ribbon.ts';
 import type { Edges } from './screen.ts';
-import { clamp, enemySize, hypot, shrikeBody, stature } from './shared.ts';
+import { clamp, enemySize, hypot, stature } from './shared.ts';
 import { surfaceFor } from './trauma.ts';
 
 const ranked = {

@@ -8,9 +8,9 @@ import type { Host } from '../run.ts';
 import { fade } from './draw.ts';
 import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
-import { boots, groundDig, shrikeBase, soil } from './level.ts';
+import { boots, groundDig, shrikeBase, shrikeBody, soil } from './level.ts';
 import { SOFT } from './rideCamera.ts';
-import { clamp, ease, enemySize, max, min, shrikeBody } from './shared.ts';
+import { clamp, ease, enemySize, max, min } from './shared.ts';
 import type { Nozzle } from '../ordnance/stream.ts';
 import { nozzle } from './weaponFire.ts';
 
