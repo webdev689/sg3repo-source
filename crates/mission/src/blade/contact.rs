@@ -125,7 +125,7 @@ impl Run {
         self.hit = 1.;
         self.hit_kind = HitKind::Hit;
         self.sound("bladeImpact");
-        let damage = self.soldier.melee.damage(cut, self.soldier.melee_tier);
+        let damage = self.soldier.melee.damage(cut, self.soldier.melee_tier, self.soldier.melee_plus);
         self.strike(primary, damage, cut);
         if matches!(cut, Move::Heavy | Move::Rising | Move::Plunge) {
             for index in 0..self.host.len() {

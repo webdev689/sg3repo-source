@@ -164,10 +164,7 @@ impl Mate {
         let t = run.t;
         out.open("", "{");
         out.whole("slot", self.slot);
-        out.text("melee", self.soldier.melee.name());
-        if self.soldier.melee_tier != 0 {
-            out.whole("meleeTier", self.soldier.melee_tier);
-        }
+        self.soldier.write_blade(out);
         let me = &self.body;
         out.open("p", "{");
         for (key, value) in [

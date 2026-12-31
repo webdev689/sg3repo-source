@@ -558,16 +558,19 @@ export function cargoDesk(
     onClose?.();
   });
   return {
-    open(button: HTMLButtonElement, item?: string, slot?: 'melee') {
+    /** With `item` in hand, or as if the loadout's `slot` had been pressed. */
+    open(button: HTMLButtonElement, item?: string, slot?: string) {
       origin = button;
       selected = undefined;
-      pocket = data.kit && slot;
+      pocket = undefined;
       suppressClick = false;
       if (!dialog.open) dialog.showModal();
       draw(item);
-      const mount = slot && body.querySelector<HTMLButtonElement>('[data-mount=' + slot + ']');
-      mount?.scrollIntoView({ block: 'nearest' });
-      (mount ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus();
+      const mount = slot && body.querySelector<HTMLButtonElement>(`[data-mount=${slot}]`);
+      if (!mount) return dialog.querySelector<HTMLButtonElement>('#cgClose')!.focus();
+      mount.scrollIntoView({ block: 'nearest' });
+      mount.focus();
+      mount.click();
     },
     update(next: CargoPanel) {
       if (dialog.open) draw(selected?.slot.id, next);

@@ -126,18 +126,8 @@ export function bonus(part: Part, tier: number) {
 }
 export function itemInfo(key: ItemKey, tier = 0, plus = 0): string {
   if (isMelee(key)) {
-    const { quick, heavy } = meleeOf(key, tier);
-    return (
-      'Quick ' +
-      quick.damage +
-      ' · Heavy ' +
-      heavy.damage +
-      ' · ' +
-      quick.reach +
-      ' m · ' +
-      quick.ms +
-      ' ms · Fixed stats'
-    );
+    const { quick, heavy } = meleeOf(key, tier, plus);
+    return 'Quick ' + quick.damage + ' · Heavy ' + heavy.damage + ' · ' + quick.reach + ' m · ' + quick.ms + ' ms';
   }
   if (isProtection(key)) return protectionInfo(key, tier, plus);
   if (!isPart(key)) return goods[key][1] + (isSkin(key) ? ' · One-use finish.' : '');

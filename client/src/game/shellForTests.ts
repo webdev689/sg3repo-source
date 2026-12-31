@@ -121,6 +121,7 @@ export function shellAt(step: Step, fields: Partial<FieldRun> = {}, online = tru
   );
   shell.made(runAt(step, fields), []);
   shell.initialized = true;
+  asked.length = 0; // The walk it begins in has asked for the pointer.
   const clear = () => [said, score, asked].forEach((kept) => (kept.length = 0));
   return { shell, said, score, asked, answers, clear, kept, figures };
 }

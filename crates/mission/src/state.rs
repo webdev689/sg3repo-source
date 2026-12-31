@@ -357,12 +357,12 @@ impl Run {
         }
         out.number("act", self.act);
         out.text("action", self.action.name());
-        if self.squad.is_some() || self.soldier.melee != crate::blade::Melee::Honorblade || self.soldier.melee_tier != 0
+        let soldier = &self.soldier;
+        if self.squad.is_some()
+            || soldier.melee != crate::blade::Melee::Honorblade
+            || soldier.melee_tier + soldier.melee_plus != 0
         {
-            out.text("melee", self.soldier.melee.name());
-            if self.soldier.melee_tier != 0 {
-                out.whole("meleeTier", self.soldier.melee_tier);
-            }
+            soldier.write_blade(out);
         }
         self.write_hollow(out);
         self.blade.write(out, self.soldier.melee, self.t);

@@ -101,6 +101,7 @@ async function visit(step: 'orbit' | 'meeting' = 'orbit', online = false, seed?:
   home.prepare('meeting');
   await Promise.resolve();
   land();
+  assert.equal(asked.pop(), 'lock true', 'the walk has the pointer as they land');
   return { home, shell, said, asked, messages, locks, paints, platform, draw, land };
 }
 
@@ -120,7 +121,7 @@ test('the Court opens the addressed envoy for a commander alone or online and pr
       assert.equal(speaking.meet, undefined);
       assert.equal(draw()?.nextLine, false);
       assert.equal(messages.length, 1);
-      assert.ok(!asked.includes('lock true'));
+      assert.equal(asked.at(-1), 'lock false', 'the desk keeps it free');
       const closing = draw([key('Escape'), key('e')], [leave]);
       assert.equal(asked.at(-1), 'lock true', 'the pointer is the walk’s again');
       assert.ok(closing?.back && !closing.visitingEnvoy && !closing.use);

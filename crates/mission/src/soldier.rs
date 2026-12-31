@@ -4,7 +4,7 @@
 
 mod field;
 
-use crate::json::Value;
+use crate::json::{Value, Writer};
 use crate::maths::clamp;
 use crate::parts::GrenadeKind;
 use crate::profile::Profile;
@@ -80,9 +80,10 @@ pub struct Soldier {
     pub(crate) secondary: Option<crate::armory::Loadout>,
     /// Max HP and stamina from the room's two equipped pieces at launch. No appearance data.
     protection: [i8; 2],
-    /// Only the fixed pattern follows this soldier. A missing legacy slot means Honorblade.
+    /// Only the pattern, grade and + follow this soldier. A missing legacy slot means Honorblade.
     pub(crate) melee: crate::blade::Melee,
     pub(crate) melee_tier: u32,
+    pub(crate) melee_plus: u32,
     utility: Utility,
     /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
     throws: Option<(GrenadeKind, Option<u32>)>,
@@ -104,6 +105,16 @@ fn hundredths(points: f64, most: f64) -> f64 {
 }
 
 impl Soldier {
+    /// The blade as the page draws and names it. A Common or new one says no grade or +.
+    pub(crate) fn write_blade(&self, out: &mut Writer<'_>) {
+        out.text("melee", self.melee.name());
+        for (key, value) in [("meleeTier", self.melee_tier), ("meleePlus", self.melee_plus)] {
+            if value != 0 {
+                out.whole(key, value);
+            }
+        }
+    }
+
     fn with(mut self, mark: Mark) -> Self {
         self.marks |= 1 << mark as u32;
         self
@@ -149,9 +160,13 @@ impl Soldier {
         if let Some(id) = raw.get("melee") {
             soldier.melee = crate::blade::Melee::read(id.text()?)?;
         }
-        if raw.get("meleeTier").is_some() {
-            raw.get("melee")?;
-            soldier.melee_tier = crate::events::whole(raw.get("meleeTier"), 4)?;
+        for (key, most, value) in
+            [("meleeTier", 4, &mut soldier.melee_tier), ("meleePlus", 10, &mut soldier.melee_plus)]
+        {
+            if raw.get(key).is_some() {
+                raw.get("melee")?;
+                *value = crate::events::whole(raw.get(key), most)?;
+            }
         }
         if let Some(kit) = raw.get("secondary") {
             if !soldier.has(Mark::H7) {

@@ -47,5 +47,7 @@ export const meleeStats = {
   },
 } as const;
 
-// Fixed damage percentages for Common, Uncommon, Rare, Legendary and Isotope. No level or random modifier.
+// Damage percentages for Common, Uncommon, Rare, Legendary and Isotope, then what each +1 adds. No level or random
+// modifier.
 export const meleePower = [100, 107, 115, 125, 138] as const;
+export const meleeStep = 3;

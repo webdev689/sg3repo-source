@@ -109,7 +109,8 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
 }
 export function values(offer: MarketOffer, book?: Catalog, paired = false) {
   const { item, owned, weapon } = offer;
-  if ((item.kind === 'melee' || item.kind === 'sale') && isMelee(item.id)) return meleeReadings(item.id, item.tier);
+  if ((item.kind === 'melee' || item.kind === 'sale') && isMelee(item.id))
+    return meleeReadings(item.id, item.tier, item.kind === 'sale' ? item.plus : 0);
   if (item.kind === 'protection')
     return `<div class="mkFacts">${reading('Slot', protectionSlot(item.id) === 'armor' ? 'Armor' : 'Headgear')}${reading('Grade', lootTier(item.tier))}${reading('Upgrade', '+0 / +10')}</div>`;
   const facts = tradeFacts(offer);
@@ -137,7 +138,7 @@ export function values(offer: MarketOffer, book?: Catalog, paired = false) {
 function description(item: MarketItem) {
   if (item.kind === 'melee')
     return `<h3 style="color:${gradeInk[item.tier]}">${lootTier(item.tier)} · Melee</h3>
-    <p>${text(meleeOf(item.id, item.tier).description)}</p><p>Fixed stats. Equip at the crew console.</p>`;
+    <p>${text(meleeOf(item.id, item.tier).description)}</p><p>Equip at the crew console. Upgrade with materials to +10.</p>`;
   if (item.kind === 'protection')
     return `<h3>${protectionInfo(item.id, item.tier)}</h3><p>Equip at the crew console. Upgrade with materials to +10. Appearance stays the same. Worn and packed gear is lost on failed extraction.</p>`;
   if (isTrade(item)) return `<h3>${text(tradeSummary(item))}</h3><p>${text(tradeDetails(item))}</p>`;

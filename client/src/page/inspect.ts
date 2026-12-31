@@ -73,14 +73,15 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
 }
 
 // One persistent dialog per pause menu. Restore focus to the exact slot that opened it.
-export function itemInspector(root: HTMLElement, foundry?: Foundry, meleeTier = 0) {
+export function itemInspector(root: HTMLElement, foundry?: Foundry, { meleeTier = 0, meleePlus = 0 } = {}) {
   let origin: HTMLButtonElement;
   const dialog = inspect(root, '#sfItem', undefined, () => origin);
   const body = dialog.querySelector<HTMLElement>('[data-inspection-body]')!;
   return (reading: ItemReading | MeleeId, button: HTMLButtonElement) => {
     if (dialog.open) return;
     origin = button;
-    body.innerHTML = typeof reading === 'string' ? meleeContents(reading, foundry, meleeTier) : itemContents(reading);
+    body.innerHTML =
+      typeof reading === 'string' ? meleeContents(reading, foundry, meleeTier, meleePlus) : itemContents(reading);
     showInspection(dialog);
   };
 }

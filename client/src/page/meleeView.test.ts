@@ -15,7 +15,7 @@ import type { Catalog } from './fieldArmory.ts';
 import { art, values } from './marketPanel.ts';
 import { meleeContents, meleeReadings } from './meleeView.ts';
 
-test('all twenty blades have distinct profiles, the field grade and matching fixed readings at every desk', () => {
+test('all twenty blades have distinct profiles, the field grade and matching readings at every desk', () => {
   const seen = new Set<string>();
   for (const kind of meleeIds) {
     for (const [tier, ink] of gradeInk.entries()) {
@@ -35,7 +35,7 @@ test('all twenty blades have distinct profiles, the field grade and matching fix
       assert.equal(values({ item, price: 100, owned: 0 }), readings);
       for (const view of [inspectCargo(panel, source, slot), meleeContents(kind, panel.foundry, tier)]) {
         assert.ok(view.includes(readings) && view.includes(profile) && view.includes(lootTier(tier)));
-        assert.doesNotMatch(view, /data-fit|data-issue|upgrade|\+10|mastery|overcharge/i);
+        assert.doesNotMatch(view, /data-fit|data-issue|mastery|overcharge/i);
       }
     }
   }
@@ -145,6 +145,36 @@ test('a blade equipped while standard issue is read takes its place in the slot 
   assert.ok(page.activeElement.matches('[data-mount=melee]'));
 });
 
+test('a blade is upgraded to +10 as armor is: its price, a question first, and its + beside its name everywhere', () => {
+  const { have, board, id, orders, press, pick, page, refresh, said, data } = storage();
+  const packed = board().storage[id]!.items[0]!;
+  pick(packed.id);
+  assert.match(
+    said('.cgInfo'),
+    /Reinforcement.*\+0 \/ \+10.*Next \+1 · Quick \d+ · Heavy \d+.*4 Materials · 0 available.*Need 4 more/,
+  );
+  assert.ok(page.find('[data-fit=upgrade]').matches(':disabled'));
+  have((roster) => addCargo(roster, 'material', 0, 40));
+  refresh();
+  press('[data-fit=melee]');
+  assert.equal(said('[data-fit=upgrade]'), 'Upgrade +1');
+  press('[data-fit=upgrade]');
+  assert.match(said('.cgActions'), /Spend 4 Materials for \+1\?/);
+  press('[data-do=cancel]');
+  assert.equal(orders.length, 1, 'nothing spent');
+  press('[data-fit=upgrade]');
+  press('[data-do=spend]');
+  assert.deepEqual(orders.at(-1), { protection: 'upgrade', item: packed.id });
+  assert.equal(board().crew[0]!.meleePlus, 1);
+  assert.match(said('[data-mount=melee]'), /Shank \+1/);
+  assert.match(said('.cgInfo'), /Equipped · Melee.*Shank \+1.*\+1 \/ \+10/);
+  const vessel = data().lockers.findIndex((bay) => bay.key === 'vessel');
+  press('[data-fit=melee]');
+  assert.match(cells(data(), data().lockers[vessel]!, vessel), /<span>\+1<\/span>/, 'and on its cell in storage');
+  assert.match(meleeContents('shiv', 'Jovian', 1, 4), /Shank \+4/);
+  assert.notEqual(meleeReadings('shiv', 1, 4), meleeReadings('shiv', 1));
+});
+
 test('a crew with no spare blade is told where to find one, as for armor', () => {
   const { have, press, refresh, said } = storage();
   have((roster) => {
@@ -177,7 +207,7 @@ test('locked blades explain extraction and sale without promising a dismantle ac
   const panel = data();
   const vessel = panel.lockers.find((bay) => bay.key === 'vessel')!;
   const stored = inspectCargo(panel, vessel, blade);
-  assert.match(stored, /sell it.*Extract to keep/);
+  assert.match(stored, /Unlock to upgrade or sell/);
   assert.doesNotMatch(stored, /dismantle/i);
   const source = { ...vessel, key: 'source', name: 'Crate' };
   const field = inspectCargo({ lockers: [source] }, source, blade);

@@ -83,6 +83,7 @@ export interface Squadmate {
   readonly blade?: MissionState['blade'];
   readonly melee?: MissionState['melee'];
   readonly meleeTier?: number;
+  readonly meleePlus?: number;
   /** The Boost pack currently worn by this soldier, even when somebody else called it. */
   readonly boostPack?: true;
   /** The Ordnance Pack on their back, and the pressure behind a Flamethrower's trigger. */

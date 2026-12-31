@@ -159,6 +159,7 @@ test('a different blade on a selected pad requires review and travels with its o
   const { open, owner, crew, have } = crewOf(2);
   have((roster) => {
     for (const tier of [2, 4]) stow(roster, { item: 'estoc', tier, count: 1 });
+    roster.goods!.find((one) => one.kind === 'estoc' && one.tier === 4)!.plus = 3;
   });
   const { alias } = owner;
   const [lead, reserve] = crew().soldiers;
@@ -192,6 +193,7 @@ test('a different blade on a selected pad requires review and travels with its o
   const sent = JSON.parse(manifestOf([seat], team, 7, 1, [])) as { soldiers: { melee: unknown }[] };
   assert.equal(sent.soldiers[0]!.melee, 'estoc');
   assert.equal(toldOf(selected.soldier).meleeTier, 4);
+  assert.equal(toldOf(selected.soldier).meleePlus, 3);
   const worn = goneOf([seat], team)[0]!.down!.filter((one) => one.worn);
   const goods = crew().goods!;
   const vest = goods.find((item) => item.where === 'armor-' + reserve!.id)!;

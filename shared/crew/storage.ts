@@ -34,8 +34,8 @@ import {
   validStack,
   vessel,
 } from './cargo.ts';
-import { fixedMelee, isMelee, meleeSerial } from './melee.ts';
-import { isProtection, protectionCap, protectionSlot, wornSlots, wornHold } from './protection.ts';
+import { isMelee, meleeSerial, soundMelee } from './melee.ts';
+import { isProtection, protectionSlot, reinforced, wornSlots, wornHold } from './protection.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, issue, reservedGear, type Roster } from './recruitRoster.ts';
@@ -165,8 +165,8 @@ function mappedStorage(crew: Roster) {
   const ids = new Set<string>();
   for (const entry of goods) {
     const { id, kind, count, tier, locked, plus } = entry;
-    if (isMelee(kind)) intact(fixedMelee(entry) && meleeSerial(id, itemSerial));
-    intact(plus === undefined || (isProtection(kind) && whole(plus) && plus <= protectionCap));
+    if (isMelee(kind)) intact(soundMelee(entry) && meleeSerial(id, itemSerial));
+    intact(plus === undefined || ((isProtection(kind) || isMelee(kind)) && reinforced(plus)));
     intact(
       typeof id === 'string' && /^i[a-z0-9]+$/.test(id) && parseInt(id.slice(1), 36) <= itemSerial && !ids.has(id),
     );

@@ -1,6 +1,6 @@
 // Sol Court's portable crew schema. This is a read-only projection, never a save.
-import type { ProtectionStats } from './protection.ts';
-import { fixedMelee, isMelee, meleeGrade, meleeSerial, meleeSlot, type MeleeId } from './melee.ts';
+import { reinforced, type ProtectionStats } from './protection.ts';
+import { bladeOf, heldBlade, isMelee, meleeGrade, meleeSerial, meleeSlot, soundMelee, type MeleeId } from './melee.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import { paced } from './crewPace.ts';
 import { rankNames, rankForService } from './serviceRank.ts';
@@ -31,6 +31,7 @@ export interface Starfarer {
   protection?: ProtectionStats;
   melee?: MeleeId;
   meleeTier?: number;
+  meleePlus?: number;
   bionics: string[];
   drills: Trait[];
   effects: ActiveEffect[];
@@ -95,7 +96,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
     ...(person.protection && { protection: person.protection }),
     ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
-    ...(person.melee && { melee: person.melee, ...(person.meleeTier && { meleeTier: person.meleeTier }) }),
+    ...heldBlade(person),
     ...(utility !== 'medkit' && { utility }),
     ...(throwable !== 'frag' && {
       throwable,
@@ -134,11 +135,13 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
     throwable,
     melee,
     meleeTier,
+    meleePlus,
     brought,
   } = soldier;
   if (
     (melee !== undefined && !isMelee(melee)) ||
     (meleeTier !== undefined && (!isMelee(melee) || !meleeGrade(meleeTier))) ||
+    (meleePlus !== undefined && (!isMelee(melee) || !reinforced(meleePlus))) ||
     !label(soldier.owner) ||
     key(soldier.owner) !== key(owner) ||
     !label(id) ||
@@ -205,6 +208,7 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
     utility: label(utility) ? utility : '',
     ...(melee !== undefined && { melee }),
     ...(meleeTier !== undefined && { meleeTier }),
+    ...(meleePlus && { meleePlus }),
     throwable: label(throwable) ? throwable : '',
     ...(isBrought(brought) && { brought: { kind: brought.kind, tier: brought.tier } }),
   };
@@ -248,6 +252,7 @@ export function selectedStarfarer(state: unknown, commander: string, now = Date.
     !row(member) ||
     member.melee !== undefined ||
     member.meleeTier !== undefined ||
+    member.meleePlus !== undefined ||
     member.faction !== state.faction ||
     typeof member.recoveryUntil !== 'number' ||
     member.recoveryUntil > now ||
@@ -270,7 +275,7 @@ export function selectedStarfarer(state: unknown, commander: string, now = Date.
     equipped.length !== 1 ||
     member.status !== 'active' ||
     !row(blade) ||
-    !fixedMelee(blade) ||
+    !soundMelee(blade) ||
     !meleeSerial(blade.id, state.itemSerial) ||
     blade.x !== 0 ||
     blade.y !== 0 ||
@@ -279,7 +284,7 @@ export function selectedStarfarer(state: unknown, commander: string, now = Date.
     state.goods.some((item: unknown) => row(item) && item !== blade && item.id === blade.id)
   )
     return null;
-  return starfarerRecord({ ...member, melee: blade.kind, meleeTier: blade.tier }, commander);
+  return starfarerRecord({ ...member, ...bladeOf(blade) }, commander);
 }
 
 export function crewKeys(commander: string) {

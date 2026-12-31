@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { footprint, validGrid, stackLimit } from '../cargo.ts';
 import { flightCargo } from './flightCargo.ts';
-import { addCargo } from './cargo.ts';
+import { toldOf } from '../rooms/rally.ts';
+import { addCargo, countCargo, materials } from './cargo.ts';
+import { protectionCost } from './protection.ts';
 import { stow } from './storage.ts';
 import { storeGun } from './recruitRoster.ts';
 import { now, sent } from './crewForTests.ts';
@@ -58,7 +60,7 @@ test('legacy crews keep Honorblade without writing a save, then choose independe
   assert.equal(meleeOf(board().crew[0]?.melee).name, 'Honorblade');
 });
 
-test('no melee serial enters upgrade, overcharge, salvage, mastery or attachment processing', () => {
+test('no melee serial enters weapon upgrades, overcharge, salvage, mastery or attachment processing', () => {
   const { works, board, crew, gear } = aboard(1, (roster) => {
     for (const item of meleeIds) stow(roster, { item, tier: 4, count: 1 });
   });
@@ -66,7 +68,8 @@ test('no melee serial enters upgrade, overcharge, salvage, mastery or attachment
   for (const melee of meleeIds) {
     const serial = board().storage.vessel!.items.find((piece) => piece.kind === melee)!.id;
     gear({ id, melee, item: serial });
-    assert.throws(() => gear({ id, protection: 'upgrade', item: serial }));
+    for (const protection of ['equip', 'remove'] as const)
+      assert.throws(() => gear({ id, protection, item: serial }), /Choose armor or headgear/);
     const { revision } = board();
     const before = crew();
     for (const kind of ['upgrade', 'push', 'dismantle'] as const) {
@@ -164,7 +167,61 @@ test('cross-training, armor upgrades and headgear cannot change or consume the m
   );
 });
 
-test('all twenty grades are immutable, use individual two-cell pieces and fit the room manifest', () => {
+test('a blade reaches +10 as armor does: unlocked materials alone, each step sure, the serial kept to the field and back', () => {
+  const { board, gear, crew, launch, settles } = aboard(1, (roster) => {
+    stow(roster, { item: 'cleaver', tier: 4, count: 1 });
+    for (const item of materials) addCargo(roster, item, 0, 200);
+  });
+  const id = board().crew[0]!.id;
+  const item = board().storage.vessel!.items.find((one) => one.kind === 'cleaver')!.id;
+  const raise = () => gear({ id, protection: 'upgrade', item })!;
+  const lock = (from: string) => gear({ id, cargo: { action: 'lock', item, from } });
+  lock('vessel');
+  assert.throws(raise, /Unlock/);
+  lock('vessel');
+  assert.equal(raise().storage.vessel!.items.find((one) => one.id === item)!.plus, 1, 'in storage');
+  gear({ id, melee: 'cleaver', item });
+  const { guns } = crew();
+  for (let plus = 1; plus < 10; plus++) {
+    const { item: spent, count } = protectionCost(4, plus)!;
+    const had = countCargo(crew(), spent);
+    const next = raise();
+    assert.equal(next.storage['melee-' + id]!.items[0]!.plus, plus + 1);
+    assert.equal(next.crew[0]!.meleePlus, plus + 1);
+    assert.equal(countCargo(crew(), spent), had - count);
+  }
+  const capped = crew();
+  assert.throws(raise, /\+10/);
+  assert.deepEqual(crew(), capped);
+  assert.deepEqual(capped.guns, guns);
+  const { gone, packs, lands } = launch();
+  const field = fieldRecord(gone[0]!.person);
+  assert.deepEqual([field.melee, field.meleeTier, field.meleePlus], ['cleaver', 4, 10]);
+  assert.equal(toldOf({ name: 'A', call: 'B', faction: 'Jovian', seed: 1, points: 0, field } as never).meleePlus, 10);
+  settles(lands(packs));
+  assert.equal(board().crew[0]!.meleePlus, 10);
+  gear({ id, melee: 'honorblade' });
+  assert.equal(crew().goods!.find((one) => one.id === item)!.plus, 10);
+  assert.equal(board().crew[0]!.meleePlus, undefined);
+});
+
+test('each +1 adds 3% of a blade’s base damage, as a gun’s overcharge does, and never speed or reach', () => {
+  for (const id of meleeIds)
+    for (let tier = 0; tier < 5; tier++) {
+      let last = meleeOf(id, tier);
+      for (let plus = 1; plus <= 10; plus++) {
+        const next = meleeOf(id, tier, plus);
+        assert.deepEqual([next.quick.ms, next.quick.reach], [last.quick.ms, last.quick.reach]);
+        assert.ok(next.heavy.damage > last.heavy.damage && next.quick.damage >= last.quick.damage);
+        last = next;
+      }
+      assert.ok(last.quick.damage > meleeOf(id, tier).quick.damage);
+    }
+  assert.equal(meleeOf('cleaver', 4, 10).heavy.damage, 198);
+  assert.throws(() => meleeOf('shiv', 0, 11), /Unknown melee/);
+});
+
+test('all twenty grades keep their pattern and grade, use individual two-cell pieces and fit the room manifest', () => {
   const { board, gear, crew } = aboard(1, (roster) => {
     for (const item of meleeIds) for (let tier = 0; tier < 5; tier++) addCargo(roster, item, tier, 1);
   });
@@ -191,8 +248,10 @@ test('all twenty grades are immutable, use individual two-cell pieces and fit th
       if (tier) assert.ok(meleeOf(melee, tier).quick.damage > meleeOf(melee, tier - 1).quick.damage);
       for (const changes of [
         { tier: 5 },
-        { plus: 1 },
-        { plus: 0 },
+        { plus: 11 },
+        { plus: -1 },
+        { plus: 1.5 },
+        { plus: '1' },
         { level: 10 },
         { count: 2 },
         { xp: 1 },
@@ -206,7 +265,11 @@ test('all twenty grades are immutable, use individual two-cell pieces and fit th
         );
         assert.equal(reportedRoster(JSON.stringify(altered)), null);
       }
-      assert.ok(!validGrid({ width: 2, height: 1, items: [{ ...item, x: 0, y: 0, plus: 10 }] }));
+      for (const [plus, fits] of [
+        [10, true],
+        [11, false],
+      ] as const)
+        assert.equal(validGrid({ width: 2, height: 1, items: [{ ...item, x: 0, y: 0, plus }] }), fits);
     }
   }
   assert.equal(meleeOf('cleaver', 4).heavy.damage, 163);
@@ -270,10 +333,12 @@ test('a read-only recruit view rejects ambiguous or modified equipped blades bef
   const equipped = saved.goods!.find((slot) => slot.id === item)!;
   const read = (...goods: unknown[]) => selectedStarfarer({ ...saved, goods }, owner.alias);
   assert.equal(read(equipped)?.meleeTier, 4);
+  assert.equal(read(equipped)?.meleePlus, undefined);
+  assert.equal(read({ ...equipped, plus: 10 })?.meleePlus, 10);
   assert.equal(read(equipped, { ...equipped, id: 'i1' }), null);
   assert.equal(read(equipped, { ...equipped, where: 'vessel' }), null);
   for (const change of [
-    { plus: 10 },
+    { plus: 11 },
     { count: 2 },
     { level: 10 },
     { tier: undefined },
@@ -302,7 +367,7 @@ test('loadout, field grids and recovery reject the same altered blade records', 
     { parts: [] },
     { attachments: {} },
     { upgrade: 1 },
-    { plus: 0 },
+    { plus: 11 },
     { mastery: 1 },
     { tuning: { damage: 100 } },
     { damage: 500 },
@@ -318,6 +383,7 @@ test('loadout, field grids and recovery reject the same altered blade records', 
     assert.equal(validGrid({ width: 2, height: 1, items: [{ ...found, ...change }] }), false);
     assert.equal(received({ ...found, ...change }), null);
   }
+  assert.equal(received({ ...found, plus: 1 }), null, 'nothing in the field is upgraded');
 });
 
 test('a packed blade can pass between squadmates, but its serial must return with its original pattern and grade', () => {

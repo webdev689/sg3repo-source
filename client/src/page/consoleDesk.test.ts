@@ -542,7 +542,7 @@ test('equip a vest and a helm, confirm material spend, compare a spare and retur
   assert.match(said('.cgArmor tbody'), /This piece\s*−3\s*\+12\s*Worn now\s*\+22\s*−7\s*If fitted\s*0\s*\+13/);
   assert.match(said('.cgArmor small'), /Swap Siege vest \+1 · −22 HP · \+20 stamina/);
   await press('#cgClose');
-  assert.match(said('.cnProtection'), /Siege vest \+1.*\+19 HP/s);
+  assert.match(said('[data-gear=armor]'), /Siege vest \+1.*\+19 HP/s);
   await press('#cgOpen');
   await press('[data-mount=armor]');
   await press('[data-fit=remove]');
@@ -567,7 +567,7 @@ test('the melee slot and its button open the blade in hand, and only the chosen 
   assert.equal(orders.length, 0);
   await press('.cgSlot[data-kind=cleaver]');
   assert.match(said('.mlStats'), /Quick cut.*52.*2.8 m.*700 ms.*Heavy.*118.*3.3 m.*1250 ms/s);
-  assert.doesNotMatch(said('.cgInfo'), /upgrade|level|\+10|XP|overcharge/i);
+  assert.doesNotMatch(said('.cgInfo'), /level|XP|overcharge/i);
   await press('[data-fit=melee]');
   const after = board();
   assert.equal(after.crew.find((person) => person.id === id)!.melee, 'cleaver');
@@ -575,8 +575,8 @@ test('the melee slot and its button open the blade in hand, and only the chosen 
   assert.equal(after.storage['melee-' + id]!.items[0]!.kind, 'cleaver');
   assert.deepEqual(after.guns, before.guns);
   await press('#cgClose');
-  assert.match(said('#cnMelee'), /Cleaver/);
-  await press('#cnMelee');
+  assert.match(said('[data-gear=melee]'), /Cleaver/);
+  await press('[data-gear=melee]');
   assert.ok(page.activeElement.matches('[data-mount=melee]'));
   assert.match(said('.cgInfo h3'), /Cleaver/);
   // The player looks at the gun while the order for the Estoc is out: the answer leaves them there.
@@ -588,5 +588,27 @@ test('the melee slot and its button open the blade in hand, and only the chosen 
   assert.match(said('[data-mount=melee]'), /Estoc/);
   assert.ok(page.activeElement.matches('[data-mount=primary]'));
   await tap(1);
-  assert.ok(page.activeElement.matches('#cnMelee'));
+  assert.ok(page.activeElement.matches('[data-gear=melee]'));
+});
+
+test('each piece of the loadout opens the storage on its own slot, and closing it comes back to that piece', async () => {
+  const { page, press, said, storage } = await station((crew) => {
+    crew.soldiers[0]!.handling = 'H7';
+    addCargo(crew, 'siegeVest', 2, 1);
+  });
+  const slots = ['primary', 'secondary', 'melee', 'armor', 'headgear'];
+  assert.deepEqual(
+    [...page.querySelectorAll('[data-gear]')].map((one) => one.getAttribute('data-gear')),
+    slots,
+  );
+  for (const slot of slots) {
+    await press(`[data-gear=${slot}]`);
+    assert.ok(page.querySelector('#cgCard[open]'), slot);
+    if (slot === 'primary' || slot === 'melee')
+      assert.equal(page.find(`[data-mount=${slot}]`).getAttribute('aria-pressed'), 'true', slot);
+    if (slot === 'armor') assert.match(said('.cgInfo'), /Siege vest/, 'the spare that fits');
+    if (slot === 'headgear') assert.match(said(storage), /No spare headgear/);
+    await press('#cgClose');
+    assert.ok(page.activeElement.matches(`[data-gear=${slot}]`), slot);
+  }
 });

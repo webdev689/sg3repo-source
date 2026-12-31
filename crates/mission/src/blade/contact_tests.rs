@@ -43,7 +43,10 @@ fn an_isotope_honorblade_reports_its_grade_with_or_without_squad_data() {
     let mut run = range();
     let original = run.fingerprint();
     run.soldier.melee_tier = 4;
-    assert_ne!(original, run.fingerprint());
+    let graded = run.fingerprint();
+    assert_ne!(original, graded);
+    run.soldier.melee_plus = 10;
+    assert_ne!(graded, run.fingerprint());
     for drawn in [false, true] {
         if drawn {
             run.command(Command::Blade);
@@ -51,7 +54,21 @@ fn an_isotope_honorblade_reports_its_grade_with_or_without_squad_data() {
         let state = parse(&run.state_json()).unwrap();
         assert_eq!(state.get("melee").and_then(Value::text), Some("honorblade"));
         assert_eq!(state.get("meleeTier"), Some(&Value::Number(4.)));
+        assert_eq!(state.get("meleePlus"), Some(&Value::Number(10.)));
     }
+}
+
+#[test]
+fn a_blade_at_plus_ten_cuts_deeper_than_the_same_blade_new() {
+    let cut = |plus| {
+        let mut run = drawn();
+        let front = run.spawn(Kind::Husk, 0., -107., 0.);
+        run.host[front].hp = 500.;
+        run.soldier.melee_plus = plus;
+        assert!(run.hit_blade(Move::Heavy));
+        500. - run.host[front].hp
+    };
+    assert!(cut(10) > cut(0) * 1.25);
 }
 
 #[test]

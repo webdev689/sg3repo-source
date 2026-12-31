@@ -24,6 +24,8 @@ for (const [mode, blade] of scenarios) {
     have((roster) => {
       stow(roster, { item: 'estoc', tier: 1, count: 1 });
       stow(roster, { item: blade, tier: 4, count: 1 });
+      for (const one of roster.goods!)
+        if (one.kind === 'estoc' || one.kind === blade) one.plus = one.tier === 4 ? 10 : 2;
     });
     const { alias } = owner;
     const [first, second] = crew().soldiers;
@@ -42,12 +44,15 @@ for (const [mode, blade] of scenarios) {
     const { run } = mission.land(OPTIONS);
     assert.equal(run.melee, blade);
     assert.equal(run.meleeTier, 4);
+    assert.equal(run.meleePlus, 10);
     assert.equal(run.squad!.mates[0]!.meleeTier, 1);
+    assert.equal(run.squad!.mates[0]!.meleePlus, 2);
     assert.equal(run.squad!.mates[0]!.melee, 'estoc');
     const menu = pausedOf(KIT, run, run.profile, { touch: false, pad: false });
     assert.equal(menu.soldier?.id, second!.id);
     assert.equal(menu.melee, blade);
     assert.equal(menu.meleeTier, 4);
+    assert.equal(menu.meleePlus, 10);
     for (let i = 0; i < 90; i++) rules.tick({});
     rules.tick({ acts: ['quick'] });
     const cut = rules.state()!.blade;

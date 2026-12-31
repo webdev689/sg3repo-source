@@ -479,9 +479,7 @@ export function bindInventory(menu: Menus, run: Paused): void {
   const { equipment, bag } = fieldInventory(run);
   const original = bag.slice();
   const details = menu.panel.querySelector<HTMLButtonElement>('#sfItemOpen');
-  const openItem = details
-    ? itemInspector(menu.part('pause'), run.primary?.foundry ?? run.pledge, run.meleeTier)
-    : undefined;
+  const openItem = details ? itemInspector(menu.part('pause'), run.primary?.foundry ?? run.pledge, run) : undefined;
   if (details)
     details.onclick = () => {
       const reading = selected.inspection ?? selected.melee;

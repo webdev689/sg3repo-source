@@ -225,7 +225,7 @@ test('selling upgraded armor shows the exact grade, upgrade and serial before it
   assert.ok(crew.crew().goods!.some((piece) => piece.id === serial && piece.plus === 10));
 });
 
-test('a Sol Court faction sells a fixed-grade blade and quotes only the purchased serial', async () => {
+test('a Sol Court faction sells a graded blade and quotes only the purchased serial', async () => {
   const id = 'Saturnian';
   const { page, press, crew, orders } = await openDesk({ index: 2, market: { id } }, (roster) => {
     roster.credits = 1000;
@@ -237,10 +237,13 @@ test('a Sol Court faction sells a fixed-grade blade and quotes only the purchase
   assert.match(page.find('.fxFocus').textContent, /Isotope.*Unlock at faction level 5/s);
   assert.equal(page.querySelector('#mkBuy'), null);
   await press(`[data-item="${index(0)}"]`);
-  assert.match(page.find('.fxFocus').textContent, /Common.*Estoc.*Quick cut.*32.*Heavy.*74.*Fixed stats/s);
+  assert.match(
+    page.find('.fxFocus').textContent,
+    /Common.*Estoc.*Quick cut.*32.*Heavy.*74.*Upgrade with materials to \+10/s,
+  );
   await press('#sfOpen');
   assert.match(page.find('dialog[open]').textContent, /3\.8 m.*520 ms.*4\.2 m.*980 ms/s);
-  assert.doesNotMatch(page.find('dialog[open]').textContent, /\+10|upgrade|weapon XP/i);
+  assert.doesNotMatch(page.find('dialog[open]').textContent, /weapon XP|mastery/i);
   await press('#sfClose');
   await press('#mkBuy');
   assert.match(page.find('.evConfirm').textContent, /Buy Common Estoc.*900 Credits/s);

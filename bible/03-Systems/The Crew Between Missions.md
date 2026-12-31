@@ -86,9 +86,10 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
   deployment. An older crew gets that same blade without a save rewrite. A found or purchased blade
   occupies two cells in storage and has its own serial. Equipping it moves the serial out of the
   pack or hold into the slot, as a gun's does ([[Melee Weapons Are Treated Like Any Other Weapon]]). The slot opens the
-  blade in it. The room receives the pattern and grade. Inspect these on pause.
-  A physical blade follows the usual loss and recovery rules. It has no mastery, attachments,
-  reinforcement or +10 path. Find blades in searchable containers or at any faction's counter.
+  blade in it. The room receives the pattern, the grade and the +. Inspect these on
+  pause. A physical blade follows the usual loss and recovery rules. It upgrades to +10 as armor does
+  ([[Blades Upgrade to +10, as Armor Does]]) and has no mastery or attachments. Find blades in
+  searchable containers or at any faction's counter.
   See [[The Armory and the Honorblade]] for the attacks.
 - A gun lives in one place at a time, equipped, packed or in the hold. Equipping a spare returns the old gun to
   that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience, rank, fitted parts and
@@ -151,7 +152,7 @@ mission.
 ## At the crew console
 
 [[The Vessel's Stations]] has the console. Under the Starfarer chosen it shows how long they are off duty, to the
-second, what they say, their drills and their mentor. Below what each soldier carries is the last mission, with what
+second, what they say, their loadout, their drills and their mentor. Below the armory is the last mission, with what
 became of each and the risk they ran, and the memorial, where a survivor may answer a message once. A red cross marks
 the portrait of anyone off duty, beside the words.
 

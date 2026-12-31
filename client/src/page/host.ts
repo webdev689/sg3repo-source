@@ -151,7 +151,7 @@ export class PageHost {
         return;
       }
       case 'lock':
-        if (!this.chatting || !message.want) this.parts.lock.want(message.want);
+        this.parts.lock.want(message.want);
         return;
       case 'sound':
         this.parts.sound.run(message.commands);

@@ -249,9 +249,11 @@ export class HomeRoute {
     if (!restored) this.platform.sound.score({ kind: 'cue', name: 'vessel' });
     shell.bindings = this.platform.pad?.pressed ?? [];
     shell.release();
-    if (boarded) return;
-    if (source === 'meeting') shell.debrief();
-    else this.platform.menus({ kind: 'playing', where: 'orbit' });
+    if (!boarded) {
+      if (source === 'meeting') shell.debrief();
+      else this.platform.menus({ kind: 'playing', where: 'orbit' });
+    }
+    shell.handBack();
   }
 
   /** An uncapped flight clock keeps music in sync under load. Input caps movement independently. */
@@ -478,11 +480,13 @@ export class HomeRoute {
       this.hideSkip = true;
       this.platform.menus({ kind: 'skip', label: null });
     }
-    if (arriving && !letter)
+    if (arriving && !letter) {
       this.platform.menus({
         kind: 'announce',
         text: landingAnnouncement(frame),
       });
+      shell.handBack(true);
+    }
     const largeCaptions = !!shell.prefs.largeCaptions;
     // A finished stop hands its pin to the next. Any other pin is the commander's own.
     const pinNext = (stop: number | undefined) => {

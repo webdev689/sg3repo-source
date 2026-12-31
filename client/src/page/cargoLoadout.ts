@@ -18,7 +18,7 @@ import { goodsName } from '../platform/itemFacts.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
 import type { WeaponSlot, CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { isMelee, type MeleeId } from '../../../shared/crew/melee.ts';
+import { isMelee, meleeOf, type MeleeId } from '../../../shared/crew/melee.ts';
 import { meleeMount } from './meleeView.ts';
 import {
   gradeOf,
@@ -189,7 +189,11 @@ export function fitButtons(data: CargoPanel, from: Locker, item: CargoSlot) {
   const kit = data.kit;
   if (!kit) return '';
   const button = (mount: string, label: string) => `<button type="button" data-fit="${mount}">${label}</button>`;
-  if (isMelee(item.kind)) return button('melee', from.melee ? 'Use standard issue' : 'Equip melee');
+  const plan = reinforcement(data, item);
+  const upgrade = plan
+    ? `<button type="button" data-fit="upgrade"${plan.ready ? '' : ' disabled'}>${item.locked ? 'Unlock first' : 'Upgrade +' + plan.next}</button>`
+    : '';
+  if (isMelee(item.kind)) return button('melee', from.melee ? 'Use standard issue' : 'Equip melee') + upgrade;
   if (isProtection(item.kind)) {
     const mount = protectionSlot(item.kind);
     const bay = data.lockers.find((one) => one.protection === mount);
@@ -197,12 +201,7 @@ export function fitButtons(data: CargoPanel, from: Locker, item: CargoSlot) {
     const wear = from.fixed
       ? button('remove', 'Unequip')
       : button(mount, (bay.grid.items.length ? 'Swap ' : 'Equip ') + mount);
-    const plan = reinforcement(data, item);
-    if (!plan) return wear;
-    return (
-      wear +
-      `<button type="button" data-fit="upgrade"${plan.ready ? '' : ' disabled'}>${item.locked ? 'Unlock first' : 'Upgrade +' + plan.next}</button>`
-    );
+    return wear + upgrade;
   }
   if (from.position === 'secondary') return button('stow', 'Stow secondary') + button('primary', 'Swap weapons');
   if (from.position === 'primary') return paired(data) ? button('secondary', 'Swap weapons') : '';
@@ -222,7 +221,7 @@ export function fitButtons(data: CargoPanel, from: Locker, item: CargoSlot) {
 /** The quote and confirmation both count only unlocked stock aboard. */
 export function reinforcement(data: CargoPanel, item: CargoSlot) {
   const { kind, tier, plus = 0 } = item;
-  if (!isProtection(kind) || !data.kit) return;
+  if (!(isProtection(kind) || isMelee(kind)) || !data.kit) return;
   const cost = protectionCost(tier, plus);
   if (!cost) return;
   const have =
@@ -230,9 +229,10 @@ export function reinforcement(data: CargoPanel, item: CargoSlot) {
       .find((locker) => locker.key === 'vessel')
       ?.grid.items.reduce((n, part) => n + (!part.locked && part.kind === cost.item ? part.count : 0), 0) ?? 0;
   const next = plus + 1;
+  const { quick, heavy } = isMelee(kind) ? meleeOf(kind, tier, next) : { quick: null, heavy: null };
   return {
     next,
-    result: protectionInfo(kind, tier, next),
+    result: isProtection(kind) ? protectionInfo(kind, tier, next) : `Quick ${quick!.damage} · Heavy ${heavy!.damage}`,
     spend: cost.count + ' ' + goodsName(cost.item, cost.count),
     have,
     missing: Math.max(0, cost.count - have),
@@ -272,8 +272,12 @@ function compareProtection(data: CargoPanel, from: Locker, piece: WornPiece) {
 
 export function plateDetails(data: CargoPanel, from: Locker, item: CargoSlot) {
   const { kind, tier, plus = 0 } = item;
-  if (!isProtection(kind)) return '';
-  const mod = compareProtection(data, from, { kind, tier, plus });
+  return isProtection(kind) ? compareProtection(data, from, { kind, tier, plus }) + gearLevel(data, item) : '';
+}
+
+/** How far a piece of armor or a blade is reinforced, and what its next + gives and spends. */
+export function gearLevel(data: CargoPanel, item: CargoSlot) {
+  const { plus = 0 } = item;
   const track = '+' + plus + ' / +' + protectionCap;
   const level = `<div class="cgRail"><small>${plus === protectionCap ? 'Fully reinforced' : 'Reinforcement'}</small><b>${track}</b></div>
     ${progress('Reinforcement', plus, protectionCap, track)}`;
@@ -287,5 +291,5 @@ export function plateDetails(data: CargoPanel, from: Locker, item: CargoSlot) {
     : data.materials === undefined
       ? 'Extract with this piece to store it aboard. Equip and upgrade at the crew console.'
       : 'Select a permanent recruit to equip or upgrade this piece.';
-  return `${mod}${level}${next}<p>${help}</p>`;
+  return `${level}${next}<p>${help}</p>`;
 }

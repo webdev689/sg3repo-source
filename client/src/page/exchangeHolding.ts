@@ -45,7 +45,7 @@ export function heldItem(id: Foundry, board: MarketBoard, slot: CargoSlot, book?
   const image = artwork(data, slot);
   const bay = `<div class="mkBay" data-kind="${kind}">${kind === 'weapon' ? image : '<div class="mkCargo">' + image + '</div>'}${rarityFrame(isGraded(kind) ? tier : undefined)}</div>`;
   const serial = isGraded(kind) ? `<p>Serial ${text(slot.id)}</p>` : '';
-  const factsOf = isMelee(kind) ? meleeReadings(kind, tier) : '<p>' + text(about) + '</p>';
+  const factsOf = isMelee(kind) ? meleeReadings(kind, tier, slot.plus) : '<p>' + text(about) + '</p>';
   const terms = `${serial}${factsOf}<p class="fxWarning">${text(help)}</p>`;
   const gun =
     weapon && pledge && variant !== undefined && book

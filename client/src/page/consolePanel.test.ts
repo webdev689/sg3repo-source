@@ -70,7 +70,7 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   assert.match(own, /<b>12<\/b> Alloy/);
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
-  assert.match(own, / carries<[\s\S]*Frag grenade<\/b><strong>× 4/);
+  assert.match(own, />Loadout<[\s\S]*Frag grenade<\/b><strong>× 4/);
   assert.match(own, /Choose one utility</);
   assert.doesNotMatch(own, /data-throwable/, 'only Frags, so nothing to choose');
   const stocked = { ...board, supplies: { ...board.supplies, inferno: 2 } } as const;
@@ -113,6 +113,35 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   assert.match(other, / · Spare<\/small>/);
   assert.match(other, /<small>(Low|Medium|High|Burst) · /, 'one word, so a tile has room for who carries it');
 });
+
+test(
+  'it reads from who they are, through all they carry, to the armory and the last mission',
+  { skip: !reference },
+  () => {
+    const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
+    const { board, ...rest } = vessel();
+    const [lead] = board.crew;
+    const report = { id: 'm1', at: now, place: 'Relay', objective: 'Operation', primary: true, credits: 100 };
+    const loot = [{ item: 'grip', tier: 1, count: 1 }] as const;
+    const flown = { ...report, success: true, results: [], saved: [], loot, found: { variant: 1, tier: 2 } };
+    const view = { ...rest, life: { ...rest.life, report: flown }, board, who: lead!.id, gun: board.guns[0]!.id };
+    const html = consoleBoard(data, view, book);
+    const order = [
+      ...['>Starfarers<', 'data-who=', 'id="sfOpen"', '>Loadout<', 'id="cgOpen"', 'data-gear="primary"'],
+      ...['data-gear="melee"', 'data-gear="armor"', 'data-gear="headgear"', 'data-utility="medkit"', '>Training<'],
+      ...['>Armory<', 'id="cnWorkshop"', 'data-gun=', 'id="sfGunOpen"', '>Mastery<'],
+      ...['>Last mission<', 'Brought home', 'Recovered cargo'],
+    ];
+    const places = order.map((mark) => html.indexOf(mark));
+    assert.ok(!places.includes(-1), order[places.indexOf(-1)]);
+    assert.deepEqual(
+      places,
+      places.slice().sort((a, b) => a - b),
+    );
+    for (const once of ['cgOpen', 'cnWorkshop', 'sfOpen', 'data-gear="melee"'])
+      assert.equal(html.split(once).length, 2, once);
+  },
+);
 
 test('it shows the commander’s level, and what the chosen weapon’s mastery asks', { skip: !reference }, () => {
   const book = JSON.parse(readFileSync(resolve(reference!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
