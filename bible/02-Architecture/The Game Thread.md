@@ -75,10 +75,11 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   keyboard, or Meta comes up: macOS sends no keyup for a key let go while Cmd is down. A menu, a desk, the galaxy map
   or the Codex lets go of every key as it opens, and as it closes the walk has back the walking keys still down
   (`game/walkingKeys.ts`). One pressed under a menu or a desk is the page's, and walks once it is pressed again or the
-  keyboard repeats it. No other key comes back, and none is carried through a film or a scan. The canvas, marked as an
-  application, takes the focus as the game starts, so a screen reader passes the player's keys to the game; it draws no
-  focus ring, since it fills the page. A menu takes the focus as it opens and gives it back to the canvas as it closes,
-  and the canvas takes it again as play goes on.
+  keyboard repeats it. No other key comes back, and none is carried through a film or a scan. On foot, each key becomes
+  its command as it goes down, by the player's own layout (`platform/keyBindings.ts`), and stays that command until it
+  comes up. The canvas, marked as an application, takes the focus as the game starts, so a screen reader passes the
+  player's keys to the game; it draws no focus ring, since it fills the page. A menu takes the focus as it opens and
+  gives it back to the canvas as it closes, and the canvas takes it again as play goes on.
 - **The pointer's lock.** It asks for the mouse's own moves where the browser gives them, else the plain lock. It is
   never taken while Escape is down, so the Escape that shuts a screen does not let the lock go at once. A lock the
   player lets go of is not asked for again until the game asks. The game asks at a press in play and, for a player on

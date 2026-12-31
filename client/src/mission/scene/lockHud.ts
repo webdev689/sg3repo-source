@@ -1,5 +1,6 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { handsFull } from '../squad.ts';
@@ -8,7 +9,7 @@ import { braced, carapace, escape, hullAdvice, lockAdvice, STEP_WINDOW } from '.
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
 import { grade } from './level.ts';
 import { stripPlate } from './strip.ts';
-import { ctx, padMode, run, touchMode } from './frame.ts';
+import { ctx, padMode, prefs, run, touchMode } from './frame.ts';
 import { areaDist, clamp, max } from './shared.ts';
 
 const threat = '#ff7259',
@@ -51,7 +52,7 @@ function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
 function advice(v: Volley, mission: boolean, form?: Host['form']) {
   const p = run.p;
   const blocked = run.ride || run.action === 'throw' || run.action === 'frag' || handsFull(run);
-  const leap = blocked ? null : touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
+  const leap = blocked ? null : touchMode ? 'JUMP' : (padMode ? 'LB' : fieldKeys(prefs).jump.toUpperCase()) + '  JUMP';
   const { hull } = exposed(run);
   // As the rules measure how high somebody is: from the ground before any crater.
   if (hull) return hullAdvice(v, hull, run.t, grade(hull.x, hull.z), form);

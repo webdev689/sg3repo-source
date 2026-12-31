@@ -348,3 +348,10 @@ test('the rescue HUD and the Codex follow custom movement, use and revive keys',
   hud();
   assert.ok(aid.labels.includes('HOLD L'));
 });
+
+test('at the turret of the intro, whose keys stay as they are, the Codex names those', () => {
+  const { labels, state } = setup('done', { x: 0, z: 0 }, 0, 'custom');
+  Object.assign(state, { step: 'chase', age: 1, craters: [], pursuit: { ride: 1 } });
+  chart(new Wrist());
+  assert.ok(labels.includes('E') && !labels.includes('L'), labels.join(' '));
+});

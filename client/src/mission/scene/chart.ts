@@ -17,7 +17,7 @@ import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
 import { frameName } from '../../rules/vehicles.ts';
-import { hullPercent, withGear } from '../mount.ts';
+import { hullPercent, mountOf, withGear } from '../mount.ts';
 import { vehiclePlan } from './calledHud.ts';
 import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
@@ -474,7 +474,7 @@ export function chart(w: Wrist) {
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;
   const end = projection.mapX + projection.mapWidth;
   rect(49, 55, end - 49, 0.75, '#81adb451');
-  const keys = fieldKeys(padMode || run.ride ? undefined : prefs);
+  const keys = fieldKeys(padMode || mountOf(run) ? undefined : prefs);
   if (!touchMode) cap(padMode ? 'A' : keys.interact, end - 70, 39, glow);
   text(w.zoom ? 'ZOOM OUT' : 'ZOOM IN', end - 3, 43, 10.5, glow, 'right', 'Space');
   plot(w, stops, active, route, pair);

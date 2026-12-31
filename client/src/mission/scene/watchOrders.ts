@@ -1,6 +1,7 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { liveThrow, westGuide, westSeal } from '../demolition.ts';
+import { mountOf } from '../mount.ts';
 import { intakeGuide, swapAction } from './intake.ts';
 import { hollowGuide } from './hollowGuide.ts';
 import { recorder } from './recorder.ts';
@@ -93,7 +94,7 @@ function missionOrders(tracked: number): Orders {
     const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];
     return [order, stops, action, hint];
   }
-  const keys = fieldKeys(run.ride ? undefined : prefs);
+  const keys = fieldKeys(mountOf(run) ? undefined : prefs);
   const interact = touchMode ? 'Use' : padMode ? 'A' : keys.interact;
   if (missionOf(run)) return missionTasks(run, interact, tracked);
   const { step, sites, host, thrown } = run;

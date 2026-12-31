@@ -36,8 +36,11 @@ test('remapped holds and tap actions go through the same worker in local and con
     assert.deepEqual(shell.take(), { fire: true });
     hear(shell, [key('n'), key('n', true, true), key('o'), key('r'), key('g')], VIEW);
     assert.deepEqual(shell.take().acts, ['jump', 'reload', 'frag', 'quick']);
-    hear(shell, [{ kind: 'blur' }, key('l', true, true), key('j'), key('k'), key('Shift'), key(' '), key('i')], VIEW);
+    hear(shell, [{ kind: 'blur' }, key('j'), key('k'), key('Shift'), key(' '), key('i')], VIEW);
     assert.deepEqual(controls(shell, null), { x: 0, z: 0, sprint: false, tilt: 0, turn: 0, fire: false, aim: false });
+    // Still down as the window comes back, it sprints on by its repeats, as Shift does out of the box.
+    hear(shell, [key('l', true, true), key('Z', true, true), key('n', true, true)], VIEW);
+    assert.deepEqual(controls(shell, null), { x: 0, z: 0, sprint: true, tilt: 0, turn: 0, fire: false, aim: false });
     assert.deepEqual(shell.take(), {});
     assert.equal(shell.route, '');
     hear(shell, [key('9')], VIEW);

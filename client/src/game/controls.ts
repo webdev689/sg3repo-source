@@ -22,6 +22,7 @@ import { nextWeapon } from '../mission/arms/weaponSlots.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
+import { walks } from './walkingKeys.ts';
 import { holdSeconds, openOrders, pick, refill } from './squadCall.ts';
 import { SEAT_OUT, seatIn, seatKeys, seatOf, seatPad, seatTouch } from './seatControls.ts';
 import { commandDeck } from './vesselAccess.ts';
@@ -197,9 +198,9 @@ function commandFor(shell: Shell, raw: string) {
 function key(shell: Shell, raw: string, down: boolean, repeat: boolean, code: string): void {
   const source = code || raw;
   const went = shell.keyOf.get(source);
-  if (repeat && went === undefined) return;
   const k = went !== undefined && (repeat || !down) ? went : commandFor(shell, raw);
-  if (k === undefined) return;
+  // Of the keys the game let go of while they stay down, a walk alone goes on by its repeats.
+  if (k === undefined || (repeat && went === undefined && !walks(k))) return;
   if (!down) {
     shell.keyOf.delete(source);
     // macOS sends no keyup for a key let go while Cmd is down.
@@ -219,7 +220,7 @@ function key(shell: Shell, raw: string, down: boolean, repeat: boolean, code: st
     }
     return;
   }
-  if (!repeat) shell.keyOf.set(source, k);
+  shell.keyOf.set(source, k);
   if (!shell.initialized || (repeat && (k === ' ' || (shell.run?.ride && !shell.pressed.has(k))))) return;
   shell.padMode = shell.touchMode = false;
   if (k === 'j' && (repeat || shell.quick.active)) return;
