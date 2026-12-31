@@ -550,9 +550,8 @@ impl Run {
             if let Some(at) = at {
                 let mate = &mut squad.mates[at];
                 mate.change_hands();
-                if there && let Some(own) = &mut mate.own {
-                    // What their soldier did and used without them.
-                    (own.kills, *own.profile.patches()) = (mate.kills, mate.patches);
+                if there {
+                    mate.rejoin();
                 }
             }
         }

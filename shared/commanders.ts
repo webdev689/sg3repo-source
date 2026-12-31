@@ -44,5 +44,6 @@ export interface Watch {
   radio: boolean;
   union: string;
   leader: boolean;
+  hosted?: boolean;
   note: string;
 }

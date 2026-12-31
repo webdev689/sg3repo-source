@@ -31,21 +31,37 @@ function mix(words: ChatLine[], heard: Transmission[]) {
   const count = Math.min(8, CHAT_LINES - words.length);
   if (count <= 0) return words;
   const voices = heard.slice(0, count).map(({ id, name, text, at, pilot }) => ({
-    id, name: '[AI] ' + name, text, at, pilot,
+    id,
+    name: '[AI] ' + name,
+    text,
+    at,
+    pilot,
   }));
   return [...words, ...voices].sort((a, b) => a.at - b.at);
 }
 
-export async function reportRadio(database: Db, account: string, place: Audience, now: number, id: string, member: string, visible: string, hash: string) {
-  const result = await database.prepare(
-    `INSERT OR IGNORE INTO command_reports (reporter, line_id, pilot, words, at)
+export async function reportRadio(
+  database: Db,
+  account: string,
+  place: Audience,
+  now: number,
+  id: string,
+  member: string,
+  visible: string,
+  hash: string,
+) {
+  const result = await database
+    .prepare(
+      `INSERT OR IGNORE INTO command_reports (reporter, line_id, pilot, words, at)
      SELECT ?1, voice.id, voice.pilot, voice.words, ?2 FROM command_radio AS voice
      JOIN (${member}) AS viewer ON viewer.room = voice.room AND viewer.audience IS voice.audience
      WHERE voice.room = ?4 AND voice.audience IS ?5 AND voice.sent_at > ?2 - 900000 AND voice.id = ?6
        AND (voice.source IS NULL OR voice.source IN (${visible}))
        AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = voice.pilot
          AND (muted = 1 OR bond = 'blocked'))`,
-  ).bind(account, now, hash, place.room, place.audience, id).run();
+    )
+    .bind(account, now, hash, place.room, place.audience, id)
+    .run();
   return result.meta.changes > 0;
 }
 
@@ -61,13 +77,20 @@ export async function radio(
 ) {
   if (words.length >= CHAT_LINES) return words;
   const ids = JSON.stringify(words.map((word) => word.id));
-  const enabled = await database.prepare('SELECT radio FROM command_preferences WHERE account_id = ?1')
-    .bind(account).first<{ radio: number }>();
+  const enabled = await database
+    .prepare('SELECT radio FROM command_preferences WHERE account_id = ?1')
+    .bind(account)
+    .first<{ radio: number }>();
   if (enabled?.radio === 0) return words;
-  const heard = (await database.prepare(
-    `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source
+  const heard = (
+    await database
+      .prepare(
+        `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source
      FROM command_radio AS voice WHERE ${audienceOf} ORDER BY voice.sent_at DESC LIMIT 12`,
-  ).bind(place.room, place.audience, now, account, ids).all<Transmission>()).results;
+      )
+      .bind(place.room, place.audience, now, account, ids)
+      .all<Transmission>()
+  ).results;
   const latest = words.at(-1);
   const last = heard[0];
   const age = latest ? now - latest.at : Infinity;
@@ -76,8 +99,16 @@ export async function radio(
   const answer = !!latest && age >= delay && age <= 28000 && !heard.some((voice) => voice.source === latest.id);
   const gap = last ? now - last.at : Infinity;
   const previous = mix(words, heard);
-  const follow = !answer && age >= quiet && last && !last.source && last.text.endsWith('?') &&
-    gap >= 15000 && gap < 30000 && roll(last.at) % 2 === 0 && channel !== 'company';
+  const follow =
+    !answer &&
+    age >= quiet &&
+    last &&
+    !last.source &&
+    last.text.endsWith('?') &&
+    gap >= 15000 &&
+    gap < 30000 &&
+    roll(last.at) % 2 === 0 &&
+    channel !== 'company';
   if (gap < wait || (!answer && !follow && (age < quiet || gap < quiet))) return previous;
   const window = Math.floor(now / quiet);
   // Idle rooms can be quiet for several watches. No backlog is generated on return.
@@ -86,9 +117,9 @@ export async function radio(
   const kind = intent(line);
   const roster = await watch(database, account, now, false);
   const group = channel === 'company' ? roster.party : channel === 'court' ? roster.court : roster.orbit;
-  const eligible = group.filter((person) => !roster.contacts.some((entry) =>
-    entry.id === person.id && (entry.muted || entry.bond === 'blocked'),
-  ));
+  const eligible = group.filter(
+    (person) => !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
+  );
   if (!eligible.length) return previous;
   const tokens = new Set(line.split(/[^a-z0-9_]+/));
   const direct = eligible.find((person) => tokens.has(person.name.toLowerCase()));
@@ -113,14 +144,34 @@ export async function radio(
   const id = crypto.randomUUID();
   const source = answer ? latest.id : null;
   // The source unique key and room cadence cover concurrent browsers. Recheck audience at write time.
-  const saved = await database.prepare(
-    `INSERT OR IGNORE INTO command_radio (id, room, audience, pilot, callsign, words, sent_at, source, cadence)
+  const saved = await database
+    .prepare(
+      `INSERT OR IGNORE INTO command_radio (id, room, audience, pilot, callsign, words, sent_at, source, cadence)
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11 FROM (${member})
      WHERE room = ?4 AND audience IS ?5
+       AND (?10 IS NULL OR EXISTS (SELECT 1 FROM chat_lines AS original
+         WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5
+           AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = original.author_id AND radio = 0)
+           AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = original.author_id
+             AND pilot = ?7 AND (muted = 1 OR bond = 'blocked'))))
        AND NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND sent_at > ?2 - ?12)
        AND NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND words = ?9 AND sent_at > ?2 - 900000)`,
-  ).bind(account, now, hash, place.room, place.audience, id, speaker.id, speaker.name, text, source,
-    Math.floor(now / wait), answer || follow ? wait : quiet).run();
+    )
+    .bind(
+      account,
+      now,
+      hash,
+      place.room,
+      place.audience,
+      id,
+      speaker.id,
+      speaker.name,
+      text,
+      source,
+      Math.floor(now / wait),
+      answer || follow ? wait : quiet,
+    )
+    .run();
   if (!saved.meta.changes) return previous;
   return mix(words, [{ id, name: speaker.name, pilot: speaker.id, text, at: now, source }, ...heard]);
 }

@@ -4,15 +4,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Watch } from '../../shared/commanders.ts';
 import { now } from '../../shared/crew/crewForTests.ts';
+import { settled } from '../../shared/rooms/hostForTests.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from '../accounts/accountsForTests.ts';
+import { muster, standDown } from '../accounts/commandFlights.ts';
 import { relief } from '../accounts/commandWatch.ts';
 import { pay } from '../accounts/earnings.ts';
 import { keepSave } from '../accounts/saves.ts';
-import { FILES, HOLD, pads } from './missionForTests.ts';
+import { FILES, HOLD, pads, WAR } from './missionForTests.ts';
+import { MissionOrders } from './missionOrders.ts';
 
 test('a pilot selected in Court stays the same through the room, mission, payment and next sign-in', async () => {
-  const { ask, clock, named, signIn, rows, deps: { database } } = accounts();
+  const {
+    ask,
+    clock,
+    named,
+    signIn,
+    rows,
+    deps: { database },
+  } = accounts();
   clock.now = now;
   const token = await named('Harrow');
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
@@ -32,9 +42,16 @@ test('a pilot selected in Court stays the same through the room, mission, paymen
   await act('invite');
   const crew = await relief(database, id, now);
   assert.equal(crew[0]?.id, card.id);
-  const room = pads({}, {}, undefined, undefined, crew);
+  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  await orders.refresh();
+  const room = pads({}, {}, undefined, orders, crew, undefined, {
+    reserve: (receipt, leader, ids) => muster(database, receipt, id, leader.slot, ids, now),
+  });
   const lead = await room.arrives('ada', { flight: HOLD, ready: true });
   room.pass(3.3);
+  await settled();
+  room.pass(0.2);
+  assert.equal(await rows('command_flights'), 1);
   const mission = lead.rally!.start!;
   assert.equal(mission.soldiers.length, 2);
   assert.equal(mission.soldiers[1]?.relief?.id, card.id);
@@ -47,7 +64,13 @@ test('a pilot selected in Court stays the same through the room, mission, paymen
   assert.deepEqual(receipt.relief, [card.id]);
   assert.equal(room.paid.length, 1);
   for (let retry = 0; retry < 2; retry++) assert.ok(await pay(database, id, save, JSON.stringify(receipt)));
-  const returned = await read(await signIn('Harrow'));
+  await standDown(database, receipt.sortie.id);
+  assert.equal(await rows('command_flights'), 0);
+  const login = await signIn('Harrow');
+  assert.equal(login.status, 200);
+  const fresh = login.body['token'];
+  assert.ok(typeof fresh === 'string');
+  const returned = await read(fresh);
   const familiar = returned.contacts.find((row) => row.id === card.id)!;
   assert.equal(familiar.bond, 'request');
   assert.equal(familiar.shared, 1);

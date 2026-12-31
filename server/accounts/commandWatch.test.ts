@@ -146,7 +146,7 @@ test('one pilot cannot be reserved by competing players, and dismissing them fre
   assert.ok((await ben.read()).court.some((row) => row.id === id));
   const results = await Promise.all([ada.tryOrder('invite', id), ben.tryOrder('invite', id)]);
   assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
-  const winner = results[0]!.status === 200 ? ada : ben;
+  const winner = results[0].status === 200 ? ada : ben;
   const other = winner === ada ? ben : ada;
   assert.deepEqual(ids(await winner.seats()), [id]);
   assert.deepEqual(await other.seats(), []);
@@ -250,6 +250,17 @@ test('the AI Union roster and auxiliaries are private to the account and have no
   assert.equal(contact(left, id).bond, 'friend');
 });
 
+test('the host controls on Social keep named players in charge of opening the room', async () => {
+  const { player, rows } = world();
+  const ada = await player('Ada');
+  assert.equal((await ada.tryOrder('host')).status, 409);
+  await ada.fill(true);
+  assert.equal((await ada.order('host')).hosted, true);
+  assert.equal(await rows('command_hosts'), 1);
+  assert.equal((await ada.order('standdown')).hosted, false);
+  assert.equal(await rows('companies'), 0);
+});
+
 test('a shared sortie unlocks a personal request, dialogue and memory without sending human chat', async () => {
   const { player, rows } = world();
   const ada = await player('Ada');
@@ -324,7 +335,7 @@ test('competing replacement requests preserve the losing leader’s existing aut
   const id = first.court[0]!.id;
   const claims = await Promise.all([ada.tryOrder('invite', id), ben.tryOrder('invite', id)]);
   assert.deepEqual(claims.map((answer) => answer.status).sort(), [200, 409]);
-  const won = claims[0]!.status === 200;
+  const won = claims[0].status === 200;
   const winner = won ? ada : ben;
   const other = won ? ben : ada;
   const assigned = ids(await winner.seats());

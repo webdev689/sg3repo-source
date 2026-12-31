@@ -37,7 +37,10 @@ function briefing(pilot: Pilot, post: number) {
 
 export class PilotDeck {
   private last = -Infinity;
-  private readonly waiting = new Map<string, { post: number; task: string; walk: ReturnType<typeof briefing>; joined?: number }>();
+  private readonly waiting = new Map<
+    string,
+    { post: number; task: string; walk: ReturnType<typeof briefing>; joined?: number }
+  >();
 
   occupants(traffic: ReturnType<Traffic>, people: readonly Visitor[], friends: number): readonly Visitor[] {
     const places = Math.max(0, 3 - Math.max(people.length, friends));

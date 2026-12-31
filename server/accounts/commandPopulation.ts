@@ -14,15 +14,18 @@ export function roll(key: number) {
   return (state ^ (state >>> 16)) >>> 0;
 }
 
-const calls = (
-  'Harrow Mott Vale Pike Ward Locke Mercer Yates Reed Calder Roan Quinn Holt Ames Keene Hayes Crowe Finch Vega Shore ' +
-  'Voss Moss Boone Dyer Price Gray Rivers Hart Rowe North Wynn Ellis Hale Rook Carr Kane Mack Ford Nash Byrne ' +
-  'Frost Webb Kade Blair Lark Marr Wolf Dawes Doyle Fisk Finchley West Keel March Rios Flint Cross Hunt Day Sato ' +
-  'Mori Moon Park Chen Patel Ramos Wells Beck Yu Grant Flynn Singh Brooks Rhee Page Shaw Bell Diaz Monroe Kaur ' +
-  'Ash Raines Pratt Quinnell Wren Wellsley Dale Hayeson Mossley Lin Haigh Kent Doyleby Cox Walsh Dunn Oakes Lane Cole Young'
-).split(' ');
-const handles = 'Viper Glass Alloy Static Stone Soft Tin Red Pale Odd Wild Cold Milk Iron High Rust Echo Deep Low Neon'.split(' ');
-const tails = 'Fox Wire Moon Moss Finch Tide Bell Mile Sun Star Ice Ash Knife Sea Lark Dawn Hook Bolt Jack Radio'.split(' ');
+const calls = [
+  'Harrow Mott Vale Pike Ward Locke Mercer Yates Reed Calder Roan Quinn Holt Ames Keene Hayes Crowe Finch Vega Shore',
+  'Voss Moss Boone Dyer Price Gray Rivers Hart Rowe North Wynn Ellis Hale Rook Carr Kane Mack Ford Nash Byrne',
+  'Frost Webb Kade Blair Lark Marr Wolf Dawes Doyle Fisk Finchley West Keel March Rios Flint Cross Hunt Day Sato',
+  'Mori Moon Park Chen Patel Ramos Wells Beck Yu Grant Flynn Singh Brooks Rhee Page Shaw Bell Diaz Monroe Kaur',
+  'Ash Raines Pratt Quinnell Wren Wellsley Dale Hayeson Mossley Lin Haigh Kent Doyleby Cox Walsh Dunn Oakes Lane Cole Young',
+].flatMap((group) => group.split(' '));
+const handles =
+  'Viper Glass Alloy Static Stone Soft Tin Red Pale Odd Wild Cold Milk Iron High Rust Echo Deep Low Neon'.split(' ');
+const tails = 'Fox Wire Moon Moss Finch Tide Bell Mile Sun Star Ice Ash Knife Sea Lark Dawn Hook Bolt Jack Radio'.split(
+  ' ',
+);
 
 function callsign(tag: number) {
   const root = calls[tag % calls.length]!;
@@ -32,13 +35,36 @@ function callsign(tag: number) {
   const index = ((tag - 300) * 137) % 400;
   return handles[index % handles.length]! + tails[Math.floor(index / handles.length)]!;
 }
-const first = 'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(' ');
-const last = 'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash'.split(' ');
-const callsigns = 'Rook Lantern Weir Line Sable Archer Stone Gale Drift North Kite Lancer Hound Copper Timber'.split(' ');
+const first =
+  'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(
+    ' ',
+  );
+const last =
+  'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash'.split(' ');
+const callsigns = 'Rook Lantern Weir Line Sable Archer Stone Gale Drift North Kite Lancer Hound Copper Timber'.split(
+  ' ',
+);
 const groups = [
-  'Salt Company', 'Home Guard', 'Third Watch', 'Night Freight', 'Nine Bells', 'The Ferrymen',
-  'Tern Volunteers', 'Heavy Weather', 'Long Patrol', 'Firebreak', 'Foundry Detail', 'Westbound',
-  'The Tenders', 'Dawn Shift', 'Signal Hill', 'Dead Reckoning', 'Northbound', 'Far Shore', 'Iron Line', 'First Light',
+  'Salt Company',
+  'Home Guard',
+  'Third Watch',
+  'Night Freight',
+  'Nine Bells',
+  'The Ferrymen',
+  'Tern Volunteers',
+  'Heavy Weather',
+  'Long Patrol',
+  'Firebreak',
+  'Foundry Detail',
+  'Westbound',
+  'The Tenders',
+  'Dawn Shift',
+  'Signal Hill',
+  'Dead Reckoning',
+  'Northbound',
+  'Far Shore',
+  'Iron Line',
+  'First Light',
 ];
 const jobs = ['Medic', 'Scout', 'Gunner', 'Engineer'] as const;
 const traits = ['Careful', 'Bold', 'Loyal', 'Restless', 'Quiet'] as const;
@@ -73,7 +99,7 @@ function enlisted(index: number): RecordOfService {
     modules: Math.min(9, Math.floor(sorties / 29)),
     sorties,
     wins: Math.floor(sorties * (0.41 + (seed % 41) / 100)),
-    crew: Array.from({ length: 4 }, (_, slot) => [0, Math.floor(sorties / (slot + 3)), slot]),
+    crew: Array.from({ length: 4 }, (_unused, slot) => [0, Math.floor(sorties / (slot + 3)), slot]),
     partner: index ^ 1,
     trust: 0,
     front: '',
@@ -154,7 +180,9 @@ function send(index: number, records: RecordOfService[], hour: number, fronts: r
   const mate = records[record.partner]!;
   const together = awake(record.partner, hour) && !leave.has('p' + record.partner);
   const target = posting(index, hour, fronts, together && record.partner < index ? mate.front : records[wing]!.front);
-  if (!target || rollCall % 5 === 0) {
+  // Off-screen patrols have different tempos, from reservists to regular front-line volunteers.
+  const tempo = 2 + Math.floor((roll(seedOf(index) + 290) % 100) ** 2 / 155);
+  if (!target || rollCall % 100 >= tempo) {
     record.order = 'On patrol';
     return;
   }
@@ -186,7 +214,7 @@ function send(index: number, records: RecordOfService[], hour: number, fronts: r
 export function advance(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
-  const roster = records.map((_, index) => index).filter((index) => awake(index, hour) && !leave.has('p' + index));
+  const roster = [...records.keys()].filter((index) => awake(index, hour) && !leave.has('p' + index));
   const base = roll(hour + 107) % Math.max(1, roster.length);
   for (const record of records) record.patrol = '';
   for (let offset = 0; offset < Math.min(roster.length, stops.length * 2 + 12); offset++) {
@@ -202,7 +230,7 @@ export function advance(records: RecordOfService[], hour: number, fronts: readon
   return records;
 }
 
-export const startWatch = () => Array.from({ length: POPULATION }, (_, index) => enlisted(index));
+export const startWatch = () => Array.from({ length: POPULATION }, (_unused, index) => enlisted(index));
 
 interface Archive {
   hour: number;
@@ -221,11 +249,17 @@ export async function population(database: Db, now: number) {
       const previous = row?.hour ?? hour - 1;
       const [map, attached, reports] = await database.batch<{ body: string; pilot: string; won: number }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
-        database.prepare(`SELECT pilot FROM command_duty WHERE until > ?1 UNION
-          SELECT value AS pilot FROM command_flights, json_each(command_flights.pilots) WHERE until > ?1`).bind(now),
-        database.prepare(
-          'SELECT pilot, max(won) AS won FROM command_actions WHERE at >= ?1 AND at < ?2 GROUP BY receipt, pilot',
-        ).bind(previous * HOUR, hour * HOUR),
+        database
+          .prepare(
+            `SELECT pilot FROM command_duty WHERE until > ?1 UNION
+          SELECT value AS pilot FROM command_flights, json_each(command_flights.pilots) WHERE until > ?1`,
+          )
+          .bind(now),
+        database
+          .prepare(
+            'SELECT pilot, max(won) AS won FROM command_actions WHERE at >= ?1 AND at < ?2 GROUP BY receipt, pilot',
+          )
+          .bind(previous * HOUR, hour * HOUR),
       ]);
       const war = map?.results[0]?.body;
       const fronts = war ? (JSON.parse(war) as War).fronts : [];
@@ -233,10 +267,13 @@ export async function population(database: Db, now: number) {
       for (const report of reports?.results ?? []) develop(records[Number(report.pilot.slice(1))]!, !!report.won, 1);
       // Do not generate months of missions against one stale frontier following an extended outage.
       for (let tick = Math.max(previous + 1, hour - 23); tick <= hour; tick++) advance(records, tick, fronts, leave);
-      const write = await database.prepare(
-        `INSERT INTO command_population (id, hour, body) VALUES (1, ?1, ?2)
+      const write = await database
+        .prepare(
+          `INSERT INTO command_population (id, hour, body) VALUES (1, ?1, ?2)
          ON CONFLICT (id) DO UPDATE SET hour = ?1, body = ?2 WHERE hour = ?3`,
-      ).bind(hour, JSON.stringify(records), previous).run();
+        )
+        .bind(hour, JSON.stringify(records), previous)
+        .run();
       if (!write.meta.changes) continue;
     }
     cache = { database, hour, records };
@@ -246,8 +283,13 @@ export async function population(database: Db, now: number) {
 }
 
 export const onCourt = [
-  'Visiting the market', 'Recruiting', 'Checking Sol Relay', 'On leave', 'Returning to ship',
-  'Meeting the squad', 'Paying respects',
+  'Visiting the market',
+  'Recruiting',
+  'Checking Sol Relay',
+  'On leave',
+  'Returning to ship',
+  'Meeting the squad',
+  'Paying respects',
 ];
 const deck = ['Checking equipment', 'At the chart', 'Standing by', 'At the pads'];
 const cycle = (seed: number, now: number) => Math.floor((now / 1000 + (seed % 241)) / 117);
@@ -259,9 +301,9 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
   const level = careerOf(record.xp).level;
   const wing = slotOf(index);
   const home = index % 5 === 0 ? 'raum' : station(index);
-  const at = (record.patrol || record.front.split('/')[0] || home).toLowerCase();
+  const port = (record.patrol || record.front.split('/')[0] || home).toLowerCase();
   const online = record.order !== 'Off duty';
-  const open = online && record.front && (roll(wing + Math.floor(now / 600000)) % 4 === index % 4);
+  const open = online && record.front && roll(wing + Math.floor(now / 600000)) % 4 === index % 4;
   const points = record.modules;
   const modules = Math.floor((points + 2) / 3) + 4 * Math.floor((points + 1) / 3) + 16 * Math.floor(points / 3);
   return {
@@ -275,7 +317,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
     trait: nature(index),
     union: groupOf(index),
     task: record.order,
-    planet: at[0]!.toUpperCase() + at.slice(1),
+    planet: port[0]!.toUpperCase() + port.slice(1),
     online,
     sorties: record.sorties,
     wins: record.wins,

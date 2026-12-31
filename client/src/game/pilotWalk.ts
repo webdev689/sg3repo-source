@@ -90,11 +90,11 @@ export function pilotWalk(pilot: Pilot, points: Position[], destination: Stop, a
 
   // On reassignment turn back from the actual point along the route, even halfway round a corner.
   // Drop the Inspect handle immediately. A departing visitor can no longer receive a local interaction.
-  function leave(pose: Walker, at: number) {
+  function leave(pose: Walker, started: number) {
     const pace = sprint ? speed : 3.2;
     const pivot = pose.walking ? 0.35 : 0.65;
     return (seconds: number): Walker | undefined => {
-      const elapsed = Math.max(0, seconds - at);
+      const elapsed = Math.max(0, seconds - started);
       const moved = Math.max(0, elapsed - pivot) * pace;
       if (moved > pose.distance + pace * 0.55) return;
       const distance = Math.max(0, pose.distance - moved);

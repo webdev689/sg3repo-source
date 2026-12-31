@@ -47,7 +47,10 @@ test('500 unique pilots rotate through a week of fronts and patrols without occu
 });
 
 test('competing hourly workers advance once and leave faction tallies, ballots and player earnings alone', async () => {
-  const { deps: { database }, rows } = accounts();
+  const {
+    deps: { database },
+    rows,
+  } = accounts();
   const map = await theWar(database, now);
   const [one, two] = await Promise.all([population(database, now), population(database, now)]);
   assert.deepEqual(one, two);
@@ -61,7 +64,12 @@ test('competing hourly workers advance once and leave faction tallies, ballots a
 });
 
 test('receipt replay and a rejected pay cannot mint memories, a real rescue survives a new watch', async () => {
-  const { named, ask, rows, deps: { database } } = accounts();
+  const {
+    named,
+    ask,
+    rows,
+    deps: { database },
+  } = accounts();
   const token = await named('Ada');
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   const game = savedGame(0);
@@ -71,7 +79,14 @@ test('receipt replay and a rejected pay cannot mint memories, a real rescue surv
     sent({ id: 'ada', name: 'Ada North', call: 'Ada' }, { rescued: ['other-1'] }),
     sent({ id: 'other-1', name: 'Bale', call: 'Bale' }),
   ];
-  const record = { alias: 'Ada', credits: 100, alloy: 0, shards: 0, sortie: sortie('duty1', crew), relief: ['p7', 'p7'] };
+  const record = {
+    alias: 'Ada',
+    credits: 100,
+    alloy: 0,
+    shards: 0,
+    sortie: sortie('duty1', crew),
+    relief: ['p7', 'p7'],
+  };
   const settle = (seed: number) => pay(database, id, game, JSON.stringify({ ...record, seed }));
   assert.equal(await settle(3), false);
   assert.equal(await rows('command_actions'), 0);
@@ -85,7 +100,12 @@ test('receipt replay and a rejected pay cannot mint memories, a real rescue surv
 });
 
 test('flight ownership survives a change of duty and locks the complete set of pilots or none', async () => {
-  const { named, ask, rows, deps: { database } } = accounts();
+  const {
+    named,
+    ask,
+    rows,
+    deps: { database },
+  } = accounts();
   const token = await named('Ace');
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   const file = { alias: 'Ace', pledge: 'Jovian', intro: { seed: 72 } };

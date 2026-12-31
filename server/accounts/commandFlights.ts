@@ -16,8 +16,9 @@ export async function muster(
   if (!receipt || !ids.length || ids.length > 3 || !ids.every(validPilot) || new Set(ids).size !== ids.length)
     return false;
   const wanted = JSON.stringify([...ids].sort());
-  const result = await database.prepare(
-    `INSERT INTO command_flights (receipt, owner, pilots, until)
+  const result = await database
+    .prepare(
+      `INSERT INTO command_flights (receipt, owner, pilots, until)
      SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM saves WHERE account_id = ?2 AND game = ?5)
      AND NOT EXISTS (SELECT 1 FROM company_members JOIN companies ON company_id = companies.id
        WHERE account_id = ?2 AND leader_id != ?2)
@@ -31,7 +32,9 @@ export async function muster(
        WHERE until > ?6 AND receipt != ?1 AND value IN (SELECT value FROM json_each(?3)))
      ON CONFLICT (receipt) DO UPDATE SET until = ?4
        WHERE owner = ?2 AND pilots = ?3`,
-  ).bind(receipt, account, wanted, now + 3 * HOUR, savedGame(slot), now).run();
+    )
+    .bind(receipt, account, wanted, now + 3 * HOUR, savedGame(slot), now)
+    .run();
   return !!result.meta.changes;
 }
 

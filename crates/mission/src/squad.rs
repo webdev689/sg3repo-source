@@ -155,6 +155,17 @@ impl Mate {
         [self.body.x, self.body.z]
     }
 
+    /// Restore what a soldier used while autonomous. A relief player inherits the AI's current magazine.
+    fn rejoin(&mut self) {
+        let Some(own) = &mut self.own else { return };
+        (own.kills, *own.profile.patches()) = (self.kills, self.patches);
+        if self.soldier.role.is_some()
+            && let Some((_, rounds)) = own.ammo.iter_mut().find(|(gun, _)| *gun == self.kit.foundry())
+        {
+            *rounds = self.rounds;
+        }
+    }
+
     /// Whoever had the soldier lets them go, or has them back: nothing they were about goes on.
     fn change_hands(&mut self) {
         self.escort = None;

@@ -371,12 +371,15 @@ fn a_live_reinforcement_keeps_the_body_and_cannot_claim_the_hosts_crew_in_last_s
     let idle = Input { held: crate::Held::default(), look: None, acts: vec![] };
     run.tick_company([Some(&idle), None, None, None]);
     assert!(run.result_json().contains(r#""joinable":2"#));
-    run.squad.as_mut().expect("squad").mates[0].body.hp = 63.;
+    let medic = &mut run.squad.as_mut().expect("squad").mates[0];
+    medic.body.hp = 63.;
+    medic.rounds = 2;
     run.tick_company([Some(&idle), Some(&idle), None, None]);
     assert!(!run.result_json().contains("joinable"));
     run.as_commander(1, |guest| {
         assert_eq!(guest.soldier.role, Some(Role::Medic));
         assert_eq!(guest.player.hp, 63.);
+        assert_eq!(guest.rounds(kit.foundry()), Some(2));
         assert_eq!(guest.pack_pad(), None);
         assert!(!guest.own_pack(2));
     });

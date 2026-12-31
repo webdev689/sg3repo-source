@@ -117,12 +117,17 @@ const ASKS: Readonly<Record<string, (database: Db, own: string, them: string, no
 
 const NAME_FIRST = 'Name your account in Settings to add friends.';
 
-async function reply({ deps, now, request }: Asked, { account, username }: Session, refresh: boolean): Promise<Response> {
+async function reply(
+  { deps, now, request }: Asked,
+  { account, username }: Session,
+  refresh: boolean,
+): Promise<Response> {
   const body = !request.bodyUsed && request.body && (await bodyOf(request));
   const human = username === null ? null : await socialOf(deps.database, account, username, now);
-  const extra = refresh || (body && body['watch'] === true)
-    ? { watch: await watch(deps.database, account, now, username !== null) }
-    : {};
+  const extra =
+    refresh || (body && body['watch'] === true)
+      ? { watch: await watch(deps.database, account, now, username !== null) }
+      : {};
   if (!human) return json({ username: null, ...extra });
   const ties = { ...human, ...extra };
   if (!body || body['ask'] !== 'court') return json(ties);

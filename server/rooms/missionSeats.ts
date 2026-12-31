@@ -247,7 +247,7 @@ export function turns({ door, clock, seats }: Flight, seat: number, heard: Uint8
   const before = door.received(seat),
     answer = door.hear(seat, heard);
   if (seats[seat] && answer === ANSWER.taken && door.received(seat) !== before) {
-    const each = seats[seat]!;
+    const each = seats[seat];
     each.played = each.last === null ? Math.max(1, each.played) : each.played + Math.min(2 * rate, clock - each.last);
     each.last = clock;
   }

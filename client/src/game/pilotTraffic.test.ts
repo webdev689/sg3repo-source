@@ -5,12 +5,13 @@ import type { Pilot, Watch } from '../../../shared/commanders.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Neighbour } from '../mission/keel/hullPictures.ts';
+import type { Profile } from '../mission/run.ts';
 import type { Ties } from '../net/socialLink.ts';
 import { READ_MS } from '../net/socialLink.ts';
 import { fieldLook } from '../../../shared/crew/portrait.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { validLivery } from '../platform/liveries.ts';
-import { PilotBerths, pilotTraffic } from './pilotTraffic.ts';
+import { assignedPilots, PilotBerths, pilotTraffic } from './pilotTraffic.ts';
 import { pilotWalk, separation } from './pilotWalk.ts';
 
 // Use the same no-paint canvas as the human Company and orbit tests.
@@ -27,16 +28,41 @@ const { cityGuide, clear } = await import('./courtGuide.ts');
 
 function pilot(index: number, task = 'Checking Sol Relay'): Pilot {
   return {
-    id: 'p' + index, name: 'Harrow ' + index, vessel: 'Dust ' + index, seed: index * 5399,
-    level: index + 1, pledge: 'Dorset', role: 'Medic', trait: 'Loyal', task, planet: 'Raum', online: true,
-    union: 'Fourth', sorties: 25, wins: 17, modules: 26, kit: 1, wing: '', listing: '',
+    id: 'p' + index,
+    name: 'Harrow ' + index,
+    vessel: 'Dust ' + index,
+    seed: index * 5399,
+    level: index + 1,
+    pledge: 'Dorset',
+    role: 'Medic',
+    trait: 'Loyal',
+    task,
+    planet: 'Raum',
+    online: true,
+    union: 'Fourth',
+    sorties: 25,
+    wins: 17,
+    modules: 26,
+    kit: 1,
+    wing: '',
+    listing: '',
   };
 }
 
 function present(crew: Pilot[], seconds = 0) {
   const watch: Watch = {
-    now: seconds * 1000, planet: 'Raum', court: crew, orbit: crew, party: crew, contacts: [],
-    fill: true, invites: true, radio: true, union: '', leader: false, note: '',
+    now: seconds * 1000,
+    planet: 'Raum',
+    court: crew,
+    orbit: crew,
+    party: crew,
+    contacts: [],
+    fill: true,
+    invites: true,
+    radio: true,
+    union: '',
+    leader: false,
+    note: '',
   };
   return { watch, seconds };
 }
@@ -110,13 +136,15 @@ test('Inspect opens an AI record, never a username, and one nearby visitor answe
   assert.equal(peers[0]?.account, null);
   assert.deepEqual(peers[0]?.look, fieldLook(0, 'Dorset'));
   assert.deepEqual(courtUse(player, peers, [], camera, 16 / 9), {
-    kind: 'inspect', id: 'ai:p0', name: 'Inspect [AI] Harrow 0',
+    kind: 'inspect',
+    id: 'ai:p0',
+    name: 'Inspect [AI] Harrow 0',
   });
   traffic.seconds += 1;
   assert.equal(visitors.frame(traffic, guide, [], [], player)[0]?.gesture, 'wave');
 });
 
-test('arrivals enter from the pads, an outgoing pilot retraces their route and relinquishes Inspect immediately', () => {
+test('arrivals enter from the pads and outgoing pilots retrace their route and relinquish Inspect', () => {
   const guide = cityGuide({ blocks: [], people: [] });
   const court = new PilotCourt();
   const player = { x: 0, z: 9, yaw: 0 };
@@ -125,13 +153,17 @@ test('arrivals enter from the pads, an outgoing pilot retraces their route and r
   const [enter, leave] = court.frame(present([pilot(1)], 8.1), guide, [], [], player);
   assert.ok(presently && enter && leave);
   assert.equal(enter.id, 'ai:p1');
+  assert.deepEqual(assignedPilots([enter, leave]), ['p1']);
   assert.ok(separation(enter, { x: 0, z: 20 }) <= 2.75);
   assert.ok(separation(leave, presently) < 1e-6);
   assert.notEqual(courtUse(player, [leave], [], camera, 16 / 9)?.kind, 'inspect');
   const [fresh, going] = court.frame(present([pilot(1)], 11), guide, [], [], player);
   assert.ok(fresh && going && going.z > leave.z && fresh.walking);
   const arrived = court.frame(present([pilot(1)], 19), guide, [], [], player);
-  assert.deepEqual(arrived.map((peer) => peer.id), ['ai:p1']);
+  assert.deepEqual(
+    arrived.map((peer) => peer.id),
+    ['ai:p1'],
+  );
 });
 
 test('a block ends every projection including any pending departure without waiting for another task', () => {
@@ -155,7 +187,7 @@ test('a block ends every projection including any pending departure without wait
 test('deck movements clear the chart and narrow pressure jambs, Company places always take priority', () => {
   const visitors = new PilotDeck();
   for (const task of ['At the chart', 'Standing by', 'Checking equipment', 'At the pads']) {
-    const traffic = present(Array.from({ length: 4 }, (_, i) => pilot(i, task)));
+    const traffic = present(Array.from({ length: 4 }, (_unused, i) => pilot(i, task)));
     for (let i = 0; i < 1500; i++) {
       traffic.seconds = i / 20;
       const people = visitors.occupants(traffic, [], 0);
@@ -176,10 +208,19 @@ test('a solo commander can host a pilot on deck without a Company socket or lead
   const watch = present([pilot(2, 'Checking equipment')]);
   const social = { ties: null as Ties | null, read: () => assert.fail('no membership change') };
   const clock = new HandClock();
-  const deck = new DeckCompany(() => assert.fail('no human room'), clock, social, () => watch);
+  const deck = new DeckCompany(
+    () => assert.fail('no human room'),
+    clock,
+    social,
+    () => watch,
+  );
   const profile = { look: fieldLook(1, 'Dorset'), title: 0 };
   deck.frame({ x: 0, z: -6.15, yaw: 0 }, profile, false);
   assert.equal(deck.onWatch()[0]?.id, 'ai:p2');
+  const mine = { ...profile, alias: 'Kes', planet: 'Raum' } as unknown as Profile;
+  const roster = deck.roster(mine, [], ['p3'])!;
+  assert.equal(roster.location, 'Raum');
+  assert.deepEqual(roster.localPilots, ['p2', 'p3']);
   assert.equal(deck.gathered, false);
   assert.equal(deck.aboardOf, '');
   deck.frame(null, profile, false);
@@ -187,7 +228,7 @@ test('a solo commander can host a pilot on deck without a Company socket or lead
 });
 
 test('all 500 candidates still leave the player and every occupied berth alone, even with a stale planet', () => {
-  const traffic = present(Array.from({ length: 500 }, (_, i) => pilot(i)));
+  const traffic = present(Array.from({ length: 500 }, (_unused, i) => pilot(i)));
   const berths = new PilotBerths();
   const orbit = { place: 24, ships: [] };
   const ships = berths.around(orbit, traffic, 'raum');
@@ -196,11 +237,21 @@ test('all 500 candidates still leave the player and every occupied berth alone, 
   assert.equal(places.size, ships.length);
   assert.ok(!places.has(24));
   assert.ok(ships.every((ship) => validLivery(ship.livery) && ship.modules === 26));
-  const human = { place: ships[0]!.place, livery: 0, modules: 0, pledge: null, name: 'Human', crew: [{ name: 'Ada', account: 'Ada', level: 8 }] };
+  const human = {
+    place: ships[0]!.place,
+    livery: 0,
+    modules: 0,
+    pledge: null,
+    name: 'Human',
+    crew: [{ name: 'Ada', account: 'Ada', level: 8 }],
+  };
   const full = { place: 24, ships: [human] };
   const reserved = berths.around(full, traffic, 'Raum');
   assert.equal(reserved.length, ORBIT_PLACES - 1);
-  assert.deepEqual(reserved.filter(({ place }) => place === human.place), [human]);
+  assert.deepEqual(
+    reserved.filter(({ place }) => place === human.place),
+    [human],
+  );
   assert.deepEqual(berths.around(full, traffic, 'Elsewhere'), [human]);
   assert.deepEqual(berths.around(null, traffic), []);
 });
@@ -209,8 +260,18 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
   const clock = new HandClock();
   const traffic = present([pilot(0)]);
   const body: Record<string, unknown> = { place: 0, ships: [] };
-  const orbit = new OrbitShips({ orbit: () => Promise.resolve(body) }, () => 0, clock, () => false, () => traffic);
-  const original = Keel.around;
+  let reads = 0;
+  const orbit = new OrbitShips(
+    { orbit: () => Promise.resolve(body) },
+    () => 0,
+    clock,
+    () => false,
+    () => traffic,
+    () => {
+      reads++;
+    },
+  );
+  const original = Keel.around.bind(Keel);
   let sky: readonly Neighbour[] = [];
   Keel.around = (ships) => {
     sky = ships;
@@ -223,13 +284,34 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
     assert.equal(sky[0]?.vessel, 'Dust 0');
     assert.equal(orbit.names([0, 1.6, 0])[0]?.name, '[AI] Harrow 0');
     assert.deepEqual(orbit.crews(), []);
-    body.ships = [{ place: 1, name: 'Blue', livery: 1, modules: 0, pledge: null, crew: [{ account: 'Ada', name: 'Ada', level: 1 }] }];
+    assert.deepEqual(orbit.pilots(), ['p0']);
+    assert.equal(reads, 1);
+    body.ships = [
+      {
+        place: 1,
+        name: 'Blue',
+        livery: 1,
+        modules: 0,
+        pledge: null,
+        crew: [{ account: 'Ada', name: 'Ada', level: 1 }],
+      },
+    ];
     clock.advance(READ_MS);
     orbit.frame('', false);
     await settled();
     orbit.frame('', false);
     assert.ok(sky.some((ship) => ship.vessel === 'Blue'));
-    assert.deepEqual(orbit.crews().map(({ name }) => name), ['Ada']);
+    assert.deepEqual(
+      orbit.crews().map(({ name }) => name),
+      ['Ada'],
+    );
+    assert.equal(reads, 1, 'a routine badge update needs no duplicate read');
+    orbit.frame('', false, true);
+    assert.deepEqual(orbit.pilots(), []);
+    orbit.frame('', false);
+    await settled();
+    orbit.frame('', false);
+    assert.equal(reads, 2, 'registration on a new planet refreshes even at the same berth');
   } finally {
     Keel.around = original;
   }

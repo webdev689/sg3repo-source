@@ -90,10 +90,18 @@ export class OrbitShips {
   private readonly plates = new CommanderPlates();
 
   /** With no `accounts`, played alone: no vessel but the player's own. */
-  constructor(accounts: OrbitAccounts | null, slot: () => number, clock: Clock, busy = () => false, traffic?: Traffic) {
+  constructor(
+    accounts: OrbitAccounts | null,
+    slot: () => number,
+    clock: Clock,
+    busy = () => false,
+    traffic?: Traffic,
+    arrived?: () => void,
+  ) {
     this.busy = busy;
     this.traffic = traffic;
-    [this.link, this.clock] = [new OrbitLink(accounts ?? { orbit: () => Promise.resolve(null) }, slot, clock), clock];
+    this.link = new OrbitLink(accounts ?? { orbit: () => Promise.resolve(null) }, slot, clock, arrived);
+    this.clock = clock;
   }
 
   /** Each frame: aboard whose vessel the player is, on its deck or on the mission `below` it, or null off both, and
@@ -142,8 +150,9 @@ export class OrbitShips {
     // A human's verified berth always wins, even during an AI departure.
     for (const [place, each] of this.flying) {
       const incoming = there.get(place);
-      if (each.ship.pilot && (blocked?.has(each.ship.pilot) || (incoming && !incoming.pilot))) this.flying.delete(place);
-      else each.leaving = !sameCrew(each.ship, incoming);
+      if (each.ship.pilot && (blocked?.has(each.ship.pilot) || (incoming && !incoming.pilot))) {
+        this.flying.delete(place);
+      } else each.leaving = !sameCrew(each.ship, incoming);
     }
     for (const [place, ship] of there) {
       const known = this.flying.get(place);
@@ -215,6 +224,15 @@ export class OrbitShips {
     return this.flying.get((Number(id.split('-')[1]) + (this.own ?? 0)) % ORBIT_PLACES)?.ship;
   }
 
+  /** Pilots with an actual berth, regardless of camera direction or duplicate vessel names. */
+  pilots(): string[] {
+    const ids: string[] = [];
+    for (const { ship, leaving } of this.flying.values()) {
+      if (!leaving && ship.pilot) ids.push(ship.pilot);
+    }
+    return ids;
+  }
+
   /** Who is aboard the other vessels, for the menu's list of those in the same place, each under their vessel's
    *  name. */
   crews(): SocialPlayer[] {
@@ -230,7 +248,8 @@ export class OrbitShips {
 
 /** Whether a vessel seen before is the one now in its place: someone who was aboard it still is. */
 const sameCrew = (was: CrewedShip, now: CrewedShip | undefined) =>
-  was.pilot === now?.pilot && now?.crew.some((each) =>
+  was.pilot === now?.pilot &&
+  now?.crew.some((each) =>
     was.crew.some(({ account, name }) => account === each.account && (account ?? name === each.name)),
   );
 

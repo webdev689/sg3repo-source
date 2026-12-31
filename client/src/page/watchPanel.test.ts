@@ -79,6 +79,26 @@ test('AI inspection and offers never claim human counts, memberships or action b
   assert.equal(watchOrder(data, '', 'fill'), 'fill:');
 });
 
+test('a lone player with an assigned pilot can explicitly request a room for late arrivals', () => {
+  assert.equal(watchOrder(service(), '', 'host'), undefined);
+  const ready = service({}, { party: [pilot] });
+  assert.equal(watchOrder(ready, '', 'host'), 'host:');
+  assert.match(groupList(ready, 'friends'), /Host reinforcements/);
+  const hosting = service({}, { hosted: true, party: [pilot] });
+  assert.equal(watchOrder(hosting, '', 'host'), undefined);
+  assert.equal(watchOrder(hosting, '', 'standdown'), 'standdown:');
+  assert.match(groupList(hosting, 'friends'), /Stop hosting/);
+});
+
+test('the local roster follows actual capacity and departures without hiding contacts', () => {
+  const data = service({ bond: 'friend' });
+  const away = socialView({ ...data, localPilots: [] });
+  assert.doesNotMatch(groupList(away, 'game'), /Lowell/);
+  assert.match(groupList(away, 'friends'), /Lowell/);
+  const back = socialView({ ...data, localPilots: ['p15'] });
+  assert.match(groupList(back, 'game'), /Lowell/);
+});
+
 test('blocks, guests and changes of leader revoke stale commands, while auxiliaries stay in their AI Union', () => {
   const data = service({ bond: 'blocked' });
   assert.equal(watchRequests(data), 0);
@@ -98,7 +118,7 @@ test('blocks, guests and changes of leader revoke stale commands, while auxiliar
 
 test('a full human Court suppresses local AI without removing the relationship', () => {
   const data = service({ bond: 'friend' });
-  data.game = Array.from({ length: 16 }, (_, i) => ({ id: '@' + i, name: 'Human ' + i, online: true }));
+  data.game = Array.from({ length: 16 }, (_unused, i) => ({ id: '@' + i, name: 'Human ' + i, online: true }));
   assert.doesNotMatch(groupList(data, 'game'), /Lowell/);
   assert.match(groupList(data, 'friends'), /Lowell/);
 });

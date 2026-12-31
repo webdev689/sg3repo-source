@@ -53,8 +53,7 @@ export async function keepBeside(
          AND (?6 IS NULL OR ?6 = ${counterSeat(!!counter?.relay, '?7')})
        ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
-    .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion)
-    ;
+    .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion);
   const kept = together ? (await database.batch([write, together]))[0]! : await write.run();
   return kept.meta.changes > 0;
 }

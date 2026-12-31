@@ -128,7 +128,8 @@ export class PilotCourt {
       if (!pose || !errand) continue;
       const { x, z } = pose;
       const range = separation(player, pose);
-      if (pose.gesture === 'sit' && (range < 0.85 || humans.some((each) => separation(each, { x, z }) < 0.85))) continue;
+      if (pose.gesture === 'sit' && (range < 0.85 || humans.some((each) => separation(each, { x, z }) < 0.85)))
+        continue;
       const hello = errand.greeting;
       const age = hello ? seconds - hello.at : Infinity;
       if (hello && age >= 0 && age < 2.35) {
@@ -153,7 +154,8 @@ export class PilotCourt {
       errand.last = { ...pose, level: pilot.level };
       output.push(errand.last);
       if (!gesture || pose.gesture || hello || seconds - this.answered < 3 || range < 0.8 || range > closest) continue;
-      if (Math.cos(toward(player, pose) - player.yaw) < 0.8 || courtObstructed(sight, player.x, player.z, x, z)) continue;
+      if (Math.cos(toward(player, pose) - player.yaw) < 0.8 || courtObstructed(sight, player.x, player.z, x, z))
+        continue;
       closest = range;
       reply = { errand, yaw: toward(pose, player), delay: pilot.trait === 'Quiet' ? 0.72 : 0.3 };
     }

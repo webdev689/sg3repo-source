@@ -416,7 +416,13 @@ test('the briefing shows an equipped box stack or one drone per soldier', () => 
 
 test('an AI is labeled on an open pad and remains replaceable by a selected soldier', () => {
   const guest = {
-    ...{ name: 'Tessa Reed', call: 'AI Gale', faction: 'Jovian', seed: 23, points: 4, gun: null, field: null },
+    name: 'Tessa Reed',
+    call: 'AI Gale',
+    faction: 'Jovian',
+    seed: 23,
+    points: 4,
+    gun: null,
+    field: null,
     relief: { id: 'pilot-42', role: 'Scout', trait: 'Bold' },
   } as const;
   const owner: Mate = {

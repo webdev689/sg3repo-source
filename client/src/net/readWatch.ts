@@ -40,6 +40,7 @@ export function readWatch(value: unknown): Watch | undefined {
   const data = value as Watch;
   if (
     !count(data.now) ||
+    (data.hosted !== undefined && typeof data.hosted !== 'boolean') ||
     ![data.planet, data.union, data.note].every(words) ||
     ![data.fill, data.invites, data.leader, data.radio].every((flag) => typeof flag === 'boolean') ||
     !list(data.contacts) ||

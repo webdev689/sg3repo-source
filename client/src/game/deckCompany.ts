@@ -24,7 +24,7 @@ import { CourtActors } from './courtActors.ts';
 import type { Box } from './courtDirectory.ts';
 import { courtRoster } from './courtRoster.ts';
 import { PilotDeck } from './pilotDeck.ts';
-import type { Traffic } from './pilotTraffic.ts';
+import { assignedPilots, type Traffic } from './pilotTraffic.ts';
 
 type Friends = Pick<SocialLink, 'ties' | 'read'>;
 
@@ -100,6 +100,7 @@ export class DeckCompany {
   private readonly social: Friends;
   private readonly traffic: Traffic | undefined;
   private readonly visitors = new PilotDeck();
+  private localPilots: readonly string[] = [];
   private readonly actors = new CourtActors(false);
   private readonly plates = new CommanderPlates();
   /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
@@ -127,7 +128,10 @@ export class DeckCompany {
     this.sensed = undefined;
     const company = this.social.ties?.company ?? null;
     const leader = company && (company.leader ?? '');
-    if (!place || leader !== this.leader) this.seen = null;
+    if (!place || leader !== this.leader) {
+      this.seen = null;
+      this.localPilots = [];
+    }
     if (leader !== this.leader) {
       this.link.leave();
       [this.leader, this.flown, this.named] = [leader, null, false];
@@ -224,14 +228,18 @@ export class DeckCompany {
 
   /** Who is aboard, for the menu open over the deck, and in `others`, the vessels round the planet: the player alone in
    *  no Company; null off it. */
-  roster(profile: Profile | null, others: readonly SocialPlayer[] = []): SocialSnapshot | null {
+  roster(
+    profile: Profile | null,
+    others: readonly SocialPlayer[] = [],
+    orbitPilots: readonly string[] = [],
+  ): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
     const flown = this.fly(profile);
-    const where = others.length ? flown.planet : vesselName(flown.intro);
+    const where = others.length || orbitPilots.length ? flown.planet : vesselName(flown.intro);
     const here = this.stood
       ? courtRoster(profile.alias, this.link, 'orbit', where)
       : soloRoster(profile.alias, 'orbit', where);
-    return { ...here, game: [...here.game, ...others] };
+    return { ...here, game: [...here.game, ...others], localPilots: [...this.localPilots, ...orbitPilots] };
   }
 
   private sensed: ReturnType<CourtLink['roster']> | undefined;
@@ -239,7 +247,9 @@ export class DeckCompany {
   private occupants() {
     const people = this.stood ? this.link.roster() : [];
     const friends = this.social.ties?.company?.members.length ?? 0;
-    return this.visitors.occupants(this.onDeck ? this.traffic?.() : undefined, people, friends);
+    const aboard = this.visitors.occupants(this.onDeck ? this.traffic?.() : undefined, people, friends);
+    this.localPilots = assignedPilots(aboard);
+    return aboard;
   }
 
   /** Include a commander approaching from behind the camera in both doorway sensors. */

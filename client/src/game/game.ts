@@ -122,14 +122,16 @@ export async function runGame(
 
   const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
+  const social = accounts && new SocialLink(accounts, realClock);
+  const refresh = () => social?.read();
   const court: CourtLink | undefined =
     place.kind === 'online' && accounts
       ? new CourtLink(
           dialOnline(place.rooms, COURT, accounts, slot, undefined, () => court?.beside ?? null),
           realClock,
+          refresh,
         )
       : undefined;
-  const social = accounts && new SocialLink(accounts, realClock);
   const traffic = pilotTraffic(() => social?.ties?.watch, realClock);
   const chat = accounts && social && new ChatDesk(accounts, social, (said) => platform.menus(said));
   const company =
@@ -138,7 +140,7 @@ export async function runGame(
       : null;
   const life = new DeckLife(platform.sound, company);
   const inMenu = () => badgeBusy(shell, crewConsole.active || range.active);
-  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu, traffic);
+  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu, traffic, refresh);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -421,7 +423,7 @@ export async function runGame(
           const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
           company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
-          friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
+          friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews(), orbit.pilots()) ?? null);
           const aboard = free ? company?.arrival() : null;
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }

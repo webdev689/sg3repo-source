@@ -35,7 +35,7 @@ import {
 } from './arrivalShots.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import { PilotCourt } from './pilotCourt.ts';
-import type { Traffic } from './pilotTraffic.ts';
+import { assignedPilots, type Traffic } from './pilotTraffic.ts';
 import { courtCaption } from './courtCaption.ts';
 import type { Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
@@ -92,6 +92,7 @@ export function headings(ctx: Ink, w: number, h: number, t: number, touch = fals
 /** The commanders who share the city, as a room online says (`net/courtLink.ts`). */
 export interface CourtPresence {
   readonly selfId: string;
+  localPilots?: readonly string[];
   roster(): Parameters<CourtActors['figures']>[0];
   /** Where the commander is, each frame drawn from their landing until they leave. */
   stands(here: Omit<Here, 'when'>): void;
@@ -99,7 +100,13 @@ export interface CourtPresence {
   frame(still: boolean, busy: boolean, title: number): void;
   leave(): void;
 }
-export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps, traffic?: Traffic) {
+export async function createHomecoming(
+  device: GPUDevice,
+  body: Body,
+  presence?: CourtPresence,
+  stamps?: Stamps,
+  traffic?: Traffic,
+) {
   const actors = new CourtActors();
   const camera = new CommanderView();
   const plates = new CommanderPlates();
@@ -292,7 +299,15 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       : fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
     const local = walking?.figure;
     // Only humans reserve benches or room places. Include visitors for the same depth, pose and Inspect passes.
-    const guests = visitors.frame(awake && selfId ? traffic?.() : undefined, guide, scene.sight, others, player, frame.gesture);
+    const guests = visitors.frame(
+      awake && selfId ? traffic?.() : undefined,
+      guide,
+      scene.sight,
+      others,
+      player,
+      frame.gesture,
+    );
+    if (presence && traffic) presence.localPilots = assignedPilots(guests);
     const present = guests.length ? [...others, ...guests] : others;
     const figures = actors.figures(desk ? [] : present, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     const visible = figures.map((figure) => figure.person);

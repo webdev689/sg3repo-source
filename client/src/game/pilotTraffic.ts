@@ -43,6 +43,11 @@ export function blockedPilots(watch: Watch) {
   return blocked;
 }
 
+/** A commander walking out has already given up their place in Social. */
+export function assignedPilots(people: readonly Pick<Visitor, 'id'>[]): string[] {
+  return people.flatMap(({ id }) => (id.startsWith('ai:') ? [id.slice(3)] : []));
+}
+
 const label = (pilot: Pilot) => '[AI] ' + pilot.name;
 
 export function visiting(pilot: Pilot): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account'> {

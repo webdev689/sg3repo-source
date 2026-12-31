@@ -85,6 +85,11 @@ CREATE TABLE command_reports (
 );
 CREATE INDEX command_report_time ON command_reports (at);
 
+CREATE TABLE command_hosts (
+  company_id TEXT PRIMARY KEY REFERENCES companies (id) ON DELETE CASCADE,
+  account_id TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE
+);
+
 -- A passenger cannot keep commanding the vessel they left. Human Companies never wait for an AI lease.
 CREATE TRIGGER release_on_join AFTER INSERT ON company_members BEGIN
   DELETE FROM command_duty WHERE owner = NEW.account_id
@@ -97,6 +102,7 @@ END;
 CREATE TRIGGER release_on_transfer AFTER UPDATE OF leader_id ON companies
 WHEN OLD.leader_id != NEW.leader_id BEGIN
   DELETE FROM command_duty WHERE owner = OLD.leader_id;
+  DELETE FROM command_hosts WHERE company_id = OLD.id;
 END;
 
 -- The duty roster can change during combat. A deployed crew stays exclusive to that flight.

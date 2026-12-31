@@ -49,6 +49,10 @@ export class ChatDesk {
     if (this.revision !== -1 && this.revision !== revision) this.stale = this.ties;
     [this.here, this.location, this.below, this.revision, this.ties] = [here, location, below, revision, ties];
     const current = ties === this.stale ? null : ties;
+    const blocked = [...(current?.blocked ?? [])];
+    for (const row of current?.watch?.contacts ?? []) {
+      if (row.bond === 'blocked' || row.muted) blocked.push('[AI] ' + row.name);
+    }
     this.menus({
       kind: 'chatState',
       here,
@@ -57,7 +61,7 @@ export class ChatDesk {
       session: revision,
       self: current?.username ?? '',
       company: !!current?.company || !!current?.watch?.party.length,
-      blocked: current?.blocked ?? [],
+      blocked,
     });
   }
 
@@ -76,13 +80,21 @@ export class ChatDesk {
     const reject = (answer: string, reset = false): ChatAnswer => ({ kind: 'chatAnswer', ask, answer, reset });
     if (revision !== this.revision || !this.here || this.ties === this.stale || !this.ties?.username)
       return this.menus(reject('Open chat again after signing in.', true));
-    if (choice.channel === 'company' ? !this.ties.company && !this.ties.watch?.party.length : choice.channel !== this.here)
+    if (
+      choice.channel === 'company' ? !this.ties.company && !this.ties.watch?.party.length : choice.channel !== this.here
+    )
       return this.menus(reject('This channel is unavailable here.', true));
     try {
       const target = block?.startsWith('[AI] ') ? choice.pilot : undefined;
       if (block?.startsWith('[AI] ') && !target) return this.menus(reject('Commander no longer present.'));
       const reply: ChatAnswer = block
-        ? { kind: 'chatAnswer', ask, answer: (target ? await this.social.ask('watch', 'block:' + target) : await this.social.ask('block', block)) ?? true }
+        ? {
+            kind: 'chatAnswer',
+            ask,
+            answer:
+              (target ? await this.social.ask('watch', 'block:' + target) : await this.social.ask('block', block)) ??
+              true,
+          }
         : await this.accounts.chat(choice);
       if (revision === this.accounts.revision) this.menus(reply);
     } catch (error) {

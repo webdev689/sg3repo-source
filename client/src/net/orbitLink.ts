@@ -83,8 +83,11 @@ export class OrbitLink {
   private vessel: string | null = null;
   private asked: { at: number; busy: boolean; pending: boolean; retry: boolean } | null = null;
   private badgesUntil = Infinity;
+  private readonly arrived: (() => void) | undefined;
+  private registering = true;
 
-  constructor(accounts: OrbitAccounts, slot: () => number, clock: Clock) {
+  constructor(accounts: OrbitAccounts, slot: () => number, clock: Clock, arrived?: () => void) {
+    this.arrived = arrived;
     [this.accounts, this.slot, this.clock] = [accounts, slot, clock];
   }
 
@@ -95,6 +98,7 @@ export class OrbitLink {
 
   /** The vessel leaves for another planet: no one is round it, and who is round that one is asked anew. */
   leave(): void {
+    this.registering = true;
     [this.asked, this.last] = [null, null];
   }
 
@@ -119,6 +123,7 @@ export class OrbitLink {
       };
     }
     if (aboard === null) {
+      this.registering = true;
       this.asked = null;
       return;
     }
@@ -142,8 +147,13 @@ export class OrbitLink {
           request.retry = changed;
           return;
         }
-        this.last = orbitOf(body);
+        const orbit = orbitOf(body);
+        const entered = this.registering || orbit.place !== this.last?.place;
+        this.last = orbit;
+        this.registering = false;
         this.badgesUntil = this.clock.now() + 2 * READ_MS;
+        // The watch can only identify this copy after registration. Routine badge polls need no second read.
+        if (entered) this.arrived?.();
       });
   }
 }

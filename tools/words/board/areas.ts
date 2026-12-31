@@ -134,6 +134,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
   [
     'Friends, Companies and chat',
     {
+      'AI commanders': 'page/watchPanel accounts/commandBanter accounts/commandVoice accounts/commandWatch',
       'Friends': 'page/social* platform/social net/social* game/friendsDesk accounts/friends accounts/social',
       'Companies': 'page/envoy* accounts/companies',
       'Company notices': 'page/departureBoard accounts/departures rooms/departures',

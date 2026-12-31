@@ -29,12 +29,7 @@ const chartOf = () => ({
 });
 
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
-function back(
-  outcome: 'out' | null,
-  names: readonly string[],
-  state: SquadLink['state'] = 'joined',
-  borrowed = false,
-) {
+function back(outcome: 'out' | null, names: readonly string[], state: SquadLink['state'] = 'joined', borrowed = false) {
   const { shell } = shellAt('orbit', {
     ...runAt('orbit'),
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,

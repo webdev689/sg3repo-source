@@ -77,9 +77,9 @@ test('the account transport includes the current token, scope and words and neve
     reset: true,
   });
   assert.deepEqual(calls, [
-    ['http://localhost/v1/chat', { channel: 'court' }],
+    ['http://localhost/v1/chat', { channel: 'court', radio: true }],
     ['http://localhost/v1/chat/report', { channel: 'court', scope, id: 'one' }],
-    ['http://localhost/v1/chat', { channel: 'court', scope, text: 'Ready.' }],
+    ['http://localhost/v1/chat', { channel: 'court', scope, text: 'Ready.', radio: true }],
   ]);
 });
 

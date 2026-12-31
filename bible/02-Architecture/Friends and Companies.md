@@ -123,7 +123,10 @@ uses the same ship portraits as [[The Shared Orbit]], and missions use the squad
 An assigned pilot is unavailable to other Companies. At deployment the room reserves the complete set by
 receipt. A real Company member arriving late can take an eligible deployed AI at a pad. The joining player
 borrows the existing body and kit for that flight, with no personal payment, inventory transfer or vote.
-A disconnected human keeps their own place. A private solo flight stays private.
+A disconnected human keeps their own place. A private solo flight stays private. A lone named commander
+with an assigned pilot can choose **Host reinforcements** under Friends before launch. This creates a Company
+so a player holding their invitation can join in progress. **Stop hosting** disbands a solo host between
+flights. Human invites and blocks still apply.
 
 **Chat** uses the current channel and a verified audience. Replies use short authored lines selected from the
 speaker's duties, role, personality and the topic. Each reply is linked to the question. The same blocks,

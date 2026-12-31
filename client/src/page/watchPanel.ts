@@ -41,12 +41,14 @@ type Option = [verb: string, label: string];
 const button = ([verb, label]: Option, busy = false) =>
   `<button type="button" data-watch="${verb}"${busy ? ' disabled' : ''}><b>${text(label)}</b></button>`;
 
-function settings(data: Watch): Option[] {
+function settings(data: Watch, leads?: boolean): Option[] {
   const choices: Option[] = [
     ['invites', data.invites ? 'AI requests · On' : 'AI requests · Off'],
     ['radio', data.radio ? 'AI radio · On' : 'AI radio · Off'],
   ];
   if (data.leader) choices.unshift(['fill', data.fill ? 'Auto-fill · On' : 'Auto-fill · Off']);
+  if (data.hosted) choices.push(['standdown', 'Stop hosting']);
+  else if (!leads && data.leader && data.party.length) choices.push(['host', 'Host reinforcements']);
   if (data.union) choices.push(['leave', 'Leave AI Union']);
   return choices;
 }
@@ -78,7 +80,7 @@ export function watchOrder(data: SocialView, id: string, verb: string) {
   if (!watch || data.account !== 'named') return;
   const row = contactById(data, id);
   if (id && !row) return;
-  const choices = row ? options(watch, row) : settings(watch);
+  const choices = row ? options(watch, row) : settings(watch, data.leads);
   if (!choices.some(([key]) => key === verb)) return;
   return verb + ':' + (row?.id ?? '');
 }
@@ -95,7 +97,7 @@ function present(data: SocialView, watch: Watch) {
         : squad;
   const rows = new Map(watch.contacts.map((row) => [row.id, row]));
   const seen = new Set<string>();
-  const list = here.flatMap(({ id }) => {
+  const list = (data.localPilots ?? here.map((pilot) => pilot.id)).flatMap((id) => {
     const row = rows.get(id);
     if (!row || row.bond === 'blocked' || seen.has(id)) return [];
     seen.add(id);
@@ -115,9 +117,13 @@ export function watchList(data: SocialView, key: SocialGroup) {
     const contacts = watch.contacts
       .filter((row) => row.bond !== 'none' || row.invited || row.assigned || row.muted || row.auxiliary)
       .sort((a, b) => Number(waiting(b)) - Number(waiting(a)) || Number(b.assigned) - Number(a.assigned));
-    const controls = settings(watch).map((choice) => button(choice));
+    const controls = settings(watch, data.leads).map((choice) => button(choice));
     const status = watch.note ? `<p>${text(watch.note)}</p>` : '';
-    const hint = watch.leader ? 'Players take priority on deployment.' : 'The leader manages AI assignments.';
+    const hint = watch.hosted
+      ? 'Hosting. Invite a player before launch. They can join an AI in the field with borrowed kit and no pay.'
+      : watch.leader
+        ? 'Players and selected crew take priority. Host before launch to allow late arrivals.'
+        : 'The leader manages AI assignments.';
     return (
       `${heading('AI contacts')}<div class="soBoard"><div class="soMore">${controls.join('')}</div><p>${hint}</p>${status}<p role="status" data-watch-status></p></div>` +
       contacts.map((row) => roster(row, relation(row))).join('')
@@ -138,7 +144,11 @@ export function watchList(data: SocialView, key: SocialGroup) {
 export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
   const watch = data.watch!;
   const call = banner(row, row.role + ' · ' + row.trait);
-  const controls = connected ? options(watch, row).map((item) => button(item, busy)).join('') : '';
+  const controls = connected
+    ? options(watch, row)
+        .map((item) => button(item, busy))
+        .join('')
+    : '';
   const service = [
     FACTION_NAMES[row.pledge] + ' · Level ' + row.level,
     row.vessel + ' · ' + row.planet,
@@ -147,7 +157,10 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     row.assigned ? 'Assigned to your squad' : row.listing,
     row.memory,
   ];
-  const report = service.filter(Boolean).map((line) => `<span>${text(line)}</span>`).join('');
+  const report = service
+    .filter(Boolean)
+    .map((line) => `<span>${text(line)}</span>`)
+    .join('');
   const notice = connected ? message : 'Name your account in Settings to interact.';
   const radio =
     row.line && !row.muted ? `<div class="soRecord"><b>AI radio</b><span>${text(row.line)}</span></div>` : '';

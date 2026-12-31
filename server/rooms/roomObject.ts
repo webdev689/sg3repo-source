@@ -62,11 +62,20 @@ export class RoomObject extends DurableObject<Env> {
       solo = soloIn(name),
       flies = solo !== null || own?.place === 'mission';
     const load = ({ account, slot }: Signed, played?: boolean) => accounts.loadSave(account, savedGame(slot), played);
+    // An unavailable attachment service must not prevent a human pilot from boarding.
+    const assigned = async (account: string) => {
+      try {
+        return await accounts.relief(account);
+      } catch (error) {
+        console.error('Could not load AI commanders', error);
+        return [];
+      }
+    };
     const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
       const [file, crew, relief] = await Promise.all([
         load(whose, played),
         accounts.crew(whose.account, whose.slot),
-        accounts.relief(whose.account),
+        assigned(whose.account),
       ]);
       return JSON.stringify({ slot: whose.slot, file, crew, ...(relief.length && { relief }) } satisfies Arrived);
     };
@@ -122,8 +131,11 @@ export class RoomObject extends DurableObject<Env> {
               const person = this.host?.playing().find((row) => row.account === account && row.slot === slot);
               if (!person) return false;
               const latest = await accounts.aboard(own.company, [person]);
-              return !!latest.leader && !latest.gone.includes(account) &&
-                !!this.host?.playing().some((row) => row.account === account && row.slot === slot);
+              return (
+                !!latest.leader &&
+                !latest.gone.includes(account) &&
+                !!this.host?.playing().some((row) => row.account === account && row.slot === slot)
+              );
             },
           }),
           // Whoever is settled may have left, and be playing another of their commanders.

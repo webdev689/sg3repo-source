@@ -11,7 +11,12 @@ import { orbit } from './orbit.ts';
 
 async function lobby() {
   const made = accounts();
-  const { ask, named, clock, deps: { database } } = made;
+  const {
+    ask,
+    named,
+    clock,
+    deps: { database },
+  } = made;
   const player = async (name: string) => {
     const token = await named(name);
     const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
@@ -37,8 +42,13 @@ async function lobby() {
   const ben = await player('Ben');
   const cal = await player('Cal');
   const place = async (copy: number, ...people: (typeof ada)[]) =>
-    stay(database, copy, people.map((row) => ({ account: row.id, network: row.id, slot: 0 })),
-      people.map((row) => row.id), clock.now);
+    stay(
+      database,
+      copy,
+      people.map((row) => ({ account: row.id, network: row.id, slot: 0 })),
+      people.map((row) => row.id),
+      clock.now,
+    );
   await place(1, ada, ben);
   await place(2, cal);
   return { ...made, database, ada, ben, cal };
@@ -124,4 +134,33 @@ test('unrelated messages do not elicit a reply, and clients cannot impersonate a
   const body = { channel: 'court', radio: true, scope: sent.scope, text: 'hi', pilot: 'p7' };
   assert.equal((await ask('POST', '/v1/chat', { token: ada.token, body })).status, 400);
   assert.equal(await rows('command_radio'), 0);
+});
+
+test('public polling by a bystander respects the sender’s AI opt-out and does not answer a human mention', async () => {
+  const { ada, ben, clock, rows } = await lobby();
+  await ada.order('radio:');
+  await ada.send('court', 'hey anyone here?');
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 1);
+  assert.equal(await rows('command_radio'), 0);
+  await ada.order('radio:');
+  await ada.send('court', '@Ben are you ready?');
+  clock.now += 8000;
+  assert.equal((await ben.read('court')).lines.length, 2);
+  assert.equal(await rows('command_radio'), 0);
+});
+
+test('the same host can use private AI chat before and after opening a Company, on different scopes', async () => {
+  const { ada, ben, clock } = await lobby();
+  await ada.order('fill:');
+  const privateRoom = await ada.send('company', 'first group');
+  const hosted = await ada.order('host:');
+  const next = await ada.read('company');
+  assert.notEqual(next.scope, privateRoom.scope);
+  assert.equal(next.lines.length, 0);
+  await ada.send('company', 'hey, ready?');
+  clock.now += 8000;
+  const answer = (await ada.read('company')).lines.at(-1)!;
+  assert.ok(hosted.party.some((member) => member.id === answer.pilot));
+  assert.equal((await ben.read('court')).lines.length, 0);
 });

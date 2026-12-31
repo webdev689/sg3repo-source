@@ -47,6 +47,8 @@ export interface SocialPlayer {
 export interface CourtSocial {
   /** Separately identified AI. Never counted as account holders or Company members. */
   readonly watch?: Watch;
+  /** Locally assigned pilot IDs after room capacity, blocks and transfers, before camera culling. */
+  readonly localPilots?: readonly string[];
   readonly inspectId?: string;
   readonly departures?: Board | null;
   readonly postedBy?: string;
@@ -138,6 +140,7 @@ export function socialView(source: SocialSnapshot): SocialView {
     place,
     location: label(source.location),
     ...(source.watch && { watch: source.watch }),
+    ...(source.localPilots && { localPilots: source.localPilots }),
     ...(source.place !== 'mission' && source.departures !== undefined && { departures: source.departures }),
     ...(source.postedBy && { postedBy: source.postedBy }),
     ...(source.account && { account: source.account }),
