@@ -84,8 +84,12 @@ impl Squad {
                 }
             };
         }
-        if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
-            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true, feet: None };
+        if let Some(patient) = self.mates[at].errand
+            && let Some(place) = self.place(run, patient)
+        {
+            // Even a few centimetres of wall between us means we have not arrived.
+            let slack = if self.aid_gap(run, slot, patient).is_infinite() { 0. } else { 1.1 };
+            return Goal { pad: Some(patient), at: place, slack, hurry: true, bent: true, feet: None };
         }
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.

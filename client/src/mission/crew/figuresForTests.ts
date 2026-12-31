@@ -10,7 +10,7 @@ export const mouth = [40, 30] as const;
 const cells = `const socket=(_key,_clip,dir)=>[${mouth[0]}+dir,${mouth[1]}],cell=(_key,_clip,dir)=>
   ({pixels:new Uint32Array(96*80).fill(0xff0000ff,dir,dir+1),muzzle:socket(_key,_clip,dir)});`;
 const stands: Record<string, string> = {
-  './atlas.ts': `export const rig={bones:{idle:[[{}]]}},skins=Array(6).fill([]),load=()=>Promise.resolve()`,
+  './atlas.ts': `export const rig={bones:{idle:[[{}]]},skin:[[[1,2,3]]],ramps:{rubber:["#08090A"]}},skins=Array(6).fill([]),load=()=>Promise.resolve()`,
   './uniform.ts': 'export const character=()=>()=>[]',
   './outfit.ts': 'export const dressing=()=>()=>[]',
   './bladeOutfit.ts': 'export const bladeOutfit=()=>()=>new Uint8Array(96*80)',
@@ -22,10 +22,23 @@ const stands: Record<string, string> = {
   './combat.ts': `${cells}export const travel={},sightSample=()=>undefined,frameAt=()=>0,combat={cell,socket},
     combatPose=(_atlas,f,run)=>({gun:run.gun,clip:'Ready',dir:f.dir,step:-1,index:0})`,
   '../../platform/portrait/fieldHead.ts':
-    'export const width=96,height=80,nativeHead=()=>[],wardrobe=(look)=>({look,tone:0})',
+    'export const width=96,height=80,nativeHead=(_,kit)=>[0xff000001+kit.look.hair+16*kit.look.outfit],wardrobe=(look)=>({look,tone:0,outfit:look.outfit})',
   // Of whoever carries another, and whoever lies.
   '../fetch.ts': `const sheet=new Uint8ClampedArray(4*768*2800);
     for(let cell=0;cell<280;cell++)sheet[4*((cell>>3)*80*768+(cell%8)*97)+3]=255;
+    export const inflated=async()=>{
+      const count=136*2+2, data=new ArrayBuffer(139*4+count*6);
+      const starts=new Uint32Array(data,0,139), dots=new Uint8Array(data,139*4);
+      let at=0;
+      for(let i=0;i<138;i++){
+        starts[i]=at;
+        if(i<136)dots[at++]=i%8;
+        dots[at]=i<136?24-i%8:0;
+        dots[count*4+at++]=128;
+      }
+      starts[138]=at;
+      return data;
+    };
     export const artPicture=(name)=>Promise.resolve({close(){},
       ...(name.endsWith('carry')?{width:768,height:2800,sheet}:{width:2304,height:1440})})`,
 };

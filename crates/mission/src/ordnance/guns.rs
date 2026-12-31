@@ -149,7 +149,7 @@ impl Salvo {
 
 impl Run {
     /// The biggest enemy near the beacon, on foot or a vehicle, and the nearest of those: its number and its place.
-    fn biggest(&self, x: f64, z: f64, reach: f64) -> Option<(u32, [f64; 2])> {
+    pub(crate) fn biggest(&self, x: f64, z: f64, reach: f64) -> Option<(u32, [f64; 2])> {
         let there = |foe: &&Enemy| foe.hp > 0. && !foe.phased() && foe.t >= 0. && foe.kind != Kind::Nest;
         let afoot = self.host.iter().filter(there).map(|foe| (foe.id, [foe.x, foe.z], foe.full));
         let mut best: Option<(u32, [f64; 2], f64)> = None;
@@ -193,6 +193,16 @@ impl Run {
             // It keeps to the one it picked for as long as that one lives.
             let held = salvo.target.and_then(|id| Some((id, self.place_of(id)?)));
             let on = held.or_else(|| self.biggest(strike[0], strike[1], salvo.reach));
+            // A squad rail may follow its mark, but a dead target cannot send it into the
+            // friendly line. Break the lock before aiming, never after the slug has left.
+            if self.firing_spotter().is_some()
+                && on.is_none_or(|(_, [x, z])| {
+                    let (foot, blocked) = self.beneath_vessel(x, z);
+                    blocked || !self.safe_release(foot, SLUG.push, SLUG_FALL)
+                })
+            {
+                return false;
+            }
             let id = on.map(|(id, _)| id);
             if id.is_some() && id != salvo.target {
                 self.sound_at("orbAim", strike[0], strike[1]);
@@ -210,6 +220,11 @@ impl Run {
             }
             if round.foot.is_none() && age >= round.at - fall {
                 let (foot, solid) = self.beneath(up, round.x, round.z);
+                let radius = if rail { SLUG.push } else { ORBITAL_SHELL.push };
+                if !self.safe_release(foot, radius, fall) {
+                    round.done = true;
+                    continue;
+                }
                 (round.foot, round.solid) = (Some(foot), solid);
                 self.happened(if rail { "slug" } else { "shell" }, foot, up, "sky", f64::from(round.gun));
             }

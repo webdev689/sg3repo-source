@@ -23,6 +23,7 @@ impl Run {
             squad.recover_inside(run, slot);
             let mate = &mut squad.mates[at];
             mate.fall = Some(Recovery::down());
+            (mate.focus, mate.evacuate) = (None, false);
             (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
             (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
             let place = mate.at();

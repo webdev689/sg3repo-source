@@ -13,6 +13,8 @@ import {
   commands,
   drawMates,
   nameRow,
+  orderCell,
+  squadChoices,
   squadHint,
   squadHit,
   squadLayout,
@@ -44,7 +46,7 @@ test('the tab and each order answer where they are drawn, on a phone and with a 
     );
     assert.deepEqual(cells, [0, 1, 2, 3]);
     assert.equal(hit(at.left + 9, at.list + 5, false), null, 'a shut list takes no press');
-    assert.equal(hit(at.left + 9, at.list + 2 * at.stride), null);
+    assert.equal(hit(at.left + 9, at.list + 2 * at.stride), touch ? null : 4);
     if (touch) assert.ok(at.list + 2 * at.stride < 235, 'clear of the left thumb');
   }
   const alone = { ...sent(), squad: { ...sent().squad!, mates: [] } };
@@ -140,6 +142,11 @@ test('at a Last Stand no commander who is playing is taken over, and one whose p
   const last = sent([fall('down', null)], { charges: 0 });
   Object.assign(last.squad!.mates[0]!, { seat: 1, away: false });
   Object.assign(last.squad!.mates[1]!, { seat: 2, away: true });
+  assert.deepEqual(successors(last.squad), [], 'a standing human can still carry us');
+  Object.assign(last.squad!, { fall: fall('carry', 1) });
+  assert.deepEqual(squadHint(last, 'E'), ['Pad 2 · Carrying you']);
+  Object.assign(last.squad!, { fall: fall('down', null) });
+  Object.assign(last.squad!.mates[0]!, { fall: fall('down', null) });
   assert.deepEqual(
     successors(last.squad).map(({ slot }) => slot),
     [2, 3],
@@ -196,4 +203,42 @@ test('a field gunner and two squad passengers share one name stack, hidden when 
     );
   assert.deepEqual(rows(), [0, 11, 22]);
   assert.deepEqual(rows(7), [null, null, null]);
+});
+
+test('all eight orders hit their own cells, leave the reticle and thumb free and retire the duplicate carry', () => {
+  for (const touch of [true, false]) {
+    const layout = squadLayout(edges, touch, 3);
+    const run = sent([null, fall('down', null)]);
+    for (const i of squadChoices.keys()) {
+      const cell = orderCell(layout, touch, i);
+      assert.ok(cell.x + cell.width < 320);
+      if (touch) assert.ok(cell.y + cell.height < 235);
+      const x = cell.x + cell.width / 2;
+      const y = cell.y + cell.height / 2;
+      assert.equal(squadHit(run, edges, x, y, touch, true), i);
+      if (i === 7) assert.equal(squadHit(sent([], { charges: 0 }), edges, x, y, touch, true), null);
+    }
+  }
+});
+
+test('touch orders leave the return warning clear with any crew size', () => {
+  for (const n of [1, 2, 3]) {
+    const layout = squadLayout(edges, true, n, true);
+    for (const i of squadChoices.keys()) {
+      const cell = orderCell(layout, true, i);
+      assert.ok(cell.y > 158 && cell.y + cell.height < 235);
+    }
+  }
+});
+
+test('the field prompt gives separate lift and treatment controls and follows a lift through set-down', () => {
+  const aid = { does: 'revive', slot: 1, held: 0, seconds: 3 } as const;
+  const run = sent([null, fall('down', null)], { aid });
+  assert.match(squadHint(run, 'E')![0], /Hold to revive.*RMB \+ E.*Carry/);
+  assert.match(squadHint(run, 'A', 'keys')![0], /RMB \+ A.*Carry/);
+  assert.match(squadHint(run, 'A', 'pad')![0], /LT \+ A.*Carry/);
+  assert.match(squadHint(run, 'Use', 'touch')![0], /Hold Use to revive or tap Carry/);
+  const on = { aid: { ...aid, does: 'lower' as const, seconds: 0 } };
+  assert.deepEqual(squadHint(sent([null, fall('lift', 0)], on), 'E'), ['Lifting Pad 2']);
+  assert.deepEqual(squadHint(sent([null, fall('lower', 0)], on), 'E'), ['Setting down Pad 2']);
 });

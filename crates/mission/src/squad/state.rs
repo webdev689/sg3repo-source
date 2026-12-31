@@ -126,6 +126,7 @@ impl Run {
             None => out.null("said"),
         }
         squad.write_aid(out, self);
+        out.unseen(|out| squad.radio.write(out, self.t));
         out.open("mates", "[");
         for mate in &squad.mates {
             let away = mate.own.is_some() && !squad.played(mate);
@@ -201,6 +202,16 @@ impl Mate {
         out.flag("sprint", self.sprint);
         out.number("hurt", self.hurt);
         out.text("order", self.order.name());
+        if let Some((id, until)) = self.focus.filter(|&(_, until)| until > t) {
+            out.whole("focus", id);
+            out.number("focusUntil", until);
+        }
+        if self.errand.is_some() && self.evacuate {
+            out.flag("evacuate", true);
+        }
+        if let super::Order::Hold(position) = self.order {
+            out.list("holdAt", &position);
+        }
         if let Some(order) = &self.escort {
             order.write(out);
         }

@@ -2,6 +2,7 @@
 // can reach, and what it did once it is over.
 import {
   BOMB,
+  bombDue,
   BURNS,
   EVERY,
   FIRES,
@@ -139,7 +140,7 @@ export function wayOut(work: StrikeWork, player: Position): [number, number] | n
     const shot = observerImpact(work, player);
     return shot?.danger ? from(shot.x, shot.z, Infinity) : null;
   }
-  if (slot === PIECE.artillery) return age < BOMB.hits ? from(work.x, work.z, HARM.artillery) : null;
+  if (slot === PIECE.artillery) return bombDue(work) ? from(work.x, work.z, HARM.artillery) : null;
   if (slot === PIECE.beam) {
     if (age >= FIRES + BURNS) return null;
     const [cx, , cz] = work.foot ?? [work.x, 0, work.z];

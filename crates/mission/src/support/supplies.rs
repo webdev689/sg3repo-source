@@ -28,7 +28,7 @@ impl Run {
     }
 
     /// Every commander's support, the player's first.
-    fn every_support(&self) -> impl Iterator<Item = &Support> {
+    pub(crate) fn every_support(&self) -> impl Iterator<Item = &Support> {
         let others = self.squad.iter().flat_map(|squad| squad.commanders());
         core::iter::once(&self.support).chain(others.map(|own| &own.support))
     }

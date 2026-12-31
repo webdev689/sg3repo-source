@@ -54,6 +54,8 @@ export interface StrikeWork {
   readonly slot: number;
   /** Someone other than this commander called it. */
   readonly anothers?: true;
+  /** Squad slot of the recruit who called this strike. */
+  readonly squadmate?: number;
   /** A field observer's fire mission. No commander owns it. */
   readonly army?: 'ours' | 'theirs';
   readonly observer?: number;
@@ -63,7 +65,7 @@ export interface StrikeWork {
   readonly z: number;
   readonly yaw: number;
   readonly seed: number;
-  /** The bomb leaves the belly at this point, even on a pass raised to clear a ridge. */
+  /** The bomb leaves the belly at this point, even on a pass raised to clear a ridge, unless the jet keeps it. */
   readonly bomber?: Fletcher & { readonly release?: Triple };
   readonly jet?: StrafingJet;
   readonly fired?: number;

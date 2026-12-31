@@ -1,5 +1,5 @@
 //! One parked call and one free recruit, with the commander aiming at the back of the hull.
-use super::{Kits, Run};
+use super::{Kits, Order, Run, apart};
 use crate::land::field;
 use crate::operation::Operation;
 use crate::tables::Kind;
@@ -155,4 +155,32 @@ fn the_solo_pilot_uses_the_called_gun_once_per_tick() {
         assert!(run.vehicles[0].turret.spent > 0, "{arms:?} never fired");
         assert!(run.host[index].hp <= 0., "{arms:?} missed");
     }
+}
+
+#[test]
+fn a_driver_told_to_move_and_hold_goes_there_and_one_told_to_hold_stays_by_the_hull() {
+    let mut run = crew(Arms::Machine, 1);
+    run.squad_command(Command::Regroup);
+    step(&mut run, 12);
+    assert!(run.riders().next().is_some());
+    let mate = |run: &Run| run.squad.as_ref().expect("a squad").mates[0].clone();
+
+    let mut sent = run.clone();
+    (sent.player.yaw, sent.player.pitch) = (1.5, -0.12);
+    sent.squad_command(Command::MoveHold);
+    let Order::Hold(post) = mate(&sent).order else { panic!("no post") };
+    step(&mut sent, 420);
+    assert_eq!(mate(&sent).order, Order::Hold(post));
+    assert!(apart(mate(&sent).at(), [post[0], post[2]]) < 2., "{post:?} {:?}", mate(&sent).at());
+
+    // The hull rolls on before it lets them out. They hold where they step down, not where they were told.
+    run.squad_command(Command::HoldPosition);
+    (run.vehicles[0].motion.speed, run.vehicles[0].z) = (8., 124.);
+    run.tick_squad(false, DT);
+    assert!(run.riders().next().is_some());
+    run.vehicles[0].motion.speed = 0.;
+    run.tick_squad(false, DT);
+    let Order::Hold([x, _, z]) = mate(&run).order else { panic!("no place held") };
+    let gap = run.vehicles[0].gap(x, z);
+    assert!(gap > 0. && gap < 3., "{gap}");
 }

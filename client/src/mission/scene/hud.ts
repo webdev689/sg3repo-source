@@ -238,7 +238,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const mission = missionOf(run);
   const carrying = handsFull(run);
   // Last Stand has its own choice of soldier. A casualty cannot loot, board or interact.
-  const missionPrompt = mission && (squadHint(run, use) ?? (!carrying && missionHint(run, use)));
+  const rescue = squadHint(run, use, mode);
+  const missionPrompt = rescue ?? (mission && !carrying && missionHint(run, use));
   const hideUtility = mode === 'keys' && listOpen;
   const yard = s === 'repair' && !hideUtility ? yardGuide(run, touchMode, padMode, prefs) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode, prefs);
@@ -256,7 +257,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const hollow = hollowGuide(run, touchMode, padMode, prefs);
   const calling = orbitalsOpen || (run.brought && run.action === 'throw' && run.ordnance === 'ready');
   // Do not cover the last boarding call with a crate, a vehicle or a lesson.
-  if (mission?.exit.phase === 'closing' && missionPrompt) {
+  if ((rescue || mission?.exit.phase === 'closing') && missionPrompt) {
     hint(...missionPrompt);
   } else if (patching || run.blade?.ready === false || p.motion?.kind === 'climb' || p.motion?.kind === 'mantle') {
     // Wait for the hands to come free before advertising a new interaction.
