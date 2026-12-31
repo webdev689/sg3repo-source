@@ -262,6 +262,18 @@ impl Default for Grid {
     }
 }
 
+/// These lists hold only a crate's rolls or the cells of one loot grid. Insertion
+/// sort keeps equal rolls in order without shipping two general sorts in both modules.
+fn order_small<T, K: Ord>(items: &mut [T], key: impl Fn(&T) -> K) {
+    for i in 1..items.len() {
+        let mut j = i;
+        while j > 0 && key(&items[j]) < key(&items[j - 1]) {
+            items.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}
+
 impl Grid {
     pub const fn empty(width: u32, height: u32) -> Self {
         Self { width, height, items: Vec::new() }
@@ -291,7 +303,7 @@ impl Grid {
     /// then restore roll order so the hidden crate's first prize stays first.
     pub(super) fn container(items: Vec<Slot>) -> Option<Self> {
         let mut order: Vec<_> = items.into_iter().enumerate().collect();
-        order.sort_unstable_by_key(|(n, slot)| (core::cmp::Reverse(slot.width * slot.height), *n));
+        order_small(&mut order, |(_, slot)| core::cmp::Reverse(slot.width * slot.height));
         let mut grid = Self::empty(5, 4);
         let mut indices = [0; 4];
         for (i, (n, item)) in order.into_iter().enumerate() {
@@ -418,11 +430,12 @@ impl Grid {
     /// Pop the shared resources first, then bulky pieces before loose parts can
     /// obstruct them. Break ties by the original roll. Never rearrange the pack.
     pub(super) fn quick_order(&self) -> Vec<usize> {
-        let mut order: Vec<_> = (0..self.items.len()).collect();
-        order.sort_unstable_by_key(|&i| {
+        // Pop from the end, so start with the last roll to preserve ties.
+        let mut order: Vec<_> = (0..self.items.len()).rev().collect();
+        order_small(&mut order, |&i| {
             let item = &self.items[i];
             let shared = matches!(item.kind.as_str(), "alloy" | "shards");
-            (shared, item.width * item.height, core::cmp::Reverse(i))
+            (shared, item.width * item.height)
         });
         order
     }

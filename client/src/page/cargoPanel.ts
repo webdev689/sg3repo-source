@@ -9,13 +9,13 @@ import {
   footprint,
   isSupplyKind,
   materialLimit,
-  moveCargo,
   splitBlocked,
   stackLimit,
   occupied,
   salvage,
   transferFit,
 } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { fieldValue } from '../../../shared/fieldCargo.ts';
 import { isCurrency } from '../../../shared/loot.ts';
 import { full, pawnQuote, stackBadge } from './quantity.ts';
@@ -177,7 +177,7 @@ export function cargoTransfer(data: CargoPanel, from: Locker, slot: CargoSlot) {
   if (!target) return;
   const { x, y, turned } = target;
   const move = { item: slot.id, from: from.key, to, x, y, turned: !!turned };
-  const result = moveCargo({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
+  const result = moveAndStack({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
   if (!result) return;
   const left = result[from.key]!.items.find(({ id }) => id === slot.id)?.count ?? 0;
   return { move, destination, result, left };

@@ -147,7 +147,6 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
     'client/src/page/play.ts': ['a message from the game could not be read'],
     'client/src/page/commanderBanner.ts': ['data-return data-live'],
     'client/src/page/notice.ts': ['0 auto'],
-    'client/src/page/cargoDesk.ts': ['grid-area:{}/{}/span {}/span {}'],
     'client/src/gpu/courtDetail.ts': ['detail-{}-{}'],
     'client/src/mission/operations/regions.ts': ['Insertion', 'Extraction', 'Primary', 'Optional'],
     'shared/crew/supplies.ts': ['Medical cartridge'],

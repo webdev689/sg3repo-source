@@ -14,7 +14,6 @@ import {
   footprint,
   isStock,
   isSupplyKind,
-  moveCargo,
   occupied,
   splitBlocked,
   stackLimit,
@@ -25,6 +24,7 @@ import {
   validGrid,
   validLegacyGrid,
 } from '../cargo.ts';
+import { moveAndStack } from '../stackMove.ts';
 import {
   type Address,
   type Cargo,
@@ -379,7 +379,7 @@ function organize(grids: Storage, id: string, action: Organization, crew?: Roste
       const target = transferFit(hold, item, vessel);
       if (target) {
         const { x, y, turned } = target;
-        const next = moveCargo(storage, { item: item.id, from: id, to: vessel, x, y, turned: !!turned });
+        const next = moveAndStack(storage, { item: item.id, from: id, to: vessel, x, y, turned: !!turned });
         if (!next) throw Error('Could not combine these items.');
         storage = next;
       }
@@ -423,7 +423,7 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
     const moved =
       !equipped &&
       permitted(order.to) &&
-      moveCargo(
+      moveAndStack(
         shown,
         order,
         () => {

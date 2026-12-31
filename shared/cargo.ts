@@ -296,24 +296,25 @@ export function moveCargo(
   const slot = { ...old, x, y, turned };
   const target = dest.items.find((other) => x === other.x && y === other.y && stackSpace(old, other, to));
   if (!target && !fits(dest, slot, from === to ? item : undefined)) return null;
-  const remaining = (count: number, entries = src.items) =>
-    entries.flatMap((each) => (each.id !== item ? [each] : count ? [{ ...each, count }] : []));
-  if (from === to && !target) return { ...grids, [to]: { ...dest, items: [...remaining(0), slot] } };
+  const remaining = (count: number) =>
+    src.items.flatMap((each) => (each.id !== item ? [each] : count ? [{ ...each, count }] : []));
+  if (from === to) {
+    if (!target) return { ...grids, [to]: { ...dest, items: [...remaining(0), slot] } };
+    const take = Math.min(old.count, stackSpace(old, target, to));
+    const items = remaining(old.count - take).map((other) => (other === target ? topped(other, take, to) : other));
+    return { ...grids, [to]: { ...dest, items } };
+  }
   let left = old.count;
   const items = [...dest.items];
-  const fill = (other: CargoSlot, index: number) => {
+  const fill = (other: CargoSlot) => {
     const take = Math.min(left, stackSpace(old, other, to));
     if (take) {
-      items[index] = topped(other, take, to);
+      items[dest.items.indexOf(other)] = topped(other, take, to);
       left -= take;
     }
   };
-  if (target) fill(target, dest.items.indexOf(target));
-  // Fill the selected stack first, then the rest. A same-hold excess stays in its original cell.
-  if (to !== 'source') {
-    for (let i = 0; i < items.length && left; i++) if (dest.items[i] !== target) fill(dest.items[i]!, i);
-  }
-  if (from === to) return { ...grids, [to]: { ...dest, items: remaining(left, items) } };
+  if (target) fill(target);
+  for (const other of dest.items) if (other !== target && left) fill(other);
   // At capacity, still top up existing piles and allow a whole serial to move.
   const spot = left && !splitBlocked(old, to, gearUsed, left) && (target ? firstFit(dest, slot) : slot);
   if (spot) {
