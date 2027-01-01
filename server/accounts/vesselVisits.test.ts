@@ -4,6 +4,7 @@ import { COURT, RUN, savedGame } from '../../shared/rooms/roomNames.ts';
 import { muster, standDown } from './commandFlights.ts';
 import { reserve } from './commandDuty.ts';
 import { companyOf } from './companies.ts';
+import { HOUR } from './limits.ts';
 import { stay } from './places.ts';
 import { keepSave } from './saves.ts';
 import { accepted, contact, ids, snapshot, world } from './watchForTests.ts';
@@ -49,6 +50,28 @@ test('a successful login releases invited and leading visitors, never the saved 
   const saved = accepted(await ask('GET', '/v1/commanders', { token }))['files'] as string[];
   assert.equal(saved[0], file);
   assert.deepEqual(ids((await ben.order('invite', guest.id)).party), [guest.id]);
+});
+
+test('signing in after the watch changes releases an attached pilot without calling them back on duty', async () => {
+  const { player, clock, signIn, rows, ask } = world();
+  clock.now = HOUR - 10_000;
+  const ada = await player('Ada');
+  const guest = (await ada.read()).contacts.find((row) => row.available && !row.listing)!;
+  await ada.order('friend', guest.id);
+  await ada.order('invite', guest.id);
+  clock.now += 20_000;
+  assert.deepEqual(ids((await ada.read()).party), [guest.id]);
+  const token = accepted(await signIn('Ada'))['token'] as string;
+  const after = snapshot(await ask('POST', '/v1/social', { token, body: { watch: true } }));
+  assert.deepEqual(after.party, []);
+  assert.equal(await rows('command_duty'), 0);
+  const pilot = contact(after, guest.id);
+  assert.equal(pilot.bond, 'friend');
+  assert.equal(pilot.task, 'Off duty');
+  assert.equal(pilot.available, false);
+  const body = { ask: 'watch', name: 'invite:' + guest.id, watch: true };
+  assert.equal((await ask('POST', '/v1/social/ask', { token, body })).status, 409);
+  assert.equal(await rows('command_duty'), 0);
 });
 
 test('the first run with a saved token clears the old visit while reconnects and transfers keep it', async () => {

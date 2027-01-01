@@ -394,3 +394,16 @@ fn two_equally_trained_volunteers_change_places_after_a_loss() {
 mod drill_tests;
 #[path = "learning_tests.rs"]
 mod learning_tests;
+
+#[test]
+fn a_crowd_that_slides_about_at_a_gate_has_it_opened_once_the_way_out_closes() {
+    let mut run = field_with(&[], 3);
+    let squad = run.squad.as_mut().unwrap();
+    for mate in &mut squad.mates {
+        (mate.mind.moving, mate.mind.stuck) = (true, 0.);
+    }
+    assert_eq!(squad.stopped(false).count(), 0);
+    assert_eq!(squad.stopped(true).count(), 3);
+    squad.mates[0].mind.moving = false;
+    assert_eq!(squad.stopped(true).count(), 2, "whoever has arrived opens nothing");
+}

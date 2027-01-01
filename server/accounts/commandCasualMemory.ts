@@ -1,3 +1,4 @@
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 // Private to this pair of interlocutors. These records never enter a shared
 // lesson or a service record. A subject is a label, not a transcript or an order.
 import { cleanLine } from '../../shared/chat.ts';
@@ -83,7 +84,7 @@ export function validCasual(value: unknown): value is Casual {
   const keys = Object.keys(casual());
   if (Object.keys(a).length !== keys.length || !keys.every((k) => Object.hasOwn(a, k))) return false;
   return (
-    int(a.owner, -1, 499) &&
+    int(a.owner, -1, PILOT_LIMIT - 1) &&
     int(a.day) &&
     int(a.count, 0, 1000000) &&
     modes.includes(a.last) &&
@@ -125,7 +126,7 @@ function releaseMood(state: Casual, value: string) {
 }
 export function age(state: Casual, id: number, day: number) {
   if (
-    !int(id, 0, 499) ||
+    !int(id, 0, PILOT_LIMIT - 1) ||
     !int(day) ||
     !validCasual(state) ||
     day < state.day ||

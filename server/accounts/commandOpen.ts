@@ -35,7 +35,8 @@ import { clears, forgetOne, forgets } from './commandForget.ts';
 import { asksIfReal, HONEST, introduce } from './commandHonesty.ts';
 import { formsIn, heardForms, inForm, validForms } from './commandForms.ts';
 import { cleanLine } from '../../shared/chat.ts';
-import { POPULATION, identity, nameOf } from './commandPopulation.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
+import { identity, nameOf } from './commandPopulation.ts';
 import { casual, casualAsk, casualTurn, preferCasual, validCasual, type Casual } from './commandCasual.ts';
 import {
   concepts,
@@ -80,7 +81,7 @@ export interface Notebook {
   facts: Concepts;
   social: Casual;
 }
-const pilotId = (id: number) => Number.isInteger(id) && id >= 0 && id < POPULATION;
+const pilotId = (id: number) => Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 const dayId = (day: number) => Number.isSafeInteger(day) && day >= 0 && day <= 10000000;
 export const notebook = (): Notebook => ({
   version: 1,

@@ -48,7 +48,9 @@ and every page plays the same. A player in no Company has a room of their own fo
   Social colours the name and level square green while that username belongs to your Company, never by callsign. The
   badge follows control in Last Stand, and goes back to the AI commander who takes a borrowed seat back. A player's own
   recruits keep the plain callsign. The squad rows show names, health, distance and who is away, with a rank mark by
-  every commander and a plain bar by a recruit. Each gives orders to their own crew alone. Whoever is down is revived
+  every commander and a plain bar by a recruit. Each gives orders to their own crew alone. A visiting commander's
+  soldier on a spare pad keeps their autonomy. The room assigns them a turn, even when they have no separate seat.
+  The HUD reads the visiting roster and shows their distance. Whoever is down is revived
   or carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
   the others see, hear and are hurt by ([[Ordnance]]).
 - **The pause menu** takes the player's hands off their soldier and stops nothing: it says the mission is live. One who

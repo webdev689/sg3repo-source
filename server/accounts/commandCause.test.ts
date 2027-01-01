@@ -150,7 +150,7 @@ test('bad clocks, malformed outcomes, poisoned history and unsupported plans fai
     const raw = { id: 2, pairs: [[scene, 9, 18, h, value]], warnings: [] };
     assert.ok(!validCauseBook(raw, 2), value);
   }
-  assert.throws(() => causeBook(500));
+  assert.throws(() => causeBook(1500));
   assert.throws(() => causeBook(-1));
 });
 test('single phase experiments stay legal for every scene and action and bound saved knowledge', () => {

@@ -14,7 +14,7 @@ impl Mate {
         self.hurt > 0. && self.mind.target.is_some()
     }
 
-    fn stay(&self) -> Goal {
+    pub(super) fn stay(&self) -> Goal {
         Goal {
             pad: Some(self.slot),
             at: self.at(),
@@ -76,6 +76,10 @@ impl Squad {
         }
         let mut pad = Some(leader);
         let slot = mate.slot;
+        let leaving = run.operation.as_ref().is_some_and(|job| job.exit().phase != Phase::Locked);
+        if leaving && orders.drill.is_some_and(|rule| rule.when == Signal::Separated) {
+            return None;
+        }
         let (act, trial) = if let Some(drill) = orders.drill {
             match drill.when {
                 Signal::Down => {
@@ -97,10 +101,7 @@ impl Squad {
                 }
                 Signal::Pinned if !mate.pinned() => return None,
                 Signal::Separated => {
-                    if drill.act == Response::Regroup {
-                        self.tallies[slot as usize].regroup_at(run.t, gap);
-                    }
-                    if gap <= RUNS {
+                    if !self.tallies[slot as usize].split_drill(run.t, gap, drill.act == Response::Regroup) {
                         return None;
                     }
                 }

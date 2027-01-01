@@ -3,14 +3,14 @@ import { compareEvidence } from './commandCognitionFlight.ts';
 // Neither the player's identity nor the language of the lesson is passed to another crew.
 import { exchangeHabits } from './commandHabits.ts';
 import { share } from './commandDiscovery.ts';
-import { POPULATION, validDrill, type Drill } from '../../shared/commanders.ts';
+import { PILOT_LIMIT, validDrill, type Drill } from '../../shared/commanders.ts';
 import { credibility } from './commandBelief.ts';
 import { anticipate, rehearse } from './commandForecast.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { rating, seedOf } from './commandTemper.ts';
 export { belief, type Belief } from './commandBelief.ts';
 
-// The watch checkpoint also holds 500 careers. Store four rules, each with up to five
+// The watch checkpoint also holds other careers. Store four rules, each with up to five
 // recent trials, one report and the complete path of at most four pilot transfers.
 type Report = [source: number, trial: number];
 type Page = [
@@ -85,7 +85,7 @@ export function readProcedure(value: string) {
 }
 
 const day = 24;
-const pilotID = (index: number) => Number.isInteger(index) && index >= 0 && index < POPULATION;
+const pilotID = (index: number) => Number.isInteger(index) && index >= 0 && index < PILOT_LIMIT;
 const watch = (hour: number) => Number.isSafeInteger(hour) && hour >= 0 && hour < Number.MAX_SAFE_INTEGER / 16 - 1;
 
 // One signed integer keeps the hour, result and evidence class of a trial.

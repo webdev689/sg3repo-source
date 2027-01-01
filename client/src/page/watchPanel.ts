@@ -4,7 +4,7 @@ import { unionName } from '../platform/unionTags.ts';
 // AI commanders share the Social and Relay surfaces, and nothing there says which they are. Their IDs and actions
 // stay out of account lookups.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import { type Contact, type Lead, type Pilot, type Watch } from '../../../shared/commanders.ts';
+import { takingCalls, type Contact, type Lead, type Pilot, type Watch } from '../../../shared/commanders.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
@@ -78,7 +78,7 @@ function options(data: Watch, row: Contact): Option[] {
   if (row.invited) choices.push(['pass', 'Decline deployment']);
   if (row.bond === 'request') choices.push(['friend', 'Accept friend request'], ['decline', 'Decline request']);
   else if (row.bond === 'none') choices.push(['friend', 'Add friend']);
-  if (row.online && !row.muted)
+  if (takingCalls(row, row.assigned || row.task === 'In the field') && !row.muted)
     choices.push(['hail', 'Check in'], ['plan', 'Ask about orders'], ['recall', 'Recall a mission']);
   if (!data.registered && !data.union && row.union) choices.push(['enlist', 'Join ' + row.union]);
   if (!data.registered && data.union && row.bond === 'friend')
@@ -168,9 +168,10 @@ export function watchList(data: SocialView, key: SocialGroup) {
 
 function channelFor(data: SocialView, row: Contact) {
   const watch = data.watch!;
-  if (!watch.radio || !row.online || row.muted || row.bond === 'blocked') return;
   const present = (pilot: Pilot) => pilot.id === row.id;
-  if ((watch.deployed ?? watch.party).some(present)) return channelNames.company;
+  const aboard = (watch.deployed ?? watch.party).some(present);
+  if (!watch.radio || !takingCalls(row, aboard) || row.muted || row.bond === 'blocked') return;
+  if (aboard) return channelNames.company;
   if (data.localPilots && !data.localPilots.includes(row.id)) return;
   if (data.place === 'space' && watch.court.some(present)) return channelNames.court;
   if (data.place === 'orbit' && watch.orbit.some(present)) return channelNames.orbit;

@@ -4,6 +4,34 @@ use super::*;
 use crate::expedition::{Incident, Use};
 
 #[test]
+fn squad_guards_the_live_circuit_and_moving_freight() {
+    let (mut job, mut run) = court(1, &[]);
+    let panel = Some([0., -24.]);
+    job.powered = false;
+    job.incident = Incident::plan(10, panel);
+    assert_eq!(job.squad_objective(), panel);
+    job.incident.isolated = true;
+    job.shortcut = true;
+    assert_eq!(job.squad_objective(), Some(job.roll));
+    job.incident.copied = true;
+    assert_eq!(job.squad_objective(), Some(job.relay));
+    job.incident = Incident::plan(19, panel);
+    assert_eq!(job.squad_objective(), panel);
+    job.charge = Some(6.);
+    assert_eq!(job.squad_objective(), Some(job.relay));
+    job.charge = None;
+    job.incident = Incident::plan(109, panel);
+    job.incident.contract.phase = 2;
+    [run.player.x, run.player.z] = job.roll;
+    run.player.motion.height = DECK;
+    assert_eq!(job.squad_objective(), Some([-4., 25.]));
+    job.contract_tick(&mut run, 5.);
+    assert_eq!(job.squad_objective(), Some(job.roll));
+    job.contract_tick(&mut run, 5.);
+    assert_eq!(job.squad_objective(), Some(job.release));
+}
+
+#[test]
 fn simultaneous_armory_holds_pay_only_the_operator_and_share_one_crate() {
     use crate::profile::Profile;
     use crate::squad::{Commander, Manifest};
@@ -138,6 +166,12 @@ fn restored_work_stays_in_step_for_every_party_and_threat() {
                 let panel = [0., -24.];
                 job.incident = Incident::plan(seed, Some(panel));
                 assert_eq!(job.incident.contract.kind, kind);
+                let first = match kind {
+                    3 => panel,
+                    7 => job.roll,
+                    _ => job.relay,
+                };
+                assert_eq!(job.squad_objective(), Some(first));
                 job.incident.copied = true;
                 job.incident.intake = true;
                 job.shortcut = true;

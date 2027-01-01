@@ -19,7 +19,7 @@ import { validLivery } from '../platform/liveries.ts';
 import { courtRoster } from './courtRoster.ts';
 import { FriendsDesk, withTies } from './friendsDesk.ts';
 import { assignedPilots, PilotBerths, pilotDisplays, pilotTraffic, visiting } from './pilotTraffic.ts';
-import { pilotWalk, separation, type Position } from './pilotWalk.ts';
+import { pilotWalk, separation, toward, type Position } from './pilotWalk.ts';
 
 // Use the same no-paint canvas as the human Company and orbit tests.
 globalThis.OffscreenCanvas = class {
@@ -629,7 +629,8 @@ test('a commander who boards a Union frigate leaves Sol Court on foot by Arrival
 
 function contacts() {
   const first = pilot(15);
-  const second = { ...pilot(16), name: first.name };
+  const other = pilot(16);
+  const second = { ...other, name: first.name, outfit: commanderLook(other.seed).outfit === 8 ? 1 : 8 };
   const traffic = present([first, second]);
   traffic.watch.contacts = [first, second, pilot(17), pilot(18)].map((person) => ({
     ...person,
@@ -711,4 +712,36 @@ test('an open card follows Union gear and rank changes by pilot ID between Socia
   read.mock.restore();
   assert.equal(frame().p15?.union, undefined);
   assert.equal(sent.length, 4);
+});
+
+test('the same Court and deck visitor wears the earned badge and coat without changing faces', () => {
+  const person = pilot(27);
+  const look = commanderLook(person.seed);
+  const uniform = { ...person, title: 12, outfit: look.outfit === 8 ? 1 : 8, glyph: 5 };
+  const worn = visiting(uniform);
+  assert.deepEqual(worn.look, { ...look, outfit: uniform.outfit });
+  assert.equal(worn.title, 'Pathfinder');
+  assert.equal(worn.glyph, 5);
+  const walk = pilotWalk(
+    uniform,
+    [
+      { x: 0, z: 0 },
+      { x: 1, z: 1 },
+    ],
+    { x: 1, z: 1, yaw: 0 },
+    0,
+  )!;
+  assert.equal(walk(4).title, 'Pathfinder');
+  assert.equal(walk(4).look.outfit, uniform.outfit);
+  assert.equal(visiting(person).title, undefined);
+});
+
+test('a pair with an agreed meeting place stand on opposite sides looking at each other', () => {
+  for (const i of musters.keys()) {
+    const one = stopsOf({ ...pilot(3, 'Meeting the squad'), courtStop: i * 2 })[0]!;
+    const other = stopsOf({ ...pilot(9, 'Meeting the squad'), courtStop: i * 2 + 1 })[0]!;
+    assert.ok(Math.abs(separation(one, other) - 2.6) < 0.01);
+    assert.ok(Math.cos(one.yaw - toward(one, other)) > 0.999);
+    assert.ok(Math.cos(other.yaw - toward(other, one)) > 0.999);
+  }
 });

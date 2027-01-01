@@ -4,7 +4,8 @@ import type { Pilot, Watch } from '../../shared/commanders.ts';
 import { cooperation, type Thread } from './commandDialogue.ts';
 import { references } from './commandReferences.ts';
 import { affinity } from './commandOrders.ts';
-import { population, pilot } from './commandPopulation.ts';
+import { roster as crewList, volunteer } from './commandRoster.ts';
+import { population } from './commandPopulation.ts';
 import { willingness, respectSilence } from './commandTrust.ts';
 import { desk } from './commandWatch.ts';
 import type { Db } from './database.ts';
@@ -39,13 +40,12 @@ export async function recruit(
   if (roster.party.length >= 3) return reply('All four pads are taken. You can change the roster in Social.');
   const view = await desk(database, own, now);
   const records = await population(database, now);
-  const people = records.map((row, index) => pilot(index, row, now));
+  const people = crewList(records, now, view.busy);
   respectSilence(people, view.ties.values());
   const ready = people.filter((person) => {
     const tie = view.ties.get(person.id);
     if (
-      !person.online ||
-      person.task === 'On station' ||
+      !volunteer(person) ||
       person.id === speaker.id ||
       view.busy.has(person.id) ||
       view.excluded.has(person.id) ||

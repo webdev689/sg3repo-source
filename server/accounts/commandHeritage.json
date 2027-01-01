@@ -1,0 +1,433 @@
+{
+  "ambition": {
+    "questions": [
+      "What are your ambitions?",
+      "What is your long term goal?",
+      "What's your goal?",
+      "What are you working toward?",
+      "What are you working on?",
+      "What keeps you going?",
+      "What do you hope to achieve?",
+      "What are you trying to accomplish?",
+      "What do you want out of life?",
+      "Where do you see yourself in a year?",
+      "What matters most to you?",
+      "What are your goals for the future?",
+      "Do you have a dream?",
+      "What are your long term plans?",
+      "What are your long term ambitions?",
+      "What career goal are you aiming for?",
+      "What goal are you pursuing?",
+      "What are your personal goals?"
+    ]
+  },
+  "progress": {
+    "questions": [
+      "How is your goal coming along?",
+      "How close are you to your goal?",
+      "Are you making progress?",
+      "Any progress on your ambition?",
+      "Have you reached your goal?",
+      "How far have you come?"
+    ]
+  },
+  "routine": {
+    "questions": [
+      "What's your daily routine?",
+      "How do you spend your days?",
+      "Walk me through your day.",
+      "What do you do between missions?",
+      "What do you do between drops?",
+      "What do you do off duty?",
+      "What do you get up to when I'm away?",
+      "What is a typical day like for you?",
+      "What is your routine like?",
+      "How do you spend your time?",
+      "How is life between deployments?",
+      "What do you do when nobody is online?",
+      "How do you spend your time off?"
+    ]
+  },
+  "trends": {
+    "questions": [
+      "What's catching on lately?",
+      "What’s popular lately?",
+      "Any trends in your wing?",
+      "What gear is catching on?",
+      "What do you see crews using?",
+      "What's popular in your Union?",
+      "What are other crews wearing these days?"
+    ]
+  },
+  "usual": {
+    "questions": [
+      "Where does your regular squad meet?",
+      "Do you have a regular meeting place?",
+      "Does your squad have a favorite planet?",
+      "Which planet does your squad prefer?",
+      "What’s your squad’s usual spot?",
+      "Where does your squad hang out?"
+    ]
+  },
+  "reputation": {
+    "questions": [
+      "What do you think of your wingmates?",
+      "What do you think of other crews?",
+      "How do you judge another pilot?",
+      "Do you listen to rumors?",
+      "Any word on the other crews?",
+      "Do reputations matter?"
+    ]
+  },
+  "tradition": {
+    "questions": [
+      "What are your traditions?",
+      "Tell me about your wing's culture.",
+      "What customs does your crew have?",
+      "Does your wing have any traditions?",
+      "What makes your wing different?",
+      "What is your crew known for?",
+      "Any rituals before a drop?",
+      "What does your wing value?",
+      "What is your culture?",
+      "Does your crew have any traditions?",
+      "Tell me about your Union’s customs.",
+      "What is your Union known for?",
+      "What are your values?",
+      "What do you think about your Union?",
+      "Tell me about your Union's traditions."
+    ]
+  },
+  "expression": {
+    "questions": [
+      "What does your crew say?",
+      "Got any local sayings?",
+      "Do you have a saying?",
+      "What is your wing's motto?",
+      "Teach me some pilot slang.",
+      "What's a phrase your wing uses?",
+      "Any expressions you use?",
+      "What idioms do you use?",
+      "What is your Union’s saying?",
+      "What does your Union say?",
+      "What is your Union’s motto?"
+    ]
+  },
+  "memory": {
+    "questions": [
+      "What memory sticks with you?",
+      "Which front do you remember most?",
+      "What happened that shaped you?",
+      "What place left a mark on you?",
+      "Tell me a memory from the war.",
+      "Tell me about a place you remember.",
+      "What happened while I was away?",
+      "What stands out from your service?",
+      "What do the patrol logs say?",
+      "Does your Union remember anything?",
+      "What stories does your Union tell?"
+    ]
+  },
+  "opinion": {
+    "questions": [
+      "How has the war changed you?",
+      "What changed your view of the war?",
+      "What do you make of that front?",
+      "How do you feel about the front you remember?",
+      "What do you think of that place now?",
+      "What did you take away from that experience?",
+      "How do those reports make you feel?"
+    ]
+  },
+  "pledge": {
+    "questions": [
+      "Why did you pledge to your faction?",
+      "What does your foundry stand for?",
+      "What does your faction believe?",
+      "What are your faction's values?",
+      "Where did your foundry come from?",
+      "Tell me the history of your faction.",
+      "What is your faction's motto?",
+      "What do you like about your foundry?"
+    ]
+  },
+  "earth": {
+    "source": "Game Design, The collapse of Earth",
+    "questions": [
+      "What happened to Earth?",
+      "Why did we leave Earth?",
+      "How did Earth fall?",
+      "What do you know about Earth?",
+      "What went wrong with Earth's magnetic field?",
+      "Why did Earth collapse?"
+    ],
+    "answers": [
+      "Earth’s magnetic field failed. The corporations took their wealth and left. Most people died. Terra governed the survivors.",
+      "Terra eventually asked Mars for refuge. Its leader, Francis Hill, was assassinated around that time."
+    ]
+  },
+  "hill": {
+    "source": "Game Design, Terra Foundry",
+    "questions": [
+      "Who was Francis Hill?",
+      "Who killed Hill?",
+      "Who assassinated Francis Hill?",
+      "What happened to Francis Hill?",
+      "Who led the Terra Foundry?",
+      "What became of Terra Foundry?"
+    ],
+    "answers": [
+      "Francis Hill led Terra. He was assassinated when they sought refuge on Mars. I don’t know who killed him.",
+      "I can tell you who governed what was left of Earth. I can’t tell you where Terra stands now."
+    ]
+  },
+  "sol": {
+    "source": "Game Design, The loss of Sol",
+    "questions": [
+      "What happened to Sol?",
+      "What destroyed the solar system?",
+      "How did we lose Mars?",
+      "What swallowed Sol?",
+      "Who destroyed Mars?",
+      "How did the black hole form?",
+      "What happened to Mars?",
+      "Did anybody survive the loss of Sol?",
+      "Why did humanity flee Sol?",
+      "What do you think of Sol?",
+      "Who caused the black hole?",
+      "What caused the destruction of Sol?",
+      "What can you tell me about the loss of Sol?"
+    ],
+    "answers": [
+      "A black hole formed inside Mars. It took the whole Solar System with it. I don’t know how it started.",
+      "The foundries that got away crossed into Andromeda. They named our new home after Mateo Raum, the leader of Crimson."
+    ],
+    "views": {
+      "Crimson": "Mars was the strongest colony we had. I think about that when someone tells me a position is secure.",
+      "Jovian": "I wonder what I’d have asked for a tank of fuel that last day. I hope I’d have given it away.",
+      "Saturnian": "When I picture Sol, I picture the farms over Saturn. All those people feeding colonies they’d never see.",
+      "Dorset": "I wonder how long the guards on Mercury kept their posts once they knew."
+    }
+  },
+  "raum": {
+    "source": "Game Design, The loss of Sol and Crimson Foundry",
+    "questions": [
+      "Why is it called Raum?",
+      "Who was Mateo Raum?",
+      "Who is Raum named after?",
+      "What happened to Mateo Raum?",
+      "Tell me about Raum.",
+      "How did we get to Andromeda?",
+      "Where did we settle after Sol?",
+      "Who is the planet Raum named after?"
+    ],
+    "answers": [
+      "Sol’s survivors found a home in Andromeda and named it after Mateo Raum. He led Crimson and disappeared when Mars was lost.",
+      "The Deep Reach ships came much later. People had already lived here for a long time."
+    ]
+  },
+  "wrecks": {
+    "source": "Game Design, The Deep Reach vessels",
+    "questions": [
+      "What happened to the Deep Reach ships?",
+      "Why were those ships empty?",
+      "What happened to the missing crews?",
+      "Where are the Deep Reach crews?",
+      "What was that hum?",
+      "Why are the wrecks off limits?",
+      "What happened in the wrecks?",
+      "What caused the hum?",
+      "Did Deep Reach bring the Axis?",
+      "What do you think about the wrecks?",
+      "Did the hum cause the Axis?",
+      "What was in those ships?"
+    ],
+    "answers": [
+      "Deep Reach ships left hyperspace, hit ships in orbit and fell to Raum. They were empty. Nobody’s accounted for the crews.",
+      "The wrecks hummed. People who went near that sound were corrupted and died. That’s why the wrecks are off limits.",
+      "I don’t know if the hum had anything to do with the Axis. The timing alone doesn’t settle it."
+    ],
+    "views": {
+      "Crimson": "The part I can’t shake is that every vessel was empty. A whole fleet with nobody left to answer.",
+      "Jovian": "I’d give a lot for a cargo manifest from one of those ships. Just to know who should have been aboard.",
+      "Saturnian": "I wonder how long their families waited for word.",
+      "Dorset": "I’d keep a watch on those wrecks. I wouldn’t send anyone inside."
+    }
+  },
+  "reach": {
+    "source": "Game Design, Deep Reach",
+    "questions": [
+      "Who are Deep Reach?",
+      "What did Deep Reach believe?",
+      "Tell me about Deep Reach.",
+      "Why did Deep Reach isolate themselves?",
+      "Who thinks the Axis is divine judgment?"
+    ],
+    "answers": [
+      "Deep Reach came from Uranus. Their council saw Earth’s fall as punishment. They cut themselves off from the rest of Sol.",
+      "They called the Axis divine judgment. That’s their belief. I don’t know what brought it here."
+    ]
+  },
+  "axis": {
+    "source": "Game Design, The Axis and the Lattice",
+    "questions": [
+      "What is the Axis?",
+      "What is the Lattice?",
+      "What happens to people taken by the Axis?",
+      "How does the Axis spread?",
+      "What does the Axis do?",
+      "Where did the Axis come from?",
+      "What made the Lattice?",
+      "What do you think of the Axis?",
+      "Who made the Axis?",
+      "What does the term Axis mean?"
+    ],
+    "answers": [
+      "When the Axis appears, a wave spreads out and remakes whatever it reaches. Plants, animals, people. We call what comes out the Lattice.",
+      "We were settled on Raum long before the Axis appeared. I couldn’t tell you where it came from."
+    ],
+    "views": {
+      "Crimson": "It scares me how fast the ground can change under a whole unit.",
+      "Jovian": "How do you bargain with a thing that changes the ground you stand on?",
+      "Saturnian": "I always think about the farms. One wave could take a whole harvest.",
+      "Dorset": "I’d post a lookout somewhere high enough to see that wave coming."
+    }
+  },
+  "crimson": {
+    "source": "Game Design, Crimson Foundry",
+    "questions": [
+      "What is Crimson Foundry?",
+      "Tell me about Crimson.",
+      "What did Crimson value?",
+      "Who led Crimson?",
+      "What do you think of Crimson?",
+      "Where was Crimson based?"
+    ],
+    "answers": [
+      "Mateo Raum led Crimson on Mars. Strict discipline and a lot of industry made it the strongest colony in Sol.",
+      "Crimson’s motto is “Strength through unity. Survival through control.”"
+    ],
+    "views": {
+      "Crimson": "I like knowing everyone’s got a job when things fall apart.",
+      "Jovian": "I respect what they built. I’d still want a say in the deal.",
+      "Saturnian": "I can see the appeal of unity. It’s the control I’d have trouble with.",
+      "Dorset": "I respect a clear chain of command. I’d want to keep my own."
+    }
+  },
+  "jovian": {
+    "source": "Game Design, Jovian Syndicate",
+    "questions": [
+      "Who are the Jovians?",
+      "Tell me about the Jovian Syndicate.",
+      "What made Jupiter rich?",
+      "Who runs the Syndicate?",
+      "Who are the Syndicate?",
+      "What is the Jovian Syndicate?",
+      "What do you think about the Jovians?"
+    ],
+    "answers": [
+      "Jupiter’s fuel refineries, mines and trade built the Jovian Syndicate. A corporate council runs it. Yuki Tanaka’s family still has influence.",
+      "The Syndicate puts it this way. “Everything has a price. Even survival.”"
+    ],
+    "views": {
+      "Crimson": "I want fuel on the pad before the order comes down. I’d rather settle the price later.",
+      "Jovian": "Let me bargain and there’s usually a way to get everybody home.",
+      "Saturnian": "I’d hate to be the one putting a price on the last seat out.",
+      "Dorset": "I’d read the terms twice, especially if they sounded generous."
+    }
+  },
+  "saturnian": {
+    "source": "Game Design, Saturnian Collective",
+    "questions": [
+      "Who are the Saturnians?",
+      "Tell me about the Saturnian Collective.",
+      "Who fed the colonies?",
+      "What were the orbital farms?",
+      "Who are the Collective?",
+      "What is the Saturnian Collective?",
+      "What do you think of the Saturnians?"
+    ],
+    "answers": [
+      "The orbital farms above Saturn fed the colonies of Sol. Agricultural councils govern the Collective. They put a lot of stock in sharing the work.",
+      "The Collective’s motto is “We grow together, or we starve alone.”"
+    ],
+    "views": {
+      "Crimson": "I’d trust anyone who could keep all those farms running on schedule.",
+      "Jovian": "You can move fuel without a harvest. You won’t find many crews willing to fly the next load hungry.",
+      "Saturnian": "I like knowing that if I’m eating, the person beside me is eating too.",
+      "Dorset": "All that food in orbit. I wonder what it cost to keep it safe."
+    }
+  },
+  "dorset": {
+    "source": "Game Design, Dorset Consortium",
+    "questions": [
+      "What is the Dorset Consortium?",
+      "Tell me about Dorset.",
+      "Who was Elise Voss?",
+      "Who guarded the colonies?",
+      "What do you think of Dorset?",
+      "Who runs Dorset?"
+    ],
+    "answers": [
+      "Dorset came from Mercury and Venus. Its forces guarded the colonies. Commander Elise Voss’s descendants still hold command.",
+      "Dorset’s motto is “Trust no one. Defend everything.”"
+    ],
+    "views": {
+      "Crimson": "I’d take a Dorset guard on my flank. I’d want us to agree on orders first.",
+      "Jovian": "I can work with someone who tells me up front they don’t trust me.",
+      "Saturnian": "You can stand watch alone. Sooner or later you need somebody to take the next shift.",
+      "Dorset": "I like being responsible for a post. You know who’s counting on you."
+    }
+  },
+  "title": {
+    "questions": [
+      "What title are you after?",
+      "What is your next title?",
+      "What titles are you chasing?",
+      "Which title are you going for?",
+      "What title are you working on?",
+      "Are you trying to earn a title?",
+      "Any titles you want?",
+      "What title do you want to unlock?",
+      "Are you working towards any titles?",
+      "Can you show me your title progress?",
+      "How close are you to earning that title?",
+      "What about titles?",
+      "What title do you hope to earn?",
+      "What title are you trying to get?",
+      "What title are you pursuing?",
+      "Got your eye on any titles?",
+      "How far along is your title?",
+      "Which title do you hope to get next?",
+      "What is your title goal?",
+      "What titles are you working to obtain?"
+    ]
+  },
+  "cosmetic": {
+    "questions": [
+      "What cosmetic are you saving for?",
+      "Are there any cosmetics you want?",
+      "What are you saving your shards for?",
+      "What is your next cosmetic?",
+      "Do you want a new outfit?",
+      "What outfit do you want?",
+      "Which outfit are you trying to get?",
+      "Any cosmetics you are after?",
+      "What do you want from the Atelier?",
+      "Do you want a weapon finish?",
+      "What cosmetics are you working towards?",
+      "What are you shopping for?",
+      "What cosmetics do you want to unlock?",
+      "What about cosmetics?",
+      "Any skins you want?",
+      "What is on your shopping list?",
+      "What are you saving for?",
+      "What are you saving up for?",
+      "What cosmetic are you pursuing?",
+      "What kind of cosmetics do you like?",
+      "Which weapon skin are you after?",
+      "What is your cosmetic goal?",
+      "Which cosmetics are you trying to obtain?"
+    ]
+  }
+}

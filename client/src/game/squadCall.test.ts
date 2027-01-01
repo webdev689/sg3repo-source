@@ -174,6 +174,24 @@ test('pause keeps aid for other players and shows orders only for the local comm
   }
 });
 
+test('visiting commanders on local pads leave refill and Last Stand available without squad orders', () => {
+  const company = { seat: 0, names: ['One'], owners: [0, 0, 0, 0], relief: [1, 2, 3], level: 1 };
+  const { shell, send, asked } = withSquad(undefined, { ...pack, company, context: 'deployment' });
+  const run = shell.run!;
+  const pause = pausedOf(KIT, run, run.profile, { touch: false, pad: false });
+  assert.ok(pause.squad && !pause.canOrder);
+  send(key('t'));
+  assert.ok(!shell.orders.active);
+  assert.deepEqual(asked(), ['refill']);
+  send(key('t', false));
+  assert.deepEqual(asked(padOf([13])), ['refill']);
+  assert.ok(!shell.orders.active);
+  assert.equal(asked(padOf()), undefined);
+  shell.stepped({ ...run, squad: squadOf([down], 0) }, []);
+  send(key('1'));
+  assert.deepEqual(asked(), [{ take: 1 }]);
+});
+
 test('in Last Stand the numbers choose who the player goes on as, among those still standing', () => {
   const last = squadOf([down, null, down], 0);
   const byKey = withSquad(last);

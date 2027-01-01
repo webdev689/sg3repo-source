@@ -41,10 +41,13 @@ impl Squad {
         }
     }
 
-    /// The next point on their way that no hull stands on, or, for whoever squeezes by one, whatever stands there.
+    /// The next point on their way that no barricade or hull stands on. Whoever squeezes by hulls may have one there.
     fn next(&mut self, run: &Run, land: &Land, at: usize, goal: [f64; 2], squeezes: bool) -> [f64; 2] {
         let from = self.mates[at].at();
-        let shut = |[x, z]: [f64; 2]| !squeezes && run.hulled([x, z], land.height(x, z));
+        let shut = |[x, z]: [f64; 2]| {
+            let feet = land.height(x, z);
+            run.on_works([x, z], feet) || !squeezes && run.hulled([x, z], feet)
+        };
         let gap = apart(from, goal);
         if gap < 30. && land.straight(from, goal, ROOM) {
             self.mates[at].mind.trail.clear();

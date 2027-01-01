@@ -1,6 +1,6 @@
 // This notebook belongs to the speaker and one pilot. Every durable claim comes
 // from that speaker. A scenario is a question, never another source of claims.
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import { allowedSubject } from './commandConceptGrammar.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 
@@ -16,7 +16,7 @@ export interface Mechanism {
   pins?: Pin[];
 }
 export const mechanism = (): Mechanism => ({ pilot: -1, day: 0, rows: [] });
-export const isPilot = (id: number) => Number.isInteger(id) && id >= 0 && id < POPULATION;
+export const isPilot = (id: number) => Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 export const isDay = (day: number) => Number.isInteger(day) && day >= 0 && day <= 10000000;
 export function label(value: unknown): value is string {
   return (

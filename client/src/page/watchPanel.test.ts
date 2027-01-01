@@ -70,6 +70,21 @@ test('a commander who is a friend is counted with the friends', () => {
   assert.match(groupHeading(met, 'game'), /1 player/);
 });
 
+test('a commander who takes no calls shows no button and no chat line that would be refused', () => {
+  const asks = ['hail', 'plan', 'recall'];
+  const shown = (change: Partial<Contact>, prefs: Partial<Watch> = {}) => {
+    const data = service({ bond: 'friend', listing: '', invited: false, available: false, ...change }, prefs);
+    const card = playerDetails(data, 'ai:p15', true, null, '');
+    return { asks: asks.filter((verb) => watchOrder(data, 'ai:p15', verb)), chat: card.includes('In Sol Court chat') };
+  };
+  assert.deepEqual(shown({}), { asks, chat: true });
+  for (const task of ['Taking a break', 'Standing by', 'Attached to another crew'])
+    assert.deepEqual(shown({ task }), { asks: [], chat: false }, task);
+  // Standing by on the player's own deck is being at hand.
+  const row = { ...pilot, task: 'Standing by', assigned: true };
+  assert.deepEqual(shown({ task: 'Standing by', assigned: true }, { party: [row] }).asks, asks);
+});
+
 test('AI inspection and offers never claim human counts, memberships or action buttons', () => {
   const data = service();
   assert.match(groupHeading(data, 'game'), /1 player/);

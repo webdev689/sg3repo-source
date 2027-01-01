@@ -5,7 +5,8 @@
  */
 
 import { games, playingGame } from './unionTags.ts';
-import { forPage, watch, watchAction } from './commandWatch.ts';
+import { forPage } from './commandRoster.ts';
+import { watch, watchAction } from './commandWatch.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
 import { departures, interest, post, retract, service } from './departures.ts';

@@ -8,7 +8,7 @@ export const boardingReply = 'I’ll meet you at the pads.';
 
 /** The end of a visit must release the leader's plan and the followers together. Wait out a
  * manual invitation's original lease before auto-fill can choose that same pilot. A deliberate
- * invitation still works immediately. Leave the pilot's friendship and history alone. */
+ * invitation bypasses that wait if the pilot is available. Keep the friendship and history. */
 export function releaseDuty(database: Db, own: string, now: number, action: 'start' | 'leave' | 'leaveSolo') {
   const held = 'owner = ?1 AND since <= ?2';
   const free =

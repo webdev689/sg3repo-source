@@ -46,9 +46,10 @@ after generation and the campaign fingerprint in `crates/mission/agreed.txt`. Th
 Dorset joint table. The native and WebAssembly flights must agree on the entire campaign and vault practice.
 Use a fresh local practice profile for the full introduction. Existing save and audio keys stay the same.
 
-The `mission` pack supplies the music, The Hollow Orbit's first album, and the `opening` pack its film's score
-([[The Game's Music Goes Back to the First Album]]). The `firstlights` pack supplies the descent into Raum and Sol Court
-before their market's crowd. The rooms and effects are the owner's Freesound picks, and the owner's v3 mix where a sound
+The `mission` pack supplies The Hollow Orbit's first album ([[The Game's Music Goes Back to the First Album]]).
+Use `opening-pixel` for the film and its score, and `opening` for the fonts.
+The `firstlights` pack supplies the descent into Raum and Sol Court before their market's crowd.
+The rooms and effects are the owner's Freesound picks, and the owner's v3 mix where a sound
 has none ([[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]). `score-r5` holds the music of the
 finale and the vessel and the planets' ground, `ordnance-film` the clips of the ordnance, and `mastiff` the walker's
 sounds.
@@ -65,11 +66,16 @@ The importer checks the archives and every selected file before publishing the n
 must be outside the checkout. Never replace an existing stage in place.
 
 ```sh
-npm ci cargo xtask schema cargo xtask wasm python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15
-brand audio-v3 mission armory coded-guns master aftermath motion vehicle husk skitterling field-utilities keel conquest
-opening mastiff score-r5 ordnance-film python3 -B tools/stargrim/art.py --kit
-../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15 python3 -B tools/stargrim/art.py --stage
-../sg3-reference-v15 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev ```
+npm ci
+cargo xtask schema
+cargo xtask wasm
+python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 \
+  brand audio-v3 mission armory coded-guns master aftermath motion vehicle husk skitterling field-utilities keel conquest \
+  opening opening-pixel mastiff score-r5 ordnance-film mastiff-film weapon-audio-r1
+python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
+python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
+STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
+```
 
 Staging uses Python 3.11 or later.
 The `coded-guns` pack holds the guns drawn in `tools/guns/`: `firearms.json`, each gun in the hand with each of its

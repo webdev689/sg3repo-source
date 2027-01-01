@@ -15,13 +15,14 @@ code:
 ---
 # The Opening
 
-The Flight from Sol and its looping title, played on the page before the game, as ChatGPT built them (opening kit v8,
-[[Checking the Stargrim Builds]]). Begin starts it with sound; the title's start opens the choice of
-commander ([[The Commander Slots]]).
+The Flight from Sol plays on the page before the game ([[Checking the Stargrim Builds]]). The pixel edition keeps
+the opening kit's clock and the 384 × 216 grid. Mars breaks apart around the forming black hole, then plasma streams
+from the Sun into the disk. Begin starts The Fifth Light, Take 2, under the Vestige mark. The title's start opens
+the choice of commander ([[The Commander Slots]]).
 
 ## How it works
 
-- **ChatGPT's player, step for step.** `opening.ts` keeps the kit's player (`src/player.html`) one step for one: its
+- **ChatGPT's player, step for step.** `opening.ts` keeps the v8 kit's player (`src/player.html`) one step for one: its
   markup and style (`openingLook.ts`), Begin, Skip (Esc), pause with frame review (P, the arrows, Shift for a second),
   sound (M) and full screen (F), and Enter, Space, a click or a tap on the title to start. A controller's A or Start
   is Enter, and Begin too, and its B is Skip. Only the standalone copy's Replay and Return to title are left out: the

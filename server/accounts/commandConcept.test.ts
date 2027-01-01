@@ -137,13 +137,13 @@ test('private speculation and imperatives cannot turn into facts; forged memory 
   turn(state, 'A reed can glow.', 4, 12, 501);
   assert.equal(conceptTurn(state, 12, 500, 'A reed cannot glow.', 4), undefined);
   assert.equal(conceptTurn(state, -1, 501, 'A reed cannot glow.', 4), undefined);
-  assert.equal(conceptTurn(state, 500, 501, 'A reed cannot glow.', 4), undefined);
+  assert.equal(conceptTurn(state, 1500, 501, 'A reed cannot glow.', 4), undefined);
   assert.equal(conceptShare(state, state, 12, 12, 502), false);
   assert.equal(conceptShare(state, concepts(), 12, 14, 500), false);
   assert.equal(validConcepts({ facts: [['rose', 'is', 'green', false, 42, [7, 8, 7]]] }), false);
   assert.equal(validConcepts({ ...state, noise: 'word' }), false);
   assert.equal(validConcepts({ facts: [['rose', 'is', '<markup>', false, 42, []]] }), false);
-  assert.equal(validConcepts({ facts: [['rose', 'is', 'green', false, 42, [500]]] }), false);
+  assert.equal(validConcepts({ facts: [['rose', 'is', 'green', false, 42, [1500]]] }), false);
   assert.equal(validConcepts({ facts: [['rose', 'is', 'green', false, -1, []]] }), false);
 });
 test('a proposed composite is hypothetical, a cyclic taxonomy terminates and the save has a fixed upper bound', () => {

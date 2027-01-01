@@ -426,3 +426,86 @@ fn a_live_reinforcement_keeps_the_body_and_cannot_claim_the_hosts_crew_in_last_s
     assert_eq!(party(&run).held_for(1, 2, 20.), None);
     assert_eq!(party(&run).held_for(0, 2, 20.), Some(0.));
 }
+
+#[test]
+fn a_spare_pad_neither_takes_orders_nor_dismisses_its_own_rescue() {
+    use crate::soldier::Role;
+    let mut run = with_helper(2.);
+    let mate = &mut run.squad.as_mut().expect("team").mates[1];
+    mate.soldier.role = Some(Role::Medic);
+    for order in [Command::Revive, Command::Evacuate] {
+        run.command(order);
+        assert_eq!(party(&run).mates[1].errand, None);
+    }
+    run.squad.as_mut().expect("team").mates[1].errand = Some(1);
+    for order in [Command::Follow, Command::HoldPosition, Command::Regroup] {
+        run.command(order);
+        let mate = &party(&run).mates[1];
+        assert_eq!(mate.errand, Some(1));
+        assert_eq!(mate.order, Order::Follow);
+    }
+}
+
+#[test]
+fn an_assigned_visitor_covers_the_cell_then_the_exit_independently_of_the_player() {
+    use crate::soldier::Role;
+    let mut run = two(&[], &[], [-22., 150.], [-10., 150.]);
+    run.host.clear();
+    let squad = run.squad.as_mut().expect("team");
+    squad.mates[0].soldier.role = Some(Role::Gunner);
+    let mut other = run.clone();
+    other.player.x = -50.;
+    other.player.motion.low = true;
+    other.player.vx = -6.;
+    run.command(Command::HoldPosition);
+    assert_eq!(party(&run).mates[0].order, Order::Follow);
+    for game in [&mut run, &mut other] {
+        step(game, false, 240);
+        let mate = &party(game).mates[0];
+        assert!(apart(mate.at(), [2., 150.]) < 5., "{:?}", mate.at());
+        assert!(!mate.body.motion.low);
+    }
+    assert_eq!(party(&run).mates[0].at(), party(&other).mates[0].at());
+    run.operation.as_mut().expect("mission").exit_mut().unlock();
+    step(&mut run, false, 540);
+    let mate = &party(&run).mates[0];
+    assert!(apart(mate.at(), field::EXIT) < crate::extraction::CIRCLE);
+    assert_eq!(run.operation.as_ref().expect("mission").exit().phase, crate::extraction::Phase::Ready);
+}
+
+#[test]
+fn a_visiting_scout_heads_for_a_distant_open_post_while_the_player_stays_at_landing() {
+    use crate::conquest::tests::{deployed, land, orders};
+    use crate::soldier::Role;
+    let mut run = deployed(&mut land(42), &orders(42, 1, true));
+    run.muster(&Kits { mates: field::kits(1), ..Kits::default() });
+    run.host.clear();
+    run.squad.as_mut().expect("team").mates[0].soldier.role = Some(Role::Scout);
+    let before = party(&run).mates[0].at();
+    let Some(Operation::Conquest(fight)) = run.operation.as_deref() else { panic!("Conquest") };
+    let post = fight.relief_post(before, f64::INFINITY).expect("an open post");
+    assert!(apart(before, post) > 60.);
+    step(&mut run, false, 360);
+    let after = party(&run).mates[0].at();
+    assert!(apart(after, post) + 15. < apart(before, post), "{before:?} -> {after:?} toward {post:?}");
+}
+
+#[test]
+fn mixed_squads_send_group_marks_to_recruits_only() {
+    let mut run = two(&[], &[], [0., 150.], [-2., 149.]);
+    run.muster(&Kits { mates: field::kits(2), ..Kits::default() });
+    run.host.clear();
+    run.squad.as_mut().expect("team").mates[0].soldier.role = Some(crate::soldier::Role::Scout);
+    run.player.yaw = 0.;
+    run.player.pitch = -0.16;
+    run.command(Command::MoveHold);
+    let foe = run.spawn(Kind::Husk, 0., 134., 0.);
+    run.host[foe].t = 1.;
+    run.player.pitch = -0.05;
+    run.command(Command::FocusFire);
+    let mates = &party(&run).mates;
+    assert!(matches!(mates[1].order, Order::Hold(_)));
+    assert_eq!(mates[1].focus.map(|mark| mark.0), Some(run.host[foe].id));
+    assert_eq!(mates[0].order, Order::Follow);
+    assert!(mates[0].focus.is_none());
+}

@@ -87,8 +87,23 @@ pub(in crate::squad) struct Trial {
 }
 
 impl Tally {
+    /// One manoeuvre per separation. Otherwise a pilot with a standing regroup drill
+    /// turns back every time they advance eight metres past the player.
+    pub(super) fn split_drill(&mut self, now: f64, gap: f64, regroup: bool) -> bool {
+        if regroup {
+            self.regroup_at(now, gap);
+        }
+        if gap <= RUNS {
+            if gap <= RUNS * 0.5 {
+                self.split_until = None;
+            }
+            return false;
+        }
+        now < *self.split_until.get_or_insert(now + f64::from(TOTAL) * DT)
+    }
+
     /// Only a continuous autonomous interval proves a local result.
-    pub(in crate::squad) fn regroup_at(&mut self, now: f64, gap: f64) {
+    fn regroup_at(&mut self, now: f64, gap: f64) {
         if self.regrouped.is_some() {
             return;
         }
@@ -124,6 +139,10 @@ impl Tally {
     }
 
     pub(in crate::squad) fn write_trial(&self, out: &mut Writer<'_>, pad: u32) {
+        if let Some(end) = self.split_until {
+            out.whole("pad", pad);
+            out.number("splitUntil", end);
+        }
         if self.regroup.0 != 0 {
             out.whole("pad", pad);
             out.whole("closing", self.regroup.0);

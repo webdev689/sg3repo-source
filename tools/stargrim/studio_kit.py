@@ -80,14 +80,14 @@ def stage_atlas(root, name, source, dest, sha, size):
 # The studio predates these packs. Route by staged source so a shared atlas
 # or a renamed cue always comes from the same package as its original.
 SEPARATE = (
-    "audio-v3/", "derived/score/", "derived/album/", "opening/",
+    "audio-v3/", "derived/score/", "derived/album/", "opening/", "opening-pixel/",
     "derived/field/", "derived/arms/", "derived/rack/", "derived/travel/",
     "derived/rescue/", "derived/soldier/", "derived/aftermath/",
     "vehicle/", "field-utilities/", "derived/panther/", "derived/meerkat/", "derived/mastiff_voice/",
     "derived/armory/", "derived/bridge/", "derived/wheel/",
     "derived/ordnance/", "derived/items/", "derived/drill/", "derived/hands/", "derived/chart/",
     "derived/lattice/", "derived/flicker/", "derived/flicker_voice/", "derived/vessel/", "derived/finale/",
-    "derived/opening/", "derived/understory/", "derived/trees/", "score-r5/", "ordnance-film/", "mastiff-film/", "weapon-audio-r1/",
+    "derived/understory/", "derived/trees/", "score-r5/", "ordnance-film/", "mastiff-film/", "weapon-audio-r1/",
 )
 
 
