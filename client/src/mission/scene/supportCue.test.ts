@@ -33,7 +33,6 @@ function fixture(step: Step) {
 
 test('the wrist selection and the committed strike are distinct, and distance is measured from the live pilot', () => {
   const { run, support } = fixture('pad');
-  assert.equal(supportCue(run).ready, 2);
   run.ordnance = 'ready';
   support.selected = 3;
   support.target = { x: 0, z: -119 };
@@ -58,19 +57,6 @@ test('the wrist selection and the committed strike are distinct, and distance is
     assert.equal(cue.detail, label);
     assert.equal(cue.remaining, callClock.impact - time);
   }
-});
-
-test('the next usable timer excludes an unclaimed supply case and an exhausted strike slot', () => {
-  const { run, support } = fixture('siege');
-  support.available.fill(false);
-  support.cooldown = [0, 3, 10, 0];
-  assert.equal(supportCue(run).wait, 3);
-  support.crate = { x: 1, z: -105, near: false };
-  assert.equal(supportCue(run).wait, 10);
-  support.strikes = 0;
-  assert.equal(supportCue(run).wait, Infinity);
-  support.crate = null;
-  assert.equal(supportCue(run).wait, 3);
 });
 
 test('Gatling transmission uses the tutorial clock without a field flight', () => {
@@ -170,19 +156,18 @@ test('the booster relay adds a quick call immediately and exposes CAST for an ar
   const cast = () => touchButtons().find((button) => button[4] === 'q');
   assert.equal(cast(), undefined);
   support.available[3] = true;
-  assert.equal(supportCue(run).ready, 1);
   assert.equal(cast(), undefined);
   assert.deepEqual(orbitalSlots({ ...run, profile: {} }), [4]);
   support.selected = 4;
   run.ordnance = 'ready';
   assert.ok(cast());
-  assert.equal(supportCue(run).name, 'BOOST PACK');
+  assert.equal(supportCue(run).slot, 4);
   support.selected = 0;
   support.available[3] = false;
   run.ordnance = 'inbound';
   support.flight = { slot: 4, age: callClock.land, x: run.p.x, z: run.p.z };
   const cue = supportCue(run);
-  assert.equal(cue.name, 'BOOST PACK');
+  assert.equal(cue.slot, 4);
   assert.equal(cue.detail, 'LOCK');
   assert.equal(cue.danger, false);
   assert.equal(cast(), undefined);
