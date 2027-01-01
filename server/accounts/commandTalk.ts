@@ -2,6 +2,7 @@
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { describePlan, type Connection, type Pilot, type Plan } from '../../shared/commanders.ts';
 import { roll } from './commandPopulation.ts';
+import { serviceLine } from './commandBanter.ts';
 
 export function chooseLine(person: Pilot, now: number, turn: number) {
   const seed = roll(person.seed + Math.floor(now / 120000));
@@ -163,7 +164,10 @@ export function detail(person: Pilot, topic: string, pick: PickLine) {
       return 'I’m a ' + person.role.toLowerCase() + ' with ' + person.wing + '.';
     case 'career':
       return person.sorties
-        ? 'I’ve won ' + person.wins + ' of ' + person.sorties + ' runs.'
+        ? serviceLine(
+            'I’ve won ' + person.wins + ' of ' + person.sorties + ' runs.',
+            'You can check my service record in Social.',
+          )
         : 'Still waiting on my first run.';
     case 'specialty':
     case 'kit':

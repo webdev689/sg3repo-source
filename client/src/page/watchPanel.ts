@@ -1,6 +1,6 @@
 // AI commanders share the Social and Relay surfaces. Their IDs and actions stay out of account lookups.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import { describePlan, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
+import { describePlan, describeTactics, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
@@ -199,24 +199,12 @@ function historyOf(row: Contact, connected: boolean) {
         ? 'A wingmate vouched for you.'
         : 'Their wing has reservations about flying with you.',
     );
-  const { style: stance } = field ?? {};
-  const { style: personal } = next ?? {};
   const orders = field
     ? section('Field tactics', [
-        stance + ' · ' + field.reason,
+        describeTactics(field) + ' · ' + field.reason,
         field.veteran && 'Veteran · ' + field.veteran,
         field.landmark,
-        next &&
-          'With you · ' +
-            personal +
-            ' · Resolve ' +
-            next.resolve +
-            ' · Caution ' +
-            next.caution +
-            ' · Rescue ' +
-            next.rescue +
-            ' · Focus ' +
-            next.focus,
+        next && 'With you · ' + describeTactics(next, true),
       ])
     : '';
   const career = crew

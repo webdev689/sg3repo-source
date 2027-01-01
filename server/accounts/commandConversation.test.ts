@@ -6,6 +6,8 @@ import { foldedLine, refusalForLine } from './chatWords.ts';
 import { checkIn, converse, cooperation, exchange, recognizes, type Thread } from './commandDialogue.ts';
 import { pilot, startWatch } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
+import { banter } from './commandBanter.ts';
+import { speak } from './commandVoice.ts';
 
 const hour = 320;
 const now = hour * HOUR;
@@ -229,4 +231,25 @@ test('all 500 pilots can ask, take an answer and debate under real chat and dial
     }
   }
   assert.ok(checked.size > 2300);
+});
+
+test('service totals folded into blocked words still allow a truthful reply under normal moderation', () => {
+  const veteran = { ...commander, role: 'Medic' as const, sorties: 455, wins: 320, online: true };
+  assert.ok(refusalForLine(foldedLine('Medic. 455 runs. I’d push.')));
+  const lines = [
+    turn('your skills?', undefined, veteran).text,
+    banter(veteran, now, 'career'),
+    banter({ ...veteran, sorties: 700, wins: 455 }, now, 'career'),
+    speak(veteran, 'recall', now, ''),
+    converse(veteran, now + 455 * 24 * HOUR, 'when did we last fly?', 'company', undefined, {
+      ...bond,
+      lastMission: now,
+    })?.text,
+  ];
+  for (const line of lines) {
+    assert.ok(line);
+    assert.equal(cleanLine(line), line);
+    assert.equal(refusalForLine(foldedLine(line)), null, line);
+  }
+  assert.match(turn('your skills?', undefined, { ...veteran, sorties: 318 }).text, /318 runs/);
 });

@@ -1,5 +1,12 @@
 import type { Pilot } from '../../shared/commanders.ts';
 import { roll } from './commandPopulation.ts';
+import { foldedLine, refusalForLine } from './chatWords.ts';
+
+// The normal filter folds digits to letters. Even an exact service count like 455
+// can read as a blocked word. Keep the reply truthful without relaxing moderation.
+export function serviceLine(words: string, alternative: string) {
+  return refusalForLine(foldedLine(words)) ? alternative : words;
+}
 
 // Keep personal questions narrower than the gameplay prompts. Never copy the question into a reply.
 export const banterPrompts = [
@@ -86,7 +93,10 @@ export function banter(person: Pilot, now: number, kind: Banter): string {
       return specialty[role];
     case 'career':
       if (!sorties) return 'Level ' + level + '. Haven’t logged my first run yet.';
-      return 'Level ' + level + '. Won ' + wins + ' out of ' + sorties + ' so far.';
+      return serviceLine(
+        'Level ' + level + '. Won ' + wins + ' out of ' + sorties + ' so far.',
+        'My service record is on my card.',
+      );
     case 'posting':
       return planet + '. ' + task + '.';
     case 'taste':

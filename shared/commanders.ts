@@ -29,6 +29,18 @@ export function validTactics(value: unknown): value is Tactics {
   );
 }
 
+/** The field brief and the personal comparison share the same ratings. */
+export function describeTactics(plan: Tactics, detail = false) {
+  if (!detail) return plan.style;
+  return [
+    plan.style,
+    'Resolve ' + plan.resolve,
+    'Caution ' + plan.caution,
+    'Rescue ' + plan.rescue,
+    'Focus ' + plan.focus,
+  ].join(' · ');
+}
+
 export interface Campaign {
   circle?: string;
   mentor?: string;

@@ -2,7 +2,7 @@
 // No name, sentence, coordinate or order entered by a player is ever repeated by another speaker.
 import type { Pilot } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
-import { banter, banterPrompts, isBanter } from './commandBanter.ts';
+import { banter, banterPrompts, isBanter, serviceLine } from './commandBanter.ts';
 import { roll } from './commandPopulation.ts';
 
 const advice = {
@@ -52,7 +52,10 @@ export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: numb
   }
   if (memory) return memory;
   return person.sorties
-    ? 'I’ve logged ' + person.sorties + ' runs. Don’t think we’ve flown together.'
+    ? serviceLine(
+        'I’ve logged ' + person.sorties + ' runs. Don’t think we’ve flown together.',
+        'Don’t think we’ve flown together.',
+      )
     : 'First time out.';
 }
 

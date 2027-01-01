@@ -7,6 +7,7 @@ import type { Thread } from './commandDialogue.ts';
 import { orders } from './commandOrders.ts';
 import { HOUR } from './limits.ts';
 import { roll } from './commandPopulation.ts';
+import { serviceLine } from './commandBanter.ts';
 import { ambition, chooseLine, confidence } from './commandTalk.ts';
 
 const questions = [
@@ -96,7 +97,7 @@ function since(now: number, bond?: Connection) {
   if (!hours) return 'Less than an hour';
   if (hours < 24) return hours === 1 ? 'One hour' : hours + ' hours';
   const days = Math.floor(hours / 24);
-  return days === 1 ? 'A day' : days + ' days';
+  return days === 1 ? 'A day' : serviceLine(days + ' days', 'A while');
 }
 
 export function returning(now: number, bond?: Connection) {
@@ -227,7 +228,12 @@ export function discussion(
       if (!expected) return say(stance(person, 'tactics').idea);
       if (more) {
         if (!bond.outcome && bond.promise?.state === 'agreed') return say('I’m keeping our agreement in mind.');
-        if (bond.resentment >= 28) return say('I’m taking fewer chances until things improve between us.');
+        if (bond.resentment >= 20) {
+          if (expected.style === 'Support') return say('I want to be close enough to get someone out myself.');
+          if (expected.style === 'Flank') return say('I want eyes on our blind side after that last run.');
+          if (expected.style === 'Press') return say('I’ll push, but I’m leaving room to fall back this time.');
+          return say('I’m taking fewer chances until things improve between us.');
+        }
         if (bond.trust >= 72 && expected.rescue >= 65) return say('I trust you. I’d like to keep you within reach.');
         return say(field?.reason ?? judge(person));
       }
@@ -321,7 +327,11 @@ export function discussion(
       return say(
         more
           ? (field?.reason ?? judge(person))
-          : person.role + '. ' + person.sorties + ' runs. ' + stance(person, 'tactics').idea,
+          : person.role +
+              '. ' +
+              serviceLine(person.sorties + ' runs.', 'Check my record.') +
+              ' ' +
+              stance(person, 'tactics').idea,
       );
     case 'respect':
       if (!bond) return say(silence);

@@ -11,6 +11,7 @@ import { respectSilence } from './commandTrust.ts';
 import { HOUR } from './limits.ts';
 
 test('every pilot weighs the same two histories differently and only prepares for outstanding promises', () => {
+  const reactions = new Set<string>();
   const records = startWatch();
   const saved: Connection = { trust: 82, respect: 62, resentment: 0, episodes: [] };
   const left: Connection = { trust: 32, respect: 49, resentment: 32, episodes: [] };
@@ -19,12 +20,13 @@ test('every pilot weighs the same two histories differently and only prepares fo
     const cover = orders(person, saved)!;
     const guard = orders(person, left)!;
     assert.ok(cover.rescue > guard.rescue && cover.caution < guard.caution && cover.resolve > guard.resolve);
-    assert.equal(guard.style, 'Guard');
+    reactions.add(guard.style);
     const promise = { ...left, promise: { condition: 'cover', difficulty: 'Grim', state: 'agreed' } as const };
     assert.equal(orders(person, promise)?.style, 'Support');
     assert.deepEqual(orders(person, { ...promise, outcome: 'We flew together.' }), guard);
     assert.deepEqual(orders(person, saved), cover);
   }
+  assert.ok(reactions.size >= 3);
 });
 
 test('a falling out changes invitations and a silenced pilot vanishes from every visible wing history', () => {
