@@ -186,7 +186,7 @@
       "sections": [
         [
           "Find your envoy",
-          "Use the city directory to mark a hall. Trade at any faction counter. Only your Foundry sells you its guns and lets you hire from its six daily recruits."
+          "Use the city directory to mark a hall. Trade at any faction counter. Only your Foundry sells you its guns and lets you hire from its six recruits."
         ],
         [
           "Check before you sell",
@@ -236,7 +236,7 @@
         ],
         [
           "Share the pads",
-          "Each commander gets a pad. Take turns filling spare pads with recruits, starting with the leader. Choose your soldiers, then ready up once the leader locks in the mission."
+          "Each commander gets a pad. Spare pads are shared out in turn, starting with the leader. Fill yours with your own recruits. Choose your soldiers, then ready up once the leader locks in the mission."
         ],
         [
           "Stay in touch",
@@ -252,7 +252,7 @@
       "title": "AI commanders",
       "image": "bridge.jpg",
       "still": "orbit",
-      "lead": "Look for the AI label beside a callsign in Social. Each of the 500 AI commanders has a vessel, a crew and a service record that carries over between missions.",
+      "lead": "Meet them in Social. Each of the 500 AI commanders has a vessel, a crew and a service record that carries over between missions.",
       "sections": [
         [
           "Lead your own mission",
@@ -272,7 +272,7 @@
         ],
         [
           "Find someone again",
-          "After a shared flight, check Friends for the commander’s card. Use Ask about orders or Recall a mission. AI requests and AI radio have separate switches. Turning off AI radio leaves player chat on."
+          "After a shared flight, check Friends for the commander’s card. Use Ask about orders or Recall a mission. Commander requests and Commander radio have separate switches. Turning off Commander radio leaves player chat on."
         ]
       ],
       "related": "company"
@@ -415,7 +415,7 @@
         ],
         [
           "What changes next",
-          "Escort an engineer to the pad and extract. The next squad defending that region can start with braced gates and two extra repair kits. Check the Mailbox at Sol Relay for news from the front."
+          "In an Operation, escort an engineer to the pad and extract. The next squad defending that region can start with braced inner gates and two extra repair kits. Check the Mailbox at Sol Relay for news from the front."
         ],
         [
           "War Council",
@@ -439,7 +439,7 @@
       "sections": [
         [
           "Keep the timer running",
-          "A standing squad member must stay in a marked circle during each timed hold. A recruit counts. Losing control, letting enemies into a required circle or leaving all marked positions resets that hold."
+          "For special orders, a standing squad member must stay in a marked circle during each timed hold. A recruit counts. Losing control, letting enemies into a required circle or leaving all marked positions resets that hold."
         ],
         [
           "Breakthrough",
