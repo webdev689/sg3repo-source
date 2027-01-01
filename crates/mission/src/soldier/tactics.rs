@@ -30,11 +30,7 @@ impl Tactics {
             "Steady" => Style::Steady,
             _ => return None,
         };
-        let score = |key| {
-            let value = raw.get(key)?.number()?;
-            let score = value as u8;
-            (score <= 100 && f64::from(score) == value).then_some(score)
-        };
+        let score = |key| u8::try_from(crate::events::whole(raw.get(key), 100)?).ok();
         Some(Self {
             style,
             resolve: score("resolve")?,

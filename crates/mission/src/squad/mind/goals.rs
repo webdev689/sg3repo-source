@@ -40,19 +40,23 @@ pub(in crate::squad) fn beside(run: &Run, origin: [f64; 3], heading: f64, n: usi
 fn formation(run: &Run, [x, feet, z]: [f64; 3], heading: f64, n: usize, tactics: Option<Tactics>) -> Option<[f64; 2]> {
     let land = run.land.as_deref()?;
     let file = &PLACES[n.min(MOST - 1)];
-    let preferred = tactics.map(|orders| orders.formation(file[0].0, file[0].1));
-    let places = preferred.into_iter().chain(file.iter().copied()).map(|(turn, out)| {
+    // Try the pilot's preferred offset first. Every candidate uses the same clearance checks.
+    let mut preferred = tactics.map(|orders| orders.formation(file[0].0, file[0].1));
+    let mut places = file.iter().copied();
+    while let Some((turn, out)) = preferred.take().or_else(|| places.next()) {
         let bearing = heading + turn;
-        [x + out * libm::sin(bearing), z - out * libm::cos(bearing)]
-    });
-    let room = |&[east, south]: &[f64; 2]| {
-        land.past(east, south).is_none()
+        let east = x + out * libm::sin(bearing);
+        let south = z - out * libm::cos(bearing);
+        if land.past(east, south).is_none()
             && land.free(east, south, 0.4)
             && land.straight([x, z], [east, south], ROOM)
             && !run.crosses_works([x, z], [east, south], feet)
             && !run.hulled([east, south], land.floor_at(east, south, feet, RADIUS))
-    };
-    places.into_iter().find(room)
+        {
+            return Some([east, south]);
+        }
+    }
+    None
 }
 
 impl Squad {

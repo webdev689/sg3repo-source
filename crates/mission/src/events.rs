@@ -421,6 +421,8 @@ fn finite(value: f64) -> f64 {
 }
 
 /// A whole number from a value, if it is one from 0 to `top`.
+// Share this validation across the manifest, equipment and AI orders in both simulators.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn whole(value: Option<&Value>, top: u32) -> Option<u32> {
     crate::profile::unsigned(value?).filter(|whole| *whole <= top)
 }
