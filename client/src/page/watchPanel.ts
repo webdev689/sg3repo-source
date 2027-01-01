@@ -199,14 +199,16 @@ function historyOf(row: Contact, connected: boolean) {
         ? 'A wingmate vouched for you.'
         : 'Their wing has reservations about flying with you.',
     );
+  const { style: stance } = field ?? {};
+  const { style: personal } = next ?? {};
   const orders = field
     ? section('Field tactics', [
-        field.style + ' · ' + field.reason,
+        stance + ' · ' + field.reason,
         field.veteran && 'Veteran · ' + field.veteran,
         field.landmark,
         next &&
           'With you · ' +
-            next.style +
+            personal +
             ' · Resolve ' +
             next.resolve +
             ' · Caution ' +
@@ -263,8 +265,14 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     .join('');
   const channel = channelFor(data, row);
   const hint =
-    channel === channelNames.company && !watch.deployed && watch.leader && !watch.hosted && watch.party.length < 3
-      ? 'In private Company chat, try “@' + row.name + ' bring a medic”. Confirm with “yes” to invite them.'
+    channel === channelNames.company &&
+    !watch.deployed &&
+    watch.leader &&
+    !watch.hosted &&
+    !data.leads &&
+    !data.friends.some((player) => player.company) &&
+    watch.party.length < 3
+      ? 'In Company chat with only AI, try “@' + row.name + ' bring a medic”. Confirm with “yes” to invite them.'
       : channel
         ? 'In ' + channel + ' chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”'
         : '';

@@ -110,6 +110,8 @@ test('chat suggestions follow the actual channel, transfers and the current acco
   assert.match(card({ place: 'orbit', watch }), /In Orbit chat/);
   const ready = { ...watch, orbit: [], party: [pilot] };
   assert.match(card({ place: 'mission', watch: ready }), /In Company chat/);
+  assert.match(card({ watch: ready, leads: false }), /bring a medic/);
+  assert.doesNotMatch(card({ watch: ready, leads: true }), /bring a medic/);
   const relieved = { ...data, place: 'mission' as const, watch: { ...ready, deployed: [] } };
   assert.doesNotMatch(card(relieved), /chat, try/);
   assert.doesNotMatch(groupList(relieved, 'game'), /Lowell/);
@@ -157,6 +159,8 @@ test('active flights hide unavailable actions and retain recent squadmates in Fr
 test('the service card shows real branch data, shared memories and plans only to the owner', () => {
   const data = service({
     mind: {
+      field: { style: 'Flank', resolve: 70, caution: 10, focus: 67, rescue: 56, reason: 'I watch the left.' },
+      campaign: { mentor: 'Pike', standing: 'Trainee', history: ['I trained with Pike.'] },
       mood: 'Weary',
       goal: 'Regroup',
       nerve: 42,
@@ -167,7 +171,9 @@ test('the service card shows real branch data, shared memories and plans only to
       rival: 'Voss',
       memory: 'Voss and I finally cleared the air.',
     },
+    approach: { style: 'Guard', resolve: 58, caution: 42, focus: 50, rescue: 40 },
     connection: {
+      lesson: 'Wick helped my soldier.',
       trust: 65,
       respect: 57,
       resentment: 0,
@@ -176,6 +182,9 @@ test('the service card shows real branch data, shared memories and plans only to
     },
   });
   const panel = (connected: boolean) => playerDetails(data, 'ai:p15', connected, null, '');
+  assert.match(panel(true), /Field tactics.*Flank.*With you · Guard.*Campaign.*Trainee.*Mentor · Pike/s);
+  assert.match(panel(true), /Wick helped/);
+  assert.doesNotMatch(panel(false), /Wick helped|With you · Guard/);
   assert.match(panel(true), /Weary · Regroup.*Wingmate · Pike.*Rival · Voss/s);
   assert.match(panel(true), /Trust 65 · Respect 57 · Resentment 0/);
   assert.match(panel(true), /Brutal with extra supplies/);
