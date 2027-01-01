@@ -103,6 +103,8 @@ export const arrangeStyle = `
 #unionHall .uhTray,#unionHall .uhArrange output:not(:empty){background:#06111de8;padding:.58em .8em;border-left:2px solid var(--gold);color:var(--ice)}
 #unionHall .uhTray:first-child{left:0;top:0}
 #unionHall .uhTray:first-child div{padding-right:1em}
+#unionHall .uhTray:first-child button{flex:none;width:auto;white-space:nowrap}
+#unionHall .uhTools button{width:auto}
 #unionHall .uhPad{bottom:6.6em;left:0;display:grid;grid-template-columns:repeat(3,3.3em)}
 #unionHall .uhPad button{padding:0;font-size:1.22em;min-height:max(38px,2.32em)}
 #unionHall .uhPad button:first-child{grid-column:2}
@@ -114,6 +116,12 @@ export const arrangeStyle = `
 #unionHall .uhRack button{flex:none;flex-direction:column;min-width:6.4em;padding:.35em;gap:.1em}
 #unionHall .uhRack svg{width:2.6em;height:2.6em}
 #unionHall .uhRack span{font-size:.83em;text-transform:capitalize}
-#unionHall .uhArrange output{position:absolute;right:0;top:0}
-@media(max-width:760px){#unionHall .uhArrange output{top:5.8em;left:0;right:auto}#unionHall .uhTray:first-child{width:100%}#unionHall .uhTray:first-child div{flex:1}#unionHall .uhTray:first-child button{padding:.45em}}
+#unionHall .uhArrange output{position:absolute;right:0;top:0;max-width:35vw;overflow-wrap:anywhere}
+@media(max-width:760px),(max-height:410px){#unionHall .uhArrange output{top:4.55em;left:0;right:auto;max-width:27vw}#unionHall .uhTray:first-child{width:100%}#unionHall .uhTray:first-child div{flex:1}#unionHall .uhTray:first-child button{padding:.45em}}
+@media(max-height:370px){#unionHall .uhArrange output{font-size:.88em;top:5.25em;max-width:35vw;padding:.3em .45em}
+#unionHall .uhArrange output:not(:empty){padding:.3em .45em}
+#unionHall .uhPad,#unionHall .uhTools{bottom:6em}
+#unionHall .uhTools{display:grid;grid-template-columns:repeat(2,auto)}
+#unionHall .uhTools button{padding-inline:.55em}
+#unionHall .uhPad button{min-height:34px}}
 `;

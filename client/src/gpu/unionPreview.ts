@@ -43,8 +43,13 @@ export class FittingPreview {
       this.key = key;
       this.vertices = new Float32Array(mesh.finish());
     }
-    // Stay under the lamps and inside the stern wall even on the last row.
-    const camera = lens([x * 2, 3.7, z * 2 + 2.12], 0, -0.93, 0, 1.015);
+    // A diagonal sightline keeps the insignia in view at every quarter turn.
+    // Frame the whole fitting between the title and prop rack, below the pendant lights.
+    const tall = kind === 'banner' || kind === 'shelf' || kind === 'partition';
+    const yaw = 0.72;
+    const camera = tall
+      ? lens([x * 2 - 3 * Math.sin(yaw), 4, z * 2 + 3 * Math.cos(yaw)], yaw, -0.76, 0, 1.5)
+      : lens([x * 2, 3.7, z * 2 + 2.12], 0, -1.01, 0, 1.24);
     return { deck: this.scene, camera, vertices: this.vertices };
   }
 }
