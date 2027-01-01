@@ -14,6 +14,7 @@ export type Trial = Sample & {
   loss?: boolean;
   saved?: boolean;
   social?: boolean;
+  practice?: boolean;
 };
 export type Report = Sample & { source: number };
 type Options = { social?: boolean; forecast?: boolean; scarcity?: number };
@@ -197,7 +198,8 @@ export function createMind() {
   }
 
   /** Attach a field result. source is the AI wingmate present on that flight.
-   * @param {object} trial scene, plan, score and optional injured, loss, saved, source and social.
+   * @param {object} trial scene, plan, score and optional injured, loss, saved, source, social and practice.
+   * Practice teaches and can prove a wingmate's tip, but moves no feeling: it mostly succeeds, so it cheered everyone.
    */
   function cognitionTrial(id: number, row: MindRecord, hour: number, trial: Trial) {
     if (!input(trial)) return false;
@@ -236,17 +238,18 @@ export function createMind() {
         link[5] = number(link[5] + (rescue ? -16 : loss ? 5 : fail ? 1 : -4));
         link[6] = number(link[6] + 1);
       }
-      adjust(book[1], [
-        fail ? -9 : 5,
-        fail ? 12 : -9,
-        rescue ? 13 : loss ? -4 : 1,
-        loss ? 24 : injury ? 15 : -6,
-        loss ? 22 : rescue ? -12 : -2,
-        fail ? -6 : 6,
-        wrong ? 12 : rescue ? -11 : -2,
-        rescue ? 18 : -1,
-        surprise || wrong ? 19 : fail ? 6 : -4,
-      ]);
+      if (!trial.practice)
+        adjust(book[1], [
+          fail ? -9 : 5,
+          fail ? 12 : -9,
+          rescue ? 13 : loss ? -4 : 1,
+          loss ? 24 : injury ? 15 : -6,
+          loss ? 22 : rescue ? -12 : -2,
+          fail ? -6 : 6,
+          wrong ? 12 : rescue ? -11 : -2,
+          rescue ? 18 : -1,
+          surprise || wrong ? 19 : fail ? 6 : -4,
+        ]);
     }
     return true;
   }
