@@ -16,6 +16,7 @@ import {
 } from './commandOpen.ts';
 import { clears, forgets } from './commandForget.ts';
 import { preferCasual } from './commandCasual.ts';
+import { protectedInput } from './reasoning/privacy12.ts';
 import { messageFor } from './reasoning/memory12.ts';
 import { HOUR } from './limits.ts';
 
@@ -27,15 +28,21 @@ const field =
 const promptOnly =
   /^(?:yes|no|no thanks|deal|i agree|accept|decline|cancel|i promise|i will|agreed|sure|do it|nevermind|never mind)[ .?!]*$/;
 export function privateChoice(line: string, previous: Thread | undefined, topic: string | undefined) {
-  if (clears(line)) return true;
+  if (clears(line) || forgets(line) || protectedInput(line)) return true;
   if (previous?.draft || previous?.invite || previous?.plan?.state === 'asked') return false;
   if (previous?.topic !== 'open' && promptOnly.test(line)) return false;
   if (topic === 'trials') return false;
-  if (forgets(line)) return true;
+
   // A valid, explicit handoff can include field vocabulary such as "wingmate".
   if (messageFor(line)) return true;
   if (
     /^(?:(?:a |leave a )?(?:message|memo|note) for (?:the )?(?:next |other )?(?:crew|team|pilot|commander|wingmate|squad)\b|(?:who|what|where|did|was|is|someone) .{0,85}\b(?:message|memo|crew note)\b)/.test(
+      line,
+    )
+  )
+    return true;
+  if (
+    /^(?:(?:please|could you|can you|hey|so|ok)[, ]+)*(?:(?:share|teach|pass along|pass on|send|relay|spread|forward|retract|withdraw|adopt|accept|use) (?:the |our |my |that |their |your )?(?:shared |working |new |crew )?(?:pattern|category|group name|term|word|idea|endorsement)\b|(?:what|how|who|did) .{0,60}\b(?:the pattern|the shared word|many sources|the crew call|other commanders call|your evidence)\b)/.test(
       line,
     )
   )
@@ -113,7 +120,12 @@ async function read(database: Db, account: string, pilot: string, now: number): 
     .first<Row>();
   const revision = record?.revision ?? null;
   if (record && record.updated > now - 180 * DAY && record.updated <= now) {
-    const body: unknown = JSON.parse(record.body);
+    let body: unknown;
+    try {
+      body = JSON.parse(record.body);
+    } catch {
+      return { pilot, revision, book: notebook() };
+    }
     if (validNotebook(body) && body.pilot === Number(pilot.slice(1))) return { pilot, revision, book: body };
   }
   return { pilot, revision, book: notebook() };
@@ -129,18 +141,25 @@ export async function privateLetter(
   const day = Math.floor(now / DAY),
     id = Number(pilot.id.slice(1));
   const page = await read(database, account, pilot.id, now);
-  if (prompt === undefined && (!page.revision || (!page.book.turns && !page.book.facts.facts.length))) return;
+  if (
+    prompt === undefined &&
+    (!page.revision || (!page.book.turns && !page.book.facts.facts.length && !page.book.culture?.pages.length))
+  )
+    return;
   const opening = prompt === undefined ? initiate(page.book, id, day) : undefined;
   if (prompt === undefined && !opening) return;
   const response: Thought = opening ? { kind: 'question', text: opening } : converse(page.book, id, day, prompt!);
   const allowed = (n: number) => group.some((person) => person.id === 'p' + n);
-  const changes: Change[] = [{ page, erase: response.kind === 'forgot' }];
+  // A refusal carries no new lesson. In particular a first rejected prompt
+  // must not persist an unassigned (-1) notebook or renew its retention time.
+  const changes: Change[] = response.kind === 'private' ? [] : [{ page, erase: response.kind === 'forgot' }];
   let peer: string | null = null;
   // A private attachment is the only audience. Pass one structured proposition
   // to one present wingmate. Never relay expressions, preferences or a transcript.
   if (
     prompt !== undefined &&
     (response.kind === 'dispatch' ||
+      response.kind === 'share' ||
       (page.book.domain === 'concept' && ['learn', 'correction'].includes(response.kind)))
   ) {
     const others = group.filter((person) => person.id !== pilot.id);
@@ -156,18 +175,26 @@ export async function privateLetter(
   // A delivery receipt also names a pilot. Apply the same contact filter on
   // future polls as we do when a wingmate names the source of a message.
   const citation =
-    response.kind === 'dispatch'
+    response.kind === 'dispatch' || response.kind === 'share'
       ? peer
       : response.source !== undefined && allowed(response.source)
         ? 'p' + response.source
         : undefined;
   return {
     text:
-      response.kind === 'dispatch'
+      response.kind === 'share'
         ? peer
-          ? 'I passed your message to ' + group.find((person) => person.id === peer)!.name + '.'
-          : 'I kept the message in my notes. No copy went out.'
-        : attributed(response, allowed),
+          ? 'I passed the ' +
+            (response.answer === 'withdrawal' ? 'withdrawal' : 'pattern') +
+            ' to ' +
+            group.find((person) => person.id === peer)!.name +
+            '.'
+          : 'I kept the pattern here. No new copy went out.'
+        : response.kind === 'dispatch'
+          ? peer
+            ? 'I passed your message to ' + group.find((person) => person.id === peer)!.name + '.'
+            : 'I kept the message in my notes. No copy went out.'
+          : attributed(response, allowed),
     thread: { topic: 'open', depth: 1, ...(citation && { citation }) },
     changes,
     peer,

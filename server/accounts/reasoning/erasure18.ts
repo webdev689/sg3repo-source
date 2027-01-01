@@ -1,0 +1,113 @@
+// Retiring a literal definition needs to clear each index of that lesson.
+// Keep unrelated properties and any definitions qualified by a place.
+import type { Notebook } from '../commandOpen.ts';
+import { conceptForget } from '../commandConceptMemory.ts';
+import { bare, hit } from './schema.ts';
+import { remove12 } from './memory12.ts';
+import { play } from './playFrame.ts';
+
+const literal = (value: string) => bare(value.trim().replace(/^["']|["']$/g, ''));
+
+function eraseSpeech(book: Notebook, match: (left: string, right: string) => boolean) {
+  const language = book.speech;
+  if (!language) return;
+  const rows = language.rows.filter(([left, right]) => !match(left, right));
+  if (!rows.length) delete book.speech;
+  else if (rows.length !== language.rows.length) book.speech = { rows, last: [], turn: book.turns };
+}
+
+export function eraseMeaning(book: Notebook, term: string) {
+  const key = literal(term);
+  const values = new Set<string>();
+  const match = (name: string, value: string) => {
+    if (literal(name) !== key) return false;
+    values.add(literal(value));
+    return true;
+  };
+  book.words = book.words.filter(([name, value]) => !match(name, value));
+  eraseSpeech(book, match);
+  remove12(book, (name, relation, value) => relation === 'means' && match(name, value));
+  book.facts.facts = book.facts.facts.filter(
+    ([name, relation, value]) =>
+      literal(name) !== key ||
+      !(relation === 'means' ? match(name, value) : relation === 'kind' && values.has(literal(value))),
+  );
+  if (book.facts.focus && literal(book.facts.focus) === key) conceptForget(book.facts);
+  if (book.facts.asked) book.facts.asked = book.facts.asked.filter((item) => item !== 'means ' + key);
+  if (values.size) {
+    const gone = (word: string) => word && (literal(word) === key || values.has(literal(word)));
+    book.social.topics = book.social.topics.filter((topic) => !gone(topic));
+    if (gone(book.social.point)) book.social.point = '';
+    if (gone(book.social.aside)) book.social.aside = '';
+    eraseReview(book, new Set([key, ...values]));
+  }
+  return values.size > 0;
+}
+
+function eraseReview(book: Notebook, names: Set<string>) {
+  const review = book.review;
+  if (!review) return;
+  const affected = (row: (typeof review.bets)[number]) => [row[0], row[2], row[5]].some((label) => names.has(label));
+  if (review.last && affected(review.last)) {
+    delete review.last;
+    delete review.focus;
+    delete review.challenged;
+  }
+  if (review.changed?.some(affected)) delete review.changed;
+  review.bets = review.bets.filter((row) => !affected(row));
+  if (!review.bets.length && !review.last && !review.changed && !review.score[1]) delete book.review;
+}
+
+export function eraseAdditional(book: Notebook, names: Set<string>) {
+  const matches = (word: string) => names.has(literal(word));
+  const about = (word: string) => matches(word) || [...names].some((name) => hit(word, name));
+  const reviewRows = () => JSON.stringify([book.review, book.speech, book.discovery, book.culture, book.extra11?.play]);
+  const before = reviewRows();
+  eraseReview(book, names);
+  eraseSpeech(book, (left, right) => matches(left) || matches(right));
+  const frame = book.extra11?.play;
+  if (
+    frame &&
+    [frame.prop, frame.name, frame.actor, frame.friend, frame.place, frame.power, ...frame.ban].some(matches)
+  )
+    book.extra11!.play = play();
+  if (book.discovery && (matches(book.discovery[0]) || book.discovery[1].some(about))) delete book.discovery;
+  if (book.culture) {
+    const group = book.culture;
+    delete group.heard;
+    group.pages = group.pages.filter((entry) => {
+      if (entry.key.some(about)) return false;
+      if (entry.through) entry.through = entry.through.filter((_route, i) => !matches(entry.votes[i]![1]));
+      entry.votes = entry.votes.filter((vote) => !matches(vote[1]));
+      return !!entry.votes.length;
+    });
+    if (!group.pages.length) delete book.culture;
+  }
+  return before !== reviewRows();
+}
+
+// A nickname is indexed in both directions. Do not remove another quality
+// of the same item, or an independent preference, along with its name.
+export function eraseNickname(book: Notebook, term: string) {
+  const names = new Set<string>();
+  for (const [subject, relation, value] of book.memory12?.rows ?? []) {
+    if (subject === term && relation === 'name') names.add(value);
+  }
+  const social = book.social;
+  social.facts = social.facts.filter(([kind, key, value]) => {
+    if (kind !== 'pet' || key !== term) return true;
+    names.add(value);
+    return false;
+  });
+  if (!names.size) return false;
+  const remove = (item: string, relation: string, value: string) =>
+    (item === term && relation === 'name') || (value === term && relation === 'kind' && names.has(item));
+  remove12(book, remove);
+  book.facts.facts = book.facts.facts.filter(([item, rel, value]) => !remove(item, rel, value));
+  const orphan = (word: string) => [...names].some((name) => hit(word, name));
+  social.topics = social.topics.filter((word) => !orphan(word));
+  if (orphan(social.point)) social.point = '';
+  if (orphan(social.aside)) social.aside = '';
+  eraseReview(book, names);
+  return true;
+}

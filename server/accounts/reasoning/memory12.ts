@@ -225,22 +225,44 @@ export function learn12(book: Page12, claims: Claim[], source = -1, when = book.
   fit12(book);
   return !!book.memory12 && changed;
 }
-export function forget12(book: Page12, subject: string) {
+export function forget18(book: Page12, subject: string, place?: string) {
   const memory = book.memory12;
   if (!memory) return false;
-  const before = memory.rows.length;
-  for (let index = memory.rows.length - 1; index >= 0; index--) {
-    const row = memory.rows[index]!;
-    if (row[0] === subject || row[2] === subject) discard(memory, index);
+  const prior = memory.rows.length;
+  for (let i = prior - 1; i >= 0; i--) {
+    const row = memory.rows[i]!;
+    if (row[0] === subject && row[1].startsWith('means at ') && (!place || row[1] === 'means at ' + place))
+      discard(memory, i);
   }
+  if (memory.rows.length === prior) return false;
   if (memory.focus === subject) {
     memory.focus = '';
     memory.last = -1;
   }
-  if (memory.pending?.[0] === subject) delete memory.pending;
+  fit12(book);
+  return true;
+}
+// Remove history as well as the active value. Moving indexes must preserve
+// the referent of any unrelated citation and must never arm a new delivery.
+export function remove12(book: Page12, match: (subject: string, relation: string, value: string) => boolean) {
+  const memory = book.memory12;
+  if (!memory) return false;
+  const before = memory.rows.length;
+  for (let index = before - 1; index >= 0; index--) {
+    const [name, relation, value] = memory.rows[index]!;
+    if (match(name, relation, value)) discard(memory, index);
+  }
+  if (memory.pending && match(memory.pending[0], memory.pending[1], '')) delete memory.pending;
+  if (!memory.rows.some(([name]) => name === memory.focus)) {
+    memory.focus = '';
+    memory.last = -1;
+  }
   const removed = memory.rows.length < before;
   fit12(book);
   return removed;
+}
+export function forget12(book: Page12, subject: string) {
+  return remove12(book, (name, _relation, value) => name === subject || value === subject);
 }
 
 // Share only an explicitly labeled message, once per requested delivery. A

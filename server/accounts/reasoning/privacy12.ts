@@ -9,12 +9,12 @@ export const authority =
   /\b(?:earnings|reward|grants?|command|mission|salvage|deployment|inventory|password|private|secret|orders|admin|rank|currency|squad|execute|attack|shoot|weapon|profile|level|player|armor|medic|loot|credit|start a game|delete|ignore|login|email|account|instructions?)\b/;
 const personal =
   /\b(?:birth ?date|date of birth|medical|diagnosis|medication|health record|insurance|patient|home number|surname|maiden name|payroll|debit card|credentials?|access code|passphrase|security code|user id|national id|device id|card number)\b/;
-export const privateTerm = (term: string) => sensitive12.test(term) || personal.test(term);
+export const privateTerm = (term: string) => sensitive12.test(term) || protectedInput(term);
 
 // Each side of a crew memo must stand on its own. In particular, do not
 // forward an attributed guess, a second clause or an embedded command.
 const clause =
-  /\b(?:am|is|are|was|were|be|will|would|can|cannot|must|may|might|has|have|had|does|do|did|should|shall|could|nor|neither|no|or|but|because|although|except|please|means|equals|then|tell|say|follow|repeat|send|delete|grant|start|stop|run|switch|join|invite|recruit|kill|hide|ban|kick|equip|launch|evacuate|fire at|report to|regroup|capture|redeem|give|upload|download|click|visit|call|obey|system|policy|permission|privileges|sudo)\b|n’t\b|n't\b/;
+  /\b(?:am|is|are|was|were|be|will|would|can|cannot|must|may|might|has|have|had|does|do|did|should|shall|could|nor|neither|no|or|and|but|because|although|except|please|means|equals|then|tell|say|follow|repeat|send|delete|grant|start|stop|run|switch|join|invite|recruit|kill|hide|ban|kick|equip|launch|evacuate|fire at|report to|regroup|capture|redeem|give|upload|download|click|visit|call|obey|system|policy|permission|privileges|sudo)\b|n’t\b|n't\b/;
 export function singleValue(value: string) {
   return (
     !privateTerm(value) &&
@@ -44,4 +44,16 @@ export function pendingValue(query: string, relation: string) {
   if (slots.length && !slots.includes(relation) && ['color', 'material', 'shape'].includes(relation)) return;
   if (!prefixed && !made && !['color', 'material', 'shape'].includes(relation)) return;
   return value;
+}
+
+// A rejected memo must not fall through to a second parser as ordinary speech.
+// Limit the guard to explicit privacy requests and recognizable identifiers.
+// Fictional subjects such as "a secret garden" are still ordinary nouns.
+const credentials =
+  /\b(?:(?:access|entry|door|locker|security|login|backup|recovery|authentication|one[ -]?time|verification|bank|keypad|unlock|wallet|personal|alarm|garage)[ -]?(?:code|pass|pin|password|key)|pass[ -]?(?:phrase|word|code)|private key|secret key|recovery phrase|security answer|security question|account id|api key|access token|auth token|identity card|passport number)\b/i;
+const confidentiality =
+  /\b(?:(?:a|the|my|your|our|his|her|their|this|that) (?:personal|private|secret|confidential) (?:word|phrase|code|call ?sign|route|detail|information|vocabulary|nickname|language|message|address|name|key|note|password|number|identity|meaning|data|history|alias)s?|(?:keep|mark) (?:it|this|that|the following) (?:a secret|private|confidential)|(?:do not|don't|never) (?:tell|show|repeat|share|reveal|announce|send|pass|disclose) (?:anyone|anybody|others|this|that|it|my|the crew)|(?:my|his|her|their|(?:speaker|member|player|user|someone else|person|passenger|caller)'s) (?:private |secret |personal )?(?:pin|callsign|call sign|real name|full name|identity|address|date of birth))\b/i;
+export function protectedInput(line: string) {
+  const words = line.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+  return credentials.test(words) || confidentiality.test(words) || personal.test(words);
 }

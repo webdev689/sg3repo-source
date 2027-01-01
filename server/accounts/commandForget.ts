@@ -3,13 +3,14 @@ import { conceptForget } from './commandConceptMemory.ts';
 import { normalize } from './commandCasualRead.ts';
 import { singular } from './commandConceptGrammar.ts';
 import type { Notebook, Thought } from './commandOpen.ts';
-import { focus12, forget12 } from './reasoning/memory12.ts';
+import { eraseMeaning, eraseAdditional, eraseNickname } from './reasoning/erasure18.ts';
+import { focus12, forget12, remove12 } from './reasoning/memory12.ts';
 import { switchTopic } from './reasoning/bridge.ts';
 
 const all =
   /^(?:(?:(?:forget|erase|delete|wipe|clear) (?:everything(?: (?:about me|(?:that )?(?:you (?:know|remember)(?: about me)?|i(?:'ve)? (?:told you|said))))?|all (?:of )?(?:this|it)|(?:all )?(?:of )?(?:my |our |your |the )?(?:conversations?|chats?|chat memory|chat history|history|memory|notes|notebook)))|forget (?:me|what i(?:'ve)? told you)|start over)(?: now)?$/;
 const one =
-  /^(?:(?:forget|stop mentioning|stop talking about|don't mention) (?:about )?(?:what i(?:'ve)? told you about )?(.+)|drop (it|that|this|the (?:subject|topic)))$/;
+  /^(?:(?:forget|erase|remove|unlearn|delete|stop mentioning|stop talking about|don't mention) (?:everything about |about )?(?:what i(?:'ve)? told you about )?(.+)|drop (it|that|this|the (?:subject|topic)))$/;
 const elsewhere =
   /^(?:the |all |our |this )*(?:rules|reports|dependencies|causal (?:notes|links)|story|stories|game|role-?play|plan|drill)\b/;
 const current = /^(?:it|that|this|that one|the (?:subject|topic))$/;
@@ -34,16 +35,56 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
   const named = ask?.[1] ?? ask?.[2];
   // "Don't mention it" is good manners. A story, a plan or a rule is ended by its own part of the conversation.
   if (!named || /^don't mention it$/.test(plain(line)) || elsewhere.test(named)) return;
+  // A dedicated handler owns a simulation, a language pattern or a scoped
+  // expression. A general request cannot silently stand in for one of these.
+  const target = named.replace(/^(?:the |that |my |our |your )/, '');
+  if (
+    /^(?:scenario|simulation|what[ -]if|hypotheticals?|assumptions|imagined (?:world|version)|branches|alternatives|thought experiments?|shared (?:words|patterns|vocabulary)|crew terms|rumou?rs?|pattern|category|group|name(?! of )|idea|grammar|language lessons|phrases|verbs|expressions|translations|slang|example|verb|translation|lesson)\b/.test(
+      target,
+    )
+  )
+    return;
+  const meaning = /^(?:meaning of|definition of|word|phrase|expression|idiom|saying) (.+)$/.exec(target);
+  if (meaning && / (?:in|at|on|within|outside|among|around) /.test(meaning[1]!) && !/^["'].+["']$/.test(meaning[1]!))
+    return;
+  const nickname = /^(?:name|nickname) of (?:the |my |our |an? )?(.+)$/.exec(target);
+  const mail = /^(?:message|memo|note)s? (?:about|on|regarding|concerning) (.+)$/.exec(target);
+  if (line.includes('?') && !/^(?:can|could|would) you /.test(line)) return;
+  if (book.culture) {
+    book.culture.offer = -1;
+    delete book.culture.heard;
+  }
+  if (book.memory12) book.memory12.offer = -1;
+  delete book.imagination;
+  if (mail || meaning || nickname) {
+    const key = (mail ?? meaning ?? nickname)![1]!.replace(/^["']|["']$/g, '').replace(/^(?:the |an? )/, '');
+    const found = nickname
+      ? eraseNickname(book, key)
+      : mail
+        ? remove12(book, (name, rel) => rel === 'message' && name === key)
+        : eraseMeaning(book, key);
+    // A stem such as "shimmer" can identify the construction "X shimmers".
+    if (!found && meaning) return;
+    if (!found) return { kind: 'forget', text: 'I have no note about that.' };
+    switchTopic(book);
+    conceptForget(book.facts);
+    delete book.idea;
+    book.domain = 'none';
+    return { kind: mail ? 'forget' : 'retire', text: 'All right. I’ll drop it.' };
+  }
   const { facts, social, details, mechanisms, extra11 } = book;
   if (current.test(named) && extra11?.active === 'play') return;
   const label = (current.test(named) ? subject(book) : named)
-    .replace(/^(?:the |my |our |your )?(?:message|memo|note)s? (?:about|on) /, '')
+    .replace(/^["']|["']$/g, '')
     .replace(/^(?:the |my |our |your |an? )/, '');
   const names = new Set([label, singular(label), label.replace(/^favou?rite /, '')].filter(Boolean));
   const before = JSON.stringify([facts.facts, social.facts, book.words, details, mechanisms, extra11?.world.events]);
   const hit = (...fields: string[]) => fields.some((field) => names.has(field));
-  let found = false;
-  for (const name of names) found = forget12(book, name) || found;
+  let found = eraseAdditional(book, names);
+  for (const name of names) {
+    found = eraseNickname(book, name) || found;
+    found = forget12(book, name) || found;
+  }
   facts.facts = facts.facts.filter((fact) => !hit(fact[0], fact[2]));
   if (facts.asked) facts.asked = facts.asked.filter((entry) => !hit(entry.replace(/^\w+ /, '')));
   book.words = book.words.filter((pair) => !hit(...pair));
@@ -58,10 +99,16 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
   }
   if (mechanisms) {
     mechanisms.rows = mechanisms.rows.filter(([effect, , inputs]) => !hit(effect, ...inputs));
-    delete mechanisms.focus;
-    delete mechanisms.pins;
+    if (mechanisms.focus && hit(mechanisms.focus)) delete mechanisms.focus;
+    if (mechanisms.pins) {
+      mechanisms.pins = mechanisms.pins.filter(([name]) => !hit(name));
+      if (!mechanisms.pins.length) delete mechanisms.pins;
+    }
   }
-  if (extra11) extra11.world.events = extra11.world.events.filter((event) => !hit(event[1], event[2], event[3]));
+  if (extra11)
+    extra11.world.events = extra11.world.events.filter(
+      (event) => !hit(event[1], event[2], event[3], event[4], event[6]),
+    );
   found ||=
     before !== JSON.stringify([facts.facts, social.facts, book.words, details, mechanisms, extra11?.world.events]);
   switchTopic(book);
@@ -72,6 +119,8 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
   return { kind: 'forget', text: 'I have no note about that.' };
 }
 function subject(book: Notebook) {
+  if (book.speech && book.speech.turn === book.turns && book.speech.last.length)
+    return book.speech.rows[book.speech.last[0]!]![0];
   if (book.domain === 'concept') return book.facts.focus ?? '';
   if (book.extra11?.active === 'world') return book.extra11.world.focus || book.extra11.world.item;
   if (book.domain === 'mechanism') return book.mechanisms?.focus ?? '';
