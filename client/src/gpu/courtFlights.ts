@@ -1,12 +1,12 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
-import { position, shuttleName, type Part, type Rect } from './raumData.ts';
+import { position, type Part, type Rect } from './raumData.ts';
 import { drive } from './raumWake.ts';
 import { districtPoint } from './districtMesh.ts';
 import { plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 
-export const incoming = 'Relief / Kestrel';
+export const incoming = 'Relief / Keel';
 export const reliefSlots = [
-  { lane: shuttleName, id: incoming },
+  { lane: incoming, id: incoming },
   { lane: 'Flight / Dart 16', id: 'Relief / Port' },
   { lane: 'Flight / Dart 31', id: 'Relief / Starboard' },
 ];

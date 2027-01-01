@@ -1,5 +1,5 @@
 import { capitalHull } from './capitalHulls.ts';
-import { reliefSlots } from './courtFlights.ts';
+import { incoming, reliefSlots } from './courtFlights.ts';
 import { courierName, shipName, shuttleName, type City, type Part } from './raumData.ts';
 import { diff, dot, scaled, type V } from './raumPath.ts';
 import { drive, transferUnit } from './raumWake.ts';
@@ -17,7 +17,7 @@ function cross(first: V, second: V): V {
 }
 
 // Distant traffic shares a single reduced version of the commissioned mesh. Weld
-// small fittings to existing vertices. The transfer and return flights draw the
+// small fittings to existing vertices. The relief flight draws the
 // full carrier range without its inlaid name.
 function distantKeel(vertices: Float32Array, carrier: Part) {
   const source = vertices.subarray(carrier.first * 12, (carrier.first + carrier.count - inlay) * 12);
@@ -112,12 +112,14 @@ function flagship(city: City, part: Part, faction: number) {
 }
 
 /** Keep the staged flight tracks and draw slots. Fit approved hulls before the
- * existing city upload so there is no extra render pass or per-frame mesh work. */
+ * existing city upload. Return the meshes available to the relief formation. */
 export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array[]) {
-  const flight = (id: string) => id.startsWith('Flight / ') || id === courierName || id === 'High market / Pier tug';
+  // Kestrel 07 has its own airframe, lights and flight path in the staged scene.
+  const flight = (id: string) =>
+    (id.startsWith('Flight / ') && id !== shuttleName) || id === courierName || id === 'High market / Pier tug';
   const lanes = city.parts.filter((part) => flight(part.id));
-  if (!lanes.length) return;
   const carrier = city.parts.find((part) => part.id === shipName);
+  if (!lanes.length && !carrier) return [];
   if (!carrier || carrier.count <= inlay) throw new Error('Missing Raum Keel geometry');
   city.glows = city.glows.filter(([, , , , id]) => !id || !flight(id));
   // The staged courier's three baked exhaust plumes no longer match the twin drives.
@@ -129,6 +131,8 @@ export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array
     first += range.count;
     return range;
   };
+  // Only the dispatch draws this range. Keep it out of the static city and its shadow maps.
+  lanes.push({ ...carrier, id: incoming });
   const distant = append(distantKeel(vertices, carrier));
   for (const part of lanes) {
     const faction = capitals.indexOf(part.id);
@@ -136,7 +140,7 @@ export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array
       Object.assign(part, append(flagship(city, part, faction)));
       continue;
     }
-    const transfer = part.id === shuttleName;
+    const transfer = part.id === incoming;
     const axis = part.id === courierName ? 0 : 2;
     const scale = transfer
       ? transferUnit / carrierUnit
@@ -158,6 +162,7 @@ export function fitFleet(city: City, vertices: Float32Array, extra: Float32Array
       if (escort) city.glows.push([jet, 2.5 * unit, [0.23, 0.65, 1], 1.1, escort.id]);
     }
   }
+  return lanes;
 }
 
 /** The carrier registration replaces the last two rows of Raum's five-row atlas.
