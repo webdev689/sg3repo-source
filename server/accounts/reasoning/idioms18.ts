@@ -2,7 +2,8 @@
 // first. Collapse both forms into the existing dictionary before saving them.
 // In particular, speakers' names and complete reported sentences need not be
 // copied into a second store.
-import { bare } from './schema.ts';
+import { bare, cap } from './schema.ts';
+import { many, ing } from './speech16Morph.ts';
 import type { Notebook, Thought } from '../commandOpen.ts';
 import { facts12, remove12 } from './memory12.ts';
 
@@ -135,4 +136,46 @@ export function forgetByMeaning(book: Notebook, query: string, place: string): T
   return found
     ? { kind: 'retire', text: 'I cleared my notes for that expression.' }
     : { kind: 'forget', text: 'I have no matching entry in this glossary.' };
+}
+
+// Style instructions apply to an utterance, not to the location where a
+// speaker heard it. Keep all real scope restrictions in the lookup.
+const register =
+  /\bin (?:your own|other|different|fresh|simple|simpler|plain|everyday|ordinary|clear|clearer|layman's) (?:words|english|terms|language)\b/;
+const rewrite =
+  /\b(?:rephrase|reword|paraphrase|restate|(?:another|a different|a simpler) way to (?:say|put|word|express)|how else (?:can|could|would|do) (?:you|we|i) (?:put|say|word|express)|(?:put|say|word|explain|express|tell) .{1,72} (?:differently|another way|in a different way|(?:more )?(?:plainly|simply|clearly))|without (?:using|repeating|saying) (?:the |this |that |those )?(?:original )?(?:expression|term|phrase|saying|idiom|words?|slang|jargon))\b/;
+export function rewordRequest(query: string) {
+  const frame = query.replace(/"[^"]+"|(?:^| )'[^']+'/g, ' phrase ');
+  // An equivalence statement teaches a translation. Only the request
+  // form asks us to use one, even when the statement contains two quotes.
+  if (
+    /^(?!what|which|how|is |are |can |could |would ).+? (?:is|was|are|were) (?:another|a different|a simpler) way to /.test(
+      query,
+    )
+  )
+    return;
+  if (!rewrite.test(frame) && !register.test(frame)) return;
+  return {
+    line: register.test(frame) ? query.replace(register, '').replace(/ +/g, ' ').trim() : query,
+    implicit: /\b(?:it|that|this|those words|the expression|the phrase|the same thing)\b/.test(frame),
+  };
+}
+// Use the supplied verb and its complement. Replacing one with an arbitrary
+// near-synonym can change a task or turn a description into a different one.
+export function rewordValue(value: string, turn: number) {
+  const action = /^(?:to )?([a-z-]+) ((?:the|an?) [a-z][a-z -]*)$/.exec(value);
+  if (
+    action &&
+    !/^(?:on|at|in|from|under|over|inside|outside|around|by|near|for|to|without|with|beside|behind|like|as|after|before|above|below|through|of|is|was|are|were|not|and|or|has|had|an?|the)$/.test(
+      action[1]!,
+    ) &&
+    !/\b(?:and|or|if|then|unless)\b/.test(action[2]!)
+  ) {
+    const verb = action[1]!,
+      object = action[2]!;
+    if (turn % 2) return cap(object) + (many(object) ? ' need ' : ' needs ') + ing(verb) + '.';
+    return 'It’s ' + object + ' they want you to ' + verb + '.';
+  }
+  if (/^(?:a|an|the|some) /.test(value)) return 'They’re talking about ' + value + '.';
+  return 'In plain terms, it means “' + value + '”.';
 }

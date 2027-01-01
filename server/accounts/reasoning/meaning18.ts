@@ -4,7 +4,7 @@
 import type { Notebook, Thought } from '../commandOpen.ts';
 import { facts12, learn12, point12, forget18, type Fact } from './memory12.ts';
 import { authority, forbidden, privateTerm } from './privacy12.ts';
-import { dialectContext, expressionUse, forgetByMeaning } from './idioms18.ts';
+import { dialectContext, expressionUse, forgetByMeaning, rewordRequest, rewordValue } from './idioms18.ts';
 import { eraseMeaning } from './erasure18.ts';
 import { trim, hit, list, unique } from './schema.ts';
 import { gloss, keyOf, roleName, local, valid, setting, scene, scopedLesson } from './scope18.ts';
@@ -102,14 +102,20 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
     }
   }
   const hasLocal = book.memory12?.rows.some((row) => row[1].startsWith(local));
-  const reverse = reversePattern.test(main);
+  const rewrite = rewordRequest(main);
+  const reverse = !rewrite && reversePattern.test(main);
   const { reference, report } = expressionUse(main, question);
-  if (!hasLocal && !reverse && !reference && !report && !askAbout.test(main)) return;
+  if (!rewrite && !hasLocal && !reverse && !reference && !report && !askAbout.test(main)) return;
   const defining = /\bwhat (?:does|do) (.+?) (?:means?|stand for)(?: (?:a?round )?here)?$/.exec(main)?.[1];
-  if (!hasLocal && !book.memory12?.rows.some((row) => row[1] === 'means' || (defining && row[1] === 'kind'))) return;
+  if (
+    !rewrite &&
+    !hasLocal &&
+    !book.memory12?.rows.some((row) => row[1] === 'means' || (defining && row[1] === 'kind'))
+  )
+    return;
   const evidence = facts12(book);
   const all = evidence.filter((row) => !row.retired && !row.negative && row.source === undefined);
-  const asks = question || requested.test(main);
+  const asks = !!rewrite || question || requested.test(main);
   // In 'if I ask for <word>, what goes in ...?' the destination
   // belongs to the action. An explicit outside restriction still wins.
   const lineForPlace =
@@ -118,7 +124,7 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
     !main.includes('outside ')
       ? main.split(',')[0]!
       : main;
-  const { body, where, outside, reply } = situated(book, lineForPlace, all, asks);
+  const { body, where, outside, reply } = situated(book, rewrite?.line ?? lineForPlace, all, asks);
   if (reply) return reply;
   if (!question && !outside) {
     const removed = erase(book, body, where, all);
@@ -152,7 +158,7 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   const pointer = book.memory12;
   const implicit =
     !quoted &&
-    reference &&
+    (reference || rewrite?.implicit) &&
     !reverse &&
     book.domain === 'none' &&
     pointer &&
@@ -160,13 +166,14 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
     pointer.rows[pointer.last]?.[1].startsWith('means') &&
     pointer.rows[pointer.last]?.[0] === pointer.focus &&
     book.day - pointer.since <= 1 &&
-    /\b(?:warning|warned|actually doing|really doing|that mean|they saying|he saying|she saying)\b/.test(body) &&
+    (rewrite ||
+      /\b(?:warning|warned|actually doing|really doing|that mean|they saying|he saying|she saying)\b/.test(body)) &&
     !all.some((row) => row.relation.startsWith('means') && matches(row.subject))
       ? pointer.focus
       : '';
   const choicesFor = (row: Fact) => (implicit ? row.subject === implicit : matches(reverse ? row.object : row.subject));
   const known = all.filter((row) => row.relation.startsWith(local) && choicesFor(row));
-  if (!known.length && !reverse && !reference && !report && !askAbout.test(body)) return;
+  if (!rewrite && !known.length && !reverse && !reference && !report && !askAbout.test(body)) return;
   const general = all.filter((row) => row.relation === 'means' && choicesFor(row));
   // A class statement is weaker than a glossary entry. Use it only
   // for an exact, explicit definition question without a competing sense.
@@ -189,16 +196,26 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
       };
     }
   }
-  if (known.length) {
+  if (known.length || rewrite) {
+    if (rewrite)
+      for (const [subject, object] of book.words) {
+        const fact = { subject, object, day: book.day, relation: 'means' };
+        if (choicesFor(fact) && valid(object, 68) && valid(subject, 48)) general.push(fact);
+      }
     for (const [subject, object, day] of book.speech?.rows ?? []) {
       const fact = { subject, object, day, relation: 'means' };
-      if (!/\b(?:x|y)\b/.test(subject + ' ' + object) && choicesFor(fact)) general.push(fact);
+      if (
+        !/\b(?:x|y)\b/.test(subject + ' ' + object) &&
+        choicesFor(fact) &&
+        (!rewrite || (valid(object, 68) && valid(subject, 48)))
+      )
+        general.push(fact);
     }
   }
   // Look for physical-property questions outside the expression itself. A
   // learned imperative may contain a verb like 'find' or 'pay'. Its presence
   // inside a label does not turn a request for translation into a location.
-  if (!reverse && !askAbout.test(body)) {
+  if (!rewrite && !reverse && !askAbout.test(body)) {
     const context = [...known, ...general].reduce(
       (text, row) => (row.subject.includes(' ') || quoted ? text.replace(row.subject, '') : text),
       body,
@@ -212,9 +229,29 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   }
   if (report && !quoted && ![...known, ...general].some((row) => row.subject.includes(' '))) return;
   const located = where ? known.filter((row) => keyOf(row.relation.slice(local.length)) === keyOf(where)) : known;
-  const candidates = outside ? general : where && located.length ? located : where ? general : [...known, ...general];
+  const selected = rewrite && implicit && !where && !outside && pointer ? evidence[pointer.last] : undefined;
+  const candidates =
+    selected && all.includes(selected)
+      ? [selected]
+      : outside
+        ? general
+        : where && located.length
+          ? located
+          : where
+            ? general
+            : [...known, ...general];
+  // A failed lookup must not leave the preceding sense active for
+  // an immediate 'put that differently', particularly after going outside.
+  if (pointer && !candidates.length && (known.length || rewrite)) pointer.last = -1;
   if (!candidates.length) {
     if (known.length && where) return noMeaning();
+    if (rewrite && (quoted || rewrite.implicit))
+      return {
+        kind: 'uncertain',
+        text: quoted
+          ? 'I don’t know that expression yet. What does it mean?'
+          : 'Which expression would you like me to rephrase?',
+      };
     return;
   }
   const choices = unique(candidates.map((row) => (reverse ? row.subject : row.object)));
@@ -222,6 +259,7 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   const places = unique(
     candidates.map((row) => (row.relation === 'means' ? 'the usual meaning' : row.relation.slice(local.length))),
   );
+  if (choices.length > 1 && pointer) pointer.last = -1;
   if (choices.length > 1)
     return {
       kind: 'uncertain',
@@ -233,6 +271,7 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   const name = item.subject,
     value = item.object;
   point12(book, name, evidence.indexOf(item));
+  if (rewrite) return { kind: 'translation', subject: name, answer: value, text: rewordValue(value, book.turns) };
   const place = item.relation.slice(local.length);
   const meaning = gloss(place, name, value);
   if (reference && !reverse && !/\b(?:verb|noun|object|action)\b/.test(body)) {
@@ -243,19 +282,6 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
       text: /\b(?:just|only)\b/.test(main)
         ? value[0]!.toUpperCase() + value.slice(1) + '.'
         : 'I’d take “' + name + '” to mean “' + value + '”.',
-    };
-  }
-  const job = /^([a-z-]+) (the|an?) ([a-z][a-z -]*)$/.exec(value);
-  if (
-    job &&
-    !reverse &&
-    /\b(?:plain|other|fresh|your own|different|simple) words\b|\b(?:paraphrase|rephrase|reword)\b/.test(body)
-  ) {
-    return {
-      kind: 'translation',
-      answer: value,
-      subject: name,
-      text: 'What they want you to ' + job[1] + ' is ' + job[2] + ' ' + job[3] + '.',
     };
   }
   const action = /^([a-z-]+) (?:the |a |an )?([a-z][a-z -]*)$/.exec(value);

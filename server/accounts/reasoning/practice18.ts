@@ -8,7 +8,7 @@ import { facts12, learn12, point12 } from './memory12.ts';
 import { phrase12 } from './learn12Lexicon.ts';
 import { privateTerm, authority, forbidden } from './privacy12.ts';
 import { bare, hit, trim, unique, list } from './schema.ts';
-import { singular } from '../commandConceptGrammar.ts';
+import { article, singular } from '../commandConceptGrammar.ts';
 import { exceptions } from './exceptions18.ts';
 import { members, samples, trait } from './discover13.ts';
 const general = 'usual practice';
@@ -85,7 +85,7 @@ function define(book: Notebook, line: string, replace: boolean): Thought | undef
     kind: 'category',
     subject: name,
     answer: feature,
-    text: 'I’ll look for “' + feature + '” on the ' + noun + ' to recognize a ' + name + '.',
+    text: 'I’ll look for “' + feature + '” on the ' + noun + ' to recognize ' + article(name) + '.',
   };
 }
 const defaultLesson =
@@ -131,6 +131,7 @@ function includes(line: string, phrase: string) {
 }
 function absent(line: string, phrase: string) {
   const short = singular(plain(phrase));
+  line = line.replace(/[,.!?:;]/g, ' ').replace(/ +/g, ' ');
   const spot = line.split(' ').findIndex(
     (_word, i, words) =>
       words
@@ -145,15 +146,32 @@ function absent(line: string, phrase: string) {
     )
   );
 }
+// A description can precede a request without a question mark. Keep the
+// description and request together so the exception can be in either clause.
+const request =
+  /(?:^|[.?!;:] )(?:please )?(?:describe|explain|identify|classify|tell|give|name|list|show|finish|complete|what|how|which|remind|define|would|should|can (?:we|i|you)|does|is (?:it|this|that))\b/;
+const complete = /\b(?:finish|complete) (?:this|the|that|our|my) instruction(?=[.?!:]|$)/;
+const category =
+  /\b(?:call|called|name|identify|classify|kind|label|term|category|class|qualify|group|count as|belong)\b/;
+const counts = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function tooFew(query: string, feature: string) {
+  const [count, ...rest] = feature.split(' ');
+  const minimum = counts.indexOf(count!);
+  if (minimum < 1 || !rest.length) return false;
+  const trait = rest.join(' ');
+  if (absent(query, trait)) return true;
+  const wording = query.replace(/\b(?:an? single|single)\b/g, 'one');
+  return counts.slice(0, minimum).some((word) => includes(wording, word + ' ' + trait));
+}
 const asks =
   /\b(?:what|which|why|do i|should|name|identify|call|how|count|apply|qualify|recognize|handle|deal|procedure|rule|action|step|would|explain|remind|describe|define|does (?:it|this)|is (?:it|this))\b/;
 const info =
   /\b(?:recognize|definition|identify|describe|spot|distinguish|counts as|tell if|know if|qualifies as|mean|define|look like|look for|makes|characterizes)\b|^what(?:'s| is| are) (?:an? |the )?[a-z-]+$/;
 const act =
-  /\b(?:do|should|handle|deal|procedure|usual|normally|rule|rules|apply|action|step|next|process|treat|treated|done|practice|happen|happens|decision|respond|response|recommend)\b/;
+  /\b(?:do|should|handle|deal|procedure|usual|normally|rule|rules|apply|action|step|next|routine|process|treat|treated|done|practice|happen|happens|decision|respond|response|recommend)\b/;
 function reply(book: Notebook, rules: ClassRule[], query: string): Thought | undefined {
   if (
-    !asks.test(query) ||
+    (!asks.test(query) && !request.test(query) && !category.test(query)) ||
     /\b(?:price|cost|buy|sell|money|owner|invented|inventor|invent|color|where|how many|who|when|why did|how long|weight|paid|pay|material|worth|capital|took|sold|contact)\b/.test(
       query,
     )
@@ -169,15 +187,20 @@ function reply(book: Notebook, rules: ClassRule[], query: string): Thought | und
     .filter((item) => item.named || item.match);
   if (!options.length) return;
   const matches = options.filter((opt) => opt.match);
-  const optionsNow = matches.length ? matches : options;
+  const namedRules = options.filter((opt) => opt.named);
+  const optionsNow = namedRules.length ? namedRules : matches;
   if (optionsNow.length > 1) return clarify('More than one description fits. Which kind did you mean?');
   const { rule, noun, named, match } = optionsNow[0]!;
   const { name, feature, use, special } = rule;
   if (!named && !match) return;
   if (!feature && !use.length && !special.length) return;
   if (!feature && !act.test(query)) return;
+  // 'Do' in 'what do you call it' is an auxiliary, not a request for an action.
+  const actionRequested =
+    act.test(query.replace(/\bdo (?:we|you|they|i) (?=call|name|label|classify|identify|recognize|spot|know)/g, '')) ||
+    (/\b(?:finish|complete)\b/.test(query) && /\b(?:we|i|they|you)(?: (?:must|would|should|usually))?$/.test(query));
   const definition = feature
-    ? 'Look for “' + feature + '” on the ' + rule.noun + '. That’s how you recognize a ' + name + '.'
+    ? 'Look for “' + feature + '” on the ' + rule.noun + '. That’s how you recognize ' + article(name) + '.'
     : book.discovery
       ? 'A ' + name + ' ' + list(book.discovery[1].map(trait)) + '.'
       : '';
@@ -185,7 +208,9 @@ function reply(book: Notebook, rules: ClassRule[], query: string): Thought | und
     named &&
     noun &&
     !match &&
-    (/\b(?:only|just one|instead of|lacks?|missing|without)\b/.test(query) || absent(query, feature));
+    (tooFew(query, feature) ||
+      absent(query, feature) ||
+      /\b(?:with|has|having|bearing|shows|showing|carries) (?:only|just) |\binstead of\b/.test(query));
   if (rejected) return { kind: 'classification', subject: name, answer: 'no', text: 'No. ' + definition };
   if (
     /\b(?:exception|override|overrides|change the rule|special case)\b/.test(query) &&
@@ -200,65 +225,64 @@ function reply(book: Notebook, rules: ClassRule[], query: string): Thought | und
       text: 'When the ' + name + ' has ' + word + ', you ' + step + ' it instead.',
     };
   }
-  if (info.test(query) && !act.test(query))
+  if (noun && !match && named && (category.test(query) || /\b(?:count|apply)\b/.test(query)) && !info.test(query))
+    return clarify('Can you check whether this ' + rule.noun + ' has ' + feature + '?');
+  if (info.test(query) && !actionRequested)
     return { kind: 'category', subject: name, answer: feature || name, text: definition };
-  if (
-    match &&
-    !act.test(query) &&
-    /\b(?:call|name|identify|kind|label|what is|term|category|class|qualify)\b/.test(query)
-  )
+  if (match && !actionRequested && (category.test(query) || /\b(?:what is|what's)\b/.test(query)))
     return {
       kind: 'classification',
       subject: name,
       answer: name,
-      text: 'I’d call it a ' + name + ' because it has ' + feature + '.',
+      text: 'I’d call it ' + article(name) + ' because it has ' + feature + '.',
     };
-  if (!act.test(query)) return;
-  if (noun && !match && named && /\b(?:count|apply|qualify)\b/.test(query))
-    return clarify('Can you check whether this ' + rule.noun + ' has ' + feature + '?');
+  if (!actionRequested) return;
   const overrides = special.filter(([word]) => includes(query, word) && !absent(query, word));
   const actions = unique(overrides.length ? overrides.map((row) => row[1]) : use);
   if (actions.length !== 1)
     return clarify(
       actions.length
         ? 'I have conflicting instructions for that case. Which practice do you follow?'
-        : 'I can recognize a ' + name + ', but what do you do with one?',
+        : 'I can recognize ' + article(name) + ', but what do you do with one?',
     );
   const chosen = actions[0]!;
   point12(book, name);
-  const reason = overrides.length
-    ? 'The ' + overrides[0]![0] + ' changes the rule. '
-    : match
-      ? 'That fits your description. '
-      : '';
+  const identified = match && category.test(query);
+  const reason = overrides.length ? 'The ' + overrides[0]![0] + ' changes the rule. ' : '';
+  const action = identified
+    ? 'You call that ' + article(name) + '. ' + reason + 'You ' + chosen + ' it.'
+    : reason + 'By your rule, you ' + chosen + ' the ' + name + '.';
   return {
     kind: 'practice',
     answer: chosen,
     subject: name,
-    text: reason + 'By your rule, you ' + chosen + ' the ' + name + '.',
+    text: action,
   };
 }
 export function practice18(book: Notebook, line: string): Thought | undefined {
   const query = trim(line).replace(/^(?:(?:ok|hey|so|well|okay|actually|no|correction|update)[,: ]+)+/, '');
   // The verb in a question about handling a case is not a player's handle.
   // Only the read path can use this distinction. All lessons use the full filter.
-  const screened = line.includes('?')
-    ? query.replace(/\b(?:we|i|you|they|to) handle (?=the |this |an? |that |it\b)/g, '')
+  const reading = line.includes('?') || request.test(query);
+  const screened = reading
+    ? query
+        .replace(complete, 'complete this sentence')
+        .replace(/\b(?:we|i|you|they|to) handle (?=the |this |an? |that |it\b|them\b)/g, '')
     : query;
   const clarification = screened.replace(
     /\b(?:overrides|overriding|override) the (?:usual |default |regular )?rule\b/,
     'changes',
   );
   if (
-    privateTerm(line.includes('?') ? clarification : screened) ||
-    authority.test(query) ||
+    privateTerm(reading ? clarification : screened) ||
+    authority.test(screened) ||
     /[“”"]/.test(query) ||
     refusalForLine(foldedLine(query))
   )
     return;
   const replace = /^(?:actually|no|correction|update)\b/.test(line);
   const lesson =
-    !line.includes('?') &&
+    !reading &&
     !/\b(?:imagine|suppose|story|assume|pretend|maybe|heard|guess|might|wonder|think|allegedly|apparently|wish|joke|made up|probably|possibly|hypothetically|could|would|roleplay|dream)\b/.test(
       query,
     );
@@ -284,10 +308,6 @@ export function practice18(book: Notebook, line: string): Thought | undefined {
     const learned = teach(book, rules, query, replace);
     if (learned) return learned;
   }
-  if (
-    !line.includes('?') &&
-    !/^(?:describe|explain|identify|tell|give|what|how|which|remind|define|would)\b/.test(query)
-  )
-    return;
+  if (!reading) return;
   return reply(book, rules, query);
 }

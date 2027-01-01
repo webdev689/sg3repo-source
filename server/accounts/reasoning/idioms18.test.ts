@@ -156,3 +156,40 @@ test('a named class and a scoped idiom can share a first noun without confusing 
   say('Forget the willow flute.', 6);
   assert.doesNotMatch(say('What does willow flute mean here?', 7).text, /instrument/i);
 });
+test('a visitor can ask for plain instructions long after a lesson, without hearing the idiom again', () => {
+  const { say } = contact();
+  say('At the depot, "bottle the rain" means collect the parcels.');
+  say('The ramp is green.', 4);
+  const first = say('A courier heard “bottle the rain”. Put that another way without repeating the saying.', 86);
+  assert.equal(first.answer, 'collect the parcels');
+  assert.match(first.text, /collect/i);
+  assert.match(first.text, /parcels/i);
+  assert.doesNotMatch(first.text, /bottle|rain/i);
+  const second = say('Can you rephrase that?', 86);
+  assert.equal(second.answer, first.answer);
+  assert.notEqual(second.text, first.text);
+  assert.doesNotMatch(second.text, /bottle|rain/i);
+  assert.doesNotMatch(say('Could you reword that?', 95).text, /parcels/i);
+});
+test('rewording picks a declared setting and refuses to guess between senses or after erasure', () => {
+  const { say } = contact();
+  say('At the bazaar, "third moon" means a free sample.');
+  say('At the station, "third moon" means a late train.');
+  assert.equal(say('Rephrase "third moon".').kind, 'uncertain');
+  assert.doesNotMatch(say('Say it more plainly.').text, /sample|train/i);
+  const named = say('In the bazaar, how would you say "third moon" in everyday language?');
+  assert.equal(named.answer, 'a free sample');
+  assert.doesNotMatch(named.text, /moon|train/i);
+  assert.equal(say('Put it differently.').answer, 'a free sample');
+  assert.doesNotMatch(say('Outside the bazaar, reword "third moon".').text, /sample|train/i);
+  assert.doesNotMatch(say('Say it another way.').text, /sample|train/i);
+  say('Forget the phrase "third moon" in the bazaar.');
+  assert.doesNotMatch(say('At the bazaar, paraphrase "third moon".').text, /sample|train/i);
+});
+test('rewording cannot substitute the previous meaning for an unfamiliar quote', () => {
+  const { say } = contact();
+  say('On the ridge, "spinning silk" means waiting.');
+  assert.equal(say('What’s another way to say “spinning silk”?').answer, 'waiting');
+  assert.doesNotMatch(say('Please reword "unfold the current".').text, /waiting|spinning silk/i);
+  assert.doesNotMatch(say('Say that another way.').text, /waiting|spinning silk/i);
+});

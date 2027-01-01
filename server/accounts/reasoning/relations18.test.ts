@@ -217,3 +217,47 @@ test('a second article introduces a nickname, not a longer object descriptor', (
   assert.match(trial.say('What was my nickname for the south tower again?').text, /candle/i);
   assert.doesNotMatch(JSON.stringify(trial.book), /south tower the"/i);
 });
+
+test('a one-turn fictional relocation has an origin and destination distinct from the previous real move', () => {
+  const trial = conversation();
+  trial.say('The compass is on a bench.');
+  trial.say('I put the compass in the cabin.');
+  const events = structuredClone(trial.book.extra11?.world.events);
+  const facts = facts12(trial.book);
+  const projected = trial.say(
+    'Imagine the compass were under the stairs for this exercise. In the exercise, where could we retrieve it?',
+  );
+  assert.match(projected.text, /under the stairs/i);
+  assert.doesNotMatch(projected.text, /cabin|bench/i);
+  assert.equal(trial.book.imagination, undefined);
+  const back = trial.say('Pretend we carried the compass to the hangar. Which place did it leave?');
+  assert.match(back.text, /cabin/i);
+  assert.doesNotMatch(back.text, /bench|hangar/i);
+  assert.match(
+    trial.say('During a short tale, I hid the compass in a crate. Where was it before that?').text,
+    /cabin/i,
+  );
+  assert.deepEqual(trial.book.extra11?.world.events, events);
+  assert.deepEqual(facts12(trial.book), facts);
+  assert.match(trial.say('Where is the compass?').text, /cabin/i);
+  assert.match(trial.say('Where was the compass before?').text, /bench/i);
+});
+
+test('a fictional container move follows its contents, and a missing origin is not inferred from the destination', () => {
+  const trial = conversation();
+  trial.say('The badge is in the satchel.');
+  trial.say('The satchel is under the desk.');
+  const before = structuredClone(trial.book.extra11?.world.events);
+  assert.match(
+    trial.say('In our story, I took the satchel to the office. Where can I find the badge?').text,
+    /satchel.*office/i,
+  );
+  assert.match(
+    trial.say('During a game I carried the satchel to the loft. Where is the badge in real life?').text,
+    /satchel.*desk/i,
+  );
+  const unknown = trial.say('Suppose I put the flute in the drawer. Where was it originally?');
+  assert.equal(unknown.kind, 'uncertain');
+  assert.doesNotMatch(unknown.text, /drawer|desk|satchel/i);
+  assert.deepEqual(trial.book.extra11?.world.events, before);
+});

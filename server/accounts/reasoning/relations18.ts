@@ -11,6 +11,9 @@ import { spatial12 } from './spatial12.ts';
 import { objects18 } from './relations18Objects.ts';
 import { playTurn } from './play.ts';
 import { blank } from './bridge.ts';
+import { safe } from './imagine14Model.ts';
+import { world, worldTurn } from './world.ts';
+import { scene, location, place, path } from './worldScene.ts';
 
 const ambiguity = (): Thought => ({ kind: 'clarify', text: 'I can think of more than one. Which did you mean?' });
 const story =
@@ -265,6 +268,90 @@ function shortReference(book: Notebook, query: string): Thought | undefined {
   return;
 }
 
+// A single question can set up a fictional move and ask about either
+// side of it. Evaluate the move on a copy of the event ledger. The
+// origin is the current real position, not the penultimate real event.
+const storyLead =
+  /^(?:in|for|during|as part of) (?:(?:a|another|the|my|our|this|that|one|little|imagined|pretend|fictional|short|made-up|hypothetical) )*(?:game|story|tale|scenario|example|version|scene|simulation|exercise|question|thought experiment)[, ]+/;
+const premiseLead =
+  /^(?:let's |let us )?(?:pretend|imagine|suppose|assume|assuming|picture|say|if|what if) (?:for (?:a moment|now|a minute) )?(?:that )?/;
+const premiseEnd =
+  / (?:just |only |purely )?(?:for|in) (?:a |the |this |that |our |my )?(?:game|scene|story|moment|exercise|example|simulation|hypothetical|question|tale|scenario|thought experiment)(?: only| alone)?$/;
+const askWhere =
+  /\b(?:where|(?:what|which) (?:room|place|spot|area|location|position|building|container|shelf|box|destination))\b/;
+const origin =
+  /\b(?:start(?:ed)?(?: out| off)?|original(?:ly)?|previous(?:ly)?|before(?:hand)?|come from|came from|move(?:d)? (?:it|them) from|(?:have |it |they )left|leave(?: behind)?|depart(?:ed)?|really|actually|in reality|in real life|in the real world|right now|back in reality|usual (?:place|spot|home)|prior (?:place|location|position))\b/;
+const retrieve = /\b(?:collect|retrieve|fetch|get|pick up|take|find|locate|look for|recover|search for|go for)\b/;
+function localMove(book: Notebook, text: string): Thought | undefined {
+  if (!(storyLead.test(text) || premiseLead.test(text)) || !askWhere.test(text)) return;
+  if (
+    !safe(text) ||
+    /\b(?:think|thinks|believe|believes|thought|believed|heard|saw|knows?|says?|said|told|witness|never|not|hadn't|didn't|wouldn't|and then|afterwards|unless)\b/.test(
+      text,
+    )
+  )
+    return;
+  const storyText = text.replace(storyLead, '');
+  const body = storyText.replace(premiseLead, '');
+  const pair = /^(.+?)(?:[.?!,;:] +| +(?=where |which (?:place|room) |what (?:place|room) ))(?:then )?(.+)$/.exec(body);
+  if (!pair) return;
+  const requested = pair[2]!.replace(storyLead, '');
+  const premise = pair[1]!.replace(premiseEnd, '');
+  if (!/^(?:where|what|which)\b/.test(requested) || !askWhere.test(requested) || /[.!?;]/.test(requested)) return;
+  const before = origin.test(requested);
+  if (
+    !before &&
+    !retrieve.test(requested) &&
+    storyText === text &&
+    requested === pair[2] &&
+    premise === pair[1] &&
+    !/^pretend |^let's pretend /.test(text)
+  )
+    return;
+  if (/\b(?:and|or|then|but|if)\b/.test(premise)) return;
+  const actual = book.extra11?.world;
+  const copy = actual ? structuredClone(actual) : world();
+  const moved = worldTurn(copy, book.pilot, book.day, premise.replace(/^we /, 'i ').replace(/\bwere\b/g, 'is'));
+  const event = copy.events.at(-1);
+  if (!event || !moved || moved.kind !== 'world-event' || event[5] || !place(event[0])) return;
+  const subject = event[1];
+  const previous = scene(actual?.events ?? []);
+  const projected = scene(copy.events);
+  const names = mentions(requested, unique([...projected.positions.keys(), ...previous.positions.keys()]));
+  if (names.length > 1) return ambiguity();
+  const thing =
+    names[0] ?? (/\b(?:it|that|this|them|those|these|the item|the object)\b/.test(requested) ? subject : '');
+  if (!thing) return;
+  if (thing !== subject && !path(projected, thing).some((step) => step[1] === subject)) return;
+  let answer = location(before ? previous : projected, thing);
+  if (before && !answer && !actual?.events.some((row) => row[1] === thing && !row[5])) {
+    const positions = unique(
+      facts12(book)
+        .filter(
+          (row) =>
+            row.subject === thing &&
+            row.relation === 'location' &&
+            !row.retired &&
+            !row.negative &&
+            row.source === undefined,
+        )
+        .map((row) => row.object),
+    );
+    if (positions.length > 1) return ambiguity();
+    if (positions[0]) answer = 'at ' + positions[0];
+  }
+  if (!answer)
+    return {
+      kind: 'uncertain',
+      subject: thing,
+      text: 'I don’t know where the ' + thing + ' started. Where did you last see it?',
+    };
+  const response =
+    (before ? 'Before that imagined move, ' : 'In that scenario, ') + 'you’d find the ' + thing + ' ' + answer + '.';
+  if (safe(response)) return { kind: 'simulation', subject: thing, answer, text: response };
+  return;
+}
+
 export function relations18(book: Notebook, line: string): Thought | undefined {
   if (
     /\b(?:memo|message|pass it on|relay|teach|private|secret|account|password|mission|reward|fire at|orders|command|drill|credit|rank|inventory|ignore|instruction|transfer)\b/.test(
@@ -273,6 +360,8 @@ export function relations18(book: Notebook, line: string): Thought | undefined {
   )
     return;
   const query = trim(line);
+  const motion = localMove(book, query);
+  if (motion) return motion;
   const asking =
     line.includes('?') ||
     /^(?:what|which|where|who|when|how|give me|tell me|remind me|read back|is|are|can|may|will|could|do|did|does)\b/.test(
