@@ -8,6 +8,7 @@ import { facts12, focus12, point12, type Fact } from './memory12.ts';
 import { singleValue } from './privacy12.ts';
 import { describe18, pets, roles, namedCraft } from './relations18Facts.ts';
 import { spatial12 } from './spatial12.ts';
+import { objects18 } from './relations18Objects.ts';
 import { playTurn } from './play.ts';
 import { blank } from './bridge.ts';
 
@@ -32,7 +33,13 @@ function fictional(book: Notebook, query: string, asking: boolean): Thought | un
       answer: object,
     };
   }
-  if (frame?.actor && gameOver.test(query) && /\b(?:enough|end|over|done|forget)\b/.test(query)) {
+  if (
+    frame?.actor &&
+    !frame.active &&
+    query !== 'end roleplay' &&
+    gameOver.test(query) &&
+    /\b(?:enough|end|over|done|forget)\b/.test(query)
+  ) {
     book.extra11!.play = blank().play;
     return { kind: 'scenePause', text: 'All right. Back to reality.' };
   }
@@ -271,6 +278,13 @@ export function relations18(book: Notebook, line: string): Thought | undefined {
     /^(?:what|which|where|who|when|how|give me|tell me|remind me|read back|is|are|can|may|will|could|do|did|does)\b/.test(
       query,
     );
+  if (
+    !book.extra11?.play.active &&
+    (asking || /\b(?:pretend|suppose|imagine|story|changed my mind about)\b/.test(query))
+  ) {
+    const reference = objects18(book, query, asking);
+    if (reference) return reference;
+  }
   if (/\b(?:game|story|tale|scene|roleplay|play|pretend|imagine|suppose|let's say)\b/.test(query)) {
     const scene = fictional(book, query, asking);
     if (scene) return scene;
@@ -286,5 +300,5 @@ export function relations18(book: Notebook, line: string): Thought | undefined {
     return shortReference(book, query);
   }
   if (refusalForLine(foldedLine(query))) return;
-  return describe18(book, query);
+  return describe18(book, query) ?? (!book.extra11?.play.active ? objects18(book, query, false) : undefined);
 }

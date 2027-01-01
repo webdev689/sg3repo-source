@@ -3,7 +3,7 @@ import { conceptForget } from './commandConceptMemory.ts';
 import { normalize } from './commandCasualRead.ts';
 import { singular } from './commandConceptGrammar.ts';
 import type { Notebook, Thought } from './commandOpen.ts';
-import { eraseMeaning, eraseAdditional, eraseNickname } from './reasoning/erasure18.ts';
+import { eraseMeaning, eraseAdditional, eraseNickname, propertyRequest, eraseProperty } from './reasoning/erasure18.ts';
 import { focus12, forget12, remove12 } from './reasoning/memory12.ts';
 import { switchTopic } from './reasoning/bridge.ts';
 
@@ -18,6 +18,7 @@ const plain = (line: string) =>
   normalize(line.toLowerCase().replace(/[’‘]/g, "'"))
     .replace(/^(?:(?:please|just|now|can you|could you) )+/, '')
     .replace(/[, ]+please$/, '')
+    .replace(/[,;: ]+$/, '')
     .trim();
 
 /** Whether a line asks for the whole notebook to be cleared; its last sentence says so. */
@@ -40,7 +41,8 @@ export function forgets(line: string) {
 export function forgetOne(book: Notebook, line: string): Thought | undefined {
   const ask = one.exec(request(line));
   const named = (ask?.[1] ?? ask?.[2])
-    ?.replace(/^(?:the |my |our )?(.+?)'s (?:nick)?name$/, 'name of $1')
+    ?.replace(/^(?:only|just|specifically) /, '')
+    .replace(/^(?:the |my |our )?(.+?)'s (?:name|nickname|title)$/, 'name of $1')
     .replace(/^(?:what i use for (?:good )?luck|what (?:i said )?brings me (?:good )?luck)$/, 'lucky charm');
   // "Don't mention it" is good manners. A story, a plan or a rule is ended by its own part of the conversation.
   if (!named || /^don't mention it$/.test(plain(line)) || elsewhere.test(named)) return;
@@ -56,7 +58,8 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
   const meaning = /^(?:meaning of|definition of|word|phrase|expression|idiom|saying) (.+)$/.exec(target);
   if (meaning && / (?:in|at|on|within|outside|among|around) /.test(meaning[1]!) && !/^["'].+["']$/.test(meaning[1]!))
     return;
-  const nickname = /^(?:name|nickname) of (?:the |my |our |an? )?(.+)$/.exec(target);
+  const property = propertyRequest(target);
+  const nickname = /^(?:name|nickname|title) (?:of|for) (?:the |my |our |an? )?(.+)$/.exec(target);
   const mail = /^(?:message|memo|note)s? (?:about|on|regarding|concerning) (.+)$/.exec(target);
   if (line.split(/(?<=[.!?])\s+/)[0]!.includes('?') && !/^(?:can|could|would) you /.test(line)) return;
   if (book.culture) {
@@ -65,13 +68,16 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
   }
   if (book.memory12) book.memory12.offer = -1;
   delete book.imagination;
-  if (mail || meaning || nickname) {
-    const key = (mail ?? meaning ?? nickname)![1]!.replace(/^["']|["']$/g, '').replace(/^(?:the |an? )/, '');
-    const found = nickname
-      ? eraseNickname(book, key)
-      : mail
-        ? remove12(book, (name, rel) => rel === 'message' && name === key)
-        : eraseMeaning(book, key);
+  if (mail || meaning || nickname || property) {
+    const key =
+      property?.item ?? (mail ?? meaning ?? nickname)![1]!.replace(/^["']|["']$/g, '').replace(/^(?:the |an? )/, '');
+    const found = property
+      ? eraseProperty(book, key, property.slot)
+      : nickname
+        ? eraseNickname(book, key)
+        : mail
+          ? remove12(book, (name, rel) => rel === 'message' && name === key)
+          : eraseMeaning(book, key);
     // A stem such as "shimmer" can identify the construction "X shimmers".
     if (!found && meaning) return;
     if (!found) return { kind: 'forget', text: 'I have no note about that.' };

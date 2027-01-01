@@ -85,3 +85,26 @@ test('kinship names and personal callsigns never enter topics, forms or practice
     assert.deepEqual(book, notebook());
   }
 });
+
+test('polite property removal drops only that attribute from memory, history and projections', () => {
+  for (const [description, request, value] of [
+    ['The lantern is yellow.', 'Please forget just what color the lantern is, please.', 'yellow'],
+    ['The lantern is made of copper.', 'Forget the material of the lantern.', 'copper'],
+    ['I keep my lantern on the mantel.', 'Forget where I keep my lantern.', 'mantel'],
+    ['The title of my poem is Equinox.', 'Please remove the title of my poem from your notes.', 'equinox'],
+  ] as const) {
+    const b = notebook();
+    say(b, 'My favorite fruit is pineapple.');
+    say(b, description);
+    assert.ok(JSON.stringify(b).toLowerCase().includes(value), description);
+    assert.equal(say(b, request).kind, 'retire', request);
+    assert.ok(!JSON.stringify(b).toLowerCase().includes(value), request);
+    assert.match(say(b, 'What is my favorite fruit?').text, /pineapple/i);
+  }
+  const b = notebook();
+  say(b, 'My vase is blue.');
+  say(b, 'My vase is made of glass.');
+  say(b, "Forget the vase's color. Don't share it.");
+  assert.doesNotMatch(JSON.stringify(b), /blue/i);
+  assert.match(say(b, 'What is my vase made of?').text, /glass/i);
+});

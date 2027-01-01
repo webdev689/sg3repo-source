@@ -10,7 +10,45 @@ const exchange =
   /^(?:when )?i (?:say|call|write) ["']([a-z -]+)["'][, ]+you (?:say|answer|write|respond|reply)(?: with)? ["']([a-z -]+)["']$/;
 const encode = /^for ["']([a-z -]+)["'][, ]+(?:i|we) (?:say|use|write) ["']([a-z -]+)["']$/;
 const context =
-  /\b(?:lesson|drill|talk|language|game|example|translations?|sound|words?|practice|round|play|call[ -]and[ -]response|way to speak|spelling|pattern|exercise)\b/;
+  /\b(?:lesson|drill|talk|language|game|example|translations?|sound|words?|practice|round|play|call[ -]and[ -]response|way to speak|spelling|pattern|puzzle|echo(?:es)?|exercise)\b/;
+const puzzle =
+  /\b(?:word game|wordplay|language game|word drill|puzzle|echo(?:es)?|spelling game|pattern|word exercise|word trick|word lesson)\b/;
+const unquoted =
+  /^["']?([a-z-]+(?: [a-z-]+){0,2}?)["']? (?:becomes|turns into|comes out as|changes (?:to|into)|maps to|goes(?: to)?|gives|yields) ["']?([a-z-]+(?: [a-z-]+){0,3})["']?$/;
+const unsafeDemo = (line: string) =>
+  forbidden.test(line) ||
+  hypothetical.test(line) ||
+  privateTerm(line) ||
+  /\b(?:not|never|didn't|don't|doesn't|said|heard|kidding|forget|erase|delete|relay|share|tell|ignore)\b/.test(line);
+// Bare changes in the world remain observations. Accept a word game only
+// after it is explicitly framed, or when the very next example exhibits
+// the same transformation as the previous lesson.
+export function exercises(query: string, prior?: Lesson) {
+  if (!/\b(?:becomes|turns|comes|changes|maps|goes|gives|yields)\b/.test(query)) return;
+  const heading = /^([^.,!;:]{1,70})[.,!;:]+ +(.+)$/.exec(query);
+  const explicit = heading && puzzle.test(heading[1]!);
+  if (!explicit && !prior) return;
+  const content = explicit ? heading[2]! : query;
+  const pairs = content.split(/[,;.] +(?:and )?| and /);
+  if (pairs.length > 3 || !pairs.length) return;
+  const results: string[] = [];
+  for (const piece of pairs) {
+    const pair = unquoted.exec(piece);
+    if (!pair) return;
+    const from = pair[1]!,
+      to = pair[2]!;
+    if (!explicit && (!prior || from === prior[0] || project(prior[0], prior[1], from, to, from) !== to)) return;
+    if (
+      unsafeDemo(query) ||
+      /\b(?:i|he|she|we|they|you|it|a|an|the|and|with|is|to|from|of|by|when|means|can|will|was|has|be|if|do|on|would|could|should)\b/.test(
+        from + ' ' + to,
+      )
+    )
+      return false;
+    results.push('"' + from + '" means "' + to + '"');
+  }
+  return results;
+}
 export function demonstration(query: string) {
   if (!/['"]/.test(query)) return;
   const parts = query.split(/[.!:;,] +(?=(?:["']|for ["']|i (?:say|call|write) ))/);
@@ -20,13 +58,7 @@ export function demonstration(query: string) {
   const read = variation.exec(line) ?? exchange.exec(line);
   const write = encode.exec(line);
   if (!read && !write) return;
-  if (
-    forbidden.test(query) ||
-    hypothetical.test(query) ||
-    privateTerm(query) ||
-    /\b(?:not|never|didn't|don't|doesn't|said|heard|kidding|forget|erase|delete|relay|share|tell|ignore)\b/.test(query)
-  )
-    return false;
+  if (unsafeDemo(query)) return false;
   if (read) return '"' + read[1] + '" means "' + read[2] + '"';
   if (write) return '"' + write[2] + '" means "' + write[1] + '"';
   return;
@@ -39,10 +71,26 @@ export function practiceQuery(query: string) {
     /[?.,!;]+ (?:please )?(?:(?:give|say|write|tell|return|show)(?: me)? )?(?:just |only |one |the )+(?:[a-z -]{1,38})$/,
     '',
   );
-  const value = frame.exec(core)?.[1];
+  const direct = core
+    .replace(/^(?:your turn|ok|next|try this)[.!:, ]+/, '')
+    .replace(
+      / (?:by|using|under|with|following|in) (?:the |that |this |our )?(?:same )?(?:rule|game|pattern|puzzle|exercise|way)$/,
+      '',
+    );
+  const value =
+    frame.exec(core)?.[1] ??
+    /^(?:what (?:does|would|will|should)|how (?:does|will|would)) ["']?([a-z-]+(?: [a-z-]+){0,3})["']? (?:turn into|come out|become|change to|map to)$/.exec(
+      direct,
+    )?.[1] ??
+    /^(?:what (?:comes out|do i get|is the result) (?:if|when) (?:i|we) (?:enter|put in|use|try|give you|start with|say|write)|how (?:do|would|will|should|can) (?:you|i|we) (?:echo|transform|convert)|echo) ["']?([a-z-]+(?: [a-z-]+){0,3})["']?$/.exec(
+      direct,
+    )?.[1];
   if (value)
     return {
       value,
+      framed: /["']|\b(?:your turn|same rule|echo|transform|pattern|puzzle|game|exercise|drill|put in|input)\b/.test(
+        core,
+      ),
       back: /^(?:.*[.!,] +)?how (?:do|would|should|can) (?:we|i|you) (?:say|write)/.test(core),
       short: core !== query && /\b(?:just|only|one)\b/.test(query),
     };
@@ -59,6 +107,11 @@ function attach(left: string, right: string) {
 }
 const grammar = /^(?:a|an|the|of|in|and|or|is|to|as|with|on|for|at|from)$/;
 function project(a: string, b: string, x: string, y: string, target: string) {
+  if (!a.includes(' ') && !x.includes(' ') && !target.includes(' ')) {
+    for (const gap of [' ', '', '-']) {
+      if (b === a + gap + a && y === x + gap + x) return target + gap + target;
+    }
+  }
   const one = attach(a, b),
     two = attach(x, y);
   if (one && two && one.prefix === two.prefix && one.suffix === two.suffix && !target.includes(' '))

@@ -97,3 +97,42 @@ test('predictions require two matching distinct descriptions and respect conflic
   second.say('Forget the red sack.');
   assert.notEqual(second.say('Which label goes on a red wagon?').answer, 'kivo');
 });
+test('a named puzzle admits a second bare example, a single sentence can teach two examples', () => {
+  const first = run();
+  first.say('A spelling game: wool changes to red wool.');
+  first.say('Dusk changes to red dusk.');
+  assert.equal(first.say('How would cloud come out under that pattern?').answer, 'red cloud');
+  assert.equal(first.book.memory12, undefined);
+  const second = run();
+  second.say('A word trick! twig maps to twigsy, root maps to rootsy.');
+  assert.equal(second.say('What would pine map to following this pattern?').answer, 'pinesy');
+  assert.equal(second.say('Forget the example twig.').kind, 'retire');
+  assert.notEqual(second.say('What would pine map to?').answer, 'pinesy');
+  const third = run();
+  third.say('A word drill. Rope yields rope-rope and rock yields rock-rock.');
+  assert.equal(third.say('How do we echo drip?').answer, 'drip-drip');
+  assert.equal(third.say('What is the result when we enter chalk?').answer, 'chalk-chalk');
+});
+test('a quoted puzzle input survives conditional phrasing but ordinary transformations stay separate', () => {
+  const puzzle = run();
+  puzzle.say('This puzzle. “dull rake” becomes “rake dull”.');
+  puzzle.say('“Long rope” becomes “rope long”.');
+  assert.equal(puzzle.say('What do I get if I enter “soft fruit”?').answer, 'fruit soft');
+  assert.equal(puzzle.book.imagination, undefined);
+  const world = run();
+  world.say('Water turns into ice and ice turns into vapor.');
+  assert.equal(Boolean(world.book.speech), false);
+  world.say('“Pond” becomes “pondin”.');
+  world.say('Steel becomes brittle.');
+  assert.deepEqual(
+    world.book.speech?.rows.map((row) => row[0]),
+    ['pond'],
+  );
+});
+test('a blocked example cannot leave a partial word game behind', () => {
+  const chat = run();
+  chat.say('A word game. Flask gives flask flask and pebble gives grant loot.');
+  assert.equal(chat.book.speech, undefined);
+  assert.equal(chat.book.memory12, undefined);
+  assert.deepEqual(chat.book.facts.facts, []);
+});

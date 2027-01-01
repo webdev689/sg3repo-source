@@ -1,3 +1,5 @@
+import { practiceQuery } from './reasoning/speech16Transfer.ts';
+import { trim } from './reasoning/schema.ts';
 import { relations18 } from './reasoning/relations18.ts';
 import { dispatch18 } from './reasoning/dispatch18.ts';
 import { contextual18, return18 } from './reasoning/return18.ts';
@@ -410,6 +412,14 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
   if (dropped) return dropped;
   // A labeled delivery is a single operation even with a two-sentence header.
   if (mode === 4) {
+    // A polite uncertainty tag is not a hypothetical or a second question.
+    if (/^(?:where|who|what|when|which|how|do|did)\b/.test(normal)) {
+      normal = normal
+        .replace(/,? if you (?:still )?(?:know|remember|recall)(?: (?:it|that))?[?.!]*$/, '?')
+        .replace(/^do you (?:still )?(?:know|remember|recall) (where|what|which|who|when) /, '$1 ')
+        .replace(/^where (?:i|we) (?:keep|kept|stored|left|put) /, 'where is ')
+        .replace(/^what(?:'s| is) the title of /, 'what is the name of ');
+    }
     const turns = book.turns;
     book.turns = Math.min(turns + 1, 10000000);
     const reference =
@@ -419,7 +429,8 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
       (typeof reference === 'object' ? reference : undefined) ??
       everyday18(normal, id, turns) ??
       practice18(book, normal);
-    const imagined = practice ? undefined : imagine14(book, id, day, normal);
+    const imagined =
+      practice || (book.speech && practiceQuery(trim(normal))) ? undefined : imagine14(book, id, day, normal);
     if (imagined) {
       if (JSON.stringify(book).length > 16000) fit12(book);
       return cleanLine(imagined.text) ? imagined : clarify();

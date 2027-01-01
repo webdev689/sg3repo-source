@@ -137,3 +137,22 @@ test('a recipient can forget an explicitly shared glossary entry without changin
   assert.doesNotMatch(JSON.stringify(peer), /pearlcoat/);
   assert.equal(radio.say('What do we call frost?').answer, 'pearlcoat');
 });
+test('local expressions work in both directions with new communities and embedded requests', () => {
+  const { say } = contact();
+  say("Around here, 'silver tide' means a holiday.");
+  assert.equal(say('If we say we want a silver tide, what are we requesting?', 2).answer, 'a holiday');
+  assert.equal(say('What do people around here call a holiday?', 3).answer, 'silver tide');
+  say("Whenever the painters shout 'wind the clock', they mean shut the shutters.", 4);
+  assert.equal(say('How do they ask us to shut the shutters?', 5).answer, 'wind the clock');
+  assert.equal(say('If they tell us to wind the clock, what should we shut?', 6).answer, 'shut the shutters');
+});
+test('a named class and a scoped idiom can share a first noun without confusing their meanings', () => {
+  const { say } = contact();
+  say('In the garden, we call a rake a willow fork.');
+  say('A willow flute is an instrument.', 2);
+  assert.equal(say('What do locals call a rake?', 3).answer, 'willow fork');
+  assert.equal(say('What does willow flute mean here?', 4).answer, 'instrument');
+  assert.doesNotMatch(say('What does willow mean here?', 5).text, /rake|instrument/i);
+  say('Forget the willow flute.', 6);
+  assert.doesNotMatch(say('What does willow flute mean here?', 7).text, /instrument/i);
+});

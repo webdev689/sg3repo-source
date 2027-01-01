@@ -119,3 +119,50 @@ export function eraseNickname(book: Notebook, term: string) {
   eraseReview(book, names);
   return true;
 }
+
+// Remove a property, not the whole object. Names of attributes can also be
+// questions ("where I put it"), so normalize them before consulting a store.
+export function propertyRequest(text: string) {
+  const descriptor =
+    /^((?:colou?r|material|shape|location|size|price|owner|origin|weight)) (?:of|for) (.+)$/.exec(text) ??
+    /^what (colou?r|material|shape|size|price|weight) (.+?) (?:is|was|has|had)(?: made of)?$/.exec(text);
+  const possessive = /^(.+?)'s (colou?r|material|shape|location|size|price|owner|origin|weight)$/.exec(text);
+  const where =
+    /^where (?:(?:i|we) (?:keep|kept|left|stored?|put|hid|hide|stashed?|placed?|found) (.+)|(.+?) (?:is|was|went))$/.exec(
+      text,
+    );
+  const substance = /^what (.+?) (?:is|was) made (?:of|from)$/.exec(text);
+  const key = descriptor?.[2] ?? possessive?.[1] ?? where?.[1] ?? where?.[2] ?? substance?.[1];
+  const slot = descriptor?.[1] ?? possessive?.[2] ?? (where ? 'location' : 'material');
+  if (key) return { item: bare(key.replace(/^(?:our|my) /, '')), slot: slot.replace('colour', 'color') };
+  return;
+}
+
+export function eraseProperty(book: Notebook, item: string, slot: string) {
+  const values = new Set<string>();
+  const matching = (subject: string, relation: string, value: string) => {
+    if (subject !== item || !(relation === slot || relation.startsWith(slot + ' when '))) return false;
+    if (value) values.add(value);
+    return true;
+  };
+  remove12(book, matching);
+  if (book.details)
+    book.details.rows = book.details.rows.filter(([subject, relation, value]) => !matching(subject, relation, value));
+  const world = book.extra11?.world;
+  if (slot === 'location' && world)
+    world.events = world.events.filter(([action, subject, target]) => {
+      if (subject !== item || action === 'title' || action === 'goal') return true;
+      values.add(target);
+      return false;
+    });
+  if (!values.size) return false;
+  book.facts.facts = book.facts.facts.filter(
+    ([subject, relation, value]) => subject !== item || relation !== 'is' || !values.has(value),
+  );
+  const related = (value: string) => [...values].some((word) => word && hit(value, word));
+  book.social.topics = book.social.topics.filter((note) => !related(note));
+  if (related(book.social.point)) book.social.point = '';
+  if (related(book.social.aside)) book.social.aside = '';
+  eraseReview(book, values);
+  return true;
+}

@@ -206,8 +206,8 @@ export function describe18(book: Notebook, line: string): Thought | undefined {
     end,
   );
   if (supplies && count.test(supplies[1]!)) {
-    const key = supplies[2]!;
-    if (/^(?:people|members|pilots|hands|sailors|crew members) (?:on|in) (?:the|our) (?:crew|team)$/.test(key))
+    const key = supplies[2]!.replace(/ (?:in|on|at|under|inside) (?:our|my|the|an?) [a-z-]+$/, '');
+    if (/^(?:people|members|pilots|hands|sailors|crew members) (?:on|in) (?:the|our) (?:crew|team)$/.test(supplies[2]!))
       return assert('crew', 'count', supplies[1]!, cap(supplies[1]!) + ' of you. How long have you worked together?');
     if (/^[a-z-]+(?: [a-z-]+)?s$/.test(key)) {
       const known = facts12(book).filter(

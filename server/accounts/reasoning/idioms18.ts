@@ -15,7 +15,8 @@ const means =
 // quotation. Mere repetition of a line is not a teaching event.
 const saying =
   /^(?:the |our |my )?([a-z-]+(?: [a-z-]+)?) (?:here |there )?(?:used to |would |often )?(?:say|says|said|yell|shout|call out) (["'].+?["']) (?:when|whenever|if|instead of|to mean|for) (.+)$/;
-const community = /^(?:to|for) (?:us|me|them), |^(?:back )?where (?:i|we|they) (?:grew up|come from|lived|worked), /;
+const community =
+  /^(?:a?round here|hereabouts|locally|in these parts|here)[,:] |^(?:to|for) (?:us|me|them), |^(?:back )?where (?:i|we|they) (?:grew up|come from|lived|worked), /;
 const around = / (?:around here|hereabouts|in (?:my|our|their|the) (?:dialect|language|lingo|slang|jargon))$/;
 const localPair = /^(.+?) (?:means|is|was|stands for|translates to) (.+)$/;
 const nick =
@@ -23,6 +24,15 @@ const nick =
 // Normalize a generic household vocabulary construction, leaving requests
 // about specific people subject to the ordinary privacy filter.
 export function dialectContext(text: string) {
+  // Remove the adverb only from a teaching clause. A question retains it
+  // as a reference to the current setting.
+  if (
+    /^(?:a?round here|hereabouts|locally|in these parts|here)[,:] .+? (?:means|stands for|is|was|translates to) /.test(
+      text,
+    )
+  )
+    return text.replace(/^[^,:]+[,:] /, 'to us, ');
+
   if (
     /\b(?:aunt|uncle|grandmother|grandfather|parent|child|cousin|daughter|son|niece|nephew|relative|partner)\b/.test(
       text,
@@ -62,7 +72,10 @@ export function spokenLesson(body: string, where: string) {
     means.exec(phrase) ??
     (marked && !/^(?:my|our|her|his|their|your|it|that|this) /.test(phrase) ? localPair.exec(phrase) : null);
   if (gloss) return { name: bare(strip(gloss[1]!)), value: strip(gloss[2]!), place };
-  const quote = saying.exec(phrase);
+  const quote =
+    /^(?:when|whenever) (?:the |our |my )?([a-z-]+(?: [a-z-]+)?) (?:say|says|said|shout|call out) (["'].+?["']),? (?:they|we|he|she) (?:mean|means|meant|are saying) (.+)$/.exec(
+      phrase,
+    ) ?? saying.exec(phrase);
   if (quote) {
     const group = quote[1]!.replace(/ (?:here|there|often|would)$/, '');
     return {
@@ -78,7 +91,7 @@ export function spokenLesson(body: string, where: string) {
 // physical item. An unqualified follow-up can only use the active pointer.
 export function expressionUse(query: string, question: boolean) {
   const reference =
-    /\b(?:asks? for|asked for|asking for|called for|ordered|mean by|saying|actually doing|really doing|warning|warned|referring to|in (?:plain|ordinary|other) words|which (?:item|room|object)|what (?:item|object|problem)|ordinary (?:word|term|name))\b/.test(
+    /\b(?:(?:asks?|asked|asking|tell|tells|told) (?:me|you|us|them) to|(?:i|we|they) say (?:i|we|they) (?:need|want)|asks? for|asked for|asking for|called for|ordered|mean by|saying|actually doing|really doing|warning|warned|referring to|in (?:plain|ordinary|other) words|which (?:item|room|object)|what (?:item|object|problem)|ordinary (?:word|term|name))\b/.test(
       query,
     );
   const report =

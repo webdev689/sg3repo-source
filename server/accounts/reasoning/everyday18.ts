@@ -111,6 +111,36 @@ export function uncertainty18(line: string, reply: Thought): Thought {
     return reply;
   const query = trim(line.split(/(?<=[.!?])\s+/).at(-1)!);
   if (
+    /^do you (?:still )?(?:know|remember|recall) (?:the |our |my )?.+(?:'s (?:nick)?name| (?:called|named)| title)$/.test(
+      query,
+    ) &&
+    /^(?:unknown|talk|smalltalk|curious)$/.test(reply.kind)
+  )
+    return { kind: 'uncertain', text: 'I don’t have that name in my notes.' };
+  // A fact question with no supporting note should not become a social
+  // prompt about the first word. Preserve a real request for disambiguation.
+  if (
+    /^(?:talk|unknown|ask|curious|topic|social|smalltalk|clarify)$/.test(reply.kind) &&
+    !/which (?:one|of|meaning)|do you mean|could you clarify|are you asking|more than one|conflict|disagree|depends/i.test(
+      reply.text,
+    )
+  ) {
+    if (
+      /^(?:what|which|where)\b/.test(query) &&
+      /\b(?:name|nicknames?|title|named|called)\b/.test(query) &&
+      !/\b(?:you|your|should|could|might|would|suggest|idea|if)\b/.test(query)
+    )
+      return { kind: 'uncertain', text: 'I don’t have a name for that. What do you call it?' };
+    if (
+      /^(?:what|which) (?:colou?r|material|shape|size|price|weight|fabric) (?:is|was|are|were) (?:the|my|our)\b/.test(
+        query,
+      )
+    )
+      return { kind: 'uncertain', text: 'I don’t have that detail in my notes.' };
+    if (/^where (?:is|was|are|were) (?:my|our)\b/.test(query))
+      return { kind: 'uncertain', text: 'I don’t know where it is. Where did you last see it?' };
+  }
+  if (
     /\b(?:what (?:does|did) .+ mean|what is the meaning of|what's the meaning of|define|translate)\b/.test(query) &&
     !/(?:don't know|don’t know|uncertain|which meaning|two meanings|which place|depends|which one|more than one)/.test(
       reply.text,

@@ -10,7 +10,7 @@ import { trim, hit, list, unique } from './schema.ts';
 import { gloss, keyOf, roleName, local, valid, setting, scene, scopedLesson } from './scope18.ts';
 
 const reversePattern =
-  /\b(?:slang|phrase|saying|term|expression|code|word|nickname|name|way of saying|short) (?:for |to |means? )|\bhow (?:would|do|did|should|can) .*say\b|\bwhat (?:do|did|would|should) (?:they|we|i|you|(?:my|our|the|your) [a-z-]+(?: [a-z-]+)?) call\b|\b(?:saying|word|phrase) that tells us to\b|^what means\b/;
+  /\b(?:slang|phrase|saying|term|expression|code|word|nickname|name|way of saying|short) (?:for |to |means? )|\bhow (?:would|do|did|should|can) .*(?:say|(?:tell|ask) (?:me|us|you|someone|them) to)\b|\bwhat (?:do|did|would|should) (?:they|we|i|you|(?:people|folks|locals|everyone|others)(?: (?:a?round )?here)?|(?:my|our|the|your) [a-z-]+(?: [a-z-]+)?) call\b|\b(?:saying|word|phrase) that tells us to\b|^what means\b/;
 const requested =
   /^(?:how|what|which|where|can|could|do|did|would|when|who|give me|explain|define|translate|interpret|decode|if|suppose|of the saying|forget)\b/;
 const askAbout =
@@ -105,8 +105,10 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   const reverse = reversePattern.test(main);
   const { reference, report } = expressionUse(main, question);
   if (!hasLocal && !reverse && !reference && !report && !askAbout.test(main)) return;
-  if (!hasLocal && !book.memory12?.rows.some((row) => row[1] === 'means')) return;
-  const all = facts12(book).filter((row) => !row.retired && !row.negative && row.source === undefined);
+  const defining = /\bwhat (?:does|do) (.+?) (?:means?|stand for)(?: (?:a?round )?here)?$/.exec(main)?.[1];
+  if (!hasLocal && !book.memory12?.rows.some((row) => row[1] === 'means' || (defining && row[1] === 'kind'))) return;
+  const evidence = facts12(book);
+  const all = evidence.filter((row) => !row.retired && !row.negative && row.source === undefined);
   const asks = question || requested.test(main);
   // In 'if I ask for <word>, what goes in ...?' the destination
   // belongs to the action. An explicit outside restriction still wins.
@@ -166,6 +168,27 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   const known = all.filter((row) => row.relation.startsWith(local) && choicesFor(row));
   if (!known.length && !reverse && !reference && !report && !askAbout.test(body)) return;
   const general = all.filter((row) => row.relation === 'means' && choicesFor(row));
+  // A class statement is weaker than a glossary entry. Use it only
+  // for an exact, explicit definition question without a competing sense.
+  if (defining && !known.length && !general.length && !where && !outside && !reverse) {
+    const exact = all.filter(
+      (row) =>
+        row.relation === 'kind' &&
+        keyOf(row.subject) === keyOf(defining) &&
+        valid(row.subject, 48) &&
+        valid(row.object, 68),
+    );
+    if (exact.length === 1) {
+      const entry = exact[0]!;
+      point12(book, entry.subject, evidence.indexOf(entry));
+      return {
+        kind: 'recall',
+        subject: entry.subject,
+        answer: entry.object,
+        text: 'You described “' + entry.subject + '” as a kind of ' + entry.object + '.',
+      };
+    }
+  }
   if (known.length) {
     for (const [subject, object, day] of book.speech?.rows ?? []) {
       const fact = { subject, object, day, relation: 'means' };
@@ -209,13 +232,7 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
     };
   const name = item.subject,
     value = item.object;
-  point12(
-    book,
-    name,
-    facts12(book).findIndex(
-      (row) => row.subject === name && row.relation === item.relation && !row.retired && row.object === value,
-    ),
-  );
+  point12(book, name, evidence.indexOf(item));
   const place = item.relation.slice(local.length);
   const meaning = gloss(place, name, value);
   if (reference && !reverse && !/\b(?:verb|noun|object|action)\b/.test(body)) {

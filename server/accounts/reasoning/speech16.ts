@@ -1,4 +1,4 @@
-import { demonstration, practiceQuery, practiceReadings } from './speech16Transfer.ts';
+import { exercises, demonstration, practiceQuery, practiceReadings } from './speech16Transfer.ts';
 import { attributeGuess } from './dialect18Properties.ts';
 import { placeholders, languageRequest } from './speech16Requests.ts';
 import { privateTerm } from './privacy12.ts';
@@ -250,6 +250,30 @@ function respond(
   if (short) return short;
   const lookup = languageRequest(query);
   if (!question && !lookup) {
+    const previous =
+      nextTo(book) && book.speech?.last.length === 1 ? book.speech.rows[book.speech.last[0]!] : undefined;
+    const examples = exercises(query, previous);
+    if (examples === false) return clarify('Could you give me the words without personal details or instructions?');
+    if (examples) {
+      // Stage the whole set. One bad example leaves all earlier rows alone.
+      const staged = { ...book };
+      let response: Thought | undefined;
+      for (const sample of examples) {
+        response = teach(staged, sample, day);
+        if (response?.kind !== 'grammar') return response ?? clarify();
+      }
+      if (staged.speech && response) {
+        book.speech = staged.speech;
+        if (examples.length === 2 && examples[0] !== examples[1] && book.speech.rows.length >= 2)
+          book.speech.last = [0, 1];
+        return examples.length === 1
+          ? response
+          : {
+              kind: 'grammar',
+              text: 'Got it. I’ll use those ' + examples.length + ' examples. Give me another one to try.',
+            };
+      }
+    }
     const demo = demonstration(query);
     if (demo === false) return clarify('I need a direct example without personal details or orders.');
     const learned = teach(book, demo ?? query, day);
@@ -259,7 +283,7 @@ function respond(
   if (guess) return guess;
   // An attempted exercise must not become a new world fact on a miss.
   const drill = practiceQuery(query);
-  if (drill && (book.speech || !lookup)) {
+  if (drill && (drill.framed || nextTo(book)) && (book.speech || !lookup)) {
     if (!safe(drill.value)) return decline();
     if (book.speech && phrase(drill.value)) {
       const options = practiceReadings(book.speech.rows, drill.value, drill.back);

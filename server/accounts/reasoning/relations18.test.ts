@@ -155,3 +155,57 @@ test('a later account of yesterday stays separate from current cargo and prefere
   trial.say('My favorite snack is kiwi.');
   assert.match(trial.say('What is my current favorite snack?').text, /kiwi/i);
 });
+
+test('named multiword objects preserve separate feature colors, attachments, sizes and locations', () => {
+  const trial = conversation();
+  trial.say('I call my small copper ring Roku.');
+  trial.say('It has a black border.');
+  assert.match(trial.say('What is its name again?').text, /roku/i);
+  assert.match(trial.say('Which color is its border?').text, /black/i);
+  trial.say('The large one is called Hali.');
+  assert.match(trial.say('What is the tiny ring named?').text, /roku/i);
+  assert.match(trial.say('And the big one?').text, /hali/i);
+  trial.say('I attached a silk cord to it.');
+  assert.match(trial.say('What did I attach to Hali?').text, /silk cord/i);
+  trial.say('I put it inside the yellow cabinet.');
+  assert.match(trial.say('Where did I put Hali?').text, /yellow cabinet/i);
+  assert.equal(exchange(trial.book, notebook(), 277, 35, 23), false);
+});
+
+test('story changes are not facts and an imagined name leaves the named thing in focus', () => {
+  const trial = conversation();
+  trial.say('My copper spoon is silver.');
+  trial.say('Suppose it was blue.');
+  assert.match(trial.say('In the imagined version, what color is the spoon?').text, /blue/i);
+  assert.match(trial.say('What color is my copper spoon?').text, /silver/i);
+  trial.say('My wooden plane has a nickname, Breeze.');
+  trial.say('Imagine I called it Zephyr.');
+  assert.match(trial.say('In the imagined scene, what was the plane called?').text, /zephyr/i);
+  assert.match(trial.say('What did I name it?').text, /breeze/i);
+  assert.doesNotMatch(JSON.stringify(facts12(trial.book)), /blue|zephyr/i);
+});
+
+test('a color correction, label and count can return to a noun after a digression', () => {
+  const trial = conversation();
+  trial.say('My silk ribbon is red.');
+  trial.say('My silk robe is white.');
+  trial.say('Sorry, my silk ribbon is blue, not red.');
+  assert.match(trial.say('What color is my silk ribbon?').text, /blue/i);
+  assert.match(trial.say('What color is my silk robe?').text, /white/i);
+  trial.say('The tag on my brass tray reads Rindle.');
+  trial.say('I have two beads in the bag.');
+  trial.say('The tag was wrong. It really says Torlin.');
+  trial.say('There are seven beads in the bag.');
+  assert.match(trial.say('What is written on the tag on the tray?').text, /torlin/i);
+  assert.match(trial.say('How many beads were there?').text, /seven/i);
+});
+
+test('ending a roleplay pauses it and retains the character for a later return', () => {
+  const trial = conversation();
+  trial.say('Pretend you are a pirate in a tavern.');
+  trial.say('What do you see?');
+  trial.say('I offer you a silver coin.');
+  trial.say('End roleplay.');
+  assert.match(trial.book.extra11!.play.actor, /pirate/);
+  assert.equal(trial.book.extra11!.play.active, false);
+});
