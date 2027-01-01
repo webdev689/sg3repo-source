@@ -10,7 +10,7 @@ import { ambition, chooseLine, confidence, detail, offer, proposed, reasonFor, r
 import { asksForCrew, cooperation, openCrew } from './commandCooperation.ts';
 import { asksForReturn, discussion, flightDetails, returning, startsDiscussion } from './commandConversation.ts';
 export { checkIn } from './commandConversation.ts';
-export { cooperation, type Cooperation } from './commandCooperation.ts';
+export { cooperation } from './commandCooperation.ts';
 export { exchange } from './commandExchange.ts';
 
 // No player text, names, locations or personal recollections survive in this short-lived cursor.

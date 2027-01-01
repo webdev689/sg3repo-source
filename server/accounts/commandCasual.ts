@@ -1,13 +1,12 @@
 import { cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
-import { focus, label, normalize, refer, sensitive } from './commandCasualRead.ts';
+import { label, normalize, privateData, refer } from './commandCasualRead.ts';
 import { cast, domain, thing, upper } from './commandCasualWorld.ts';
 import {
   age,
   alias,
   allowed,
   askAbout,
-  casual,
   comfort,
   good,
   mood,
@@ -28,7 +27,7 @@ export { casual, casualAsk, validCasual, type Casual } from './commandCasualMemo
 export function casualTurn(state: Casual, id: number, day: number, input: string): Turn {
   if (!age(state, id, day)) return { text: 'Let’s start over. What’s on your mind?', kind: 'privacy' };
   const line = normalize(input);
-  if (sensitive.test(input) || !cleanLine(input) || refusalForLine(foldedLine(input)))
+  if (privateData.test(input.toLowerCase()) || !cleanLine(input) || refusalForLine(foldedLine(input)))
     return { text: 'Let’s leave personal details out of this. What else is on your mind?', kind: 'privacy' };
   const previous = state.last,
     point = state.point,
@@ -54,27 +53,6 @@ export function casualTurn(state: Casual, id: number, day: number, input: string
       'Can you say that another way?';
     state.loop = Math.min(150, previous === kind ? state.loop + 1 : 0);
     return { text: reply, kind, ...(topic && good(topic) && { subject: topic }) };
-  }
-  if (
-    /^(?:forget (?:everything|me|all (?:of )?(?:this|it)|our (?:chat|conversation))|clear (?:my |our )?(?:memory|history|chat)|start over)$/.test(
-      line,
-    )
-  ) {
-    Object.assign(state, casual(), { day, owner: id });
-    return say('forget', 'Fresh start. I’ve cleared my notes about our chats.');
-  }
-  if (/^(?:forget|drop|stop mentioning|don’t mention|don't mention)\b/.test(line)) {
-    const remove =
-      focus(line.replace(/^(?:forget|drop|stop mentioning|don't mention)\s+(?:about )?(?:my )?/, '')) || point;
-    const removed = new Set([remove]);
-    state.facts = state.facts.filter(([, key, value]) => {
-      if (key !== remove && value !== remove && !line.includes(value) && !line.includes(key)) return true;
-      removed.add(value);
-      return false;
-    });
-    state.topics = state.topics.filter((topic) => !removed.has(topic));
-    state.point = state.aside = '';
-    return say('forget', 'All right. I’ll drop it.');
   }
   if (
     /^(?:never mind|nevermind|can we (?:change|switch) (?:the )?(?:topic|subject)|change (?:the )?(?:topic|subject)|something else|let's talk about something else|move on|no advice|just listen|i just (?:want|need) to vent)$/.test(
@@ -210,7 +188,7 @@ export function casualTurn(state: Casual, id: number, day: number, input: string
   ) {
     return say(
       'answer',
-      'I’m an AI commander. I can follow parts of our conversation, but I don’t have a human life off the radio.',
+      'I’m an AI commander. I can follow parts of our conversation. I don’t have a human life off the radio.',
     );
   }
   if (
@@ -326,7 +304,9 @@ export function casualTurn(state: Casual, id: number, day: number, input: string
     );
   }
   if (
-    /^(?:bye|goodnight|good night|later|i gotta go|gotta go|see (?:you|ya)|talk later|gtg|night|take care)\b/.test(line)
+    /^(?:bye|goodnight|good night|later|(?:i )?(?:have to|got to|gotta|need to) (?:go|leave|run|sleep)|i should go|see (?:you|ya)|talk later|gtg|night|take care)\b/.test(
+      line,
+    )
   )
     return say(
       'farewell',
@@ -440,7 +420,7 @@ export function casualTurn(state: Casual, id: number, day: number, input: string
     /^i (?:really |absolutely |actually |kind of |always |just |still |used to )?(like|love|hate|enjoy|prefer|adore|dislike|don't like|can't stand|am into|am a fan of|wish i had|want|have|own|got) (.+)/.exec(
       line,
     );
-  if (taste) {
+  if (taste && !/^(?:have|got) to /.test(taste[1] + ' ' + taste[2])) {
     const raw = taste[2]!.replace(/\s+to\b.+$/, '');
     const value = refer.test(raw) ? point : label(raw.replace(/^to |^\d{1,3} /, ''));
     const kind: Note = /hate|don't|stand|dislike/.test(taste[1]!)

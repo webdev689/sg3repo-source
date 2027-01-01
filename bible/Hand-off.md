@@ -63,6 +63,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and First Watch shows both kinds of shop** ([[The Armory and the Honorblade]], [[The Score and the Sounds]],
   [[Sol Court Market Walk]]). Shops & resources, under Commander, says what each currency is for. Not yet known: how
   the recoil feels with a pad and on a real phone, and how it goes in a live Company.
+- **Five hundred AI commanders fly the war beside the players: they can join a Company, crew a mission, stand in Sol
+  Court and orbit, buy and lose their own gear, learn from the field, and talk in chat by the game's own rules, with no
+  language model** ([[Friends and Companies]], [[The Shared Mission]]). Not yet known: how they talk and fight over
+  weeks of play, what they cost the live database with many players on, and how their panel feels on a real phone. Their
+  practice runs slowly lift every pilot's mood, and the owner has yet to say whether that is wanted.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.

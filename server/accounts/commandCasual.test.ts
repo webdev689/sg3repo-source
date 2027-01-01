@@ -173,11 +173,9 @@ test('private details, ill-formed state, wrong identities and time reversal neve
     assert.equal(validCasual({ ...state, ...patch }), false);
   }
   assert.doesNotMatch(turn(casual(), 'who is my dog?').text, /cinnamon/i);
-  assert.equal(turn(state, 'forget my dog').kind, 'forget');
-  assert.doesNotMatch(JSON.stringify(state), /cinnamon/);
 });
 
-test('many novel player labels never expand storage beyond the cap, and forgetting erases them', () => {
+test('many novel player labels never expand storage beyond the cap', () => {
   const state = casual();
   for (const letter of 'abcdefghijklmnopqrstuvwxy') {
     const topic = 'frost' + letter + 'spark';
@@ -188,9 +186,6 @@ test('many novel player labels never expand storage beyond the cap, and forgetti
   const copy = persist(state);
   assert.doesNotMatch(JSON.stringify(copy), /frosta/);
   assert.match(turn(copy, 'what do i like?').text, /frostyspark/);
-  assert.equal(turn(copy, 'forget everything').kind, 'forget');
-  assert.doesNotMatch(JSON.stringify(copy), /frost/);
-  assert.equal(casualAsk(copy, 5, 2), undefined);
 });
 test('all pilots distinguish a reversed question from an answer and release expired moods from check-ins', () => {
   for (let id = 0; id < 500; id++) {

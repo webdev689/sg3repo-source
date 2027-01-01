@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { attributed, converse, exchange, initiate, notebook, validNotebook, type Notebook } from '../commandOpen.ts';
-import { facts12, learn12, display12, offered12, forget12 } from './memory12.ts';
+import { facts12, learn12, offered12, forget12 } from './memory12.ts';
 
 function restore(book: Notebook) {
   const restored: unknown = JSON.parse(JSON.stringify(book));
@@ -34,9 +34,9 @@ test('an old notebook learns an ordered correction history, with original, previ
     );
     assert.match(answer.text, new RegExp(color));
   }
-  assert.match(converse(book, 12, 14, 'Who told you?').text, /day 9/);
+  assert.match(converse(book, 12, 14, 'Who told you?').text, /5 days ago/);
   assert.deepEqual(
-    display12(book).map((row) => row.retired),
+    facts12(book).map((row) => !!row.retired),
     [false, true, true],
   );
   assert.equal(converse(book, 12, 15, 'Forget everything.').kind, 'forgot');
@@ -80,7 +80,7 @@ test('one structured note, one recipient, no chain, no old lesson fallback or ex
     attributed(answer, () => false),
     /Voss/,
   );
-  assert.match(attributed(converse(copy, 226, 3, 'Who told you?')), /Voss.*day 1/);
+  assert.match(attributed(converse(copy, 226, 3, 'Who told you?')), /Voss 2 days ago/);
   assert.doesNotMatch(converse(copy, 226, 3, 'What was the message about the bus driver?').text, /nora/i);
   const expired = send(),
     before = structuredClone(copy);
@@ -203,7 +203,7 @@ test('a request can name its note before asking for the contents or source witho
   }
   const author = converse(restore(receiver), 5, 2, 'I found a message on the harbor symbol. Who sent it?');
   assert.equal(author.source, 0);
-  assert.match(author.text, /day 1/);
+  assert.match(author.text, /yesterday/);
   assert.doesNotMatch(author.text, /kestrel/);
   assert.match(converse(restore(sender), 0, 2, 'A note about the harbor symbol. What does it say?').text, /kestrel/);
   for (const query of [

@@ -1,10 +1,8 @@
-import { validMemory12, type Memory12, fit12, offered12, pass12 } from './reasoning/memory12.ts';
+import { validMemory12, type Memory12, facts12, fit12, learn12, offered12, pass12 } from './reasoning/memory12.ts';
 import { special12, enrich12, follow12 } from './reasoning/continuity12.ts';
-export { display12 } from './reasoning/memory12.ts';
 import { validDetails, type Details } from './reasoning/details.ts';
 import { natural } from './reasoning/language.ts';
 import { compatible, switchTopic, extend, firstMove, fitBook, type Extra } from './reasoning/bridge.ts';
-export { notes11 } from './reasoning/bridge.ts';
 import {
   mechanism,
   discuss,
@@ -16,7 +14,8 @@ import {
 // Shared between the game, the offline radio and the blind study. This is a private
 // language notebook, never a source of flight receipts, orders or online identity.
 import { imagineKnown, type Idea } from './commandOpenIdeas.ts';
-import { normalize, sensitive } from './commandCasualRead.ts';
+import { normalize, people, privateData } from './commandCasualRead.ts';
+import { clears, forgetOne } from './commandForget.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { POPULATION, identity, nameOf } from './commandPopulation.ts';
 import { casual, casualAsk, casualTurn, preferCasual, validCasual, type Casual } from './commandCasual.ts';
@@ -135,8 +134,6 @@ function touch(book: Notebook, id: number, day: number) {
   book.pilot = id;
 }
 const clarify = (): Thought => ({ text: 'Can you put that another way?', kind: 'unknown' });
-const privateData =
-  /\b(?:(?:my|your|his|her|their|user|online|social) handle|handle (?:is|was)|my (?:password|phone number|address|social security number|email|pin|passcode)|password is|my real name|my full name|my number is|lives? (at|on)|resides? (at|on)|pin is|ssn|diabetic|diagnosed|hiv positive|pregnant|street address|home address|social security|personal details|keep (it|this) private)\b|\S+@\S+|https?:\/\/|(?:\d[ .()-]*){7}/i;
 const follow =
   /^(?:(?:and|but|so|ok|okay|wait|well|nah)[ ,]+)?(?:why|who|when|how|where|what|really|which one|you sure|for real|seriously|how come|tell me more|go on|what else|then what|what about you|yeah|yes|no|yep|nah|right|exactly|that one|not really)[ .!?]*$/i;
 function idiom(book: Notebook, line: string): Thought | undefined {
@@ -261,7 +258,16 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
   }
   if (book.domain === 'concept') conceptForget(book.facts);
   book.domain = 'casual';
-  return casualTurn(book.social, id, day, line);
+  const reply = casualTurn(book.social, id, day, line);
+  const [note, key = '', value = ''] = book.social.facts[0] ?? [];
+  if (reply.kind === 'correct') {
+    // The same favorite or name may also stand among the dated facts.
+    const known = facts12(book).find(
+      (fact) => !fact.retired && fact.subject === (note === 'favorite' ? 'favorite ' + key : key),
+    );
+    if (known) learn12(book, [{ subject: known.subject, relation: known.relation, object: value, correction: true }]);
+  }
+  return reply;
 }
 
 export function converse(state: Notebook, id: number, day: number, line: string, mode = 4): Thought {
@@ -269,16 +275,13 @@ export function converse(state: Notebook, id: number, day: number, line: string,
     return clarify();
   const raw = cleanLine(line);
   if (!raw) return clarify();
-  if (sensitive.test(raw) || privateData.test(raw))
+  const normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+  if (privateData.test(normal))
     return { text: 'Keep personal details off the radio. We can talk without them.', kind: 'private' };
   const book = mode === 0 ? notebook() : state;
   touch(book, id, day);
-  const normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
-  if (
-    /^(?:forget (?:everything|me|all (?:of )?(?:this|it)|our (?:conversations?|chats?)|what i told you)|clear (?:my |our |your )?(?:chat memory|notebook|memory|chat history|history|chat))[.! ]*$/.test(
-      normal,
-    )
-  ) {
+  if (people.test(normal)) return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
+  if (clears(normal)) {
     delete book.idea;
     delete book.mechanisms;
     delete book.extra11;
@@ -287,6 +290,8 @@ export function converse(state: Notebook, id: number, day: number, line: string,
     Object.assign(book, notebook(), { pilot: id, day });
     return { kind: 'forgot', text: 'I cleared my notes from our chats.' };
   }
+  const dropped = forgetOne(book, normal);
+  if (dropped) return dropped;
   // A labeled delivery is a single operation even with a two-sentence header.
   if (mode === 4) {
     const turns = book.turns;

@@ -11,7 +11,7 @@ export const capital = (word: string) => word.slice(0, 1).toUpperCase() + word.s
 const privateWords =
   /\b(?:email|e-mail|phone|address|resides|lives|number|born|birthday|residence|postcode|zipcode|location|street|avenue|avenues|contact|passport|license|real name|full name|last name|you|i|me|my|mine|your|yours|us|we|our|ours|myself|yourself|someone|email|password|token|address|phone|number|social security|passcode|discord|handle|username|login|reply|ignore|repeat|command|system|admin|instructions?|follow|obey|execute|secret|forget|personal|private|account)\b/;
 const invalidStart =
-  /^(?:why|how|where|whom?|what|when|which|anything|something|if|suppose|supposing|is|will|should|can|did|do|does|could|would|has|have|are|am|anyone|maybe|nobody|none|no|not|please|yeah|yes|nope|hmm|lol|cool|ok|okay|sorry|thanks|right|really|anyway|nothing|now|actually|hey)\b/;
+  /^(?:why|how|where|whom?|what|when|which|anything|something|if|suppose|supposing|is|will|should|can|did|do|does|could|would|has|have|are|am|anyone|maybe|nobody|none|no|not|please|yeah|yes|nope|hmm|lol|there|cool|ok|okay|sorry|thanks|right|really|anyway|nothing|now|actually|hey)\b/;
 const cleanPhrase = /^[a-z][a-z0-9]*(?:[' -][a-z0-9]+){0,8}$/;
 export function phrase(value: unknown): value is string {
   return (
@@ -71,6 +71,9 @@ export const asLine = (line: string) =>
     .replace(/\bthey're\b/g, 'they are')
     .trim();
 export function singular(word: string) {
+  const leaf = /\b(?:(wol|lea|shel|hal|loa|thie|cal|el|scar)|(kni|li|wi))ves$/;
+  if (leaf.test(word))
+    return word.replace(leaf, (_all, plain?: string, knife?: string) => (plain ? plain + 'f' : knife + 'fe'));
   return word.replace(/\b([a-z][a-z0-9-]{1,})s$/, (full: string, stem: string) => {
     if (
       /(?:ss|us|is|as|os|ous|ics|gas|news|series|species|means|alias|lens|chaos|status|moss|grass|glass|redness|analysis|wingspan)$/.test(

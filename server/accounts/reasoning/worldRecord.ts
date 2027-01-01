@@ -136,6 +136,9 @@ const transfer =
   /^(.+?) (?:just |has |had |then |now )*(?:gives?|gave|given|hands?|handed|passes?|passed|lends?|lent|sends?|sent|brings?|brought|delivers?|delivered|sells?|sold|tosses|tossed) (.+?)(?: back| over)? to (.+)$/;
 const transfer2 =
   /^(.+?) (?:just |has |had |then |now )*(?:gives?|gave|hands?|handed|passes?|passed|lends?|lent|sends?|sent|brings?|brought|delivers?|delivered|sells?|sold|tosses|tossed) ((?:the |a )?[a-z'-]+) ((?:a |an |the |my |his |her |our )?.+)$/;
+// An hour, a rest or a state of mind is no place to find anyone.
+const nowhere =
+  /^(?:\d.*|(?:mid)?night|noon|midday|dawn|dusk|sunrise|sunset|morning|evening|afternoon|once|last|first|least|present|bed|sleep|rest|work|peace|stress|pressure|control|attack|fire|shape|time)$/;
 export function record(w: World, raw: string): Reply | undefined {
   const editing =
     /^(?:actually|no|nah|sorry|wait|hold up|i meant|correction|scratch that|my mistake|hang on|nope|make that|oops)\b/.test(
@@ -150,7 +153,8 @@ export function record(w: World, raw: string): Reply | undefined {
       /^(?:(?:now|then|and|next|later|at first|afterwards|after that|today|yesterday|right now|earlier|meanwhile|finally|last night|at the moment|eventually)[, ]+)+/,
       '',
     )
-    .replace(/,? not (?:in |on |under |at |with )?[a-z' -]+$/, '')
+    .replace(/\b(is|are|was|were|does|did|do)n't\b/g, '$1 not')
+    .replace(/(?<!\b(?:is|are|was|were|does|did|do)),? not (?:in |on |under |at |with )?[a-z' -]+$/, '')
     .replace(/^(it|he|she|there|[a-z]+)'s /, '$1 is ')
     .replace(/\b(?:they're) /, 'they are ')
     .replace(/^(?:i'm|im) /, 'i am ')
@@ -191,7 +195,7 @@ export function record(w: World, raw: string): Reply | undefined {
   const asThing = (word: string) => thing(w, word);
   const asActor = (word: string) => actor(w, word);
   const moving = (item: string, from: string | undefined, relation: string, target: string, actorLabel: string) => {
-    if (!item || !target || !actorLabel) return;
+    if (!item || !target || !actorLabel || nowhere.test(target)) return;
     const origin = from ? asThing(from) : '';
     if (origin && origin !== item && !scene(w.events).positions.has(item))
       remember(w, 'in', item, origin, '', witness, belief, '', false);
@@ -245,6 +249,11 @@ export function record(w: World, raw: string): Reply | undefined {
     if (!unit || unit === 'you' || (!w.events.length && !job(unit) && !exit[2])) return;
     const known = scene(w.events).positions.get(unit);
     return add('depart', unit, exit[2] ? asThing(exit[2]) : (known?.[2] ?? ''), unit);
+  }
+  const without = /^(.+?) (?:does|did|do) not (?:have|hold|own|carry|got) (.+)$/.exec(line);
+  if (without) {
+    const [unit, obj] = [asActor(without[1]!), asThing(without[2]!)];
+    return scene(w.events).positions.get(obj)?.[2] === unit ? add('absent', obj, unit) : undefined;
   }
   const drops =
     /^(.+?) (?:just |then |has |now )?(lost|loses|drops?|dropped|put down|sets? down|left behind) (.+)$/.exec(line);
@@ -301,6 +310,7 @@ export function record(w: World, raw: string): Reply | undefined {
       item === 'you' ||
       !dest ||
       position[3] === 'to' ||
+      nowhere.test(dest) ||
       /^(?:trouble|danger|love|charge|a hurry|fact|progress|place|pain|a mood|front|the mood|a good mood)$/.test(dest)
     )
       return;

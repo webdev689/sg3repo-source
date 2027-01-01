@@ -331,7 +331,7 @@ export function discoveryReply(
     case 'scene':
       if (!scene || 'conflict' in scene || !scene.mask)
         return say(
-          'Give me one scene at a time. Are we under fire, split up, near someone down, extracting, in sight of an enemy or hurt?',
+          'Give me one scene at a time. Are we hurt, split up or under fire? Is someone down, an enemy in sight, or extraction close?',
         );
       return say(checkScene(idea, assigned, scene, false, drill), 'scene', scene);
     case 'why':

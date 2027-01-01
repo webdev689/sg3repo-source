@@ -23,6 +23,9 @@ export const bare = (phraseText: string) => trim(phraseText).replace(/^(?:the|an
 export const cap = (phraseText: string) => phraseText.charAt(0).toUpperCase() + phraseText.slice(1);
 export const list = (items: string[], end = 'and') =>
   items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + end + ' ' + items.at(-1)!;
+/** How long ago a note was made, in the words a pilot says it. */
+export const ago = (today: number, day: number) =>
+  today <= day ? 'today' : today === day + 1 ? 'yesterday' : today - day + ' days ago';
 export const unique = <T>(items: T[]) => [...new Set(items)];
 export const token = (phraseText: unknown): phraseText is string =>
   typeof phraseText === 'string' && phraseText.length <= 48 && /^[a-z][a-z0-9 '-]*$/.test(phraseText);

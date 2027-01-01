@@ -423,6 +423,15 @@ expressions stay in the original notebook. A privately defined noun can help the
 but its definition stays private. The text filter is heuristic. Do not put sensitive information in chat.
 “Forget our chats” clears the addressed notebook. It leaves earlier copies with other pilots and does
 not erase chat history. The sweep removes inactive notebooks after 180 days. Account deletion cascades.
+“Forget the dock inspector” drops that subject alone from every part of the notebook, and the pilot says so when it
+holds nothing on it. Only `commandForget.ts` decides what a request to forget means.
+
+A phone number, a code, a birth date or a claim about a group of people is never stored. The pilot says so and moves
+on. A line about wanting to die or to harm oneself gets one plain answer that points to a person or a crisis line, and
+nothing is stored. A pilot dates what it was told by days ago, never by the number of a day.
+
+The 500 careers share one row of the accounts' database, which refuses a row of two million bytes. `archive` in
+`commandRehearsal.ts` keeps it under 1.8 million: past that, each pilot's oldest practice pages and comparisons go.
 
 The grammar and dialogue planner are local TypeScript. They do not call a language model. New vocabulary
 can fill supported grammatical roles. Indirect requests, long stories, changes of scene, and novel

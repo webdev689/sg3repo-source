@@ -1,6 +1,6 @@
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
-import { learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
+import { archive, learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
 import type { PatternBook } from './commandHabits.ts';
 import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
@@ -506,7 +506,7 @@ export async function population(database: Db, now: number) {
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
-        .bind(hour, JSON.stringify(records), row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null);
+        .bind(hour, archive(records), row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null);
       const [write] = await database.batch([checkpoint, ...saves]);
       if (!write!.meta.changes) continue;
     }

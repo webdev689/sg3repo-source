@@ -15,7 +15,24 @@ import { habits, noteHabit } from './commandHabits.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { roll, seedOf } from './commandTemper.ts';
 
-export function learnReturn(id: number, record: RecordOfService, hour: number, samples?: Observation[]) {
+// D1 refuses a row of two million bytes, and one refused save would end the watch for all 500.
+const ROOM = 1_800_000;
+/** The watch as it is saved. Past its room, every pilot's oldest practice pages and comparisons go first. */
+export function archive(records: RecordOfService[]) {
+  let body = JSON.stringify(records);
+  for (let keep = 9; body.length > ROOM && keep >= 0; keep--) {
+    for (const { research, causes } of records) {
+      if (research) research.pages = research.pages.sort((a, b) => b[1] - a[1]).slice(0, keep);
+      if (causes) causes.pairs = causes.pairs.sort((a, b) => b[3] - a[3]).slice(0, keep);
+    }
+    body = JSON.stringify(records);
+  }
+  return body;
+}
+export function learnReturn(id: number, record: RecordOfService, landed: number, samples?: Observation[]) {
+  // A talk or a range run may have reached these notes before a report from the hour just gone. It is still learned.
+  const pages = record.research?.pages.map((page) => page[1]) ?? [];
+  const hour = Math.max(landed, record.cognition?.[0] ?? 0, record.patterns?.[0] ?? 0, ...pages);
   for (const { plan, sample } of observations(samples) ?? []) {
     const score = sampleScore(sample);
     const source = sample & 4096 ? 'field' : 'observed';

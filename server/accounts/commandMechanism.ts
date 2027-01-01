@@ -5,6 +5,7 @@ import { inquiry, inquiryLine } from './commandMechanismInference.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { refusalForLine, foldedLine } from './chatWords.ts';
 import { capital } from './commandConceptGrammar.ts';
+import { ago } from './reasoning/schema.ts';
 import {
   assess,
   connected,
@@ -143,7 +144,7 @@ function evidence(book: Mechanism, node: string, pins: Pin[]) {
   }
   const trace = proof(book, node, pins);
   const row = trace.evidence.find(([effect, kind]) => effect === node && report(kind));
-  if (row) return 'You reported ' + sentence(row) + ' on day ' + row[3] + '.';
+  if (row) return 'You reported ' + sentence(row) + ' ' + ago(book.day, row[3]) + '.';
   const rules = trace.evidence.filter(
     ([effect, kind]) => rule(kind) && (kind !== 'block' || states.get(effect) === 'no'),
   );
@@ -307,7 +308,7 @@ function askAbout(book: Mechanism, request: Ask, pins: Pin[]) {
         proof(book, node, pins).evidence.find(([effect]) => effect === node) ??
         book.rows.find(([target, , inputs]) => node === target || inputs.includes(node));
       if (!row) return 'I have no report for ' + node + '.';
-      return 'You told me on day ' + row[3] + '. ' + capital(sentence(row)) + '.';
+      return 'You told me ' + ago(book.day, row[3]) + '. ' + capital(sentence(row)) + '.';
     }
     case 'inputs':
     case 'possible':
@@ -346,6 +347,8 @@ export function mechanismPrompt(state: Mechanism, id: number, day: number) {
   if (!linked(state, needed).length) return 'To check ' + named(state.focus) + ', is ' + named(needed) + ' active?';
   return;
 }
+const everyday =
+  /\b(?:open|closed|dies|died|dead|gone|empty|full|lost|clear|present|absent|available|ready|moving|out|up|down|came|comes?|went|goes|gets?|got|became|stays?|stayed|remain(?:s|ed)?|happens?|happened|starts?|started|returns?|returned|stops?|stopped)\b/;
 export function mechanismLine(line: string) {
   if (inquiryLine(line)) return true;
   const turn = parse(naturalForm({ pilot: -1, day: 0, rows: [] }, line) ?? line, 0);
@@ -378,6 +381,17 @@ export function discuss(state: Mechanism, id: number, day: number, line: string)
   const turn = parse(phrasing ?? line, day, recent ? state.focus : undefined);
   if (!turn) return;
   if (turn.kind === 'clarify') return clarify;
+  // A door is open and a pet has died without being a machine. Only a part of some rule is on or off for that.
+  if (
+    turn.kind === 'edit' &&
+    everyday.test(line.toLowerCase()) &&
+    !/\bboth\b/.test(line) &&
+    turn.rows.every(
+      ([node, kind]) =>
+        report(kind) && !state.rows.some((known) => !report(known[1]) && [known[0], ...known[2]].includes(node)),
+    )
+  )
+    return;
   const row: Mechanism = { pilot: id, day, rows: state.rows };
   let answer: string;
   if (turn.kind === 'edit') answer = write(row, turn);

@@ -27,7 +27,7 @@ test('the current value, original value, previous value and source use distinct 
   assert.doesNotMatch(ask('Which shade is it now?')!.text, /indigo|teal/);
   assert.match(ask('Who invented it?')!.text, /Sael/);
   assert.match(ask('Who sells the lunet?')!.text, /Erin/);
-  assert.match(ask('Who told you the material of the lunet?')!.text, /day 1\./);
+  assert.match(ask('Who told you the material of the lunet?')!.text, /120 days ago\./);
   assert.match(
     ask('Who told you that?', [note('lunet', 'color', 'lilac', 3, { source: 47 })])!.text,
     /another commander/,

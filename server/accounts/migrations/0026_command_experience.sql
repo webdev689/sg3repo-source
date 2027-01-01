@@ -2,10 +2,10 @@
 -- Never migrate a recruit's identity from a line of text or an old report without the pad mapping.
 ALTER TABLE command_contacts ADD COLUMN veterans TEXT NOT NULL DEFAULT '[]';
 
+-- A new deployment can also create the contact. The order of the debrief triggers is unspecified.
 CREATE TRIGGER remember_starfarer AFTER INSERT ON command_actions
 WHEN json_type(NEW.episode,'$.encounter') = 'object'
 BEGIN
-  -- A new deployment can also create the contact. The order of the debrief triggers is unspecified.
   INSERT INTO command_contacts(account_id, pilot) VALUES(NEW.account_id, NEW.pilot)
     ON CONFLICT(account_id, pilot) DO NOTHING;
   UPDATE command_contacts SET veterans = (

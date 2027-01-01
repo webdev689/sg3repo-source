@@ -1,5 +1,5 @@
 import type { Notebook, Thought } from '../commandOpen.ts';
-import { cap, trim, bare, mentions } from './schema.ts';
+import { ago, cap, trim, bare, mentions } from './schema.ts';
 import { cleanLine } from '../../../shared/chat.ts';
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 import { learn12, point12, focus12, facts12, messageFor, fit12, type Fact, type Claim } from './memory12.ts';
@@ -34,11 +34,11 @@ const questionOf = (relation: string, subject: string) =>
       ? 'Where is the ' + subject + '?'
       : 'What is the ' + subject + '’s ' + relation + '?';
 
-function cite(fact: Fact): Thought {
+function cite(fact: Fact, today: number): Thought {
   const author = fact.source === undefined ? 'You told me' : 'I heard it from another commander';
   return {
     kind: 'recall',
-    text: author + ' on day ' + fact.day + '.',
+    text: author + ' ' + ago(today, fact.day) + '.',
     subject: fact.subject,
     ...(fact.source !== undefined && { source: fact.source }),
   };
@@ -54,14 +54,16 @@ function memo(book: Notebook, line: string): Thought | undefined {
       subject: send.subject,
     };
   }
-  const query = trim(line);
+  const query = trim(line)
+    .replace(/^(?:(?:hi|hey|hello|yo|ok|okay|cool|nice|thanks|thank you)[ ,.!]+)+/, '')
+    .replace(/ again$/, '');
   // The first sentence can name a memo and the second ask for its contents.
   // Split only a complete readback or citation request. Other questions must
   // never borrow the memo's subject or fall back to unrelated mail.
   const clauses = query.split(/[.!?]+ +/);
   const tail = clauses.at(-1)!;
   const read =
-    /^(?:what (?:does|did) (?:it|that|the (?:note|message|memo)) say|(?:can you |could you |please )?read (?:it|that)(?: back)?(?: to me)?)$/;
+    /^(?:what (?:does|did) (?:it|that|the (?:note|message|memo)) say|(?:tell|give|show) me (?:the|my|any) (?:messages?|notes?|memos?)|(?:can you |could you |please )?read (?:it|that)(?: back)?(?: to me)?)$/;
   const sender = /^who (?:sent|wrote|left|passed|relayed) (?:it|that|the (?:message|memo|note))$/;
   const split = clauses.length === 2 && (read.test(tail) || sender.test(tail));
   if (clauses.length > 1 && !split) return;
@@ -71,6 +73,8 @@ function memo(book: Notebook, line: string): Thought | undefined {
       request,
     );
   if (split ? !direct : !asking.test(query) && !line.includes('?')) return;
+  const mailbox =
+    /^(?:what(?:'s| was| is)|(?:do|did) you (?:have|get)|have (?:you|i) (?:got|any)|(?:are|is|was) there|any|got) (?:a |the |my |that |any )?(?:messages?|notes?|memos?)(?: for me)?$/;
   const facts = facts12(book);
   const all = facts.filter((fact) => fact.relation === 'message' && !fact.retired);
   // A subject mention is not a request for every piece of mail about it.
@@ -78,21 +82,16 @@ function memo(book: Notebook, line: string): Thought | undefined {
     ? sender.test(tail)
     : /^(?:who (?:told|said|gave|reported|sent|shared|passed|relayed|wrote|left)|where did you hear)/.test(request);
   const named = /\b(?:about|for|on|concerning|regarding) (.+)$/.exec(request)?.[1];
-  const titled = /^what (?:does|did) (?:the |that |my )?(.+) (?:memo|note|message) say$/.exec(request)?.[1];
+  const titled = read.test(request)
+    ? undefined
+    : /^what (?:does|did) (?:the |that |my )?(.+) (?:memo|note|message) say$/.exec(request)?.[1];
   const implicit = /^(?:what|who)(?:'s| is| was| are| were) (.+)$/.exec(request)?.[1];
-  const topic = direct || source ? (named?.replace(/ say$/, '') ?? titled) : implicit;
-  if (
-    !topic &&
-    (!direct ||
-      !(
-        read.test(request) ||
-        sender.test(request) ||
-        /^(?:what (?:was|is)|did you get|have you got) (?:a |the |my |that |any )?(?:messages?|notes?|memos?)$/.test(
-          request,
-        )
-      ))
-  )
-    return;
+  const topic = mailbox.test(request)
+    ? undefined
+    : direct || source
+      ? (named?.replace(/ say$/, '') ?? titled)
+      : implicit;
+  if (!topic && (!direct || !(read.test(request) || sender.test(request) || mailbox.test(request)))) return;
   const matched = mentions(
     request,
     all.map((fact) => fact.subject),
@@ -101,7 +100,8 @@ function memo(book: Notebook, line: string): Thought | undefined {
   if (topic) {
     const name = matched[0];
     if (!name || ![name, name + 's', name + 'es', name.replace(/y$/, 'ies')].includes(bare(topic))) {
-      if (direct) return { kind: 'clarify', text: 'I can’t match that to a single message. What was the subject?' };
+      if (all.length && /\b(?:message|memo|note)s? (?:about|regarding|concerning)\b/.test(request))
+        return { kind: 'clarify', text: 'I can’t match that to a single message. What was the subject?' };
       return;
     }
   }
@@ -117,7 +117,7 @@ function memo(book: Notebook, line: string): Thought | undefined {
       text: 'I have conflicting messages about ' + item.subject + '. Which one should I use?',
     };
   point12(book, item.subject, facts.indexOf(item));
-  if (source) return cite(item);
+  if (source) return cite(item, book.day);
   return {
     kind: 'recall',
     subject: item.subject,
@@ -143,7 +143,7 @@ export function special12(book: Notebook, line: string): Thought | undefined {
   const memory = book.memory12;
   if (!memory) return;
   const last = facts12(book)[memory.last];
-  if (last && focus12(book) && reference.test(query) && last.relation === 'message') return cite(last);
+  if (last && focus12(book) && reference.test(query) && last.relation === 'message') return cite(last, book.day);
   const pending = memory.pending;
   if (
     !pending ||
@@ -180,7 +180,7 @@ function recall(book: Notebook, query: string, previous: Thought, focus: string)
     !['mechanism', 'analogy', 'idea'].includes(previous.kind) &&
     book.domain !== 'concept'
   )
-    return cite(last);
+    return cite(last, book.day);
   if (!facts.length) return;
   const evidence = facts.filter((fact) => fact.relation !== 'message');
   if (!evidence.length) return;

@@ -10,7 +10,6 @@ const classes = [
     'pour a cup',
     'washing up',
     'two mugs and one good seat',
-    'a warm cup',
   ],
   [
     'food',
@@ -18,7 +17,6 @@ const classes = [
     'split it with the crew',
     'who gets the last bite',
     'an empty plate and a full table',
-    'something to eat',
   ],
   [
     'animal',
@@ -26,7 +24,6 @@ const classes = [
     'leave the door open',
     'finding enough food',
     'a trail of crumbs ending at my door',
-    'a lost dog',
   ],
   [
     'weather',
@@ -34,7 +31,6 @@ const classes = [
     'watch from the doorway',
     'getting back dry',
     'drops racing down the glass',
-    'a storm',
   ],
   [
     'space',
@@ -42,7 +38,6 @@ const classes = [
     'go out for a better look',
     'finding the way home',
     'a speck of light off the bow',
-    'a distant moon',
   ],
   [
     'outdoors',
@@ -50,7 +45,6 @@ const classes = [
     'walk until it gets dark',
     'getting the mud off',
     'one boot print and no way back',
-    'the open sea',
   ],
   [
     'sound',
@@ -58,7 +52,6 @@ const classes = [
     'turn off the engines and listen',
     'getting it out of my head',
     'a second voice in the quiet',
-    'an old tune',
   ],
   [
     'mind',
@@ -66,7 +59,6 @@ const classes = [
     'sit with it a while',
     'knowing when to let go',
     'a face I almost recognize',
-    'a half-remembered dream',
   ],
   [
     'time',
@@ -74,7 +66,6 @@ const classes = [
     'wait for the right moment',
     'knowing when to stop',
     'a clock without hands',
-    'a borrowed hour',
   ],
   [
     'art',
@@ -82,7 +73,6 @@ const classes = [
     'make up my own ending',
     'knowing when it’s done',
     'a blank page beside a window',
-    'an unfinished story',
   ],
   [
     'people',
@@ -90,7 +80,6 @@ const classes = [
     'save a seat for everyone',
     'getting everybody to agree',
     'an extra chair at the table',
-    'an old friend',
   ],
   [
     'device',
@@ -98,7 +87,6 @@ const classes = [
     'take a look inside',
     'putting the pieces back',
     'three spare screws and a blinking light',
-    'a broken compass',
   ],
   [
     'place',
@@ -106,7 +94,6 @@ const classes = [
     'walk around a bit',
     'getting there before dark',
     'a light left on in the window',
-    'a quiet street',
   ],
   [
     'color',
@@ -114,21 +101,13 @@ const classes = [
     'paint the whole hull',
     'getting the shade right',
     'the last bit of light before nightfall',
-    'a can of paint',
   ],
-  [
-    'thing',
-    /$^/,
-    'find out what happens next',
-    'explaining it afterward',
-    'a question nobody wanted to answer',
-    'a missing key',
-  ],
+  ['thing', /$^/, 'find out what happens next', 'explaining it afterward', 'a question nobody wanted to answer'],
 ] as const;
 
 export function domain(topic: string) {
-  const [kind, , use, cost, image, standIn] = classes.find((row) => row[1].test(topic)) ?? classes.at(-1)!;
-  return { kind, use, cost, image, standIn };
+  const [kind, , use, cost, image] = classes.find((row) => row[1].test(topic)) ?? classes.at(-1)!;
+  return { kind, use, cost, image };
 }
 export const upper = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 export const plural = (text: string) =>

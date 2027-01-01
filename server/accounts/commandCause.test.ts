@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanLine } from '../../shared/chat.ts';
 import { encodePlan, matchesPlan } from '../../shared/commandPlan.ts';
-import { causeBook, compareTrial, evidence, fieldResult, recommend, validCauseBook } from './commandCause.ts';
+import { causeBook, compareTrial, evidence, fieldResult, validCauseBook } from './commandCause.ts';
 import { refineOrders, studyMove } from './commandCauseFlight.ts';
 import { trialReply } from './commandCauseTalk.ts';
 import { discoveries, manifest, observe } from './commandDiscovery.ts';
@@ -24,7 +24,7 @@ test('all 500 require repeatable evidence and use it after hydration without cha
     const old = JSON.stringify(row);
     const book = causeBook(id);
     for (let j = 0; j < 3; j++) {
-      assert.equal(recommend(book, h + j, scene, a, b), a);
+      assert.equal(evidence(book, h + j, scene, a, b).decision, a);
       assert.equal(compareTrial(book, h + j, scene, a, b, result), true);
     }
     row.causes = JSON.parse(JSON.stringify(book)) as typeof book;
@@ -110,11 +110,11 @@ test('only verified failures activate the experimental veto, independently of th
   const bits = scene | (2 << 6) | (3 << 9) | 32768;
   learnReturn(0, row, h + 4, [{ plan: b, sample: bits }]);
   assert.equal(book.warnings.length, 0);
-  assert.equal(recommend(book, h + 4, scene, a, b), b);
+  assert.equal(evidence(book, h + 4, scene, a, b).decision, b);
   learnReturn(0, row, h + 4, [{ plan: b, sample: bits | 4096 }]);
   assert.equal(book.warnings.length, 1);
-  assert.equal(recommend(book, h + 75, scene, a, b), a);
-  assert.equal(recommend(book, h + 76, scene, a, b), b);
+  assert.equal(evidence(book, h + 75, scene, a, b).decision, a);
+  assert.equal(evidence(book, h + 76, scene, a, b).decision, b);
   fieldResult(book, h + 1, scene, b, -90, false);
   assert.equal(book.warnings.length, 1);
   assert.equal(evidence(book, h + 5, scene, a, b).n, 4);
@@ -203,7 +203,7 @@ test('a bad return prioritizes a matched retest without presuming that an unobse
   for (let i = 0; i < 4; i++) compareTrial(book, h + i, scene, a, b, result);
   compareTrial(book, h + 4, scene, a, third, result);
   fieldResult(book, h + 5, scene, b, -100, true);
-  assert.equal(recommend(book, h + 5, scene, a, b), a); // experimental arm E
+  assert.equal(evidence(book, h + 5, scene, a, b).decision, a); // experimental arm E
   assert.deepEqual(refineOrders(14, row, h + 5, [a], []), [b]);
   const seen: number[] = [];
   studyMove(14, row, h + 6, scene, a, [], 146, (plan) => {

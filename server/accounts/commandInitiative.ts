@@ -90,9 +90,7 @@ export function reviewRisk(
     const bad = state.beliefs.filter((b) => b.trials && b.score <= 0).length;
     return say(
       mood +
-        ' I have ' +
-        bad +
-        ' recent moves with poor results. ' +
+        (bad ? ' I have ' + bad + (bad === 1 ? ' recent move' : ' recent moves') + ' with poor results. ' : ' ') +
         (value >= 75 ? 'That feeling is strong right now.' : 'I’m still weighing it up.'),
       'reviewMood',
     );
@@ -115,7 +113,7 @@ export function reviewRisk(
       name +
         ' and I have ' +
         peer.visits +
-        ' shared runs. ' +
+        (peer.visits === 1 ? ' shared run. ' : ' shared runs. ') +
         (reasoning.test(line) ? 'My reliability estimate is ' + peer.reliability + ' out of 100.' : sense),
       'reviewSource',
       { citation: 'p' + peer.id },
@@ -177,7 +175,7 @@ export function reviewRisk(
     if ('conflict' in example) return turn('I heard two different situations. Which one do you mean?');
     if (!example.mask && !move.test(line) && !/another option|what else|compare/.test(line))
       return turn(
-        'What changes? Tell me about incoming fire, the squad, a casualty, a target, my health or extraction.',
+        'What changes? Tell me about incoming fire, the squad, a casualty or a target. My health or extraction counts too.',
       );
     const changed = ((anchor?.value ?? scene) & ~example.mask) | example.value;
     const suggestion = move.test(line) ? suggestedStep(line) : undefined;

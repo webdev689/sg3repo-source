@@ -19,9 +19,12 @@ CREATE TABLE command_debriefs (
 INSERT INTO command_debriefs (receipt, pilot) SELECT receipt, pilot FROM command_sorties;
 
 DROP TRIGGER record_comrade;
+-- All witnesses supply the same room observations. Only the pilot's own anonymous result
+-- can reach the public watch, once per deployment. Older rooms have no pad information.
+-- Age either the existing balance or a delayed contribution to the same clock. Project it from that
+-- clock on reads too, so a grudge that has faded cannot reappear on a new deployment.
+-- Keep two fresh memories, then the most significant. Five days cost one point of salience.
 CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
-  -- All witnesses supply the same room observations. Only the pilot's own anonymous result
-  -- can reach the public watch, once per deployment. Older rooms have no pad information.
   INSERT INTO command_debriefs (receipt, pilot)
     VALUES (NEW.receipt, NEW.pilot) ON CONFLICT (receipt, pilot) DO NOTHING;
   INSERT INTO command_sorties (receipt, pilot, at, won, result)
@@ -30,11 +33,9 @@ CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
   INSERT INTO command_contacts (account_id, pilot)
     VALUES (NEW.account_id, NEW.pilot) ON CONFLICT (account_id, pilot) DO NOTHING;
 
-  -- Age either the existing balance or a delayed contribution to the same clock. Project it from that
-  -- clock on reads too, so a grudge that has faded cannot reappear on a new deployment.
   UPDATE command_contacts SET
     history = history + 1,
-    memory = CASE WHEN NEW.at >= seen THEN NEW.memory ELSE memory END,
+    memory = iif(NEW.at >= seen, NEW.memory, memory),
     seen = max(seen, NEW.at),
     trust = min(100, max(0, 50 + (trust - 50) * max(0, 1 - max(0, NEW.at - seen) / (365.0 * 86400000))
       + coalesce(json_extract(NEW.episode,'$.trust'),0) * max(0, 1 - max(0, seen - NEW.at) / (365.0 * 86400000)))),
@@ -53,7 +54,6 @@ CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
             GROUP BY line
           )
         )
-        -- Two fresh memories, then the most significant. Five days cost one point of salience.
         ORDER BY (recent <= 2) DESC, moment + weight * 5 * 86400000 DESC, moment DESC, line LIMIT 8
       )
     )

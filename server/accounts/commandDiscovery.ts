@@ -174,13 +174,6 @@ export function discoveries(id: number, record: RecordOfService, hour: number): 
   }
   return all;
 }
-export function discovery(id: number, record: RecordOfService, hour: number, plan?: number) {
-  const all = discoveries(id, record, hour);
-  return plan === undefined ? all[0] : all.find((view) => view.plan === plan);
-}
-export function choose(id: number, record: RecordOfService, context: number, hour: number) {
-  return discoveries(id, record, hour).find((view) => view.active && matchesPlan(view.plan, context))?.plan;
-}
 
 // Every pilot gets their own permutation, with no preferred winning combination.
 // Probe less familiar candidates, revisit witnesses and test changes to one step.

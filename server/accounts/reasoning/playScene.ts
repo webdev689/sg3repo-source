@@ -14,7 +14,7 @@ type Thread = {
 };
 const paths: Thread[] = [
   {
-    miniature: 'A tiny voice asked for help getting home, so they followed it to a house the size of a thimble.',
+    miniature: 'A tiny voice asked for help getting home. They followed it to a house the size of a thimble.',
     clue: 'A tiny voice asked for directions home.',
     reason: 'The voice had been trying to get home since winter.',
     fork: 'The voice knew two routes. The short one went through a sleeping giant’s pocket.',
@@ -91,7 +91,7 @@ const paths: Thread[] = [
     miniature: 'The line for the last dance went in a circle, so everyone started dancing.',
     clue: 'A queue formed before anyone knew what it was for.',
     reason: 'Someone at the back had mistaken the gathering for a party.',
-    fork: 'At the front was a little sign that read “Last chance.” Nobody would go first.',
+    fork: 'At the front, a little sign read “Last chance.” Nobody would go first.',
     turn: ['They offered the first place to a stranger.', 'They went first.', 'They walked around to the back.'],
     cost: [
       'The stranger started a round of applause.',
@@ -102,7 +102,7 @@ const paths: Thread[] = [
     moral: 'Waiting for someone else to start is a good way to go in circles.',
   },
   {
-    miniature: 'Their reflection asked for a day off, so they threw a blanket over the mirror.',
+    miniature: 'Their reflection asked for a day off. They threw a blanket over the mirror.',
     clue: 'A soft knock came from the wrong side of a mirror.',
     reason: 'The reflection wanted a day off.',
     fork: 'The reflection suggested trading places until sunset. Behind it, everything ran backwards.',

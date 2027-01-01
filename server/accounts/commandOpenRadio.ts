@@ -14,6 +14,7 @@ import {
   type Notebook,
   type Thought,
 } from './commandOpen.ts';
+import { clears, forgets } from './commandForget.ts';
 import { preferCasual } from './commandCasual.ts';
 import { messageFor } from './reasoning/memory12.ts';
 import { HOUR } from './limits.ts';
@@ -25,13 +26,12 @@ const field =
   /\b(?:mission|recruit|deployment|drill|alloy|stratagem|ordnance|extract(?:ion)?|revive|combat|planet|crew|ship|vessel|front|squad|hard|brutal|grim|medic|pinned|rally|wingmate|foundry|weapon|faction|gear|credits|armor|discovery|last (?:run|drop)|our plan|lesson|who are you|who do you trust|what have you learned|your (?:role|specialty|career|rank|plans?|level|record|stats|job)|are you (?:real|human|a (?:bot|player|commander)|an? ai))\b/;
 const promptOnly =
   /^(?:yes|no|no thanks|deal|i agree|accept|decline|cancel|i promise|i will|agreed|sure|do it|nevermind|never mind)[ .?!]*$/;
-export const clearNotebook =
-  /^(?:forget (?:everything|me|all (?:of )?(?:this|it)|our (?:conversations?|chats?)|what i told you)|clear (?:my |our |your )?(?:chat memory|notebook|memory|chat history|history|chat))[.! ]*$/;
 export function privateChoice(line: string, previous: Thread | undefined, topic: string | undefined) {
-  if (clearNotebook.test(line)) return true;
+  if (clears(line)) return true;
   if (previous?.draft || previous?.invite || previous?.plan?.state === 'asked') return false;
   if (previous?.topic !== 'open' && promptOnly.test(line)) return false;
   if (topic === 'trials') return false;
+  if (forgets(line)) return true;
   // A valid, explicit handoff can include field vocabulary such as "wingmate".
   if (messageFor(line)) return true;
   if (

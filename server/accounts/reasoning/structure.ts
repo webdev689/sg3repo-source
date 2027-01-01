@@ -250,7 +250,7 @@ function example(graphMap: Graph, first: string, pilot: number, turn: number) {
   }
   if (form !== 'need')
     return (
-      cap(clause(graphMap, first)) + '. I can compare individual links, but I can’t fit all of those into one example.'
+      cap(clause(graphMap, first)) + '. I can compare individual links. I can’t fit all of those into one example.'
     );
   const [job, tool] = [
     ['a dive', 'an air tank'],
@@ -370,7 +370,7 @@ export function structural(book: BaseBook, state: Analogy, day: number, input: s
     : [];
   if ((risk || fix) && !clean)
     return say(
-      'I can’t prove a single point of failure here. The chain loops, mixes causes with requirements, or runs beyond what I can trace.',
+      'I can’t prove a single point of failure here. The chain loops, or runs beyond what I can trace. It may mix causes with requirements.',
     );
   if (why && state.mode === 'fix')
     return say(

@@ -70,7 +70,7 @@ CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
   INSERT INTO command_contacts (account_id, pilot, history, memory, seen)
     VALUES (NEW.account_id, NEW.pilot, 1, NEW.memory, NEW.at)
     ON CONFLICT (account_id, pilot) DO UPDATE SET history = history + 1,
-      memory = CASE WHEN NEW.at >= seen THEN NEW.memory ELSE memory END,
+      memory = iif(NEW.at >= seen, NEW.memory, memory),
       seen = max(seen, NEW.at) WHERE bond != 'blocked';
 END;
 

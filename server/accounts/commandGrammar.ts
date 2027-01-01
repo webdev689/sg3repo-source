@@ -56,6 +56,13 @@ const fix =
 const unsafe =
   /\b(?:unless|maybe|perhaps|except|possibly|sometimes|if not|not sure|might|or else|only if|instead of|rather than|nobody|no one|ignore|abandon|sacrifice|kill|grenade|shoot (?:me|your|our|the crew|the team))\b/;
 
+// A rule is about the crew's own trouble. A pinned enemy or fallen shields ask for no rescue.
+const foe =
+  /\b(?:enem(?:y|ies)|hostiles?|foes?|raiders?|shields?|turrets?|power)(?:'s|'re| is| are| gets?| goes?) (?:\w+ )?(?:down|downed|wounded|pinned|surrounded|scattered|separated|isolated|outgunned|overrun|cut off|in trouble)\b|\bthey(?:'re| are| get) .*\b(?:flank|push|attack|rush|charge|hit|finish) (?:\w+ )?them\b/;
+// "I'm down at the gate" asks for help now.
+const now = /^(?:help[,! ]+)?(?:i'm|i am|we're|we are) /;
+const rule = /\b(?:whenever|when|if|once|as soon as|in case|every time|any time|anytime)\b/;
+
 // Trigger words can be part of other phrases. Mask them first to protect clause boundaries.
 function cleaned(line: string) {
   return line
@@ -75,13 +82,14 @@ function cleaned(line: string) {
 
 export function scenario(line: string) {
   if (!/\b(?:what if|say|let's say|suppose|in case|would|should|how about|could|if|imagine)\b/.test(line)) return;
+  if (foe.test(line)) return;
   const events = matches(situations, cleaned(line));
   return events.length === 1 ? events[0] : undefined;
 }
 
 export function beginsInstruction(line: string) {
   if (directed.test(line) && !/\b(?:our last|last run|last mission|remember this place)\b/.test(line)) return true;
-  if (!conditional.test(line)) return false;
+  if (!conditional.test(line) || foe.test(line) || (now.test(line) && !rule.test(line))) return false;
   const text = cleaned(line);
   return matches(situations, text).length > 0 && (matches(responses, text).length > 0 || split.test(text));
 }
@@ -105,7 +113,7 @@ function single<Key extends string>(values: Set<Key>) {
 // Conditions and actions can occur on either side of the sentence. Resolve negatives per
 // clause before combining the actors. A rescuer is distinct from the pilot providing cover.
 export function readDrill(line: string, draft: Partial<Drill>): Reading {
-  if (quoted.test(line) || unsafe.test(line)) return { draft, gap: 'unclear' };
+  if (quoted.test(line) || unsafe.test(line) || foe.test(line)) return { draft, gap: 'unclear' };
   const text = cleaned(line);
   const events = new Set(matches(situations, text));
   const acts = new Set<Drill['act']>();

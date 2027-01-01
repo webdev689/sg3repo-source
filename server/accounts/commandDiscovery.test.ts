@@ -3,14 +3,17 @@ import { test } from 'node:test';
 import { validTactics } from '../../shared/commanders.ts';
 import { conditionMask, encodePlan, validPlan, matchesPlan, steps } from '../../shared/commandPlan.ts';
 import { acceptSample, observations, sampleScore } from '../../shared/commandSample.ts';
-import { share, manifest, discovery, discoveries, choose, propose, observe } from './commandDiscovery.ts';
+import { share, manifest, discoveries, propose, observe } from './commandDiscovery.ts';
 import { exchangeHabits, habits, noteHabit } from './commandHabits.ts';
-import { learnReturn } from './commandRehearsal.ts';
+import { archive, learnReturn } from './commandRehearsal.ts';
 import { orders } from './commandOrders.ts';
 import { pilot, startWatch, type RecordOfService } from './commandPopulation.ts';
 import { study, teach } from './commandLearning.ts';
 import { HOUR } from './limits.ts';
 
+const discovery = (id: number, record: RecordOfService, hour: number) => discoveries(id, record, hour)[0];
+const choose = (id: number, record: RecordOfService, context: number, hour: number) =>
+  discoveries(id, record, hour).find((view) => view.active && matchesPlan(view.plan, context))?.plan;
 const epoch = 504000;
 const first = encodePlan(63, 19, 2, 3);
 function practice(id: number, record: RecordOfService, plan = first, context = 19, atHour = epoch) {
@@ -83,6 +86,40 @@ test('a nearby example can remove an irrelevant condition and fresh failure inva
   assert.equal(discovery(0, row, epoch + 2)?.reason, 'serious');
 });
 
+test('a field report is learned even when a talk already moved the notes past its hour', () => {
+  const row = startWatch()[0]!;
+  const active = acceptSample(4096 | 19 | (2 << 6) | (3 << 9), 0, 0, encodePlan(8, 8, 3, 5), first)!;
+  practice(0, row, first, 19, epoch + 1);
+  learnReturn(0, row, epoch, [active]);
+  assert.equal(discovery(0, row, epoch + 1)?.field, 1);
+});
+test('the watch is saved within a row the database takes, however much every pilot has learned', () => {
+  const records = startWatch();
+  const code = (gate: number) => encodePlan(63, gate, 5, 5);
+  for (const [id, record] of records.entries()) {
+    const others = [1, 2, 3, 4].map((step) => (id + step) % 500);
+    record.research = {
+      n: 999999999,
+      pages: Array.from({ length: 10 }, (_unused, page) => [
+        code(63 - page),
+        epoch - page,
+        Array.from({ length: 6 }, () => ((63 - page) << 10) | 200),
+        others,
+        (id + 5) % 500,
+      ]),
+    };
+    record.front = 'x'.repeat(3000);
+    assert.equal(discoveries(id, record, epoch).length, 10);
+  }
+  assert.ok(JSON.stringify(records).length > 2_000_000);
+  const kept = JSON.parse(archive(records)) as RecordOfService[];
+  assert.ok(JSON.stringify(kept).length <= 1_800_000);
+  assert.deepEqual(kept, records);
+  const left = discoveries(7, kept[7]!, epoch).map((view) => view.plan);
+  assert.ok(left.length > 0 && left.length < 10 && left.includes(code(63)) && !left.includes(code(54)));
+  const small = startWatch();
+  assert.equal(archive(small), JSON.stringify(small));
+});
 test('a witness can suggest a test, only first-hand trials allow promotion and a direct drill still takes priority', () => {
   const row = startWatch()[0]!;
   const human = 19 | (2 << 6) | (3 << 9) | (1 << 17) | (2 << 21) | (7 << 25) | (1 << 28);

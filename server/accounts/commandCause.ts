@@ -214,6 +214,3 @@ export function evidence(book: CauseBook, hour: number, scene: number, a: number
   const decision = n >= 3 && sum > 2 * n && lower > 0 && safer >= 0 && !veto ? b : a;
   return { n, delta, low, high, safer, objectives, alternativeGoals, helped, harmed, veto, decision };
 }
-export function recommend(book: CauseBook, hour: number, scene: number, baseline: number, alternative: number) {
-  return evidence(book, hour, scene, baseline, alternative).decision;
-}

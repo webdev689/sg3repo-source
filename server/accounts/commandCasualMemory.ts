@@ -6,7 +6,7 @@ import { obstacleAt, concerns } from './commandCasualImagine.ts';
 import { isLabel } from './commandCasualRead.ts';
 import { cast, domain, plural, thing, upper, type Voice } from './commandCasualWorld.ts';
 
-export type Note = 'like' | 'avoid' | 'favorite' | 'pet' | 'hobby' | 'wish' | 'own' | 'mood' | 'term';
+export type Note = 'like' | 'avoid' | 'favorite' | 'pet' | 'hobby' | 'wish' | 'own' | 'mood';
 type Detail = [kind: Note, key: string, value: string, day: number];
 const modes = [
   'start',
@@ -31,7 +31,6 @@ const modes = [
   'learn',
   'memory',
   'farewell',
-  'forget',
   'privacy',
   'correct',
   'recall',
@@ -77,7 +76,7 @@ const int = (x: unknown, min = 0, max = Number.MAX_SAFE_INTEGER) =>
 export function good(value: unknown) {
   return isLabel(value) && !refusalForLine(foldedLine(value));
 }
-const notes = ['like', 'avoid', 'favorite', 'pet', 'hobby', 'wish', 'own', 'mood', 'term'];
+const notes = ['like', 'avoid', 'favorite', 'pet', 'hobby', 'wish', 'own', 'mood'];
 export function validCasual(value: unknown): value is Casual {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const a = value as Casual;
@@ -185,8 +184,6 @@ export function report([kind, key, value]: Detail) {
       return 'You said you felt ' + value + '.';
     case 'own':
       return 'You have ' + thing(value) + '.';
-    case 'term':
-      return 'You call ' + value + ' “' + key + '”.';
   }
 }
 export function wants(state: Casual) {
@@ -218,11 +215,11 @@ export function wants(state: Casual) {
     case 3:
       return 'I was thinking of ' + kind.image + '. With ' + aside + ', I’d worry about ' + domain(aside).cost + '.';
     case 4:
-      return 'I was thinking about how much easier it is to notice something when it changes.';
+      return 'I was thinking how much easier something is to notice when it changes.';
     case 5:
       return 'I was picturing ' + thing(point) + '. Then I started thinking about ' + kind.cost + '.';
     case 6:
-      return 'I wanted to hear your side of it before I put words in your mouth.';
+      return 'I wanted to hear your side before I put words in your mouth.';
     case 7:
       return 'Part of me wants to see what happens next. The rest of me has to clean up.';
     default:
@@ -253,9 +250,28 @@ export function alias(kind: string, voice: Voice) {
 export const questionAbout =
   /^(?:what(?:'s| is| are| was| were| do i| did i| did we| were we| else)|where(?:'s| is)|which|who(?:'s| is)|how|do you (?:know|remember|recall)|remember|remind me|name|tell me|did i tell you|what did i (?:say|tell you)|what do you remember)\b/;
 const hurt =
-  /\b(sad|alone|upset|lonely|depressed|hurt|devastated|lost|miss|awful|terrible|rough|bad|horrible|crying|heartbroken|miserable|down|unhappy|hard|painful|sick|low|crushed|disappointed|worried|scared|anxious|nervous|afraid|stressed|frustrated|angry|mad|furious|pissed|exhausted|burnt out|tired|bored|drained|bummed|overwhelmed)\b/;
+  /\b(sad|alone|upset|lonely|depressed|hurt|devastated|lost|miss|awful|terrible|rough|bad|horrible|crying|heartbroken|miserable|down(?! (?:to|for|at|on|in|by|with|here|there)\b)|unhappy|hard|painful|sick|low|crushed|disappointed|worried|scared|anxious|nervous|afraid|stressed|frustrated|angry|mad|furious|pissed|exhausted|burnt out|tired|bored|drained|bummed|overwhelmed)\b/;
 const grief =
   /\b(?:passed away|died|dead|funeral|grieving|mourning|lost my (?:mom|dad|wife|husband|friend|dog|cat|kid|son|daughter|brother|sister))\b/;
+// In this game a soldier dies twice a minute. Only a loss outside it is mourned.
+const fallen =
+  /\b(?:i|i've|we|we've|you|they|(?:my|our|the) (?:squad|team|teammates?|crew|medic|tank|phone|battery|car|engine|laptop|computer|pc|console|internet|game|character|ship|drone|turret|gun))(?: \w+){0,2} (?:died|dead)\b/;
+const named: Record<string, string> = {
+  miss: 'sad',
+  lost: 'sad',
+  crying: 'sad',
+  painful: 'sad',
+  hard: 'worn out',
+  birthday: 'happy',
+  cool: 'good',
+  passed: 'proud',
+  won: 'proud',
+  promoted: 'proud',
+  finished: 'proud',
+  graduated: 'proud',
+  'made it': 'proud',
+  'got the job': 'proud',
+};
 const delight =
   /\b(excited|proud|relieved|happy|thrilled|great|amazing|delighted|wonderful|glad|fantastic|cool|incredible|awesome|good|promoted|won|passed|made it|got the job|finished|graduated|birthday)\b/;
 const self = /\b(i|i'm|me|my|mine|we|our|i've|today|day|night|work|life|feeling|been)\b/;
@@ -275,7 +291,7 @@ export function mood(line: string) {
     )
   )
     return 'worn out';
-  if (grief.test(line)) return 'grieving';
+  if (grief.test(line) && !fallen.test(line)) return 'grieving';
   const feeling = (hurt.exec(line) ?? delight.exec(line))?.[0];
   if (!feeling || (!self.test(line) && line !== feeling && line.length > 14)) return '';
   if (/^(?:i (?:like|love|hate|want|wish)|my favorite|would|do |why |what |if )/.test(line)) return '';
@@ -284,7 +300,7 @@ export function mood(line: string) {
     return positive ? 'down' : 'better';
   if (positive && /\b(?:my|the|a|i)\b.*\b(?:won|promoted|made it|passed|graduated|finished|got the job)\b/.test(line))
     return 'proud';
-  return feeling;
+  return named[feeling] ?? feeling;
 }
 export function comfort(feeling: string, voice: Voice) {
   const { pick } = voice;
@@ -452,7 +468,6 @@ export function casualAsk(state: Casual, id: number, day: number): string | unde
     !age(state, id, day) ||
     state.ask === day ||
     state.last === 'pause' ||
-    state.last === 'forget' ||
     state.last === 'farewell' ||
     state.last === 'initiative' ||
     !state.count

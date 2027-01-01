@@ -15,6 +15,15 @@ function conflict(i: number, row: RecordOfService, h: number) {
   assert.ok(mind8.cognitionReport(i, row, h, { scene, plan, score: 87, source: (i + 499) % 500 }));
   assert.ok(mind8.cognitionTrial(i, row, h, { scene, plan, score: -72, injured: true }));
 }
+test('a pilot counts moves and runs as a person would', () => {
+  const row = startWatch()[0]!;
+  conflict(0, row, 504000);
+  const feeling = { topic: 'reviewMood', depth: 1 } as const;
+  assert.match(reviewRisk(0, row, 504000, 'why?', feeling, nameOf).text, / 1 recent move with/);
+  const fresh = startWatch()[1]!;
+  assert.ok(mind8.cognitionTrial(1, fresh, 504000, { scene, plan, score: 70 }));
+  assert.doesNotMatch(reviewRisk(1, fresh, 504000, 'why?', feeling, nameOf).text, /recent move/);
+});
 test('500 private radio threads remain grounded through objections, condition changes, expiry and blocked names', () => {
   const h = 504000;
   for (const [id, row] of startWatch().entries()) {

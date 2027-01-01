@@ -232,8 +232,7 @@ export function proof(book: Mechanism, node: string, pins: Pin[] = []) {
   const queue = [node],
     visited = new Set<string>();
   const evidence: Row[] = [],
-    assumptions: Pin[] = [],
-    unresolved: string[] = [];
+    assumptions: Pin[] = [];
   for (let index = 0; index < queue.length; index++) {
     const name = queue[index]!;
     if (visited.has(name)) continue;
@@ -244,7 +243,6 @@ export function proof(book: Mechanism, node: string, pins: Pin[] = []) {
       continue;
     }
     const result = states.get(name) ?? 'unknown';
-    if (result === 'unknown' || result === 'conflict') unresolved.push(name);
     for (const row of book.rows) {
       const [effect, kind, inputs] = row;
       if (name !== effect || kind === 'link') continue;
@@ -267,5 +265,5 @@ export function proof(book: Mechanism, node: string, pins: Pin[] = []) {
       }
     }
   }
-  return { answer: states.get(node) ?? 'unknown', evidence, assumptions, unresolved };
+  return { answer: states.get(node) ?? 'unknown', evidence, assumptions };
 }

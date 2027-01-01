@@ -33,6 +33,7 @@ import {
   teach,
   tell,
   wellFormed,
+  worded,
   why,
   type ConceptResult,
   type Concepts,
@@ -449,6 +450,27 @@ export function conceptTurn(
   raw: string,
   mode: number,
   terms: [string, string][] = [],
+): ConceptResult | undefined {
+  const result = turn(state, id, day, raw, mode, terms);
+  if (!result) return;
+  const { subject } = result;
+  if (subject && ['learn', 'correction'].includes(result.kind)) {
+    const others = (state.bare ?? []).filter((name) => name !== subject);
+    const plain = new RegExp('^(?:' + correction.source + ')?' + subject + ' (?:is|has|can|means)\\b').test(
+      asLine(raw),
+    );
+    if (plain) state.bare = [subject, ...others].slice(0, 12);
+    else if (state.bare) state.bare = others;
+  }
+  return { ...result, text: worded(state, result.text) };
+}
+function turn(
+  state: Concepts,
+  id: number,
+  day: number,
+  raw: string,
+  mode: number,
+  terms: [string, string][],
 ): ConceptResult | undefined {
   if (
     !isPilot(id) ||

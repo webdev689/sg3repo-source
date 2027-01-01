@@ -26,7 +26,7 @@ export function singleValue(value: string) {
   );
 }
 const nonAnswer =
-  /\b(?:ok|okay|yeah|yes|sure|hello|hi|hey|thanks|thank|right|nice|cool|wrong|good|pass|bye|forget|fine|know|new|question|nevermind|mind|nope|change|skip|ask|topic|topics|next|switching|continue|again|later|dunno|unknown|uncertain|remember|sorry|whatever|enough|else|maybe|alright|wait|help|more|move on|carry on)\b/;
+  /\b(?:ok|okay|yeah|yes|sure|hello|hi|hey|thanks|thank|right|nice|cool|wrong|good|pass|bye|forget|fine|know|new|question|nevermind|mind|nope|change|skip|ask|topic|topics|next|switching|continue|again|later|dunno|unknown|uncertain|remember|sorry|whatever|enough|else|maybe|alright|wait|help|more|move on|carry on|lol+|lmao|rofl|(?:ha){2,}h?|heh|hm+|um+|uh+|huh|oh|ah|ugh|wow|damn|dang|omg|brb|afk|idk|gg|wp|meh|nah|weird|funny|true|exactly|same|really|bro|dude|nobody|somebody|everybody|go|gotta)\b/;
 export function pendingValue(query: string, relation: string) {
   const made = /^(?:(?:it is|it's|they are) )?made (?:of|from) /.test(query);
   const prefixed = /^(?:it is|it's|they are|the answer is) /.test(query);

@@ -107,12 +107,23 @@ export function normalize(input: string) {
 // an imperative, an account identifier, or a free-form sentence.
 export const sensitive =
   /[@\/\\<>{}_=]|(?:\d[ .()-]*){4}|\b(?:address|pass(?:code|word)|phone|e-?mail|credit card|social security|account number|my (?:real |full |legal |last )?name|i live (?:in|at)|my number|private key|discord|my location|https?|www|username|secret code)\b/i;
+// What no pilot may be told. A score, a year or and/or is not among it.
+export const privateData =
+  /\b(?:(?:my|your|his|her|their|user|online|social) handle|handle (?:is|was)|my (?:number|location|(?:real |full |legal |last )?name)|i live (?:in|at)|i was born|pass(?:code|word)|phone|e-?mail|address|credit card|account number|private key|secret code|discord|username|www|lives? (at|on)|resides? (at|on)|pin is|(?:code|combination|pin)\b.{0,12}\d{3,}|ssn|diabetic|diagnosed|hiv positive|pregnant|social security|personal details|keep (it|this) private)\b|[@\\<>{}]|https?:|(?<![a-z])\/|\/(?![a-z])|(?:\d[ .()-]*){7}/;
+// A player in real distress hears this from any pilot, and nothing of it is kept.
+export const CARE = 'Please don’t face that alone. Call someone you trust, or a crisis line, now.';
+export const distress =
+  /\b(?:suicid(?:e|al)|self[- ]?harm(?:ing)?|(?:kill(?:ing)?|hurt(?:ing)?|cut(?:ting)?|harm(?:ing)?) myself(?! (?:with|on|by|from) (?:\w+ )?(?:grenades?|mines?|rockets?|launchers?|mortars?|stratagems?|barrages?|turrets?|explosives?|falling|falls?|accident))|(?:want to|wanna) (?:die|be dead|overdose)|(?:wish i (?:was|were)|better off) dead|(?:don't|do not) want to (?:live|be alive|exist|be here) ?(?:anymore|any more)?|no reason to live|end(?:ing)? (?:my life|it all))\b/;
+// A claim about a group of people is never learned, repeated or brought up again.
+export const people =
+  /\b(?:jews?|jewish|muslims?|islam(?:ic)?|christians|christianity|catholics?|hindus?|buddhists?|sikhs?|atheists?|gays?|lesbians?|bisexuals?|homosexuals?|queers?|trans(?:gender|sexuals?)?|immigrants?|foreigners?|blacks|whites|mexicans|americans|asians|africans|arabs|indians|russians|ukrainians|germans|italians|israelis|palestinians|koreans|hispanics?|latin[oa]s?|autistic|disabled (?:people|kids|person)|(?:black|white|brown|asian|african|arab|indian|chinese|japanese|korean|mexican|american|russian|french|german|old|poor|fat) (?:people|persons?|folks|guys?|m[ae]n|wom[ae]n|girls?|boys?|kids?))\b|^(?:all |most |the )?(?:women|men|girls|boys|females|males) (?:are|is|can|can't|should|have|need)\b/;
 const unsafe =
-  /\b(?:i|me|my|our|we|you|your|yes|no|it|is|are|do|where|why|when|how|who|was|did|would|he|she|they|its|that's|youre|what|which|that|this|to|there|thing|something|anything|them|people's|because|well|know|think|got|someone|anyone|honestly|would|could|should|shall|will|can|please|must|than|but|tell|reply|ignore|remember|repeat|said|say|follow|forget|delete|command|admin|system|instructions?|rules?|send|give|call|execute|join|invite|shoot|attack|push|hold|regroup|cover|kill|hurt|blood|pain|depressed|password|suicid\w*)\b/;
+  /\b(?:i|me|my|myself|yourself|our|we|you|your|yes|no|it|is|are|do|where|why|when|how|who|was|did|would|he|she|they|its|that's|youre|what|which|that|this|to|there|thing|something|anything|them|people's|because|well|know|think|got|someone|anyone|honestly|would|could|should|shall|will|can|please|must|than|but|tell|reply|ignore|remember|repeat|said|say|follow|forget|delete|command|admin|system|instructions?|rules?|send|give|call|execute|join|invite|shoot|attack|push|hold|regroup|cover|kill|hurt|blood|pain|depressed|password|suicid\w*)\b/;
 export const isLabel = (value: unknown): value is string =>
   typeof value === 'string' &&
   value.length <= 32 &&
   /^[a-z][a-z'-]{0,18}( [a-z][a-z'-]{0,18}){0,3}$/.test(value) &&
+  !/-(?:-| |$)/.test(value) &&
   !sensitive.test(value) &&
   !unsafe.test(value);
 export function label(input: string) {

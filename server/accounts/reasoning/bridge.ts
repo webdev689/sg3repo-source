@@ -78,22 +78,6 @@ export function fitBook(b: Book) {
   while (extra.world.events.length && JSON.stringify(b).length > 16000) extra.world.events.shift();
   if (JSON.stringify(b).length > 16000) delete b.extra11;
 }
-export function notes11(book: Book): string[] {
-  const extra = book.extra11;
-  const detailLines = (book.details?.rows ?? [])
-    .slice(0, 4)
-    .map(([name, key, value]) => cap(name) + ' · ' + key + ' · ' + value);
-  if (!extra) return detailLines;
-  const labels = extra.analogy.roots;
-  const names = extra.lens.terms;
-  return [
-    ...(labels.length ? ['Comparing ' + list(labels) + '.'] : []),
-    ...(names.length ? ['Looking at ' + list(names) + '.'] : []),
-    ...detailLines,
-    ...worldNotes(extra.world),
-    ...playNotes(extra.play),
-  ];
-}
 export function firstMove(book: Book, id: number, day: number) {
   const extra = book.extra11;
   if (!extra || extra.active === 'off') return;

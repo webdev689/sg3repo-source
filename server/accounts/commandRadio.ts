@@ -3,8 +3,9 @@
 import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { type Drill, validDrill } from '../../shared/commanders.ts';
+import { clears } from './commandForget.ts';
+import { CARE, distress } from './commandCasualRead.ts';
 import {
-  clearNotebook,
   privateChoice,
   privateLetter,
   revisions,
@@ -180,10 +181,17 @@ export async function radio(
   if (target === null) return previous;
   // A thread is personal to its author, regardless of which member happened to poll first.
   // Drop it on audience change, a hidden source, a different addressee or a long pause.
+  const personal = channel === 'company' && !place.audience;
+  // In private, "Day after day" or "Page 3" is a sentence. A name alone calls a pilot only when they are there.
+  const spoken =
+    personal &&
+    !!target &&
+    !new RegExp('@|^(?:(?:hey|hello|hi|yo|o7)\\W+)?' + target + '\\W*(?:[,:!?]|$)|, *' + target + '\\W*$').test(line);
   const prior =
     answer &&
-    heard.find((row) => row.id === place.thread && row.context && (!target || row.name.toLowerCase() === target));
-  const personal = channel === 'company' && !place.audience;
+    heard.find(
+      (row) => row.id === place.thread && row.context && (!target || spoken || row.name.toLowerCase() === target),
+    );
   if (answer && !target && !prior && !recognizes(line) && !personal) return previous;
   const roster = await watch(database, account, now, false);
   const group =
@@ -195,7 +203,7 @@ export async function radio(
   const fresh = eligible.filter((person) => !heard.slice(0, 2).some((voice) => voice.pilot === person.id));
   const pool = fresh.length ? fresh : eligible;
   const direct = target ? eligible.find((person) => person.name.toLowerCase() === target) : undefined;
-  if (target && !direct) return previous;
+  if (target && !direct && !spoken) return previous;
   const priorPilot = prior && eligible.find((person) => person.id === prior.pilot);
   let speaker = direct ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
   let peer: Pilot | undefined;
@@ -231,8 +239,11 @@ export async function radio(
   if (idle) letter = await privateLetter(database, account, now, speaker, eligible);
   const opening =
     idle && !letter ? openRisk(index, (await population(database, now))[index]!, Math.floor(now / HOUR)) : undefined;
-  if (answer) {
-    const prompt = target ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
+  if (answer && distress.test(line.replace(/’/g, "'"))) {
+    if (!personal && !target) return previous;
+    reply = CARE;
+  } else if (answer) {
+    const prompt = direct ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
     const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
 
     const card = roster.contacts.find((contact) => contact.id === speaker.id);
@@ -247,9 +258,7 @@ export async function radio(
         }
       : undefined;
     const invitation =
-      personal && !clearNotebook.test(prompt)
-        ? await recruit(database, account, now, speaker, roster, prompt, thread)
-        : undefined;
+      personal && !clears(prompt) ? await recruit(database, account, now, speaker, roster, prompt, thread) : undefined;
     join = invitation?.join;
     const standard =
       invitation ??

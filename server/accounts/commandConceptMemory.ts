@@ -21,6 +21,8 @@ export interface Concepts {
   last?: [Relation, string];
   pending?: Relation;
   asked?: string[];
+  // Names and substances, which the player gave without an article.
+  bare?: string[];
 }
 export interface ConceptResult {
   text: string;
@@ -64,9 +66,9 @@ export function wellFormed(value: unknown): value is Fact {
 }
 export function validConcepts(value: unknown): value is Concepts {
   if (!record(value)) return false;
-  const { facts, focus, last, pending, asked } = value;
+  const { facts, focus, last, pending, asked, bare } = value;
   return (
-    Object.keys(value).every((key) => ['facts', 'focus', 'last', 'pending', 'asked'].includes(key)) &&
+    Object.keys(value).every((key) => ['facts', 'focus', 'last', 'pending', 'asked', 'bare'].includes(key)) &&
     Array.isArray(facts) &&
     facts.length <= cap &&
     facts.every(wellFormed) &&
@@ -74,6 +76,7 @@ export function validConcepts(value: unknown): value is Concepts {
     (pending === undefined || (focus !== undefined && isRelation(pending))) &&
     (last === undefined ||
       (focus !== undefined && Array.isArray(last) && last.length === 2 && isRelation(last[0]) && phrase(last[1]))) &&
+    (bare === undefined || (Array.isArray(bare) && bare.length <= 12 && bare.every(allowedSubject))) &&
     (asked === undefined ||
       (Array.isArray(asked) &&
         asked.length <= 6 &&
@@ -137,6 +140,16 @@ export function render(verb: Relation, obj: string, negated: boolean) {
   }
 }
 export const describe = (fact: Fact | Statement) => render(fact[1], fact[2], fact[3]);
+/** Says "Nora is tall", not "a Nora": a name or a substance keeps the form the player gave it. */
+export const worded = (state: Concepts, text: string) =>
+  (state.bare ?? []).reduce(
+    (line, name) =>
+      line.replace(
+        new RegExp('\\b(a|an) ' + name + '(?= (?:is|isn|has|can|does|doesn|do|have|means)\\b|[.?,’]|$)', 'gi'),
+        (full) => (/^A/.test(full) ? capital(name) : name),
+      ),
+    text,
+  );
 export const tell = (subject: string, fact: Fact | Statement) => capital(item(subject)) + ' ' + describe(fact) + '.';
 export const append = (a: string, b: string) => (a.length + 1 + b.length <= 180 ? a + ' ' + b : a);
 export interface Proof {
@@ -329,6 +342,10 @@ export function conceptTraits(state: Concepts, line: string): { subject: string;
   return { subject, facts };
 }
 export function conceptAsk(state: Concepts, id: number, day: number): string | undefined {
+  const question = gap(state, id, day);
+  return question && worded(state, question);
+}
+function gap(state: Concepts, id: number, day: number): string | undefined {
   if (!isPilot(id) || !dayValid(state, day)) return;
   // A player can introduce an unknown subject simply by asking. Preserve that
   // gap even when the new word does not occur in a single stored proposition.

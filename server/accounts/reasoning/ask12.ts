@@ -3,7 +3,7 @@
 import { cleanLine } from '../../../shared/chat.ts';
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 import { keys, overlap, requested, spoken } from './ask12Words.ts';
-import { hit, mentions, unique } from './schema.ts';
+import { ago, hit, mentions, unique } from './schema.ts';
 import type { Fact } from './memory12.ts';
 import {
   type Answer12,
@@ -340,8 +340,8 @@ function resolve(text: string, focus: string, facts: Fact[], day: number): Answe
       return simple(
         which,
         which.source === undefined
-          ? 'You told me on day ' + which.day + '.'
-          : 'I heard it from another commander on day ' + which.day + '.',
+          ? 'You told me ' + ago(day, which.day) + '.'
+          : 'I heard it from another commander ' + ago(day, which.day) + '.',
       );
   }
   if (causeRequest.test(query) || /\b(?:happens?|what would result)\b/.test(query)) {

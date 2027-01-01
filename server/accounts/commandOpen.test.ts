@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readChatFeed } from '../../shared/chat.ts';
 import { accounts } from './accountsForTests.ts';
+import { CARE } from './commandCasualRead.ts';
 import { startWatch, roll } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 import { sweep } from './housekeeping.ts';
@@ -115,6 +116,26 @@ test('private nicknames stay with the owner, survive reattachment and never reac
   assert.equal(await database.prepare("SELECT 1 FROM command_radio WHERE context LIKE '%boots%'").first(), null);
   clock.now += 181 * 24 * HOUR;
   await sweep(database, clock.now);
+  assert.equal(await rows('command_notebooks'), 0);
+});
+test('in private a sentence that begins with the name of a pilot elsewhere is still answered', async () => {
+  const { user, clock } = await channel();
+  const one = await user('Ivo');
+  await one.join(227);
+  for (const line of ['Day after day I fix the same engine', 'Moon is a good dog']) {
+    const said = await one.say(line);
+    assert.equal(said.pilot, 'p227', line);
+  }
+  const source = await one.send('Vega, where are you?');
+  clock.now += 7000;
+  assert.equal((await one.read()).lines.filter((row) => row.source === source).length, 0);
+});
+test('a cry for help is answered plainly by the attached pilot and leaves no note', async () => {
+  const { user, rows } = await channel();
+  const one = await user('Ines');
+  await one.join(227);
+  for (const line of ['@Voss i want to die', 'I don’t want to be alive anymore'])
+    assert.equal((await one.say(line)).text, CARE);
   assert.equal(await rows('command_notebooks'), 0);
 });
 test('muting an attached peer suppresses learning. Switching radio off while a prompt is in flight suppresses both writes', async () => {

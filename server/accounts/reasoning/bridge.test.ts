@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { converse, exchange, initiate, notebook, validNotebook, notes11, type Notebook } from '../commandOpen.ts';
+import { converse, exchange, initiate, notebook, validNotebook, type Notebook } from '../commandOpen.ts';
 const respond = (state: Notebook, line: string, day = 1, id = 227) => {
   const reply = converse(state, id, day, line);
   assert.ok(validNotebook(state), line);
@@ -99,7 +99,6 @@ test('all 500 resolve scoped roots on cold restore, preserve R10 on older data a
     assert.equal(converse(after, id, 1, 'My phone number is 555-0100.').kind, 'private');
     assert.equal(JSON.stringify(after), earlier);
     assert.match(respond(after, 'What would you change?', 1, id), /second path/);
-    assert.ok(notes11(after).length);
     assert.equal(converse(after, id, 2, 'Forget everything.').kind, 'forgot');
     assert.deepEqual(after, { ...notebook(), pilot: id, day: 2 });
   }

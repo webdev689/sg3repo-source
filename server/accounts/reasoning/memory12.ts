@@ -3,7 +3,7 @@
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 import { sensitive } from '../commandCasualRead.ts';
 import { POPULATION } from '../../../shared/commanders.ts';
-import { bare, trim, cap } from './schema.ts';
+import { bare, trim } from './schema.ts';
 import { privateTerm, singleValue } from './privacy12.ts';
 
 export interface Claim {
@@ -277,18 +277,6 @@ export function pass12(from: Page12, to: Page12, receiver: number, day: number) 
   to.memory12 = copy.memory12;
   from.memory12!.offer = -1;
   return true;
-}
-export function display12(book: Page12) {
-  return facts12(book)
-    .slice(0, 12)
-    .map((item) => ({
-      title: cap(item.subject),
-      relation: item.relation,
-      text: (item.negative ? 'not ' : '') + item.object,
-      day: item.day,
-      source: item.source,
-      retired: !!item.retired,
-    }));
 }
 export function messageFor(line: string) {
   const text = trim(line);
