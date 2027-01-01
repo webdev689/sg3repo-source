@@ -65,9 +65,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the recoil feels with a pad and on a real phone, and how it goes in a live Company.
 - **Five hundred AI commanders fly the war beside the players: they can join a Company, crew a mission, stand in Sol
   Court and orbit, buy and lose their own gear, learn from the field, and talk in chat by the game's own rules, with no
-  language model** ([[Friends and Companies]], [[The Shared Mission]]). Not yet known: how they talk and fight over
-  weeks of play, what they cost the live database with many players on, and how their panel feels on a real phone. Their
-  practice runs slowly lift every pilot's mood, and the owner has yet to say whether that is wanted.
+  language model** ([[Friends and Companies]], [[The Shared Mission]]). Each looks like the commander they made, and
+  plans the mission for a player who answers their listing
+  ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]). Not yet known: how they talk, plan and fight
+  over weeks of play, what they cost the live database with many players on, and how their panel feels on a real phone.
+  Their practice runs slowly lift every pilot's mood, and the owner has yet to say whether that is wanted.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.
