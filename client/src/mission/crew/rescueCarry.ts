@@ -1,5 +1,6 @@
 // The lift, walk and resting poses use the same motion rig. The wreck has Hale's
 // original pictures. Squad rescues dress both soldiers from their field records.
+import { embroideryOf } from '../../platform/uniformIdentity.ts';
 import { artPicture, inflated } from '../fetch.ts';
 import { basis } from '../render/geometry.ts';
 import { facing, sideFrom } from '../field/fronts.ts';
@@ -171,11 +172,13 @@ function actor(sheet: Uint32Array, fit: Uint32Array) {
     const level = rise ? 0.018 : ground;
     const kit = wardrobe(style(look));
     const other = passenger === look ? kit : passenger && wardrobe(style(passenger));
-    const key = JSON.stringify([kit, other]);
+    const mark = embroideryOf(look),
+      crest = embroideryOf(passenger);
+    const key = JSON.stringify([kit, other, mark, crest]);
     if (key !== dressed) {
       if (other) {
-        wear = fieldWear(rig, kit);
-        patient = other === kit ? wear : fieldWear(rig, other);
+        wear = fieldWear(rig, kit, mark);
+        patient = other === kit ? wear : fieldWear(rig, other, crest);
       } else {
         patient = undefined;
         heads.length = 0;
