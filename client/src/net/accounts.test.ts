@@ -471,3 +471,14 @@ test('authenticated crew replies accept only complete delivery receipts', async 
   deliveries = { alias: 'Kestrel', receipts: [{ ...receipts[0], at: null }] };
   assert.equal((await link.crew(1)).deliveries, undefined);
 });
+
+test('the register may answer a plain read that nothing changed since the revision it names, and only that', async () => {
+  let pulse: object = { pulse: true, revision: 4, positions: {} };
+  const ask = (() => Promise.resolve(Response.json(pulse))) as typeof fetch;
+  const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
+  assert.deepEqual(await link.unions({ slot: 1, revision: 4 }), pulse);
+  await assert.rejects(link.unions({ slot: 1 }), /out of reach/, 'a whole read is answered whole');
+  await assert.rejects(link.unions({ slot: 1, revision: 4, nonce: 'one', action: { type: 'leave' } }), /out of reach/);
+  pulse = { pulse: true, revision: 5, positions: {} };
+  await assert.rejects(link.unions({ slot: 1, revision: 4 }), /out of reach/);
+});

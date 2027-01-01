@@ -188,8 +188,10 @@ export class Menus implements Panel {
         return;
     }
   }
-  frame(pads: readonly (Gamepad | null)[]): void {
+  /** Each page frame: the pad works the menu that is open, unless another screen `covered` it. */
+  frame(pads: readonly (Gamepad | null)[], covered = false): void {
     const tap = this.edges.read(pads);
+    if (covered) return;
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
     this.account?.frame(performance.now(), this.edges.held(0));
     this.operations?.frame(performance.now(), !!tap?.(0), this.edges.held(0));

@@ -10,6 +10,7 @@ import { roomPlans, roomQuote, layoutOf } from '../../../shared/union/plans.ts';
 import { PLANETS } from '../../../shared/war/galaxy.ts';
 import { SKY_WORLDS, chartLabel, skyWorld } from '../platform/skyCatalog.ts';
 import { type Desk, heading, metric, text, info, placeName, progress } from './unionDesk.ts';
+import { plural } from './quantity.ts';
 import { art } from './unionArt.ts';
 
 function project(desk: Desk) {
@@ -26,10 +27,10 @@ function project(desk: Desk) {
  ${progress(fund, cost)}
  ${
    left
-     ? `<p>Contributions stay in the Union fund. ${metric(left)} Credits still needed.</p>
+     ? `<p>Contributions stay in the Union fund. ${plural(left, 'Credit')} still needed.</p>
  <div class="uhActions"><input inputmode="numeric" autocomplete="off" data-model="pledge" aria-label="Credits to pledge" placeholder="Credits" value="${text(desk.pledge)}">
  ${desk.button('Max', () => (desk.pledge = String(max)), { disabled: !max })}
- ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + metric(credits) + ' Credits to this project permanently?', !ready, 'primary')}</div>`
+ ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + plural(credits, 'Credit') + ' to this project permanently?', !ready, 'primary')}</div>`
      : leader
        ? desk.action(
            ship ? 'Upgrade frigate' : 'Commission frigate',
@@ -142,7 +143,7 @@ export function chart(desk: Desk) {
  ${worlds
    .map(({ id, orbit, phase }) => {
      const { x, y } = position(orbit, phase);
-     return `<div style="left:${x}%;top:${y}%">${desk.button(`${globe(id)}<small>${placeName(id)}</small>`, () => (desk.planet = id), { selected: id === planet, label: 'Inspect ' + id })}</div>`;
+     return `<div style="left:${x}%;top:${y}%">${desk.button(`${globe(id)}<small>${placeName(id)}</small>`, () => (desk.planet = id), { selected: id === planet, label: 'Inspect ' + placeName(id) })}</div>`;
    })
    .join('')}</div>
  <small>Current orbit · ${text(chartLabel(ship.planet))}</small></section>
@@ -166,9 +167,9 @@ export function chart(desk: Desk) {
  <div class="uhStats">${info('Home port', placeName(own.home))}${info('Rally', placeName(own.goal))}${info('Frigates', String(ships.length))}</div>
  ${
    desk.foreman
-     ? `<div class="uhActions">${desk.action('Travel', { type: 'jump', planet }, 'Take the frigate and everyone aboard to ' + planet + '?', ship.planet === planet, 'primary')}
- ${desk.action('Make home', { type: 'home', planet }, 'Set ' + planet + ' as the home port?', own.home === planet)}
- ${desk.action('Call rally', { type: 'rally', planet }, 'Call Union members and allies to ' + planet + ' for three days?')}</div>`
+     ? `<div class="uhActions">${desk.action('Travel', { type: 'jump', planet }, 'Take the frigate and everyone aboard to ' + placeName(planet) + '?', ship.planet === planet, 'primary')}
+ ${desk.action('Make home', { type: 'home', planet }, 'Set ' + placeName(planet) + ' as the home port?', own.home === planet)}
+ ${desk.action('Call rally', { type: 'rally', planet }, 'Call Union members and allies to ' + placeName(planet) + ' for three days?')}</div>`
      : '<p>Ask your leader or an officer to set a course.</p>'
  }
  ${ships.map((row) => `<div class="uhRecord"><b>${text(row.name)} <em>[${text(row.tag)}]</em></b><small>${row.aboard.length} aboard</small></div>`).join('')}</section></div>`;
@@ -191,11 +192,11 @@ function roomChooser(desk: Desk) {
   if (!plan)
     return chooser + '<p>Preview a furnished deck, or place fittings by hand. You can rearrange them for free.</p>';
   const { cost, pieces, donating, buying } = roomQuote(plan, day, me, union);
-  const message = `Install ${pieces} fittings? Spend ${metric(cost)} personal Writs on ${buying} new fittings and permanently donate ${donating} in total to the Union, including ${donating - buying} from your inventory.`;
+  const message = `Install ${pieces} fittings? Spend ${plural(cost, 'personal Writ')} on ${plural(buying, 'new fitting')} and permanently donate ${donating} in total to the Union, including ${donating - buying} from your inventory.`;
   return (
     chooser +
     `<div class="uhStats">${info('Union stores', String(pieces - donating))}${info('Personal', String(donating - buying))}${info('Buy', String(buying))}</div>
-  <p>${pieces} fittings · ${donating} donated permanently. Placement is free.${me.writs < cost ? ' Earn ' + metric(cost - me.writs) + ' more Writs.' : ''}</p>
+  <p>${pieces} fittings · ${donating} donated permanently. Placement is free.${me.writs < cost ? ' Earn ' + plural(cost - me.writs, 'more Writ') + '.' : ''}</p>
   <div class="uhActions">${desk.action('Install ' + plan + ' · ' + metric(cost) + ' Writs', { type: 'furnish', plan, cost, donating }, message, me.writs < cost, 'primary')}
   ${desk.button('Back to manual', () => (desk.plan = undefined))}</div>`
   );

@@ -182,11 +182,13 @@ export class UnionLink {
           request.position = { ...here };
           if (!this.pending && now < this.due) request.revision = this.revision;
           this.sent = request.position;
+        } else if (!action && !this.retry && !this.place && this.view && !this.view.me.aboard) {
+          // With no screen open and no deck to draw, a register unchanged since the last read has nothing to send.
+          request.revision = this.revision;
         }
         this.moved = now + 1000;
         if (this.departure) this.due = now + 8000;
-        else if (this.pending || request.revision === undefined)
-          this.due = now + (this.place || this.view?.me.aboard ? 4000 : 30000);
+        else if (this.pending || now >= this.due) this.due = now + (this.place || this.view?.me.aboard ? 4000 : 30000);
         void this.ask(this.accounts, request);
       }
     }
@@ -275,7 +277,7 @@ export class UnionLink {
         this.actors = {};
         this.resume = this.place === 'social';
         this.close();
-        this.menus({ kind: 'news', text: 'Disembarked offline. Updating the passenger list when connected.' });
+        this.menus({ kind: 'news', text: 'Disembarked offline. The passenger list will update when you reconnect.' });
         return;
       }
       if (!type && this.pending) return;

@@ -135,6 +135,7 @@ export class UnionRoom {
   private seated: Seat | undefined;
   private previous: Union | undefined;
   private signature = '';
+  private flights = '';
   private members: Person[] = [];
   private gesture: HomeFrame['gesture'];
   private began = 0;
@@ -147,7 +148,7 @@ export class UnionRoom {
     this.wing = undefined;
     this.previous = this.deck = this.seated = this.gesture = undefined;
     this.player = entrance();
-    this.signature = '';
+    this.signature = this.flights = '';
     this.members = [];
     this.last.clear();
   }
@@ -155,7 +156,10 @@ export class UnionRoom {
     if (house === this.previous) return;
     if (this.previous?.tag !== house.tag) this.reset();
     this.previous = house;
-    this.watch = -1;
+    // Each read of the register brings the same flights again, every four seconds aboard.
+    const flights = JSON.stringify([view.formations, house.ship?.planet]);
+    if (flights !== this.flights) this.watch = -1;
+    this.flights = flights;
     this.members = (
       view.formations.find((formation) => formation.tag === house.tag)?.aboard ??
       house.roster.filter((member) => member.aboard === house.tag)

@@ -385,3 +385,37 @@ test('the furnishing editor updates the live camera on each draft change without
     unionLink.close();
   }
 });
+
+test('turning back from a frigate that will not load keeps the vessel, until the player boards again', async (context) => {
+  const active = { me: { id: 'host', aboard: 'UNIT' }, union: { tag: 'UNIT', name: 'Construction', ship: ship() } };
+  let aboard = true;
+  context.mock.method(unionLink, 'current', () => (aboard ? (active as unknown as UnionView) : undefined));
+  const platform = { view: VIEW, pad: null, menus() {}, fault() {}, sound: { score() {} } } as unknown as Platform;
+  for (const load of [() => new Promise<never>(() => {}), () => Promise.reject(Error('offline'))]) {
+    const profile = fileOf({ cleared: true, save: 'orbit' });
+    const { shell } = shellAt('orbit', { age: 18.5, profile }, false);
+    const home = new HomeRoute(platform, load);
+    const deck = () => home.deckInput(shell, REF_SCREEN, 0, [key('w')]);
+    deck();
+    assert.ok(home.active);
+    for (let i = 0; i < 3; i++) {
+      home.step(shell, 1, [key('Escape')]);
+      await Promise.resolve();
+    }
+    assert.equal(home.active, false);
+    assert.equal(deck().length, 1, 'the deck has its keys again');
+    assert.equal(home.active, false);
+    // Another trip is the player's to ask for: by the deck's own control, or by leaving the frigate and boarding again.
+    home.enter(shell);
+    assert.ok(home.active);
+    home.step(shell, 1, [key('Escape')]);
+    await Promise.resolve();
+    home.step(shell, 1, []);
+    aboard = false;
+    deck();
+    aboard = true;
+    deck();
+    assert.ok(home.active);
+    home.stop();
+  }
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
-import type { UnionChoice } from '../platform/union.ts';
+import type { UnionChoice, UnionPlace } from '../platform/union.ts';
 import { updateUnionTags, unionTag } from '../platform/unionTags.ts';
 import { openPage, Piece } from './deskPageForTests.ts';
 import { registryFields } from './menuText.ts';
@@ -9,7 +9,10 @@ import { chatRow } from './chatPanel.ts';
 import { equippedRoster, groupList } from './socialPanel.ts';
 import { soloRoster } from '../platform/social.ts';
 import { Menus } from './menu.ts';
+import { PadEdges } from './menuKeys.ts';
 import { unionScreen } from './unionScreen.ts';
+import { arrangeStyle } from './unionArrange.ts';
+import { unionStyle } from './unionStyle.ts';
 
 test('the pause card and wardrobe use the live suffix and protect anonymous aliases', () => {
   const page = openPage();
@@ -72,6 +75,84 @@ test('transport failures preserve the exit action, and a closed station drops it
   assert.deepEqual(focus, [true, false, true, false]);
   assert.equal(unionTag('Esker'), '');
   assert.equal(page.querySelector('#unionHall'), null);
+});
+
+/** The hall of a commander aboard their Union's frigate. */
+function openHall() {
+  const page = openPage();
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: class Input extends Piece {} });
+  Object.assign(Piece.prototype, { scrollTo: () => {} });
+  const state = createRegistry(1);
+  const actor = register(state, { id: 'pilot', ai: false, name: 'Esker', credits: 7000, foundry: 'Crimson' });
+  act(state, actor.id, { type: 'apply' });
+  act(state, actor.id, { type: 'found', name: 'River Crew', tag: 'WAVE', sigil: { base: 1, mark: 2, tint: 4 } });
+  act(state, actor.id, { type: 'pledge', credits: 6000 });
+  act(state, actor.id, { type: 'frigate' });
+  act(state, actor.id, { type: 'board' });
+  const choices: UnionChoice[] = [];
+  const cues: string[] = [];
+  const hall = unionScreen(
+    (choice) => choices.push(choice),
+    (cue) => cues.push(cue),
+    () => {},
+  );
+  const open = (place: UnionPlace) => hall.show({ kind: 'union', place, revision: 1, view: view(state, actor.id) });
+  return { page, hall, choices, cues, open };
+}
+const padded = (held: number[], axes = [0, 0]) => ({
+  ...{ standard: true, buttons: [], axes },
+  pressed: Array.from({ length: 17 }, (_none, i) => held.includes(i)),
+});
+
+test('a button or stick held as the hall opens or closes does nothing on the other side until it is let go', () => {
+  const { page, hall, choices, open } = openHall();
+  assert.deepEqual(hall.pad(padded([0], [1, 0])), padded([0], [1, 0]), 'the game has the pad while the hall is shut');
+  open('exit');
+  assert.equal(page.activeElement.textContent, 'Cancel');
+  assert.equal(hall.pad(padded([0], [0.9, 0])), undefined);
+  assert.ok(page.querySelector('#uhPrompt'), 'the press on the door does not answer what the door asks');
+  assert.equal(page.activeElement.textContent, 'Cancel', 'nor does the tilted stick walk from it');
+  hall.pad(padded([]));
+  hall.pad(padded([0]));
+  assert.equal(page.querySelector('#uhPrompt'), null);
+  hall.pad(padded([]));
+  page.find('.uhQuit').focus();
+  hall.pad(padded([0]));
+  assert.equal(choices.pop()?.action, 'close');
+  hall.show({ kind: 'union', place: null });
+  const after = hall.pad(padded([0, 2]))?.pressed;
+  assert.deepEqual(after, padded([2]).pressed, 'the press that closed the hall opens it no second time');
+  hall.pad(padded([]));
+  assert.deepEqual(hall.pad(padded([0])), padded([0]));
+});
+
+test('the pad leaves the pause menu alone while the hall is open over it', () => {
+  const page = openPage();
+  const done: string[] = [];
+  const menu = Object.assign(Object.create(Menus.prototype) as object, {
+    ...{ edges: new PadEdges(), route: 'paused', panel: page.body },
+    back: () => done.push('back'),
+  }) as unknown as Menus;
+  const frame = (held: number[], covered: boolean) => {
+    const buttons = Array.from({ length: 17 }, (_none, i) => ({ pressed: held.includes(i) }));
+    menu.frame([{ connected: true, index: 0, mapping: 'standard', axes: [], buttons } as unknown as Gamepad], covered);
+  };
+  frame([1], true);
+  frame([1], false);
+  assert.deepEqual(done, [], 'the B that closed the hall does not close the menu as well');
+  frame([], false);
+  frame([1], false);
+  assert.deepEqual(done, ['back']);
+});
+
+test('a lost connection is heard once, not at every try', () => {
+  const { hall, cues, open } = openHall();
+  open('social');
+  const lost = { kind: 'union', place: 'social', refused: 'The accounts service is unreachable.' } as const;
+  for (let i = 0; i < 3; i++) hall.show(lost);
+  assert.equal(cues.filter((cue) => cue === 'court.refuse').length, 1);
+  hall.show({ ...lost, done: 'request' });
+  assert.equal(cues.filter((cue) => cue === 'court.refuse').length, 2, 'an order of the player is always answered');
 });
 
 test('room plans show the exact prop quote, respond to a concurrent purchase and spend only after confirmation', () => {
@@ -204,5 +285,13 @@ test('social and chat use authenticated account tags without assigning a coincid
     assert.doesNotMatch(pilot, /\[AI\]/);
   } finally {
     updateUnionTags([]);
+  }
+});
+
+test('on a phone the hall and its tools in the 3D view keep clear of the notch and the home bar', () => {
+  const phone = unionStyle.slice(unionStyle.indexOf('@media(max-width:1000px)'));
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    assert.match(phone, new RegExp(`#unionHall\\{[^}]*padding:[^}]*env\\(safe-area-inset-${side}\\)`));
+    assert.match(arrangeStyle, new RegExp(`\\.uhArrange\\{[^}]*inset:[^}]*env\\(safe-area-inset-${side}\\)`));
   }
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
 import type { MenuSaid } from '../platform/messages.ts';
-import type { UnionAnswer, UnionRequest } from '../platform/union.ts';
+import type { UnionAnswer, UnionPulse, UnionRequest } from '../platform/union.ts';
 import { coatFor, hullFor } from '../platform/unionWear.ts';
 import { UnionLink } from './unionLink.ts';
 
@@ -359,4 +359,57 @@ test('a purchase keeps its confirmation revision through a failed in-flight read
   assert.equal(orders.length, 1);
   assert.equal(orders[0]?.revision, 4);
   link.take([], null, 4);
+});
+
+test('with the register shut and nobody aboard, a read asks only whether it changed since the last', async () => {
+  const state = fixture();
+  const requests: UnionRequest[] = [];
+  const messages: MenuSaid[] = [];
+  let revision = 1;
+  const link = new UnionLink();
+  link.connect(
+    {
+      revision: 0,
+      unions(request: UnionRequest): Promise<UnionAnswer | UnionPulse> {
+        requests.push({ ...request });
+        if (request.revision === revision && !request.action)
+          return Promise.resolve({ pulse: true, revision, positions: {} });
+        if (request.action) {
+          act(state, 'one', request.action);
+          revision++;
+        }
+        return Promise.resolve({ view: view(state, 'one'), revision, refused: null, positions: {} });
+      },
+    },
+    (said) => messages.push(said),
+    () => {},
+  );
+  const read = async (now: number, choices: Parameters<typeof link.take>[0] = []) => {
+    const before = requests.length;
+    link.take(choices, 1, now);
+    await Promise.resolve();
+    return requests.slice(before);
+  };
+  assert.deepEqual(await read(0), [{ slot: 1 }], 'the first read is a whole one');
+  const [known, said] = [link.current(), messages.length];
+  assert.deepEqual(await read(30_000), [{ slot: 1, revision: 1 }]);
+  assert.deepEqual(await read(30_016), [], 'and the next is as far off as ever');
+  assert.deepEqual(await read(59_999), []);
+  assert.equal(link.current(), known);
+  assert.equal(link.tag('Arden'), 'LAKE');
+  assert.equal(messages.length, said, 'nothing changed, so the page hears nothing');
+  act(state, 'one', { type: 'pledge', credits: 6000 });
+  revision++;
+  assert.deepEqual(await read(60_000), [{ slot: 1, revision: 1 }]);
+  assert.equal(link.current()?.union?.fund, 6000);
+  link.open('social');
+  assert.deepEqual(await read(60_016), [{ slot: 1 }], 'an open screen reads the whole register');
+  link.close();
+  assert.deepEqual(await read(90_016), [{ slot: 1, revision: 2 }]);
+  link.open('social');
+  await read(90_032, [{ kind: 'union', action: { type: 'frigate' } }]);
+  await read(90_048, [{ kind: 'union', action: { type: 'board' } }]);
+  assert.equal(link.active, false);
+  assert.equal(link.current()?.me.aboard, 'LAKE');
+  assert.deepEqual(await read(94_048), [{ slot: 1 }], 'so does everyone aboard');
 });

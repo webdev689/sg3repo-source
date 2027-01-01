@@ -166,12 +166,7 @@ export function play(
     film,
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
     pad: () => {
-      const read = pads.read(padsNow());
-      if (hall.active) {
-        if (read !== undefined) hall.pad(read);
-        return undefined;
-      }
-      const sample = chat.pad(read);
+      const sample = chat.pad(hall.pad(pads.read(padsNow())));
       if (sample !== undefined) for (const screen of [envoy, briefing]) screen.pad(sample);
       return sample;
     },
@@ -237,7 +232,7 @@ export function play(
   watchCanvas(canvas, (view) => host.resized(view));
   const frame = () => {
     if (!host.frame()) return;
-    menus.frame(padsNow());
+    menus.frame(padsNow(), hall.active);
     film.frame();
     requestAnimationFrame(frame);
   };
