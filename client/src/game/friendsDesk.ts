@@ -5,12 +5,14 @@ import type { SocialLink, Ties } from '../net/socialLink.ts';
 import type { Choice, MenuSaid, Paused } from '../platform/messages.ts';
 import { canReadService, inCompany, type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { accountsFailed } from './accountDesk.ts';
+import { pilotDisplays } from './pilotTraffic.ts';
 
 /** `place` with the player's `ties` over it: those there marked with theirs, and the Friends column filled, first by
  *  the Company, then requests. A friend in the city can be joined where the player may go there (`visits`). */
 export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean, showBoard = true): SocialSnapshot {
   if (!ties) return place;
-  if (ties.username === null) return { ...place, account: 'guest', ...(ties.watch && { watch: ties.watch }) };
+  const pilots = ties.watch && { watch: ties.watch, pilotDisplays: pilotDisplays(ties.watch) };
+  if (ties.username === null) return { ...place, account: 'guest', ...pilots };
   const { company, friends, asking, asked, invites, invited, blocked } = ties;
   const known = new Map([...(company?.members ?? []), ...friends].map((friend) => [friend.name, friend]));
   const tie = (name: string) => ({
@@ -49,7 +51,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
   return {
     ...place,
     account: 'named',
-    ...(ties.watch && { watch: ties.watch }),
+    ...pilots,
     ...(city && showBoard && { departures, postedBy: ties.username }),
     leads: company?.leader === ties.username,
     game: place.game.map((player) => {
@@ -91,6 +93,7 @@ export class FriendsDesk {
   /** Who is in the place the menu was opened in, and the ties last laid over them. */
   private place: SocialSnapshot | null = null;
   private last = '';
+  private displays: SocialSnapshot['pilotDisplays'];
   private ties: Ties | null = null;
   private news: string[] = [];
   private open = false;
@@ -182,7 +185,10 @@ export class FriendsDesk {
     if (!this.place) return null;
     const visits = this.out.canVisit();
     const key = JSON.stringify([this.place, visits]);
-    if (key === this.last) return null;
+    const watch = this.link.ties?.watch;
+    const displays = watch && pilotDisplays(watch);
+    if (key === this.last && displays === this.displays) return null;
+    this.displays = displays;
     this.last = key;
     // The record uses the terminal's attendance check. Keep orbit listings at the terminal.
     return withTies(this.place, this.link.ties, visits, this.place.place !== 'orbit' || this.finder);

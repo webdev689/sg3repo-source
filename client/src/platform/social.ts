@@ -1,5 +1,6 @@
 import type { Watch } from '../../../shared/commanders.ts';
-import type { Board, PublicService } from '../../../shared/rooms/departures.ts';
+import type { Board, CommanderDisplay, PublicService } from '../../../shared/rooms/departures.ts';
+import type { Paint } from './inspection.ts';
 // A social roster contains account holders. A field soldier, NPC, spectator
 // camera or the save's currently selected recruit is never a player identity.
 export type SocialAction =
@@ -55,6 +56,7 @@ export interface SocialPlayer {
 export interface CourtSocial {
   /** Separately identified AI. Never counted as account holders or Company members. */
   readonly watch?: Watch;
+  readonly pilotDisplays?: Readonly<Record<string, CommanderDisplay>>;
   /** Locally assigned pilot IDs after room capacity, blocks and transfers, before camera culling. */
   readonly localPilots?: readonly string[];
   readonly inspectId?: string;
@@ -77,6 +79,7 @@ export interface SocialSnapshot extends CourtSocial {
 }
 export type SocialResult = { ok: true } | { ok: false; reason?: string };
 export interface SocialHost {
+  readonly paint?: Paint;
   /** Read the signed-in account's current snapshot. */
   snapshot(): SocialSnapshot;
   /** Recheck identity, membership, join policy and space on the host before acting. */
@@ -146,6 +149,7 @@ export function socialView(source: SocialSnapshot): SocialView {
     place,
     location: label(source.location),
     ...(source.watch && { watch: source.watch }),
+    ...(source.pilotDisplays && { pilotDisplays: source.pilotDisplays }),
     ...(source.localPilots && { localPilots: source.localPilots }),
     ...(source.place !== 'mission' && source.departures !== undefined && { departures: source.departures }),
     ...(source.postedBy && { postedBy: source.postedBy }),

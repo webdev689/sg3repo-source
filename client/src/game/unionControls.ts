@@ -1,3 +1,4 @@
+import { inspectionPicture } from './inspectionPicture.ts';
 import { debriefed } from '../platform/missionAccess.ts';
 import { coatFor } from '../platform/unionWear.ts';
 import { rig } from '../mission/crew/atlas.ts';
@@ -10,7 +11,13 @@ import type { Shell } from './shell.ts';
 import { unionPortrait } from './unionPortrait.ts';
 import { commandDeck } from './vesselAccess.ts';
 
-export function unionControls(accounts: AccountLink | null, platform: Platform, crew: CrewDesk | null) {
+export function unionControls(
+  accounts: AccountLink | null,
+  platform: Platform,
+  crew: CrewDesk | null,
+  device: GPUDevice,
+  format: GPUTextureFormat,
+) {
   let current: Shell | undefined;
   let pausedCoat: string | undefined;
   let reported = false;
@@ -38,7 +45,12 @@ export function unionControls(accounts: AccountLink | null, platform: Platform, 
       const returned = !!shell.run && debriefed(shell.run);
       if (returned && !reported) unionLink.returned();
       reported = returned;
-      const requests = unionLink.take(platform.takeChoices(), shell.commanders.crewSlot, now, docked);
+      const choices = platform.takeChoices().filter((choice) => {
+        if (choice.kind !== 'inspection') return true;
+        platform.menus(inspectionPicture(device, format, choice));
+        return false;
+      });
+      const requests = unionLink.take(choices, shell.commanders.crewSlot, now, docked);
       // The hall can sit on top of an existing pause menu. Update only its
       // bitmap on a completed equip, preserving the open tab and draft edits.
       if (shell.route !== 'paused') pausedCoat = undefined;

@@ -70,8 +70,9 @@ export function departureBoard(data: SocialView, draft: NoticeDraft) {
 }
 
 export function publicCard(data: PublicService) {
+  if (data.recordUnavailable) return '<p class="soStatus" role="status">Service record unavailable.</p>';
   const kit = data.kit;
-  return `<div class="soRecord">
+  return `<div class="soRecord soService">
     <b>${text(data.faction)} · Service</b>
     <span>${data.missions} missions · ${data.wins} wins</span>
     <span>${data.kills} kills · ${data.rescues} rescues</span>

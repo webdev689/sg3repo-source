@@ -1,3 +1,4 @@
+import { inspectionStyle } from './inspectionStyle.ts';
 import { panelInk } from './panelInk.ts';
 import { focusInk, tabInk } from './pauseStyle.ts';
 import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
@@ -104,7 +105,8 @@ export const unionStyle = `
 #unionHall .uhInspect em{margin-left:auto;padding:0 .6em;font:1em var(--label)}
 #unionHall .uhInspect[aria-expanded=true]{border-color:var(--gold)}
 #unionHall .uhPerson .uhMember,#unionHall .uhPerson .uhActions{max-width:100%;margin:.25em .5em .55em;flex-wrap:wrap}
-#unionHall .uhMember canvas{width:5.25em;height:auto;image-rendering:pixelated;flex:none}
+#unionHall .uhMember .soShowcase{flex:0 0 100%;order:-1}
+${inspectionStyle}
 #unionHall .uhMember .uhInfo{flex:1 1 8em}
 #unionHall .uhMember .uhInfo:last-child{flex:2 1 14em}
 #unionHall progress{display:block;border:0;width:100%;height:.5em;appearance:none;background:var(--hard)}

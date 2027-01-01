@@ -1,3 +1,4 @@
+import { inspected, showcase } from './inspectionView.ts';
 import { unionName } from '../platform/unionTags.ts';
 // Commander ID and every account banner share the original Pause v2 art.
 import { contactById, watchDetails, watchList } from './watchPanel.ts';
@@ -226,12 +227,13 @@ export function playerDetails(
   message: string,
   joining = false,
   inspecting = false,
+  display = inspecting ? inspected(data, id, connected) : undefined,
 ) {
   const contact = contactById(data, id);
   if (contact) {
     const open = inspecting && contact.bond !== 'blocked';
     const control = contact.bond === 'blocked' ? '' : profileButton(open, busy !== null);
-    return watchDetails(data, contact, connected, busy !== null, message, control, open);
+    return watchDetails(data, contact, connected, busy !== null, message, control, open, display);
   }
   const person = playerById(data, id);
   if (!person) return '<p class="soStatus" role="status">This player is no longer available.</p>';
@@ -245,7 +247,10 @@ export function playerDetails(
         ? '<span aria-label="In menu">...</span>'
         : `<span>Level ${person.level}</span>`
       : '';
-  const header = `<div class="soBanner soHero${companyClass(person)}${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
+  const identity = display
+    ? { ...person, name: display.alias, tag: display.union?.tag ?? '', vessel: display.vessel }
+    : person;
+  const header = `<div class="soBanner soHero${companyClass(person)}${knownAway(person) ? ' soOffline' : ''}">${banner(identity, data, true)}</div>
   <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>`;
   if (id === data.selfId) return header + companyControls(data, connected, !!busy, message);
   const control = canInspect(data, id) ? profileButton(inspecting, !!busy) : '';
@@ -254,7 +259,7 @@ export function playerDetails(
     const record = here && person.service && '@' + person.service.name === id ? publicCard(person.service) : '';
     const details = [
       id.startsWith('@') ? id : '',
-      person.vessel,
+      !display && person.vessel,
       person.company ? 'Company member' : '',
       data.friends.some((member) => member.id === id && member.friend !== false) ? 'Friend' : '',
     ].filter(Boolean);
@@ -266,6 +271,7 @@ export function playerDetails(
     return (
       header +
       control +
+      (display ? showcase(display) : '') +
       (details.length ? `<div class="soRecord"><span>${text(details.join(' · '))}</span></div>` : '') +
       (record || `<p class="soStatus" role="status">${text(caption)}</p>`)
     );

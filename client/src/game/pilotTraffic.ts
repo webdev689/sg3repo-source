@@ -1,14 +1,15 @@
 // Interpolate only what the accounts placed here. These names never enter human attendance, Company tickets,
 // mission ownership or the presence messages sent by this page.
 import { unionLink } from '../net/unionLink.ts';
+import { validSigil } from '../../../shared/union/catalog.ts';
 import type { UnionView } from '../../../shared/union/types.ts';
 import type { Pilot, Watch } from '../../../shared/commanders.ts';
-import { commanderLook, factions } from '../../../shared/crew/portrait.ts';
+import { commanderLook, commanderPaint } from '../../../shared/crew/portrait.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
+import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Visitor } from '../net/courtLink.ts';
 import type { Orbit, OrbitShip } from '../net/orbitLink.ts';
-import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
 
 export type Traffic = () => { watch: Watch; seconds: number } | undefined;
 
@@ -72,17 +73,67 @@ export interface CrewedShip extends OrbitShip {
 }
 
 function shipOf(pilot: Pilot, place: number): CrewedShip {
-  const seed = pilot.seed >>> 0;
-  const color = seed % 3 ? factions.indexOf(pilot.pledge) : (seed >>> 8) % liveries.length;
   return {
     pilot: pilot.id,
     place,
     name: pilot.vessel,
     pledge: pilot.pledge,
-    livery: liveryCode(color, (seed >>> 16) % patterns.length),
+    livery: commanderPaint(pilot.seed, pilot.pledge),
     modules: pilot.modules,
     crew: [{ account: null, name: pilot.name, level: pilot.level }],
   };
+}
+
+type Displays = Readonly<Record<string, CommanderDisplay>>;
+const profiles = new WeakMap<Watch, { registry: UnionView | undefined; displays: Displays }>();
+
+/** Social and the Union register refresh separately. Only the pilot's public ID identifies
+ * their membership. A missing register entry leaves it unknown, an empty tag confirms none. */
+export function pilotDisplays(watch: Watch): Displays {
+  const prior = profiles.get(watch);
+  const registry = unionLink.current();
+  if (prior && prior.registry === registry) return prior.displays;
+  const people = new Map(registry?.people?.filter((row) => row.ai).map((row) => [row.id, row]));
+  const houses = new Map(registry?.directory?.map((row) => [row.tag, row]));
+  function membership(id: string): CommanderDisplay['union'] {
+    const person = people.get(id);
+    if (!person) return;
+    if (person.tag === '') return null;
+    const house = houses.get(person.tag);
+    if (!house || !validSigil(house.sigil)) return;
+    return {
+      name: house.name,
+      tag: house.tag,
+      sigil: house.sigil,
+      rank: person.rank,
+      outfit: !!person.equipped?.includes('outfit'),
+      insignia: !!person.equipped?.includes('insignia'),
+    };
+  }
+  const next: Record<string, CommanderDisplay> = {};
+  let changed = false;
+  for (const pilot of watch.contacts) {
+    if (pilot.bond === 'blocked') continue;
+    const union = membership(pilot.id);
+    const before = prior?.displays[pilot.id];
+    if (before && JSON.stringify(before.union) === JSON.stringify(union)) {
+      next[pilot.id] = before;
+      continue;
+    }
+    changed = true;
+    next[pilot.id] = {
+      alias: pilot.name,
+      look: commanderLook(pilot.seed),
+      foundry: pilot.pledge,
+      vessel: pilot.vessel,
+      modules: pilot.modules,
+      livery: commanderPaint(pilot.seed, pilot.pledge),
+      ...(union !== undefined && { union }),
+    };
+  }
+  const displays = prior && !changed ? prior.displays : next;
+  profiles.set(watch, { registry, displays });
+  return displays;
 }
 
 // A pilot prefers the same berth for everyone in the orbit, including a second viewer joining

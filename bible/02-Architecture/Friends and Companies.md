@@ -33,8 +33,10 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - **Select your own card** and choose Leave Company to leave the party and switch off Auto-fill. This keeps Union
   membership and friends. A deployed squad stays together until its return.
 - **Select another card** and choose Inspect. Nearby accounts can share a service record in the same Sol Court or
-  orbit. Commanders from the watch show their contact record. A block or departure clears the shared service record.
-  The Union hall's Members list also shows a member's public rank, vessel and equipment.
+  orbit. Inspect shows the commander in their current clothes, their named vessel with its fitted modules and paint,
+  and their Union name, tag, sigil and rank. Turn the commander through eight angles with the arrows. Only equipped
+  Union items appear on the commander and hull. The Members list in the Union hall uses the same two views.
+  Commanders from the watch show their contact record. A block or departure clears the shared service record.
 - **In Sol Court and on missions**, Company members have green names and level squares. Both views check the same
   public usernames as Social whenever the roster changes. Two commanders can share a callsign, and an AI commander
   has no username, so neither is ever green for the other. Earned titles keep their ribbon colours.
@@ -80,7 +82,9 @@ The account service checks live attendance, the exact slot, leadership, seats, d
 also checks the local roster before showing a name. A current Court seat takes priority during a transfer.
 Changing rooms, changing commander, leaving, handing over command and expiry end a listing. On the vessel,
 the relay reads the visiting commander's records. A Company leader cannot read a guest’s private mail or crew.
-Inspect asks for the public record only while the player is still present.
+Inspect asks for the public record only while the player is still present. The account and occupied slot identify
+the save and Union handle. A matching callsign alone never grants access. If no crew record is available, Inspect can
+still show the commander and ship. The page requests pictures locally and releases them on close or a change of player.
 
 Apply accounts migration 0022 before serving this revision. It preserves current listings while changing the
 foreign keys to support orbit attendance and retains Company membership and invitation cleanup.

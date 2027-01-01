@@ -1,3 +1,6 @@
+import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
+import type { Paint } from '../platform/inspection.ts';
+import { inspected } from './inspectionView.ts';
 import { inspect } from './inspect.ts';
 import type { BannerBook } from './commanderBanner.ts';
 import type { TitleList } from './titleBand.ts';
@@ -44,6 +47,7 @@ export function wireSocial(
   let inspecting = false;
   let requested = '';
   let displayed = '';
+  const pictures = profilePictures(host?.paint);
   const rendered = new Map<string, string>();
   const joining = () => [...pending.values()].includes('join');
   /** Something can be asked of others: the game is online, and the player's account is named. */
@@ -80,6 +84,7 @@ export function wireSocial(
   const dialog = inspect(root, '#so', undefined, () => find(selected, group) ?? tab);
   const close = root.querySelector<HTMLButtonElement>('#soClose')!;
   function clearProfile() {
+    pictures.clear();
     inspection++;
     inspecting = false;
     message = '';
@@ -98,6 +103,8 @@ export function wireSocial(
     const profile = panelFocus()?.hasAttribute('data-profile');
     const prior = panelFocus()?.dataset['socialAction'];
     const watch = panelFocus()?.dataset['watch'];
+    const turn = panelFocus()?.dataset.turn;
+    const display = inspecting ? inspected(current, selected, connected()) : undefined;
     const contents = playerDetails(
       current,
       selected,
@@ -106,10 +113,14 @@ export function wireSocial(
       message,
       joining(),
       inspecting,
+      display,
     );
-    if (contents === displayed) return;
+    if (contents === displayed) return pictures.show(box, selected, display);
     displayed = contents;
     box.innerHTML = contents;
+    pictures.show(box, selected, display);
+    if (dialog.open && turn)
+      box.querySelector<HTMLButtonElement>('button[data-turn="' + turn + '"]')?.focus({ preventScroll: true });
     if (dialog.open && profile)
       (box.querySelector<HTMLButtonElement>('button[data-profile]') ?? close).focus({ preventScroll: true });
     if (dialog.open && watch) restoreWatch(box, watch);
@@ -356,4 +367,74 @@ export function wireSocial(
       unsubscribe?.();
     },
   };
+}
+
+/** Cache only the current card. The roster can redraw during a render, and a different
+ * account can select the same callsign before the original worker reply gets back. */
+export function profilePictures(paint?: Paint) {
+  let key = '';
+  let surface: HTMLElement | undefined;
+  let cancel: (() => void) | undefined;
+  function clear() {
+    cancel?.();
+    cancel = undefined;
+    key = '';
+    surface = undefined;
+  }
+  function show(root: HTMLElement, id: string, profile?: CommanderDisplay) {
+    const target = profile && root.querySelector<HTMLElement>('.soShowcase');
+    if (!target || !profile) return clear();
+    const next = JSON.stringify([id, profile, target.querySelector('.soAllegiance')?.textContent]);
+    if (surface && key === next) {
+      if (target !== surface) target.replaceWith(surface);
+      return;
+    }
+    clear();
+    surface = target;
+    key = next;
+    const actor = target.querySelector<HTMLCanvasElement>('[data-actor]');
+    const ship = target.querySelector<HTMLCanvasElement>('[data-vessel]');
+    const status = (canvas: HTMLCanvasElement, ready: boolean) => {
+      const label = canvas.closest('.soStage')!.querySelector('span')!;
+      if (!ready) label.textContent = 'Unavailable';
+      label.hidden = ready;
+      canvas.hidden = !ready;
+    };
+    const render = (sheet?: ImageData, vessel?: ImageBitmap) => {
+      if (target !== surface || next !== key) return;
+      if (actor) {
+        const ctx = sheet && actor.getContext('2d');
+        status(actor, !!ctx);
+        if (sheet && ctx) {
+          let facing = 0;
+          const turn = (step: number) => {
+            facing = (facing + step + 8) % 8;
+            ctx.putImageData(sheet, -48 * facing, 0, 48 * facing, 0, 48, 64);
+          };
+          turn(0);
+          for (const button of target.querySelectorAll<HTMLButtonElement>('button[data-turn]')) {
+            button.disabled = false;
+            button.onclick = () => turn(Number(button.dataset.turn));
+          }
+        }
+      }
+      if (ship) {
+        const ctx = vessel && ship.getContext('2d');
+        status(ship, !!ctx);
+        if (ctx && vessel) ctx.drawImage(vessel, 0, 0);
+      }
+    };
+    if (!paint || (!actor && !ship)) return render();
+    // A change to dye or hairstyle can leave the surrounding text identical.
+    for (const canvas of [actor, ship]) {
+      if (!canvas) continue;
+      canvas.hidden = true;
+      const label = canvas.closest('.soStage')!.querySelector('span')!;
+      label.textContent = 'Loading…';
+      label.hidden = false;
+    }
+    for (const button of target.querySelectorAll<HTMLButtonElement>('button[data-turn]')) button.disabled = true;
+    cancel = paint(profile, (picture) => render(picture.actor, picture.vessel));
+  }
+  return { show, clear };
 }

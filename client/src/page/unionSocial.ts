@@ -1,5 +1,6 @@
+import { memberDisplay, showcase } from './inspectionView.ts';
 import { gearLabel } from './unionMarket.ts';
-import type { Person, Sigil } from '../../../shared/union/types.ts';
+import type { Person, Sigil, Union } from '../../../shared/union/types.ts';
 import {
   accents,
   bases,
@@ -236,13 +237,12 @@ export function directory(desk: Desk) {
  )}`;
 }
 
-function memberDetails(person: Person) {
+function memberDetails(person: Person, union: Union) {
   const gear = person.equipped?.map(gearLabel);
   const equipment = gear ? gear.join(' · ') || 'None' : 'Unavailable';
   return `<div class="uhStats uhMember" role="region" aria-label="${text(person.name)}">
-  ${person.look ? '<canvas data-member-face aria-hidden="true"></canvas>' : ''}
   ${person.level === undefined ? '' : info('Level', metric(person.level))}
-  ${info('Vessel', text(person.vessel || 'Unavailable'), false)}
+  ${showcase(memberDisplay(person, union))}
   ${info('Union equipment', text(equipment), false)}</div>`;
 }
 
@@ -267,7 +267,7 @@ export function members(desk: Desk) {
        { css: 'uhInspect', more: 'aria-expanded="' + expanded + '"', label: 'Inspect ' + name },
      );
      return `<div class="uhRow uhPerson" data-scope="member-${text(id)}">${inspect}
- ${expanded ? memberDetails(person) : ''}
+ ${expanded ? memberDetails(person, own) : ''}
  ${
    expanded && me.rank === 'Leader' && id !== me.id
      ? `<div class="uhActions">${rank === 'Member' ? desk.action('Promote', { type: 'promote', id }, 'Make ' + name + ' an officer?') : desk.action('Demote', { type: 'demote', id }, 'Return ' + name + ' to member rank?')}

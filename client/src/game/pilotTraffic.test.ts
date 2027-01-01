@@ -9,14 +9,16 @@ import type { Profile } from '../mission/run.ts';
 import type { Ties } from '../net/socialLink.ts';
 import type { Heard } from '../net/channels.ts';
 import { people, welcome } from '../net/roomForTests.ts';
-import { READ_MS } from '../net/socialLink.ts';
+import { READ_MS, SocialLink, tiesOf } from '../net/socialLink.ts';
+import type { Paused } from '../platform/messages.ts';
+import { socialView, type SocialSnapshot } from '../platform/social.ts';
 import { options } from '../../../shared/crew/look.ts';
 import { commanderLook, fieldLook } from '../../../shared/crew/portrait.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { validLivery } from '../platform/liveries.ts';
 import { courtRoster } from './courtRoster.ts';
-import { withTies } from './friendsDesk.ts';
-import { assignedPilots, PilotBerths, pilotTraffic } from './pilotTraffic.ts';
+import { FriendsDesk, withTies } from './friendsDesk.ts';
+import { assignedPilots, PilotBerths, pilotDisplays, pilotTraffic, visiting } from './pilotTraffic.ts';
 import { pilotWalk, separation, type Position } from './pilotWalk.ts';
 
 // Use the same no-paint canvas as the human Company and orbit tests.
@@ -623,4 +625,90 @@ test('a commander who boards a Union frigate leaves Sol Court on foot by Arrival
   const [nearer] = frame(12);
   assert.ok(nearer && separation(nearer, ARRIVALS) < separation(leaving, ARRIVALS));
   assert.equal(frame(60).length, 0);
+});
+
+function contacts() {
+  const first = pilot(15);
+  const second = { ...pilot(16), name: first.name };
+  const traffic = present([first, second]);
+  traffic.watch.contacts = [first, second, pilot(17), pilot(18)].map((person) => ({
+    ...person,
+    bond: person.id === 'p17' ? 'blocked' : 'friend',
+    assigned: true,
+    invited: false,
+    shared: 1,
+    line: 'Private',
+    muted: false,
+    auxiliary: false,
+  }));
+  return traffic;
+}
+
+test('Social inspection preserves each pilot’s live look, modules and paint despite a shared callsign', () => {
+  const traffic = contacts();
+  const { watch } = traffic;
+  const ships = new PilotBerths().around({ place: 0, ships: [] }, traffic);
+  const displays = pilotDisplays(watch);
+  assert.equal(pilotDisplays(watch), displays);
+  assert.deepEqual(Object.keys(displays), ['p15', 'p16', 'p18']);
+  for (const person of watch.orbit) {
+    const ship = ships.find((row) => row.pilot === person.id)!;
+    assert.deepEqual(displays[person.id], {
+      alias: person.name,
+      look: visiting(person).look,
+      foundry: ship.pledge,
+      vessel: ship.name,
+      livery: ship.livery,
+      modules: ship.modules,
+    });
+  }
+  for (const username of ['Kes', null]) {
+    const view = socialView(withTies(courtRoster('Kes'), tiesOf({ username, watch }), false));
+    assert.equal(view.pilotDisplays, displays);
+    assert.equal(view.game.length, 1);
+  }
+});
+
+test('an open card follows Union gear and rank changes by pilot ID between Social polls', async (context) => {
+  const { unionLink } = await import('../net/unionLink.ts');
+  const { watch } = contacts();
+  const social = () => Promise.resolve({ username: 'Kes', watch });
+  const sent: SocialSnapshot[] = [];
+  const friends = new FriendsDesk(new SocialLink({ social }, new HandClock()), {
+    menus: (said) => {
+      if (said.kind === 'roster') sent.push(said.social);
+    },
+    canVisit: () => false,
+    visit: () => assert.fail('unexpected visit'),
+  });
+  friends.opens({ kind: 'paused', alias: 'Kes', context: 'vessel' } as Paused);
+  await settled();
+  const frame = () => {
+    friends.frame('open', null);
+    return sent.at(-1)!.pilotDisplays!;
+  };
+  const before = frame();
+  assert.equal(before.p15?.union, undefined);
+  const house = { name: 'North Watch', tag: 'NTHW', sigil: { base: 1, mark: 2, tint: 3 } };
+  const member = { ai: true, id: 'p15', tag: house.tag, rank: 'Officer', equipped: ['outfit'] };
+  let registry = {
+    people: [member, { ...member, id: 'p16', tag: '' }, { ...member, id: 'p18', ai: false }],
+    directory: [house],
+  };
+  const read = context.mock.method(unionLink, 'current', () => registry);
+  const shown = frame();
+  assert.deepEqual(shown.p15?.union, { ...house, rank: 'Officer', outfit: true, insignia: false });
+  assert.equal(shown.p16?.union, null);
+  assert.equal(shown.p18?.union, undefined);
+  assert.equal(frame(), shown);
+  registry = structuredClone(registry);
+  assert.equal(frame(), shown, 'unrelated polls leave the card alone');
+  assert.equal(sent.length, 2);
+  registry = { ...registry, people: [{ ...member, rank: 'Leader', equipped: ['insignia'] }] };
+  assert.deepEqual(frame().p15?.union, { ...house, rank: 'Leader', outfit: false, insignia: true });
+  registry = { ...registry, directory: [] };
+  assert.equal(frame().p15?.union, undefined);
+  read.mock.restore();
+  assert.equal(frame().p15?.union, undefined);
+  assert.equal(sent.length, 4);
 });

@@ -1,5 +1,5 @@
 import { style, type Config } from '../../shared/crew/look.ts';
-import { commanderLook } from '../../shared/crew/portrait.ts';
+import { commanderLook, commanderPaint } from '../../shared/crew/portrait.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import type { UnionView, Person } from '../../shared/union/types.ts';
 import { identity, vesselName } from './commandNames.ts';
@@ -42,7 +42,9 @@ export async function manifest(database: Db, view: UnionView, records: RecordOfS
       const points = record.modules;
       person.modules = Math.floor((points + 2) / 3) + 4 * Math.floor((points + 1) / 3) + 16 * Math.floor(points / 3);
       person.vessel = vesselName(index);
-      person.look = commanderLook(identity(index).seed);
+      const { seed } = identity(index);
+      person.look = commanderLook(seed);
+      person.livery = commanderPaint(seed, person.foundry);
       person.level = careerOf(record.xp).level;
     } else {
       const hull = ships.get(person.id);

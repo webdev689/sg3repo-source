@@ -54,6 +54,8 @@ export function play(
       host.chatFocus(active);
       lock.hold(active);
     },
+    true,
+    (commander, draw) => menus.social.paint(commander, draw),
   );
   const envoy = envoyScreen(
     (choice) => host.post({ kind: 'choice', choice }),

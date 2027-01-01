@@ -291,3 +291,45 @@ test('Resuming before a post is confirmed keeps volunteer polling alive through 
   link.watchCourt(false);
   assert.equal(link.recruiting, false);
 });
+
+test('Inspect keeps only public appearance fields and distinguishes an unknown Union from an independent commander', () => {
+  const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };
+  const read = (inspected: unknown) => tiesOf({ username: 'Rey', board, inspected }).inspected;
+  const look = { face: 0, skin: 3, hair: 4, beard: 5, color: 4, headset: 0, outfit: 8, officer: false };
+  const sigil = { base: 1, mark: 2, tint: 3, pattern: 0, accent: 2, metal: 1, frame: 1 };
+  const union = { name: 'Blue Haven', tag: 'BLUE', sigil, rank: 'Officer', outfit: true, insignia: false };
+  const commander = { alias: 'Mercer', foundry: 'Jovian', vessel: 'Bright Star', livery: 47, modules: 63, look, union };
+  const record = { name: 'Jax', faction: 'Jovian Syndicate', missions: 4, wins: 1, kills: 3, rescues: 7 };
+  const inspect = (fields: object) => read({ ...record, commander: { ...commander, ...fields } });
+  assert.deepEqual(inspect({ actor: 'hidden', look: { ...look, seed: 56 }, union: { ...union, log: [] } }), {
+    ...record,
+    commander,
+  });
+  assert.deepEqual(read(record), record);
+  assert.equal(inspect({ union: null })?.commander?.union, null);
+  for (const invalid of [
+    { tag: 'NO' },
+    { rank: 'Guest' },
+    { outfit: 1 },
+    { insignia: 'on' },
+    { sigil: { ...sigil, actor: 3 } },
+    { sigil: { ...sigil, pattern: 1024 } },
+    { name: '<unsafe>' },
+  ])
+    assert.equal(inspect({ union: { ...union, ...invalid } })?.commander?.union, undefined);
+  for (const invalid of [{ foundry: 'Dorset' }, { foundry: 'constructor' }, { alias: '<bad>' }])
+    assert.deepEqual(inspect(invalid), record);
+  for (const invalid of [{ face: 4 }, { skin: 6 }, { headset: 4 }, { outfit: 10 }, { beard: -1 }, { hair: '1' }])
+    assert.equal(inspect({ look: { ...look, ...invalid } })?.commander?.look, undefined);
+  for (const invalid of [{ modules: 64 }, { livery: 48 }, { vessel: 'SS <bad>' }, { livery: 1.5 }]) {
+    const display = inspect(invalid)?.commander;
+    assert.equal(display?.vessel, '');
+    assert.deepEqual(display?.look, look);
+  }
+  const unavailable = { name: 'Jax', faction: 'Jovian Syndicate', commander, recordUnavailable: true };
+  assert.deepEqual(read({ ...record, ...unavailable, kit: { weapon: 'unused' } }), unavailable);
+  assert.equal(read({ ...unavailable, commander: undefined }), null);
+  const returning = { ...unavailable, faction: 'Unpledged', commander: { ...commander, foundry: null, union: null } };
+  assert.deepEqual(read(returning), returning);
+  assert.deepEqual(inspect({ foundry: null }), record);
+});

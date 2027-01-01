@@ -4,7 +4,8 @@
 
 import type { Watch } from '../../../shared/commanders.ts';
 import { readWatch } from './readWatch.ts';
-import { modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
+import { FACTION_NAMES } from '../../../shared/armory.ts';
+import { commanderDisplay, modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { AccountLink } from './accounts.ts';
 
@@ -82,18 +83,26 @@ function readBoard(value: unknown): Board | null {
 }
 function readService(value: unknown): PublicService | null {
   if (!value || typeof value !== 'object') return null;
-  const { name, faction, missions, wins, kills, rescues, kit } = value as PublicService;
-  if (
-    !named(name) ||
-    !named(faction) ||
-    ![missions, wins, kills, rescues].every((n) => Number.isSafeInteger(n) && n >= 0)
-  )
-    return null;
+  const row = value as PublicService;
+  const { name, faction } = row;
+  if (!named(name) || !named(faction)) return null;
+  const display = commanderDisplay(row.commander);
+  const commander =
+    display &&
+    (display.foundry === null
+      ? row.recordUnavailable && faction === 'Unpledged'
+      : FACTION_NAMES[display.foundry] === faction)
+      ? display
+      : undefined;
+  if (row.recordUnavailable === true) return commander ? { name, faction, commander, recordUnavailable: true } : null;
+  const { missions, wins, kills, rescues, kit } = row;
+  if (![missions, wins, kills, rescues].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
   if (kit && (!named(kit.weapon) || typeof kit.rarity !== 'string' || !named(kit.utility) || !named(kit.throwable)))
     return null;
   return {
     name,
     faction,
+    ...(commander && { commander }),
     missions,
     wins,
     kills,
