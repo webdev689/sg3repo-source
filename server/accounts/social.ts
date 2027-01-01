@@ -4,7 +4,7 @@
  * player is found by theirs; a guest is told none of it. Its read says the player is playing.
  */
 
-import { watch, watchAction } from './commandWatch.ts';
+import { forPage, watch, watchAction } from './commandWatch.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
 import { departures, interest, post, retract, service } from './departures.ts';
@@ -129,7 +129,7 @@ async function reply(
   const extra: { watch?: Awaited<ReturnType<typeof watch>> } = {};
   if (refresh || (body && body['watch'] === true)) {
     try {
-      extra.watch = await watch(deps.database, account, now, username !== null);
+      extra.watch = forPage(await watch(deps.database, account, now, username !== null));
     } catch (error) {
       if (!human) throw error;
       console.error('Could not load AI contacts', error);

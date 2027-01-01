@@ -78,6 +78,22 @@ test('the results name the site, each job as it stood, and everyone by their pad
   );
 });
 
+test('an AI commander’s starfarer comes home under their own name, credited to the commander who sent them', () => {
+  const credit = (company: object) =>
+    resultOf(over('out', { company: { seat: 0, level: 3, ...company } }))!.team.map(({ call, of }) => [call, of]);
+  const pilot = { id: 'p42', name: 'Ash' };
+  const expected = [
+    [crew[0]!.call, ''],
+    [crew[1]!.call, 'Ash'],
+    [crew[2]!.call, ''],
+  ];
+  const airRoster = [null, pilot, null];
+  assert.deepEqual(credit({ names: ['Harrow'], owners: [0, 0, 0], relief: [1], airRoster }), expected);
+  assert.deepEqual(credit({ names: ['Harrow', 'Ash'], owners: [0, 1, 0], relief: [1], airRoster }), expected);
+  const borrowed = { names: ['Harrow', 'Quill'], owners: [0, 1, 0], relief: [1], airRoster };
+  assert.deepEqual(credit(borrowed), expected, 'a player at their controls does not become their commander');
+});
+
 test('one alone with no crew is the soldier of their file, and walked out only where they got out standing', () => {
   const alone = (outcome: 'out' | 'down', health: number) => {
     const run = over(outcome, { company: undefined, squad: undefined, members: undefined });

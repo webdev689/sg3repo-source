@@ -44,6 +44,19 @@ interface Change<Said> {
 
 type Clock = number | (() => number);
 
+function snapshot(row: Pick<Row, 'body'> | null, hour: number) {
+  const kept = row && (JSON.parse(row.body) as War);
+  // One of another map is no use on this one.
+  const was = kept?.held.length === REGIONS.length ? kept : null;
+  return { was, current: step(was ?? begin(hour), hour) };
+}
+
+/** Advice may read the same board as the war, but never commits a change to it. */
+export async function currentFronts(database: Db, now: number) {
+  const row = await database.prepare('SELECT body FROM war WHERE id=1').first<Pick<Row, 'body'>>();
+  return snapshot(row, Math.floor(now / HOUR)).current.fronts;
+}
+
 /** The war after `act`, brought to the hour first, and kept where either changed it. A player's page reads their
  *  own choice at the same instant as the war. Neither the rooms nor the war's own row ever see it. */
 async function change<Said>(
@@ -59,11 +72,8 @@ async function change<Said>(
     const row = await read.first<Row>();
     const now = time(),
       hour = Math.floor(now / HOUR);
-    const kept = row && (JSON.parse(row.body) as War);
-    // One of another map is no use on this one.
-    const was = kept?.held.length === REGIONS.length ? kept : null;
-    const current = step(was ?? begin(hour), hour),
-      version = row?.version ?? 0;
+    const { was, current } = snapshot(row, hour);
+    const version = row?.version ?? 0;
     const { war, said, votes } = await act(current, version + Number(current !== was), row, now);
     // A contended write or checking a whole crew can cross an hourly tick, including Council close.
     if (Math.floor(time() / HOUR) !== hour) continue;

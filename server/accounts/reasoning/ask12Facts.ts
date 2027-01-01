@@ -44,6 +44,8 @@ export const equivalent = (raw: string, known: string[]) => {
   return variants.length === 1 ? variants[0] : undefined;
 };
 
+// These file a note and do not say what its subject does.
+const unverbed = /^(?:via|count|selected|carried|visited|label|message|glossary)$/;
 function phrase(row: Fact, name = row.subject) {
   const subject = owner(name);
   const value = row.object;
@@ -72,7 +74,16 @@ function phrase(row: Fact, name = row.subject) {
     case 'name':
       return 'You called ' + name + ' ' + slot + '.';
     case 'means':
-      return subject + ' means ' + value + extra + '.';
+      return (
+        subject +
+        ' means ' +
+        value +
+        (condition === 'at local dialect'
+          ? ' around here.'
+          : condition.startsWith('at ')
+            ? '. You tied that to “' + condition.slice(3) + '”.'
+            : extra + '.')
+      );
     case 'cause':
       return subject + ' causes ' + value + '.';
     case 'condition':
@@ -139,7 +150,7 @@ function phrase(row: Fact, name = row.subject) {
     case 'profession':
       return subject + ' works as ' + article(value) + '.';
     default:
-      if (/^[a-z]+$/.test(role))
+      if (/^[a-z]+$/.test(role) && !unverbed.test(role))
         return (
           subject +
           ' ' +
@@ -151,7 +162,7 @@ function phrase(row: Fact, name = row.subject) {
           extra +
           '.'
         );
-      return 'For ' + name + ', you gave ' + value + ' (' + role + ').';
+      return 'For ' + name + ', you gave “' + value + '”.';
   }
 }
 function place(value: string) {

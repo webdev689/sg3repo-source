@@ -3,11 +3,11 @@
 // player can answer it, then is shown once.
 import type { SocialLink, Ties } from '../net/socialLink.ts';
 import type { Choice, MenuSaid, Paused } from '../platform/messages.ts';
-import { type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
+import { inCompany, type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { accountsFailed } from './accountDesk.ts';
 
 /** `place` with the player's `ties` over it: those there marked with theirs, and the Friends column filled, first by
- *  who waits for an answer. A friend in the city can be joined where the player may go there (`visits`). */
+ *  the Company, then requests. A friend in the city can be joined where the player may go there (`visits`). */
 export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean): SocialSnapshot {
   if (!ties) return place;
   if (ties.username === null) return { ...place, account: 'guest', ...(ties.watch && { watch: ties.watch }) };
@@ -18,7 +18,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
     requested: asked.includes(name),
     inviting: invites.includes(name),
     invited: invited.includes(name),
-    company: !!company?.members.some((mate) => mate.name === name),
+    company: inCompany(company?.members, name),
     blocked: blocked.includes(name),
   });
   const here = new Set(place.game.map(({ id }) => id));
@@ -72,7 +72,7 @@ const waitingOf = (ties: Ties | null): string[] => [
   ...(ties?.watch?.invites
     ? ties.watch.contacts
         .filter((pilot) => !pilot.muted && pilot.bond !== 'blocked' && (pilot.invited || pilot.bond === 'request'))
-        .map((pilot) => `AI · ${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
+        .map((pilot) => `${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
     : []),
 ];
 
@@ -137,8 +137,7 @@ export class FriendsDesk {
       if (social) this.out.menus({ kind: 'roster', social });
     } else if (menu === 'can' && this.news.length > 0) {
       const [first] = this.news;
-      const who = this.news.some((line) => line.startsWith('AI · ')) ? 'commanders' : 'players';
-      const said = this.news.length === 1 ? first : `${this.news.length} ${who} wait for your answer`;
+      const said = this.news.length === 1 ? first : `${this.news.length} commanders wait for your answer`;
       this.out.menus({ kind: 'news', text: `${said}: pause and open Social.` });
       this.news = [];
     }

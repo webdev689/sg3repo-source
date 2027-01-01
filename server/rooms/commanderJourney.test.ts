@@ -76,10 +76,9 @@ test('a pilot selected in Court stays the same through the room, mission, paymen
   const familiar = returned.contacts.find((row) => row.id === card.id)!;
   assert.equal(familiar.bond, 'request');
   assert.equal(familiar.shared, 1);
-  assert.match(familiar.memory, /defense/i);
   await act('friend');
   await act('recall');
-  assert.equal((await read(token)).contacts.find((row) => row.id === card.id)?.line, familiar.memory);
+  assert.match((await read(token)).contacts.find((row) => row.id === card.id)!.line, /defense/i);
   assert.equal(await rows('accounts'), 1);
   assert.equal(await rows('command_actions'), 1);
   assert.equal(await rows('earnings'), 1);
@@ -163,7 +162,7 @@ test('a late Company member silences the actual deployed speaker until the AI re
   guest.says({ at: 'vessel', down: null });
   room.pass(1.2);
   await settled();
-  assert.equal(lead.rally!.start!.names[1], 'AI ' + contact.name);
+  assert.equal(lead.rally!.start!.names[1], contact.name);
   assert.equal((await ben.social()).deployed?.[0]?.id, contact.id);
   assert.deepEqual((await ada.listen()).lines, before.lines, 'the old question does not wake a returning pilot');
   clock.now += 30000;

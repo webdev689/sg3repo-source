@@ -21,7 +21,7 @@ export interface Extra {
   lens: Lens;
 }
 type Book = BaseBook & { extra11?: Extra };
-const blank = (): Extra => ({
+export const blank = (): Extra => ({
   version: 1,
   reflection: reflection(),
   active: 'off',

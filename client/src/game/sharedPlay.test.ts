@@ -29,7 +29,8 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     receipt: 'one',
     reserveFrom: 1,
     soldiers: [],
-    names: ['Harrow', 'AI Ash'],
+    names: ['Harrow', 'Ash'],
+    badges: [{ level: 3 }, { level: 17 }],
     planned: { level: 2 },
   } as unknown as Start;
   const link = { lands() {}, tick() {}, rally: null as Rally | null };
@@ -40,14 +41,48 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     squad: { me: 0, mates: [{ slot: 1, seat: 1 }] },
   } as unknown as Parameters<typeof callOf>[0];
   const news = (receipt: string, pilot: string) =>
-    ({ start: { ...start, receipt, names: ['Harrow', pilot] } }) as unknown as Rally;
-  assert.equal(callOf(run, 1), 'AI Ash');
+    ({
+      start: {
+        ...start,
+        receipt,
+        names: ['Harrow', pilot],
+        badges: [{ level: 3 }, pilot === 'Ash' ? { level: 17 } : { level: 41, title: 'Signal Keeper' }],
+      },
+    }) as unknown as Rally;
+  const badge = () => play.company!.badges?.[1];
+  const occupied = { level: 41, title: 'Signal Keeper' };
+  assert.equal(callOf(run, 1), 'Ash');
+  assert.deepEqual(badge(), { level: 17 });
   link.rally = news('one', 'Quill');
+  assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = null;
   assert.equal(callOf(run, 1), 'Quill');
-  link.rally = news('other', 'River');
+  assert.deepEqual(badge(), occupied);
+  link.rally = news('other', 'Ash');
+  assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
-  link.rally = news('one', 'AI Ash');
-  assert.equal(callOf(run, 1), 'AI Ash');
+  link.rally = news('one', 'Ash');
+  assert.equal(callOf(run, 1), 'Ash');
+  assert.deepEqual(badge(), { level: 17 });
+});
+
+test('an AI commander without a seat is known by callsign and level, and the starfarer they sent by their own', () => {
+  const crew = { name: 'Reed', call: 'Reed', faction: 'Jovian', seed: 7, seat: 0, points: 0 };
+  const relief = { id: 'p42', name: 'Ash', role: 'Medic', trait: 'Loyal', level: 17 };
+  const sent = { ...crew, name: 'Otto Marin', call: 'Match', relief };
+  const start = { soldiers: [crew, sent], names: ['Harrow'], planned: { level: 2 } };
+  const play = together({ lands() {}, tick() {} }, {} as SharedMission, start as unknown as Start, 0, null);
+  const pilots = play.company!.airRoster!;
+  assert.deepEqual(
+    pilots.map((pilot) => [pilot?.name, pilot?.level]),
+    [
+      [undefined, undefined],
+      ['Ash', 17],
+    ],
+  );
+  const { company, members } = play;
+  const run = { company, members, squad: { me: 0, mates: [{ slot: 1 }] } } as unknown as Parameters<typeof callOf>[0];
+  assert.equal(callOf(run, 1), 'Ash');
+  assert.deepEqual([members[1]!.name, members[1]!.call], ['Otto Marin', 'Match']);
 });

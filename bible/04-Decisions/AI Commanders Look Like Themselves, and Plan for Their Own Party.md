@@ -20,7 +20,7 @@ status: in force
 | --- | --- |
 | Each look is made once from the pilot's seed: face, skin, hair, beard and color, each on its own | It is the choice a player has at the registry, and it never changes between visits. |
 | Half of them wear the officer's coat, the rest a coat that Sol Court sells | Every commander is issued the coat, and the others are bought. |
-| On a mission they stay in their faction's attire | [[On a Mission Everyone Wears Their Faction's Attire]]. |
+| On a mission their starfarer wears the faction's attire | [[On a Mission Everyone Wears Their Faction's Attire]], and [[An AI Commander Sends a Starfarer, as a Player Does]]. |
 | A stop lasts 53 seconds with the walk, a squad meets in one of nine places, and nobody runs | Visitors with the same errand no longer arrive together. |
 | The party is an AI commander's where the player answered their listing or took up their invitation | There the AI asked. One the player picks with "Invite to squad", or by auto-fill, follows the player. |
 | The last whose listing was answered leads | It is the run the player chose last. |
@@ -30,4 +30,4 @@ status: in force
 | A mission the player locks in at the galaxy map comes before theirs | The vessel is the player's. |
 | A plan stands until it is flown or its front closes, then they plan the next somewhere else | A plan that changed each hour could not be followed. |
 
-Links: [[Friends and Companies]], [[The Shared City]], [[The Shared Mission]]
+Links: [[No Label Says Which Commanders Are AI]], [[Friends and Companies]], [[The Shared City]], [[The Shared Mission]]

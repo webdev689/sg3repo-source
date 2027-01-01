@@ -53,6 +53,3 @@ export function describeConditions(plan: number) {
     .flatMap(([yes, negative], i) => (mask & (1 << i) ? [value & (1 << i) ? yes : negative] : []))
     .join(', ');
 }
-export function describePlanRule(plan: number) {
-  return describeConditions(plan) + ' → ' + describeSteps(plan);
-}

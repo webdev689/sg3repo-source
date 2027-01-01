@@ -15,6 +15,7 @@ export type Cooperation =
 const roles: Pilot['role'][] = ['Medic', 'Scout', 'Gunner', 'Engineer'];
 const roster =
   /^(?:who(?:'s|s| is) (?:coming|in|aboard|joining|on deck|on the team|on board|in the squad|in our wing|with us)|who (?:do we have|are we taking)|show (?:me )?(?:the |our )?roster|is it just us)[.!? ]*$/;
+export const asksRoster = (line: string) => roster.test(line);
 const alone =
   /^(?:just (?:us|the two of us)|keep it (?:to )?us|no more invites|don'?t (?:invite|bring|ask) anyone(?: else)?|no one else|nobody else)[.! ]*$/;
 const suggest =
@@ -44,7 +45,7 @@ function candidate(line: string) {
 }
 
 export function asksForCrew(line: string) {
-  if (roster.test(line) || alone.test(line) || suggest.test(line)) return true;
+  if (asksRoster(line) || alone.test(line) || suggest.test(line)) return true;
   const target = candidate(line);
   return (
     !!target &&
@@ -57,7 +58,7 @@ export function asksForCrew(line: string) {
 
 export function cooperation(words: string, speaker: Pilot): Cooperation | undefined {
   const line = words.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-  if (roster.test(line)) return { kind: 'roster' };
+  if (asksRoster(line)) return { kind: 'roster' };
   if (alone.test(line)) return { kind: 'alone' };
   if (suggest.test(line)) return { kind: 'suggest' };
   if (reject.test(line)) return { kind: 'decline' };

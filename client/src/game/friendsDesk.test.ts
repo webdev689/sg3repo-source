@@ -167,7 +167,7 @@ test('an invitation is news once, held until the player can open the menu, and n
   assert.deepEqual(news(), ['Rey invites you to their Company: pause and open Social.']);
   await heard({ username: 'Kes', invites: ['Rey'], asking: ['Cal', 'Sol'] });
   friends.frame('can', null);
-  assert.equal(news()[1], '2 players wait for your answer: pause and open Social.');
+  assert.equal(news()[1], '2 commanders wait for your answer: pause and open Social.');
   await heard({ username: 'Kes', asking: ['Cal', 'Sol', 'Ada'] });
   friends.frame('open', null);
   friends.frame('can', null);

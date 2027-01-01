@@ -576,7 +576,7 @@ test('the pad discloses borrowed kit and a relief seat leaves without payroll or
   assert.deepEqual([loan.seen.home, loan.seen.asked, loan.seen.reads, loan.missions.briefing.won], [1, 0, 0, 0]);
   assert.deepEqual(loan.pending, []);
   assert.deepEqual(loan.pad({ seat: null, canRelieve: true }), ['JOIN', 'BORROWED KIT · NO PAY']);
-  assert.ok(loan.news.some((line) => line.includes("Take an AI's place")));
+  assert.ok(loan.news.some((line) => line.includes('Take a place at')));
   const left = back(null, ['Harrow', 'Quill'], 'joined', true);
   left.pass(TRANSFER.cover);
   assert.deepEqual(left.pad({ seat: 1 }), ['REJOIN', 'BORROWED KIT · NO PAY']);

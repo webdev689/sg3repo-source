@@ -247,7 +247,7 @@ test('Inspect opens an AI record, never a username, and one nearby visitor answe
   assert.deepEqual(courtUse(player, peers, [], camera, 16 / 9), {
     kind: 'inspect',
     id: 'ai:p0',
-    name: 'Inspect [AI] Harrow 0',
+    name: 'Inspect Harrow 0',
   });
   traffic.seconds += 1;
   assert.equal(visitors.frame(traffic, guide, [], [], player)[0]?.gesture, 'wave');
@@ -514,7 +514,7 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
     await settled();
     orbit.frame('', false);
     assert.equal(sky[0]?.vessel, 'Dust 0');
-    assert.equal(orbit.names([0, 1.6, 0])[0]?.name, '[AI] Harrow 0');
+    assert.equal(orbit.names([0, 1.6, 0])[0]?.name, 'Harrow 0');
     assert.deepEqual(orbit.crews(), []);
     assert.deepEqual(orbit.pilots(), ['p0']);
     assert.equal(reads, 1);

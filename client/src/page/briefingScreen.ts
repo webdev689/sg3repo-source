@@ -126,7 +126,7 @@ function openBriefing(
   function footNow(): Foot {
     const all = spots(),
       soldiers = everyone(menu, aboard, mine(), all),
-      others = soldiers.filter((one, pad) => one && (one.role || all[pad]!.mate)).length,
+      others = soldiers.filter((one, pad) => one && (one.sender || all[pad]!.mate)).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
     if (menu.shared)

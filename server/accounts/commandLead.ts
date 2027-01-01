@@ -1,7 +1,7 @@
 // The mission an AI commander plans, for the player who answered their listing or took up their invitation. It is kept
 // with the reservation, so it stands until the two have flown it or its front closes, whatever the hour.
 import type { Foundry } from '../../shared/armory.ts';
-import { challenges, type Connection, type Lead } from '../../shared/commanders.ts';
+import { challenges, type Connection, type Lead, type Pilot } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { type MissionKind, siteAt } from '../../shared/rooms/rally.ts';
 import { hasGround } from '../../shared/war/galaxy.ts';
@@ -98,9 +98,24 @@ export async function leadOf(
       .bind(own, seat.pilot, seat.since, plan ? JSON.stringify(plan) : '')
       .run();
   }
-  if (!plan) return;
-  const { at, kind, level, made } = plan;
-  return { by: seat.pilot, at, kind, level, made, ready: now - made >= THINKS };
+  return plan ? leadBy(seat.pilot, plan, now) : undefined;
+}
+
+const leadBy = (pilot: string, { at, kind, level, made }: Kept, now: number): Lead => ({
+  ...{ by: pilot, at, kind, level, made },
+  ready: now - made >= THINKS,
+});
+
+/** The plan kept for `party`, as its chat may say it while a member reads, whom Social does not tell. */
+export async function keptLead(database: Db, party: readonly Pilot[], now: number): Promise<Lead | undefined> {
+  const seat = await database
+    .prepare(
+      `SELECT pilot, plan FROM command_duty WHERE pilot IN (SELECT value FROM json_each(?1)) AND until > ?2
+         AND plan IS NOT NULL ORDER BY automatic DESC, since DESC, pilot DESC LIMIT 1`,
+    )
+    .bind(JSON.stringify(party.map(({ id }) => id)), now)
+    .first<Pick<Seat, 'pilot' | 'plan'>>();
+  return seat?.plan ? leadBy(seat.pilot, JSON.parse(seat.plan) as Kept, now) : undefined;
 }
 
 /** What they say of it, asked where the squad is going. */

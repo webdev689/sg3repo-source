@@ -203,3 +203,7 @@ export const bannerStyle = `
  #pause .pHerald time{display:none}
 }
 `;
+
+/** The mark on a commander's row and card that says whether they are here. */
+export const presence = (online: boolean) =>
+  `<i class="soPresence" role="img" aria-label="${online ? 'Online' : 'Offline'}"></i>`;

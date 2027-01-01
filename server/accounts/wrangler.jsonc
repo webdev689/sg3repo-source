@@ -10,6 +10,10 @@
   // No preview addresses: each would serve the same database at an address of its own.
   "workers_dev": true,
   "preview_urls": false,
+  // Read a briefing from the existing room only when a Company asks about a mission.
+  "durable_objects": {
+    "bindings": [{ "name": "MISSION_ROOMS", "class_name": "RoomObject", "script_name": "stargrim-rooms" }],
+  },
   "d1_databases": [
     {
       "binding": "DB",

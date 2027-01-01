@@ -133,8 +133,12 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
 /** A soldier as the rest of the Company is told of them, and the gun they go down with, null for the one in their
  *  commander's file. */
 export interface Soldier {
-  /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
-  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number; readonly tactics?: Tactics };
+  /** The AI commander who sent this starfarer of theirs; absent on a player's. Their profile remains with the
+   *  accounts. */
+  readonly relief?: Pick<Pilot, 'id' | 'name' | 'role' | 'trait' | 'level'> & {
+    readonly kit?: number;
+    readonly tactics?: Tactics;
+  };
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;
@@ -221,6 +225,8 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Sol Court badges by seat, an AI commander's too. As in Mustered, account is the public username. */
+  readonly badges?: readonly { readonly level: number; readonly title?: string; readonly account?: string }[];
   /** Seats from here on may be borrowed, with no inventory or career credit. */
   readonly reserveFrom?: number;
 }
