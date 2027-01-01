@@ -62,9 +62,23 @@ export class RoomObject extends DurableObject<Env> {
       solo = soloIn(name),
       flies = solo !== null || own?.place === 'mission';
     const load = ({ account, slot }: Signed, played?: boolean) => accounts.loadSave(account, savedGame(slot), played);
+    // An unavailable attachment service must not prevent a human pilot from boarding.
+    const assigned = async (account: string) => {
+      try {
+        const pilots = await accountReply(() => accounts.relief(account), undefined, 2000);
+        return pilots.filter((pilot) => 'issued' in pilot && !!pilot.issued);
+      } catch (error) {
+        console.error('Could not load AI commanders', error);
+        return [];
+      }
+    };
     const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
-      const [file, crew] = await Promise.all([load(whose, played), accounts.crew(whose.account, whose.slot)]);
-      return JSON.stringify({ slot: whose.slot, file, crew } satisfies Arrived);
+      const [file, crew, relief] = await Promise.all([
+        load(whose, played),
+        accounts.crew(whose.account, whose.slot),
+        assigned(whose.account),
+      ]);
+      return JSON.stringify({ slot: whose.slot, file, crew, ...(relief.length && { relief }) } satisfies Arrived);
     };
     const saves: Saves = flies
       ? {
@@ -108,9 +122,26 @@ export class RoomObject extends DurableObject<Env> {
     const door = () => {
       if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
       if (flies) {
+        let revision = 0;
         const missions = openMissionDoor({
           ...{ open: openCompanyDoor.bind(null, room), ground: makeGround, orders },
           count: (result) => accounts.count(result),
+          reserve: (receipt, owner, pilots) =>
+            accounts.reserve(receipt, owner.account, owner.slot, [...pilots], own?.company ?? null),
+          seated: (receipt, inactive) => accounts.seated(receipt, inactive, ++revision),
+          release: (receipt) => accounts.release(receipt),
+          ...(own && {
+            reinforce: async ({ account, slot }: Signed) => {
+              const person = this.host?.playing().find((row) => row.account === account && row.slot === slot);
+              if (!person) return false;
+              const latest = await accounts.aboard(own.company, [person]);
+              return (
+                !!latest.leader &&
+                !latest.gone.includes(account) &&
+                !!this.host?.playing().some((row) => row.account === account && row.slot === slot)
+              );
+            },
+          }),
           // Whoever is settled may have left, and be playing another of their commanders.
           load: (whose) => arrived(whose, false),
           // Nothing can be chosen before the war is known, so a Company's leader is not named until it is: their page

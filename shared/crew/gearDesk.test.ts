@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { syncCrew } from './commanderCrew.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { crewOwner } from './crewOwner.ts';
-import { gearDesk } from './gearDesk.ts';
-import { storeGun } from './recruitRoster.ts';
+import { assignGear, gearDesk } from './gearDesk.ts';
+import { keepManned, storeGun } from './recruitRoster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
 import { fieldRecord } from './starfarer.ts';
@@ -63,6 +63,33 @@ test('the console shows who is aboard, every gun with who carries it, and what e
     gearDesk(() => ({ getItem: () => null, setItem: () => assert.fail('nothing asked') }), 'Rook'),
     null,
   );
+});
+
+test('a borrowed soldier can stow cargo but cannot take a permanent firearm or utility', () => {
+  const { open, board } = vessel();
+  const file = recruitFile(open, 'Mariner');
+  const crew = file.crew!;
+  crew.credits = 0;
+  for (const soldier of crew.soldiers) soldier.recoveryUntil = now + 60000;
+  assert.ok(keepManned(crew, now));
+  const id = crew.soldiers.find((person) => person.status === 'loan')!.id;
+  const serial = (crew.itemSerial ?? 0) + 1;
+  crew.itemSerial = serial;
+  const item = 'i' + serial.toString(36);
+  (crew.goods ??= []).push({ id: item, kind: 'material', tier: 0, count: 2, where: id, x: 0, y: 0 });
+  file.write(crew);
+  const before = board();
+  const revision = before.revision;
+  const gun = before.guns.find((one) => !one.carrier)!.id;
+  assert.throws(() => gearDesk(open, 'Mariner', { revision, id, gun }), /your own/);
+  assert.throws(() => assignGear(crew, { id, utility: 'medkit' }, before.storage), /your own/);
+  const result = gearDesk(open, 'Mariner', { revision, id, organize: 'stow' })!;
+  assert.equal(result.storage[id]!.items.length, 0);
+  assert.ok(result.storage['vessel']!.items.some((piece) => piece.id === item && piece.count === 2));
+  assert.equal(assignGear(crew, { id, organize: 'stow' }), true);
+  assert.equal(assignGear(crew, { id, organize: 'stow' }), false);
+  const readOnly = () => ({ ...open(), setItem: () => assert.fail('an empty stow must not write') });
+  assert.deepEqual(gearDesk(readOnly, 'Mariner', { revision: result.revision, id, organize: 'stow' }), result);
 });
 
 test('a gun from the armory is carried, the old one goes back to it, and nothing is paid', () => {

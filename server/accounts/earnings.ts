@@ -5,6 +5,7 @@
  * of it twice, whichever is written last.
  */
 
+import { comradeReport } from './commandRecords.ts';
 import type { Receipt } from '../../shared/crew/deliveries.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import { countDeeds, deedsOf, recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
@@ -124,6 +125,9 @@ export async function pay(database: Db, account: string, game: string, paid: str
   const said = JSON.parse(paid) as Record<string, unknown>,
     sortie = sortieOf(said['sortie']);
   if (!sortie) return false;
+  // Only a launch owner has a personal soldier. Older receipts without an AI roster can lack pad ownership.
+  if (Array.isArray(said['relief']) && said['relief'].length && sortie.team.every((one) => one.id.startsWith('other-')))
+    return false;
   const times = timesOf(said);
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
@@ -188,6 +192,20 @@ export async function pay(database: Db, account: string, game: string, paid: str
         row.file,
         undefined,
         row.crew,
+        alone
+          ? comradeReport(
+              database,
+              account,
+              game,
+              sortie,
+              said['relief'],
+              JSON.stringify(next),
+              said['reliefPads'],
+              times?.began,
+              said['reliefPay'],
+              { alloy: said['alloy'], shards: said['shards'] },
+            )
+          : undefined,
       )
     )
       return true;

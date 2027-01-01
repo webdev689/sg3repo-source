@@ -90,9 +90,9 @@ export function courtUse(
   let nearest: Visit | undefined;
   let best = 3.45;
   for (const peer of visible) {
-    if (!peer.account || !face(player, peer.x, peer.z, best, 0.97) || courtObstructed(sight, x, z, peer.x, peer.z))
-      continue;
-    nearest = { name: 'Inspect ' + commanderName(peer.name), kind: 'inspect', id: '@' + peer.account };
+    const id = peer.account ? '@' + peer.account : peer.id.startsWith('ai:') ? peer.id : null;
+    if (!id || !face(player, peer.x, peer.z, best, 0.97) || courtObstructed(sight, x, z, peer.x, peer.z)) continue;
+    nearest = { name: 'Inspect ' + commanderName(peer.name), kind: 'inspect', id };
     best = Math.hypot(x - peer.x, z - peer.z);
   }
   if (nearest) return nearest;

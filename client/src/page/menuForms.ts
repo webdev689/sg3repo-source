@@ -15,6 +15,7 @@ import {
   type SocialHost,
 } from '../platform/social.ts';
 import { handleNotice, newNotice } from './departureBoard.ts';
+import { contactById, watchOrder, watchRequests } from './watchPanel.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 
 import type { TitleList } from './titleBand.ts';
@@ -302,12 +303,18 @@ export function wireSocial(
     )
       void ask('inspect', '');
   });
+  const restoreWatch = (surface: HTMLElement, key: string) =>
+    Array.from(surface.querySelectorAll<HTMLButtonElement>('button[data-watch]:enabled'))
+      .find((btn) => btn.dataset['watch'] === key)
+      ?.focus({ preventScroll: true });
   const updateCard = () => {
     const prior = panelFocus()?.dataset['socialAction'];
+    const watch = panelFocus()?.dataset['watch'];
     const contents = playerDetails(current, selected, connected(), pending.get(selected) ?? null, message, joining());
     if (contents === displayed) return;
     displayed = contents;
     box.innerHTML = contents;
+    if (dialog.open && watch) restoreWatch(box, watch);
     if (dialog.open && prior) {
       const same = Array.from(box.querySelectorAll<HTMLButtonElement>('button:enabled')).find(
         (btn) => btn.dataset['socialAction'] === prior,
@@ -327,7 +334,8 @@ export function wireSocial(
     const active = read();
     const waits =
       active.friends.filter((person) => person.asking || person.inviting).length +
-      (active.departures?.volunteers.length ?? 0);
+      (active.departures?.volunteers.length ?? 0) +
+      watchRequests(active);
     if (!finder) {
       tab.toggleAttribute('data-waits', waits > 0);
       tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
@@ -352,6 +360,7 @@ export function wireSocial(
     }
     if (dialog.open && !selected) dialog.close();
     else if (dialog.open) updateCard();
+    else if (prior?.dataset['watch']) restoreWatch(page, prior.dataset['watch']);
     else if (prior?.dataset['notice'] && !draft.pending) focusNotice(prior.dataset);
     else if (focusId && column) (find(focusId, column) ?? tab).focus({ preventScroll: true });
   };
@@ -380,7 +389,7 @@ export function wireSocial(
     if (!button || page.hidden || dialog.open || disposed) return;
     const id = button.dataset['player']!;
     current = read();
-    if (!id || id === current.selfId || !playerById(current, id)) {
+    if (!id || id === current.selfId || (!playerById(current, id) && !contactById(current, id))) {
       refresh();
       return;
     }
@@ -473,6 +482,34 @@ export function wireSocial(
     // Only `playerDetails` writes these.
     if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
   });
+  const command = async (event: MouseEvent) => {
+    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-watch]');
+    if (!control || control.disabled || disposed || page.hidden || !host?.act) return;
+    const modal = dialog.open;
+    if (!(modal ? box : page).contains(control)) return;
+    const id = modal ? selected : '';
+    const verb = control.dataset['watch']!;
+    const order = watchOrder(read(), id, verb);
+    if (!order || pending.has(id)) return;
+    pending.set(id, 'watch');
+    if (modal) {
+      message = '';
+      updateCard();
+    } else control.disabled = true;
+    const why = await ask('watch', order);
+    if (disposed) return;
+    pending.delete(id);
+    if (modal && selected === id) message = why ?? '';
+    refresh();
+    if (!modal) {
+      control.disabled = false;
+      const status = page.querySelector<HTMLElement>('[data-watch-status]');
+      if (status) status.textContent = why ?? 'Updated.';
+    }
+    if (modal === dialog.open && (!modal || selected === id) && !panelFocus()) restoreWatch(modal ? box : page, verb);
+  };
+  page.addEventListener('click', (event) => void command(event));
+  box.addEventListener('click', (event) => void command(event));
   const unsubscribe = host?.subscribe?.(refresh);
   const { inspectId } = fallback;
   if (inspectId)

@@ -1,7 +1,9 @@
+import type { Watch } from '../../../shared/commanders.ts';
 import type { Board, PublicService } from '../../../shared/rooms/departures.ts';
 // A social roster contains account holders. A field soldier, NPC, spectator
 // camera or the save's currently selected recruit is never a player identity.
 export type SocialAction =
+  | 'watch'
   | ('request' | 'invite' | 'join' | 'post' | 'interest' | 'retract' | 'inspect')
   /** Takes or turns down the player's invitation to their Company. */
   | ('accept' | 'decline')
@@ -43,6 +45,10 @@ export interface SocialPlayer {
   readonly canRequest?: boolean;
 }
 export interface CourtSocial {
+  /** Separately identified AI. Never counted as account holders or Company members. */
+  readonly watch?: Watch;
+  /** Locally assigned pilot IDs after room capacity, blocks and transfers, before camera culling. */
+  readonly localPilots?: readonly string[];
   readonly inspectId?: string;
   readonly departures?: Board | null;
   readonly postedBy?: string;
@@ -133,6 +139,8 @@ export function socialView(source: SocialSnapshot): SocialView {
     selfId,
     place,
     location: label(source.location),
+    ...(source.watch && { watch: source.watch }),
+    ...(source.localPilots && { localPilots: source.localPilots }),
     ...(source.place !== 'mission' && source.departures !== undefined && { departures: source.departures }),
     ...(source.postedBy && { postedBy: source.postedBy }),
     ...(source.account && { account: source.account }),

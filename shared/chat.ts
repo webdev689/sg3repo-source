@@ -1,3 +1,5 @@
+import { validPilot } from './commanders.ts';
+
 /** A channel chooses the kind of audience. The accounts identify the exact audience and sender. */
 export const CHAT_CHANNELS = ['court', 'orbit', 'company'] as const;
 export type ChatChannel = (typeof CHAT_CHANNELS)[number];
@@ -9,6 +11,9 @@ export interface ChatLine {
   readonly name: string;
   readonly text: string;
   readonly at: number;
+  readonly pilot?: string;
+  /** For a direct AI reply, the earlier human message in this same feed. */
+  readonly source?: string;
 }
 
 export interface ChatFeed {
@@ -47,16 +52,33 @@ export function readChatFeed(value: unknown): ChatFeed | null {
   if (!Array.isArray(lines) || lines.length > CHAT_LINES) return null;
   const read: ChatLine[] = [];
   const seen = new Set<string>();
+  const human = new Set<string>();
   for (const row of lines) {
     if (!record(row)) return null;
     const { id, name, text, at } = row;
     if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return null;
-    if (seen.has(id) || !username(name)) return null;
+    const pilot = row['pilot'];
+    const source = row['source'];
+    if (seen.has(id) || typeof name !== 'string') return null;
+    if (pilot === undefined) {
+      if (!username(name) || source !== undefined) return null;
+      human.add(id);
+    } else {
+      if (!validPilot(pilot) || !/^\[AI\] [a-zA-Z0-9_]{2,20}$/.test(name)) return null;
+      if (source !== undefined && (typeof source !== 'string' || !human.has(source))) return null;
+    }
     seen.add(id);
     if (typeof text !== 'string' || cleanLine(text) !== text || typeof at !== 'number' || !Number.isSafeInteger(at))
       return null;
     if (at < (read.at(-1)?.at ?? 0) || at > 8_640_000_000_000_000) return null;
-    read.push({ id, name, text, at });
+    read.push({
+      id,
+      name,
+      text,
+      at,
+      ...(typeof pilot === 'string' && { pilot }),
+      ...(typeof source === 'string' && { source }),
+    });
   }
   return { self, scope, ...(planet && { planet }), lines: read };
 }

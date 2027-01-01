@@ -116,6 +116,7 @@ function rooms(down: readonly string[] = [], slot = 0) {
       return Promise.resolve(gone);
     },
     crew: () => Promise.resolve(null),
+    relief: () => Promise.resolve([]),
     aboard: () => {
       requests.roster++;
       return unless('aboard', { gone: [...gone], vessel: null, leader: 'ada' });
@@ -300,9 +301,9 @@ test('each kind of place opens its own door, asks the accounts only what it need
   const places = [
     { room: runRoom(UUID), tickHz: 60, asks: [], shared: false },
     { room: COURT, tickHz: 10, asks: ['stay'], shared: true },
-    { room: soloRoom(UUID), tickHz: 60, asks: ['crew', 'war'], shared: false },
+    { room: soloRoom(UUID), tickHz: 60, asks: ['crew', 'relief', 'war'], shared: false },
     { room: vesselRoom(UUID), tickHz: 10, asks: ['aboard'], shared: true },
-    { room: missionRoom(UUID), tickHz: 60, asks: ['aboard', 'crew', 'war'], shared: true },
+    { room: missionRoom(UUID), tickHz: 60, asks: ['aboard', 'crew', 'relief', 'war'], shared: true },
   ];
   for (const { room, tickHz, asks, shared } of places) {
     const { join, asked, keys } = rooms();

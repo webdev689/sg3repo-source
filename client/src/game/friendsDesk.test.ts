@@ -143,6 +143,14 @@ test('what the Social tab asks is done and answered, the refusal in words, and e
   assert.ok(refusals.get(5));
 });
 
+test('AI targets pass through the social worker intact without being interpreted as human usernames', async () => {
+  const { friends, told, asked } = desk({ username: 'Kes' });
+  friends.take([{ kind: 'social', ask: 2, action: 'watch', id: 'friend:p2' }]);
+  await settled();
+  assert.deepEqual(asked, [{ ask: 'watch', name: 'friend:p2' }]);
+  assert.deepEqual(told, [{ kind: 'socialAnswer', ask: 2, refused: null }]);
+});
+
 test('an invitation is news once, held until the player can open the menu, and none if they saw it there', async () => {
   const { friends, told, state } = desk({ username: 'Kes', invites: ['Rey'] });
   const news = () => told.flatMap((said) => (said.kind === 'news' ? [said.text] : []));

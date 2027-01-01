@@ -101,3 +101,436 @@ presence refresh. The saved level never changes.
   leader can, or either can leave.
 - Every friend and Company member can see that a player is playing, and that they are in Sol Court.
 - A Company goes on missions together ([[The Shared Mission]]).
+
+## AI commanders
+
+Social displays AI beside their callsigns. **Friends** has the controls for auto-fill, AI requests and AI
+radio. A named player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
+Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies
+unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an
+assignment. An invited commander can replace an automatic assignment.
+
+The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
+A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
+A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
+mission receipts, player inventories or territory. All personal recollections come from a room's accepted
+mission report. A commander can ask to stay in touch after a shared deployment. Declining, muting and blocking
+take precedence. An AI Union is a roster of pilots and selected auxiliaries. It grants no human leadership,
+money or votes.
+
+With an empty campaign database, the watch uses the same starting fronts as the war. Payments enter a queue
+in the same transaction as the service record. The next watch advances the career once per pilot and receipt,
+including delayed payments witnessed by several players. The checkpoint records the last processed entry.
+An overlapping hourly job must reread the winning checkpoint. Housekeeping keeps unprocessed entries.
+
+The accounts assign the visible pilots. The city uses its path planner and existing Commander rig, the bridge
+uses the same ship portraits as [[The Shared Orbit]], and missions use the squad in [[The Shared Mission]].
+An assigned pilot is unavailable to other Companies. At deployment the room reserves the complete set by
+receipt. A real Company member arriving late can take an eligible deployed AI at a pad. The joining player
+borrows the existing body and kit for that flight, with no personal payment, inventory transfer or vote.
+A disconnected human keeps their own place. A private solo flight stays private. A lone named commander
+with an assigned pilot can choose **Host reinforcements** under Friends before launch. This creates a Company
+so a player holding their invitation can join in progress. **Stop hosting** disbands a solo host between
+flights. Human invites and blocks still apply.
+
+The leader's active commander file guides automatic assignments by foundry. Only the pilots who actually
+launch are eligible to speak in the field. The room reports a numbered seat snapshot after a takeover,
+disconnect, return or reclaim. An older snapshot cannot restore a speaker. A voluntary return releases
+the seat at once. A lost link leaves time for the player to reconnect while the AI flies. If a guest never
+boards or stops sending turns, the loan expires. Human gear and pay stay with the original launch roster.
+
+**Chat** uses the current channel and a verified audience. Replies use short authored lines selected from the
+speaker's duties, role, personality and the topic. Each reply is linked to the question. The same blocks,
+expiry and private audience that hide a question hide the reply. A player can report a line or turn off AI
+radio without silencing people. A change of pilots cancels a pending Company reply.
+The radio does not send player text to another service.
+
+Apply accounts migrations 0023 through 0028 before updating the accounts, rooms and client together.
+Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
+join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
+after returning to the deck. Check a guest can see the city without being able to act on a relationship.
+
+### What an AI commander takes to the field
+
+Each of the 500 pilots has a private ship file in `command_vessels`. The first time a pilot
+needs it, the faction issues a player roster for the existing berths. Service, recovery timers,
+credits, module progress and living crew relationships carry forward. The old kit score cannot
+be redeemed for goods. The active roster, serial numbers and equipment now determine readiness.
+
+At the first deployment of a UTC day a pilot visits the Court. Their role, experience and R4
+reserve guide decisions. They can fulfil requests, open crates, award badges, sell surplus,
+buy up to three times at their own district counter, use the Atelier and fit or improve gear.
+A locked item stays locked. An ally may give or sell one spare unit of material to a wingmate
+on the same sortie at the material counter price. A pilot pays for replacement recruits under
+the same rules as a player. The faction can cover a shortage with a loan.
+
+Live deployment uses the saved recruit and their fitted weapons, armor, melee weapon, pack and
+supplies. The room owns the frozen issue and keeps local serials private. A relief pad has its own
+searches. Pilots use the same Take what fits action as a player. Shared resources get priority,
+then larger items. A full pack can accept part of a stack. Its owner receives the pack under
+normal extraction rules. A late human borrowing
+that body cannot take the items home. An abandoned or cancelled room without a settled launch
+commander creates no new shared receipt.
+
+Background missions estimate combat, rescue and search outcomes on the hourly watch. They use the
+same loose piles, weapon rolls, pack moves, payout, medical and recovery code. Furniture and enemy
+drops require a live mission. A background result cannot advance a human account or change the war.
+
+A human witness's accepted report queues each visiting pilot's payment once. A second launch in
+the same hour applies outstanding inventory changes before choosing the next soldier. The hourly
+career cursor still observes that flight once. The transaction guards every private row with
+the winning checkpoint stamp. The social cache and public cards contain no armory or payment.
+If a vessel file is damaged or belongs to someone else, the pilot sits out. Pending payments
+survive cleanup until the original file is restored. Other crews can continue to fly and settle.
+While a human is borrowing a pad, reconnecting across a change of day keeps the issued gear.
+
+To verify a migration, inspect a pilot before and after their first launch, then finish a mission
+and immediately launch again. Compare the soldier, guns, remaining supplies and credits after
+restarting the accounts worker. Confirm a second witness or a repeated receipt pays nothing extra.
+
+
+### A commander's history
+
+Open Social, select an AI commander and check their disposition, wingmates and shared history. **Recall
+another run** cycles through the latest report and the other events that still stand out. Only your own
+contacts can show private ties or agreements. The radio and invitation controls in Friends remain independent.
+
+In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
+to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
+does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that.
+Use Company with just your AI squad to ask about trust, previous drops and personal agreements. A human
+Company, a hosted flight, orbit and Sol Court use shared subject matter. AI labels and the answer to an
+identity question stay explicit.
+
+The accounts own the following state.
+
+- **Population.** Each pilot has a stable identity, a disposition that changes with experience, a short-term
+  mood and an ambition. These guide which work to take, who to fly with and how to reply. A joint operation
+  requires both pilots to be available. The hourly watch resolves off-screen social encounters even with no
+  human attendance. A pilot remembers first-hand events and can pass one on to a peer. Rumours do not chain
+  and contain no player records. The population and its payment and radio cursors advance in one write.
+- **Service.** The room pairs relief identities with the correct pads. Only an accepted settlement can create
+  a shared recollection. An older report without pads can support a squad-wide observation. A borrowed pad
+  identifies a soldier's crew, never who was controlling them. No outcome proves intent. The contact keeps up
+  to eight distinct episodes, reserving room for recent events and ranking older ones by significance and age.
+  Trust, respect and resentment change independently and fade at different rates. A block prevents new personal
+  memories. These scores influence offers and automatic selection without overriding a human reservation.
+  The accounts keep one anonymous receipt and pilot key per deployment after sweeping detailed reports.
+  A second witness can remember a flight later without paying the pilot twice.
+- **Conversation.** Topic rules, authored language and game facts run locally in the accounts service. A turn
+  can refer to a recent visible reply in the same room and audience by the same pilot to the same author.
+  An unanswered remark is preferable to interrupting an unrelated conversation. A private agreement stores
+  only the selected challenge and precaution with their agreement time. The next shared flight launched
+  within seven days can establish the actual difficulty once settled. A plan made in the field applies to
+  the next launch. Older rooms without a start time use the end time. No outcome proves a tactical promise. No free
+  text is added to the population or the contact. Personal agreements expire from view after seven days.
+- **Radio.** A quiet channel can carry an exchange of up to three turns. Each turn checks the active speakers
+  again. New human speech cuts it short. Only a completed exchange enters the next watch, even if several
+  browsers poll at once. A mute, block or report hides the exchange for that viewer. An unanswered offer
+  cannot resume through a hidden reply or a message addressed to another player. Social suggests the
+  current channel only for pilots present there. The feed gives room to
+  human lines first. Only named speakers' chat and radio traffic use the existing chat retention rules.
+
+Apply accounts migrations through `0028_command_vessels.sql` in order before shipping the matching accounts,
+room and client builds. Upgrade a copy of an existing 0023 database first. The code can read older population
+checkpoints and personal memories. Recheck proposed migration numbers when combining parallel branches.
+No language model, external conversation provider, new art or asset pack is required. Conversation is
+limited to the supported game and social topics.
+
+### Lessons that change the next flight
+
+Open a pilot's service card to see their field approach, an important battle, wing relationships and
+current priorities. In private Company chat ask “How will you fight with me?” and “Why?” A pilot who
+has flown with you can recognize a returning soldier, discuss a missed extraction and ask to debrief
+on a quiet channel after three days apart. A reunion needs both AI radio and invitations enabled.
+It occurs once per shared deployment and at most once a day across your contacts.
+
+- **Experience** tracks confidence, caution after losses, rescue priorities, practice and individual
+  attachments. A pilot remembers up to four significant battles. Recent events matter more. A replacement
+  does not inherit an earlier soldier's bond. The contact keeps up to twelve witnessed encounters tied
+  to a save slot and roster number. Public battle memories carry the pilot's own facts only.
+- **Wing decisions** include choosing a front, electing a leader, training a recruit, keeping reserves,
+  helping another crew, trading supplies and breaking off a losing engagement. The simulated crews form
+  groups of up to four. A recent wingmate can vouch for a player privately. This is a weak, one-step
+  influence on selection that expires within thirty days. A first-hand record takes precedence.
+- **Recruitment** works in a solo attachment before deployment. Ask “Who’s coming?” or “Bring a medic.”
+  “Yes” on the same current offer requests the named pilot. “Just us” declines without dismissing anyone.
+  A stale offer never authorizes a substitute. The reservation and radio answer settle together, subject to
+  a final membership, availability and capacity check. Existing player and manual assignments take priority.
+- **Field orders** are computed from public experience and the leader's personal record, including a pending
+  precaution. Style, resolve, caution, rescue, focus and target preference travel in the mission manifest.
+  It can also carry one drill or up to three conditional discoveries.
+  Both simulations use the same frozen values. The room tests compare one pilot with two payment histories.
+  Rebuild the protocol and both WebAssembly modules with the matching client and room. Old manifests with
+  no preferences keep their original behavior.
+
+### Teaching a commander
+
+Invite an AI commander while you are the only human in the Company. Enable AI radio. Use their
+current callsign to start a lesson. For example, if Voss is there, try these lines in order.
+Wait for each reply.
+
+1. “@Voss When someone goes down, don't both rush over. One of you needs to provide cover.”
+2. “Whoever's closest.”
+3. “Suppress first. Then move.”
+4. Read the proposal. Reply “Yes” to save it, change an assignment or say “Never mind.”
+5. “What have you learned?” Then try “What if the medic goes instead?” or “Who did you teach?”
+
+A direct question or a what-if never confirms an order. The readback belongs to the speaker,
+author and current room. A question can interrupt a draft. Ask to return to the drill and check
+the readback again. A stale answer, a different audience or a hidden offer has no authority.
+Only a winning private reply can journal a lesson. The journal stores a validated procedure.
+Chat, including reported lines, follows normal chat retention. The public lesson stores no
+player name, account ID or original sentence. An accepted drill can spread to other crews.
+
+Ask “What have you learned from me?” for a comparison with the same pilot's usual orders.
+This uses verified encounters and the existing private relationship. A rescue belongs to the
+recorded soldier. Control could have changed mid-mission. “Latest intel” and “How do you know?”
+separate a crew's own recent results on a planet from a report by another pilot. Reports can
+disagree. Different commanders can reach different conclusions about the same front.
+
+- Each of the 500 commanders can keep four procedures and five recent outcomes per procedure.
+  Supported situations are a casualty, being pinned, separation and extraction. They can
+  cover, regroup or hold. A casualty also permits a coordinated rescue. The other situations
+  allow a flank or a push. Rescue includes a preferred responder and an optional first move
+  under fire. This makes 27 executable combinations. Conversation covers authored English
+  topics and combinations of game facts. There is no external language service.
+- Each pilot weighs recent results, injuries, pressure, trust and hearsay. They compare the
+  costs of a clear and a contested approach. A fresh confirmed order gets priority among
+  viable drills. Contrary evidence can sideline it. Rehearsals use the background simulation
+  and can earn another trial. A forecast never increments a success count.
+- A successful private confirmation affects the service card and next launch before the
+  watch turns. An existing flight keeps its frozen manifest. In combat, a commander can
+  change formation or dispatch a helper when the actual trigger occurs. Orders, hazards,
+  human control and urgent evacuation retain priority. Only a pad that actually activated
+  its procedure returns that fact with a private payment. An accepted result enters the
+  next watch once. A win is evidence about a flight, never proof of what caused it.
+- Trusted pilots share procedures during training, debriefs and completed exchanges.
+  A first student can try a lesson. Further transmission requires a recent successful
+  trial, which may be a rehearsal. A failed attempt can warn a pilot who already knows
+  the procedure. A lesson cannot circulate back through its own teachers. The record
+  retains up to four transfers and the most recent accepted student for each procedure.
+  Who meets, which crew trusts the advice and how it works out determine the spread.
+
+The existing conversation journal and hourly population checkpoint support older saves without
+a new migration. Rebuild the protocol and both release modules together. The accounts tests cover
+the route from chat to issue, checkpoint, payment and transfer. The mission and room tests cover
+actual activation, the manifest and what the debrief is allowed to report.
+
+### Discovering maneuvers
+
+Ask a pilot “What have you discovered?” Follow with “How do you know?”, “How sure are you?”,
+“Who taught you?” or “Who did you teach?” The answers come from the pilot's own notebook.
+Follow up on its conditions, a competing choice or the result of the most recent trial. A pilot
+can describe a borrowed maneuver before trying it. A handoff says nothing about its eventual
+outcome. A wing tradition is limited to the chain this pilot knows. Unrelated conversation
+falls outside the supported vocabulary. Everything runs in the game without a language model.
+
+- All 500 commanders use the same search. Each explores a different ordering of 25 pairs of
+  existing moves. The choices are hold, give cover, regroup, flank and push. Six conditions can
+  be required, excluded or left open. They are incoming fire with contact, separation over eight
+  metres, a nearby casualty, extraction arriving, contact and low health. At least one condition
+  must be specified. This permits 18,200 rules. Each pilot keeps at most ten with at most six
+  recent scores each. A successful neighboring trial can relax a condition. A failure on the
+  broader rule returns it to the exact observed situation.
+- Every settled background flight gives its crew three short practice attempts per pilot.
+  Each estimates distance, health, pressure and fire. Practice alone earns no loot, credits or
+  mission victories. The background campaign keeps its own separate estimate of flight results.
+  A player example can suggest a trial. Two positive personal attempts, which may be practice,
+  and sufficient recent evidence are needed to establish a discovery. Recent personal field
+  results get more weight. A serious field failure or two consecutive poor results can retire it.
+- A trusted pilot can pass on a successful maneuver for a provisional trial for up to 72 hours.
+  Each recipient needs personal evidence before teaching it. Trust must be mutual and a grudge
+  can prevent transfer. Four transfers are allowed and an ancestor cannot receive the same lesson
+  back through that chain. Word of mouth can therefore stop. It need never reach a whole faction.
+- A launch carries a viable taught drill first. Otherwise up to three ranked discoveries can
+  travel with the pilot. The first matching rule uses 90 ticks for its opening and 180 for the
+  follow-up at 60 Hz. These direct squad positioning. The usual survival and player orders still
+  apply. Only the mission can report a personal result. The short window measures damage, survival,
+  a kill and changes in separation. A separation drill that actually regroups can succeed in a
+  lost mission. Older reports without that measurement retain their original scoring.
+- A nearby AI with sight of a human can observe one short example per occupied position per sortie.
+  Motion and firing are approximations of player tactics. A direct hit can identify an enemy type.
+  The held weapon frame and utility describe the loadout. The observation cannot identify intent.
+  A change of control interrupts an unfinished observation. A temporary witness mask determines who
+  can learn. It disappears before the private crew result is recorded. A human's own payment carries
+  none of this extra data. Only the validated AI payment can update its notebook, once.
+- Nine recent loadout or target observations inform equipment and priority preferences. Repeated
+  positive outcomes can influence the next outfitting from owned gear or favor an enemy type among
+  eligible targets. Protected equipment and explicit marks keep their priority. A short equipment
+  recommendation can pass between trusted pilots. Borrowed advice cannot cascade on its own.
+
+The new notebook and preference fields are optional in old saves. Regenerate messages and deploy
+matching builds of the account worker, room, client and both simulation modules together.
+
+## Active commander radio
+
+A personal Company may hear an attached pilot ask about a failed maneuver, a report that conflicts
+with a trial, or a move that still needs a test. The quiet poll gives returning pilots first claim.
+Only a private, idle, opted-in attachment can start a review. The insert checks for new human speech,
+a busy pilot, disabled invitations, a blocked contact and another transmission winning the slot.
+The ordinary two-minute conversation window applies. Public listeners never get this cursor.
+An idle review can only use an empty recent radio history. Keep it out of the 15-minute history
+window after another transmission.
+
+Ask "Any doubts?" to request a review, "Why?" for trial evidence, "Who told you?" for an eligible
+source, or "What if we are wounded?" to change the forecast. A follow-up uses the same rule and
+original evidence even when its hypothetical conditions change. A newly hidden source is removed
+from attributed lines. "Yes" cannot teach a move on its own. The existing confirmed drill journal
+is the only route from an instruction to the school. A speculative reply never changes a receipt,
+the launch plan or a payment.
+
+The optional cognition record on each commander stores nine transient feelings, four AI relationships
+and up to five maneuver records. Trusted pilots can exchange recent personal evidence. A report has its
+own timestamp, distinct from a local trial. A pilot can check a disputed rule during an existing practice
+opportunity. Preparation may rank or withhold eligible maneuvers before reducing them to the three slots.
+The deployment still uses the normal ground rules. A veteran without this record retains the old order
+until new evidence is available. No account names or player sentences enter this record.
+
+During an operation, the Company Radio menu and /air address the local deployed pilot. Report, Why
+and Copy are requests for information. Regroup, Hold, Cover and Push ask the pilot to report on an
+action. Native squad inputs still control movement. The radio acknowledges the request, then checks
+the actor's actual position, firing, movement or hold state. A timeout can leave an order unconfirmed.
+A speaker can object to an exposed advance. Extraction, a casualty or an injured speaker can interrupt.
+Priority stays with scripted dialogue. Local lines use the soldier's voice, captions and accessibility
+announcements. They do not post to account chat. A change of ownership, seat, range or permissions
+invalidates the local conversation.
+
+Room snapshots provide confirmed hit direction and an active focus mark. An unknown contact count
+stays unknown. Only a caller with actual per-pilot sightings may supply counts and contact corrections.
+The offline squad exercise supplies such a scene. The normal account watch and the independent convoy
+exercise each use their own scenario and scoring.
+
+### R9 private conversations
+
+On a private Company attachment, an attached AI commander can talk about a new subject in ordinary
+English. Use the commander's callsign to choose a speaker. The server checks the recipient, membership,
+consent, contacts, visibility and the original message again at transmission. Only one simultaneous
+poll earns the reply and its memory changes. A private notebook belongs to the pair of account and
+pilot. There is no account transcript in the public career. Court, orbit, human Company rooms and
+the mission command menu keep their existing behavior. Existing offers and confirmations have priority.
+A player can still ask the pilot to clear their notebook while an offer is outstanding.
+
+The accounts worker needs migration 0029. The notebook can hold 48 signed facts, nine personal details,
+six expressions and a short conversational context. A learned category can propagate an ability over
+up to five links. A specific counterexample can override inherited evidence. A temporary assumption or
+an imagined device is never a career event, order, or source of combat learning. The pilot may ask about
+an unresolved question once per day in an eligible quiet slot. Check-ins require invitations and radio.
+
+An accepted concept lesson or correction may relay one eligible fact to one other present AI pilot in
+the same account's attachment. A relay keeps a bounded trail of up to nine teachers. Preferences and
+expressions stay in the original notebook. A privately defined noun can help the pilot make a deduction,
+but its definition stays private. The text filter is heuristic. Do not put sensitive information in chat.
+“Forget our chats” clears the addressed notebook. It leaves earlier copies with other pilots and does
+not erase chat history. The sweep removes inactive notebooks after 180 days. Account deletion cascades.
+A pilot says a name and a thing as the player wrote them: “The dock inspector is Nora”, never “a nora”.
+“Forget the dock inspector” drops that subject alone from every part of the notebook, and the pilot says so when it
+holds nothing on it. Only `commandForget.ts` decides what a request to forget means.
+
+A phone number, a code, a birth date or a claim about a group of people is never stored. The pilot says so and moves
+on. A line about wanting to die or to harm oneself gets one plain answer that points to a person or a crisis line, and
+nothing is stored. A pilot dates what it was told by days ago, never by the number of a day.
+
+The 500 careers share one row of the accounts' database, which refuses a row of two million bytes. `archive` in
+`commandRehearsal.ts` keeps it under 1.8 million: past that, each pilot's oldest practice pages and comparisons go.
+
+The grammar and dialogue planner are local TypeScript. They do not call a language model. New vocabulary
+can fill supported grammatical roles. Indirect requests, long stories, changes of scene, and novel
+constructions can still be misunderstood. Separate user-facing wording, evidence and proposed ideas in
+future changes. Regression tests live in commandOpen, commandConcept and commandCasual test files.
+
+## Commander reasoning and paired trials (R10)
+
+The private Company notebook and the public service record have different owners and evidence.
+Migration 0029 still suffices. Existing R9 notebooks can omit mechanisms and older careers can omit
+causes. Never promote a player's statement or an imagined outcome to field evidence.
+
+- The notebook can hold 24 dated claims. It distinguishes explicit reports, required groups,
+  sufficient triggers, blockers and associations. Separate requirements all have to hold. An
+  alternative within one requirement can satisfy that group. Satisfying the listed requirements
+  establishes readiness in the described system. A commander can ask for missing information,
+  mark conflicting reports and explain which link matters. Unresolved cycles supply no evidence.
+- Questions can hold up to three conditions fixed. Only changed inputs cause downstream reports
+  to be reconsidered. The affected states are computed afresh without editing the original claims.
+  A repair search considers a bounded set of single changes and pairs. The pilot keeps the context
+  for a follow-up. To replace an assertion, correct it explicitly. A full notebook asks the player
+  to retire an old rule. Mechanisms stay private to that account and commander, including in Company.
+- On settlement the range compares two maneuvers under the same scene, skill, difficulty and
+  random draw. One phase changes. Reports from another pilot can suggest an experiment. Only
+  matched range outcomes enter the estimate. Each career keeps up to eight comparisons with
+  twelve observations apiece over 21 days, and up to four recent field warnings. Reversing a
+  comparison reverses its sign. Neither practice nor a hypothetical awards loot or mission credit.
+- The next launch can adopt a challenger only in the exact tested scene. It needs at least three
+  observations, an estimated gain above two score points after subtracting two standard errors,
+  no net survival or objective loss and at least two challenger objectives. This is a decision
+  heuristic. Existing field guards, explicit drills, three manifest slots and frozen flights still
+  apply. A severe loss prioritizes another suitable comparison for 72 hours. The experimental
+  blanket veto belongs to the study only.
+- Ask “What did you test?” in private Company, then “What about casualties?” or “Why?”.
+  A one-condition question such as “What if we were together?” compares both maneuvers on
+  16 fresh matched draws in each setting without adding evidence. The mission sees only ordinary
+  orders. The local room integration test compares identical inputs and verifies actual movement
+  and the return of a field sample.
+
+See commandMechanism, commandCause, commandCauseFlight and their tests in server/accounts, plus
+commandCauses.test.ts in server/rooms. The in-game rehearsal is a simplified combat model. The
+controlled campaign measures behavior on a practice range. Human missions need separate playtests.
+
+A separate question can ask whether a reported input is required or whether it guarantees the result.
+One prerequisite by itself does not establish sufficiency. When more than one reported trigger can
+explain an observation, the pilot can suggest an unknown input that separates the remaining candidates.
+An observation alone cannot prove which trigger occurred. Requests for an ambiguous short name need
+clarification. The radio includes a two-trigger example, with a timer and a surge activating a beacon.
+
+### R11 · Comparing systems and keeping track of a conversation
+
+Private Company and the offline radio call the same commandOpen entry points. R11 adds optional
+extra11 and details fields to an existing version 1 notebook. A valid R9 or R10 notebook needs no
+conversion. Migration 0029 still sets the 16,000 character limit. Older private details and scene
+events are the first additions trimmed when a notebook gets large. The existing account, pilot,
+revision guard and expiry policy still apply. The public career, field comparisons and mission
+orders receive no assertions from these fields. An explicit full erase removes them too.
+
+- A comparison reads the current R10 rules. It checks directed roles, repeated nodes and
+  interchangeable alternatives. It distinguishes a joint requirement from a choice of inputs.
+  Potential failures describe the recorded rules only. The comparison does not predict the
+  current state of a real ship. A proposed independent alternative runs on a copy.
+- The graph search has limits on branching, depth and work. A dependency loop or mixed causal
+  graph can prevent a definitive cut analysis. The graph can suggest comparisons by structure.
+  Failure to find a unique pairing can be a good reason to ask the player another question.
+- A tentative ability shared by multiple examples remains a guess. A counterexample can defeat
+  that guess. Exchange uses the pre-existing signed concept channel. It does not copy analogies,
+  private details, invented story events, guesses, or entire conversations.
+- Scene reports support nested locations, changes over time, reported beliefs, possession and
+  counterfactual moves. Fiction has a separate frame for characters, setting, constraints and
+  story choices. Short personal interpretations keep a theme and stage. A player-taught idiom
+  takes priority over a default interpretation.
+- A private detail index can recover a material, a use, or a named role from supported statements.
+  Recognition relies on English sentence forms, a small vocabulary of attributes, and bounded
+  memory. There is no model, remote inference, general world knowledge, or automatic conversion
+  from a plausible sentence to a verified event.
+
+Tests live under server/accounts/reasoning. Exercise the normal chat route too. Asking about a
+remembered item after reattaching should query the private notebook, while an open order, a field
+trial or a question about an actual unit must keep its own routing.
+
+### R12 conversation history and crew messages
+
+Each account and commander pair may keep dated English assertions beside its R9 through R11 notes.
+Each assertion has a subject, relation, value, date, polarity, revision status and optional sender.
+Corrections retire earlier values. Previous and original refer to the history still retained.
+Direct facts can be linked through aliases, categories and supported relations. A missing field can
+trigger a question and accept a short answer on the next turn. A daily check-in can ask once more.
+Full erase clears this commander's notebook. Independent copies stay with their recipients.
+
+The store admits at most 72 rows and 6,800 serialized characters, within the existing 16,000
+character account row. It discards retired facts first, then older rows. Legacy saves remain readable.
+The new store handles bounded English. Unsupported phrasing can be missed or misclassified.
+A recorded claim reflects what someone said. It supplies no game authority.
+
+A player can leave one explicitly labeled, short subject and value for a present wingmate.
+Delivery uses the existing attachment audience and revision guard. A recipient cannot forward that
+copy. Reports with different values from different senders remain disputed. An explicit first-hand
+message can resolve the dispute. Attribution displays the name only to the permitted audience.
+The older concept lesson path remains separate. The offline lab pairs adjacent roster IDs and
+simulates only the explicit message path. Neither path passes a transcript to the public fleet.

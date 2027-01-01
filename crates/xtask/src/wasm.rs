@@ -7,14 +7,12 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-/// Keep about 5 KB above each measured release to catch unexpected growth. Both include the
-/// mission rules. The R1 patrols added 22,277 bytes to the room and 22,977 to the mission.
-/// Regional forces, intelligence and garrison behavior, with the blades' upgrades, bring the
-/// releases to 2,111,952 and 2,142,688 bytes. Squad orders, rescue and orbital support add about
-/// 48 KB per module. The drone and resupply rules add about 11 KB to each release.
-/// Shrike flight, fire and the roof encounter added 10,531 bytes to the room and 11,460 to the
-/// mission on the original patrol build. The optional director inspection module is built separately.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_186_000), ("mission-wasm", "mission", 2_220_000)];
+/// Keep about 5 KB above each measured release to catch unexpected growth.
+/// Both include the mission rules. Squad orders, rescue, orbital support, drone and resupply
+/// accounted for about 59 KB per module before Shrike flight and the roof encounter.
+/// Conditional squad maneuvers and local observations add about 6.4 KB per module.
+/// The room measures 2,201,746 bytes and the mission 2,233,439 bytes. Director inspection builds separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_207_000), ("mission-wasm", "mission", 2_238_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

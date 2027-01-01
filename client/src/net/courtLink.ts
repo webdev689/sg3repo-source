@@ -38,6 +38,9 @@ export class CourtLink {
   beside: string | null = null;
   /** The vessel the player is aboard, once its room has said; none in the city. */
   vessel: Flown | null = null;
+  localPilots: readonly string[] = [];
+  private readonly arrived: (() => void) | undefined;
+  private cancelArrival: (() => void) | undefined;
   private readonly dial: Dial;
   private readonly clock: Clock;
   private connection: Connection | null = null;
@@ -46,8 +49,8 @@ export class CourtLink {
   private others: { readonly person: Person; readonly glide: Glide }[] = [];
   private drawnAt = 0;
 
-  constructor(dial: Dial, clock: Clock) {
-    [this.dial, this.clock] = [dial, clock];
+  constructor(dial: Dial, clock: Clock, arrived?: () => void) {
+    [this.dial, this.clock, this.arrived] = [dial, clock, arrived];
   }
 
   /** Where the commander is, each frame the city is drawn from their landing on: the first joins it. */
@@ -71,6 +74,10 @@ export class CourtLink {
       {
         welcomed: ({ player }) => {
           [this.selfId, this.beside] = [String(player), null];
+          // The room publishes attendance asynchronously, retrying a failed registration after one second.
+          // Read again once that first retry has had time to land, unless we already switched copies.
+          this.cancelArrival?.();
+          if (this.arrived) this.cancelArrival = this.clock.after(1250, this.arrived);
         },
         people: ({ people, vessel }) => {
           this.vessel = vessel;
@@ -140,6 +147,9 @@ export class CourtLink {
   }
 
   private alone(): void {
+    this.cancelArrival?.();
+    this.cancelArrival = undefined;
+    this.localPilots = [];
     [this.selfId, this.others, this.vessel] = ['', [], null];
   }
 }

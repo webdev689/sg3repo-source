@@ -14,7 +14,7 @@ const LOOK = { face: 1, skin: 0, hair: 2, beard: 0, color: 3, headset: 1, outfit
 const HERE = { x: 1.5, z: 20, yaw: 0.5, walking: true, look: LOOK, title: 9 };
 
 /** A page in the city over a room the test speaks for. */
-async function visit() {
+async function visit(arrived?: () => void) {
   const [clock, dials] = [new HandClock(), [] as { heard: Heard; walks: Walk[]; left: boolean }[]];
   const dial: Dial = (heard) => {
     const channel = { heard, walks: [] as Walk[], left: false };
@@ -26,7 +26,7 @@ async function visit() {
     };
     return Promise.resolve({ send, close: () => void (channel.left = true) });
   };
-  const court = new CourtLink(dial, clock);
+  const court = new CourtLink(dial, clock, arrived);
   /** Draws the city for `millis`, the commander standing behind a menu where `still`. */
   const drawn = (millis: number, still = false) => {
     for (let frame = 0; frame < millis / FRAME_MS; frame += 1) {
@@ -39,6 +39,29 @@ async function visit() {
   await settled();
   return { clock, court, dials, drawn };
 }
+
+test('Court refreshes after attendance registration, once per visit, and cancels on leave', async () => {
+  let reads = 0;
+  const arrived = () => {
+    reads++;
+  };
+  const first = await visit(arrived);
+  first.dials[0]!.heard.message(welcome(3));
+  first.clock.advance(1200);
+  assert.equal(reads, 0);
+  first.clock.advance(100);
+  assert.equal(reads, 1);
+  first.clock.advance(2000);
+  assert.equal(reads, 1);
+  first.court.leave();
+  const next = await visit(arrived);
+  next.dials[0]!.heard.message(welcome(2));
+  next.court.localPilots = ['p2'];
+  next.court.leave();
+  next.clock.advance(1600);
+  assert.deepEqual(next.court.localPilots, []);
+  assert.equal(reads, 1);
+});
 
 test('the page joins the city as it lands, and says ten times a second where its commander walks', async () => {
   const { dials, drawn } = await visit();

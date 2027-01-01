@@ -1,0 +1,120 @@
+// Interpolate only what the accounts placed here. These names never enter human attendance, Company tickets,
+// mission ownership or the presence messages sent by this page.
+import type { Pilot, Watch } from '../../../shared/commanders.ts';
+import { factions, fieldLook } from '../../../shared/crew/portrait.ts';
+import type { Clock } from '../../../shared/rooms/clock.ts';
+import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
+import type { Visitor } from '../net/courtLink.ts';
+import type { Orbit, OrbitShip } from '../net/orbitLink.ts';
+import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
+
+export type Traffic = () => { watch: Watch; seconds: number } | undefined;
+
+// A server clock shared by the city, the deck and the orbit. Don't reset a walk on every Social poll.
+// Let old assignments lapse when the accounts stop answering.
+export function pilotTraffic(read: () => Watch | undefined, clock: Pick<Clock, 'now'>): Traffic {
+  let stamp = -Infinity;
+  let offset = -Infinity;
+  return () => {
+    const watch = read();
+    if (!watch || !Number.isFinite(watch.now)) {
+      stamp = offset = -Infinity;
+      return;
+    }
+    const now = clock.now();
+    if (stamp !== watch.now) {
+      stamp = watch.now;
+      if (Math.abs(now + offset - stamp) > 1500) offset = stamp - now;
+    }
+    const elapsed = now + offset;
+    if (elapsed - stamp > 100_000) return;
+    return { watch, seconds: elapsed / 1000 };
+  };
+}
+
+// A Company may still have assigned pilots down on a mission when a friend comes aboard late.
+// Index their absence and the block list once per immutable Social snapshot.
+const hidden = new WeakMap<Watch, ReadonlySet<string>>();
+export function absentPilots(watch: Watch) {
+  const prior = hidden.get(watch);
+  if (prior) return prior;
+  const absent = new Set(watch.contacts.filter((entry) => entry.bond === 'blocked').map((entry) => entry.id));
+  for (const person of watch.deployed ?? []) absent.add(person.id);
+  hidden.set(watch, absent);
+  return absent;
+}
+
+/** A commander walking out has already given up their place in Social. */
+export function assignedPilots(people: readonly Pick<Visitor, 'id'>[]): string[] {
+  return people.flatMap(({ id }) => (id.startsWith('ai:') ? [id.slice(3)] : []));
+}
+
+const label = (pilot: Pilot) => '[AI] ' + pilot.name;
+
+export function visiting(pilot: Pilot): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account'> {
+  return {
+    id: 'ai:' + pilot.id,
+    account: null,
+    name: label(pilot),
+    level: pilot.level,
+    look: fieldLook(pilot.seed, pilot.pledge),
+  };
+}
+
+export interface CrewedShip extends OrbitShip {
+  readonly pilot?: string;
+}
+
+function shipOf(pilot: Pilot, place: number): CrewedShip {
+  const seed = pilot.seed >>> 0;
+  const color = seed % 3 ? factions.indexOf(pilot.pledge) : (seed >>> 8) % liveries.length;
+  return {
+    pilot: pilot.id,
+    place,
+    name: pilot.vessel,
+    pledge: pilot.pledge,
+    livery: liveryCode(color, (seed >>> 16) % patterns.length),
+    modules: pilot.modules,
+    crew: [{ account: null, name: label(pilot), level: pilot.level }],
+  };
+}
+
+// A pilot prefers the same berth for everyone in the orbit, including a second viewer joining
+// after someone else has moved. Resolve conflicts in a stable order and always seat humans first.
+export class PilotBerths {
+  private prior: Orbit | null = null;
+  private visitors: Watch | undefined;
+  private ships: readonly CrewedShip[] = [];
+
+  get current(): boolean {
+    return !!this.visitors;
+  }
+
+  around(orbit: Orbit | null, traffic?: ReturnType<Traffic>, planet?: string): readonly CrewedShip[] {
+    const watch = traffic?.watch;
+    const local = !planet || watch?.planet.trim().toLowerCase() === planet.trim().toLowerCase();
+    const visitors = local ? watch : undefined;
+    if (orbit === this.prior && visitors === this.visitors) return this.ships;
+    this.prior = orbit;
+    this.visitors = visitors;
+    if (!orbit || !visitors?.orbit.length) return (this.ships = orbit?.ships ?? []);
+    const ships: CrewedShip[] = [...orbit.ships];
+    const held = new Set([orbit.place, ...ships.map((ship) => ship.place)]);
+    const absent = absentPilots(visitors);
+    const pilots = visitors.orbit.filter((pilot) => pilot.online && !absent.has(pilot.id));
+    const remaining = pilots.slice(0, ORBIT_PLACES - held.size).sort((a, b) => a.seed - b.seed);
+    for (const pilot of remaining) {
+      const preferred = (pilot.seed >>> 0) % ORBIT_PLACES;
+      for (let step = 0; step < ORBIT_PLACES; step++) {
+        const side = step % 2 ? 1 : -1;
+        const place = (preferred + side * Math.ceil(step / 2) + ORBIT_PLACES) % ORBIT_PLACES;
+        if (held.has(place)) continue;
+        ships.push(shipOf(pilot, place));
+        held.add(place);
+        break;
+      }
+    }
+    this.ships = ships;
+    return ships;
+  }
+}

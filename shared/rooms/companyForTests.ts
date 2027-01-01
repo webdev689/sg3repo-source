@@ -72,7 +72,13 @@ export interface SeenState {
   readonly p: { readonly x: number; readonly z: number; readonly hp: number };
   readonly squad: {
     readonly me: number;
-    readonly mates: readonly { readonly slot: number; readonly p: { readonly x: number; readonly most: number } }[];
+    readonly mates: readonly {
+      readonly slot: number;
+      readonly seat?: number;
+      readonly away?: boolean;
+      readonly automated?: boolean;
+      readonly p: { readonly x: number; readonly z: number; readonly most: number };
+    }[];
   };
 }
 
@@ -118,6 +124,10 @@ export class CompanyPage {
   says(change: Partial<Say> = {}): void {
     this.say = { ...this.say, ...change };
     this.host.message(this.socket, sayBytes(this.say));
+  }
+
+  reinforce(receipt: string): void {
+    this.host.message(this.socket, sayBytes({ ...this.say, relieve: receipt }));
   }
 
   leaves(): void {

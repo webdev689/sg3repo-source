@@ -1,3 +1,4 @@
+import { COURT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { soloRoster, type SocialPlace, type SocialSnapshot } from '../platform/social.ts';
 import type { CourtPresence } from './homecoming.ts';
 import type { Shell } from './shell.ts';
@@ -10,12 +11,12 @@ export const badgeBusy = (shell: Pick<Shell, 'route'>, storage = false): boolean
  *  visibility culling. */
 export function courtRoster(
   alias: string,
-  presence?: Pick<CourtPresence, 'selfId' | 'roster'>,
+  presence?: Pick<CourtPresence, 'selfId' | 'roster' | 'localPilots'>,
   place: SocialPlace = 'space',
   location = 'Sol Court',
 ): SocialSnapshot {
   const local = soloRoster(alias, place, location);
-  if (!presence?.selfId) return local;
+  if (!presence?.selfId) return presence?.localPilots ? { ...local, localPilots: [] } : local;
   const others = presence.roster().filter(({ id }) => id !== presence.selfId);
   const game = others.map(({ id, account, name, level, title, glyph, busy }) => ({
     // The accounts know a player by their username; a guest has only their number here.
@@ -28,5 +29,11 @@ export function courtRoster(
     ...(title && { title }),
     ...(glyph !== undefined && { glyph }),
   }));
-  return { ...local, game: [...local.game, ...game] };
+  return {
+    ...local,
+    ...(presence.localPilots && {
+      localPilots: presence.localPilots.slice(0, Math.max(0, COURT_PLACES - 1 - others.length)),
+    }),
+    game: [...local.game, ...game],
+  };
 }

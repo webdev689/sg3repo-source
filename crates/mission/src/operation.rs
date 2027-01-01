@@ -259,7 +259,11 @@ impl Run {
     }
 
     pub(crate) const fn issued_patches(&self) -> u32 {
-        STACK + self.profile.supplies.case as u32 + self.worlds.patches()
+        self.patches_with(self.profile.supplies.case)
+    }
+
+    pub(crate) const fn patches_with(&self, case: bool) -> u32 {
+        STACK + case as u32 + self.worlds.patches()
     }
 
     /// Discard any issue belonging to the previous slot on deployment and handover.

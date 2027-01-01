@@ -142,6 +142,24 @@ if (stage)
     }
     const sight = courtSight(city, [mesh]);
     const guide = cityGuide(city);
+    const paths = guide.pathsFrom({ x: 0, z: 20 });
+    const relay = terminals.map(({ nx, nz }) => ({ x: 6.65 * nx, z: 6.65 * nz }));
+    const patrol = [...goals.slice(0, 4), ...relay, ...courtSeats.slice(0, 4)];
+    for (const goal of patrol) {
+      const trail = paths(goal);
+      assert.ok(trail.length > 1, 'visitor has a route to ' + JSON.stringify(goal));
+      assert.equal(trail.at(-1), goal);
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1]!;
+        const b = trail[i]!;
+        const steps = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) * 14);
+        for (let j = 0; j < steps; j++) {
+          const x = a.x + (b.x - a.x) * (j / steps);
+          const z = a.z + (b.z - a.z) * (j / steps);
+          assert.ok(clear(city.blocks, x, z), 'visitor clears ' + [x, z].join(','));
+        }
+      }
+    }
     assert.ok(clear(city.blocks, 3, 7.5), 'former board site is public floor');
     for (const { x, z, nx, nz, yaw } of terminals) {
       assert.ok(!clear(city.blocks, x, z));

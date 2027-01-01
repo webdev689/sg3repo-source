@@ -118,7 +118,8 @@ export function upgradePlan({ level, xp, plus = 0, failures = 0 }: MarketWeapon)
   };
 }
 
-function change(crew: Roster, order: WorkshopAction) {
+/** Recheck the order on the owner's own gun and materials before committing a private roster. */
+export function modifyGear(crew: Roster, order: WorkshopAction) {
   if (order.kind === 'move') return transfer(crew, order.from, order.to, order.units);
   const gun = crew.guns.find(
     (copy) =>
@@ -188,7 +189,7 @@ export function workshopDesk(open: () => RecruitStore, commander: string, order:
   if (!crew || order.revision !== boardOf(crew).revision) throw Error(stale);
   const checked = workshopOrder(order);
   if (!checked) throw Error('Unknown armory order.');
-  change(crew, checked);
+  modifyGear(crew, checked);
   file.write(crew);
   return boardOf(crew);
 }

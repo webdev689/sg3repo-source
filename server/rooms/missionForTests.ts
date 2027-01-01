@@ -45,6 +45,9 @@ export function pads(
   files: object = {},
   count?: MissionRoom['count'],
   orders?: MissionRoom['orders'],
+  relief?: Arrived['relief'],
+  reinforce?: MissionRoom['reinforce'],
+  reservations: Pick<MissionRoom, 'reserve' | 'release' | 'seated'> = {},
 ) {
   const saves = new SavesForTests();
   /** The accounts have every crew as it is now. */
@@ -52,7 +55,8 @@ export function pads(
     for (const [account, file] of Object.entries({ ...FILES, ...files })) {
       const [crew = null] = crews[account as keyof typeof FILES]?.kept.values() ?? [];
       const slot = Number(account.split('#')[1] ?? 0);
-      saves.files.set(account, JSON.stringify({ slot, file: JSON.stringify(file), crew } satisfies Arrived));
+      const arrived = { slot, file: JSON.stringify(file), crew, ...(relief && { relief }) } satisfies Arrived;
+      saves.files.set(account, JSON.stringify(arrived));
     }
   };
   kept();
@@ -70,6 +74,8 @@ export function pads(
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
   const accounts = { down: false, deaf: 0 };
   const door = openMissionDoor({
+    ...reservations,
+    ...(reinforce && { reinforce }),
     open: (...made) => {
       const real = openCompanyDoor(ROOM_WASM, ...made);
       const result = () => {

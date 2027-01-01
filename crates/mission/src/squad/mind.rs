@@ -12,12 +12,15 @@ use crate::run::Run;
 use crate::tables::Kind;
 use alloc::vec::Vec;
 
+mod drills;
 mod goals;
+mod learning;
 mod steer;
 mod tactics;
 #[cfg(test)]
 mod tactics_tests;
 
+pub(super) use learning::Trial;
 use tactics::{Bound, Purpose};
 
 pub(super) use goals::beside;
@@ -87,10 +90,13 @@ pub(super) struct Mind {
     bound: Option<Bound>,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
+    patch_grade: u32,
     /// The nearest they have been to whoever they are sent to, metres: straight there, and by the way they go. And the
     /// seconds since they got any nearer by either.
     nearest: [f64; 2],
     pub(super) balked: f64,
+    /// One short response to being pinned upon dispatch, never renewed by another hit.
+    pub(super) first: Option<(crate::soldier::Response, f64)>,
 }
 
 impl Mind {
@@ -116,8 +122,10 @@ impl Mind {
             squeezes: false,
             bound: None,
             mending: None,
+            patch_grade: 0,
             nearest: [f64::INFINITY; 2],
             balked: 0.,
+            first: None,
         }
     }
 
@@ -126,6 +134,7 @@ impl Mind {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
         self.bound = None;
+        self.first = None;
         self.trail.clear();
         (self.nearest, self.balked) = ([f64::INFINITY; 2], 0.);
     }
@@ -153,7 +162,12 @@ impl Mind {
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         match self.mending {
-            Some(age) => out.number("mending", age),
+            Some(age) => {
+                out.number("mending", age);
+                if self.patch_grade > 0 {
+                    out.whole("patchGrade", self.patch_grade);
+                }
+            }
             None => out.null("mending"),
         }
         out.unseen(|out| {
@@ -175,6 +189,10 @@ impl Mind {
             out.number("nearest", self.nearest[0]);
             out.number("nearestWay", self.nearest[1]);
             out.number("balked", self.balked);
+            if let Some((first, until)) = self.first {
+                out.whole("first", first as u32);
+                out.number("firstUntil", until);
+            }
         });
     }
 }
@@ -290,6 +308,17 @@ impl Squad {
         }
         let mate = &mut self.mates[at];
         let free = mate.mind.mending.is_none() && !laden && !mate.sprint;
+        if free
+            && mate.soldier.role.is_some()
+            && target.is_none()
+            && door.is_none()
+            && mate.action == Action::Idle
+            && !mate.body.motion.climbing()
+        {
+            run.with_operation(|mission, run| {
+                mission.finds_mut().gather(run, &mate.body, mate.slot as usize, look, dt)
+            });
+        }
         let raised = target.is_some() && free && mate.action != Action::Reload;
         mate.aim = mix(mate.aim, f64::from(u8::from(raised)), 1. - libm::exp(-dt * 12.));
         match target {
@@ -304,8 +333,10 @@ impl Squad {
     /// A Medpatch, once they are hurt and have a moment, or cannot wait for one.
     pub(super) fn mend(&mut self, run: &mut Run, at: usize, target: Option<usize>, dt: f64) {
         let mate = &mut self.mates[at];
-        let grade = self.grades[self.owners[mate.slot as usize]];
+        let pad = mate.slot as usize;
+        let grade = self.grades[self.owners[pad]];
         if let Some(age) = mate.mind.mending {
+            let grade = mate.mind.patch_grade;
             let now = age + dt;
             if age < HEALS_AT && now >= HEALS_AT {
                 mate.body.hp = min(mate.soldier.max_hp(), mate.body.hp + HEALS * f64::from(grade + 1));
@@ -317,8 +348,18 @@ impl Squad {
         }
         let near = target.is_some_and(|index| apart(mate.at(), [run.host[index].x, run.host[index].z]) < 9.);
         let due = mate.body.hp < if near { BADLY } else { HURT } && !mate.soldier.bionic_arm();
-        if due && mate.patches > 0 && mate.action == Action::Idle {
-            mate.patches = mate.patches.min(run.issued_patches()) - 1;
+        if due && mate.soldier.medkit() && mate.action == Action::Idle {
+            let issue = run.operation.as_ref().and_then(|mission| mission.finds().issue(pad));
+            let tier = if mate.patches > 0 {
+                mate.patches = mate.patches.min(run.slot_patches(pad)) - 1;
+                issue.map_or(grade, |supplies| supplies.patch)
+            } else if let Some(spare) = run.operation.as_mut().and_then(|mission| mission.finds_mut().spare_patch(pad))
+            {
+                spare
+            } else {
+                return;
+            };
+            mate.mind.patch_grade = tier;
             mate.mind.mending = Some(0.);
         }
     }

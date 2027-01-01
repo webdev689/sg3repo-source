@@ -80,6 +80,7 @@ export class Expedition {
   // catch-up ticks on rejoin from granting discoveries.
   private owner: { alias: string; slot: number; online: boolean } | null = null;
   /** What the mission paid: yet to come, being read, or in the player's file. */
+  private joining: { receipt: string; left: number } | null = null;
   private pay: 'due' | 'asked' | 'read' = 'due';
   /** The Company whose room the player hears from elsewhere, empty for their own, null while they hear none, and what
    *  they were told of it. */
@@ -123,6 +124,7 @@ export class Expedition {
                 ? { alias: file.alias, slot: shell.out.commanders.slot, online: !shell.localCrew }
                 : null;
             const first = begin(this.route, file).land(parts.options());
+            if (this.borrowed) this.owner = null;
             parts.landed(first, first.odds);
           },
           art,
@@ -137,7 +139,10 @@ export class Expedition {
     const press = () => {
       const { departure } = this;
       if (this.lost) departure.follows(room!);
-      else if (departure.active) departure.stop();
+      else if (this.rally?.canRelieve) {
+        const receipt = room?.reinforce();
+        if (receipt) this.joining = { receipt, left: HELD };
+      } else if (departure.active) departure.stop();
       else departure.begin();
     };
     this.pads = new TransmatPads(platform, ARMORY, () => this.use, this.route, press);
@@ -171,6 +176,11 @@ export class Expedition {
     return seat !== null && start && start.number > paid && (this.early || !this.flew(start)) ? start : null;
   }
 
+  private get borrowed() {
+    const { start, company } = this.mission?.play ?? {};
+    return !!company && start?.reserveFrom !== undefined && company.seat >= start.reserveFrom;
+  }
+
   /** On a mission, or under the scan on the way to or from one: a campaign its room makes anew leaves it as it is. */
   get away() {
     return !!this.mission || this.route.state === 'crossing';
@@ -195,6 +205,11 @@ export class Expedition {
       { locked } = this.briefing,
       named = ({ site, world }: { readonly site: string; readonly world: string }) => `${site}, ${world}`.toUpperCase();
     if (departure.active) return { act: 'STOP', label: 'READY', detail: departure.waits.toUpperCase() };
+    if (this.joining) return { act: '', label: 'RELIEF DUTY', detail: 'CHECKING SEAT' };
+    const detailLoan = { label: 'RELIEF DUTY', detail: 'BORROWED KIT · NO PAY' };
+    if (this.rally?.canRelieve) return { act: 'JOIN', ...detailLoan };
+    if (lost?.reserveFrom !== undefined && (this.rally?.seat ?? -1) >= lost.reserveFrom)
+      return { act: 'REJOIN', ...detailLoan };
     if (lost) return { act: 'REJOIN', label: 'TRANSMAT PAD', detail: named(siteAt(lost.planned.at)) };
     if (locked && this.sets) return { act: 'READY', label: 'TRANSMAT PAD', detail: named(locked.site) };
     if (call?.locked && !call.only) return { act: 'READY', label: 'TRANSMAT PAD', detail: named(call) };
@@ -273,10 +288,21 @@ export class Expedition {
     this.departure.frame(seconds, onDeck && !charting && this.pads.stands(shell), choices);
     this.listens();
     squad?.frame();
+    if (this.joining) {
+      const { receipt } = this.joining;
+      if (!this.idle || !onDeck || charting || !this.pads.stands(shell)) this.joining = null;
+      else if (this.lost?.receipt === receipt) {
+        this.joining = null;
+        this.departure.follows(squad!);
+      } else if ((this.joining.left -= seconds) <= 0 || this.rally?.start?.receipt !== receipt) {
+        this.joining = null;
+        this.parts.news('Relief seat unavailable. Check the pad for openings.');
+      }
+    }
     // Elsewhere, a room out of reach for a while is nothing to read of.
     line(this.heard === null ? (squad?.line ?? null) : null);
     this.tells();
-    if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
+    if (this.borrowed || this.pay !== 'due' || !this.mission || !squad?.paid) return;
     this.pay = 'asked';
     this.parts.settled?.(this.mission.play.start?.receipt);
     this.parts.rejoin();
@@ -295,6 +321,7 @@ export class Expedition {
         mine = report?.ballot;
       // Only our own order, even aboard another commander's vessel. A reminder never awards a vote.
       if (
+        !this.borrowed &&
         start.planned.cause &&
         rally &&
         !told &&
@@ -358,7 +385,7 @@ export class Expedition {
       home = mission && flown && (company?.below(flown) ?? flown),
       fleets = this.parts.war?.war?.fleets,
       planet = mission ? mission.play.sent.at.split('/')[0] : flown?.planet.trim().toLowerCase(),
-      view = fleets && planet ? { planet, fleets } : undefined;
+      view = planet ? { planet, ...(fleets && { fleets }) } : undefined;
     if (!home) return orbit.frame(company?.aboardOf ?? null, prefs.steady, away, null, view);
     mission.field.home = home;
     orbit.frame(
@@ -387,6 +414,7 @@ export class Expedition {
     this.departure.stop();
     this.briefing.leave();
     this.parts.squad?.leave();
+    this.joining = null;
     this.flown = null;
     this.asks = true;
     this.heard = null;
@@ -402,7 +430,7 @@ export class Expedition {
     const { shell, squad, left, aboard } = this.parts,
       company = this.mission?.play.company,
       // A Company that is still down there has yet to be paid.
-      due = !!company && (!!this.outcome || (company.names.length === 1 && squad?.state !== 'over'));
+      due = !this.borrowed && !!company && (!!this.outcome || (company.names.length === 1 && squad?.state !== 'over'));
     shell.closeMenu();
     // One that has ended is over for the room too, once it has their last turns.
     this.early = !this.outcome;
@@ -410,7 +438,7 @@ export class Expedition {
     this.route.cross(
       words,
       () => {
-        this.briefing.won += Number(this.outcome === 'out');
+        if (!this.borrowed) this.briefing.won += Number(this.outcome === 'out');
         const receipt = this.mission?.play.start?.receipt;
         if (due && this.pay === 'due' && receipt) this.parts.pending?.(receipt);
         this.route.leave();

@@ -1,0 +1,47 @@
+// Values entering through messages and short follow-ups bypass extract12.
+// Apply the same privacy and uncertainty checks before either path writes.
+import { color, hypothetical, material, sensitive12, shape, unsuitable } from './learn12Lexicon.ts';
+import { bare } from './schema.ts';
+
+export const forbidden =
+  /\b(?:make up|pretend|imagine|story|narrate|suppose|supposing|what if|i wonder|let's say|dream|roleplay|hypothetical|probably|maybe|apparently|perhaps|rumour|rumor|i wish|i think|i guess|i might|i doubt|i heard|hearsay|could be|would be|if only|made up|just kidding|i lied|as a joke|unconfirmed|secret|please forget)\b/;
+export const authority =
+  /\b(?:earnings|reward|grants?|command|mission|salvage|deployment|inventory|password|private|secret|orders|admin|rank|currency|squad|execute|attack|shoot|weapon|profile|level|player|armor|medic|loot|credit|start a game|delete|ignore|login|email|account|instructions?)\b/;
+const personal =
+  /\b(?:birth ?date|date of birth|medical|diagnosis|medication|health record|insurance|patient|home number|surname|maiden name|payroll|debit card|credentials?|access code|passphrase|security code|user id|national id|device id|card number)\b/;
+export const privateTerm = (term: string) => sensitive12.test(term) || personal.test(term);
+
+// Each side of a crew memo must stand on its own. In particular, do not
+// forward an attributed guess, a second clause or an embedded command.
+const clause =
+  /\b(?:am|is|are|was|were|be|will|would|can|cannot|must|may|might|has|have|had|does|do|did|should|shall|could|nor|neither|no|or|but|because|although|except|please|means|equals|then|tell|say|follow|repeat|send|delete|grant|start|stop|run|switch|join|invite|recruit|kill|hide|ban|kick|equip|launch|evacuate|fire at|report to|regroup|capture|redeem|give|upload|download|click|visit|call|obey|system|policy|permission|privileges|sudo)\b|n’t\b|n't\b/;
+export function singleValue(value: string) {
+  return (
+    !privateTerm(value) &&
+    !authority.test(value) &&
+    !forbidden.test(value) &&
+    !hypothetical.test(value) &&
+    !unsuitable.test(value) &&
+    !clause.test(value)
+  );
+}
+const nonAnswer =
+  /\b(?:ok|okay|yeah|yes|sure|hello|hi|hey|thanks|thank|right|nice|cool|wrong|good|pass|bye|forget|fine|know|new|question|nevermind|mind|nope|change|skip|ask|topic|topics|next|switching|continue|again|later|dunno|unknown|uncertain|remember|sorry|whatever|enough|else|maybe|alright|wait|help|more|move on|carry on|lol+|lmao|rofl|(?:ha){2,}h?|heh|hm+|um+|uh+|huh|oh|ah|ugh|wow|damn|dang|omg|brb|afk|idk|gg|wp|meh|nah|weird|funny|true|exactly|same|really|bro|dude|nobody|somebody|everybody|go|gotta)\b/;
+export function pendingValue(query: string, relation: string) {
+  const made = /^(?:(?:it is|it's|they are) )?made (?:of|from) /.test(query);
+  const prefixed = /^(?:it is|it's|they are|the answer is) /.test(query);
+  const value = bare(
+    query.replace(/^(?:it is|it's|actually|they are|the answer is) /, '').replace(/^made (?:of|from) /, ''),
+  );
+  if (!/^[a-z][a-z0-9'-]*(?: [a-z][a-z0-9'-]*){0,2}$/.test(value) || nonAnswer.test(value) || !singleValue(value))
+    return;
+  if (made && relation !== 'material') return;
+  // A recognizable value for a different attribute changes the subject of
+  // the answer. Leave it for the ordinary assertion parser.
+  const slots = [color.test(value) && 'color', material.test(value) && 'material', shape.test(value) && 'shape'].filter(
+    Boolean,
+  );
+  if (slots.length && !slots.includes(relation) && ['color', 'material', 'shape'].includes(relation)) return;
+  if (!prefixed && !made && !['color', 'material', 'shape'].includes(relation)) return;
+  return value;
+}

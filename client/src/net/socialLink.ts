@@ -2,6 +2,8 @@
 // they block. Read again each half minute the page is shown, which also tells friends the player is playing, and after
 // everything the player asks of another.
 
+import type { Watch } from '../../../shared/commanders.ts';
+import { readWatch } from './readWatch.ts';
 import { modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { AccountLink } from './accounts.ts';
@@ -20,6 +22,7 @@ export interface Friend {
 
 /** All of it, every player by the username of their account. */
 export interface Ties {
+  readonly watch?: Watch;
   readonly board?: Board | null;
   readonly inspected?: PublicService | null;
   /** The player's own, null for a guest, who has none of the rest. */
@@ -96,7 +99,9 @@ function readService(value: unknown): PublicService | null {
 /** The accounts' answer, with nothing of another shape in it. */
 export function tiesOf(body: Readonly<Record<string, unknown>>): Ties {
   const company = body['company'] as { leader?: unknown; members?: unknown } | null | undefined;
+  const watch = readWatch(body['watch']);
   return {
+    ...(watch && { watch }),
     username: named(body['username']),
     ...('board' in body && { board: readBoard(body['board']), inspected: readService(body['inspected']) }),
     friends: listOf(body['friends'], friendOf),
@@ -159,7 +164,7 @@ export class SocialLink {
     if (this.watching && now < this.refreshAt) return;
     this.watching = true;
     this.refreshAt = now + BOARD_MS;
-    if (!this.hidden && this.ties?.username !== null) this.read();
+    if (!this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
   }
 
   /** The newest ask made, and the newest answered: an older answer that comes after is no news. */
@@ -175,12 +180,12 @@ export class SocialLink {
     return this.revision === this.accounts.revision ? this.last : null;
   }
 
-  /** Reads all of it now, and from the first time on each half minute; a guest has nothing to read again. */
+  /** Reads all of it now, and from the first time on each half minute; guests can follow the public watch. */
   read(): void {
     if (!this.reading) {
       this.reading = true;
       this.clock.every(READ_MS, () => {
-        if (!this.hidden && this.ties?.username !== null) this.read();
+        if (!this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
       });
     }
     // One that fails is read again in half a minute, and nothing the player asked for waits on it.
@@ -222,7 +227,7 @@ export class SocialLink {
         : this.watching && this.watchingAs === revision
           ? { ask: 'court', name: this.selected }
           : undefined;
-    const answer = await this.accounts.social(request);
+    const answer = await this.accounts.social(request, true);
     if (revision !== this.accounts.revision) return 'Account changed. Try again.';
     if (typeof answer === 'string') return answer;
     if (mine > this.heard) {

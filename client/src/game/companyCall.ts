@@ -101,6 +101,8 @@ export class CompanyNews {
       how = call?.only ? `Only ${call.only} commanders can fight there.` : joins;
     if (start) {
       const { site } = siteAt(start.planned.at);
+      if (rally.canRelieve)
+        return [`relief ${start.number}`, `Take an AI's place at ${site} with borrowed kit and no pay. ${joins}`];
       if (lost) return [`lost ${start.number}`, `Your squad is still at ${site}. ${joins}`];
       return [`start ${start.number}`, seat === null ? `Your Company went down to ${site} without you.` : ''];
     }

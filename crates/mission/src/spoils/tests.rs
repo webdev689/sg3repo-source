@@ -569,3 +569,6 @@ fn quick_loot_skips_oversized_gear_and_partially_fills_the_only_compatible_stack
     assert_eq!(left.grid.items[0].id, "field-w0");
     assert!(left.taken.is_none());
 }
+
+#[path = "pilot_tests.rs"]
+mod pilot_tests;

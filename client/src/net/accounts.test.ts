@@ -375,6 +375,14 @@ test("a player's ties are read, or changed by an ask, and a refusal comes back i
     ['/v1/social', null],
     ['/v1/social/ask', { ask: 'request', name: 'Sol' }],
   ]);
+  await link.social(undefined, true);
+  await link.social({ ask: 'court', name: '' }, true);
+  await link.social({ ask: 'watch', name: 'friend:p2' }, true);
+  assert.deepEqual(said.slice(2), [
+    ['/v1/social', { watch: true }],
+    ['/v1/social', { ask: 'court', name: '', watch: true }],
+    ['/v1/social/ask', { ask: 'watch', name: 'friend:p2', watch: true }],
+  ]);
   const kept = new Map(store.kept);
   answer = () => Response.json({ error: 'No player has that username.' }, { status: 404 });
   assert.equal(await link.social({ ask: 'request', name: 'Nobody' }), 'No player has that username.');
@@ -383,6 +391,25 @@ test("a player's ties are read, or changed by an ask, and a refusal comes back i
   assert.deepEqual(store.kept, kept, 'the session is the next join to let go of');
   answer = () => new Response(null, { status: 503 });
   await assert.rejects(link.social(), SignInDown);
+});
+
+test('chat asks for AI radio on feeds and sends without changing moderation reports', async () => {
+  const bodies: unknown[] = [];
+  const scope = token('c');
+  const send = ((_url: string, init?: RequestInit) => {
+    bodies.push(JSON.parse(init!.body as string));
+    return Promise.resolve(Response.json({ self: 'Rey', scope, lines: [], reported: true }));
+  }) as typeof fetch;
+  const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), send);
+  const base = { kind: 'chat', ask: 3, channel: 'court' } as const;
+  await link.chat(base);
+  await link.chat({ ...base, scope, text: 'Ready?' });
+  await link.chat({ ...base, scope, id: 'report' });
+  assert.deepEqual(bodies, [
+    { channel: 'court', radio: true },
+    { channel: 'court', scope, text: 'Ready?', radio: true },
+    { channel: 'court', scope, id: 'report' },
+  ]);
 });
 
 test("a commander's crew is asked for by slot with the session, and a refusal without it says only why", async () => {

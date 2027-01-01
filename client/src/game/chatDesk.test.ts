@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import { AccountLink } from '../net/accounts.ts';
 import { tiesOf } from '../net/socialLink.ts';
 import type { ChatAsk, ChatAnswer, ChatState } from '../platform/chat.ts';
@@ -77,9 +77,9 @@ test('the account transport includes the current token, scope and words and neve
     reset: true,
   });
   assert.deepEqual(calls, [
-    ['http://localhost/v1/chat', { channel: 'court' }],
+    ['http://localhost/v1/chat', { channel: 'court', radio: true }],
     ['http://localhost/v1/chat/report', { channel: 'court', scope, id: 'one' }],
-    ['http://localhost/v1/chat', { channel: 'court', scope, text: 'Ready.' }],
+    ['http://localhost/v1/chat', { channel: 'court', scope, text: 'Ready.', radio: true }],
   ]);
 });
 
@@ -119,4 +119,87 @@ test('a 401 invalidates every channel without retrying the request under another
     reset: true,
   });
   assert.equal(calls, 1);
+});
+
+test('Company chat follows deployed seats over deck assignments and routes AI blocks by pilot ID', async () => {
+  const states: ChatState[] = [];
+  const choices: string[] = [];
+  const pilot = {
+    id: 'p9',
+    name: 'Ward',
+    seed: 9,
+    level: 2,
+    pledge: 'Dorset',
+    vessel: 'Iron Dawn',
+    role: 'Scout',
+    trait: 'Bold',
+    union: '',
+    task: 'In the field',
+    planet: 'Raum',
+    online: true,
+    sorties: 1,
+    wins: 1,
+    modules: 1,
+    kit: 0,
+    wing: 'Grey 14',
+    listing: '',
+    bond: 'none',
+    assigned: true,
+    invited: false,
+    muted: false,
+    shared: 0,
+    memory: '',
+    line: '',
+    auxiliary: false,
+  };
+  const watch = {
+    now: 0,
+    planet: 'Raum',
+    court: [],
+    orbit: [],
+    party: [],
+    deployed: [pilot],
+    contacts: [pilot],
+    fill: true,
+    invites: true,
+    union: '',
+    leader: true,
+    note: '',
+    radio: true,
+  };
+  const social = {
+    ties: tiesOf({ username: 'Rey', watch }),
+    ask: (action?: string, name?: string) => {
+      choices.push(action + ' ' + name);
+      return Promise.resolve(null);
+    },
+  };
+  const accounts = {
+    revision: 1,
+    chat: (choice: ChatAsk) => Promise.resolve<ChatAnswer>({ kind: 'chatAnswer', ask: choice.ask, answer: feed }),
+  };
+  const desk = new ChatDesk(accounts, social, (answer) => {
+    if (answer.kind === 'chatState') states.push(answer);
+  });
+  desk.frame('mission', '');
+  assert.equal(states.at(-1)?.company, true);
+  desk.take([{ ...read, channel: 'company', block: '[AI] Ward', pilot: pilot.id }]);
+  await settled();
+  assert.deepEqual(choices, ['watch block:p9']);
+  social.ties = tiesOf({ username: 'Rey', watch: { ...watch, party: [pilot], deployed: [], radio: false } });
+  desk.frame('mission', '');
+  assert.equal(states.at(-1)?.company, false);
+  assert.equal(states.at(-1)?.radio, false);
+  for (const change of [
+    { deployed: null },
+    { deployed: [{ ...pilot, name: 'Wrong' }] },
+    { deployed: [{ ...pilot, id: 'p12' }] },
+    { deployed: [pilot, pilot] },
+    { contacts: [{ ...pilot, available: 1 }] },
+    ...['p009', 'p500'].map((id) => ({ contacts: [{ ...pilot, id }], deployed: [{ ...pilot, id }] })),
+  ])
+    assert.equal(tiesOf({ watch: { ...watch, ...change } }).watch, undefined);
+  const contacts = ['p0', 'p1', 'p2', 'p499'].map((id) => ({ ...pilot, id }));
+  assert.equal(tiesOf({ watch: { ...watch, contacts, deployed: contacts } }).watch, undefined);
+  assert.equal(tiesOf({ watch: { ...watch, contacts, deployed: [], party: contacts } }).watch, undefined);
 });

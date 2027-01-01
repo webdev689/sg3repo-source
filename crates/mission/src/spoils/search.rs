@@ -209,20 +209,33 @@ impl super::Finds {
         // provenance accounting. A stale word cannot pick up the next source.
         if word & 0x1_ffff == 2 {
             let Some(index) = opened else { return };
-            let mut order = search.sources[index].grid.quick_order();
-            while let Some(at) = order.pop() {
-                let origin = &self.seats[seat].sources[index].grid;
-                let before = origin.items.len();
-                let Some(move_word) = self.packs[pad].quick_move(origin, at) else { continue };
-                self.one_order(run, pad, opened, move_word);
-                if self.seats[seat].sources[index].grid.items.len() < before {
-                    for next in &mut order {
-                        *next -= usize::from(*next > at);
-                    }
+            self.take_fitting(pad, seat, index, run.t, Some(&mut run.loot));
+        } else {
+            self.one_order(pad, seat, opened, word, run.t, Some(&mut run.loot));
+        }
+    }
+
+    /// Use the same priority, stacking and source accounting for every pack.
+    /// Only the controlling player receives pickup notifications on their HUD.
+    pub(super) fn take_fitting(
+        &mut self,
+        pad: usize,
+        seat: usize,
+        index: usize,
+        now: f64,
+        mut loot: Option<&mut crate::loot::Field>,
+    ) {
+        let mut order = self.seats[seat].sources[index].grid.quick_order();
+        while let Some(at) = order.pop() {
+            let origin = &self.seats[seat].sources[index].grid;
+            let before = origin.items.len();
+            let Some(move_word) = self.packs[pad].quick_move(origin, at) else { continue };
+            self.one_order(pad, seat, Some(index), move_word, now, loot.as_deref_mut());
+            if self.seats[seat].sources[index].grid.items.len() < before {
+                for next in &mut order {
+                    *next -= usize::from(*next > at);
                 }
             }
-        } else {
-            self.one_order(run, pad, opened, word);
         }
     }
 

@@ -84,3 +84,6 @@ export function bootParts(): ReturnType<typeof load> {
   artAtOnce(Infinity);
   return parts();
 }
+
+/** The longest frame the reference steps whole, seconds: a longer one is let go. */
+export const FRAME_MOST_S = 0.14;

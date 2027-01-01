@@ -49,10 +49,10 @@ impl Cause {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Tally {
     /// All the health they lost, healed since or not, and how often they went down.
-    damage: f64,
+    pub(super) damage: f64,
     downs: u32,
-    shots: u32,
-    secondary_shots: u32,
+    pub(super) shots: u32,
+    pub(super) secondary_shots: u32,
     /// What last hit them.
     cause: Option<Cause>,
     /// Whom they brought back to their feet, a bit for each pad.
@@ -61,6 +61,13 @@ pub(super) struct Tally {
     bearer: Option<u32>,
     /// Whether they were for a time the only one on their feet.
     alone: bool,
+    /// A rule was selected while this pad was under autonomous control.
+    pub(super) drilled: bool,
+    pub(super) trial: super::mind::Trial,
+    pub(super) sample: u32,
+    pub(super) contact: (u32, f64),
+    pub(super) regrouped: Option<bool>,
+    pub(super) regroup: (u32, f64),
 }
 
 impl Squad {
@@ -116,12 +123,21 @@ impl Run {
     pub(super) fn count_fall(&mut self, slot: u32) {
         let stands = !self.fallen() && self.player.hp > 0.;
         if let Some(squad) = &mut self.squad {
+            let autonomous = if squad.me == slot {
+                squad.is_away(self.seat)
+            } else {
+                squad.mate(slot).is_some_and(|mate| !squad.played(mate))
+            };
+            squad.tally(slot).interrupted(self.t, autonomous);
             squad.count_down(slot, stands);
         }
     }
 
     pub(crate) fn own_pack(&self, pad: usize) -> bool {
-        self.squad.as_ref().map_or(pad == 0, |squad| squad.owners[pad] == self.seat)
+        // A reinforcement follows the sponsoring seat's orders without acquiring access to that crew's cargo.
+        let Some(squad) = self.squad.as_ref() else { return pad == 0 };
+        let soldier = squad.mate(pad as u32).map_or(self.soldier, |mate| mate.soldier);
+        squad.owners[pad] == self.seat && soldier.role.is_none()
     }
 
     /// Last Stand can put a commander in somebody else's body, never in their inventory.
@@ -148,6 +164,34 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
+        let mut drilled = 0;
+        for (pad, tally) in squad.tallies.iter().enumerate() {
+            if tally.drilled {
+                drilled |= 1 << pad;
+            }
+        }
+        if drilled != 0 {
+            out.whole("drilled", drilled);
+        }
+        if ended.is_none() && operation.exit().phase == Exit::Locked && !squad.last_stand() {
+            let mut joinable = 0;
+            for mate in &squad.mates {
+                if mate.soldier.role.is_some()
+                    && mate.own.as_ref().is_some_and(|own| own.seat == mate.slot as usize && squad.is_away(own.seat))
+                    && mate.up()
+                    && !mate.out
+                    && mate.seat.is_none()
+                    && mate.errand.is_none()
+                    && !squad.busy(mate.slot)
+                    && !squad.carries(mate.slot)
+                {
+                    joinable |= 1 << mate.slot;
+                }
+            }
+            if joinable != 0 {
+                out.whole("joinable", joinable);
+            }
+        }
         match operation {
             Operation::Hold(hold) => out.flag("machineLost", hold.machine_lost()),
             Operation::Sortie(sortie) => {
@@ -194,6 +238,12 @@ impl Run {
 impl Squad {
     fn write_tally(&self, out: &mut Writer<'_>, slot: u32, kills: u32) {
         let tally = &self.tallies[slot as usize];
+        if let Some(success) = tally.regrouped {
+            out.flag("regrouped", success);
+        }
+        if tally.sample != 0 {
+            out.whole("sample", tally.sample);
+        }
         out.number("damage", tally.damage);
         out.whole("downs", tally.downs);
         out.whole("kills", kills);

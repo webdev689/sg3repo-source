@@ -3,6 +3,8 @@
 //! `shared/crew/fieldSources.ts`, under the same names; the numbers are the Studio crew's own (`field.ts`).
 
 mod field;
+mod tactics;
+pub(crate) use tactics::{Drill, Responder, Response, Signal, Style, Tactics};
 
 use crate::json::{Value, Writer};
 use crate::maths::clamp;
@@ -70,10 +72,21 @@ enum Utility {
     Empty,
 }
 
+/// Field assignment of a visiting commander's soldier. A player's own crew keeps its usual orders.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Role {
+    Medic,
+    Scout,
+    Engineer,
+    Gunner,
+}
+
 /// A Starfarer as they go down. `Default` is one with nothing to them, which is how practice plays.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Soldier {
     marks: u64,
+    pub(crate) role: Option<Role>,
+    pub(crate) tactics: Option<Tactics>,
     /// Whether the limb an injury left its mark on is an arm: for `B2` and `B7`, which arms and legs feel apart.
     arm: [Option<bool>; 2],
     bionic_arm: bool,
@@ -108,6 +121,14 @@ fn hundredths(points: f64, most: f64) -> f64 {
 impl Soldier {
     /// The blade as the page draws and names it. A Common or new one says no grade or +.
     pub(crate) fn write_blade(&self, out: &mut Writer<'_>) {
+        if let Some(role) = self.role {
+            out.unseen(|out| {
+                out.whole("role", role as u32);
+                if let Some(tactics) = self.tactics {
+                    tactics.write(out);
+                }
+            });
+        }
         out.text("melee", self.melee.name());
         for (key, value) in [("meleeTier", self.melee_tier), ("meleePlus", self.melee_plus)] {
             if value != 0 {
@@ -141,7 +162,15 @@ impl Soldier {
             Some(Value::Array(items)) => Some(items.as_slice()),
             _ => None,
         };
-        let mut soldier = Self::default();
+        let role = match raw.get("role").and_then(Value::text) {
+            Some("Medic") => Some(Role::Medic),
+            Some("Scout") => Some(Role::Scout),
+            Some("Engineer") => Some(Role::Engineer),
+            Some("Gunner") => Some(Role::Gunner),
+            _ => None,
+        };
+        let tactics = role.and_then(|_| Tactics::read(raw.get("tactics")?));
+        let mut soldier = Self { role, tactics, ..Self::default() };
         // Each source only grants its own kind of mark, matching the roster's fieldSources.
         for (kind, prefix) in [("handling", 'H'), ("skill", 'F'), ("habit", 'T'), ("conditioning", 'C')] {
             let id = raw.get(kind)?.text()?;

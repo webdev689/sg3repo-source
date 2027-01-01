@@ -1,6 +1,7 @@
 // A Company at its transmat pads and on the mission it goes down to, as its room and its pages tell each other of it:
 // JSON inside the messages `Say` and `Rally`. The room holds a page's word to these shapes before it heeds any of it.
 
+import type { Pilot, Tactics } from '../commanders.ts';
 import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
@@ -132,6 +133,8 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
 /** A soldier as the rest of the Company is told of them, and the gun they go down with, null for the one in their
  *  commander's file. */
 export interface Soldier {
+  /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
+  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number; readonly tactics?: Tactics };
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;
@@ -149,6 +152,8 @@ const elsewhere: readonly unknown[] = ['console', 'vessel', 'city'] satisfies Wh
 
 /** What a page says at the pads, elsewhere in a Company and on the mission, as it changes and once a second. */
 export interface Say {
+  /** A single request to take an AI's place on this flight. The room chooses the seat. */
+  readonly relieve?: string;
   /** One standalone chart ping. The room ignores the rest of this packet. */
   readonly beacon?: string;
   readonly at: Where;
@@ -196,6 +201,8 @@ export interface Mustered {
   readonly down: boolean;
   readonly mark: Spot | null;
   readonly squad: readonly Soldier[];
+  /** In preference order. These soldiers only fill spare pads, never a commander's first. */
+  readonly relief?: readonly Soldier[];
 }
 
 /** A mission under way. */
@@ -214,10 +221,13 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Seats from here on may be borrowed, with no inventory or career credit. */
+  readonly reserveFrom?: number;
 }
 
 /** What the room says to a page, as it changes. */
 export interface Rally {
+  readonly canRelieve?: boolean;
   /** The page's own number in the room, and its commander's seat on the mission, null for one not on it. */
   readonly player: number;
   readonly seat: number | null;
@@ -244,6 +254,13 @@ export interface Rally {
  *  whoever leads first. */
 export const padsOf = (commanders: number): number[] =>
   Array.from({ length: PADS }, (_none, pad) => (pad < commanders ? pad : (pad - commanders) % commanders));
+
+/** Reserve once across the whole squad, even when two players invited the same AI. */
+export function nextRelief(available: readonly Soldier[] | undefined, used: Set<string>) {
+  const one = available?.find(({ relief }) => relief && !used.has(relief.id));
+  if (one?.relief) used.add(one.relief.id);
+  return one;
+}
 
 /** The mark of a mission's ground, by which two are told to be the same. */
 export function markOf({ land, orders }: FlownGround): string {
@@ -280,6 +297,10 @@ export function sayOf(json: string): Say | null {
     return null;
   }
   if (!crewRow(said)) return null;
+  if ('relieve' in said) {
+    const { relieve } = said;
+    return typeof relieve === 'string' && /^[0-9a-f-]{36}$/i.test(relieve) ? { ...SILENT, relieve } : null;
+  }
   if ('beacon' in said) return destinationOf(said.beacon) ? { ...SILENT, beacon: said.beacon } : null;
   const { squad, down, at } = said;
   if (!few(squad, PADS) || !squad.every(crewLabel)) return null;
