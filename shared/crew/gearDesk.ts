@@ -27,7 +27,8 @@ import {
 export { crossTrained, type WeaponSlot };
 
 /** The Starfarer to equip, and the gun they are to carry or what one of their slots is to hold. */
-export type GearOrder = { readonly revision: string; readonly id: string } & (
+export type GearOrder = { readonly revision: string } & GearAction;
+export type GearAction = { readonly id: string } & (
   | { readonly gun: string; readonly slot?: WeaponSlot }
   | { readonly gun: null; readonly slot: 'secondary' }
   | { readonly melee: MeleeId; readonly item?: string }
@@ -136,7 +137,7 @@ export function boardOf(crew: Roster): GearBoard {
 }
 
 // Pin unpositioned finds before a swap. Equipment always returns to the vessel, even when the pack is full.
-function suit(crew: Roster, shown: Storage, { id, item, protection }: Extract<GearOrder, { protection: string }>) {
+function suit(crew: Roster, shown: Storage, { id, item, protection }: Extract<GearAction, { protection: string }>) {
   saveGrids(crew, shown);
   const piece = crew.goods?.find((one) => one.id === item);
   const blade = piece && protection === 'upgrade' && isMelee(piece.kind);
@@ -176,23 +177,28 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   const shown = boardOf(crew);
   if (!order) return shown;
   if (order.revision !== shown.revision) throw Error(stale);
+  if (!assignGear(crew, order, shown.storage)) return shown;
+  file.write(crew);
+  return boardOf(crew);
+}
+
+/** Apply the same physical transfers to a private roster. The desk already has the grid at this revision. */
+export function assignGear(crew: Roster, order: GearAction, storage?: Storage) {
   const person = crew.soldiers.find(
     ({ id, status }) => id === order.id && (status === 'active' || ('cargo' in order && status === 'loan')),
   );
   if (!person) throw Error('Only your own Starfarers can be equipped.');
   if ('protection' in order) {
-    suit(crew, shown.storage, order);
-    file.write(crew);
-    return boardOf(crew);
+    suit(crew, storage ?? storageOf(crew), order);
+    return true;
   }
   if ('cargo' in order) {
-    handleCargo(crew, shown.storage, person.id, order.cargo);
-    file.write(crew);
-    return boardOf(crew);
+    handleCargo(crew, storage ?? storageOf(crew), person.id, order.cargo);
+    return true;
   }
   if ('melee' in order) {
     if (!isMelee(order.melee)) throw Error('Unknown melee weapon.');
-    saveGrids(crew, shown.storage);
+    saveGrids(crew, storage ?? storageOf(crew));
     const slot = meleeSlot(person.id);
     const piece = crew.goods?.find((one) => one.id === order.item);
     if (order.item === undefined) {
@@ -211,39 +217,36 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
       delete piece.turned;
     }
     saveGrids(crew, storageOf(crew));
-    file.write(crew);
-    return boardOf(crew);
+    return true;
   }
   if ('utility' in order) {
-    if (utilityGrade(person, shown.supplies, order.utility) === undefined)
+    if (utilityGrade(person, suppliesOf(crew.market), order.utility) === undefined)
       throw Error('Buy it at a faction desk before you give it to them.');
     person.utility = utilities[order.utility];
-    file.write(crew);
-    return boardOf(crew);
+    return true;
   }
   if ('throwable' in order) {
-    if (gradeOf(person, shown.supplies, order.throwable) === undefined)
+    if (gradeOf(person, suppliesOf(crew.market), order.throwable) === undefined)
       throw Error('Buy it at a faction desk before you give it to them.');
     person.throwable = throwables[order.throwable];
-    file.write(crew);
-    return boardOf(crew);
+    return true;
   }
   const target = order.slot === 'secondary' ? 'secondary' : 'weapon';
   if (target === 'secondary') {
     if (person.handling !== 'H7') throw Error('A second weapon requires Cross-Trained.');
     if (!person.weapon) throw Error('Equip a primary weapon first.');
     if (order.gun === null) {
-      if (!person.secondary) return shown;
+      if (!person.secondary) return false;
       // Fix the displayed positions first so stowing one rifle cannot displace an unpositioned spare.
-      saveGrids(crew, shown.storage);
+      saveGrids(crew, storage ?? storageOf(crew));
       delete person.secondary;
-      file.write(crew);
-      return boardOf(crew);
+      return true;
     }
   }
   const gun = armory(crew).find(({ id }) => id === order.gun);
   if (!gun) throw Error('That weapon is not in your armory.');
-  if (person[target] === gun.id) return shown;
+  if (person[target] === gun.id) return false;
+  const grids = storage ?? storageOf(crew);
   const other = crew.soldiers.find(({ weapon, secondary }) => weapon === gun.id || secondary === gun.id);
   const former = crew.guns.find(({ id }) => id === person[target]);
   const issue = (copy: typeof gun, to: typeof person, where: 'weapon' | 'secondary') => {
@@ -258,9 +261,8 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     else throw Error('Choose a spare or replace the primary weapon first.');
   }
   issue(gun, person, target);
-  exchange(crew, shown.storage, gun, former);
-  file.write(crew);
-  return boardOf(crew);
+  exchange(crew, grids, gun, former);
+  return true;
 }
 
 /** Claims the next level of mastery for a model aboard, for its Credits. */

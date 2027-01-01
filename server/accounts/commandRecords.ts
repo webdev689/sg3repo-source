@@ -3,6 +3,7 @@ import type { Db } from './database.ts';
 import { validPilot } from '../../shared/commanders.ts';
 import { encounter } from './commandEncounter.ts';
 import { impression } from './commandMemory.ts';
+import { returnedPay } from './commandReturns.ts';
 export { validPilot };
 
 // A client cannot claim a shared tour. Only the room's paid manifest supplies IDs. Keep receipts and
@@ -16,6 +17,7 @@ export function comradeReport(
   body: string,
   pads?: unknown,
   began?: number,
+  payments?: unknown,
 ) {
   if (!Array.isArray(said)) return;
   const pilots = [...new Set(said.filter(validPilot))].slice(0, 3);
@@ -35,10 +37,16 @@ export function comradeReport(
     pads.every((pad) => typeof pad === 'number' && Number.isInteger(pad) && sortie.team[pad]?.id === 'other-' + pad);
   const notes = pilots.map((pilot, index) => {
     const visitor = marked ? sortie.team[Number(pads[index])] : undefined;
+    const note = impression(sortie, visitor);
+    const payment =
+      marked && visitor && payments !== undefined
+        ? returnedPay(pilot, Number(pads[index]), sortie, payments)
+        : undefined;
     return {
       pilot,
       ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
-      ...impression(sortie, visitor),
+      ...note,
+      ...(payment !== undefined && note.result && { result: { ...note.result, payment } }),
       encounter: encounter(game, sortie, visitor),
     };
   });

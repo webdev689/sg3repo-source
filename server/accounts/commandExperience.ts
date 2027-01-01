@@ -20,10 +20,18 @@ const carried = 128;
 const complete = 256;
 const hard = 512;
 
-// The room always fields the opening recruit. Other soldiers carry the enlistment number of
-// the simulated career, which changes when someone is replaced even if the berth stays the same.
+// Only legacy receipts without a roster use the original recruit. Keep a witnessed callsign
+// with the event so a dead soldier is never renamed after a subsequent hire.
 const deployed = -1;
-type Battle = [hour: number, site: string, job: Assignment, serial: number, facts: number, weight: number];
+type Battle = [
+  hour: number,
+  site: string,
+  job: Assignment,
+  serial: number,
+  facts: number,
+  weight: number,
+  call?: string,
+];
 export interface Experience {
   fear: number;
   care: number;
@@ -32,6 +40,7 @@ export interface Experience {
   hour: number;
   bonds: [serial: number, loyalty: number][];
   past: Battle[];
+  calls?: [serial: number, call: string][];
 }
 
 const veterans = new Map<number, string>();
@@ -81,6 +90,7 @@ function observe(
   flags: number,
   region: string | undefined,
   order: Assignment | undefined,
+  call?: string,
   watch = hour,
 ) {
   if (!Number.isSafeInteger(hour) || hour < 0 || hour > watch) return;
@@ -110,8 +120,8 @@ function observe(
                 : !success
                   ? 36
                   : 18;
-  // A first report can be months late. Its receipt time must not become the pilot's clock.
-  const strength = Math.max(0, 1 - (Math.max(watch, mind.hour) - hour) / (day * 7));
+  // A late payment can fill a historical gap. Do not reopen an old wound as if it happened today.
+  const strength = Math.max(0, 1 - (Math.max(mind.hour, watch) - hour) / (day * 7));
   mind.hour = Math.max(hour, mind.hour);
   mind.fear = rating(mind.fear + injury * strength);
   // Practice and confidence give diminishing returns. A repeated routine flight should
@@ -132,7 +142,11 @@ function observe(
     if (old) old[1] = care;
     else mind.bonds.push([serial, care]);
   }
-  if (order && region && PLACES.has(region)) remember(mind, [hour, region, order, serial, flags, importance]);
+  if (order && region && PLACES.has(region)) {
+    const entry: Battle = [hour, region, order, serial, flags, importance];
+    if (call) entry[6] = call;
+    remember(mind, entry);
+  }
 }
 
 export function fieldRun(
@@ -144,10 +158,11 @@ export function fieldRun(
   serial: number,
   injury: boolean,
   replacement: boolean,
+  call?: string,
 ) {
   const flags =
     (success ? won | complete : 0) | (injury ? wounded : 0) | (replacement ? replaced : 0) | (level >= 3 ? hard : 0);
-  observe(index, record, hour, serial, flags, record.front, assignment(record.order));
+  observe(index, record, hour, serial, flags, record.front, assignment(record.order), call);
 }
 
 export function fieldReport(
@@ -157,6 +172,7 @@ export function fieldReport(
   success: boolean,
   result: PilotResult | undefined,
   watch = hour,
+  soldier?: { serial: number; call: string; dead: boolean; injury: boolean },
 ) {
   if (!result) return;
   const flags =
@@ -167,7 +183,17 @@ export function fieldReport(
     (result.rescued ? rescued : 0) |
     (result.lastStand ? stood : 0) |
     ((result.level ?? 0) >= 3 ? hard : 0);
-  observe(index, record, hour, deployed, flags, result.region, assignment(result.order), watch);
+  observe(
+    index,
+    record,
+    hour,
+    soldier?.serial ?? deployed,
+    flags | (soldier?.dead ? replaced : 0) | (soldier?.injury ? wounded : 0),
+    result.region,
+    assignment(result.order),
+    soldier?.call,
+    watch,
+  );
 }
 
 export function familiarity(person: Temper, region: string) {
@@ -191,7 +217,7 @@ function describe(index: number, battle: Battle): string | undefined {
   const [, region, job, serial, flags] = battle;
   const place = location(region);
   if (!place || !assignment(job) || !Number.isSafeInteger(serial) || serial < deployed) return;
-  const name = callsign(index, serial);
+  const name = battle[6] ?? callsign(index, serial);
   const site = ' at ' + place + '.';
   const mission = job.toLowerCase();
   if (flags & replaced) return name + ' was replaced after the ' + mission + site;
@@ -264,7 +290,7 @@ export function doctrine(index: number, record: RecordOfService, hour: number): 
     rescue,
     focus,
     reason: reasons[style],
-    ...(veteran && { veteran: callsign(index, veteran[0]) }),
+    ...(veteran && { veteran: mind?.calls?.find(([id]) => id === veteran[0])?.[1] ?? callsign(index, veteran[0]) }),
     ...(history[0] && { landmark: history[0], history }),
   };
 }

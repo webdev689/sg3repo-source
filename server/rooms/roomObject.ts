@@ -65,7 +65,8 @@ export class RoomObject extends DurableObject<Env> {
     // An unavailable attachment service must not prevent a human pilot from boarding.
     const assigned = async (account: string) => {
       try {
-        return await accountReply(() => accounts.relief(account), undefined, 2000);
+        const pilots = await accountReply(() => accounts.relief(account), undefined, 2000);
+        return pilots.filter((pilot) => 'issued' in pilot && !!pilot.issued);
       } catch (error) {
         console.error('Could not load AI commanders', error);
         return [];

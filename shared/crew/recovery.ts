@@ -31,7 +31,7 @@ import {
   saveGrids,
   type Storage,
   storageOf,
-  stow,
+  stowStock,
 } from './storage.ts';
 import { FRAMES, makeRoom } from './weaponFind.ts';
 
@@ -383,7 +383,15 @@ export function recover(crew: Roster, sortie: Sortie) {
     saveGrids(crew, kept);
   }
   const stacks = stacked(loot.map(([parcel]) => parcel));
-  for (const [parcel, locked] of loot) stow(crew, parcel, locked);
+  // Apply the ordered shipment to one grid. Rebuilding every soldier and weapon after
+  // each parcel makes a single pack cost a dozen full armory reads.
+  if (loot.length) {
+    const cargo = storageOf(crew);
+    let serial = crew.itemSerial ?? 0;
+    for (const [parcel, locked] of loot) serial = stowStock(cargo, vessel, parcel, locked, serial);
+    if (serial !== (crew.itemSerial ?? 0)) crew.itemSerial = serial;
+    saveGrids(crew, cargo);
+  }
   return { found, loot: stacks, lost };
 }
 

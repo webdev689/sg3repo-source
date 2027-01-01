@@ -4,9 +4,9 @@ import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { FACTIONS } from '../../shared/war/territory.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
 import { begin, type Front, type War } from '../../shared/war/war.ts';
-import { campaign, type CampaignBook, ledger, policy, replenish, siteWeight } from './commandCampaign.ts';
+import { campaign, type CampaignBook, policy, siteWeight } from './commandCampaign.ts';
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
-import { attachment, doctrine, familiarity, fieldReport, fieldRun } from './commandExperience.ts';
+import { doctrine, familiarity, fieldReport, fieldRun } from './commandExperience.ts';
 import { pilotResult } from './commandMemory.ts';
 import { agePeers, confer, debrief, heardRadio, outlook, rivals } from './commandPeers.ts';
 import {
@@ -24,6 +24,12 @@ import {
 import type { Db, Statement } from './database.ts';
 import { HOUR } from './limits.ts';
 
+import { grantService } from '../../shared/crew/debrief.ts';
+import { addCurrency } from '../../shared/loot.ts';
+import { embark, unload, type Manifest } from './commandStores.ts';
+import { type Vessel, prepare, project, settle } from './commandVessel.ts';
+import { pilotSpoils } from './commandSpoils.ts';
+import { applyReceipt } from './commandReturns.ts';
 export { POPULATION, roll };
 
 const calls = [
@@ -85,6 +91,8 @@ const jobs = ['Medic', 'Scout', 'Gunner', 'Engineer'] as const;
 const stops = ['raum', ...PLANETS.keys()];
 
 export interface RecordOfService {
+  // Hydrated only while acting. unload() moves this into its own row before committing.
+  hold?: Vessel;
   temper?: Temper;
   campaign?: CampaignBook;
   xp: number;
@@ -110,7 +118,7 @@ function enlisted(index: number): RecordOfService {
   return {
     xp: sorties * (72 + (seed % 170)),
     bank: seed % 970,
-    kit: Math.floor(sorties / 52),
+    kit: 0,
     modules: Math.min(9, Math.floor(sorties / 29)),
     sorties,
     wins: Math.floor(sorties * (0.41 + (seed % 41) / 100)),
@@ -161,13 +169,12 @@ function grade(index: number, record: RecordOfService, hour: number) {
   return Math.max(0, Math.min(ceiling, 1 + danger + Math.floor(record.kit / 2) - Number(record.losses > 0)));
 }
 
-function develop(record: RecordOfService, success: boolean, level: number, injury = false) {
+function develop(record: RecordOfService, success: boolean, level: number, pay: number, injury = false) {
   learned(record.temper!, success, level, injury);
-  const pay = success ? 145 + 62 * level : 38;
+
   record.sorties++;
   record.wins += Number(success);
-  record.xp += pay;
-  record.bank += pay;
+  record.xp = addCurrency(record.xp, pay);
   record.losses = success ? 0 : record.losses + 1;
 }
 
@@ -181,7 +188,7 @@ function available(index: number, record: RecordOfService, hour: number, leave: 
   else if (leave.has('p' + index)) record.order = 'On attachment';
   else if (!awake(index, hour)) record.order = 'Off duty';
   else if (
-    record.crew.every(([due]) => due > hour) ||
+    (record.crew.length > 0 && record.crew.every(([due]) => due > hour)) ||
     (record.losses > 1 && roll(seedOf(index) + hour * 43) % 3 !== 0)
   ) {
     record.order = 'Refitting';
@@ -193,80 +200,75 @@ function available(index: number, record: RecordOfService, hour: number, leave: 
   return false;
 }
 
-function deploy(
-  index: number,
-  record: RecordOfService,
-  hour: number,
-  target: Front,
-  order: string,
-  level: number,
-  mate?: number,
-) {
-  record.front = target.region;
-  record.order = order;
-  record.acted = hour;
-  const ready = record.crew.filter(([due]) => due <= hour);
-  const plan = policy(record, hour);
-  const train =
-    (record.temper!.goal === 'Train the crew' || record.campaign?.mentor !== undefined) &&
-    level < 3 &&
-    plan.danger >= 0;
-  const rating = (slot: [number, number, number]) => slot[1] + attachment(record.temper!, slot[2]);
-  const soldier = ready.sort((a, b) => (train ? a[1] - b[1] : rating(b) - rating(a)))[0]!;
-  const advantage = mate === undefined ? 0 : 5 + (mate === record.partner ? Math.min(record.trust, 6) : 0);
-  const skill = Math.min(15, soldier[1]) + record.kit * 3;
-  const book = ledger(record);
-  const supplied = book.stock > 0;
-  if (supplied) book.stock--;
-  const prepared = supplied ? 3 : 0;
-  return { index, record, soldier, supplied, chance: 63 + advantage + prepared + skill - level * 9 };
+export function identity(index: number) {
+  return {
+    seed: seedOf(index),
+    name: nameOf(index),
+    pledge: foundryOf(index),
+    role: jobs[(index + roll(slotOf(index))) % 4]!,
+  };
 }
 
-function returnHome(flight: ReturnType<typeof deploy>, hour: number, level: number, success: boolean) {
-  const { index, record, soldier } = flight;
-  const rollCall = roll(seedOf(index) + hour * 43);
-  const danger = roll(rollCall + 29) % 100;
-  const injury = danger < (success ? 5 : 35) - (flight.supplied ? 3 : 0);
-  const replaced = !success && danger < 6;
-  fieldRun(index, record, hour, level, success, soldier[2], injury, replaced);
-  develop(record, success, level, injury);
-  soldier[1] += success ? 2 : 1;
-  if (injury) soldier[0] = hour + 1 + (rollCall % 5);
-  if (replaced) {
-    soldier[0] = hour + 2;
-    soldier[1] = 0;
-    soldier[2] += 4;
-    record.bank = Math.max(0, record.bank - 120);
+function dispatch(records: RecordOfService[], hour: number, fronts: readonly Front[], group: number[]) {
+  const index = group[0]!;
+  const target = posting(index, hour, fronts, records[slotOf(index) * 4]!.front, records[index]!);
+  if (!target) return;
+  const contest = target.attacker && target.attacker !== 'Lattice';
+  const order = contest ? 'Conquest' : ['Defense', 'Operation', 'Expedition'][roll(slotOf(index) + hour) % 3]!;
+  const level = Math.min(...group.map((id) => grade(id, records[id]!, hour)));
+  const flights = group.flatMap((id) => {
+    const record = records[id]!;
+    const fit = prepare(record, identity(id), hour * HOUR, level);
+    if (!fit) {
+      record.order = 'Refitting';
+      return [];
+    }
+    return [{ id, record, ...fit }];
+  });
+  // Do not award a joint mission, training or supplies to an absent soldier.
+  if (flights.length !== group.length) return;
+  if (group.length > 1) prepareFlight(records, group, hour);
+  let chances = 0;
+  for (const { record, id, issued, supplies } of flights) {
+    record.front = target.region;
+    record.order = order;
+    record.acted = hour;
+    const mate = id === index ? group[1] : index;
+    const advantage = mate === undefined ? 0 : 5 + (mate === record.partner ? Math.min(record.trust, 6) : 0);
+    const skill = Math.min(15, issued.person.points) + (issued.grade?.tier ?? 0) * 3;
+    const prepared = supplies.patch + Number(supplies.pouch);
+    chances += 63 + advantage + skill + prepared - level * 9;
+  }
+  const won = roll(hour * 7919 + slotOf(index) * 4) % 100 < chances / flights.length;
+  const payments = pilotSpoils(
+    flights.map((row) => row.issued),
+    { hour, region: target.region, order, level, won },
+  );
+  for (const [pad, { record, id, member }] of flights.entries()) {
+    const payment = payments[pad]!;
+    const result = settle(record, payment);
+    if (!result) throw Error('The background mission has no matching crew.');
+    fieldRun(id, record, hour, level, won, member.serial, result.injury, result.dead, member.call);
+    develop(record, won, level, payment.sortie.credits, result.injury);
+    const slot = record.crew.find((entry) => entry[2] === member.serial);
+    if (slot) {
+      const before = slot[1];
+      coach(records, id, group, hour, slot);
+      if (slot[1] > before) grantService(result.member, slot[1] - before, payment.sortie.place);
+    }
+    project(record);
+  }
+  if (group.length > 1) {
+    for (const id of group) debrief(records, id, id === index ? group[1]! : index, hour);
+    reportFlight(records, group, hour, won, level);
   }
 }
 
-function dispatch(records: RecordOfService[], hour: number, fronts: readonly Front[], ready: Set<number>) {
+function planFlights(records: RecordOfService[], hour: number, ready: Set<number>) {
+  const groups: number[][] = [];
   function launch(group: number[]) {
-    const index = group[0]!;
-    const record = records[index]!;
-    const target = posting(index, hour, fronts, records[slotOf(index) * 4]!.front, record);
-    if (!target) return;
-    const contest = target.attacker && target.attacker !== 'Lattice';
-    const kind = ['Defense', 'Operation', 'Expedition'][roll(slotOf(index) + hour) % 3]!;
-    const order = contest ? 'Conquest' : kind;
-    // Joint deployments share one difficulty and result. Each crew retains its own injuries and lessons.
-    const level = Math.min(...group.map((id) => grade(id, records[id]!, hour)));
-    if (group.length > 1) prepareFlight(records, group, hour);
-    const flights = group.map((id) =>
-      deploy(id, records[id]!, hour, target, order, level, id === index ? group[1] : index),
-    );
-    const chance = flights.reduce((total, item) => total + item.chance, 0) / flights.length;
-    const won = roll(hour * 7919 + slotOf(index) * 4) % 100 < chance;
-    for (const flight of flights) {
-      const enlisted = flight.soldier[2];
-      returnHome(flight, hour, level, won);
-      if (flight.soldier[2] === enlisted) coach(records, flight.index, group, hour, flight.soldier);
-      ready.delete(flight.index);
-    }
-    if (group.length > 1) {
-      for (const id of group) debrief(records, id, id === index ? group[1]! : index, hour);
-      reportFlight(records, group, hour, won, level);
-    }
+    groups.push(group);
+    for (const id of group) ready.delete(id);
   }
   for (const flight of rendezvous(records, ready, hour)) launch(flight);
   for (const index of ready) {
@@ -295,9 +297,10 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     const together = planned || (pairing && willing);
     launch(together ? [index, candidate] : [index]);
   }
+  return groups;
 }
 
-export function advance(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
+function schedule(records: RecordOfService[], hour: number, leave: Set<string>) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
   const roster = [...records.keys()].filter((index) => awake(index, hour) && !leave.has('p' + index));
@@ -312,10 +315,33 @@ export function advance(records: RecordOfService[], hour: number, fronts: readon
     if (available(index, record, hour, leave)) ready.add(index);
   }
   organize(records, roster, hour, foundryOf);
-  for (const id of roster) replenish(records[id]!, hour);
-  dispatch(records, hour, fronts, ready);
-  confer(records, roster, hour, foundryOf);
+  return { roster, groups: planFlights(records, hour, ready) };
+}
+function choices(
+  records: RecordOfService[],
+  hour: number,
+  fronts: readonly Front[],
+  plan: ReturnType<typeof schedule>,
+) {
+  for (const group of plan.groups) dispatch(records, hour, fronts, group);
+  confer(records, plan.roster, hour, foundryOf);
   return records;
+}
+
+export function advance(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
+  return choices(records, hour, fronts, schedule(records, hour, leave));
+}
+
+async function watchHour(
+  database: Db,
+  records: RecordOfService[],
+  hour: number,
+  fronts: readonly Front[],
+  leave: Set<string>,
+) {
+  const plan = schedule(records, hour, leave);
+  await embark(database, records, plan.groups.flat());
+  choices(records, hour, fronts, plan);
 }
 
 export const startWatch = () =>
@@ -326,18 +352,11 @@ export const startWatch = () =>
   });
 
 interface Archive {
+  stamp: string;
   last_seq: number;
   last_talk: number;
   hour: number;
   body: string;
-}
-
-interface Report {
-  seq: number;
-  pilot: string;
-  won: number;
-  result: string | null;
-  at: number;
 }
 
 interface Exchange {
@@ -372,7 +391,7 @@ export async function population(database: Db, now: number) {
   if (cache?.database === database && cache.hour >= hour) return cache.records;
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await database
-      .prepare('SELECT hour, body, last_seq, last_talk FROM command_population WHERE id = 1')
+      .prepare('SELECT hour, body, last_seq, last_talk, stamp FROM command_population WHERE id = 1')
       .first<Archive>();
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
     if (row) records.forEach((record, index) => disposition(index, record));
@@ -398,35 +417,49 @@ export async function population(database: Db, now: number) {
       const fronts = war ? (JSON.parse(war) as War).fronts : begin(hour).fronts;
       const leave = new Set(attached?.results.map(({ pilot }) => pilot));
 
-      // Do not generate months of missions against one stale frontier following an extended outage.
-      for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++) advance(records, tick, fronts, leave);
-      // Apply each confirmed result and completed exchange once, after catch-up. Never replay
-      // a conversation from an incomplete room transcript or give it credit in an earlier watch.
       const pending = queued!.results[0]!;
-      const lastSeq = await replay<Report>(
+      const arrivals: Manifest[] = [];
+      const lastSeq = await replay<Manifest>(
         database.prepare(
-          'SELECT seq, pilot, won, result, at FROM command_sorties WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
+          'SELECT seq, pilot, receipt, won, result, at FROM command_sorties WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
         ),
         row?.last_seq ?? 0,
         pending.reports,
-        (report) => {
-          if (!validPilot(report.pilot)) return;
-          const record = records[Number(report.pilot.slice(1))]!;
-          const result = pilotResult(report.result);
-          develop(record, !!report.won, result?.level ?? 1);
-          if (result) {
-            returned(record.temper!, result);
-            fieldReport(
-              Number(report.pilot.slice(1)),
-              record,
-              Math.floor(report.at / HOUR),
-              !!report.won,
-              result,
-              hour,
-            );
-          }
+        (item) => {
+          if (validPilot(item.pilot)) arrivals.push(item);
         },
       );
+      // Nobody can have flown a background run with a weapon still at the front.
+      const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
+      for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++)
+        await watchHour(database, records, tick, fronts, waiting);
+      await embark(
+        database,
+        records,
+        arrivals.map((row) => Number(row.pilot.slice(1))),
+      );
+      for (const report of arrivals) {
+        const index = Number(report.pilot.slice(1));
+        const record = records[index]!;
+        const result = pilotResult(report.result);
+        const actual = applyReceipt(record, report);
+        // Older rooms sent the result only. Preserve their one-time service credit, never roll loot for them.
+        const pay = actual?.credits ?? (report.won ? 145 + 62 * (result?.level ?? 1) : 38);
+        if (!actual) {
+          record.bank = addCurrency(record.bank, pay);
+          if (record.hold) {
+            const { crew } = record.hold;
+            crew.credits = addCurrency(crew.credits, pay);
+            crew.banked = addCurrency(crew.banked ?? 0, pay);
+          }
+        }
+        develop(record, !!report.won, result?.level ?? 1, pay, actual?.soldier?.injury);
+        if (result) {
+          returned(record.temper!, result);
+          fieldReport(index, record, Math.floor(report.at / HOUR), !!report.won, result, hour, actual?.soldier);
+        }
+        if (record.hold) project(record);
+      }
       const lastTalk = await replay<Exchange>(
         database.prepare(
           'SELECT seq, pilot, peer, topic, at FROM command_conversations WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
@@ -438,17 +471,23 @@ export async function population(database: Db, now: number) {
             heardRadio(records, Number(pilot.slice(1)), Number(peer.slice(1)), topic, Math.floor(at / HOUR));
         },
       );
-      advance(records, hour, fronts, leave);
+      // No private vessel predates the first checkpoint. Cold workers must not race
+      // through different numbers of reads or hydrate the losing hour from the winner.
+      if (row) await watchHour(database, records, hour, fronts, leave);
+      else advance(records, hour, fronts, leave);
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.
-      const write = await database
+      const stamp = crypto.randomUUID();
+      const saves = unload(database, records, stamp, true);
+      const checkpoint = database
         .prepare(
-          `INSERT INTO command_population (id, hour, body, last_seq, last_talk) VALUES (1, ?1, ?2, ?4, ?5)
-         ON CONFLICT (id) DO UPDATE SET hour = ?1, body = ?2, last_seq = ?4, last_talk = ?5 WHERE hour = ?3`,
+          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) VALUES(1,?1,?2,?4,?5,?6)
+        ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
+        WHERE hour=?3 AND stamp=?7`,
         )
-        .bind(hour, JSON.stringify(records), row?.hour ?? null, lastSeq, lastTalk)
-        .run();
-      if (!write.meta.changes) continue;
+        .bind(hour, JSON.stringify(records), row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null);
+      const [write] = await database.batch([checkpoint, ...saves]);
+      if (!write!.meta.changes) continue;
     }
     const savedHour = Math.max(row?.hour ?? hour, hour);
     if (cache?.database === database && cache.hour > savedHour) return cache.records;
@@ -490,7 +529,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
     level,
     pledge: foundryOf(index),
     vessel: first[tag % first.length]! + ' ' + last[Math.floor(tag / first.length)]!,
-    role: jobs[(index + roll(wing)) % 4]!,
+    role: identity(index).role,
     trait: trait(index, disposition(index, record)),
     mind: {
       ...outlook(record.temper!, nameOf, hour),

@@ -251,9 +251,11 @@ impl Run {
         run.worlds = manifest.worlds;
         run.deploy(land, operation);
         if let Some(raw) = &manifest.cargo {
-            let owners: Vec<_> =
+            let mut owners: Vec<_> =
                 (0..manifest.commanders.len()).chain(manifest.mates.iter().map(|mate| mate.0)).collect();
-            run.operation.as_mut()?.finds_mut().load(raw, &owners)?;
+            let finds = run.operation.as_mut()?.finds_mut();
+            finds.pilots(raw, &manifest.soldiers, &mut owners, manifest.commanders.len())?;
+            finds.load(raw, &owners)?;
         }
         let mut kits = Vec::new();
         let mut owns = Vec::new();

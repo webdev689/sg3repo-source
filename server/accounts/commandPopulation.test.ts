@@ -115,10 +115,13 @@ test('long queues are processed through a fixed cut and mid-watch arrivals wait 
     .prepare(steps + " INSERT INTO command_conversations(pilot,peer,topic,at) SELECT 'p0','p1','trust',?1 FROM steps")
     .bind(now)
     .run();
+  let injected = false;
   const worker: Db = {
     prepare: (sql) => database.prepare(sql),
     async batch<Row>(statements: Statement[]) {
       const batch = await database.batch<Row>(statements);
+      if (injected) return batch;
+      injected = true;
       await database
         .prepare("INSERT INTO command_sorties(receipt,pilot,at,won) VALUES('late','p0',?1,1)")
         .bind(now)

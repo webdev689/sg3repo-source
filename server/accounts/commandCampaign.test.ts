@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fieldStyles } from '../../shared/commanders.ts';
 import { begin } from '../../shared/war/war.ts';
-import { advance, nameOf, pilot, POPULATION, startWatch } from './commandPopulation.ts';
-import { campaign, ledger, policy, replenish, siteWeight, supply } from './commandCampaign.ts';
+import { advance, identity, nameOf, pilot, POPULATION, startWatch } from './commandPopulation.ts';
+import { campaign, ledger, policy, siteWeight, supply } from './commandCampaign.ts';
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
 import { heardRadio, witnessed } from './commandPeers.ts';
+import { enlist, prepare, project } from './commandVessel.ts';
+import { stow } from '../../shared/crew/storage.ts';
+import { spareCargo } from '../../shared/crew/cargo.ts';
 import { HOUR } from './limits.ts';
 
 test('all 500 pilots change spending, risk and posting preferences when only one memory changes', () => {
@@ -25,13 +28,15 @@ test('all 500 pilots change spending, risk and posting preferences when only one
     assert.ok(recover.reserve > push.reserve);
     assert.equal(pilot(index, record, 43 * HOUR).mind!.campaign!.strategy, 'Press the advantage');
     assert.equal(pilot(index, alternate, 43 * HOUR).mind!.campaign!.strategy, 'Cover the retreat');
-    replenish(record, 43);
-    replenish(alternate, 43);
-    assert.equal(record.kit, 1);
-    assert.equal(alternate.kit, 0);
-    assert.equal(ledger(alternate).stock, 1);
-    assert.equal(record.bank, 100);
-    assert.equal(alternate.bank, 565);
+    // Exercise both spending floors against real, rotating prices for all four jobs.
+    if (index < 4) {
+      prepare(record, identity(index), 43 * HOUR, 1);
+      prepare(alternate, identity(index), 43 * HOUR, 1);
+      assert.ok(record.bank >= push.reserve && alternate.bank >= recover.reserve);
+      assert.ok(record.bank < 620 && alternate.bank >= record.bank);
+      assert.equal(record.bank, record.hold!.crew.credits);
+      assert.equal(alternate.bank, alternate.hold!.crew.credits);
+    }
     assert.equal(policy(record, 120).danger, policy(alternate, 120).danger);
   }
 });
@@ -184,24 +189,31 @@ test('sales and assistance conserve AI supplies and funds, without charging a hu
   const vendor = records[1]!;
   buyer.bank = 600;
   vendor.bank = 400;
-  ledger(vendor).stock = 3;
+  enlist(buyer, identity(0), HOUR);
+  const { crew } = enlist(vendor, identity(1), HOUR);
+  stow(crew, { item: 'material', tier: 0, count: 3 });
+  project(vendor);
   const combined = buyer.bank + vendor.bank;
   prepareFlight(records, [0], 2);
   assert.equal(ledger(buyer).stock, 0);
   assert.equal(supply(records, 1, 1, 2), false);
   prepareFlight(records, [0, 1], 2);
   assert.equal(buyer.bank + vendor.bank, combined);
-  assert.equal(buyer.bank, 565);
+  assert.equal(buyer.bank, 590);
   assert.equal(ledger(buyer).stock, 1);
   assert.equal(ledger(vendor).stock, 2);
   assert.equal(supply(records, 1, 0, 2), false);
   const trainee = records[2]!;
   trainee.bank = 0;
+  enlist(trainee, identity(2), HOUR);
   ledger(vendor).protege = 2;
   const initial = vendor.temper!.reputation;
   prepareFlight(records, [1, 2], 3);
   assert.equal(trainee.bank, 0);
-  assert.equal(vendor.bank, 435);
+  assert.equal(vendor.bank, 410);
+  assert.equal(spareCargo(crew, 'material'), 1);
+  assert.equal(spareCargo(trainee.hold!.crew, 'material'), 1);
+  assert.equal(spareCargo(buyer.hold!.crew, 'material'), 1);
   assert.equal(ledger(trainee).stock, 1);
   assert.equal(ledger(vendor).stock, 1);
   assert.equal(vendor.temper!.reputation, initial + 2);
@@ -254,9 +266,15 @@ test('a week of saved watches keeps each squad reciprocal and produces witnessed
       }
     }
     if (hour % 24 === 0) {
-      const bytes = JSON.stringify(records);
+      const vessels = records.map((row) => row.hold && JSON.stringify(row.hold));
+      const bytes = JSON.stringify(records.map(({ hold: _hold, ...row }) => row));
       assert.ok(Buffer.byteLength(bytes) < 1_850_000);
       records = JSON.parse(bytes) as typeof records;
+      for (const [id, raw] of vessels.entries())
+        if (raw) {
+          assert.ok(Buffer.byteLength(raw) < 450000);
+          records[id]!.hold = JSON.parse(raw) as NonNullable<(typeof records)[number]['hold']>;
+        }
     }
   }
   // Veteran crews should still have a reason to hold formation. Practice and concern

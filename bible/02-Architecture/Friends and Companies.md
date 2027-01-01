@@ -145,10 +145,44 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
-Apply accounts migrations 0023 through 0027 before updating the accounts, rooms and client together.
+Apply accounts migrations 0023 through 0028 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
+
+### What an AI commander takes to the field
+
+Each of the 500 pilots has a private ship file in `command_vessels`. The first time a pilot
+needs it, the faction issues a player roster for the existing berths. Service, recovery timers,
+credits, module progress and living crew relationships carry forward. The old kit score cannot
+be redeemed for goods. The active roster, serial numbers and equipment now determine readiness.
+
+At the first deployment of a UTC day a pilot visits the Court. Their role, experience and R4
+reserve guide decisions. They can fulfil requests, open crates, award badges, sell surplus,
+buy up to three times at their own district counter, use the Atelier and fit or improve gear.
+A locked item stays locked. An ally may give or sell one spare unit of material to a wingmate
+on the same sortie at the material counter price. A pilot pays for replacement recruits under
+the same rules as a player. The faction can cover a shortage with a loan.
+
+Live deployment uses the saved recruit and their fitted weapons, armor, melee weapon, pack and
+supplies. The room owns the frozen issue and keeps local serials private. A relief pad has its own
+searches. Its owner receives its pack under the normal extraction rules. A late human borrowing
+that body cannot take the items home. An abandoned or cancelled room without a settled launch
+commander creates no new shared receipt.
+
+Background missions estimate combat, rescue and search outcomes on the hourly watch. They use the
+same loose piles, weapon rolls, pack moves, payout, medical and recovery code. Furniture and enemy
+drops require a live mission. A background result cannot advance a human account or change the war.
+
+A human witness's accepted report queues each visiting pilot's payment once. A second launch in
+the same hour applies outstanding inventory changes before choosing the next soldier. The hourly
+career cursor still observes that flight once. The transaction guards every private row with
+the winning checkpoint stamp. The social cache and public cards contain no armory or payment.
+
+To verify a migration, inspect a pilot before and after their first launch, then finish a mission
+and immediately launch again. Compare the soldier, guns, remaining supplies and credits after
+restarting the accounts worker. Confirm a second witness or a repeated receipt pays nothing extra.
+
 
 ### A commander's history
 
@@ -192,7 +226,7 @@ The accounts own the following state.
   current channel only for pilots present there. The feed gives room to
   human lines first. Only named speakers' chat and radio traffic use the existing chat retention rules.
 
-Apply accounts migrations through `0027_command_reunion.sql` in order before shipping the matching accounts,
+Apply accounts migrations through `0028_command_vessels.sql` in order before shipping the matching accounts,
 room and client builds. Upgrade a copy of an existing 0023 database first. The code can read older population
 checkpoints and personal memories. Recheck proposed migration numbers when combining parallel branches.
 No language model, external conversation provider, new art or asset pack is required. Conversation is

@@ -18,6 +18,7 @@ import type { Perk } from '../../shared/war/perks.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 import { finished } from './fromRoom.ts';
 import type { Gone } from './missionPay.ts';
+import { flownPack, issueFor } from './missionIssue.ts';
 import { reliefOf } from './missionRelief.ts';
 
 /** The file of a commander who has none a mission can be made from. */
@@ -145,10 +146,25 @@ const aboard = (all: readonly { crew: Muster | null }[], { seat, id }: Seated) =
 
 /** The squad as it goes down, for whoever settles the mission. */
 export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly Seated[]): Gone[] =>
-  team.map((goer) => {
+  team.map((goer, pad) => {
     const { seat, id, held, soldier } = goer;
     // Orders use the sponsoring seat. Ownership never does, even in Last Stand.
     if (soldier.relief) {
+      const own = issueFor(soldier)?.issued;
+      if (own) {
+        const { person, held, secondaryHeld, down, pack } = own;
+        return {
+          seat: -2 - pad,
+          id: person.id,
+          name: person.name,
+          call: person.call,
+          held,
+          ...(secondaryHeld && { secondaryHeld }),
+          ...(down && { down }),
+          cargoKeys: pack?.items.map(({ id }) => id) ?? [],
+          relief: soldier.relief.id,
+        };
+      }
       return { seat: -1, id, name: soldier.name, call: soldier.call, held: null, relief: soldier.relief.id };
     }
     const { down, secondaryHeld } = aboard(all, goer) ?? {};
@@ -173,9 +189,10 @@ export function manifestOf(
   perks: readonly Perk[],
 ): string {
   const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
+  const pilots = team.map(({ soldier }) => issueFor(soldier)?.supplies ?? null);
   return JSON.stringify({
     commanders: all.map((each, seat) => ({
-      saved: flownFile(each.file, each.crew?.supplies),
+      saved: flownFile(each.file, pilots[seat] ?? each.crew?.supplies),
       options: options(each.options),
       kit: team[seat]!.soldier.gun,
     })),
@@ -183,20 +200,25 @@ export function manifestOf(
     soldiers: team.map(({ soldier: { field, relief } }) =>
       relief ? { ...field, role: relief.role, tactics: relief.tactics } : field,
     ),
-    cargo: flightCargo(
-      team.map((goer) => {
-        const { seat, soldier } = goer;
-        const own = soldier.relief ? undefined : aboard(all, goer);
-        return {
-          seat,
-          faction: soldier.faction,
-          person: own?.person ?? { seed: soldier.seed, traits: [] },
-          ...(own?.pack && { pack: own.pack }),
-        };
-      }),
-      drawn,
-      level,
-    ),
+    cargo: {
+      ...(pilots.some(Boolean) && { pilots }),
+      ...flightCargo(
+        team.map((goer) => {
+          const { seat, soldier } = goer;
+          const pilot = issueFor(soldier)?.issued;
+          const own = soldier.relief ? pilot : aboard(all, goer);
+          return {
+            seat,
+            faction: soldier.faction,
+            person: own?.person ?? { seed: soldier.seed, traits: [] },
+            ...(pilot && { independent: true }),
+            ...(own?.pack && { pack: pilot ? flownPack(own.pack) : own.pack }),
+          };
+        }),
+        drawn,
+        level,
+      ),
+    },
     perks,
   });
 }

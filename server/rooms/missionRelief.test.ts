@@ -46,12 +46,15 @@ test('the room issues a persistent soldier for each AI and filters duplicates an
   assert.deepEqual(arrivedOf(JSON.stringify({ file: JSON.stringify({ ...FILES.ada, relief }) }), 0).relief, []);
 });
 
-test('every service record fields the pilot’s own faction, role, grade and unlocked traits', () => {
+test('legacy rooms can replay every pilot’s prior faction, role, grade and unlocked traits', () => {
   const records = startWatch();
   assert.equal(records.length, POPULATION);
   const roles = new Set<string>();
   const grades = new Set<number>();
   for (const [index, record] of records.entries()) {
+    // Reproduce the pre-inventory checkpoint. A new pilot has no grade until actual issue.
+    assert.equal(record.kit, 0);
+    record.kit = Math.floor(record.sorties / 52);
     const member = pilot(index, record, 0);
     const deployed = reliefOf([member])[0]!;
     const { id, role, trait, kit, level, pledge, name } = member;

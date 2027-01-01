@@ -3,67 +3,36 @@
 // accounts to keep (`server/accounts/earnings.ts`).
 
 import { After, type Evidence } from '../../shared/war/aftermath.ts';
-import type { Down } from '../../shared/crew/losses.ts';
-import type { ReturnedPack } from '../../shared/crew/recovery.ts';
-import { fieldValue } from '../../shared/fieldCargo.ts';
-import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
+import { pilotPayment, type PilotPayment, type PilotResult, type PilotPad } from '../../shared/crew/commandPayment.ts';
+import { returnedPack } from './missionIssue.ts';
 import type { Deeds, Job } from '../../shared/crew/titleTasks.ts';
 import { evidence } from '../../shared/war/battlefield.ts';
-import { creditsFor } from '../../shared/missionPay.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
 import type { Fought, Voter } from '../accounts/ballots.ts';
 import { accountReply } from './missionOrders.ts';
 import type { Counted } from '../accounts/war.ts';
-import { type Planned, RELAY_POST, siteAt, type Start, type Told } from '../../shared/rooms/rally.ts';
+import { type Planned, RELAY_POST, type Start, type Told } from '../../shared/rooms/rally.ts';
 
 /** How a mission came out, as the rules tell it (`Run::result_json`): everyone's fate by their pad. */
-export interface Result {
+export interface Result extends PilotResult {
   /** Mask of AI seats the rules can currently hand to a player. */
   readonly joinable?: number;
-  readonly primary: boolean;
   /** A completed hunt in the actual sortie. An older or fallback sweep supplies no confirmation. */
   readonly targetKilled?: boolean;
   readonly engineers?: boolean;
   readonly machineLost?: boolean;
   readonly powered?: boolean;
   readonly recorder?: boolean;
-  readonly won: boolean;
   /** Conquest only. The squad's flag mask from the room's own simulation when the battle was decided. */
   readonly heldPosts?: number;
   /** New damage and repair events only, never the launch snapshot. */
   readonly fieldReport?: number;
-  /** What all their packs hold between them, for each of them once anyone gets out. */
-  readonly alloy: number;
-  readonly shards: number;
-  /** The inventory the rules held for each pad, including the deployed serials. */
-  readonly cargo: readonly Pick<ReturnedPack, 'deployed' | 'items'>[];
-  readonly team: readonly {
-    readonly status: Extraction;
-    readonly maxHp: number;
-    readonly damage: number;
-    readonly downs: number;
-    readonly kills: number;
-    readonly shots?: number;
-    readonly secondaryShots?: number;
-    readonly lastStand: boolean;
-    readonly cause: string;
-    /** The pads of those they raised or carried out. */
-    readonly rescued: readonly number[];
-  }[];
 }
-/** A soldier who went, by the seat of the commander whose crew has them under `id`, and the gun they went with under
- *  `held`. */
-export interface Gone {
-  /** The stable ID of a visiting AI, which has no account or owned cargo in this room. */
+
+/** Every visiting pilot has their own private seat for settlement. */
+export interface Gone extends PilotPad {
   readonly relief?: string;
-  readonly seat: number;
-  readonly id: string;
-  readonly held: string | null;
-  readonly secondaryHeld?: string;
-  readonly name: string;
-  readonly call: string;
-  /** The pack and that gun as they were then, which their vessel can change before they are back. */
-  readonly down?: readonly Down[];
+  readonly cargoKeys?: readonly string[];
 }
 /** Who a commander was as they went down, and when they were there. */
 export interface Went {
@@ -75,20 +44,16 @@ export interface Went {
   readonly began: number;
   readonly until: number;
 }
-export interface Paid extends Went {
+export interface Paid extends Went, PilotPayment {
   /** Only actual teammates from the frozen manifest, never a page's invitation list. */
   readonly relief?: readonly string[];
   /** Same order as relief. The room can distinguish a visitor's soldier from every other foreign pad. */
   readonly reliefPads?: readonly number[];
   readonly credits: number;
-  readonly alloy: number;
-  readonly shards: number;
-  readonly sortie: Sortie;
+  readonly reliefPay?: readonly (PilotPayment & { readonly pilot: string; readonly pad: number })[];
   /** What they did there, where they were there for its end. */
   readonly deeds?: Deeds;
 }
-
-const objectives = { open: 'Operation', hold: 'Defense', conquest: 'Conquest', expedition: 'Expedition' } as const;
 
 /** What the commander at `seat` has of a mission that `ended`, or that everyone left before it did. One who was not
  *  there for its end is paid nothing. Only the packs of soldiers who made it out come aboard, and the Alloy and Shards
@@ -98,54 +63,30 @@ export function payOf(
   { seat, there, went }: { readonly seat: number; readonly there: boolean; readonly went: Went },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
-  const { won } = result,
-    primary = ended && result.primary,
-    home = there && ended && won,
-    cargo = team.flatMap(({ seat: owner, id, held: equipped, secondaryHeld: secondary, down }, pad) => {
-      if (owner !== seat) return [];
-      const { items, deployed } = result.cargo[pad]!;
-      const extracted = home && result.team[pad]!.status !== 'left';
-      return [
-        {
-          id,
-          deployed,
-          items: extracted ? items : [],
-          ...(equipped && { equipped }),
-          ...(secondary && { secondary }),
-          ...(down && { down }),
-        },
-      ];
-    }),
-    { credits: found } = fieldValue(cargo.flatMap((pack) => pack.items)),
-    credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + found,
-    { world, site } = siteAt(planned.at),
-    { alloy, shards } = home ? result : { alloy: 0, shards: 0 };
-  // Two crews may have people by the same id, as one name and faction draw the same recruits.
-  const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
-  const reliefPads = team.flatMap((one, pad) => (one.relief ? [pad] : []));
+  const flight = { planned, team, result, ended };
+  const done = { id, at };
+  const pay = pilotPayment(flight, { seat, there }, done);
+  const reliefPads = team.flatMap((one, pad) => (one.relief && there && ended ? [pad] : []));
   const relief = reliefPads.map((pad) => team[pad]!.relief!);
+  const reliefPay = reliefPads.flatMap((pad) => {
+    const { relief: pilot, seat, cargoKeys } = team[pad]!;
+    if (!pilot || !cargoKeys) return [];
+    const cargo = result.cargo.slice();
+    cargo[pad] = returnedPack(cargoKeys, cargo[pad]!);
+    const payment = pilotPayment({ ...flight, result: { ...result, cargo } }, { seat, there }, done);
+    const own = payment.sortie.team.map((one, index) => {
+      if (index === pad) return one;
+      const label = 'Squadmate ' + (index + 1);
+      return { ...one, name: label, call: label };
+    });
+    return [{ pilot, pad, ...payment, sortie: { ...payment.sortie, team: own } }];
+  });
   return {
-    ...{ ...went, credits, alloy, shards },
-    ...(there && ended && relief.length > 0 && { relief, reliefPads }),
-    sortie: {
-      ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
-      level: planned.level,
-      cargo,
-      team: result.team.map(({ rescued, shots, secondaryShots, ...fate }, pad) => {
-        const { name, call, held, secondaryHeld, seat: whose } = team[pad]!;
-        return {
-          ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
-          // A deserted fight, an unissued starter or somebody else's pad cannot train a copy aboard.
-          shots: there && ended && whose === seat && held !== null ? (shots ?? 0) : 0,
-          ...(whose === seat && held !== null && { gun: held }),
-          ...(whose === seat &&
-            secondaryHeld && {
-              secondary: secondaryHeld,
-              secondaryShots: there && ended ? (secondaryShots ?? 0) : 0,
-            }),
-        };
-      }),
-    },
+    ...went,
+    ...pay,
+    credits: pay.sortie.credits,
+    ...(relief.length && { relief, reliefPads }),
+    ...(reliefPay.length && { reliefPay }),
     ...(there && ended && { deeds: deedsAt(planned, team, result, seat) }),
   };
 }

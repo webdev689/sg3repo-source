@@ -25,7 +25,7 @@ import { roll } from './recruitIdentity.ts';
 import { hasGunSpace, newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
-import { issueOf, suppliesOf, utilityCount } from './supplies.ts';
+import { issueOf, suppliesOf, utilityCount, type Supplies } from './supplies.ts';
 
 export interface MarketOffer {
   item: MarketItem;
@@ -69,8 +69,7 @@ const stockSeed = (crew: Roster, variant: number, now: number) =>
   [crew.seed, Math.floor(now / marketDay), variant].join('/');
 
 type Holding = Pick<MarketOffer, 'owned' | 'weapon' | 'held' | 'locked' | 'storageFull'>;
-function holding(crew: Roster, item: MarketItem, now: number): Holding {
-  const supplies = suppliesOf(crew.market);
+function holding(crew: Roster, item: MarketItem, now: number, supplies: Supplies): Holding {
   const { pouch, patch } = supplies;
   switch (item.kind) {
     case 'throwable':
@@ -137,13 +136,22 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
   }
 }
 
-function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): MarketBoard {
+// The district's public shipment depends only on its UTC day and pledge. Never cache quotes, personal
+// stock limits or Atelier unlocks. Keep one shipment per district for synchronous server-side choices.
+const shipments = new Map<Foundry, ReturnType<typeof stockFor>>();
+function offers(id: MarketId, now: number, crew: Roster, grids?: Storage, bind = true): MarketBoard {
   if (!Number.isSafeInteger(now) || now < 0 || now >= 8640000000000000) throw Error('Check the date on this device.');
   const { faction: pledge, credits, shards = 0, market } = crew;
-  const stock = stockFor(id, now, {
-    pledge,
-    ...(market && { earned: market.glyphs, outfits: market.outfits }),
-  });
+  const shipment = !bind && districtMarket(id) && id === pledge;
+  const cached = shipment && shipments.get(id);
+  const stock =
+    cached && cached.resetsAt - marketDay <= now && now < cached.resetsAt
+      ? cached
+      : stockFor(id, now, {
+          pledge,
+          ...(market && { earned: market.glyphs, outfits: market.outfits }),
+        });
+  if (shipment && stock !== cached) shipments.set(id, stock);
   const rack = [...stock.items];
   const district = districtMarket(id);
   // The Atelier sells cosmetics only. Carrying a spare weapon should never make it
@@ -152,13 +160,14 @@ function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): Marke
   const services = district ? factionBoard(crew, id, now) : undefined;
   const full = services && services.gearCount >= storageLimit;
   if (vessel) rack.push(...bids(crew, vessel));
+  const supplies = suppliesOf(market);
   const items: MarketOffer[] = rack.map((item) => {
     const left = remaining(market, id, item, now);
     return {
       item,
       price: priceOf(item),
       ...(district && { level: requiredLevel(item) }),
-      ...holding(crew, item, now),
+      ...holding(crew, item, now, supplies),
       ...(full &&
         (item.kind === 'weapon' || item.kind === 'protection' || item.kind === 'melee') && { storageFull: true }),
       ...(left !== undefined && { remaining: left }),
@@ -181,7 +190,8 @@ function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): Marke
     services,
     vessel,
   ];
-  const revision = String(roll(JSON.stringify(bound)));
+  // A synchronous choice on this private roster cannot outlive the quote. Bind every external order.
+  const revision = bind ? String(roll(JSON.stringify(bound))) : '';
   return {
     pledge,
     credits,
@@ -205,12 +215,27 @@ export function marketDesk(
   if (!crewLabel(commander)) throw Error('Choose a commander.');
   const file = recruitFile(open, commander);
   const crew = file.crew ?? newRoster(commander.trim());
-  const grids = order && storageOf(crew);
-  const board = offers(id, now, crew, grids);
-  if (order === undefined) return board;
+  if (order === undefined) return offers(id, now, crew);
+  if (!order || typeof order !== 'object') throw Error(stale);
+  visitMarket(crew, id, now, order);
+  file.write(crew);
+  return offers(id, now, crew);
+}
+
+/** One transaction on a private roster. Only a key on the current board can buy stock or release a serial. */
+export function visitMarket(
+  crew: Roster,
+  id: MarketId,
+  now: number,
+  action: MarketOrder | ((board: MarketBoard) => MarketOrder | undefined),
+) {
+  const grids = storageOf(crew);
+  const board = offers(id, now, crew, grids, typeof action !== 'function');
+  const order = typeof action === 'function' ? action(board) : action;
+  if (order === undefined) return false;
   if (!order || order.revision !== board.revision || now < (crew.market?.lastPurchase ?? 0)) throw Error(stale);
   // Pin loose neighbours before removing or receiving a serial, just as a console exchange does.
-  if (grids) saveGrids(crew, grids);
+  saveGrids(crew, grids);
   const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
   const offer = board.items.find((entry) => marketKey(entry.item) === order.key);
   if (order.quantity !== undefined && offer?.item.kind !== 'sale')
@@ -219,8 +244,7 @@ export function marketDesk(
   else if (offer) trade(crew, id, now, board, offer, order.quantity);
   else throw Error('That item is not available here.');
   stores.lastPurchase = now;
-  file.write(crew);
-  return offers(id, now, crew);
+  return true;
 }
 
 function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offer: MarketOffer, quantity?: number) {

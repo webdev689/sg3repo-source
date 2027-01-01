@@ -202,6 +202,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
               JSON.stringify(next),
               said['reliefPads'],
               times?.began,
+              said['reliefPay'],
             )
           : undefined,
       )

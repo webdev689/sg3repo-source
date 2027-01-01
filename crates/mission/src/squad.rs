@@ -301,7 +301,7 @@ impl Run {
                 body.motion.height = land.height(x, z);
                 body.y = 1.61 + body.motion.height;
                 let soldier = soldiers.get(n).copied().unwrap_or_default();
-                let patches = if soldier.medkit() { self.issued_patches() } else { 0 };
+                let patches = if soldier.medkit() { self.slot_patches(n + 1) } else { 0 };
                 Mate::new(n as u32 + 1, kit, soldier, body, patches)
             })
             .collect();
@@ -516,12 +516,20 @@ impl Run {
         true
     }
 
+    fn slot_patches(&self, pad: usize) -> u32 {
+        self.operation
+            .as_ref()
+            .and_then(|mission| mission.finds().issue(pad))
+            .map_or_else(|| self.issued_patches(), |issue| self.patches_with(issue.case))
+    }
+
     /// Fills the Medpatches of everyone near enough to be handed some.
     pub(crate) fn share_patches(&mut self) {
-        let (me, patches) = ([self.player.x, self.player.z], self.issued_patches());
+        let me = [self.player.x, self.player.z];
+        let patches: [_; SEATS] = core::array::from_fn(|pad| self.slot_patches(pad));
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         for mate in mates.filter(|mate| mate.own.is_none() && mate.soldier.medkit() && apart(mate.at(), me) < HEARS) {
-            mate.patches = patches;
+            mate.patches = patches[mate.slot as usize];
         }
     }
 

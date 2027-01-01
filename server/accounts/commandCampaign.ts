@@ -1,5 +1,8 @@
-// The bank, supplies and invitations here belong exclusively to the simulated service record.
-// No account identifiers, completion receipts, messages or equipment can enter this ledger.
+// A flight can share unlocked supplies between its own vessels. No human wallet participates.
+import { spareCargo, takeCargo } from '../../shared/crew/cargo.ts';
+import { priceOf } from '../../shared/crew/market.ts';
+import { stow } from '../../shared/crew/storage.ts';
+import { addCurrency } from '../../shared/loot.ts';
 import type { Campaign } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { rating } from './commandTemper.ts';
@@ -123,31 +126,7 @@ export function siteWeight(plan: ReturnType<typeof policy>, region: string) {
   return plan.site && region.startsWith(plan.site + '/') ? plan.result * 36 : 0;
 }
 
-const packageCost = 55;
-const tradePrice = 35;
-const moduleCost = 850;
-
-// Each field package is consumed by one deployment. A commander keeps a repair reserve before buying upgrades.
-export function replenish(record: RecordOfService, hour: number) {
-  const book = ledger(record);
-  const plan = policy(record, hour);
-  const kit = 520 * (record.kit + 1);
-  const reserve = plan.reserve;
-  const orderKit = () => {
-    if (record.kit >= 4 || record.bank - reserve < kit) return false;
-    record.bank -= kit;
-    record.kit++;
-    return true;
-  };
-  if (plan.danger >= 0 && orderKit()) return;
-  if (book.stock < plan.stock && record.bank - reserve >= packageCost) {
-    record.bank -= packageCost;
-    book.stock++;
-  } else if (record.modules < 9 && record.bank - reserve >= moduleCost) {
-    record.modules++;
-    record.bank -= moduleCost;
-  } else if (plan.danger < 0) orderKit();
-}
+const tradePrice = priceOf({ kind: 'material', id: 'material', name: 'Materials' });
 
 // A donor keeps the last package. Both sides must be on this flight, which the caller verifies.
 export function supply(records: RecordOfService[], donor: number, buyer: number, hour: number) {
@@ -162,12 +141,19 @@ export function supply(records: RecordOfService[], donor: number, buyer: number,
   if ((receiver?.resentment ?? 0) >= 25 || (receiver?.trust ?? 50) < 40) return false;
   const gift = target.bank - policy(target, hour).reserve < tradePrice;
   if (gift && giving.protege !== buyer && (relation?.trust ?? 50) + source.temper!.loyalty < 108) return false;
-  giving.stock--;
-  receiving.stock++;
+  const from = source.hold?.crew;
+  const to = target.hold?.crew;
+  if (!from || !to || spareCargo(from, 'material') <= 1 || spareCargo(to, 'material') !== 0) return false;
+  if (!gift && to.credits < tradePrice) return false;
+  const payment = addCurrency(from.credits, gift ? 0 : tradePrice);
+  stow(to, { item: 'material', count: 1, tier: 0 });
+  takeCargo(from, 'material', 0, 1);
+  giving.stock = Math.min(3, spareCargo(from, 'material'));
+  receiving.stock = 1;
   if (gift) source.temper!.reputation = rating(source.temper!.reputation + 2);
   else {
-    source.bank += tradePrice;
-    target.bank -= tradePrice;
+    source.bank = from.credits = payment;
+    target.bank = to.credits -= tradePrice;
   }
   remember(giving, hour, gift ? 'helped' : 'sold', buyer);
   remember(receiving, hour, gift ? 'received' : 'bought', donor);

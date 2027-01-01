@@ -439,6 +439,24 @@ impl Grid {
         true
     }
 
+    /// Take each row that fits, targeting a matching stack before trying free cells.
+    pub(super) fn gather(&mut self, source: &mut Self) {
+        let mut at = 0;
+        while let Some(mut moved) = source.items.get(at).cloned() {
+            let count = source.items.len();
+            if let Some(slot) = self.items.iter().find(|slot| slot.accepts(&moved)) {
+                (moved.x, moved.y) = (slot.x, slot.y);
+            } else if !self.place(&mut moved) {
+                at += 1;
+                continue;
+            }
+            self.collect(source, at, moved);
+            if source.items.len() == count {
+                at += 1;
+            }
+        }
+    }
+
     fn combine(&mut self, index: usize, mut moved: Slot, target: usize) {
         self.items[target].fill(&mut moved);
         if moved.count == 0 {

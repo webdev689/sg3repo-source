@@ -67,7 +67,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Mission places': 'operations/provinces operations/regions operations/townPlan operations/conquestPlan',
       'Where you can land': 'operations/sortiePlan',
       'Getting ready to go down': 'game/departure game/expedition game/transmatPads game/companyCall game/deployment',
-      'Results screen': 'page/menuOutcome platform/outcome crew/debrief game/missionResult',
+      'Results screen': 'page/menuOutcome platform/outcome crew/debrief crew/commandPayment game/missionResult',
       'What a mission changed': 'platform/afterWords',
     },
   ],

@@ -6,6 +6,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
+import { assignIssue, issueFor } from './missionIssue.ts';
 import { reserves } from './missionRelief.ts';
 import {
   BEACON_GAP,
@@ -94,7 +95,11 @@ function assigned(each: AtPads, leader: AtPads | undefined, ours?: Foundry) {
       if (!relief) return soldier;
       const tactics = leader.relief?.find((other) => other.faction === faction && other.relief?.id === relief.id)
         ?.relief?.tactics;
-      return tactics ? { ...soldier, relief: { ...relief, tactics } } : soldier;
+      if (!tactics) return soldier;
+      const assigned = { ...soldier, relief: { ...relief, tactics } };
+      const issue = issueFor(soldier);
+      if (issue) assignIssue(assigned, issue);
+      return assigned;
     }),
   };
 }
@@ -175,7 +180,8 @@ export async function equipmentOf(
   const saved = files.map((file) => arrivedOf(file, now()));
   return () => {
     // Another session may have withdrawn an invitation. Never let it persist through a ready heartbeat.
-    const guests = () => teamOf(all, ours).flatMap(({ soldier }) => (soldier.relief ? [soldier] : []));
+    const guests = () =>
+      teamOf(all, ours).flatMap(({ soldier }) => (soldier.relief ? [[soldier, issueFor(soldier)]] : []));
     const before = guests();
     let changed = false;
     for (const [index, each] of all.entries()) {

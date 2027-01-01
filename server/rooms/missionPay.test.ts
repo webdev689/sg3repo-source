@@ -375,3 +375,58 @@ test('the same secondary serial on two crews has separate shot counts and appear
     }
   }
 });
+
+test('each visiting pilot recovers only their pack, rescues and gun history on a completed witnessed flight', () => {
+  const crew = team.map((one, pad) =>
+    pad % 2
+      ? {
+          ...one,
+          seat: -2 - pad,
+          held: 'g0',
+          secondaryHeld: 'g5',
+          relief: 'p' + pad,
+          cargoKeys: ['iprivate'],
+          down: [{ id: 'iprivate', kind: 'medkit' as const, count: 1, tier: 0 }],
+        }
+      : one,
+  );
+  const packs = result.cargo.map((pack, pad) =>
+    pad % 2
+      ? {
+          deployed: ['aboard-0'],
+          items: [...pack.items, { id: 'aboard-0', kind: 'medkit' as const, count: 1, tier: 0, x: 0, y: 2 }],
+        }
+      : pack,
+  );
+  const fates = result.team.map((one, pad) => ({
+    ...one,
+    shots: 10 + pad,
+    secondaryShots: 2 + pad,
+    rescued: [0],
+    status: pad === 3 ? ('left' as const) : one.status,
+  }));
+  const flight = { ...flown, team: crew, result: { ...result, cargo: packs, team: fates } };
+  const viewer = { seat: 0, there: true, went };
+  const human = payOf(flight, viewer, done);
+  assert.equal(human.credits, 140);
+  assert.equal(human.sortie.team[0]?.shots, 10);
+  assert.doesNotMatch(JSON.stringify(human.sortie), /iprivate|aboard-0|g5/);
+  const [returned, lost] = human.reliefPay!;
+  assert.equal(returned!.pilot, 'p1');
+  assert.equal(returned!.sortie.credits, 155);
+  assert.equal(returned!.alloy, 24);
+  assert.equal(returned!.shards, 20);
+  const report = sortieOf(returned!.sortie)!;
+  assert.deepEqual(report.team[1]!.rescued, ['other-0']);
+  assert.equal(report.team[0]!.shots, 0);
+  assert.equal(report.team[1]!.shots, 11);
+  assert.equal(report.team[1]!.secondaryShots, 3);
+  assert.equal(report.team[3]!.gun, undefined);
+  assert.deepEqual(report.cargo![0]!.deployed, ['iprivate']);
+  assert.equal(report.cargo![0]!.items.at(-1)!.id, 'iprivate');
+  assert.doesNotMatch(JSON.stringify(report), /Ivo 0|Vale 0|Ivo 3|Vale 3/);
+  assert.equal(lost!.pilot, 'p3');
+  assert.deepEqual(sortieOf(lost!.sortie)!.cargo![0]!.items, []);
+  assert.equal(payOf({ ...flight, ended: false }, viewer, done).reliefPay, undefined);
+  assert.equal(payOf(flight, { ...viewer, there: false }, done).reliefPay, undefined);
+});

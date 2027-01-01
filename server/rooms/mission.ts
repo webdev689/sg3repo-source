@@ -332,6 +332,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const { start, door, seats, team, clock, last, heard } = flight;
     const result = JSON.parse(door.result()) as Result,
       done = { id: start.receipt ?? crypto.randomUUID(), at: now() };
+    // Relief settles on an eligible launch commander's receipt. A borrowed seat can
+    // finish the fight but never issues a payment if every original commander deserts.
     const pays = seats.map((whose, seat) => {
       const there = clock - last[seat]! <= DESERTED * TICK_HZ;
       const went = { ...whose.went, until: heard[seat]! };

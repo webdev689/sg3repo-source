@@ -8,7 +8,7 @@ import { relief, watch } from '../accounts/commandWatch.ts';
 import { HOUR } from '../accounts/limits.ts';
 import { sqliteForTests } from '../accounts/sqliteForTests.ts';
 import { equipmentOf, pilotsOf, rollOf, rosterOf } from './missionSeats.ts';
-import { arrivedOf, goersOf } from './missionWords.ts';
+import { arrivedOf, goersOf, goneOf } from './missionWords.ts';
 
 async function company() {
   const database = sqliteForTests();
@@ -54,6 +54,8 @@ test('the same agreement applies to a pilot on either human’s spare pad and su
     const { manifest, team } = rosterOf(all, war, 22, 2, undefined, reinforce);
     const { soldiers } = JSON.parse(manifest) as { soldiers: { tactics?: Tactics }[] };
     assert.equal(team[3]!.id, 'p8');
+    const guest = goneOf(all, team)[3]!;
+    assert.ok(guest.held && guest.cargoKeys, 'leader orders preserve the private issue on the other human’s pad');
     assert.deepEqual(soldiers[3]!.tactics, expected);
     assert.deepEqual(soldiers[3]!.tactics, team[3]!.soldier.relief!.tactics);
     assert.doesNotMatch(

@@ -1,3 +1,4 @@
+import { issue } from './commandLaunch.ts';
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
 import { describePlan, type Connection, type Contact, type Pilot, type Watch } from '../../shared/commanders.ts';
@@ -343,11 +344,19 @@ export async function watch(database: Db, own: string, now: number, named = true
 export async function relief(database: Db, own: string, now: number) {
   const { assigned, leader, ties } = await desk(database, own, now);
   if (!assigned.length) return [];
-  const records = await population(database, now);
-  return assigned.map(({ pilot: id }) => {
-    const index = Number(id.slice(1));
-    const person = pilot(index, records[index]!, now);
-    return { ...person, tactics: orders(person, leader === own ? ties.get(id)?.feeling : undefined) };
+  const equipped = await issue(
+    database,
+    assigned.map((seat) => seat.pilot),
+    now,
+  );
+  return equipped.map(({ index, record, issued, supplies }) => {
+    const person = pilot(index, record, now);
+    return {
+      ...person,
+      issued,
+      supplies,
+      tactics: orders(person, leader === own ? ties.get(person.id)?.feeling : undefined),
+    };
   });
 }
 
