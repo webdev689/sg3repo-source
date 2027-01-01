@@ -116,6 +116,11 @@ pub(crate) struct Mate {
 }
 
 impl Mate {
+    /// The room assigns guests a role even on a spare pad without a seat or saved tactics.
+    fn recruit(&self) -> bool {
+        self.own.is_none() && self.soldier.role.is_none()
+    }
+
     fn new(slot: u32, kit: Loadout, soldier: Soldier, mut body: Player, patches: u32) -> Self {
         body.rest(soldier);
         Self {
@@ -589,3 +594,5 @@ impl Run {
 mod escort_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod visitor_tests;

@@ -523,6 +523,23 @@ fn a_squadmate_goes_round_a_barricade_and_a_closed_crossing_as_the_player_does()
 }
 
 #[test]
+fn a_squadmate_passes_a_barricade_that_stands_where_their_way_turns() {
+    // The way west round a long wall turns at the barricade in front of its end.
+    let mut ground = crate::conquest::tests::built(5, &[(0, [6.5, 11.5, 328.5], [14., 3.5, 0.5], 0.)]);
+    ground.lead(LANDING[0], LANDING[1], 12.);
+    let mut run = field_with_barrier();
+    run.stand_on(ground);
+    accompanied(&mut run, [3., 340.]);
+    crate::conquest::tests::stand(&mut run, [3., 318.]);
+    for _ in 0..60 * 20 {
+        run.t += 1. / 60.;
+        run.chart();
+        run.tick_squad(false, 1. / 60.);
+    }
+    assert!(run.body(1).expect("a squadmate").z < 326., "stuck at the barricade");
+}
+
+#[test]
 fn a_squadmate_holds_fire_on_whoever_wreck_smoke_hides() {
     for smoke in [true, false] {
         let mut run = ready_field();

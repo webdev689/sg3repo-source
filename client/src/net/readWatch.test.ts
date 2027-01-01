@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Contact, Watch } from '../../../shared/commanders.ts';
+import { PILOT_LIMIT, type Contact, type Watch } from '../../../shared/commanders.ts';
 import { readWatch } from './readWatch.ts';
 
 test('a watch is taken whole or not at all', () => {
@@ -46,6 +46,10 @@ test('a watch is taken whole or not at all', () => {
     note: '',
   };
   assert.equal(readWatch(watch), watch);
+  const contacts = Array.from({ length: PILOT_LIMIT }, (_unused, id) => ({ ...row, id: 'p' + id }));
+  const full = { ...watch, contacts, orbit: [contacts[PILOT_LIMIT - 1]!] };
+  assert.equal(readWatch(full), full);
+  assert.equal(readWatch({ ...full, contacts: [...contacts, { ...row, id: 'p1500' }] }), undefined);
   row.agreed = true;
   assert.equal(readWatch(watch), watch);
   for (const bad of [

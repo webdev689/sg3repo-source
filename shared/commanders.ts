@@ -2,9 +2,11 @@ import { validPlan } from './commandPlan.ts';
 import type { Foundry } from './armory.ts';
 import type { Flight } from './rooms/rally.ts';
 
+/** Founding roster size. An ID can be well formed before its pilot has enlisted. */
 export const POPULATION = 500;
+export const PILOT_LIMIT = 1500;
 export function validPilot(value: unknown): value is string {
-  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
+  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,3})$/.test(value) && Number(value.slice(1)) < PILOT_LIMIT;
 }
 
 /** How a pilot was told to fight on this mission. A later refit must not change what they took into it. */
@@ -169,6 +171,12 @@ export interface Pilot {
   trait: 'Careful' | 'Bold' | 'Loyal' | 'Restless' | 'Quiet';
   union: string;
   task: string;
+  /** Physical meeting or seating position for the current errand only. */
+  courtStop?: number;
+  /** Equipped items only. The collection and the progress towards them stay with the vessel. */
+  title?: number;
+  outfit?: number;
+  glyph?: number;
   planet: string;
   online: boolean;
   sorties: number;
@@ -177,6 +185,16 @@ export interface Pilot {
   kit: number;
   wing: string;
   listing: string;
+}
+
+// An occupied pad can say "Standing by" on the deck. The same label on an
+// unassigned vessel is a pilot who is taking time off between patrols.
+export function takingCalls(person: Pilot, attached = false) {
+  return (
+    person.online &&
+    !['Taking a break', 'On attachment', 'Attached to another crew', 'Retired', 'Off duty'].includes(person.task) &&
+    (attached || person.task !== 'Standing by')
+  );
 }
 
 export interface Contact extends Pilot {

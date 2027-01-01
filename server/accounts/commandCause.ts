@@ -1,6 +1,6 @@
 // The tactical record holds paired interventions from the range only.
 // Neither radio statements nor the hourly campaign win roll are experimental evidence.
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import { matchesPlan, visibleScene } from '../../shared/commandPlan.ts';
 
 export interface Trial {
@@ -15,7 +15,7 @@ export interface CauseBook {
   pairs: Series[];
   warnings: Warning[];
 }
-const owner = (id: number) => Number.isInteger(id) && id >= 0 && id < POPULATION;
+const owner = (id: number) => Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 const clock = (hour: number) => Number.isSafeInteger(hour) && hour >= 0;
 const move = (n: number) => Number.isInteger(n) && n > 0 && n < 48 && (n & 7) >= 1 && (n & 7) <= 5 && n >>> 3 >= 1;
 const validScore = (n: number) => Number.isFinite(n) && n >= -100 && n <= 100;

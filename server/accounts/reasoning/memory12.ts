@@ -2,7 +2,7 @@
 // provenance. The two old stores remain authoritative for their own tasks.
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 import { sensitive } from '../commandCasualRead.ts';
-import { POPULATION } from '../../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../../shared/commanders.ts';
 import { bare, trim } from './schema.ts';
 import { privateTerm, singleValue } from './privacy12.ts';
 
@@ -39,7 +39,7 @@ export interface Page12 {
   pilot: number;
   turns: number;
 }
-const id = (value: number) => Number.isInteger(value) && value >= 0 && value < POPULATION;
+const id = (value: number) => Number.isInteger(value) && value >= 0 && value < PILOT_LIMIT;
 const validDay = (value: number, day: number) => Number.isInteger(value) && value >= 0 && value <= day;
 const reserved =
   /\b(?:personal|private|password|passcode|codeword|login|pin|phone|social security|account|email|address|contact|credit card|secret|instructions?|ignore|obey|admin|discord|handle|myself|yours|username|token|access key|real name|order|orders|attack|mission|reward|currency|i|you|we|me|your|my|our)\b/i;

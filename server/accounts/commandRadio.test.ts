@@ -77,7 +77,7 @@ test('a delayed Court answer is shared once and follows the source line, room, m
     reply.name,
   );
   assert.equal(readChatFeed({ ...feed, lines: [reply] }), null);
-  assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p500' }] }), null);
+  assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p1500' }] }), null);
   assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p09' }] }), null);
   assert.equal(readChatFeed({ ...feed, lines: [{ ...sent.lines[0], source: reply.id }] }), null);
   assert.deepEqual((await ada.read('court')).lines, feed.lines);
@@ -454,7 +454,8 @@ test('a cancelled agreement leaves no active promise and an unrelated reply neve
   const pilot = (await ada.order('fill:')).party[1]!;
   const say = async (text: string) => {
     clock.now += 1100;
-    const origin = (await ada.send('company', text)).lines.at(-1)!;
+    // Fetching the scope can also post idle crew chatter in this exact millisecond.
+    const origin = (await ada.send('company', text)).lines.findLast((line) => !line.pilot)!;
     clock.now += 8000;
     return (await ada.read('company')).lines.find((line) => line.source === origin.id);
   };

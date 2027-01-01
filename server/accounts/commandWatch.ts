@@ -3,6 +3,7 @@ import { issue } from './commandLaunch.ts';
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
 import {
+  takingCalls,
   describePlan,
   type Connection,
   type Contact,
@@ -19,6 +20,7 @@ import { currentFlight } from './commandFlights.ts';
 import { companyOf } from './companies.ts';
 import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
 import { validPilot } from './commandRecords.ts';
+import { roster, volunteer } from './commandRoster.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
 import type { Foundry } from '../../shared/armory.ts';
@@ -72,7 +74,7 @@ const ofFile = (part: string) =>
   `(SELECT CASE WHEN json_valid(body) THEN json_extract(body, '$.${part}') END FROM saves WHERE account_id = ?1
      AND game = ${playingGame('?1', '?4', true)})`;
 
-export async function desk(database: Db, own: string, now: number) {
+export async function desk(database: Db, own: string, now: number, size?: number) {
   const company = await companyOf(database, own);
   const leader = company?.leader ?? own;
   const free = 4 - (company?.members.length ?? 1);
@@ -128,7 +130,12 @@ export async function desk(database: Db, own: string, now: number) {
   const registry = publicRoll?.membership ? (JSON.parse(publicRoll.membership) as Record<string, string>) : null;
   const preferences: Preferences = { ...(settings?.results[0] ?? defaults) };
   if (registry) preferences.regiment = registry[publicRoll?.actor ?? ''] ?? '';
-  const ties = new Map<string, Tie>(friendships?.results.map((tie) => [tie.pilot, tie]));
+  const count =
+    size ?? (friendships?.results.length || seats?.results.length ? (await population(database, now)).length : 0);
+  const known = (id: string) => validPilot(id) && Number(id.slice(1)) < count;
+  const ties = new Map<string, Tie>(
+    friendships?.results.filter((tie) => known(tie.pilot)).map((tie) => [tie.pilot, tie]),
+  );
   for (const tie of ties.values()) {
     const feeling = experience(tie, now);
     if (feeling) tie.feeling = feeling;
@@ -137,7 +144,7 @@ export async function desk(database: Db, own: string, now: number) {
   const here = location!.results[0]!;
   const excluded = new Set(JSON.parse(here.excluded || '[]') as string[]);
   const assigned = [...busy.values()]
-    .filter((seat) => seat.owner === leader && !excluded.has(seat.pilot))
+    .filter((seat) => seat.owner === leader && known(seat.pilot) && !excluded.has(seat.pilot))
     .slice(0, free);
   return {
     registry,
@@ -176,8 +183,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
     const used = new Set(keep.map((id) => people[Number(id.slice(1))]!.role));
     const options = people.filter(
       (person) =>
-        person.online &&
-        person.task !== 'On station' &&
+        volunteer(person) &&
         !excluded.has(person.id) &&
         !busy.has(person.id) &&
         (ties.get(person.id)?.cooldown ?? 0) <= now,
@@ -237,7 +243,7 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
   const list = [...ties.values()].filter((tie) => {
     if (!tie.history || tie.muted || tie.cooldown > now || willingness(tie.feeling) < -9) return false;
     const pilot = people[Number(tie.pilot.slice(1))];
-    if (!pilot?.online || (pilot.trait === 'Quiet' && tie.history < 2)) return false;
+    if (!pilot || !takingCalls(pilot) || (pilot.trait === 'Quiet' && tie.history < 2)) return false;
     if (tie.bond === 'friend') return canInvite(view, own, tie.pilot);
     return tie.bond === 'none' && (!busy.has(tie.pilot) || busy.get(tie.pilot)?.owner === view.leader);
   });
@@ -290,15 +296,16 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
 
 export async function watch(database: Db, own: string, now: number, named = true, note = ''): Promise<Watch> {
   const saved = await population(database, now);
-  const people = saved.map((record, index) => pilot(index, record, now));
-  let view = await desk(database, own, now);
+  let view = await desk(database, own, now, saved.length);
+  const people = roster(saved, now, view.busy);
   if (view.registry) for (const person of people) person.union = view.registry[person.id] ?? '';
   for (let attempt = 0; named && attempt < 3; attempt++) {
     if (!(await staff(database, own, view, people, now))) break;
-    view = await desk(database, own, now);
+    view = await desk(database, own, now, saved.length);
     if (!view.preferences.fill || view.assigned.length >= view.free) break;
   }
-  if (named && (await approach(database, own, view, people, now)) === false) view = await desk(database, own, now);
+  if (named && (await approach(database, own, view, people, now)) === false)
+    view = await desk(database, own, now, saved.length);
   const { preferences, here, assigned, ties, busy, leader } = view;
   const ready = assigned.map((seat) => seat.pilot);
   const records = await currentLessons(database, saved, ready, now);
@@ -333,7 +340,7 @@ export async function watch(database: Db, own: string, now: number, named = true
     here.deployed === null
       ? undefined
       : (JSON.parse(here.deployed) as string[])
-          .filter((id) => validPilot(id) && !view.excluded.has(id))
+          .filter((id) => validPilot(id) && Number(id.slice(1)) < people.length && !view.excluded.has(id))
           .map((id) => ({ ...people[Number(id.slice(1))]!, online: true, task: 'In the field', listing: '', planet }));
   const cards = new Map<string, Pilot>();
   for (const id of ties.keys()) {
@@ -360,23 +367,25 @@ export async function watch(database: Db, own: string, now: number, named = true
   const contacts = [...cards.values()].map((person): Contact => {
     const tie = ties.get(person.id);
     const assigned = party.some((other) => other.id === person.id);
+    const reachable = takingCalls(person, assigned || person.task === 'In the field');
+    const available = reachable && canInvite(view, own, person.id);
     const muted = !!tie?.muted;
     const report = reports.get(person.id);
     return {
       ...person,
       bond: tie?.bond ?? 'none',
       assigned,
-      available: !!(person.online && canInvite(view, own, person.id)),
-      invited: !!(preferences.invites && !muted && tie && tie.invited > now && canInvite(view, own, person.id)),
+      available,
+      invited: !!(available && preferences.invites && !muted && tie && tie.invited > now),
       shared: tie?.bond === 'blocked' ? 0 : (tie?.history ?? 0),
       ...(tie?.feeling && { connection: tie.feeling }),
       ...(report && { reference: report > 0 ? 'endorsed' : 'wary' }),
-      line: lastReply(tie, now, lead),
+      line: reachable && (!tie?.invited || available) ? lastReply(tie, now, lead) : '',
       auxiliary: !!tie?.auxiliary,
       muted,
     };
   });
-  return {
+  return structuredClone({
     now,
     planet,
     court,
@@ -393,25 +402,7 @@ export async function watch(database: Db, own: string, now: number, named = true
     fill: !!preferences.fill,
     invites: !!preferences.invites,
     radio: !!preferences.radio,
-  };
-}
-
-/** The watch as a page may have it: who they are and what they do. What moves them stays with the accounts. */
-export function forPage(view: Watch): Watch {
-  const plain = <Person extends Pilot>({ mind: _mind, ...person }: Person) => person;
-  return {
-    ...view,
-    court: view.court.map(plain),
-    orbit: view.orbit.map(plain),
-    party: view.party.map(plain),
-    ...(view.deployed && { deployed: view.deployed.map(plain) }),
-    contacts: view.contacts.map(({ connection, reference: _reference, ...row }) => ({
-      ...plain(row),
-      // shortcut: a page opened before this field went drops every contact without it. Drop it once none is left open.
-      memory: '',
-      ...(connection?.promise && { agreed: true }),
-    })),
-  };
+  });
 }
 
 export async function relief(database: Db, own: string, now: number) {
@@ -473,14 +464,19 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
     edits.push(database.prepare("UPDATE command_preferences SET regiment = '' WHERE account_id = ?1").bind(own));
   } else {
     if (!validPilot(id)) return 'Choose a commander.';
-    const original = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
+    const index = Number(id.slice(1));
+    const record = (await population(database, now))[index];
+    if (!record) return 'Choose a commander.';
+    const original = pilot(index, record, now);
     if (view.registry) original.union = view.registry[original.id] ?? '';
     const deployed = (JSON.parse(view.here.deployed ?? '[]') as string[]).includes(id);
+    const attached = assigned.some((seat) => seat.pilot === id);
     const person = deployed
       ? { ...original, online: true, task: 'In the field', listing: '' }
-      : assigned.some((seat) => seat.pilot === id)
+      : attached
         ? aboard(original, now, view.here.planet ?? 'Raum')
         : original;
+    const reachable = takingCalls(person, attached || deployed) && (attached || deployed || !busy.has(id));
     const tie = ties.get(id);
     const bond = tie?.bond ?? 'none';
     if (bond === 'blocked' && verb !== 'unblock') return 'That commander is blocked.';
@@ -501,7 +497,10 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
     switch (verb) {
       case 'friend':
         edits.push(
-          set("bond = 'friend', line = ?3", bond === 'request' ? 'Good. See you at the pads.' : 'Added you. Fly safe.'),
+          set(
+            "bond = 'friend', line = ?3",
+            !reachable ? '' : bond === 'request' ? 'Good. See you at the pads.' : 'Added you. Fly safe.',
+          ),
         );
         break;
       case 'remove':
@@ -532,7 +531,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
       case 'invite': {
         if (view.here.deployed !== null) return 'Wait until your squad is back on deck.';
         if (leader !== own || view.excluded.has(id)) return 'This crew cannot accept that invitation.';
-        if (!person.online && (tie?.invited ?? 0) <= now) return 'Off duty. Try again later.';
+        if (!takingCalls(person)) return 'Off duty. Try again later.';
         if (busy.has(id)) return 'Already assigned to a crew.';
         const replace = assigned.length >= free ? assigned.findLast((seat) => seat.automatic) : undefined;
         if (assigned.length >= free && !replace) return 'The Company is full.';
@@ -575,18 +574,19 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
       case 'plan':
       case 'recall':
         if (tie?.muted) return 'Unmute this commander first.';
+        if (!reachable) return 'This commander is unavailable right now.';
         {
           const feeling = tie?.feeling;
           const plan = feeling?.promise;
           const memory = reminisce(feeling, tie?.line ?? '', tie?.memory ?? '');
           const reply =
-            verb !== 'plan' || !person.online
-              ? speak(person, verb, now, memory)
+            verb !== 'plan'
+              ? speak(person, verb, now, memory, attached || deployed)
               : leader === own && leading(assigned)?.pilot === id
                 ? leadReply
                 : plan
                   ? planReply
-                  : speak(person, verb, now, memory);
+                  : speak(person, verb, now, memory, attached || deployed);
           edits.push(set('line = ?3, invited = CASE WHEN invited <= ?4 THEN 0 ELSE invited END', reply, now));
         }
         break;

@@ -187,7 +187,9 @@ impl Squad {
                 }
                 return;
             };
-            let near = |mate: &Mate| mate.own.is_some() && apart(self.mates[at].at(), place) < HEARS;
+            let near = |mate: &Mate| {
+                (mate.own.is_some() || mate.soldier.role.is_some()) && apart(self.mates[at].at(), place) < HEARS
+            };
             let theirs = if slot == self.me {
                 !self.last_stand() || self.others_stand()
             } else {

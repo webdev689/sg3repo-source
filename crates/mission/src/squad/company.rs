@@ -198,8 +198,8 @@ impl Squad {
         self.company.as_ref().is_some_and(|company| company.away[seat])
     }
 
-    /// Whether the player leads this soldier: one of their own roster, or of a commander's who is away where the
-    /// player is the first who is not. A commander's own soldier is led by nobody while their page is there.
+    /// Whose turn steps this soldier's AI and offers automatic aid. A spare pad or an absent
+    /// commander needs a turn even when the player taking it has no authority to issue orders.
     pub(super) fn leads(&self, seat: usize, mate: &Mate) -> bool {
         if self.played(mate) {
             return false;
@@ -217,7 +217,7 @@ impl Squad {
     /// Whether this soldier takes a commander's orders: one of the commander's own roster whom nobody plays. Those of
     /// one who is away act for themselves.
     pub(super) fn obeys(&self, seat: usize, mate: &Mate) -> bool {
-        mate.own.is_none() && self.owners[mate.slot as usize] == seat
+        mate.recruit() && self.owners[mate.slot as usize] == seat
     }
 
     /// How long until a commander may go on as this soldier in Last Stand: at once as one of their own roster, and as

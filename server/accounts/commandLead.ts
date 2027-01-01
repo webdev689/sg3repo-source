@@ -7,7 +7,9 @@ import { type MissionKind, siteAt } from '../../shared/rooms/rally.ts';
 import { hasGround } from '../../shared/war/galaxy.ts';
 import { causeOf, kindsOf } from '../../shared/war/cause.ts';
 import { type Front, isContest, type War } from '../../shared/war/war.ts';
-import { grade, identity, posting, type RecordOfService } from './commandPopulation.ts';
+import { soughtKind } from './commandGoals.ts';
+import { grade, identity, type RecordOfService } from './commandPopulation.ts';
+import { posting } from './commandPosting.ts';
 import { roll, seedOf } from './commandTemper.ts';
 import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
@@ -64,7 +66,10 @@ function draft(index: number, record: RecordOfService, war: War, now: number, ow
   const may = kindsOf(front),
     runs = known?.history ?? 0,
     wanted = posted && kinds[record.order],
-    kind = wanted && may.includes(wanted) ? wanted : may[roll(seedOf(index) + runs) % may.length]!,
+    kind =
+      wanted && may.includes(wanted)
+        ? wanted
+        : (soughtKind(record, may) ?? may[roll(seedOf(index) + runs) % may.length]!),
     agreed = known?.feeling?.promise?.difficulty,
     level = Math.min(
       agreed ? challenges.indexOf(agreed) : grade(index, record, hour),
@@ -89,10 +94,11 @@ export async function leadOf(
     index = Number(seat.pilot.slice(1)),
     known = ties.get(seat.pilot),
     kept = seat.plan ? (JSON.parse(seat.plan) as Kept) : undefined;
+  if (!records[index]) return;
   const open = openTo(player, identity(index).pledge, war).find(({ region }) => region === kept?.at);
   let plan = kept;
   if (!kept || !open || !kindsOf(open).includes(kept.kind) || kept.runs !== (known?.history ?? 0)) {
-    plan = draft(index, records[index]!, war, now, player, known, kept);
+    plan = draft(index, records[index], war, now, player, known, kept);
     await database
       .prepare('UPDATE command_duty SET plan = ?4 WHERE owner = ?1 AND pilot = ?2 AND since = ?3')
       .bind(own, seat.pilot, seat.since, plan ? JSON.stringify(plan) : '')

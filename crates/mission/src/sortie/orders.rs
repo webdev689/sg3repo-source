@@ -86,24 +86,62 @@ impl Sortie {
         matches!(self.order, Order::Battery)
     }
 
+    fn site(&self, id: usize, job: &Job) -> Point {
+        if self.carrying.contains(&Some(id)) {
+            job.to
+        } else if job.task == Task::Carry {
+            job.cell
+        } else {
+            [job.x, job.z]
+        }
+    }
+
     /// The crew covers one approach. It cannot redirect to every objective the squad passes.
     pub(crate) fn escort_to(&self, from: Point) -> Point {
         self.jobs
             .iter()
             .enumerate()
             .filter(|(i, job)| job.state != State::Done && !self.staged(*i) && !self.follows(*i))
-            .map(|(i, job)| {
-                if self.carrying.contains(&Some(i)) {
-                    job.to
-                } else if job.task == Task::Carry {
-                    job.cell
-                } else {
-                    [job.x, job.z]
-                }
-            })
+            .map(|(i, job)| self.site(i, job))
             .filter(|&at| apart(at, from) >= 28.)
             .min_by(|&a, &b| apart(a, from).total_cmp(&apart(b, from)))
             .unwrap_or([self.exit.x, self.exit.z])
+    }
+
+    fn marker(&self, id: usize) -> Option<Point> {
+        if self.follows(id) || (self.order == Order::Hunt && id == 2) {
+            self.detail.follow
+        } else if self.order == Order::Roots && id == 1 {
+            self.detail.entry
+        } else {
+            None
+        }
+    }
+
+    /// Cover work already in progress, then the nearest available assignment. A moving
+    /// rescue has no fixed destination until the fallback station opens.
+    pub(crate) fn squad_objective(&self, from: Point) -> Option<Point> {
+        self.jobs
+            .iter()
+            .enumerate()
+            .filter(|(id, job)| job.state != State::Done && !self.staged(*id))
+            .filter_map(|(id, job)| {
+                let site = self.site(id, job);
+                let mark = self.marker(id);
+                let at = if job.task == Task::Nest {
+                    // Follow the ramp until within reach of the entrance or already in the shelter.
+                    mark.filter(|&entry| apart(entry, from) > 9. && apart(site, from) > 24.)
+                        .or_else(|| self.camps[job.camp].nearest_nest(from))?
+                } else if self.follows(id) {
+                    mark?
+                } else {
+                    mark.unwrap_or(site)
+                };
+                let active = job.state == State::Running || self.carrying.contains(&Some(id));
+                Some((active, apart(at, from), at))
+            })
+            .min_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.total_cmp(&b.1)))
+            .map(|(_, _, at)| at)
     }
 
     pub(super) fn span(&self) -> f64 {
@@ -293,14 +331,7 @@ impl Sortie {
         if id == 0 && self.detail.fallback {
             out.flag("fallback", true);
         }
-        let marker = if self.follows(id) || (self.order == Order::Hunt && id == 2) {
-            self.detail.follow
-        } else if self.order == Order::Roots && id == 1 {
-            self.detail.entry
-        } else {
-            None
-        };
-        if let Some([x, z]) = marker {
+        if let Some([x, z]) = self.marker(id) {
             out.open("mark", "{");
             out.number("x", x);
             out.number("z", z);

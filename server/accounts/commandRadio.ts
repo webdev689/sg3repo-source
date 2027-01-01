@@ -1,9 +1,10 @@
+import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
 import { AI_TAG, CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
-import { type Drill, validDrill } from '../../shared/commanders.ts';
+import { takingCalls, type Drill, type Pilot, validDrill } from '../../shared/commanders.ts';
 import { clears } from './commandForget.ts';
 import { CARE, distress } from './commandCasualRead.ts';
 import {
@@ -19,7 +20,6 @@ import { missionAsk, squadAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
 import { asksIfReal } from './commandHonesty.ts';
 import { recordLesson } from './commandLessons.ts';
-import type { Pilot } from '../../shared/commanders.ts';
 import { checkIn, converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
 import { answerTo, aside, intent } from './commandVoice.ts';
 import { openRisk } from './commandInitiative.ts';
@@ -214,7 +214,9 @@ export async function radio(
   const group =
     channel === 'company' ? (roster.deployed ?? roster.party) : channel === 'court' ? roster.court : roster.orbit;
   const eligible = group.filter(
-    (person) => !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
+    (person) =>
+      takingCalls(person, channel === 'company') &&
+      !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
   );
   if (!eligible.length) return previous;
   const fresh = eligible.filter((person) => !heard.slice(0, 2).some((voice) => voice.pilot === person.id));
@@ -308,8 +310,14 @@ export async function radio(
           lead,
         )
       : undefined;
+    const subject =
+      personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread, speaker.union) : undefined;
+    const history = subject
+      ? heritageReply(subject, speaker, (await population(database, now))[index]!, Math.floor(now / HOUR))
+      : undefined;
     const standard =
       invitation ??
+      history ??
       (personal && !question && !honest ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
       converse(speaker, now, prompt, channel, thread, bond, view, question);
     const recallTrip =
@@ -320,7 +328,13 @@ export async function radio(
       thread?.topic !== 'mission' &&
       tripQuestion(prompt, speaker.name);
     const known = standard?.thread.topic === 'identity';
-    if (personal && !invitation && !known && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
+    if (
+      personal &&
+      !invitation &&
+      !history &&
+      !known &&
+      (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))
+    ) {
       letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
     const turn = letter ?? standard;

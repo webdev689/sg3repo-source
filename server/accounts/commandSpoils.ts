@@ -1,6 +1,12 @@
 // A watch supplies an outcome, not a room replay. Simulate the search and extraction decisions here.
 // Rolls, item grades, pack moves, payout, ownership and medical consequences stay with the player rules.
-import { type CargoGrid, type CargoItem, moveCargo, transferFit } from '../../shared/cargo.ts';
+import { deedsAt, evidenceOf, type MissionResult } from '../../shared/crew/missionDeeds.ts';
+import type { Planned } from '../../shared/rooms/rally.ts';
+import { aid } from './commandAid.ts';
+import { hasHunt } from './commandOrdersField.ts';
+import { objectivesAt } from './commandObjectives.ts';
+import type { Deeds } from '../../shared/crew/titleTasks.ts';
+import { type CargoGrid, type CargoItem, countsAsGear, moveCargo, transferFit } from '../../shared/cargo.ts';
 import { objectives, type PilotResult, type PilotPayment, pilotPayment } from '../../shared/crew/commandPayment.ts';
 import { flightCargo } from '../../shared/crew/flightCargo.ts';
 import type { Mustered } from '../../shared/crew/muster.ts';
@@ -15,6 +21,9 @@ interface Watch {
   order: string;
   level: number;
   won: boolean;
+  plan?: Planned;
+  /** Unreserved vessel slots at launch, in pad order. */
+  room?: readonly number[];
 }
 
 const kinds = Object.keys(objectives) as MissionKind[];
@@ -34,7 +43,13 @@ function collect(pack: CargoGrid, { id, kind, tier, count, variant, weapon }: Ca
   );
 }
 
-function search(issued: readonly Mustered[], team: PilotResult['team'], seed: number, { level, order, won }: Watch) {
+function search(
+  issued: readonly Mustered[],
+  team: PilotResult['team'],
+  seed: number,
+  { level, order, won, room }: Watch,
+  unlocked: boolean,
+) {
   const manifest =
     won &&
     flightCargo(
@@ -52,9 +67,15 @@ function search(issued: readonly Mustered[], team: PilotResult['team'], seed: nu
     if (!manifest || team[seat]!.status === 'left') return { deployed, items: [] };
     let pack = brought!;
     const lots = manifest.lots[seat]!;
+    let spare = room?.[seat] ?? Infinity;
     function pick(item: CargoItem) {
+      // A returning pilot with more than 300 pieces cannot muster. Leave
+      // excess equipment in the field, including a stack needing another slot.
+      const gear = countsAsGear(item.kind);
+      if (gear && spare <= 0) return 0;
       const moved = collect(pack, item);
       if (!moved) return 0;
+      if (gear) spare -= Math.max(0, moved.pack!.items.length - pack.items.length);
       pack = moved.pack!;
       return item.count - (moved.source!.items[0]?.count ?? 0);
     }
@@ -71,7 +92,7 @@ function search(issued: readonly Mustered[], team: PilotResult['team'], seed: nu
     }
     if (seed % SHARD_FREQUENCY === 0) deposit('shards', 0);
     // An Expedition has one guarded case, even on Grim.
-    const cases = order === 'Expedition' ? 1 : manifest.perSeat;
+    const cases = order === 'Expedition' ? Number(unlocked) : manifest.perSeat;
     for (let index = 0; index < cases; index++) {
       if (roll(seed, seat, 'weapon', index) >= SEARCH) continue;
       pick(manifest.weapons[seat * manifest.perSeat + index]!);
@@ -88,14 +109,12 @@ function search(issued: readonly Mustered[], team: PilotResult['team'], seed: nu
 function field(
   issued: readonly Mustered[],
   seed: number,
-  { won, level }: Watch,
+  { won, level, plan }: Watch,
 ): Pick<PilotResult, 'team' | 'primary'> {
   const wiped = !won && roll(seed, 'wipe') < 0.12;
   const primary = won || (wiped && roll(seed, 'objective') < 0.5);
-  const leader = Math.floor(roll(seed, 'cover') * issued.length);
-  const carried = won && issued.length > 1 && roll(seed, 'rescue') < 0.1 ? (leader + 1) % issued.length : -1;
   const team = issued.map(({ person, secondaryHeld }, pad): PilotResult['team'][number] => {
-    const status = wiped ? 'left' : pad === carried ? 'carried' : 'standing';
+    const status = wiped ? 'left' : 'standing';
     // crates/mission/src/soldier.rs: max_hp includes both worn plates and conditioning.
     const has = (mark: string) => person.traits.some(({ id }) => id === mark);
     const maxHp = 100 + (person.protection?.hp ?? 0) + (has('C1') ? 10 : 0) - (has('C2') ? 5 : 0);
@@ -112,23 +131,31 @@ function field(
       shots: rounds - secondaryShots,
       secondaryShots,
       kills: Math.floor(roll(seed, pad, 'kills') * Math.min(rounds, 5 + level)),
-      rescued: pad === leader && carried >= 0 ? [carried] : [],
-      lastStand: pad === leader && carried >= 0 && issued.length === 2,
+      rescued: [],
+      lastStand: false,
       cause: '',
     };
   });
-  return { team, primary };
+  // Taking down the marked creature is mandatory for a completed hunt. Attribute
+  // that kill to the firing pad if its combat tally would otherwise omit it.
+  if (primary && plan && hasHunt(plan) && !team.some((pad) => pad.kills)) {
+    const hunter = Math.floor(roll(seed, 'hunter') * team.length);
+    team[hunter] = { ...team[hunter]!, kills: 1 };
+  }
+  return { team: aid(team, seed, level, won), primary };
 }
 
 /** One independent commander per pad. Re-running the same watch yields the same signed-off result. */
-export function pilotSpoils(issued: readonly Mustered[], mission: Watch): PilotPayment[] {
+export function simulateFlight(issued: readonly Mustered[], mission: Watch) {
   const { hour, region, order, level, won } = mission;
   const kind = kinds.find((key) => objectives[key] === order);
   if (!kind || !issued.length || issued.length > PADS || issued.some((one) => one.unfit || !one.pack || !one.gun))
     throw Error('Invalid commander deployment.');
   const seed = Math.floor(roll(hour, region, order, ...issued.map(({ person }) => person.seed)) * 0x100000000);
   const receipt = { id: `watch-${hour.toString(36)}-${seed.toString(36)}`, at: hour * HOUR };
-  const planned = { at: region, kind, level };
+  const planned = mission.plan ?? { at: region, kind, level, cause: null };
+  if (planned.at !== region || planned.kind !== kind || planned.level !== level)
+    throw Error('The order does not match the deployment.');
   const team = issued.map(({ person: { id, name, call }, held, secondaryHeld, down }, seat) => ({
     seat,
     id,
@@ -139,7 +166,21 @@ export function pilotSpoils(issued: readonly Mustered[], mission: Watch): PilotP
     ...(down && { down }),
   }));
   const action = field(issued, seed, mission);
-  const result = { won, ...action, ...search(issued, action.team, seed, mission) };
+  const tasks = mission.plan ? objectivesAt(mission.plan, seed, { ...action, won }) : {};
+  const result: MissionResult = {
+    won,
+    ...action,
+    ...tasks,
+    ...search(issued, action.team, seed, mission, !mission.plan || !!tasks.recorder),
+  };
   const flight = { planned, team, result, ended: true };
-  return team.map(({ seat }) => pilotPayment(flight, { seat, there: true }, receipt));
+  const payments = team.map(({ seat }) => ({
+    ...pilotPayment(flight, { seat, there: true }, receipt),
+    deeds: deedsAt(planned, team, result, seat),
+  }));
+  return { payments, report: evidenceOf(planned, result), result };
+}
+
+export function pilotSpoils(issued: readonly Mustered[], mission: Watch): (PilotPayment & { deeds: Deeds })[] {
+  return simulateFlight(issued, mission).payments;
 }

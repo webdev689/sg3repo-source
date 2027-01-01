@@ -66,6 +66,7 @@ pub(super) struct Tally {
     pub(super) trial: super::mind::Trial,
     pub(super) sample: u32,
     pub(super) contact: (u32, f64),
+    pub(super) split_until: Option<f64>,
     pub(super) regrouped: Option<bool>,
     pub(super) regroup: (u32, f64),
 }
