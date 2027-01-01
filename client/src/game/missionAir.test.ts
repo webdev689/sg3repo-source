@@ -1,3 +1,4 @@
+import { phases } from '../platform/introStage.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Watch } from '../../../shared/commanders.ts';
@@ -214,4 +215,14 @@ test('the real shell, speech track and Company desk send one local response and 
   assert.match(tick(1.7)!.text, /hold/);
   accounts.revision = 2;
   assert.equal(tick(1.8), null);
+});
+
+test('a live commander channel falls silent at every step outside the deployed operation', () => {
+  for (const step of Object.keys(phases)) {
+    const view = flight();
+    view.desk.request('report');
+    assert.ok(view.tick(0.1)?.say);
+    Object.assign(view.run, { step });
+    assert.equal(!!view.tick(0.1), step === 'operation', step);
+  }
 });

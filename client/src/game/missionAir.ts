@@ -2,7 +2,7 @@
 // Every response is local. The room remains the sole source of orders, movement and shot results.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { CommandAir, airRequests, type AirAction, type AirPeer } from '../../../shared/commandAir.ts';
-import { stageOf } from '../platform/introStage.ts';
+import { onOperation } from '../rules/mission.ts';
 import { fieldStyleOf, validPilot, type Watch } from '../../../shared/commanders.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import type { Performed } from '../mission/dialogue.ts';
@@ -169,7 +169,7 @@ export class MissionAir {
       run.dead ||
       run.paused ||
       run.contactClosed ||
-      !stageOf(run.step).commanderRadio ||
+      !onOperation(run.step) ||
       run.profile?.practice ||
       run.profile?.drill ||
       !Number.isFinite(t) ||
