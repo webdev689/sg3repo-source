@@ -7,9 +7,10 @@ import { pauseStyle, focusInk, tabInk } from './pauseStyle.ts';
 import { briefingStyle } from './briefingStyle.ts';
 import { outcomeStyle } from './outcomeStyle.ts';
 import { unionStyle } from './unionStyle.ts';
+import { exchangeStyle } from './exchangeStyle.ts';
 import { arrangeStyle } from './unionArrange.ts';
 import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
-import { inspectionActionInk, weaponBayInk, selectedTabInk } from './starfarerSurface.ts';
+import { inspectionActionInk, selectedTabInk } from './starfarerSurface.ts';
 import { typeInk } from './panelInk.ts';
 import { deployedAt } from './pausedForTests.ts';
 import { fieldInventory, inspectItem } from './pauseInventory.ts';
@@ -92,13 +93,17 @@ test('the Union hall, Unionmaster and fitting tray reuse the kit controls and se
     inspectionCloseInk,
     inspectionCrossInk,
     inspectionActionInk,
-    weaponBayInk,
     selectedTabInk,
   ]) {
     assert.ok(pauseStyle.includes(treatment));
     assert.ok(unionStyle.includes(treatment));
   }
   assert.match(tabInk, /text-transform:uppercase/);
+  // The Unionmaster's rack, card and hold are the faction exchange's own rules.
+  assert.ok(
+    unionStyle.includes(exchangeStyle.replaceAll('#envoy[data-market]', '#envoy').replaceAll('#envoy', '#unionHall')),
+  );
+  assert.match(STYLE, /#envoy \.fxHold,#unionHall \.fxHold\) \.cgGrid\{/);
   assert.match(unionStyle, /#unionHall small\{[^}]*var\(--label\)/);
   assert.match(unionStyle, /#unionHall \.uhItem\{[^}]*var\(--title\)/);
   assert.match(unionStyle, /#unionHall :is\(\.uhNumber,[^{]*\{font-family:var\(--reading\)/);

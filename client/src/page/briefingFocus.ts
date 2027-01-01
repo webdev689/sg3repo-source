@@ -6,6 +6,23 @@ import { fadingControl } from './pageMotion.ts';
 /** How far from the way an arrow points the next control may lie, for each pixel toward it. */
 const ASIDE = 2.4;
 
+/** The nearest of `controls` to `from` the way an arrow points. */
+export function nearest(controls: readonly HTMLElement[], from: HTMLElement, [x, y]: readonly [number, number]) {
+  const mid = (one: HTMLElement) => {
+      const { left, top, width, height } = one.getBoundingClientRect();
+      return [left + width / 2, top + height / 2] as const;
+    },
+    [fromX, fromY] = mid(from);
+  let [best, least] = [undefined as HTMLElement | undefined, Infinity];
+  for (const one of controls) {
+    const [toX, toY] = mid(one),
+      ahead = (toX - fromX) * x + (toY - fromY) * y,
+      aside = Math.abs((toX - fromX) * y) + Math.abs((toY - fromY) * x);
+    if (one !== from && ahead > 4 && ahead + aside * ASIDE < least) [best, least] = [one, ahead + aside * ASIDE];
+  }
+  return best;
+}
+
 /** Moves the focus among the controls of `root` in view, but for the one `skipped` says. */
 export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boolean) {
   const controls = () =>
@@ -23,22 +40,10 @@ export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boo
     focus(all.at(now < 0 ? (way < 0 ? -1 : 0) : (now + way) % all.length));
   }
   /** The nearest control the way an arrow points. */
-  function toward([x, y]: readonly [number, number]) {
+  function toward(way: readonly [number, number]) {
     const from = document.activeElement;
     if (!(from instanceof HTMLElement) || !root.contains(from)) return along(1);
-    const mid = (one: HTMLElement) => {
-        const { left, top, width, height } = one.getBoundingClientRect();
-        return [left + width / 2, top + height / 2] as const;
-      },
-      [fromX, fromY] = mid(from);
-    let [best, least] = [undefined as HTMLElement | undefined, Infinity];
-    for (const one of controls()) {
-      const [toX, toY] = mid(one),
-        ahead = (toX - fromX) * x + (toY - fromY) * y,
-        aside = Math.abs((toX - fromX) * y) + Math.abs((toY - fromY) * x);
-      if (one !== from && ahead > 4 && ahead + aside * ASIDE < least) [best, least] = [one, ahead + aside * ASIDE];
-    }
-    focus(best);
+    focus(nearest(controls(), from, way));
   }
   return { along, toward };
 }

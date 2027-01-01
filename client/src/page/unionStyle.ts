@@ -2,11 +2,15 @@ import { artAt } from '../platform/art.ts';
 import { panelInk } from './panelInk.ts';
 import { focusInk, tabInk } from './pauseStyle.ts';
 import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
-import { inspectionActionInk, selectedTabInk, weaponBayInk, surfaceInk } from './starfarerSurface.ts';
+import { inspectionActionInk, selectedTabInk, surfaceInk } from './starfarerSurface.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { marketStyle } from './marketStyle.ts';
+import { counterActions, counterButton } from './envoyStyle.ts';
+import { exchangeStyle } from './exchangeStyle.ts';
 
-// Pause / Starfarer finish, Envoy market tiles and the same bar and tab inks as Conquest.
+const here = (style: string) => style.replaceAll('#envoy[data-market]', '#envoy').replaceAll('#envoy', '#unionHall');
+
+// Pause / Starfarer finish, the faction exchange's counter and the same bar and tab inks as Conquest.
 export const unionStyle = `
 #unionHall{
  ${panelInk}${surfaceInk}
@@ -22,6 +26,7 @@ export const unionStyle = `
 #unionHall,#unionHall *{box-sizing:border-box}
 #unionHall *{min-width:0;scrollbar-width:thin;scrollbar-color:#526c84 var(--hard)}
 #unionHall .uhContent{height:100%;padding:.17em;background:var(--rail);clip-path:var(--cut)}
+#unionHall .uhFrame{container-type:size}
 #unionHall .uhFrame,#unionHall .uhLoading{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;
  clip-path:var(--cut);background:var(--grain),radial-gradient(ellipse at 14% -8%,#243c54,transparent 65%),linear-gradient(126deg,#0d1827,#060f1a 75%,#182838)}
 #unionHall :is(h1,h2,h3,small,b,em,p,strong,fieldset,legend){margin:0;font-style:normal;font-weight:400}
@@ -99,7 +104,7 @@ export const unionStyle = `
 #unionHall progress::-webkit-progress-bar{background:var(--hard)}
 #unionHall progress::-webkit-progress-value{background:var(--ice)}
 #unionHall progress::-moz-progress-bar{background:var(--ice)}
-#unionHall :is(.uhField,.uhBay,.uhDeck){
+#unionHall :is(.uhField,.uhDeck){
  display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:1.2em;overflow:hidden;
  border:1px solid #425973;box-shadow:var(--socket);background:
  linear-gradient(#aac2e00b 1px,transparent 1px) center/2.4em 2.4em,
@@ -121,22 +126,11 @@ export const unionStyle = `
 #unionHall .uhSwatches svg{width:100%;max-width:3.6em}
 #unionHall .uhSwatches i{width:100%;height:1.85em}
 #unionHall .uhLight{height:.5em;margin-bottom:1.3em;background:var(--light);box-shadow:0 0 .8em var(--light)}
-#unionHall .uhMarket,#unionHall .uhBuilder{grid-template-columns:1.5fr 1fr;gap:1.6em}
-#unionHall .uhInventory{--stock:clamp(6.9em,14dvh,8.1em);display:grid;grid-template-columns:repeat(4,1fr);gap:.6em}
+#unionHall .uhBuilder{grid-template-columns:1.5fr 1fr;gap:1.6em}
+#unionHall .uhInventory{--stock:6.1em;display:grid;grid-template-columns:repeat(5,1fr);gap:.6em}
 #unionHall .uhInventory button svg{height:87%;width:98%;padding:.6em 0 .1em}
-#unionHall .uhInventory button b{overflow-wrap:normal;font-size:1.01em}
-#unionHall .uhBay{height:15em}
-#unionHall .uhBay svg{height:100%}
+#unionHall .uhInventory button b{overflow-wrap:normal;font-size:.86em}
 #unionHall :is([data-recruit],[data-coat]){position:static;object-fit:contain;image-rendering:pixelated;max-width:100%;height:100%}
-#unionHall .uhBay canvas{filter:drop-shadow(0 .5em .3em #07121f)}
-#unionHall .uhWardrobe{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:1em}
-#unionHall .uhWardrobe canvas{width:100%;height:auto}
-#unionHall .uhRow :is(canvas,.mkGun){width:4em;height:5.3em;flex:none}
-#unionHall .uhWeapon .sfMeters{display:grid;grid-template-columns:1fr 1fr;gap:.7em 1.1em;margin:.8em 0}
-#unionHall .uhMarket .uhBay:has(.mkGun){${weaponBayInk}}
-#unionHall .uhWeapon .sfReading small{overflow-wrap:anywhere}
-#unionHall .uhBuilder .uhInventory{--stock:6.1em;grid-template-columns:repeat(5,1fr)}
-#unionHall .uhBuilder .uhInventory button b{font-size:.86em}
 #unionHall .uhDeck{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;padding:1em .45em;border-top:4px solid var(--light)}
 #unionHall .uhDeck button{aspect-ratio:1;min-height:0;padding:.08em;width:100%;background:#354b5a70;border-color:#5366787a;box-shadow:none}
 #unionHall .uhPlanned{display:block;aspect-ratio:1;background:#354b5a70;border:1px solid #5366787a}
@@ -164,7 +158,58 @@ export const unionStyle = `
 #unionHall .uhCurtain button{flex:1;min-height:max(42px,2.86em)}
 #unionHall .uhLoading{display:block;margin:auto;text-align:center;max-width:none;padding-top:20dvh}
 #unionHall .uhLoading button{margin:.5em}
-${marketStyle.replaceAll('#envoy', '#unionHall')}
+#unionHall .fxDesk button{${counterButton}}
+#unionHall .fxDesk small{text-transform:none;letter-spacing:0}
+${here(counterActions + marketStyle + exchangeStyle)}
+#unionHall .uhPage:has(>.fxDesk){overflow:hidden;padding:.9em 1.1em}
+#unionHall .fxDesk{display:block;height:100%;padding:0;background:none;--light:var(--gold);font-size:clamp(11.5px,min(1.13cqw,1.89cqh),28px)}
+#unionHall .fxTrade{height:100%}
+#unionHall .fxDesk .mkBay{cursor:default}
+#unionHall .fxTile i>*{max-width:100%;height:100%;min-height:0}
+#unionHall .fxTile strong{white-space:normal;line-height:1.02;text-wrap:balance}
+#unionHall .fxFocus .sfNumbers{grid-template-columns:1fr}
+#unionHall .fxHold .cgBay{grid-template-rows:auto minmax(0,1fr)}
+#unionHall .fxHold{--cols:10;--rows:10}
+#unionHall .fxOwn .fxHold{--rows:8}
+#unionHall .fxHold .cgGrid{--cell:calc(100cqw / var(--cols))}
+#unionHall .fxHold .cgSlot{grid-column:span 2;grid-row:span 2}
+#unionHall .fxHold .cgSlot[data-kind=weapon]{grid-column:span 4}
+#unionHall .fxHold .cgSlot b{font-size:max(10px,.83em)}
+#unionHall .uhWorn{position:absolute;z-index:3;left:0;top:0;display:grid;padding:.12em .2em;color:var(--gold);background:#0d1520}
+#unionHall .uhWorn svg{width:1.15em;height:1.15em}
+#unionHall .fxHold .mkFacts{margin-top:.8em;padding:0;grid-template-columns:repeat(auto-fit,minmax(5.4em,1fr))}
+#unionHall .fxOwn{grid-template-columns:1fr .92fr 1.18fr}
+#unionHall .fxWardrobe{overflow:auto;overscroll-behavior:contain}
+#unionHall .uhWardrobe{display:grid;grid-template-columns:4.6em 1fr;align-items:center;gap:.9em;margin:0;padding:.7em;background:#0a1421;border-color:var(--line);box-shadow:none}
+#unionHall .uhWardrobe canvas{width:100%;height:auto}
+#unionHall .uhWardrobe h3{font-size:1.65em}
+#unionHall .uhWardrobe small{margin:.5em 0 .3em}
+#unionHall .uhWardrobe h3{margin-bottom:.28em}
+#unionHall .fxWardrobe .fxRail{flex-wrap:wrap;gap:.16em .5em}
+#unionHall .fxFocus .sfNumbers small{font-size:max(10px,.77em)}
+#unionHall .fxTypes button{min-height:max(30px,2.45em)}
+#unionHall .cgScroll p{display:block}
+@container (max-height:540px) or (max-width:900px){
+ #unionHall .uhPage:has(>.fxDesk){padding:.55em .7em}
+ #unionHall .fxTrade .fxHold{--cols:8;--rows:10}
+ #unionHall .fxGrid{grid-auto-rows:7.8em}
+}
+@container (max-width:680px){
+ #unionHall .fxTrade .fxHold{--cols:6;--rows:14}
+ #unionHall .fxTile>b{display:none}
+}
+@container (max-height:400px){
+ #unionHall .fxHold>p{display:none}
+ #unionHall .fxDesk{--hero:3.2em}
+}
+/* Upright, the crew's clothes take the width under the hold and its card. */
+@container (max-width:560px) or (aspect-ratio < 4/5){
+ #unionHall .fxTrade.fxOwn{grid-template:minmax(0,1.1fr) minmax(0,1fr)/1fr 1fr}
+ #unionHall .fxOwn .fxHold{grid-column:1}
+ #unionHall .fxOwn .fxFocus{grid-column:2;display:flex}
+ #unionHall .fxOwn .evActions{align-self:stretch}
+ #unionHall .fxOwn .fxWardrobe{grid-column:1/-1}
+}
 #unionHall .mkTile[data-stock]:not([data-stock="Owned"]):after{font-family:var(--reading)}
 #unionHall .mkTile[aria-pressed=true]{text-shadow:none}
 #unionHall :is(button,input):focus-visible,#unionHall[data-pad] :is(button,input):focus{${focusInk}}
@@ -178,9 +223,8 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall header svg{width:2.9em}
  #unionHall .uhPage{padding:.72em 1.3em .95em}
  #unionHall .uhPair{gap:1.1em}
- #unionHall .uhInventory{grid-template-columns:repeat(3,1fr)}
  #unionHall .uhSystems{grid-template-columns:repeat(3,1fr)}
- #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(3,1fr)}
+ #unionHall .uhInventory{grid-template-columns:repeat(3,1fr)}
  #unionHall nav button{font-size:1.36em;letter-spacing:.01em;min-height:39px;padding-inline:.62em}
  #unionHall .uhField h2{font-size:2em}
  #unionHall .uhDeck button{min-height:24px}
@@ -188,12 +232,10 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall .uhField .uhStats{margin-top:.55em}
  #unionHall .uhField .uhActions{margin:.6em 0}
  #unionHall .uhFlag{width:min(42%,20dvh);margin:0 0 .6em}
- #unionHall .uhBay{height:9em}
  #unionHall .uhGalaxy{width:min(100%,max(214px,50dvh))}
  #unionHall .uhGalaxy button small{font-size:max(10px,.72em)}
  #unionHall .uhGalaxy button{gap:.25em}
  #unionHall .uhGalaxy button i{width:1.62em;height:1.62em}
- #unionHall .uhInventory button b{font-size:.91em}
  #unionHall .uhBuilder>section{align-self:start}
  #unionHall .uhBuilder>section:first-child{align-self:start}
 }
@@ -208,7 +250,7 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall header .uhAccount{display:none}
  #unionHall .uhPair{grid-template-columns:1fr;align-content:start}
  #unionHall .uhField,#unionHall .uhBuilder>section:first-child{position:static}
- #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(4,1fr)}
+ #unionHall .uhInventory{grid-template-columns:repeat(4,1fr)}
  #unionHall .uhRow{flex-wrap:wrap}
  #unionHall .uhRow>div:first-of-type{flex-basis:14em}
  #unionHall .uhRow .uhActions{max-width:100%;justify-content:start}

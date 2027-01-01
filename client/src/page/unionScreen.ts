@@ -7,6 +7,7 @@ import { dismissInspection, REACHED, restoreInspection, showInspection } from '.
 import { closeCaption } from './starfarerCard.ts';
 import { marketMark } from './marketArt.ts';
 import { ChatPad } from './chatPad.ts';
+import { nearest } from './briefingFocus.ts';
 import { Desk, type Tab, text, metric } from './unionDesk.ts';
 import { printHull, badge } from './unionArt.ts';
 import { charter, orders, directory, archive, invitations, members, recruit } from './unionSocial.ts';
@@ -156,10 +157,12 @@ function focusKey(item: Element | null) {
   return scope + ':' + name.split(' · ')[0];
 }
 function readPage(root: HTMLElement, direction: number) {
-  const active = document.activeElement?.closest<HTMLElement>('.uhLayers,.uhSystems');
+  const active = document.activeElement?.closest<HTMLElement>('.uhLayers,.uhSystems,.fxGrid,.cgScroll,.fxWardrobe');
   const pane =
     root.querySelector<HTMLElement>('.uhCurtain') ??
-    (active && active.scrollHeight > active.clientHeight ? active : root.querySelector<HTMLElement>('.uhPage'));
+    (active && active.scrollHeight > active.clientHeight
+      ? active
+      : [...root.querySelectorAll<HTMLElement>('.uhPage,.fxRead')].at(-1));
   if (pane) pane.scrollTop += direction * pane.clientHeight * 0.72;
 }
 
@@ -243,7 +246,7 @@ export function unionScreen(
       if (saved) [element.scrollLeft, element.scrollTop] = saved;
     }
     for (const group of content.querySelectorAll<HTMLElement>('[data-scope]')) {
-      const subject = group.querySelector('b,h3') ?? group.children[0];
+      const subject = group.querySelector('h2,h3,b,strong') ?? group.children[0];
       if (!subject?.textContent) continue;
       group.setAttribute('role', 'group');
       group.setAttribute('aria-label', subject.textContent);
@@ -365,12 +368,9 @@ export function unionScreen(
         if (!button || button.disabled || fadingControl(button)) return;
         const invoke = desk.keys[Number(button.dataset.act)];
         if (invoke) {
-          const tile = button.closest('.uhMarket .mkTile');
           sound('menu.move');
           invoke();
           render(false, button);
-          if (tile && event.detail && window.matchMedia('(max-width:690px)').matches)
-            root?.querySelector('.mkProduct')?.scrollIntoView({ block: 'start' });
         }
       },
       options,
@@ -527,29 +527,25 @@ export function unionScreen(
   };
 }
 
-// A deck has 13 columns including an inaccessible centre aisle. The vendor
-// inventory and destination list instead use the columns which fit the screen.
+// Across a grid, up and down take the tile that stands nearest: a deck has an aisle, a wide tile fills two columns and
+// a short line leaves a gap. With no tile further on, they leave the grid, as Tab always does.
 function traverse(root: HTMLElement, step: number, vertical: boolean, tab = false) {
   const nodes = stops(root);
   if (!nodes.length) return;
   const current = document.activeElement as HTMLElement;
   const index = nodes.indexOf(current);
   let next = index < 0 ? (step < 0 ? nodes.length - 1 : 0) : index + step;
-  const grid = (tab || vertical) && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices');
+  const grid =
+    (tab || vertical) && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices,.fxTypes,.fxGrid,.cgGrid');
   if (tab && grid) {
     while (nodes[next] && grid.contains(nodes[next]!)) next += step;
   } else if (vertical && step > 0 && current?.closest('nav')) {
     const content = root.querySelector<HTMLElement>('.uhPage button:enabled,.uhPage input');
     if (content) next = nodes.indexOf(content);
   } else if (grid) {
-    const columns = grid.matches('.uhDeck') ? 12 : getComputedStyle(grid).gridTemplateColumns.split(' ').length;
     const cells = nodes.filter((node) => grid.contains(node));
-    const first = nodes.indexOf(cells[0]!);
-    const end = first + cells.length;
-    const offset = index + step * columns;
-    // On a partly filled last row, choose its final tile before leaving the grid.
-    const last = first + Math.floor((cells.length - 1) / columns) * columns;
-    next = Math.max(first - 1, Math.min(offset, index < last ? end - 1 : end));
+    const tile = nearest(cells, current, [0, step]);
+    next = nodes.indexOf(tile ?? cells.at(step < 0 ? 0 : -1)!) + (tile ? 0 : step);
   }
   const target = nodes[(next + nodes.length) % nodes.length];
   target?.focus();

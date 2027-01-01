@@ -296,8 +296,8 @@ test('a gun has its cadence, rank, fittings and finish, and the picture the rack
   assert.notEqual(bare.art, full.art);
   assert.match(
     cargoStyle,
-    /:is\(#cgCard,#pause \.cgMini,#envoy \.fxHold\) \.mkGun\{/,
-    'the picture has its size in all three hosts',
+    /:is\(#cgCard,#pause \.cgMini,#envoy \.fxHold,#unionHall \.fxHold\) \.mkGun\{/,
+    'the picture has its size in every host',
   );
 });
 

@@ -2,11 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
 import { issue, uniform } from '../../../shared/union/uniform.ts';
+import { nearest } from './briefingFocus.ts';
 import { Desk } from './unionDesk.ts';
 import { arrange, draftAt } from './unionArrange.ts';
 import { builder, chart, frigate } from './unionFrigate.ts';
 import { equipment, market } from './unionMarket.ts';
 import { archive, charter, directory, invitations, members, recruit } from './unionSocial.ts';
+
+/** Presses the first button whose name, before its count or price, is `name` on `page`. */
+function press(desk: Desk, page: (desk: Desk) => string, name: string, css = '') {
+  desk.keys = [];
+  const named = (button: string) => /aria-label="([^"]*)"/.exec(button)?.[1] ?? button.replace(/<[^>]*>/g, '');
+  const button = [...page(desk).matchAll(/<button[^>]*>.*?<\/button>/gs)].find(([one]) => {
+    const label = named(one);
+    return one.includes('class="' + css) && (label === name || label.startsWith(name + ' · '));
+  });
+  assert.ok(button, 'no button is named ' + name);
+  desk.keys[Number(/data-act="(\d+)"/.exec(button[0])![1])]!();
+}
 
 test('the archive, charter, market and inventory agree on single counts and currency shortfalls', () => {
   const state = createRegistry(12);
@@ -25,15 +38,78 @@ test('the archive, charter, market and inventory agree on single counts and curr
   desk.view.union!.applications.push(visitor.id);
   assert.match(members(desk), />1 application</);
   desk.view.union!.applications.pop();
-  assert.match(market(desk), /aria-label="Union banner · 6 Writs"[^>]*data-stock="6 W"/);
+  assert.match(market(desk), /aria-label="Union banner · 6 Writs"[^>]*>.*?<small>6 Writs<\/small>/s);
   assert.match(archive(desk), /1 day<.*pledged 1 Credit toward/s);
   assert.match(invitations(desk), /class="uhNumber">1 Union<\/span> ·/);
-  assert.match(equipment(desk), />1 type</);
+  assert.match(equipment(desk), />1 item</);
   desk.slot = 'lamp';
   assert.match(market(desk), /Earn 1 more Writ from/);
   state.day++;
   desk.view = view(state, pilot.id);
   assert.match(archive(desk), />2 days</);
+});
+
+test('the Unionmaster keeps the faction counter: a rack by kind, one card, and the hold whose items have their own uses', () => {
+  const state = createRegistry(0);
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Crimson', credits: 9000, ai: false });
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
+  act(state, pilot.id, { type: 'pledge', credits: 6000 });
+  act(state, pilot.id, { type: 'frigate' });
+  act(state, pilot.id, { type: 'board' });
+  pilot.writs = pilot.earned = 89;
+  for (const item of ['banner', 'banner', 'outfit'] as const) act(state, pilot.id, { type: 'purchase', item });
+  act(state, pilot.id, { type: 'equip', item: 'outfit' });
+  const desk = new Desk();
+  desk.place = 'vendor';
+  desk.view = view(state, pilot.id);
+  desk.select('Market');
+  const tiles = () => [...market(desk).matchAll(/class="fxTile"[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]);
+  const html = market(desk);
+  assert.match(html, /class="fxTrade">\s*<section class="fxStock".*<section class="fxFocus".*<section class="fxHold"/s);
+  assert.deepEqual(
+    [...html.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>(All|Regalia|Arms|Props)</g)].map(
+      ([, pressed, name]) => name + pressed,
+    ),
+    ['Alltrue', 'Regaliafalse', 'Armsfalse', 'Propsfalse'],
+  );
+  assert.equal(tiles().length, 14);
+  assert.match(html, /class="fxTile" aria-label="Union Outfit · Owned"[^>]*data-state="Owned"/);
+  assert.match(html, /class="evPrimary" aria-label="Buy · 24 Writs"[^>]*>Buy<span>24 Writs<\/span>/);
+  press(desk, market, 'Arms');
+  assert.deepEqual(tiles(), ['Deep Reach Veil · 48 Writs']);
+  assert.match(market(desk), /class="fxTile"[^>]*aria-pressed="true"[^>]*data-wide/);
+  assert.match(market(desk), /<h3>Deep Reach · Veil<\/h3>.*class="sfMeters"/s);
+  assert.match(market(desk), /aria-label="Buy · 48 Writs" disabled/);
+  press(desk, market, 'Props');
+  assert.equal(tiles().length, 10);
+  const slots = [...market(desk).matchAll(/class="cgSlot"[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]);
+  assert.deepEqual(slots, ['Union Outfit · quantity 1, equipped', 'Union banner · quantity 2']);
+  assert.match(market(desk), /class="cgSlot" aria-label="Union banner[^>]*>.*?<b>2<\/b><\/button>/s);
+  assert.doesNotMatch(market(desk), />Donate/);
+  press(desk, market, 'Union banner', 'cgSlot');
+  const card = market(desk);
+  assert.doesNotMatch(card, /class="fxTile"[^>]*aria-pressed="true"|>Buy</);
+  assert.match(card, /class="cgSlot" aria-label="Union banner[^>]*aria-pressed="true"/);
+  press(desk, market, 'Donate banner');
+  assert.equal(desk.confirm?.message, 'Give this banner to the Union permanently?');
+  desk.confirm = undefined;
+  press(desk, market, 'Furnish');
+  assert.equal(desk.tab, 'Build');
+  assert.equal(desk.placing, 'banner');
+});
+
+test('up and down on the rack take the tile that stands nearest, past a wide tile and a gap, and then none', () => {
+  const tile = (left: number, top: number, width = 100) =>
+    ({ getBoundingClientRect: () => ({ left, top, width, height: 90 }) }) as HTMLElement;
+  const [insignia, outfit, starfarer] = [tile(0, 0), tile(100, 0), tile(200, 0)];
+  const [gun, bench, table] = [tile(0, 100, 200), tile(200, 100), tile(300, 100)];
+  const rack = [insignia, outfit, starfarer, gun, bench, table];
+  assert.equal(nearest(rack, insignia, [0, 1]), gun);
+  assert.equal(nearest(rack, outfit, [0, 1]), gun);
+  assert.equal(nearest(rack, starfarer, [0, 1]), bench);
+  assert.equal(nearest(rack, table, [0, -1]), starfarer);
+  assert.equal(nearest(rack, table, [0, 1]), undefined);
 });
 
 test('a former member can change personal gear and crew without reopening Union services', () => {
@@ -65,29 +141,24 @@ test('a former member can change personal gear and crew without reopening Union 
     desk.busy = false;
     desk.view = view(state, pilot.id);
   };
-  function press(row: string, label: string) {
-    desk.keys = [];
-    const html = equipment(desk);
-    const section = html.split(/<div class="uhRow"[^>]*>|<article[^>]*>/).find((entry) => entry.includes(row));
-    assert.ok(section);
-    const target = [...section.matchAll(/data-act="(\d+)"[^>]*>([^<]*)<\/button>/g)].find(
-      (match) => match[2] === label,
-    );
-    assert.ok(target);
-    desk.keys[Number(target[1])]!();
-  }
   const html = equipment(desk);
   assert.doesNotMatch(html, /uhBadge|Shop at the Unionmaster|Donate banner|Furnish/);
-  assert.match(html, /In personal storage/);
   assert.match(html, /Morgan/);
-  press('Deep Reach', 'Unequip');
-  assert.equal(issue(uniform(pilot), pilot.foundry), null);
-  press('Union Outfit', 'Unequip');
-  press('Vessel Insignia', 'Unequip');
-  press('Starfarer Outfit', 'Unequip for crew');
+  press(desk, equipment, 'Union banner', 'cgSlot');
+  assert.match(equipment(desk), /In personal storage/);
+  for (const [slot, label] of [
+    ['Deep Reach Veil', 'Unequip'],
+    ['Union Outfit', 'Unequip'],
+    ['Vessel Insignia', 'Unequip'],
+    ['Starfarer Outfit', 'Unequip for crew'],
+  ] as const) {
+    press(desk, equipment, slot, 'cgSlot');
+    press(desk, equipment, label);
+    if (slot.startsWith('Deep')) assert.equal(issue(uniform(pilot), pilot.foundry), null);
+  }
   assert.deepEqual(pilot.equipped, []);
-  press('Morgan', 'Restore outfit');
-  press('Morgan', 'Original');
+  press(desk, equipment, 'Restore outfit');
+  press(desk, equipment, 'Original');
   assert.deepEqual(pilot.dress?.['3'], { outfit: false, headgear: 0 });
   assert.equal(pilot.owned.banner, 1);
   assert.equal(pilot.writs, balance);
