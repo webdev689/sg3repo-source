@@ -3,6 +3,7 @@ import { DurableObject } from 'cloudflare:workers';
 import room from '../../generated/wasm/room.wasm';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
+import type { RadioMission } from '../../shared/rooms/radioMission.ts';
 import { openRoomDoor } from '../../shared/rooms/roomDoor.ts';
 import {
   KEEP_APART_MS,
@@ -21,7 +22,7 @@ import type { Flown } from '../accounts/vessels.ts';
 import { attendance } from './attendance.ts';
 import { openCourtDoor } from './court.ts';
 import { COPY_FULL, companyIn, copyAsked, roomOf, soloIn } from './front.ts';
-import { openMissionDoor } from './mission.ts';
+import { type MissionDoor, openMissionDoor } from './mission.ts';
 import { accountReply, MissionOrders } from './missionOrders.ts';
 import type { Arrived } from './missionWords.ts';
 import type { Env } from './worker.ts';
@@ -44,8 +45,12 @@ export class RoomObject extends DurableObject<Env> {
   /** The vessel a Company is aboard here, and the account that leads them, once the accounts have said. */
   private vessel: Flown | null = null;
   private leader: string | null = null;
-  /** Whose mission is under way here: they stay to its end, whatever becomes of their Company meanwhile. */
-  private flying: (account: string) => boolean = () => false;
+  private missions: MissionDoor | null = null;
+
+  /** Internal accounts RPC. Reading orders never joins or wakes the simulation. */
+  radioMission(account: string): Promise<RadioMission | null> {
+    return Promise.resolve(this.missions?.radioMission(account) ?? null);
+  }
 
   override fetch(request: Request): Response {
     const name = roomOf(request.url) ?? '';
@@ -114,7 +119,8 @@ export class RoomObject extends DurableObject<Env> {
       return () => {
         if (order <= applied) return [];
         [applied, this.vessel, this.leader] = [order, vessel, leader];
-        return gone.filter((account) => !this.flying(account));
+        // A commander in the field stays to the end even after leaving the Company.
+        return gone.filter((account) => !this.missions?.flying(account));
       };
     };
     const roster =
@@ -173,7 +179,7 @@ export class RoomObject extends DurableObject<Env> {
           leader: () => solo ?? (orders.war && this.leader),
           pay: (whose, paid) => this.host!.keep(whose, JSON.stringify(paid)),
         });
-        this.flying = missions.flying;
+        this.missions = missions;
         return missions;
       }
       if (name !== COURT) return openRoomDoor(room);

@@ -1,6 +1,7 @@
+import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
-import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
+import { AI_TAG, CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { type Drill, validDrill } from '../../shared/commanders.ts';
 import { clears } from './commandForget.ts';
@@ -13,7 +14,10 @@ import {
   unchangedNotes,
   type Letter,
 } from './commandOpenRadio.ts';
+import { missionView, type ReadMission } from './commandMissionView.ts';
+import { missionAsk, squadAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
+import { asksIfReal } from './commandHonesty.ts';
 import { recordLesson } from './commandLessons.ts';
 import type { Pilot } from '../../shared/commanders.ts';
 import { checkIn, converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
@@ -24,7 +28,7 @@ import { pilotNames, population, roll } from './commandPopulation.ts';
 import { activePilot } from './commandFlights.ts';
 import { recruit } from './commandRecruit.ts';
 import { reserve } from './commandDuty.ts';
-import { tellLead } from './commandLead.ts';
+import { keptLead, tellLead } from './commandLead.ts';
 import { watch } from './commandWatch.ts';
 import type { Db } from './database.ts';
 
@@ -33,6 +37,7 @@ export interface Audience {
   audience: string | null;
   prompt?: string | null;
   thread?: string | null;
+  author?: string | null;
 }
 
 export interface Transmission extends Omit<ChatLine, 'source'> {
@@ -52,10 +57,14 @@ const openExchange = (pair: string) => `EXISTS (SELECT 1 FROM command_radio AS o
       WHERE opening.id = ${pair} AND opening.sent_at > ?2 - 900000)
     AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
       WHERE hidden.reporter = ?1 AND turn.exchange_id = ${pair})`;
-const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1
-     AND pilot IN (json_extract(voice.context,'$.invite'),json_extract(voice.context,'$.citation')) AND (muted=1 OR bond='blocked'))
-    AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
-    AND (muted = 1 OR bond = 'blocked'))
+// Include everyone named in the reply at write and read time. One list keeps SQLite looking up (account_id, pilot)
+// instead of scanning every contact. It is one term for all but the roster, as D1 refuses more than 5 joined.
+const audiblePilots = (context: string, seats: string) => `NOT EXISTS (
+    SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (
+      SELECT value FROM json_each(json_array(${seats}, json_extract(${context},'$.invite'), json_extract(${context},'$.citation')))
+      UNION ALL SELECT value FROM json_each(${context},'$.roster')
+    ) AND (muted = 1 OR bond = 'blocked'))`;
+const audible = `${audiblePilots('voice.context', 'voice.pilot, voice.peer')}
     AND (voice.exchange_id IS NULL OR (${openExchange('voice.exchange_id')}))`;
 
 // Only the newest human message can invite a reply. Never wake a full roster for a sender
@@ -64,7 +73,7 @@ export function radioStatus(member: string) {
   // Anchor an unqualified follow-up to the author's most recent reply, before the reader's
   // filters. Speaking to a person ends the thread. Only a direct answer can authorize a new
   // seat, even if a request to cancel or change the subject received no radio response.
-  return `SELECT here.*, ${listening} AS enabled, line.id AS prompt,
+  return `SELECT here.*, ${listening} AS enabled, line.id AS prompt, line.author_id AS author,
     CASE WHEN line.id IS NOT NULL THEN (
       SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM command_reports
           WHERE reporter = line.author_id AND line_id = prior.id)
@@ -102,7 +111,7 @@ function mix(words: ChatLine[], heard: Transmission[]) {
   if (count <= 0) return words;
   const voices = heard.slice(0, count).map(({ id, name, text, at, pilot, source }) => ({
     id,
-    name: '[AI] ' + name,
+    name: AI_TAG + name,
     text,
     at,
     pilot,
@@ -141,7 +150,7 @@ export function radioTarget(line: string) {
   // mention to a bare callsign, and ignore ordinary messages between players.
   const mentions = new Set([...line.matchAll(/@(\w+)/g)].map((match) => match[1]!));
   if (mentions.size > 1) return null;
-  const first = /^(?:(?:hey|hello|hi|yo|o7)[,\s]+)?(\w+)\b/.exec(line)?.[1];
+  const first = /^(?:(?:hey|hello|hi|yo|o7|(?:good )?(?:morning|afternoon|evening))[,\s]+)?(\w+)\b/.exec(line)?.[1];
   const lastName = /,\s*(\w+)[!.?]*$/.exec(line)?.[1];
   const target = mentions.size ? [...mentions][0] : [first, lastName].find((word) => word && pilotNames.has(word));
   return target && !pilotNames.has(target) ? null : target;
@@ -157,6 +166,7 @@ export async function radio(
   member: string,
   hash: string,
   history: Transmission[],
+  readMission?: ReadMission,
 ) {
   if (words.length >= CHAT_LINES) return words;
   const ids = new Set(words.map((word) => word.id));
@@ -187,7 +197,13 @@ export async function radio(
   const spoken =
     personal &&
     !!target &&
-    !new RegExp('@|^(?:(?:hey|hello|hi|yo|o7)\\W+)?' + target + '\\W*(?:[,:!?]|$)|, *' + target + '\\W*$').test(line);
+    !new RegExp(
+      '@|^(?:(?:hey|hello|hi|yo|o7|(?:good )?(?:morning|afternoon|evening))\\W+)?' +
+        target +
+        '\\W*(?:[,:!?]|$)|, *' +
+        target +
+        '\\W*$',
+    ).test(line);
   const prior =
     answer &&
     heard.find(
@@ -206,10 +222,14 @@ export async function radio(
   const direct = target ? eligible.find((person) => person.name.toLowerCase() === target) : undefined;
   if (target && !direct && !spoken) return previous;
   const priorPilot = prior && eligible.find((person) => person.id === prior.pilot);
-  // Asked where the squad is going, whoever plans it answers.
-  const { lead } = roster;
-  const planner =
-    lead && answer && intent(answer.text) === 'place' ? eligible.find((person) => person.id === lead.by) : undefined;
+  // Asked what the squad flies or where, whoever plans it answers.
+  const lead =
+    roster.lead ??
+    (answer && channel === 'company' && !roster.leader && !roster.deployed
+      ? await keptLead(database, group, now)
+      : undefined);
+  const about = lead && answer ? squadAsk(line) : undefined;
+  const planner = about && eligible.find((person) => person.id === lead!.by);
   let speaker = direct ?? planner ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
   let peer: Pilot | undefined;
   let phase: 0 | 1 | 2 | null = null;
@@ -264,15 +284,44 @@ export async function radio(
           ...(card?.reference && { reference: card.reference }),
         }
       : undefined;
+    const discussing = thread?.topic === 'mission';
+    // Whether they are a bot comes before all else they could take the line for.
+    const honest = asksIfReal(prompt);
+    const query = honest ? undefined : (missionAsk(prompt, discussing, speaker.name) ?? about);
+    // A crew check during a briefing is a follow-up, not an invitation.
     const invitation =
-      personal && !clears(prompt) ? await recruit(database, account, now, speaker, roster, prompt, thread) : undefined;
+      personal && !honest && !(discussing && query?.topic === 'team') && !clears(prompt)
+        ? await recruit(database, account, now, speaker, roster, prompt, thread)
+        : undefined;
     join = invitation?.join;
+    const question = invitation ? undefined : query;
+    const view = question
+      ? await missionView(
+          database,
+          now,
+          channel,
+          place.room,
+          place.author ?? account,
+          roster.deployed !== undefined,
+          personal ? eligible : undefined,
+          readMission,
+          lead,
+        )
+      : undefined;
     const standard =
       invitation ??
-      (personal ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
-      converse(speaker, now, prompt, channel, thread, bond);
-    if (personal && !invitation && privateChoice(prompt, thread, standard?.thread.topic)) {
-      letter = await privateLetter(database, account, now, speaker, eligible, spoken);
+      (personal && !question && !honest ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
+      converse(speaker, now, prompt, channel, thread, bond, view, question);
+    const recallTrip =
+      question &&
+      question.topic === 'site' &&
+      !view?.assignment &&
+      !view?.deployed &&
+      thread?.topic !== 'mission' &&
+      tripQuestion(prompt, speaker.name);
+    const known = standard?.thread.topic === 'identity';
+    if (personal && !invitation && !known && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
+      letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
     const turn = letter ?? standard;
     if (personal && turn?.thread.topic === 'learned' && 'learn' in turn.thread && validDrill(turn.thread.learn))
@@ -281,8 +330,21 @@ export async function radio(
     if (personal && turn?.thread.topic === 'cancel' && !direct && !priorPilot && eligible.length > 1) {
       reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
     } else {
-      reply = speaker === planner ? tellLead(lead!) : (turn?.text ?? answerTo(speaker, now, intent(prompt), channel));
-      context = turn && speaker !== planner ? JSON.stringify(turn.thread) : null;
+      // Whoever plans the mission says it in their own words, for as long as the room has no others.
+      const told = turn?.thread.topic === 'mission' && question && view?.assignment;
+      const own =
+        speaker === planner &&
+        told &&
+        told.stage === 'selected' &&
+        (['at', 'kind', 'level'] as const).every((part) => told[part] === lead![part]) &&
+        ['brief', 'site', 'status', 'next', 'accept'].includes(question.topic);
+      reply = own ? tellLead(lead!) : (turn?.text ?? answerTo(speaker, now, intent(prompt), channel));
+      if (turn) {
+        const rosterReply = personal && question && question.topic === 'team' && turn.thread.topic === 'mission';
+        context = JSON.stringify(
+          rosterReply ? { ...turn.thread, roster: eligible.map((person) => person.id) } : turn.thread,
+        );
+      }
     }
   } else if (returning) {
     speaker = returning;
@@ -338,9 +400,7 @@ export async function radio(
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11, ?13, ?14, ?15, ?16 FROM (${member})
      WHERE room = ?4 AND audience IS ?5 AND ${listening}
        ${letter ? unchangedNotes : ''}
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1
-         AND pilot IN (?7,?14,json_extract(?13,'$.invite'),json_extract(?13,'$.citation'),?18)
-         AND (muted = 1 OR bond = 'blocked'))
+       AND ${audiblePilots('?13', '?7, ?14, ?18')}
        AND (coalesce(json_extract(?13,'$.initiative'),0)=0 OR
          (json_extract(?4,'$[0]')='attachment' AND json_extract(?4,'$[1]')=?1 AND ?5 IS NULL
           AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id=?1 AND invites=0)

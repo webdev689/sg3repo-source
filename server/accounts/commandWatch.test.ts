@@ -220,12 +220,12 @@ test('a shared sortie unlocks a personal request, dialogue and memory without se
   assert.equal(ask.bond, 'request');
   assert.equal(ask.shared, 2);
   assert.match(ask.line, /Raum/);
-  assert.equal(contact(await ben.read(), id).memory, '');
+  assert.equal(contact(await ben.read(), id).shared, 0);
   assert.equal(contact(await ada.order('friend', id), id).bond, 'friend');
   const hail = contact(await ada.order('hail', id), id);
   const plan = contact(await ada.order('plan', id), id);
   assert.ok(hail.line && plan.line && hail.line !== plan.line);
-  assert.equal(contact(await ada.order('recall', id), id).line, ask.memory);
+  assert.equal(contact(await ada.order('recall', id), id).line, 'We made it off Raum.');
   assert.equal(contact(await ada.order('mute', id), id).line, '');
   assert.equal((await ada.tryOrder('hail', id)).status, 409);
   assert.equal(await rows('chat_lines'), 0);

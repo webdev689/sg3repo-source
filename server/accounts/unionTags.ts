@@ -4,7 +4,7 @@ import { savedGame, SLOTS } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
 import type { Present } from './places.ts';
 
-export const games = JSON.stringify(Array.from({ length: SLOTS }, (_, slot) => savedGame(slot)));
+export const games = JSON.stringify(Array.from({ length: SLOTS }, (_unused, slot) => savedGame(slot)));
 
 // A passenger's berth survives departure from Court and replaces their orbit.
 // Use the newest live berth, or the exact slot announced by Court or Orbit.
@@ -39,4 +39,15 @@ export async function unionTags(database: Db, people: readonly Pick<Present, 'ac
     .bind(JSON.stringify(rows))
     .all<{ account: string; slot: number; tag: string }>();
   return results;
+}
+
+// Read the roster from the same database batch as the active slot and Company.
+export function publicMembership(database: Db, own: string, now: number) {
+  return database
+    .prepare(
+      `SELECT json_remove(roll,'$._aboard') AS membership,json_extract(roll,'$._aboard') AS passengers,
+    (SELECT actor FROM union_handles WHERE account_id=?1
+    AND game=${playingGame('?1', '?3', true)}) AS actor FROM union_clock`,
+    )
+    .bind(own, now, games);
 }

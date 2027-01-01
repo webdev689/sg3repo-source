@@ -200,7 +200,7 @@ export function opinions(
   if (/^(?:have you ever|do you remember ever|did you ever)\b/.test(line)) {
     const topic = focusWord || point;
     if (/\b(?:lost|miss|loved|loss|hurt|lonely|died)\b/.test(line))
-      return say('listen', 'I can’t claim a human memory of that. Is someone on your mind?', topic, 6);
+      return say('listen', 'I don’t have a memory of that. Is someone on your mind?', topic, 6);
     const lead = 'I don’t have a memory of that. ';
     return say('talk', lead + (topic ? askAbout(topic, voice) : 'Have you?'), topic, 6);
   }

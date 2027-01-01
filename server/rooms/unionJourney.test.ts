@@ -18,12 +18,12 @@ import { redeem } from '../accounts/tickets.ts';
 import { FILES, HOLD, pads } from './missionForTests.ts';
 
 test('two registered commanders fly under one charter and spend their own Writs after a shared win', async () => {
-  const db = accounts();
-  const { database } = db.deps;
-  db.clock.now = now;
+  const service = accounts();
+  const { database } = service.deps;
+  service.clock.now = now;
   async function commander(name: string, seed: number) {
-    let token = await db.named(name, '198.51.100.' + seed);
-    const { id } = (await db.ask('GET', '/v1/me', { token })).body['account'] as { id: string };
+    let token = await service.named(name, '198.51.100.' + seed);
+    const { id } = (await service.ask('GET', '/v1/me', { token })).body['account'] as { id: string };
     const file = {
       ...FILES.ada,
       alias: name,
@@ -34,7 +34,7 @@ test('two registered commanders fly under one charter and spend their own Writs 
     };
     assert.ok(await keepSave(database, id, savedGame(0), JSON.stringify(file), now, true));
     async function post(path: string, body: object = {}) {
-      const answer = await db.ask('POST', '/v1/' + path, {
+      const answer = await service.ask('POST', '/v1/' + path, {
         token,
         body: path === 'chat' ? body : { slot: 0, ...body },
       });
@@ -50,7 +50,7 @@ test('two registered commanders fly under one charter and spend their own Writs 
       return result['view'] as UnionView;
     }
     async function login() {
-      const reply = await db.signIn(name);
+      const reply = await service.signIn(name);
       assert.equal(reply.status, 200);
       token = reply.body['token'] as string;
     }
@@ -115,7 +115,7 @@ test('two registered commanders fly under one charter and spend their own Writs 
       ['Ben', 'AURA'],
     ],
   );
-  assert.equal(await db.rows('tickets'), 0);
+  assert.equal(await service.rows('tickets'), 0);
   for (const page of [lead, wing]) page.says({ ready: true });
   room.pass(3.2);
   await settled();
@@ -130,7 +130,7 @@ test('two registered commanders fly under one charter and spend their own Writs 
   room.pass(2);
   await settled();
   assert.deepEqual(room.paid.map(({ account }) => account).sort(), [ada.id, ben.id].sort());
-  assert.equal(await db.rows('union_receipts'), 1);
+  assert.equal(await service.rows('union_receipts'), 1);
   assert.equal((await ada.union()).union!.missions, 1);
   for (const actor of [ada, ben]) {
     const { me, union } = await actor.union();

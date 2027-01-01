@@ -12,6 +12,7 @@ export interface ChatState {
   readonly company: boolean;
   readonly radio?: boolean;
   readonly deployedRadio?: boolean;
+  /** Who is not heard, as `speakerOf` names them. */
   readonly blocked: readonly string[];
 }
 
@@ -21,7 +22,7 @@ export interface ChatAsk {
   readonly channel: ChatChannel;
   readonly scope?: string;
   readonly localAir?: string;
-  readonly airMute?: { name: string; muted: boolean; session: number };
+  readonly airMute?: { pilot: string; muted: boolean; session: number };
   readonly text?: string;
   readonly id?: string;
   readonly block?: string;

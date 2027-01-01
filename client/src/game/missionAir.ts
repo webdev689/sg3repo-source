@@ -38,7 +38,7 @@ function bearing(mate: Squadmate, previous: number, t: number) {
 function connect(
   run: FieldRun,
   watch: Watch | undefined,
-  allowed: (name: string) => boolean,
+  allowed: (pilot: string) => boolean,
   previous: number,
 ): Speaker[] {
   const { squad, company, p, members, t } = run;
@@ -81,12 +81,12 @@ function connect(
         company.owners[slot] !== seat ||
         !mate.automated ||
         !mate.away ||
-        company.names[seat] !== soldier.call
+        company.names[seat] !== row.name
       )
         continue;
     } else if (seat !== undefined || mate.automated || mate.away) continue;
     const pilot = watch.deployed.find((person) => person.id === row.id);
-    if (!pilot || soldier.call !== 'AI ' + pilot.name || !allowed(pilot.name)) continue;
+    if (!pilot || row.name !== pilot.name || !allowed(pilot.id)) continue;
     const card = watch.contacts.find((person) => person.id === row.id);
     if (
       !card ||
@@ -106,7 +106,7 @@ function connect(
       seed: soldier.seed,
       gap,
       health: (100 * body.hp) / body.most,
-      style: fieldStyleOf(row, card),
+      style: fieldStyleOf(row),
       helping: squad.mates.some((patient) => !patient.out && patient.fall?.by === slot),
       firing: !!mate.trace && t >= mate.trace.born && t - mate.trace.born < 0.32,
       hit: bearing(mate, previous, t),
@@ -123,7 +123,7 @@ function connect(
 
 export class MissionAir {
   watch: () => Watch | undefined = () => undefined;
-  allowed: (name: string) => boolean = () => true;
+  allowed: (pilot: string) => boolean = () => true;
   private readonly air = new CommandAir();
   private clock = -1;
   private party = '';
@@ -156,7 +156,7 @@ export class MissionAir {
 
   connect(chat: ChatDesk, social: SocialLink) {
     this.watch = () => social.ties?.watch;
-    this.allowed = (name) => chat.hearAir(name);
+    this.allowed = (pilot) => chat.hearAir(pilot);
     chat.localAir = (verb) => this.request(verb);
   }
 
@@ -228,7 +228,8 @@ export class MissionAir {
     );
     if (!line) return this.playing ? { note: this.playing, say: '' } : null;
     const { slot, seed } = peers.find((peer) => peer.id === line.id)!;
-    const who = '[AI] ' + unionName(line.name);
+    const tag = run.company?.airRoster?.[slot]?.tag;
+    const who = tag && /^[A-Z]{4}$/u.test(tag) ? line.name + ' [' + tag + ']' : unionName(line.name);
     const end = t + Math.min(3.4, Math.max(1.45, 0.88 + line.text.length * 0.057));
     this.playing = {
       who,
@@ -237,7 +238,7 @@ export class MissionAir {
       born: t,
       end,
       voice: {
-        speaker: who,
+        speaker: line.name,
         identity: 'soldier/' + seed,
         channel: 'radio',
         slot,

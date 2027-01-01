@@ -3,26 +3,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { City } from '../gpu/raumData.ts';
 import { lens, type View } from '../gpu/raumPath.ts';
+import { basis, project } from '../mission/render/geometry.ts';
+import { drawMates } from '../mission/scene/squadHud.ts';
+import { setFrame, type Frame } from '../mission/scene/frame.ts';
+import { REF_SCREEN } from '../mission/scene/screen.ts';
+import { kit } from '../platform/kitSurface.ts';
+import type { CompanyMembers } from '../platform/social.ts';
+import type { Run } from '../mission/run.ts';
 import { CommanderPlates, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
 const rey: CommanderPresence = { id: 'rey', name: 'Rey', level: 0, x: 0, z: -8 };
 const tor: CommanderPresence = { id: 'tor', name: 'Tor', level: 100, x: 0, z: -8.1, title: 'Sun Keeper' };
 const view = lens([0, 1.65, 0], 0, 0, 0, Math.PI / 2);
 
-function render(
-  people: CommanderPresence[],
-  opts: {
-    plates?: CommanderPlates;
-    width?: number;
-    height?: number;
-    time?: number;
-    walls?: City['blocks'];
-    camera?: View;
-    hud?: Parameters<CommanderPlates['draw']>[8];
-  } = {},
-) {
+function capture() {
   const measurements = new Map<string, string>();
-  const text: { word: string; font: string; x: number; y: number; alpha: number }[] = [];
+  const text: { word: string; font: string; x: number; y: number; alpha: number; ink: string }[] = [];
   const boxes: { x: number; y: number; w: number; h: number; ink: string }[] = [];
   const strips: { left: number; right: number; top: number; bottom: number }[] = [];
   const noop = () => undefined;
@@ -34,6 +30,7 @@ function render(
     globalAlpha: 1,
     save: noop,
     restore: noop,
+    strokeText: noop,
     beginPath: () => (vertices.length = 0),
     moveTo: vertex,
     lineTo: vertex,
@@ -52,16 +49,34 @@ function render(
       boxes.push({ x, y, w, h, ink: this.fillStyle });
     },
     fillText(word: string, x: number, y: number) {
-      text.push({ word, font: this.font, x, y, alpha: this.globalAlpha });
+      text.push({ word, font: this.font, x, y, alpha: this.globalAlpha, ink: this.fillStyle });
     },
     measureText(word: string) {
       measurements.set(word, this.font);
       return { width: Array.from(word).length * 7 };
     },
   };
+  const ctx = ink as unknown as OffscreenCanvasRenderingContext2D;
+  const result = () => ({ text, boxes, strips, measurements, words: text.map((line) => line.word) });
+  return { ctx, result };
+}
+
+function render(
+  people: CommanderPresence[],
+  opts: {
+    plates?: CommanderPlates;
+    width?: number;
+    height?: number;
+    time?: number;
+    walls?: City['blocks'];
+    camera?: View;
+    hud?: Parameters<CommanderPlates['draw']>[8];
+  } = {},
+) {
+  const { ctx, result } = capture();
   const plates = opts.plates ?? new CommanderPlates();
   plates.draw(
-    ink as unknown as OffscreenCanvasRenderingContext2D,
+    ctx,
     opts.width ?? 768,
     opts.height ?? 432,
     opts.camera ?? view,
@@ -71,7 +86,7 @@ function render(
     opts.time ?? 1,
     opts.hud,
   );
-  return { text, boxes, strips, measurements, words: text.map((line) => line.word) };
+  return result();
 }
 
 test('Only visible remote identities get a single plate', () => {
@@ -369,4 +384,160 @@ test('the live tag follows the name, refreshes a cached plate and survives narro
     updateUnionTags([]);
   }
   assert.deepEqual(render([rey], { plates }).words, ['Rey', '1']);
+});
+
+function fieldTags(
+  mates: object[],
+  options: { wall?: boolean; riding?: boolean; reserve?: boolean; companyMembers?: CompanyMembers } = {},
+) {
+  const { wall, riding, reserve } = options;
+  const { ctx, result } = capture();
+  const marked: number[] = [];
+  const run = {
+    t: 4,
+    p: { x: 0, z: 0 },
+    craters: [],
+    squad: { me: 0, mates: mates.map((mate, i) => ({ slot: i + 1, p: { x: 0, z: -8 }, ...mate })) },
+    company: {
+      seat: 0,
+      level: 4,
+      owners: [0, 0, 1, 0],
+      names: ['Self', 'Rey', 'Tor', reserve ? 'Ash' : 'Ada'],
+      badges: [
+        { level: 3 },
+        { level: 100, title: 'Signal Keeper', account: 'Birch' },
+        { level: 18, account: 'Rey' },
+        reserve ? { level: 17 } : { level: 29, title: 'Pathfinder' },
+      ],
+      airRoster: [null, null, { id: 'p42', name: 'Ash', reserve: false, style: undefined, level: 17 }, null],
+    },
+    vehicles: [{ id: 7, x: 0, y: 0, z: -8, frame: 'panther' }],
+    ride: riding ? { id: 7 } : null,
+  } as unknown as Run;
+  const cam = { x: 0, y: 1.65, z: 0, yaw: 0, pitch: 0, fov: view.fov };
+  const solid = { building: 'house', x: 0, z: -4, y: 2, w: 4, d: 0.2, h: 4, yaw: 0 };
+  setFrame({
+    run,
+    ctx,
+    companyMembers: options.companyMembers,
+    screen: REF_SCREEN,
+    prefs: { steady: true },
+    g: { cam, project: (x: number, y: number, z: number) => project(cam, basis(cam), x, y, z) },
+    field: { height: () => 0, solids: [solid], stands: () => wall },
+  } as unknown as Frame);
+  drawMates(run, (x) => marked.push(x));
+  return { ...result(), marked };
+}
+
+test('the field paints the same title, callsign and level as Sol Court for the current seat, even on another pad', () => {
+  const hud = { companyMembers: [{ name: 'Birch' }] };
+  const court = render([{ ...rey, y: 2.06, account: 'Birch', level: 100, title: 'Signal Keeper' }], { hud });
+  const field = fieldTags([{ seat: 1 }], hud);
+  assert.deepEqual(field.text, court.text);
+  assert.deepEqual(field.boxes, court.boxes);
+  assert.deepEqual(field.strips, court.strips);
+  assert.equal(field.text[1]!.ink, kit.company);
+  assert.equal(field.boxes[1]!.ink, kit.company);
+  assert.equal(field.text[0]!.ink, '#84e2d2', 'earned title keeps its own ribbon');
+  assert.deepEqual(fieldTags([{ seat: 2 }]).words, ['Tor', '18']);
+  assert.deepEqual(fieldTags([{}]).words, ['Pad 2'], 'a recruit has only a callsign');
+  assert.deepEqual(fieldTags([{ seat: 0 }, { seat: 1, out: true }]).words, []);
+});
+
+test('Sol Court follows membership on the same cached plate, including paused players and duplicate callsigns', () => {
+  const plates = new CommanderPlates();
+  const person = { ...rey, account: 'Birch' };
+  const hud = { companyMembers: [{ name: 'Birch' }] };
+  const before = render([person], { plates });
+  const joined = render([{ ...person, busy: true }], { plates, hud, time: 1.01 });
+  assert.equal(joined.text[0]!.ink, kit.company);
+  assert.equal(joined.boxes[0]!.ink, kit.company);
+  assert.deepEqual(joined.words, ['Rey']);
+  const left = render([person], { plates, hud: { companyMembers: [] }, time: 1.02 });
+  assert.deepEqual(left.text, before.text);
+  assert.deepEqual(left.boxes, before.boxes);
+  for (const account of ['Other', null]) {
+    const stranger = render([{ ...person, name: 'Birch', account }], { plates, hud, time: 1.03 });
+    assert.equal(stranger.text[0]!.ink, '#fff5df');
+    assert.equal(stranger.boxes[0]!.ink, '#efbd80');
+  }
+});
+
+test('a player leaving the Company stays on the mission without green, even in a shared vehicle', () => {
+  const riders = [
+    { seat: 1, aboard: 7 },
+    { seat: 2, aboard: 7 },
+  ];
+  const sample = (companyMembers: CompanyMembers) => {
+    const { text } = fieldTags(riders, { companyMembers });
+    return ['Rey', 'Tor'].map((name) => text.find(({ word }) => word === name)?.ink);
+  };
+  assert.deepEqual(sample([{ name: 'Birch' }]), [kit.company, '#fff5df']);
+  assert.deepEqual(sample([{ name: 'Rey' }]), ['#fff5df', kit.company]);
+  assert.deepEqual(sample(undefined), ['#fff5df', '#fff5df']);
+});
+
+test('an AI commander wears a player’s plate, in a reserve seat or without one, never a namesake’s green', () => {
+  const player = fieldTags([{ seat: 2 }]);
+  const hud = { reserve: true, companyMembers: [{ name: 'Ash' }] };
+  const reserve = fieldTags([{ seat: 3 }], hud);
+  assert.deepEqual(reserve.words, ['Ash', '17']);
+  // The second of the two stands on the third pad, which the room filled with an assigned commander.
+  const assigned = fieldTags([{ out: true }, {}], hud);
+  assert.deepEqual(assigned.words, ['Ash', '17']);
+  for (const { text, boxes } of [reserve, assigned]) {
+    assert.deepEqual(
+      text.map(({ font, ink }) => [font, ink]),
+      player.text.map(({ font, ink }) => [font, ink]),
+    );
+    assert.deepEqual(
+      boxes.map(({ w, h, ink }) => [w, h, ink]),
+      player.boxes.map(({ w, h, ink }) => [w, h, ink]),
+    );
+  }
+});
+
+test('a recruit’s callsign is measured once, not again on every frame', () => {
+  assert.deepEqual(fieldTags([{}]).words, ['Pad 2']);
+  assert.equal(fieldTags([{}]).measurements.size, 0);
+});
+
+test('a wall removes the plate immediately but keeps rescue signals, and vehicle occupants stack outside our ride', () => {
+  const down = [{ seat: 1, fall: { state: 'down', by: null } }];
+  assert.deepEqual(fieldTags(down).words, ['Signal Keeper', 'Rey', '100']);
+  const hidden = fieldTags(down, { wall: true });
+  assert.deepEqual(hidden.marked, [0]);
+  assert.deepEqual(hidden.words, []);
+  const riders = [
+    { seat: 1, aboard: 7 },
+    { seat: 2, aboard: 7 },
+  ];
+  const visible = fieldTags(riders);
+  assert.deepEqual(visible.words, ['Signal Keeper', 'Rey', '100', 'Tor', '18']);
+  assert.ok(visible.strips[2]!.bottom < visible.strips[1]!.top);
+  assert.deepEqual(fieldTags(riders, { riding: true }).words, []);
+  const full = fieldTags([...riders, { seat: 3, aboard: 7 }]);
+  assert.deepEqual(full.words.slice(5), ['Pathfinder', 'Ada', '29']);
+  const [first, , , third] = full.strips;
+  assert.ok(third!.right < first!.left || third!.left > first!.right);
+  assert.ok(full.strips.every(({ top }) => top > 80));
+});
+
+test('Company green belongs to the human account and each Union suffix stays with its commander in the field', () => {
+  const hud = { companyMembers: [{ name: 'Birch' }, { name: 'Ash' }] };
+  try {
+    updateUnionTags([
+      ['Rey', 'MINT'],
+      ['Ash', 'DAWN'],
+    ]);
+    const human = fieldTags([{ seat: 1 }], hud);
+    assert.equal(human.text.find(({ word }) => word === 'Rey [MINT]')?.ink, kit.company);
+    const assigned = fieldTags([{ out: true }, {}], hud);
+    assert.deepEqual(assigned.words, ['Ash [DAWN]', '17']);
+    assert.notEqual(assigned.text[0]!.ink, kit.company);
+    const relief = fieldTags([{ seat: 3 }], { ...hud, reserve: true });
+    assert.deepEqual(relief.words, assigned.words);
+  } finally {
+    updateUnionTags([]);
+  }
 });

@@ -66,7 +66,7 @@ struct Surface {
  var material=i32(kind);
  if(model[0].w>0.){
    // Reuse Iron Vow at flight scale, bow -X to -Z. The unmarked plates
-   // receive city lighting, heat and damage independently of the registry.
+   // receive city lighting and damage independently of the registry.
    local=vec3f(-p.z,p.y,p.x)*model[0].w;
    normal=vec3f(-n.z,n.y,n.x);
    material+=34;
@@ -80,7 +80,7 @@ struct Surface {
  let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.||model[0].w>0.);
  // A person's card stands upright: the light alone reads what its normal holds there.
  let facing=select(normal,vec3f(n.x,0.,n.z),isPerson(material));
- return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,material,vec4f(local,select(select(0.,1.,model[0].w>0.&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
+ return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,material,vec4f(local,select(select(0.,1.,model[1].w>0.&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
  if(u.wards.w< -1.){return .55;}
@@ -399,14 +399,14 @@ fn surface(a:Surface)->vec4f{
    col=mix(col,col*.09+vec3f(.54,.12,.03)*select(0.,1.,hole>.78),burn);
  }
  if(a.skin.w>.5){
-  // Radiant heat collects on the nose, ventral tiles, armour chines and drive housings.
+  // Radiant heat collects on the nose, ventral tiles, cowl rims and swept leading edges.
   let q=a.skin.xyz;
   let span=abs(q.x);
   let lower=1.-smoothstep(-2.7,.72,q.y);
   let facing=pow(1.-abs(dot(n,v)),2.);
-  let bow=1.-smoothstep(-14.8,-9.,q.z);
-  let lip=exp(-abs(q.z-8.7)*.98)*smoothstep(2.7,3.45,span);
-  let chine=exp(-abs(q.z-(1.45*span-15.8))*.69)*smoothstep(1.4,2.9,span);
+  let bow=1.-smoothstep(-15.6,-8.,q.z);
+  let lip=exp(-abs(q.z+3.12)*1.58)*smoothstep(3.8,4.6,span);
+  let chine=exp(-abs(q.z-(2.05*span-15.9))*.56)*smoothstep(7.,9.,span);
   let leading=clamp(bow+.95*lip+.95*chine+lower*.43,0.,1.);
   let load=smoothstep(21.,22.65,t)*(1.-smoothstep(25.25,28.65,t));
   let tiles=cellCode(floor(q.xz*vec2f(1.4,2.)));

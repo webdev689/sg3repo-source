@@ -552,9 +552,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         }
       }
     }
-    if (cam.shuttle) wake(cam, cam.shuttle, t, quad, glow);
+    if (cam.shuttle) wake(cam, cam.shuttle, t, quad, glow, 'kestrel');
     if (ground && !deck && city.pulse) {
-      if (rescue) wake(cam, rescue, t, quad, glow, city.pulse.damage);
+      if (rescue) wake(cam, rescue, t, quad, glow, 'keel', city.pulse.damage);
       shiftLights(cam, t, city.pulse, rescue, inFrame, card, glow, steady);
     }
     if (ground && !deck) {

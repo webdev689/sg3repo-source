@@ -13,7 +13,9 @@ import {
   callOf,
   commands,
   drawMates,
+  drawSquad,
   nameRow,
+  obeys,
   orderCell,
   squadChoices,
   squadHint,
@@ -283,4 +285,34 @@ test('squad names on the field and compact roster follow current Union membershi
     updateUnionTags([]);
   }
   assert.equal(callOf(run, 1), 'Quill Rising');
+});
+
+test('the squad list marks every commander’s rank, an assigned AI’s too, and leaves a recruit the plain bar', () => {
+  const run = sent();
+  const company = {
+    seat: 0,
+    owners: [0, 1, 0, 0],
+    names: ['Harrow', 'Ash'],
+    airRoster: [null, null, { id: 'p43' }, null],
+  };
+  Object.assign(run.squad!.mates[0]!, { seat: 1, away: true, automated: true });
+  for (const mate of run.squad!.mates) Object.assign(mate, { order: 'follow', p: { ...mate.p, hp: 9, most: 9 } });
+  Object.assign(run, { company, t: 1 });
+  const at = squadLayout(edges, false, 3);
+  const bars: number[] = [];
+  const noop = () => undefined;
+  const ctx = {
+    ...{ save: noop, restore: noop, globalAlpha: 1 },
+    fillRect(x: number, y: number, w: number, h: number) {
+      if (x === at.left + 2 && w === 2 && h === 8) bars.push((y - 3 - at.top) / 15);
+    },
+  };
+  setFrame({ run, ctx, prefs: {}, screen: REF_SCREEN } as unknown as Frame);
+  drawSquad({ glyphs: {} }, run, 'keys', false);
+  assert.deepEqual(bars, [2]);
+  assert.deepEqual(
+    run.squad!.mates.map((mate) => obeys(run.company, mate)),
+    [false, true, true],
+    'an assigned commander still takes orders',
+  );
 });

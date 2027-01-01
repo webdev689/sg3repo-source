@@ -22,7 +22,7 @@ import { validPilot } from './commandRecords.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
 import type { Foundry } from '../../shared/armory.ts';
-import { games as slots, playingGame } from './unionTags.ts';
+import { games as slots, playingGame, publicMembership } from './unionTags.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { HOUR, MINUTE } from './limits.ts';
 
@@ -122,13 +122,7 @@ export async function desk(database: Db, own: string, now: number) {
            AND account_id IN (SELECT value FROM json_each(?3))) AS excluded`,
       )
       .bind(own, now, JSON.stringify(company?.members ?? [own]), slots),
-    database
-      .prepare(
-        `SELECT json_remove(roll,'$._aboard') AS membership,json_extract(roll,'$._aboard') AS passengers,
-    (SELECT actor FROM union_handles WHERE account_id=?1
-    AND game=${playingGame('?1', '?3', true)}) AS actor FROM union_clock`,
-      )
-      .bind(own, now, slots),
+    publicMembership(database, own, now),
   ]);
   const publicRoll = roll?.results[0];
   const registry = publicRoll?.membership ? (JSON.parse(publicRoll.membership) as Record<string, string>) : null;
@@ -368,8 +362,6 @@ export async function watch(database: Db, own: string, now: number, named = true
     const assigned = party.some((other) => other.id === person.id);
     const muted = !!tie?.muted;
     const report = reports.get(person.id);
-    const approach =
-      (tie?.feeling || person.mind?.field?.drill || person.mind?.field?.plan) && orders(person, tie?.feeling);
     return {
       ...person,
       bond: tie?.bond ?? 'none',
@@ -377,9 +369,7 @@ export async function watch(database: Db, own: string, now: number, named = true
       available: !!(person.online && canInvite(view, own, person.id)),
       invited: !!(preferences.invites && !muted && tie && tie.invited > now && canInvite(view, own, person.id)),
       shared: tie?.bond === 'blocked' ? 0 : (tie?.history ?? 0),
-      memory: tie?.bond === 'blocked' ? '' : (tie?.memory ?? ''),
       ...(tie?.feeling && { connection: tie.feeling }),
-      ...(approach && { approach }),
       ...(report && { reference: report > 0 ? 'endorsed' : 'wary' }),
       line: lastReply(tie, now, lead),
       auxiliary: !!tie?.auxiliary,
@@ -406,6 +396,24 @@ export async function watch(database: Db, own: string, now: number, named = true
   };
 }
 
+/** The watch as a page may have it: who they are and what they do. What moves them stays with the accounts. */
+export function forPage(view: Watch): Watch {
+  const plain = <Person extends Pilot>({ mind: _mind, ...person }: Person) => person;
+  return {
+    ...view,
+    court: view.court.map(plain),
+    orbit: view.orbit.map(plain),
+    party: view.party.map(plain),
+    ...(view.deployed && { deployed: view.deployed.map(plain) }),
+    contacts: view.contacts.map(({ connection, reference: _reference, ...row }) => ({
+      ...plain(row),
+      // shortcut: a page opened before this field went drops every contact without it. Drop it once none is left open.
+      memory: '',
+      ...(connection?.promise && { agreed: true }),
+    })),
+  };
+}
+
 export async function relief(database: Db, own: string, now: number) {
   const { assigned, leader, ties, registry } = await desk(database, own, now);
   if (!assigned.length) return [];
@@ -427,12 +435,12 @@ export async function relief(database: Db, own: string, now: number) {
 }
 
 export async function watchAction(database: Db, own: string, name: unknown, now: number) {
-  if (typeof name !== 'string' || name.length > 36) return 'Choose an AI commander.';
+  if (typeof name !== 'string' || name.length > 36) return 'Choose a commander.';
   if (name === 'host:') return hostRelief(database, own, now);
   if (name === 'standdown:') return closeHost(database, own, now);
   const [verb, id, extra] = name.split(':');
   if (!verb || extra !== undefined || (['fill', 'radio', 'invites', 'leave'].includes(verb) && id !== ''))
-    return 'Choose an AI commander.';
+    return 'Choose a commander.';
   const view = await desk(database, own, now);
   const { preferences, leader, ties, free, busy, assigned } = view;
   if (view.registry && ['leave', 'enlist', 'auxiliary'].includes(verb)) return 'Open the Union hall in Social.';
@@ -464,7 +472,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
     edits.push(database.prepare('UPDATE command_contacts SET auxiliary = 0 WHERE account_id = ?1').bind(own));
     edits.push(database.prepare("UPDATE command_preferences SET regiment = '' WHERE account_id = ?1").bind(own));
   } else {
-    if (!validPilot(id)) return 'Choose an AI commander.';
+    if (!validPilot(id)) return 'Choose a commander.';
     const original = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
     if (view.registry) original.union = view.registry[original.id] ?? '';
     const deployed = (JSON.parse(view.here.deployed ?? '[]') as string[]).includes(id);

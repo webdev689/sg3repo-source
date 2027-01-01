@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { attributed, converse, exchange, initiate, notebook, validNotebook, type Notebook } from '../commandOpen.ts';
-import { facts12, learn12, offered12, forget12 } from './memory12.ts';
+import { facts12, learn12, offered12, remove12 } from './memory12.ts';
 
 function restore(book: Notebook) {
   const restored: unknown = JSON.parse(JSON.stringify(book));
@@ -145,7 +145,7 @@ test('materials can coexist, a correction supersedes them together and pressure 
   assert.deepEqual(active(), ['silver', 'stone']);
   converse(book, 1, 1, 'Actually, the dish is made of glass.');
   assert.deepEqual(active(), ['glass']);
-  assert.ok(forget12(book, 'dish'));
+  assert.ok(remove12(book, (name) => name === 'dish'));
   assert.equal(book.memory12, undefined);
   for (let i = 0; i < 200; i++) {
     assert.ok(

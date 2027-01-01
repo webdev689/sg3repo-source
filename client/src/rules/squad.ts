@@ -7,6 +7,7 @@ import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
 import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
 import type { HeavyState } from './ordnance.ts';
+import type { Start } from '../../../shared/rooms/rally.ts';
 import type { Chair } from './vehicles.ts';
 
 /** What a squad goes down with: the guns, the player's own soldier's, unless it is the one in their file, and the
@@ -33,11 +34,20 @@ export interface Company {
   readonly borrowed?: boolean;
   /** Visiting AI can take a player's orders in a private squad but never bring back personal cargo. */
   readonly relief?: readonly number[];
-  readonly airRoster?: readonly ({ id: string; reserve: boolean; style: string | undefined } | null)[];
+  /** The AI commander who sent the starfarer on each pad. */
+  readonly airRoster?: readonly ({
+    id: string;
+    name: string;
+    tag?: string;
+    reserve: boolean;
+    style: string | undefined;
+    level: number;
+  } | null)[];
   readonly seat: number;
   readonly names: readonly string[];
   /** Optional authoritative Union tags, by the same seat as names. */
   readonly tags?: readonly string[] | undefined;
+  readonly badges?: Start['badges'];
   readonly owners: readonly number[];
   /** How hard the mission is, 0 for Easy to 4 for Grim. */
   readonly level: number;

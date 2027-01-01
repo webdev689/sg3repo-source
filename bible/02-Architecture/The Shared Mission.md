@@ -39,9 +39,17 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **At the pads** each is ready with a press. Once all there are ready, they wait up to 30 s for whoever is elsewhere,
   and then there is a count of three that anyone can call off. A mission changed after that closes the pads and asks
   everyone again.
-- **On the mission** every other commander has their name over them and on the squad's rows, with their health, how far
-  off they are and whether they are away. Each gives orders to their own crew alone. Whoever is down is revived or
-  carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
+- **On the mission** other commanders, AI ones too, wear the Sol Court nameplate with their callsign and level, and a
+  player's equipped, earned title. The room sends the badge by seat, with a player's public username.
+  An AI commander sends one of their own starfarers, as a player does (`Soldier.relief` in `rally.ts`, from the
+  accounts alone). Their callsign and level stand on the plate, the squad row, the pad and the radio; the starfarer
+  speaks, is hurt and comes home under their own name. One assigned to one player's squad has no seat, so both come
+  with the soldier.
+  Social colours the name and level square green while that username belongs to your Company, never by callsign. The
+  badge follows control in Last Stand, and goes back to the AI commander who takes a borrowed seat back. A player's own
+  recruits keep the plain callsign. The squad rows show names, health, distance and who is away, with a rank mark by
+  every commander and a plain bar by a recruit. Each gives orders to their own crew alone. Whoever is down is revived
+  or carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
   the others see, hear and are hurt by ([[Ordnance]]).
 - **The pause menu** takes the player's hands off their soldier and stops nothing: it says the mission is live. One who
   is on it alone stops it, as the room takes no tick without them. Leaving from it asks first (`menuConfirm.ts`), with

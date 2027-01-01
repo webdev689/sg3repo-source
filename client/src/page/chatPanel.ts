@@ -1,6 +1,6 @@
 import { unionName } from '../platform/unionTags.ts';
 import { airRequests } from '../../../shared/commandAir.ts';
-import { CHAT_LENGTH, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
+import { CHAT_LENGTH, speakerOf, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
 import type { Pad } from '../platform/input.ts';
 import { ChatBook, channelNames, channelReason, channels } from './chatBook.ts';
@@ -32,10 +32,10 @@ const clock = (stamp: number) => {
 const senderName = (line: ChatLine) =>
   unionName(line.pilot ? line.name.replace(/^\[AI\] /u, '') : line.name, line.tag ?? (line.pilot ? undefined : ''));
 export function chatRow(line: ChatLine, self: string) {
-  const { id, name, text, at } = line;
+  const { id, text, at } = line;
   const display = plainText(senderName(line));
   const sender =
-    name === self
+    speakerOf(line) === self
       ? `<strong>${display}</strong>`
       : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${display}">${display}</button>`;
   return `<p><time>${clock(at)}</time><span>${sender} <bdi dir="auto">${plainText(text)}</bdi></span></p>`;
@@ -374,10 +374,10 @@ export class ChatPanel {
     delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     this.tools.replaceChildren();
-    for (const name of this.book.muted)
+    for (const [speaker, name] of this.book.muted)
       this.option('Unmute ' + name, () => {
-        this.book.muted.delete(name);
-        this.book.airMute(name, false);
+        this.book.muted.delete(speaker);
+        if (speaker.startsWith('ai:')) this.book.airMute(speaker.slice(3), false);
         this.book.room.message = name + ' unmuted.';
         this.dismiss();
         this.render();

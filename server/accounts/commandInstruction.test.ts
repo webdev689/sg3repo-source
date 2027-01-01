@@ -125,7 +125,7 @@ test('correction, refusal, conflict, hypothetical speech and interrupted readbac
   assert.equal(turn('yes', confused.thread).thread.learn, undefined);
   assert.equal(turn('Hold.', confused.thread).thread.question, 'confirm');
   const tangent = turn('Who are you?', one.thread);
-  assert.match(tangent.text, /AI commander/);
+  assert.match(tangent.text, /I’m Voss, a medic/);
   assert.equal(converse(voss, 0, 'yes', 'company', tangent.thread, bond)?.thread.learn, undefined);
   const back = turn('Back to that drill.', tangent.thread);
   assert.equal(back.thread.question, 'confirm');

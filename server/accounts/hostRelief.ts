@@ -26,7 +26,7 @@ export async function hostRelief(database: Db, own: string, now: number): Promis
       .prepare('INSERT INTO command_hosts (company_id, account_id) SELECT id, leader_id FROM companies WHERE id = ?1')
       .bind(id),
   ]);
-  return created?.meta.changes ? null : 'Host before launch, with an AI squadmate and no other Company.';
+  return created?.meta.changes ? null : 'Host before launch, with a squadmate and no other Company.';
 }
 
 export async function closeHost(database: Db, own: string, now = Date.now()): Promise<string | null> {

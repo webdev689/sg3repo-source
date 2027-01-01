@@ -1,4 +1,3 @@
-import { encodePlan } from '../../../shared/commandPlan.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Contact, Watch } from '../../../shared/commanders.ts';
@@ -29,7 +28,6 @@ const pilot: Contact = {
   assigned: false,
   invited: true,
   shared: 3,
-  memory: 'Held the hill.',
   line: 'Meet <me> there.',
   muted: false,
   auxiliary: false,
@@ -60,11 +58,23 @@ function service(change: Partial<Contact> = {}, prefs: Partial<Watch> = {}) {
   });
 }
 
+test('a commander who is a friend is counted with the friends', () => {
+  const data = service();
+  assert.match(groupHeading(data, 'friends'), /0 \/ 0 online/);
+  const [row, ...others] = data.watch!.contacts;
+  const met = {
+    ...data,
+    watch: { ...data.watch!, contacts: [{ ...row!, bond: 'friend' as const, online: true }, ...others] },
+  };
+  assert.match(groupHeading(met, 'friends'), /1 \/ 1 online/);
+  assert.match(groupHeading(met, 'game'), /1 player/);
+});
+
 test('AI inspection and offers never claim human counts, memberships or action buttons', () => {
   const data = service();
   assert.match(groupHeading(data, 'game'), /1 player/);
-  assert.match(groupList(data, 'game'), /data-player="ai:p15".*Lowell.*>AI</);
-  assert.match(groupList(data, 'union'), /Post for 10 minutes.*AI departures.*Defense · Normal/s);
+  assert.match(groupList(data, 'game'), /Commanders · 1<.*data-player="ai:p15".*Lowell.*aria-label="O(?:n|ff)line"/s);
+  assert.match(groupList(data, 'union'), /Post for 10 minutes.*>Wings recruiting<.*Defense · Normal/s);
   assert.equal(watchRequests(data), 1);
   const card = playerDetails(data, 'ai:p15', true, null, '');
   assert.match(card, /134 sorties · 83 wins · 3 together/);
@@ -106,7 +116,7 @@ test('chat suggestions follow the actual channel, transfers and the current acco
   assert.match(card({}), /In Sol Court chat/);
   assert.doesNotMatch(card({ localPilots: [] }), /chat, try/);
   assert.doesNotMatch(card({ place: 'orbit' }), /chat, try/);
-  assert.doesNotMatch(card({ account: 'guest' }), /together|Held the hill|AI radio|data-watch|chat, try/);
+  assert.doesNotMatch(card({ account: 'guest' }), /together|<b>Radio|data-watch|chat, try/);
   const watch = { ...data.watch!, court: [], orbit: [pilot] };
   assert.match(card({ place: 'orbit', watch }), /In Orbit chat/);
   const ready = { ...watch, orbit: [], party: [pilot] };
@@ -128,7 +138,7 @@ test('blocks, guests and changes of leader revoke stale commands, while auxiliar
   assert.equal(watchOrder(data, 'ai:p15', 'hail'), undefined);
   assert.equal(watchOrder({ ...service(), account: 'guest' }, 'ai:p15', 'hail'), undefined);
   const other = service({ muted: true, bond: 'friend', auxiliary: true }, { leader: false, union: 'Salt Company' });
-  assert.match(groupList(other, 'union'), /Salt Company · AI Union.*Auxiliary/s);
+  assert.match(groupList(other, 'union'), /<b>Salt Company<\/b>.*Auxiliary/s);
   assert.equal(watchOrder(other, '', 'leave'), 'leave:');
   assert.equal(watchOrder(other, '', 'fill'), undefined);
   assert.equal(watchOrder(other, 'ai:p15', 'invite'), undefined);
@@ -157,87 +167,32 @@ test('active flights hide unavailable actions and retain recent squadmates in Fr
   assert.equal(watchOrder(active, 'ai:p15', 'block'), 'block:p15');
 });
 
-test('the service card shows real branch data, shared memories and plans only to the owner', () => {
-  const data = service({
-    mind: {
-      field: {
-        drill: { when: 'down', act: 'rescue', by: 'nearest', then: 'cover' },
-        style: 'Flank',
-        resolve: 70,
-        caution: 10,
-        focus: 67,
-        rescue: 56,
-        reason: 'I watch the left.',
-      },
-      campaign: { mentor: 'Pike', standing: 'Trainee', history: ['I trained with Pike.'] },
-      mood: 'Weary',
-      goal: 'Regroup',
-      nerve: 42,
-      warmth: 50,
-      loyalty: 78,
-      reputation: 52,
-      friend: 'Pike',
-      rival: 'Voss',
-      memory: 'Voss and I finally cleared the air.',
-    },
-    approach: { style: 'Guard', resolve: 58, caution: 42, focus: 50, rescue: 40 },
-    connection: {
-      lesson: 'Wick helped my soldier.',
-      trust: 65,
-      respect: 57,
-      resentment: 0,
-      episodes: ['Held the hill.', 'Helped <the crew>.'],
-      promise: { difficulty: 'Brutal', condition: 'supplies', state: 'agreed' },
-    },
-  });
-  const panel = (connected: boolean) => playerDetails(data, 'ai:p15', connected, null, '');
-  assert.match(panel(true), /Field tactics.*Flank.*With you · Guard.*Campaign.*Trainee.*Mentor · Pike/s);
-  assert.match(panel(true), /Wick helped/);
-  assert.match(panel(true), /Field drill · nearest rescues, others cover, suppress first if pinned/);
-  assert.doesNotMatch(panel(false), /Wick helped|With you · Guard/);
-  assert.match(panel(true), /Weary · Regroup.*Wingmate · Pike.*Rival · Voss/s);
-  assert.match(panel(true), /Trust 65 · Respect 57 · Resentment 0/);
-  assert.match(panel(true), /Brutal with extra supplies/);
-  assert.match(panel(true), /Helped &lt;the crew&gt;/);
-  assert.match(panel(true), /Recall another run/);
-  assert.equal(panel(true).split('Held the hill.').length, 2);
-  assert.doesNotMatch(panel(false), /Between you|Brutal|Held the hill|Meet &lt;me&gt;/);
-  const row = data.watch!.contacts[0]!;
-  row.assigned = true;
-  assert.match(panel(true), /What have you learned/);
-  row.muted = true;
-  assert.doesNotMatch(panel(true), /What have you learned/);
-  assert.doesNotMatch(panel(true), /cleared the air|Recall another run|Meet &lt;me&gt;/);
-  row.bond = 'blocked';
-  assert.doesNotMatch(panel(true), /Weary|Between you|Held the hill/);
+test('nothing a player reads says which commanders are AI, and the card keeps their service and radio only', () => {
+  const taken = { party: [pilot], hosted: true, union: 'Salt Company' };
+  const sights = [
+    service(),
+    service({ bond: 'friend', invited: false, assigned: true }, taken),
+    service({ bond: 'none', invited: false, online: false, listing: '' }, { leader: false }),
+  ].flatMap((data) => [
+    groupList(data, 'game'),
+    groupList(data, 'friends'),
+    groupList(data, 'union'),
+    playerDetails(data, 'ai:p15', true, null, ''),
+    playerDetails({ ...data, place: 'mission' }, 'ai:p15', true, null, ''),
+  ]);
+  for (const sight of sights) assert.doesNotMatch(sight, /\bAI\b/);
+  const card = playerDetails(service(), 'ai:p15', true, null, '');
+  assert.match(
+    card,
+    /Medic · Careful.*Level 16.*Iron Dawn · Raum.*Grey 14 · Salt Company.*134 sorties.*<b>Radio<\/b>/s,
+  );
+  assert.equal(card.match(/class="soRecord"/g)?.length, 2);
 });
 
-test('the inspection card identifies the actual order and the alternate triggers', () => {
-  const data = service({
-    mind: {
-      field: {
-        plan: encodePlan(2, 2, 2, 3),
-        backup: encodePlan(8, 8, 1, 5),
-        reserve: encodePlan(32, 32, 4, 2),
-        style: 'Guard',
-        resolve: 60,
-        caution: 35,
-        rescue: 50,
-        focus: 50,
-        reason: 'Waiting.',
-      },
-      mood: 'Ready',
-      goal: 'Train the crew',
-      nerve: 50,
-      warmth: 50,
-      loyalty: 50,
-      reputation: 50,
-    },
-  });
-  const screen = playerDetails(data, 'ai:p15', true, null, '');
-  assert.match(screen, /Field discovery · split up → give cover, then regroup/);
-  assert.match(screen, /Alternative · extracting → hold position, then push forward/);
-  assert.match(screen, /Alternative · hurt badly → flank, then give cover/);
+test('a commander who agreed a run stays a contact before the first mission together', () => {
+  const met = { bond: 'none', shared: 0, invited: false } as const;
+  assert.doesNotMatch(groupList(service(met), 'friends'), /Lowell/);
+  assert.match(groupList(service({ ...met, agreed: true }), 'friends'), /Lowell/);
 });
 
 test('a listing is answered, an invitation is taken up, and whoever then leads is told from the rest', () => {

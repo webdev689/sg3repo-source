@@ -198,7 +198,7 @@ test('receipt replay and a rejected pay cannot mint memories, a real rescue surv
   const roster = await watch(database, id, now + HOUR);
   const pilot = roster.contacts.find((person) => person.id === 'p7')!;
   assert.equal(pilot.shared, 1);
-  assert.match(pilot.memory, /back on their feet/);
+  assert.match(pilot.connection!.episodes[0]!, /back on their feet/);
 });
 
 test('flight ownership survives a change of duty and locks the complete set of pilots or none', async () => {

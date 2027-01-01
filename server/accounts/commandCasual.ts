@@ -1,5 +1,6 @@
 import { cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
+import { asksIfReal, HONEST } from './commandHonesty.ts';
 import { label, normalize, privateData, refer } from './commandCasualRead.ts';
 import { cast, domain, thing, upper } from './commandCasualWorld.ts';
 import {
@@ -180,16 +181,8 @@ export function casualTurn(state: Casual, id: number, day: number, input: string
           ),
     );
   }
-  if (
-    /^(?:who are you|are you (?:an? )?(?:ai|bot|human|person|alive|real|sentient)|are you actually|what are you$|do you (?:actually )?(?:feel|have feelings)|are your feelings real|how do you work)/.test(
-      line,
-    ) &&
-    !/about\b/.test(line)
-  ) {
-    return say(
-      'answer',
-      'I’m an AI commander. I can follow parts of our conversation. I don’t have a human life off the radio.',
-    );
+  if (asksIfReal(line) || /^are you (?:really |actually )?(?:alive|conscious)$/.test(line)) {
+    return say('answer', HONEST);
   }
   if (
     /^(?:i (?:need|want|could use) (?:a )?hug|can i have a hug|hug me|i need (?:someone|somebody) to talk to)/.test(

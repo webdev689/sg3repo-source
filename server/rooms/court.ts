@@ -10,12 +10,11 @@ import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { gestures } from '../../shared/rooms/courtGestures.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
-import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import { canonicalOutfit, outfitBits, uniformOf } from '../../shared/crew/look.ts';
-import { noTitle } from '../../shared/crew/titles.ts';
 import { presetId } from '../../shared/crew/marketBanners.ts';
 import { callsignOf } from '../accounts/names.ts';
 import type { Flown } from '../accounts/vessels.ts';
+import { earnedTitle, levelOf } from './commanderBadge.ts';
 import { finished, welcomeBytes } from './fromRoom.ts';
 
 /** How many times a second the city says who is there, as often as a page says where it is. */
@@ -83,7 +82,6 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
     // A file that is no JSON names no one.
   }
   const { alias, pledge, haul, titles } = file;
-  const { level } = careerOf(Number(haul?.bank?.credits ?? 0));
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
   return {
     id,
@@ -94,7 +92,7 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
     account,
     name: callsignOf(alias),
     pledge: pledged ? pledge : null,
-    level,
+    level: levelOf(haul),
     titles: Array.isArray(titles) ? titles : [],
     here: null,
     said: 0,
@@ -201,7 +199,7 @@ export function openCourtDoor(
         ];
         const look = Person.createLookVector(builder, here.look);
         const { when, x, z, yaw, walking } = here;
-        const title = titles.includes(here.title) ? here.title : noTitle;
+        const title = earnedTitle(here.title, titles);
         return [
           Person.createPerson(
             builder,

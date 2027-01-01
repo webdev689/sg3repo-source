@@ -183,7 +183,8 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
  <div class="brKit"><div class="brArm" title="${text(description)}">${rarityFrame(grade?.tier)}<span><b>${text(names)}</b><small>${text(reading)}</small>${space}${protection}</span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
-  readonly role?: string;
+  /** The AI commander who sent them. */
+  readonly sender?: string;
   readonly record: Starfarer | null;
   readonly pack?: CargoGrid;
   readonly name: string;
@@ -225,7 +226,7 @@ export function everyone(
       name,
       call,
       gun: gun ?? undefined,
-      ...(relief && { role: relief.role }),
+      ...(relief && { sender: relief.name }),
       ...(tier !== undefined && { grade: { tier, rarity: lootTier(tier) } }),
     };
   });
@@ -266,7 +267,7 @@ export function squadPanel(
     const one = stood[pad],
       { nth, mate } = spot,
       chosen = !!muster && !mate && nth === pads.chosen,
-      label = one?.role ? ` / AI ${text(one.role)}` : whose(spot, shared),
+      label = one?.sender ? ` / ${text(unionName(one.sender))}` : whose(spot, shared),
       title = `<span>Pad </span>${pad + 1}${label}`;
     const pick =
       muster && !mate
@@ -282,7 +283,7 @@ export function squadPanel(
     const kind = `${one ? '' : ' brEmpty'}${mate || nth ? '' : ' brYou'}`;
     return `<article class="brPad${kind}"${chosen ? ' data-chosen' : ''} aria-label="Pad ${pad + 1}">${inside}${pick}</article>`;
   });
-  const others = stood.filter((one, pad) => one && (one.role || spots[pad]!.mate)).length;
+  const others = stood.filter((one, pad) => one && (one.sender || spots[pad]!.mate)).length;
   const crew = muster?.crew.length
     ? `<div class="brCrew" role="group" aria-label="Crew">${muster.crew.map((each) => tile(each, pads, numbers)).join('')}</div>`
     : `<p>${squadWords(muster, pads, { first: numbers[0]!, others })[1]}</p>`;
@@ -320,7 +321,7 @@ export function planPanel(
   let aid = 'Allied soldiers can revive you while your army has reinforcements and a charge remains.';
   if (many > 1) aid = 'Army medics and players draw from the same pool when reviving a player.';
   if (aiCrew) {
-    aid = 'Army medics revive players. Give direct aid to a downed AI soldier';
+    aid = 'Army medics revive players. Give direct aid to a downed soldier';
     aid += aiCrew > 1 ? ' or send a standing squadmate with Revive.' : '.';
   }
   return `${heading('Mission')}<dl>${rows.join('')}</dl>${kind === 'conquest' ? `<p>${aid}</p>` : ''}`;

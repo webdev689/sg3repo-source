@@ -75,21 +75,21 @@ export function layoutOf(plan: RoomPlan) {
   check(layout, 'Choose a room plan from the Unionmaster.');
   return layout;
 }
-export function roomQuote(plan: RoomPlan, day: number, me: Pick<Member, 'owned'>, union: Pick<Union, 'stock'>) {
+export function roomQuote(plan: RoomPlan, day: number, member: Pick<Member, 'owned'>, union: Pick<Union, 'stock'>) {
   const layout = layoutOf(plan);
   const stores = { ...union.stock },
-    locker = { ...me.owned };
+    locker = { ...member.owned };
   const offers = stock(day);
   let cost = 0,
     donating = 0,
     buying = 0;
   for (const [kind] of layout) {
     if (stores[kind]) {
-      stores[kind]!--;
+      stores[kind]--;
       continue;
     }
     donating++;
-    if (locker[kind]) locker[kind]!--;
+    if (locker[kind]) locker[kind]--;
     else {
       const offer = offers.find((row) => row.item === kind);
       check(offer, 'A piece is missing from the Unionmaster’s stock.');

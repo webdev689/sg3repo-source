@@ -1,6 +1,7 @@
 // The room locks the mission, runs each turn, restores returning players, pays the squad and reports to the war.
 import { mustersAt } from '../../shared/crew/muster.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
+import { missionForRadio, type RadioMission } from '../../shared/rooms/radioMission.ts';
 import {
   type Flight,
   type FlownGround,
@@ -67,6 +68,7 @@ const PIECE = 2 * TICK_HZ;
 const PIECES = 8;
 /** One second of quiet before a heartbeat frame. */
 const QUIET_MOST = TICK_HZ / TOLD_EVERY;
+const EMPTY: Uint8Array = new Uint8Array();
 
 export interface MissionRoom extends Reservations {
   /** Starts the mission of a manifest on its ground; null where the rules refuse it. */
@@ -104,11 +106,10 @@ interface Commander extends AtPads {
   quiet: number;
 }
 
-const EMPTY: Uint8Array = new Uint8Array();
-
 export interface MissionDoor extends RoomDoor {
   /** Whether `account` is one of those whose mission is under way. */
   readonly flying: (account: string) => boolean;
+  readonly radioMission: (account: string) => RadioMission | null;
 }
 
 export function openMissionDoor(parts: MissionRoom): MissionDoor {
@@ -131,7 +132,6 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   let against: War | null = null,
     under: string | null = null;
   let planned: Planned | null = null,
-    /** Whoever leads has locked it in. */
     locked = false,
     review = false,
     /** Whoever leads, while they are at the pads: nobody goes down without them. */
@@ -252,7 +252,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     }
     calm();
     const [drawn, began] = [seed(), now()],
-      { manifest, team, names } = rosterOf(all, orders.war!, drawn, planned!.level, side, !!parts.reinforce),
+      { manifest, team, names, badges } = rosterOf(all, orders.war!, drawn, planned!.level, side, !!parts.reinforce),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -263,12 +263,12 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (team.some(({ soldier }) => soldier.relief)) reservations.release(receipt);
       return;
     }
-    const tags = names.map((_, seat) => all[seat]?.tag ?? team[seat]?.soldier.relief?.tag ?? '');
+    const tags = names.map((_name, seat) => all[seat]?.tag ?? team[seat]?.soldier.relief?.tag ?? '');
     const start: Flown['start'] = {
       receipt,
       ...{ number: ++missions, planned: planned!, seed: drawn, manifest, ground: markOf(made) },
       soldiers: team.map(({ seat, soldier }) => ({ ...soldier, seat })),
-      names,
+      ...{ names, badges },
       ...(tags.some(Boolean) && { tags }),
       ...(names.length > all.length && { reserveFrom: all.length }),
     };
@@ -563,8 +563,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (flown?.begun) share(flown);
       return true;
     },
-    // A mission of one steps for each turn of its commander's, no faster than time goes by, so it is told of the time
-    // let go, or it stays that far behind them for good. One of more takes the turns that wait together.
+    // A solo run catches up on skipped ticks. A Company takes the waiting turns together.
     letGo: (ticks) => {
       if (flown?.clock && flown.start.names.length === 1) for (let tick = 0; tick < ticks; tick++) flown.door.tick();
     },
@@ -593,5 +592,6 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     kept: () => null,
     welcome: (player) => welcomeBytes(player, TICK_HZ),
     flying: (account) => !!flown?.seats.some((seat) => seat.account === account),
+    radioMission: (account) => missionForRadio(account, there.values(), { planned, locked, refused }, flown),
   };
 }

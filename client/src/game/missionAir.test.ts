@@ -24,13 +24,10 @@ function flight(i = 0, reserve = true) {
     p: { ...body, x: 6, most: 100 },
   };
   const squad = { me: 0, mates: [mate] };
-  const names = reserve ? ['Quill', 'AI ' + pilot.name] : ['Quill'];
+  const names = reserve ? ['Quill', pilot.name] : ['Quill'];
   const crew = { name: 'Reed', call: 'Quill', faction: 'Crimson', seed: 7, seat: 0, points: 0 };
   const start = {
-    soldiers: [
-      crew,
-      { ...crew, seat: reserve ? 1 : 0, seed: 300 + i, call: 'AI ' + pilot.name, relief: { id: pilot.id } },
-    ],
+    soldiers: [crew, { ...crew, seat: reserve ? 1 : 0, seed: 300 + i, call: 'Match', relief: pilot }],
     names,
     planned: { level: 1 },
     ...(reserve && { reserveFrom: 1 }),
@@ -60,6 +57,7 @@ test('private and reinforcement seats can speak once, with the deployed soldierâ
     const first = tick(0.1);
     assert.ok(first);
     assert.ok(first.say.includes(pilot.name));
+    assert.equal(first.note.who, pilot.name, 'the commander calls, not the starfarer they sent');
     assert.equal(first.note.voice?.identity, 'soldier/' + (300 + i));
     assert.equal(first.note.voice?.slot, 1);
     assert.equal(first.note.voice?.take, 6);
@@ -84,6 +82,7 @@ test('a player takeover, stale roster or corrected snapshot revokes a call on th
     (view) => Object.assign(view.squad, { out: true }),
     (view) => (view.run.p.hp = 0),
     (view) => (view.names[1] = 'Human'),
+    (view) => (view.names[1] = 'Match'),
     (view) => Object.assign(view.company!, { relief: [] }),
     (view) => Object.assign(view.company!, { borrowed: true }),
     (view) => Object.assign(view.company!, { owners: [0, 0] }),
@@ -191,7 +190,7 @@ test('the real shell, speech track and Company desk send one local response and 
   const { shell, score } = shellAt('operation');
   chat.frame('mission', '');
   shell.air.watch = () => social.ties.watch;
-  shell.air.allowed = (name) => chat.hearAir(name);
+  shell.air.allowed = (pilot) => chat.hearAir(pilot);
   chat.localAir = (verb) => shell.air.request(verb);
   shell.made(view.frame(), []);
   const ask = { kind: 'chat', channel: 'company', ask: 1 } as const;
@@ -203,12 +202,12 @@ test('the real shell, speech track and Company desk send one local response and 
     shell.stepped(view.frame(), []);
     return shell.run?.note;
   };
-  assert.equal(tick(0.1)?.who, '[AI] Pilot 0');
+  assert.equal(tick(0.1)?.who, 'Pilot 0');
   tick(0.11);
   assert.equal(score.filter((item) => item.kind === 'blurb' && item.line?.identity === 'soldier/300').length, 1);
-  chat.take([{ ...ask, airMute: { name: '[AI] Pilot 0', muted: true, session: 1 } }]);
+  chat.take([{ ...ask, airMute: { pilot: 'p0', muted: true, session: 1 } }]);
   assert.equal(tick(0.11), null);
-  chat.take([{ ...ask, airMute: { name: '[AI] Pilot 0', muted: false, session: 1 } }]);
+  chat.take([{ ...ask, airMute: { pilot: 'p0', muted: false, session: 1 } }]);
   tick(0.2);
   chat.take([{ ...ask, localAir: 'hold' }]);
   for (let i = 3; i < 16; i++) assert.equal(tick(i / 10), null);

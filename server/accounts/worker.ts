@@ -1,5 +1,6 @@
 import { unionTags } from './unionTags.ts';
 import { activate } from './unionStore.ts';
+import type { RoomObject } from '../rooms/roomObject.ts';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { muster, seated, standDown } from './commandFlights.ts';
 import { population } from './commandPopulation.ts';
@@ -22,6 +23,7 @@ import { count, type Counted, roomWar, theWar } from './war.ts';
 
 /** The bindings `wrangler.jsonc` declares. */
 interface Env {
+  readonly MISSION_ROOMS?: DurableObjectNamespace<RoomObject>;
   readonly DB: D1Database;
   readonly SIGN_INS: RateLimit;
   readonly TOKENS: RateLimit;
@@ -131,7 +133,14 @@ export default {
     const { DISCORD_CLIENT_ID: id, DISCORD_CLIENT_SECRET: secret } = env;
     const discord = id && secret ? { id, secret, fetch: fetch.bind(globalThis) } : null;
     const said = { pages: env.PAGES, commit: env.COMMIT, discord };
-    return handle(request, { database: env.DB, now: Date.now, ...counts, ...said });
+    const rooms = env.MISSION_ROOMS;
+    return handle(request, {
+      database: env.DB,
+      now: Date.now,
+      ...counts,
+      ...said,
+      ...(rooms && { readMission: (room: string, account: string) => rooms.getByName(room).radioMission(account) }),
+    });
   },
   async scheduled(_controller, env) {
     await sweep(env.DB, Date.now());

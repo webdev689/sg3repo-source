@@ -11,7 +11,7 @@ import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
-import { cityAssets, motion, rest, shipName, visible, type Part, type ResidentFrame } from './raumData.ts';
+import { cityAssets, motion, rest, shipName, shuttleName, visible, type Part, type ResidentFrame } from './raumData.ts';
 import { basis, type Pose, type View } from './raumPath.ts';
 import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { type Stamps, timing, unstamped } from './gpuTimer.ts';
@@ -141,7 +141,7 @@ export async function raumDraw(
     panther,
   ]);
   const city = art.city;
-  fitFleet(city, art.vertices, art.extra);
+  const flights = fitFleet(city, art.vertices, art.extra);
   const cards = sprites(city, art.actors.width, art.actors.height);
   const lights = courtLights(city.lights);
   const upload = (bitmap: ImageBitmap, copies = 1) => {
@@ -382,17 +382,20 @@ export async function raumDraw(
     targets?.z.destroy();
     targets = undefined;
   }
-  function model(i: number, pose: Pose, keelScale = 0) {
+  function model(i: number, pose: Pose, part?: Part) {
     const [x, y, z] = basis(pose[3], pose[4], pose[5]);
-    // The unused fourth component selects the local Keel transform in place().
-    transforms.set([...x, keelScale, ...y, 0, ...z, 0, pose[0], pose[1], pose[2], 1], i * 16);
+    // Spare components select the Keel transform and Kestrel's heat shield independently.
+    transforms.set(
+      [...x, part?.keelScale ?? 0, ...y, Number(part?.id === shuttleName), ...z, 0, pose[0], pose[1], pose[2], 1],
+      i * 16,
+    );
   }
   model(0, rest);
   // Static districts share the identity transform for every camera frame.
   city.parts.forEach((_part, index) => model(index + 1, rest));
   const poses = new Map<string, Pose>();
   const draws: number[] = [];
-  const relief = airLane(city.parts);
+  const relief = airLane(flights);
   const sorties: number[] = [];
   function draw(
     target: GPUTexture,
@@ -423,16 +426,17 @@ export async function raumDraw(
       poses.set(part.id, pose);
       if (!visible(part, pose, cam, aspect, tan)) return;
       draws.push(i);
-      if (pose !== rest) model(i + 1, pose, part.keelScale);
+      if (pose !== rest) model(i + 1, pose, part);
     });
     sorties.length = 0;
     relief(deck ? undefined : city.pulse, t, steady, (index, slot, pose, damage) => {
       poses.set(reliefSlots[slot]!.id, pose);
-      if (!visible(city.parts[index]!, pose, cam, aspect, tan)) return;
+      const part = flights[index]!;
+      if (!visible(part, pose, cam, aspect, tan)) return;
       const id = city.parts.length + 1 + slot;
-      model(id, pose, city.parts[index]!.keelScale);
+      model(id, pose, part);
       // The affine transform consumes only xyz. Its spare bottom right
-      // value labels the damaged shuttle without modifying the source hull.
+      // value labels the damaged Keel without modifying the source hull.
       if (damage > 0) transforms[id * 16 + 15] = -damage;
       sorties.push(index, id);
     });
@@ -508,7 +512,7 @@ export async function raumDraw(
       pass.draw(part.count, 1, part.first, i + 1);
     }
     for (let i = 0; i < sorties.length; i += 2) {
-      const part = city.parts[sorties[i]!]!;
+      const part = flights[sorties[i]!]!;
       pass.draw(part.count, 1, part.first, sorties[i + 1]);
     }
     // Local three-dimensional fittings and moving district geometry use the
@@ -518,12 +522,9 @@ export async function raumDraw(
         detail?.destroy();
         detail = pack(2 ** Math.ceil(Math.log2(extra.byteLength)), buffersFlag.vertex);
       }
-      // The editor and the escort watch both replace their immutable mesh
-      // only on change. Keep one upload while the player walks around it.
-      if (uploaded !== extra) {
-        device.queue.writeBuffer(detail, 0, extra);
-        uploaded = extra;
-      }
+      // Editor and escort meshes are immutable between changes.
+      if (uploaded !== extra) device.queue.writeBuffer(detail, 0, extra);
+      uploaded = extra;
       pass.setVertexBuffer(0, detail);
       pass.draw(extra.length / 12);
     }

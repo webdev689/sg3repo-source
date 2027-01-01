@@ -160,13 +160,13 @@ export const committed = 'EXISTS(SELECT 1 FROM union_clock WHERE id=1 AND stamp=
 function coloursFor(database: Db, { state, colours, damaged }: Snapshot, stamp: string) {
   const tags: string[][] = [],
     crew: unknown[][] = [],
-    ai: unknown[][] = [];
+    pilots: unknown[][] = [];
   for (const member of Object.values(state.members)) {
     const old = colours.get(member.id);
     if (!member.ai && member.tag !== (old?.tag ?? '')) tags.push([member.id, member.tag]);
     if (!old || damaged?.has(member.id) || (!member.equipped.length && !member.dress)) continue;
     const sigil = state.unions[member.tag]?.sigil;
-    if (old.sigil !== JSON.stringify(sigil)) (member.ai ? ai : crew).push([member.id, uniform(member, sigil)]);
+    if (old.sigil !== JSON.stringify(sigil)) (member.ai ? pilots : crew).push([member.id, uniform(member, sigil)]);
   }
   const changes: Statement[] = [];
   if (tags.length)
@@ -188,14 +188,14 @@ function coloursFor(database: Db, { state, colours, damaged }: Snapshot, stamp: 
         )
         .bind(stamp, JSON.stringify(crew)),
     );
-  if (ai.length)
+  if (pilots.length)
     changes.push(
       database
         .prepare(
           `UPDATE command_vessels SET body=json_set(body,'$.crew.unionKit',json(json_extract(entry.value,'$[1]')))
     FROM json_each(?2) AS entry WHERE pilot=json_extract(entry.value,'$[0]') AND ${committed} AND json_valid(body)`,
         )
-        .bind(stamp, JSON.stringify(ai)),
+        .bind(stamp, JSON.stringify(pilots)),
     );
   return changes;
 }

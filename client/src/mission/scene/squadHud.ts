@@ -5,6 +5,7 @@ import { aboveHull } from '../../rules/vehicles.ts';
 // Squad tab, who needs them and where, what use does for whoever lies in reach, and what a fallen player waits for.
 // It keeps to the left edge under the player's own plate, as the vessel's calls keep to the right. The words are
 // stand-ins.
+import { CommanderLabels, type ProjectedCommander, squadTint } from '../commanderLabels.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { uiEnvelope } from '../../platform/uiMotion.ts';
 import { memberIdentity } from '../../platform/fieldIdentity.ts';
@@ -14,14 +15,15 @@ import { C, clamp, type Signal } from '../arms/painter.ts';
 import { pairedAction, reviveSeconds } from '../recovery.ts';
 import type { Run } from '../run.ts';
 import { stance } from '../squad.ts';
-import { ctx, edge, g, near, prefs } from './frame.ts';
+import { shotClearance } from './cameraClearance.ts';
+import { companyMembers, ctx, edge, g, near, prefs, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { relief } from './level.ts';
 import { chevron } from './quickOrbitals.ts';
 import type { Edges } from './screen.ts';
 import { pin, type Prompt, type Seen } from './wayHud.ts';
 
-export const squadTint = '#86d8cc';
+export { squadTint };
 /** The menu, touch targets and shortcuts share the same action order. */
 export const squadChoices = [
   { act: 'follow', name: 'FOLLOW' },
@@ -64,9 +66,9 @@ const callsigns = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 /** What the player calls a soldier: another commander by their own name, and a crew's by theirs. */
 export const callOf = ({ squad, members, company }: Party, slot: number, compact = false) => {
   const seat = squad?.mates.find((mate) => mate.slot === slot)?.seat,
-    name = seat === undefined ? undefined : company?.names[seat];
+    name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
   if (name) {
-    const known = company?.tags?.[seat!];
+    const known = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
     const tag = known === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(known) ? ' [' + known + ']' : '';
     if (tag && compact) {
       const letters = Array.from(callsigns.segment(name), (letter) => letter.segment);
@@ -187,7 +189,7 @@ export function squadStatus(run: Run, mate: Mate) {
   if (mate.device) return mate.device === 'ammoCrate' ? 'RESUPPLY' : 'LAUNCH';
   if (mending !== null || patch !== null) return 'HEALING';
   if (repairing) return 'REPAIRING';
-  if (away) return mate.automated ? 'AI' : 'AWAY';
+  if (away && !mate.automated) return 'AWAY';
   if (errand !== null) return mate.evacuate || !run.squad?.charges ? 'CARRY' : 'TO AID';
   if (mate.focus !== undefined && (mate.focusUntil ?? 0) > run.t) return 'FOCUS';
   if (mate.holdAt && Math.hypot(p.x - mate.holdAt[0], p.z - mate.holdAt[2]) > 1.5) return 'MOVING';
@@ -225,7 +227,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         pointed = squad.pointed === slot && !squad.fall;
       bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
       // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
-      if (commander(mate)) mask(at.left + 1, y + 4, rank, tint);
+      if (commander(mate) || run.company?.airRoster?.[slot]) mask(at.left + 1, y + 4, rank, tint);
       else box(at.left + 2, y + 3, 2, row - 7, tint);
       callsign(run, slot, at.left + 8, y + 4, pointed ? C.hot : C.ice, text);
       if (said?.slot === slot && run.t - said.born < says) {
@@ -306,12 +308,20 @@ export function nameRow(run: Seats, mate: Occupant) {
   return 11 * run.squad!.mates.filter((other) => other.slot < mate.slot && vehicleOf(run, other) === aboard).length;
 }
 
+const plates = new CommanderLabels();
+/** How wide each callsign without a plate is drawn, measured once. */
+const widths = new Map<string, number>();
+
 /** Each of them named over their head, and whoever is down marked wherever the player looks. */
 export function drawMates(run: Run, mark: (x: number, y: number, z: number, color: string) => void) {
   const squad = party(run);
   if (!squad || squad.fall) return;
+  const people: ProjectedCommander[] = [];
+  const avoid: { x: number; y: number; w: number; h: number }[] = [];
+  const company = run.company;
   for (const mate of squad.mates) {
-    const { slot, p, fall, out } = mate,
+    if (mate.slot === squad.me || (mate.seat !== undefined && mate.seat === company?.seat)) continue;
+    const { slot, seat, p, fall, out } = mate,
       above = nameRow(run, mate);
     if (above === null || out || fall?.by === squad.me || pairedAction(fall?.state)) continue;
     const feet = p.motion?.height,
@@ -326,13 +336,42 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       depth,
     } = car ? g.project(car.x, aboveHull(car), car.z) : g.project(p.x, ground + (fall ? 1.25 : 2.06), p.z);
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;
+    const distance = near(car?.x ?? p.x, car?.z ?? p.z);
+    const opacity = clamp(1.25 - distance / 90, 0.45, 1);
+    const call = callOf(run, slot);
+    // A commander can change soldiers in Last Stand. The seat follows control, not the owner of the pad.
+    // An AI commander assigned to one player's squad has a pad and no seat.
+    const badge = seat === undefined ? company?.airRoster?.[slot] : company?.badges?.[seat];
+    if (badge) {
+      const point = car
+        ? { x: car.x, y: aboveHull(car), z: car.z }
+        : { x: p.x, y: ground + (fall ? 0.7 : 1.6), z: p.z };
+      if (shotClearance(run, g.cam, point) < 0.9999) continue;
+      const name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
+      const tag = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
+      people.push({
+        person: {
+          ...badge,
+          id: seat === undefined ? 'pad-' + slot : 'seat-' + seat,
+          name: name ?? call,
+          ...(tag !== undefined && { tag }),
+          squad: true,
+        },
+        ...(car && { vehicle: car.id }),
+        x,
+        y: head - (car ? 14 : 0),
+        distance,
+        opacity,
+      });
+      continue;
+    }
+    // Recruits and older room snapshots only have a callsign.
     // Clear of the compass and the clock under it, however near they stand.
     const stack = car ? 11 * (squad.mates.filter((other) => vehicleOf(run, other) === id).length - 1) : 0;
     const y = Math.max(head - (car ? 14 : 0), edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12) + stack) - above;
     ctx.save();
     const room = Math.min(x - edge.l, 768 + edge.r - x, head - edge.t + 90, 432 + edge.b - head);
-    ctx.globalAlpha *=
-      fieldMotion.marker('mate-' + slot, true, room) * clamp(1.25 - near(car?.x ?? p.x, car?.z ?? p.z) / 90, 0.45, 1);
+    ctx.globalAlpha *= fieldMotion.marker('mate-' + slot, true, room) * opacity;
     ctx.font = '9px Space, sans-serif';
     [ctx.textAlign, ctx.textBaseline] = ['center', 'alphabetic'];
     [ctx.lineJoin, ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [
@@ -341,11 +380,31 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       '#050911c9',
       fall ? C.warn : squadTint,
     ];
-    const call = callOf(run, slot);
     ctx.strokeText(call, x, y);
     ctx.fillText(call, x, y);
+    if (company?.badges) {
+      const w = widths.get(call) ?? ctx.measureText(call).width + 4;
+      widths.set(call, w);
+      avoid.push({ x: x - w / 2, y: y - 10, w, h: 13 });
+    }
     ctx.restore();
   }
+  if (!people.length) return;
+  // Use the same logical coordinates as the field camera. Leave the compass, squad and reticle free.
+  const at = squadLayout(edge, touchMode, squad.mates.length, !!run.returnToArea);
+  const center = 384 + edge.x;
+  avoid.push(
+    { x: center - 130, y: edge.t, w: 260, h: 80 },
+    { x: edge.l, y: edge.t, w: at.left - edge.l + at.width, h: at.list - edge.t },
+    { x: center - 10, y: 206 + edge.y, w: 20, h: 20 },
+  );
+  plates.draw(ctx, edge.w, edge.h, people, run.t, {
+    companyMembers,
+    safe: [edge.t, edge.w - 768 - edge.r, edge.h - 432 - edge.b, edge.l],
+    avoid,
+    steady: prefs.steady,
+    touch: touchMode,
+  });
 }
 
 /** Whoever is down and in nobody's hands, on the compass. */

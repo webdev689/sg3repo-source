@@ -31,11 +31,12 @@ function filed(file: MissionFile | null, down: MissionFile): MissionFile {
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
 export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
   const relief = start.soldiers.flatMap((soldier, slot) => (soldier.relief ? [slot] : []));
-  let flight = start;
-  function roster() {
+  // A guest taking or returning a reserve seat replaces names, tags and badges together.
+  let roster = start;
+  function latest() {
     const current = link.rally?.start;
-    if (current && start.receipt && current.receipt === start.receipt) flight = current;
-    return flight;
+    if (current && start.receipt && current.receipt === start.receipt) roster = current;
+    return roster;
   }
   let menu = false,
     begun = false;
@@ -53,18 +54,24 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
           pilot
             ? {
                 id: pilot.id,
+                name: pilot.name,
+                ...(pilot.tag && { tag: pilot.tag }),
                 reserve: start.reserveFrom !== undefined && seat >= start.reserveFrom,
                 style: fieldStyleOf(pilot.tactics),
+                level: pilot.level,
               }
             : null,
         ),
       }),
       owners: start.soldiers.map((soldier) => soldier.seat),
       get names() {
-        return roster().names;
+        return latest().names;
       },
       get tags() {
-        return roster().tags;
+        return latest().tags;
+      },
+      get badges() {
+        return latest().badges;
       },
       level: start.planned.level,
     },

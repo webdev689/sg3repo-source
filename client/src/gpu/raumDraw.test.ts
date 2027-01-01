@@ -2,7 +2,7 @@ import type { CourtPulse } from '../platform/courtPulse.ts';
 import { fitFleet, preserveFleetPlates } from './courtFleet.ts';
 import { drive } from './raumWake.ts';
 import { CARD_LIMIT } from './raumCards.ts';
-import { airLane, inbound, reliefSlots } from './courtFlights.ts';
+import { airLane, inbound, incoming, reliefSlots } from './courtFlights.ts';
 import { movingSurfaces } from './courtIndustry.ts';
 import { hoistPanther } from './courtMotorPool.ts';
 import assert from 'node:assert/strict';
@@ -418,16 +418,25 @@ if (stage)
     // Validate the live ranges against the same staged carrier, before upload.
     const vertices = new Float32Array(scene.buffer, scene.byteOffset + start, (scene.length - start) / 4);
     const chunks: Float32Array[] = [];
-    fitFleet(city, vertices, chunks);
-    const transfer = parts.find((part) => part.id === shuttleName);
+    const shuttle = parts.find((part) => part.id === shuttleName);
+    assert.ok(shuttle && shuttle.count > 0 && shuttle.first !== carrier.first);
+    const original = structuredClone(shuttle);
+    const lamps = city.glows.filter((glow) => glow[4] === shuttleName);
+    assert.ok(lamps.length > 0);
+    const flights = fitFleet(city, vertices, chunks);
+    assert.deepEqual(
+      parts.find((part) => part.id === shuttleName),
+      original,
+    );
+    assert.deepEqual(
+      city.glows.filter((glow) => glow[4] === shuttleName),
+      lamps,
+    );
+    const transfer = flights.find((part) => part.id === incoming);
     assert.ok(transfer?.keelScale);
     assert.equal(transfer.first, carrier.first);
     assert.equal(groups.at(-1)?.name, 'Inlaid lettering');
     assert.equal(transfer.count, carrier.count - groups.at(-1)!.count);
-    assert.equal(
-      city.glows.some((glow) => glow[4] === shuttleName),
-      false,
-    );
     assert.equal(
       city.movers.some((mover) => /^burn[012]$/.test(mover.name)),
       false,
@@ -442,7 +451,7 @@ if (stage)
       }
       assert.ok(closest < 0.25, 'Transfer jets must reach the illuminated nozzles');
     }
-    const traffic = parts.filter((part) => part.keelScale && part !== transfer);
+    const traffic = parts.filter((part) => part.keelScale);
     assert.equal(traffic.length, 21);
     for (const escort of reliefSlots.slice(1)) {
       const jets = (id: string) => city.glows.filter((glow) => glow[4] === id).map((glow) => glow[0]);
@@ -481,7 +490,7 @@ if (stage)
       assert.ok(distant[i + 11] === 21 || distant[i + 11] === 22);
     }
     assert.equal(chunks.length, 5);
-    assert.equal(parts.filter((part) => part.id.startsWith('Flight / ') && !part.keelScale).length, 4);
+    assert.equal(flights.filter((part) => part.id.startsWith('Flight / ') && !part.keelScale).length, 4);
     assert.ok(chunks.every((chunk) => chunk.every(Number.isFinite)));
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
@@ -523,9 +532,9 @@ test('Rain is one instanced draw, occluded in the existing city pass, and never 
   assert.ok(lens.slice(-8).every((n) => !n));
 });
 
-test('Alert forms a flight around the existing shuttle, clears on stale data and follows its heading across the loop', () => {
+test('Alert forms a flight around the relief Keel, clears on stale data and follows its heading across the loop', () => {
   const part = { first: 0, count: 3, track: [], min: [0, 0, 0] as V, max: [1, 1, 1] as V };
-  const lane = airLane(['Flight / Kestrel 07', 'Flight / Dart 16', 'Flight / Dart 31'].map((id) => ({ ...part, id })));
+  const lane = airLane([incoming, 'Flight / Dart 16', 'Flight / Dart 31'].map((id) => ({ ...part, id })));
   const seen: number[] = [];
   const track = (id: number, slot: number, pose: Pose, damage: number) => {
     assert.equal(id, slot);

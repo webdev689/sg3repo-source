@@ -188,7 +188,7 @@ export function detail(person: Pilot, topic: string, pick: PickLine) {
     case 'hail':
       return pick('Looking for a squad?', 'Anything you need before the drop?');
     case 'identity':
-      return 'AI commander. Ask about my crew or our next run.';
+      return 'Ask about my crew or our next run.';
     case 'go':
       return pick('Check the pads before we go.', 'One last check. Everyone set?');
     case 'taste':

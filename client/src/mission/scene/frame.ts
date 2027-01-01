@@ -3,6 +3,7 @@
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
 import type { Bunker } from '../operations/bunker.ts';
+import type { CompanyMembers } from '../../platform/social.ts';
 import type { FleetTask } from '../../../../shared/war/fleet.ts';
 import type { ExpeditionPlan } from '../operations/expeditionPlan.ts';
 import type { GroundChart } from '../operations/groundChart.ts';
@@ -79,6 +80,8 @@ export interface Field {
 
 /** Everything a frame of drawing reads beyond the scene's own modules. */
 export interface Frame {
+  /** A player can finish a mission after leaving the Company that started it. */
+  companyMembers?: CompanyMembers;
   /** Sol Court has its own transfer into orbit, including the reveal. */
   courtArrival?: boolean;
   wrist?: Wrist;
@@ -125,6 +128,7 @@ export function setOutsideView(value: boolean) {
   outsideView = value;
 }
 export let run: Run;
+export let companyMembers: CompanyMembers;
 export let field: Field | undefined;
 /** The road the run drives, in a pursuit. */
 export let road: RoadState | undefined;
@@ -150,6 +154,7 @@ export let edge: Edges = edges(REF_SCREEN);
 
 /** Binds `frame` for what is drawn next. */
 export function setFrame(frame: Frame): void {
+  companyMembers = frame.companyMembers;
   ({ run, field, profile, prefs, ctx, g, touchMode, padMode, touches, saved, frozen, poster, video, bridge, aboard } =
     frame);
   road = run.pursuit?.road;

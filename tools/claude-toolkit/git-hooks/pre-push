@@ -4,8 +4,8 @@ of that clone shares it. It refuses a push when
 1. the commit pushed is not the worktree's HEAD: the checks read the worktree.
 2. one of the quick checks fails on the worktree being pushed: `cargo xtask repo` always; `cargo fmt --all -- --check`
    and CI's clippy (`-D warnings`) when Rust, its config or a schema changed; Prettier when a file it reads changed,
-   and ESLint and the type check when a script, a file of client/, server/ or shared/, or their config changed. These
-   are what CI's full check most often fails on; the tests and the build stay CI's.
+   and ESLint, the type check and the sound's stamp when a script, a file of client/, server/ or shared/, or their
+   config changed. These are what CI's full check most often fails on; the other tests and the build stay CI's.
 Branch deletes are not checked."""
 import os, subprocess, sys
 
@@ -72,6 +72,8 @@ def gate(files):
     if ts:
         steps.append((['npm', 'run', '-s', 'lint'], rerun))
         steps.append((['npm', 'run', '-s', 'check:types'], rerun))
+        # The sound's code imports far and wide, so a change anywhere can ask for the sounds to be measured again.
+        steps.append((['node', '--test', 'tools/sound/figures.test.ts'], 'Measure again, commit, then push again.'))
     for s, fix in steps:
         print('pre-push: ' + ' '.join(s[:6]) + (' ...' if len(s) > 6 else ''), file=sys.stderr, flush=True)
         r = subprocess.run(s, stdout=sys.stderr)

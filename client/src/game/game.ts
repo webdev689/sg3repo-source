@@ -120,6 +120,7 @@ export async function runGame(
   const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
   const social = accounts && new SocialLink(accounts, realClock);
+  const members = () => social?.ties?.company?.members;
   const refresh = () => social?.read();
   const court: CourtLink | undefined =
     place.kind === 'online' && accounts
@@ -158,7 +159,7 @@ export async function runGame(
   });
   const mail = campaignPost(war, (said) => platform.menus(said));
   const reports = new CourtReports(() => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
-  const city = () => createHomecoming(device, Crew.body, court, stamps, traffic);
+  const city = () => createHomecoming(device, Crew.body, court, stamps, traffic, members);
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
@@ -525,7 +526,7 @@ export async function runGame(
           const player = { ...run.p, ...boreLook(shell.facing() ?? run.p, run.kick) };
           const shown = paint({
             run: { ...run, p: player, fx: sparks, paused: shell.paused, dead: run.dead ? 1 : 0 },
-            profile,
+            ...{ profile, companyMembers: members() },
             prefs: shell.prefs,
             ctx: layers.ctx,
             g: missions.mission?.pen ?? world,
