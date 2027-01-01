@@ -70,6 +70,30 @@ test('the room musters both fitted guns for the selected soldier and keeps their
   assert.deepEqual(departed!.down![1]!.parts, [{ item: 'scope', tier: 2 }]);
 });
 
+test("a soldier goes down in their Union's service dress, which the rules are not told of", () => {
+  const { owner, crew, have } = crewOf(2);
+  const sigil = { mark: 2, tint: 3, base: 0 };
+  have((aboard) => {
+    const plain = { [String(aboard.soldiers[1]!.serial)]: { outfit: false, headgear: 0 } };
+    aboard.unionKit = { equipped: ['starfarer'], dress: plain, sigil };
+  });
+  const saved = { slot: 0, file: JSON.stringify({ alias: owner.alias }), crew: JSON.stringify(crew()) };
+  const arrived = { ...arrivedOf(JSON.stringify(saved), now), options: 0 };
+  const goers = goersOf(
+    arrived,
+    crew().soldiers.map(({ id }) => id),
+  ).map((person) => ({ ...person, seat: 0 }));
+  const dress = [
+    { outfit: true, headgear: 0, sigil },
+    { outfit: false, headgear: 0 },
+  ];
+  assert.deepEqual(
+    goers.map(({ soldier }) => toldOf(soldier).uniform),
+    dress,
+  );
+  assert.ok(!manifestOf([arrived], goers, 7, 1, []).includes('sigil'));
+});
+
 test('the last equipment check catches an identical secondary swap or a newly packed item on a selected pad', async () => {
   const { crew, owner, have } = crewOf(2);
   const { alias } = owner;

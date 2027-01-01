@@ -8,7 +8,7 @@ import { mustered } from '../../shared/crew/muster.ts';
 import { fieldRecord } from '../../shared/crew/starfarer.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
-import { SILENT } from '../../shared/rooms/rally.ts';
+import { SILENT, toldOf } from '../../shared/rooms/rally.ts';
 import { settlePilot } from '../accounts/commandDebrief.ts';
 import { returnedPay } from '../accounts/commandReturns.ts';
 import { FILES, HOLD, idsOf, pads } from './missionForTests.ts';
@@ -65,6 +65,15 @@ test('an incomplete visiting issue cannot interrupt the human crew or displace a
     assert.equal(read([bad]).relief.length, 0);
     assert.deepEqual(fresh.relief, reliefOf([pilot]));
   }
+});
+
+test("an AI commander's starfarer wears the service dress their commander issued", () => {
+  const pilot = visitor('p42', 'Ash');
+  const uniform = { outfit: true, headgear: 2, sigil: { mark: 1, tint: 2, base: 0 } };
+  const person = { ...pilot.issued.person, uniform };
+  const [sent] = reliefOf([{ ...pilot, issued: { ...pilot.issued, person } }]);
+  assert.deepEqual(toldOf(sent!).uniform, uniform);
+  assert.equal('uniform' in toldOf(reliefOf([pilot])[0]!), false);
 });
 
 test('a private serial swap or recovery cancels countdown even if the public kit looks identical', async () => {
