@@ -402,3 +402,62 @@ test('a delivery confirmation naming a wingmate disappears when the receiver is 
   assert.doesNotMatch(next.text, /GlassBolt/);
   assert.deepEqual(await owner.memory(226), saved);
 });
+
+test('Company radio answers the squad question from the room, refreshes it and never books a pad', async () => {
+  const { user, clock, rows, deps, database } = await channel();
+  const one = await user('Mara');
+  await one.join(227);
+  const { pads, FILES, HOLD } = await import('../rooms/missionForTests.ts');
+  const room = pads({}, { [one.id]: FILES.ada });
+  room.leads(one.id);
+  const lead = await room.arrives(one.id, { at: 'console', flight: HOLD, locked: false });
+  room.pass(0.1);
+  const calls: string[] = [];
+  Object.assign(deps, {
+    readMission: (name: string, account: string) => {
+      calls.push(name + ' ' + account);
+      return Promise.resolve(room.door.radioMission(account));
+    },
+  });
+  const hello = await one.say('Hey, what mission are we taking on?');
+  assert.equal(hello.pilot, 'p227');
+  assert.match(hello.text, /Defense.*Sower Fen.*Normal.*selected/);
+  assert.deepEqual(calls, ['solo-' + one.id + ' ' + one.id]);
+  lead.says({ locked: true, flight: { ...HOLD, kind: 'expedition' } });
+  room.pass(0.1);
+  assert.match((await one.say('What’s the plan again?')).text, /Expedition.*locked in/);
+  assert.match((await one.say('What do we do there?')).text, /relay.*crew roll/);
+  assert.match((await one.say('How about Brutal instead?')).text, /Normal.*locked in/);
+  assert.equal(room.door.radioMission(one.id)?.level, 1);
+  lead.says({ at: 'vessel', locked: false, flight: null });
+  room.pass(0.1);
+  const next = await one.say('Which mission should we do next?');
+  assert.doesNotMatch(next.text, /locked in|selected/);
+  assert.match(next.text, /I’d|My pick/);
+  assert.equal(room.door.radioMission(one.id), null);
+  assert.equal(await one.memory(227), undefined);
+  const before = calls.length;
+  clock.now += 125000;
+  await one.say('Why?');
+  assert.equal(calls.length, before);
+  for (const table of ['command_actions', 'command_flights', 'command_conversations', 'earnings'])
+    assert.equal(await rows(table), 0);
+  const agreement = await database.prepare('SELECT 1 FROM command_contacts WHERE agreement IS NOT NULL').first();
+  assert.equal(agreement, null);
+});
+
+test('an ambiguous trip question recalls a private destination until the squad has a mission', async () => {
+  const { user, deps } = await channel();
+  const one = await user('Mara');
+  await one.join(227);
+  await one.say('We are heading to Bromley after lunch.');
+  assert.match((await one.say('Where are we going?')).text, /Bromley/i);
+  const pick = await one.say('Hey, what mission are we taking on?');
+  assert.match(pick.text, /Defense/);
+  assert.doesNotMatch((await one.say('Where are we headed?')).text, /Bromley/i);
+  await one.say('We are bound for Bromley tomorrow.');
+  Object.assign(deps, {
+    readMission: () => Promise.resolve({ stage: 'locked', kind: 'hold', level: 1, at: 'juniper/sower-fen' }),
+  });
+  assert.match((await one.say('Where are we heading?')).text, /Sower Fen/);
+});

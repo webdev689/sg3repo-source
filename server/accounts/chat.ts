@@ -200,6 +200,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
             member,
             hash,
             batch.at(-3)!.results as Transmission[],
+            deps.readMission,
           ).catch((error: unknown) => {
             console.error('AI radio unavailable', error);
             return lines;

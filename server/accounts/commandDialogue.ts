@@ -1,3 +1,5 @@
+import { briefing, type MissionFocus, type MissionView } from './commandMission.ts';
+import { missionAsk } from './commandMissionAsk.ts';
 import { challenges, type Connection, type Drill, type Pilot, type Plan } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
@@ -18,6 +20,7 @@ export { exchange } from './commandExchange.ts';
 export interface Thread {
   topic: string;
   depth: number;
+  briefing?: MissionFocus;
   episode?: number;
   seen?: number;
   plan?: Plan;
@@ -107,6 +110,7 @@ function subject(words: string) {
 export const recognizes = (words: string) => {
   const line = normal(words);
   return (
+    !!missionAsk(line) ||
     !!subject(line) ||
     asksForCrew(line) ||
     startsDiscussion(line) ||
@@ -153,6 +157,7 @@ export function converse(
   channel: ChatChannel,
   previous?: Thread,
   connection?: Connection,
+  view: MissionView = {},
 ): { text: string; thread: Thread } | undefined {
   const line = normal(words);
   const bond = channel === 'company' ? connection : undefined;
@@ -161,6 +166,29 @@ export function converse(
   if (kind !== 'identity') {
     const lesson = instruction(person, line, previous, !!bond, depth);
     if (lesson) return lesson;
+  }
+  const focus = previous?.topic === 'mission' ? previous.briefing : undefined;
+  const question = missionAsk(line, !!focus, person.name);
+  const agreement = bond?.outcome ? undefined : bond?.promise;
+  // An explicit agreement is still handled by the existing negotiation and recall path.
+  const recapPlan = (previous?.plan || agreement) && /\b(?:the plan|our plan|next run)\b/.test(line);
+  if (question && !recapPlan) {
+    const details =
+      channel === 'company'
+        ? { ...view, ...(agreement && { promise: agreement }) }
+        : view.fronts
+          ? { fronts: view.fronts }
+          : {};
+    const result = briefing(person, question, details, focus);
+    return {
+      text: result.text,
+      thread: {
+        topic: 'mission',
+        depth,
+        briefing: result.focus,
+        ...(previous?.draft && bond && { draft: previous.draft }),
+      },
+    };
   }
   const thought =
     kind === 'identity'

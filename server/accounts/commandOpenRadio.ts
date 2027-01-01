@@ -1,3 +1,4 @@
+import { hasTrip } from './commandExercise.ts';
 import { crewCue } from './reasoning/dispatch18.ts';
 import { mechanismLine } from './commandMechanism.ts';
 // Account-private Company. These notes follow a specific player and a specific
@@ -32,7 +33,7 @@ export function privateChoice(line: string, previous: Thread | undefined, topic:
   if (clears(line) || forgets(line) || protectedInput(line)) return true;
   if (previous?.draft || previous?.invite || previous?.plan?.state === 'asked') return false;
   if (previous?.topic !== 'open' && promptOnly.test(line)) return false;
-  if (topic === 'trials') return false;
+  if (topic === 'trials' || topic === 'mission') return false;
 
   // A valid, explicit handoff can include field vocabulary such as "wingmate".
   if (messageFor(line) || crewCue(line)) return true;
@@ -138,10 +139,12 @@ export async function privateLetter(
   pilot: Pilot,
   group: Pilot[],
   prompt?: string,
+  recallTrip = false,
 ): Promise<Letter | undefined> {
   const day = Math.floor(now / DAY),
     id = Number(pilot.id.slice(1));
   const page = await read(database, account, pilot.id, now);
+  if (recallTrip && !hasTrip(page.book)) return;
   if (
     prompt === undefined &&
     (!page.revision || (!page.book.turns && !page.book.facts.facts.length && !page.book.culture?.pages.length))
@@ -149,7 +152,9 @@ export async function privateLetter(
     return;
   const opening = prompt === undefined ? initiate(page.book, id, day) : undefined;
   if (prompt === undefined && !opening) return;
-  const response: Thought = opening ? { kind: 'question', text: opening } : converse(page.book, id, day, prompt!);
+  const response: Thought = opening
+    ? { kind: 'question', text: opening }
+    : converse(page.book, id, day, prompt!, 4, false);
   const allowed = (n: number) => group.some((person) => person.id === 'p' + n);
   // A refusal carries no new lesson. In particular a first rejected prompt
   // must not persist an unassigned (-1) notebook or renew its retention time.

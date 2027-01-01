@@ -1,3 +1,4 @@
+import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
 import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
@@ -13,6 +14,8 @@ import {
   unchangedNotes,
   type Letter,
 } from './commandOpenRadio.ts';
+import { missionView, type ReadMission } from './commandMissionView.ts';
+import { missionAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
 import { recordLesson } from './commandLessons.ts';
 import type { Pilot } from '../../shared/commanders.ts';
@@ -32,6 +35,7 @@ export interface Audience {
   audience: string | null;
   prompt?: string | null;
   thread?: string | null;
+  author?: string | null;
 }
 
 export interface Transmission extends Omit<ChatLine, 'source'> {
@@ -63,7 +67,7 @@ export function radioStatus(member: string) {
   // Anchor an unqualified follow-up to the author's most recent reply, before the reader's
   // filters. Speaking to a person ends the thread. Only a direct answer can authorize a new
   // seat, even if a request to cancel or change the subject received no radio response.
-  return `SELECT here.*, ${listening} AS enabled, line.id AS prompt,
+  return `SELECT here.*, ${listening} AS enabled, line.id AS prompt, line.author_id AS author,
     CASE WHEN line.id IS NOT NULL THEN (
       SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM command_reports
           WHERE reporter = line.author_id AND line_id = prior.id)
@@ -156,6 +160,7 @@ export async function radio(
   member: string,
   hash: string,
   history: Transmission[],
+  readMission?: ReadMission,
 ) {
   if (words.length >= CHAT_LINES) return words;
   const ids = new Set(words.map((word) => word.id));
@@ -262,12 +267,32 @@ export async function radio(
     const invitation =
       personal && !clears(prompt) ? await recruit(database, account, now, speaker, roster, prompt, thread) : undefined;
     join = invitation?.join;
+    const question = !invitation && missionAsk(prompt, thread?.topic === 'mission', speaker.name);
+    const view = question
+      ? await missionView(
+          database,
+          now,
+          channel,
+          place.room,
+          place.author ?? account,
+          roster.deployed !== undefined,
+          personal ? eligible : undefined,
+          readMission,
+        )
+      : undefined;
     const standard =
       invitation ??
-      (personal ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
-      converse(speaker, now, prompt, channel, thread, bond);
-    if (personal && !invitation && privateChoice(prompt, thread, standard?.thread.topic)) {
-      letter = await privateLetter(database, account, now, speaker, eligible, spoken);
+      (personal && !question ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
+      converse(speaker, now, prompt, channel, thread, bond, view);
+    const recallTrip =
+      question &&
+      question.topic === 'site' &&
+      !view?.assignment &&
+      !view?.deployed &&
+      thread?.topic !== 'mission' &&
+      tripQuestion(prompt);
+    if (personal && !invitation && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
+      letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
     const turn = letter ?? standard;
     if (personal && turn?.thread.topic === 'learned' && 'learn' in turn.thread && validDrill(turn.thread.learn))

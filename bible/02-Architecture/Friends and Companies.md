@@ -145,6 +145,14 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
+**Mission questions.** The commander reads a squad question as a whole, even when it starts with a greeting.
+For each Company turn, Accounts asks the mission room for the sender’s current orders. The room checks
+membership and returns only the stage, site, mission kind and difficulty. It uses the active flight until
+settlement. A different player polling chat cannot substitute their own orders. Court and orbit never
+query the room. Without an order, the pilot can recommend a mission from the current fronts. A short
+follow-up keeps the mode and difficulty in the conversation. The next room read takes precedence.
+Chat cannot lock an assignment, change the difficulty, reserve a seat or launch a mission through this path.
+
 Apply accounts migrations 0023 through 0028 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result

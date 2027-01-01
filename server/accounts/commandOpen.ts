@@ -1,3 +1,5 @@
+import { exerciseMission } from './commandExercise.ts';
+import { validFocus, type MissionFocus } from './commandMission.ts';
 import { practiceQuery } from './reasoning/speech16Transfer.ts';
 import { trim } from './reasoning/schema.ts';
 import { relations18 } from './reasoning/relations18.ts';
@@ -68,6 +70,7 @@ export interface Notebook {
   turns: number;
   asked: number;
   domain: 'none' | 'casual' | 'concept' | 'mechanism';
+  briefing?: MissionFocus;
   mechanisms?: Mechanism;
   extra11?: Extra;
   memory12?: Memory12;
@@ -132,6 +135,7 @@ function checkedNotebook(value: unknown): value is Notebook {
         'idea',
         'facts',
         'social',
+        'briefing',
         'mechanisms',
         'extra11',
         'memory12',
@@ -144,6 +148,7 @@ function checkedNotebook(value: unknown): value is Notebook {
       ].includes(k),
     ) &&
     (row.pilot === -1 || pilotId(row.pilot)) &&
+    (row.briefing === undefined || (pilotId(row.pilot) && validFocus(row.briefing))) &&
     dayId(row.day) &&
     (row.asked === -1 || (dayId(row.asked) && row.asked <= row.day)) &&
     dayId(row.turns) &&
@@ -183,6 +188,7 @@ function validPair(book: Notebook, id: number, day: number) {
   return pilotId(id) && dayId(day) && day >= book.day && (book.pilot === -1 || book.pilot === id);
 }
 function touch(book: Notebook, id: number, day: number) {
+  if (day !== book.day) delete book.briefing;
   if (day - book.day > 2) {
     if (book.review) delete book.review.focus;
     switchTopic(book);
@@ -331,14 +337,14 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
   return reply;
 }
 
-export function converse(state: Notebook, id: number, day: number, line: string, mode = 4): Thought {
+export function converse(state: Notebook, id: number, day: number, line: string, mode = 4, exercise = true): Thought {
   if (!validPair(state, id, day) || typeof line !== 'string' || !Number.isInteger(mode) || mode < 0 || mode > 4)
     return clarify();
   const raw = cleanLine(line);
   if (!raw) return clarify();
   if (distress.test(normalize(raw))) return { text: CARE, kind: 'private' };
-  const thought = respond(state, id, day, raw, mode);
-  if (!mode || thought.kind === 'private' || thought.kind === 'withheld') return thought;
+  const thought = respond(state, id, day, raw, mode, exercise);
+  if (!mode || ['private', 'withheld', 'mission'].includes(thought.kind)) return thought;
   const { forms = [], ...notes } = state;
   const heard = !['private', 'forgot', 'forget', 'retire'].includes(thought.kind) ? raw : '';
   const kept = heardForms(forms, heard, JSON.stringify(notes));
@@ -355,7 +361,7 @@ function shape(book: Notebook, forms: string[]) {
   book.forms = forms;
   if (!forms.length || JSON.stringify(book).length > 16000) delete book.forms;
 }
-function respond(state: Notebook, id: number, day: number, raw: string, mode: number): Thought {
+function respond(state: Notebook, id: number, day: number, raw: string, mode: number, exercise: boolean): Thought {
   let normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
   // Resolve a deletion even when its rider ("don't share it") is itself
   // private. The request is never interpreted as a fresh learning example.
@@ -393,6 +399,8 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
   touch(book, id, day);
   if (!clears(normal) && people.test(normal))
     return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
+  const focus = book.briefing;
+  delete book.briefing;
   if (clears(normal)) {
     delete book.idea;
     delete book.forms;
@@ -410,6 +418,8 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
   }
   const dropped = forgetOne(book, normal);
   if (dropped) return dropped;
+  const mission = exercise && mode === 4 && exerciseMission(book, normal, focus);
+  if (mission) return mission;
   // A labeled delivery is a single operation even with a two-sentence header.
   if (mode === 4) {
     // A polite uncertainty tag is not a hypothetical or a second question.
@@ -442,7 +452,7 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
       speech16(book, id, day, normal, (canonical: string) => {
         const copy = structuredClone(book);
         delete copy.speech;
-        return converse(copy, id, day, canonical);
+        return converse(copy, id, day, canonical, 4, exercise);
       });
     const direct = spoken ?? review15(book, normal) ?? discover13(book, normal) ?? special12(book, normal);
     if (direct) {
@@ -493,6 +503,7 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
 
 export function initiate(state: Notebook, id: number, day: number, mode = 4): string | undefined {
   const opening = open(state, id, day, mode);
+  if (opening) delete state.briefing;
   return opening && inForm(state.forms ?? [], opening);
 }
 function open(state: Notebook, id: number, day: number, mode: number): string | undefined {
