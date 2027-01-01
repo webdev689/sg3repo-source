@@ -127,7 +127,7 @@ export function rehearseFlight(
     if (!pass) first = plan;
     const score = exercise(context, plan, roll(seed + pass * 719), level, skill);
     observe(id, record, context, plan, score, hour, 'practice');
-    mind8.cognitionTrial(id, record, hour, { scene: context, plan, score });
+    mind8.cognitionTrial(id, record, hour, { scene: context, plan, score, practice: true });
   }
   // One extra paired replay per settled flight. Neither branch enters the
   // R7/R8 success counters or the economy. The room sees only issued plans.

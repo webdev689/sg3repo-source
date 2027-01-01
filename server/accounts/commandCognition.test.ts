@@ -180,3 +180,28 @@ test('a negative half-point average has the same representation on warm and cold
   assert.equal(book(0, row).beliefs[0]?.score, 0);
   assert.deepEqual(row.cognition, JSON.parse(JSON.stringify(row.cognition)) as RecordOfService['cognition']);
 });
+
+test('practice teaches a commander but never moves how they feel, and a tip it proves still earns trust', () => {
+  const row = startWatch()[0]!;
+  const rest = book(0, row).feelings;
+  mind8.cognitionReport(0, row, hour, { source: 1, scene, plan, score: 90 });
+  const told = book(0, row);
+  for (const score of [95, 80, -100]) mind8.cognitionTrial(0, row, hour, { scene, plan, score, practice: true });
+  const after = book(0, row);
+  assert.deepEqual(after.feelings, told.feelings);
+  assert.equal(after.beliefs[0]?.trials, 3);
+  const trust = (view: typeof after) => view.links.find((link) => link.id === 1)!.trust;
+  assert.ok(trust(after) > trust(told));
+  mind8.cognitionTrial(0, row, hour, { scene, plan, score: -100, loss: true });
+  assert.ok(book(0, row).feelings.fear! > rest.fear!);
+});
+
+test('the range leaves the feelings a settled flight gave its crew', () => {
+  const [flown, duty] = [startWatch()[0]!, startWatch()[0]!];
+  const issued = prepare(flown, pilot(0, flown, hour * HOUR), hour * HOUR, 1)!.issued;
+  const result = { injury: false, dead: false };
+  rehearseFlight(0, flown, hour, issued, 1, [0], false, result);
+  mind8.cognitionDuty(0, duty, hour, [0], false, result);
+  assert.ok(book(0, flown).beliefs.length > 0);
+  assert.deepEqual(book(0, flown).feelings, book(0, duty).feelings);
+});

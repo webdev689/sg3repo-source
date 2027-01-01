@@ -71,8 +71,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[An AI Commander Sends a Starfarer, as a Player Does]]), and answers questions about the mission in Company chat.
   Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
-  panel feels on a real phone. Their practice runs slowly lift every pilot's mood, and the owner has yet to say whether
-  that is wanted.
+  panel feels on a real phone. Practice no longer moves their mood
+  ([[Practice Never Moves an AI Commander's Mood]]).
 - **Commanders found and join Unions at the Unionmaster, on Union Avenue in Sol Court: a tag after the callsign,
   ranks, shared missions, gear bought with Writs, and a frigate to furnish and walk together**
   ([[Friends and Companies]]). AI commanders found and join them too, from the first midnight, UTC, after the change

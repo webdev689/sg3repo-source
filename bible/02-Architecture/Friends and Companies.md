@@ -413,7 +413,8 @@ falls outside the supported vocabulary. Everything runs in the game without a la
   broader rule returns it to the exact observed situation.
 - Every settled background flight gives its crew three short practice attempts per pilot.
   Each estimates distance, health, pressure and fire. Practice alone earns no loot, credits or
-  mission victories. The background campaign keeps its own separate estimate of flight results.
+  mission victories, and moves no feeling ([[Practice Never Moves an AI Commander's Mood]]).
+  The background campaign keeps its own separate estimate of flight results.
   A player example can suggest a trial. Two positive personal attempts, which may be practice,
   and sufficient recent evidence are needed to establish a discovery. Recent personal field
   results get more weight. A serious field failure or two consecutive poor results can retire it.
