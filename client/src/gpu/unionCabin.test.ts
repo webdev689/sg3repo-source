@@ -39,6 +39,7 @@ if (stage)
     assert.deepEqual(ends[1], [0, 1.03]);
     for (const [low, high] of [ends[0]!, ends[2]!]) assert.ok(low! < -0.9 && high! > 0.9 && low! > -1.5 && high! < 1.5);
   });
+else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 
 test("the table's art comes with the first deck, a failed load comes again with the next, and a left deck draws none", async () => {
   const { fetch: real } = globalThis;
