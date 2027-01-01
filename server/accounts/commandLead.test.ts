@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { challenges, type Lead, type Watch } from '../../shared/commanders.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
+import type { RadioMission } from '../../shared/rooms/radioMission.ts';
 import { siteAt } from '../../shared/rooms/rally.ts';
 import { causeOf, frontAt, kindsOf } from '../../shared/war/cause.ts';
 import type { War } from '../../shared/war/war.ts';
@@ -13,7 +14,7 @@ import { contact, world } from './watchForTests.ts';
 
 /** A Jovian commander aboard, who has been paid `credits` in all. */
 async function commander(credits = 0) {
-  const { player, ask, database, clock } = world();
+  const { player, ask, database, clock, deps } = world();
   const ada = await player('Ada');
   const file = { alias: 'Ada', pledge: 'Jovian', intro: { seed: 91 }, haul: { bank: { credits } } };
   assert.ok(await keepSave(database, ada.account, savedGame(1), JSON.stringify(file), clock.now, true));
@@ -22,7 +23,7 @@ async function commander(credits = 0) {
     const war = edit(await theWar(database, clock.now));
     await database.prepare('UPDATE war SET version = version + 1, body = ?1').bind(JSON.stringify(war)).run();
   };
-  return { ada, ask, database, clock, change, war: () => theWar(database, clock.now) };
+  return { ada, ask, player, database, clock, deps, change, war: () => theWar(database, clock.now) };
 }
 
 const posts = (watch: Watch) => watch.contacts.filter((row) => row.listing && !row.assigned);
@@ -124,4 +125,91 @@ test('asked in the squad’s own chat where they are going, whoever plans it say
   const lines = (await chat())['lines'] as { pilot?: string; text: string }[];
   assert.equal(lines.at(-1)!.pilot, post!.id);
   assert.match(lines.at(-1)!.text, new RegExp(siteAt(lead!.at).site));
+});
+
+/** The squad of a player whose mission a commander plans, with another who only follows, and what their room says. */
+async function squad() {
+  const made = await commander();
+  const { ada, clock, ask, deps } = made;
+  const before = await ada.read();
+  const guest = before.contacts.find((row) => row.available && !row.listing && !row.invited)!,
+    post = posts(before)[0]!;
+  await ada.order('invite', guest.id);
+  const lead = (await ada.order('answer', post.id)).lead!;
+  const room: { says: () => Promise<RadioMission | null> } = { says: () => Promise.resolve(null) };
+  Object.assign(deps, { readMission: () => room.says() });
+  const chat = async (token: string, extra: object = {}) =>
+    (await ask('POST', '/v1/chat', { token, body: { channel: 'company', radio: true, ...extra } })).body;
+  /** What is answered to `text`, read first by `reader`. */
+  const say = async (text: string, asker = ada, reader = asker) => {
+    clock.now += 5000;
+    const { scope } = await chat(asker.token);
+    assert.ok((await chat(asker.token, { scope, text }))['lines'], text);
+    clock.now += 9000;
+    await chat(reader.token);
+    const lines = (await chat(asker.token))['lines'] as { pilot?: string; text: string; source?: string; id: string }[];
+    const reply = lines.at(-1)!;
+    assert.ok(reply.pilot, text + ' has no answer');
+    return reply as { pilot: string; text: string };
+  };
+  return { ...made, guest, post, lead, room, say, site: siteAt(lead.at).site };
+}
+/** A mission that is not the one `lead` planned. */
+const other = (lead: Lead): RadioMission => ({
+  stage: 'locked',
+  at: lead.at === 'juniper/sower-fen' ? 'parch/well-seven' : 'juniper/sower-fen',
+  kind: lead.kind === 'hold' ? 'open' : 'hold',
+  level: lead.level,
+});
+
+test('until the room has orders, everyone in the squad goes by the plan of whoever leads', async () => {
+  const { say, guest, post, lead, site } = await squad();
+  for (const text of ['what mission are we running?', 'where to next?', 'what’s the plan?', 'where are we meeting?']) {
+    const reply = await say(text);
+    assert.equal(reply.pilot, post.id, text);
+    assert.match(reply.text, new RegExp(site), text);
+  }
+  const told = await say('@' + guest.name + ' what mission are we running?');
+  assert.equal(told.pilot, guest.id);
+  assert.match(told.text, new RegExp(site));
+  assert.match(told.text, new RegExp(challenges[lead.level]!));
+  assert.match((await say('which site?')).text, new RegExp(site));
+});
+
+test('the orders in the room come before the plan, whoever is asked and however', async () => {
+  const { say, guest, lead, room, site } = await squad();
+  const order = other(lead);
+  room.says = () => Promise.resolve(order);
+  for (const text of ['where are we headed?', 'where to next?', '@' + guest.name + ' what’s our next mission?']) {
+    const reply = await say(text);
+    assert.match(reply.text, new RegExp(siteAt(order.at).site), text);
+    assert.doesNotMatch(reply.text, new RegExp(site), text);
+  }
+  room.says = () => Promise.reject(new Error('no such method'));
+  const reply = await say('so where now?');
+  assert.match(reply.text, /can’t confirm/, 'the player may have locked in another');
+  assert.doesNotMatch(reply.text, new RegExp(site));
+});
+
+test('a question of their own past never gets the squad’s orders for an answer', async () => {
+  const { say, site } = await squad();
+  for (const text of ['where did you learn that?', 'what planet do you like?'])
+    assert.doesNotMatch((await say(text)).text, new RegExp(site), text);
+});
+
+test('a member of the Company who reads first hears the same plan as its leader', async () => {
+  const { say, ada, player, database, clock, ask, lead, site } = await squad();
+  const ben = await player('Ben');
+  await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name: 'Ben' } });
+  await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'accept', name: 'Ada' } });
+  await stay(database, 1, [{ account: ben.account, network: 'Ben', slot: 1 }], [ben.account], clock.now);
+  for (const [text, asker, reader] of [
+    ['what mission are we running?', ada, ben],
+    ['what’s our next mission?', ben, ben],
+    ['where are we headed?', ben, ada],
+  ] as const) {
+    const reply = await say(text, asker, reader);
+    assert.match(reply.text, new RegExp(site));
+    assert.equal(reply.pilot, lead.by);
+  }
 });

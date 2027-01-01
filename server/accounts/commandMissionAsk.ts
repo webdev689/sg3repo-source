@@ -5,6 +5,7 @@ import type { MissionKind } from '../../shared/rooms/rally.ts';
 import { pilotNames } from './commandPopulation.ts';
 import { asksRoster } from './commandCooperation.ts';
 import { normalize, privateData, people } from './commandCasualRead.ts';
+import { intent } from './commandVoice.ts';
 
 type Topic =
   | 'brief'
@@ -189,6 +190,13 @@ export function missionAsk(input: string, continuing = false, name?: string): Mi
     '',
   );
   return read(line, continuing) ?? (short !== line ? read(short, continuing) : undefined);
+}
+
+/** What a line asks of the mission of a squad that has one planned, where a few words are enough: "Where to next?" */
+export function squadAsk(line: string): MissionAsk | undefined {
+  const asked = missionAsk(line);
+  if (asked || intent(line) !== 'place') return asked;
+  return missionAsk(line, true) ?? (/\b(?:we|us)\b/.test(line) ? { topic: 'site' } : undefined);
 }
 
 function read(line: string, continuing: boolean): MissionAsk | undefined {

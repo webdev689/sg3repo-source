@@ -70,7 +70,7 @@ const instructions = {
     start: 'Stay in the relay ring while it powers up. I’ll watch the doorway.',
     reason: 'There’s one way back to the entry pad. We can cover that route on the way in.',
     kit: 'I’d take a ' + utilities.medkit.toLowerCase() + ' and a close-range weapon for the corridors.',
-    exit: 'After we copy the crew roll, double back to the entry pad and call the transmat there.',
+    exit: 'After we copy the crew roll, double back to the entry pad. Call the transmat there.',
   },
   conquest: {
     job: 'Take every post for 20 seconds or drain their reinforcements. Then extract.',
@@ -200,7 +200,7 @@ export function briefing(speaker: Speaker, ask: MissionAsk, view: MissionView, p
           ? job.start
           : actual?.stage === 'locked'
             ? 'Head to the pads and ready up for ' + mission + '.'
-            : 'I’m in for ' + mission + '. The leader can lock it at the galaxy console, then we ready up at the pads.',
+            : 'I’m in for ' + mission + '. The leader can lock it at the galaxy console. Then we ready up at the pads.',
       );
     case 'why':
       if (actual) return reply('That’s what’s on the briefing. ' + job.reason);

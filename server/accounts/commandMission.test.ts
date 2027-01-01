@@ -162,6 +162,7 @@ test('the orders and follow-ups stay within radio limits on every landing site a
         ] as const) {
           const turn = briefing(voss, { topic }, { assignment });
           assert.equal(cleanLine(turn.text), turn.text);
+          for (const line of turn.text.split(/(?<=[.!?])\s+/)) assert.ok(line.split(' ').length <= 14, line);
           assert.ok(validFocus(turn.focus));
           if (refusalForLine(foldedLine(turn.text))) bad.add(siteAt(region).site + ' / ' + turn.text);
         }

@@ -1,5 +1,5 @@
 import { briefing, validOrder, type MissionFocus, type MissionView } from './commandMission.ts';
-import { missionAsk } from './commandMissionAsk.ts';
+import { missionAsk, type MissionAsk } from './commandMissionAsk.ts';
 import { challenges, type Connection, type Drill, type Pilot, type Plan } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
@@ -162,6 +162,7 @@ export function converse(
   previous?: Thread,
   connection?: Connection,
   view: MissionView = {},
+  ask?: MissionAsk,
 ): { text: string; thread: Thread } | undefined {
   const line = normal(words);
   const bond = channel === 'company' ? connection : undefined;
@@ -172,7 +173,7 @@ export function converse(
     if (lesson) return lesson;
   }
   const focus = previous?.topic === 'mission' ? previous.briefing : undefined;
-  const question = missionAsk(line, !!focus, person.name);
+  const question = ask ?? missionAsk(line, !!focus, person.name);
   const agreement = bond?.outcome ? undefined : bond?.promise;
   // An explicit agreement is still handled by the existing negotiation and recall path.
   const recapPlan = (previous?.plan || agreement) && /\b(?:the plan|our plan|next run)\b/.test(line);
@@ -180,7 +181,7 @@ export function converse(
     const wasOrder = channel === 'company' && previous?.topic === 'mission' && previous.sawOrder === true;
     const details: MissionView =
       channel === 'company'
-        ? { ...view, checkingOrder: wasOrder, ...(agreement && { promise: agreement }) }
+        ? { ...view, checkingOrder: wasOrder || !!view.checkingOrder, ...(agreement && { promise: agreement }) }
         : view.fronts
           ? { fronts: view.fronts }
           : {};

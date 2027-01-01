@@ -1,7 +1,7 @@
 // Only a verified Company audience may consult its mission room. The sender's prompt
 // never supplies a room name, account, objective, difficulty unlock or flight receipt.
 import type { ChatChannel } from '../../shared/chat.ts';
-import type { Pilot } from '../../shared/commanders.ts';
+import type { Lead, Pilot } from '../../shared/commanders.ts';
 import { missionRoom, soloRoom } from '../../shared/rooms/roomNames.ts';
 import type { RadioMission } from '../../shared/rooms/radioMission.ts';
 import { validOrder, type MissionView } from './commandMission.ts';
@@ -45,6 +45,9 @@ async function readOrder(lookup: ReadMission, audience: string, account: string)
     if (timer !== undefined) clearTimeout(timer);
   }
 }
+
+/** What the squad may be told of its mission. Until the room has orders, those are what the commander who leads the
+ *  party planned (`lead`). A read that failed may hide another the player locked in, so nothing is said of either. */
 export async function missionView(
   database: Db,
   now: number,
@@ -54,12 +57,17 @@ export async function missionView(
   deployed: boolean,
   privateCrew: Pilot[] | undefined,
   lookup?: ReadMission,
+  lead?: Lead,
 ): Promise<MissionView> {
   const company = channel === 'company';
-  const assignment = company && lookup ? await readOrder(lookup, room, account) : undefined;
+  const order = company && lookup ? await readOrder(lookup, room, account) : undefined;
+  const planned = company && !deployed && (order === null || !lookup) ? lead : undefined;
+  const assignment = planned
+    ? { stage: 'selected' as const, at: planned.at, kind: planned.kind, level: planned.level }
+    : order;
   const view: MissionView = {
     assignment: assignment ?? null,
-    ...(company && assignment === undefined && { unavailable: true }),
+    ...(company && assignment === undefined && { unavailable: true, checkingOrder: !!lead }),
     deployed: company && deployed,
     ...(company && privateCrew && { crew: privateCrew }),
   };

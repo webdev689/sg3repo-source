@@ -15,7 +15,7 @@ import {
   type Letter,
 } from './commandOpenRadio.ts';
 import { missionView, type ReadMission } from './commandMissionView.ts';
-import { missionAsk } from './commandMissionAsk.ts';
+import { missionAsk, squadAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
 import { recordLesson } from './commandLessons.ts';
 import type { Pilot } from '../../shared/commanders.ts';
@@ -27,7 +27,7 @@ import { pilotNames, population, roll } from './commandPopulation.ts';
 import { activePilot } from './commandFlights.ts';
 import { recruit } from './commandRecruit.ts';
 import { reserve } from './commandDuty.ts';
-import { tellLead } from './commandLead.ts';
+import { keptLead, tellLead } from './commandLead.ts';
 import { watch } from './commandWatch.ts';
 import type { Db } from './database.ts';
 
@@ -221,10 +221,14 @@ export async function radio(
   const direct = target ? eligible.find((person) => person.name.toLowerCase() === target) : undefined;
   if (target && !direct && !spoken) return previous;
   const priorPilot = prior && eligible.find((person) => person.id === prior.pilot);
-  // Asked where the squad is going, whoever plans it answers.
-  const { lead } = roster;
-  const planner =
-    lead && answer && intent(answer.text) === 'place' ? eligible.find((person) => person.id === lead.by) : undefined;
+  // Asked what the squad flies or where, whoever plans it answers.
+  const lead =
+    roster.lead ??
+    (answer && channel === 'company' && !roster.leader && !roster.deployed
+      ? await keptLead(database, group, now)
+      : undefined);
+  const about = lead && answer ? squadAsk(line) : undefined;
+  const planner = about && eligible.find((person) => person.id === lead!.by);
   let speaker = direct ?? planner ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
   let peer: Pilot | undefined;
   let phase: 0 | 1 | 2 | null = null;
@@ -280,14 +284,14 @@ export async function radio(
         }
       : undefined;
     const discussing = thread?.topic === 'mission';
-    const query = missionAsk(prompt, discussing, speaker.name);
+    const query = missionAsk(prompt, discussing, speaker.name) ?? about;
     // A crew check during a briefing is a follow-up, not an invitation.
     const invitation =
       personal && !(discussing && query?.topic === 'team') && !clears(prompt)
         ? await recruit(database, account, now, speaker, roster, prompt, thread)
         : undefined;
     join = invitation?.join;
-    const question = !invitation && query;
+    const question = invitation ? undefined : query;
     const view = question
       ? await missionView(
           database,
@@ -298,12 +302,13 @@ export async function radio(
           roster.deployed !== undefined,
           personal ? eligible : undefined,
           readMission,
+          lead,
         )
       : undefined;
     const standard =
       invitation ??
       (personal && !question ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
-      converse(speaker, now, prompt, channel, thread, bond, view);
+      converse(speaker, now, prompt, channel, thread, bond, view, question);
     const recallTrip =
       question &&
       question.topic === 'site' &&
@@ -321,10 +326,16 @@ export async function radio(
     if (personal && turn?.thread.topic === 'cancel' && !direct && !priorPilot && eligible.length > 1) {
       reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
     } else {
-      // The room's orders come first. Until it has any, whoever plans the mission says what they chose.
-      const planning = speaker === planner && !view?.assignment;
-      reply = planning ? tellLead(lead!) : (turn?.text ?? answerTo(speaker, now, intent(prompt), channel));
-      if (turn && !planning) {
+      // Whoever plans the mission says it in their own words, for as long as the room has no others.
+      const told = turn?.thread.topic === 'mission' && question && view?.assignment;
+      const own =
+        speaker === planner &&
+        told &&
+        told.stage === 'selected' &&
+        (['at', 'kind', 'level'] as const).every((part) => told[part] === lead![part]) &&
+        ['brief', 'site', 'status', 'next', 'accept'].includes(question.topic);
+      reply = own ? tellLead(lead!) : (turn?.text ?? answerTo(speaker, now, intent(prompt), channel));
+      if (turn) {
         const rosterReply = personal && question && question.topic === 'team' && turn.thread.topic === 'mission';
         context = JSON.stringify(
           rosterReply ? { ...turn.thread, roster: eligible.map((person) => person.id) } : turn.thread,
