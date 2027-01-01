@@ -32,13 +32,13 @@ function project(desk: Desk) {
  ${desk.button('Max', () => (desk.pledge = String(max)), { disabled: !max })}
  ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + plural(credits, 'Credit') + ' to this project permanently?', !ready, 'uhPrimary')}</div>`
      : leader
-       ? desk.action(
+       ? `<div class="uhActions">${desk.action(
            ship ? 'Upgrade frigate' : 'Commission frigate',
            { type: ship ? 'upgrade' : 'frigate' },
            'Spend ' + metric(cost) + ' from the Union fund?',
            false,
            'uhPrimary',
-         )
+         )}</div>`
        : '<p>Fully funded. An officer or leader can complete the order.</p>'
  }`;
 }
@@ -85,7 +85,7 @@ export function frigate(desk: Desk) {
  }
  ${
    ship
-     ? `${heading('Flying alongside', plural(crew.length, 'ship'))}
+     ? `${heading('Flying alongside', reading(plural(crew.length, 'ship')))}
  ${crew.map((person) => `<div class="uhRecord"><span>${desk.who(person.id)}</span><small>${text(person.vessel || person.foundry)}</small></div>`).join('') || '<p>No one aboard.</p>'}`
      : ''
  }
@@ -299,6 +299,6 @@ export function builder(desk: Desk) {
    .join('')}</div>
  <p>You own ${reading(me.owned[kind] ?? 0)} × ${kind}. Give it to the Union before placing it.</p>
  <div class="uhActions">${desk.action('Donate ' + kind, { type: 'donate', kind }, 'Give one ' + kind + ' to the Union permanently?', !me.owned[kind])}
- ${desk.counter ? desk.link('Market', 'Buy props') : '<small>Visit the Unionmaster aboard for more.</small>'}</div>
+ ${desk.counter ? desk.link('Market', 'Buy props') : '<p>Visit the Unionmaster aboard for more.</p>'}</div>
  </section></div>`;
 }

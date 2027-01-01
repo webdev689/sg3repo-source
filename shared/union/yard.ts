@@ -61,7 +61,7 @@ export function pledge(state: Registry, house: House, member: Member, credits: n
   remember(
     state,
     house,
-    `${member.name} pledged ${credits} ${credits === 1 ? 'Credit' : 'Credits'} toward the ${house.ship ? 'refit' : 'frigate'}.`,
+    `${member.name} pledged ${credits.toLocaleString('en-US')} ${credits === 1 ? 'Credit' : 'Credits'} toward the ${house.ship ? 'refit' : 'frigate'}.`,
   );
   return credits;
 }

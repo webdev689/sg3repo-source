@@ -75,6 +75,7 @@ export const unionStyle = `
 #unionHall .uhHeading i{height:2px;flex:1;background:var(--rail)}
 #unionHall .uhActions{margin:.75em 0;flex-wrap:wrap}
 #unionHall .uhActions input{min-width:6em}
+#unionHall .uhActions [data-model=query]{flex-basis:auto}
 #unionHall .uhStats{align-items:stretch;flex-wrap:wrap;margin:.75em 0}
 #unionHall .uhInfo{flex:1 1 auto;padding:.62em .83em;border-left:2px solid #607b94;background:#07111cba;box-shadow:var(--socket)}
 #unionHall .uhInfo strong{font-size:1.13em;display:block;margin-top:.25em;overflow-wrap:anywhere}
@@ -84,6 +85,7 @@ export const unionStyle = `
 #unionHall .uhRow svg{width:3em;flex:none}
 #unionHall .uhRow .uhActions{margin:0;justify-content:end;max-width:65%}
 #unionHall .uhRow small{margin-top:.26em}
+#unionHall :is(.uhRow,.uhActions) p{margin:.26em 0 0}
 #unionHall .uhRecord{justify-content:space-between}
 #unionHall .uhRecord small{flex:none}
 #unionHall .uhRecord span{overflow-wrap:anywhere}
@@ -164,6 +166,7 @@ export const unionStyle = `
 #unionHall .uhLoading button{margin:.5em}
 ${marketStyle.replaceAll('#envoy', '#unionHall')}
 #unionHall .mkTile[data-stock]:not([data-stock="Owned"]):after{font-family:var(--reading)}
+#unionHall .mkTile[aria-pressed=true]{text-shadow:none}
 #unionHall :is(button,input):focus-visible,#unionHall[data-pad] :is(button,input):focus{${focusInk}}
 #unionHall .uhChoices button[aria-pressed=true]:after,#unionHall .uhSwatches button[aria-pressed=true]:after{
  content:'';position:absolute;right:.17em;top:.17em;width:.58em;height:.58em;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}
@@ -187,7 +190,7 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall .uhFlag{width:min(42%,20dvh);margin:0 0 .6em}
  #unionHall .uhBay{height:9em}
  #unionHall .uhGalaxy{width:min(100%,max(214px,50dvh))}
- #unionHall .uhGalaxy button small{font-size:max(9px,.72em)}
+ #unionHall .uhGalaxy button small{font-size:max(10px,.72em)}
  #unionHall .uhGalaxy button{gap:.25em}
  #unionHall .uhGalaxy button i{width:1.62em;height:1.62em}
  #unionHall .uhInventory button b{font-size:.91em}
@@ -197,13 +200,18 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
 @media(min-width:691px){
  #unionHall .uhField:has([data-preview]){position:sticky;top:0;align-self:start;min-height:min(48dvh,30em)}
 }
+/* Beside a long list the portrait stays in view, as tall as the page between the tabs and the footer. */
+@media(min-width:1001px) and (min-height:561px){
+ #unionHall .uhPair>.uhField{position:sticky;top:0;align-self:start;min-height:calc(min(94dvh,57em) - 16.6em)}
+}
 @media(max-width:690px){
  #unionHall header .uhAccount{display:none}
- #unionHall .uhPair{grid-template-columns:1fr}
+ #unionHall .uhPair{grid-template-columns:1fr;align-content:start}
  #unionHall .uhField,#unionHall .uhBuilder>section:first-child{position:static}
  #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(4,1fr)}
  #unionHall .uhRow{flex-wrap:wrap}
- #unionHall .uhRow .uhActions{max-width:100%}
+ #unionHall .uhRow>div:first-of-type{flex-basis:14em}
+ #unionHall .uhRow .uhActions{max-width:100%;justify-content:start}
 }
 
 /* Keep the live proof and commit controls visible as the stencils scroll on short screens. */
@@ -263,5 +271,21 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall .uhChoices button{height:36px}
  #unionHall .uhDesigns button{height:5em}
  #unionHall .uhDesigns button svg{height:2.6em}
+}
+@media(max-height:350px){
+ #unionHall .uhNames label{display:flex;align-items:center;gap:.5em;white-space:nowrap}
+ #unionHall .uhNames input{margin:0}
+}
+/* An upright phone has the height to stack the balances below the name and the proof above its stencils. */
+@media(max-width:720px) and (orientation:portrait){
+ #unionHall .uhFrame>header{flex-wrap:wrap;row-gap:.3em}
+ #unionHall header .uhTitle{flex-basis:15em}
+ #unionHall header .uhBalance{order:1;display:flex;align-items:baseline;gap:.5em}
+ #unionHall .uhEditor{grid-template:auto minmax(0,1fr)/1fr}
+ #unionHall .uhEditor .uhFlag{width:24%}
+ #unionHall .uhSamples{display:flex}
+ #unionHall .uhChoices button{height:44px}
+ #unionHall .uhDesigns button{height:6em}
+ #unionHall .uhDesigns button svg{height:3.3em}
 }
 `;

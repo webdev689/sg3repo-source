@@ -4,7 +4,7 @@ import { act, createRegistry, register, view } from '../../../shared/union/regis
 import { issue, uniform } from '../../../shared/union/uniform.ts';
 import { Desk } from './unionDesk.ts';
 import { arrange, draftAt } from './unionArrange.ts';
-import { chart, frigate } from './unionFrigate.ts';
+import { builder, chart, frigate } from './unionFrigate.ts';
 import { equipment, market } from './unionMarket.ts';
 import { archive, charter, directory, invitations, members, recruit } from './unionSocial.ts';
 
@@ -182,4 +182,31 @@ test('one Credit or Union is said as one, and a world goes by its name', () => {
     arrange(desk, draftAt(desk)!, () => {}),
     /Occupied by Deep sofa/,
   );
+});
+
+test('a sentence reads as a sentence, a count as a reading, and no small capitals hold either', () => {
+  const state = createRegistry(12);
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 9000, ai: false });
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
+  pilot.writs = pilot.earned = 900;
+  act(state, pilot.id, { type: 'purchase', item: 'outfit' });
+  act(state, pilot.id, { type: 'purchase', item: 'banner' });
+  const desk = new Desk();
+  desk.place = 'vendor';
+  const pages = () => {
+    desk.view = view(state, pilot.id);
+    desk.code = 'unknown';
+    desk.layer = 3;
+    return [equipment, market, frigate, charter, archive].map((page) => page(desk)).join('');
+  };
+  const before = pages();
+  act(state, pilot.id, { type: 'pledge', credits: 6000 });
+  act(state, pilot.id, { type: 'frigate' });
+  act(state, pilot.id, { type: 'board' });
+  const html = before + pages() + builder(desk);
+  assert.doesNotMatch(html, /<small[^>]*>[^<]*\.<\/small>/);
+  assert.match(html, /<p>A commander coat with the Union sigil\.<\/p>/);
+  assert.match(html, /Flying alongside<\/h2><i><\/i><small><span class="uhNumber">1 ship<\/span>/);
+  assert.match(html, /pledged 6,000 Credits toward/);
 });

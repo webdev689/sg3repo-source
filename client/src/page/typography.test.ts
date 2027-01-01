@@ -98,6 +98,7 @@ test('the Union hall, Unionmaster and fitting tray reuse the kit controls and se
     assert.ok(pauseStyle.includes(treatment));
     assert.ok(unionStyle.includes(treatment));
   }
+  assert.match(tabInk, /text-transform:uppercase/);
   assert.match(unionStyle, /#unionHall small\{[^}]*var\(--label\)/);
   assert.match(unionStyle, /#unionHall \.uhItem\{[^}]*var\(--title\)/);
   assert.match(unionStyle, /#unionHall :is\(\.uhNumber,[^{]*\{font-family:var\(--reading\)/);

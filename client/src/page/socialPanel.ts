@@ -85,7 +85,7 @@ export function socialPanel() {
   return socialGroups
     .map(
       (key) =>
-        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div>${key === 'friends' ? addForm : ''}<div class="soList"></div>${key === 'union' ? '<button type="button" id="unionOpen" aria-haspopup="dialog">Union hall</button>' : ''}</article>`,
+        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div>${key === 'friends' ? addForm : ''}<div class="soList"></div>${key === 'union' ? '<button type="button" class="foAction" id="unionOpen" aria-haspopup="dialog">Union hall</button>' : ''}</article>`,
     )
     .join('');
 }

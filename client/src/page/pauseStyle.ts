@@ -13,7 +13,7 @@ import { artAt } from '../platform/art.ts';
 import { starfarerStyle } from './starfarerStyle.ts';
 
 export const focusInk = `outline:2px solid #affff4;outline-offset:-3px;z-index:2`;
-export const tabInk = `flex:1;background:transparent;color:#a8bed0;font:1.62em/1 var(--title);letter-spacing:.025em;height:2.07em;gap:.46em;border:0;box-shadow:none`;
+export const tabInk = `flex:1;background:transparent;color:#a8bed0;font:1.62em/1 var(--title);letter-spacing:.025em;text-transform:uppercase;height:2.07em;gap:.46em;border:0;box-shadow:none`;
 
 export const pauseStyle = `
 /* The two confirmation cards replace Pause. Keep their choices legible at the smallest field size. */

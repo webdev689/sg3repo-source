@@ -62,7 +62,7 @@ function layerChoices(desk: Desk) {
     },
     { disabled: !loaded },
   )}</div>
-  ${desk.code && !loaded ? '<small class="uhAlert">Check the design code.</small>' : ''}`;
+  ${desk.code && !loaded ? '<p class="uhAlert">Check the design code.</p>' : ''}`;
 }
 function editor(desk: Desk) {
   const { union, me } = desk.view;

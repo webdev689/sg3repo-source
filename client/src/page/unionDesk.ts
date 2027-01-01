@@ -189,7 +189,7 @@ export class Desk {
     return person ? text(person.name) + (person.tag ? ` <em>[${text(person.tag)}]</em>` : '') : 'Former member';
   }
   search(what: string) {
-    return `<input data-model="query" type="search" autocomplete="off" aria-label="Find ${what}" value="${text(this.query)}" placeholder="Find ${what}">`;
+    return `<input data-model="query" type="search" autocomplete="off" aria-label="Find ${what}" value="${text(this.query)}" placeholder="Find ${what}" size="${what.length + 5}">`;
   }
   list<T>(entries: T[], draw: (row: T) => string, empty: string) {
     if (!entries.length) return `<p>${empty}</p>`;

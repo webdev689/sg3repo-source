@@ -30,7 +30,7 @@ function use(desk: Desk, item: Item) {
     );
   }
   if (!union) return '<small>In personal storage</small>';
-  if (!union.ship) return '<small>Commission a frigate to donate props.</small>';
+  if (!union.ship) return '<p>Commission a frigate to donate props.</p>';
   return (
     desk.action('Donate ' + item, { type: 'donate', kind: item }, 'Give this ' + item + ' to the Union permanently?') +
     (desk.aboard && desk.place !== 'equipment'
@@ -110,7 +110,7 @@ export function equipment(desk: Desk) {
   function line(item: Prop | Gear) {
     const offer = items.find((row) => row.item === item)!;
     return `<div class="uhRow" data-scope="item-${item}">${fitting(desk, item)}<div><b class="uhItem">${text(offer.name)}${armor(item) && me.equipped.includes(item) ? ' · Equipped' : ''}</b>
- <small>${armor(item) ? text(offer.detail) : reading(me.owned[item]!) + ' × ' + placeName(item)}</small></div>
+ ${armor(item) ? '<p>' + text(offer.detail) + '</p>' : '<small>' + reading(me.owned[item]!) + ' × ' + placeName(item) + '</small>'}</div>
  <div class="uhActions">${use(desk, item)}</div></div>`;
   }
   return `<div class="uhPair"><section>${heading('Your inventory', 'Personal')}
