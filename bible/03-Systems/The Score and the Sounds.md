@@ -87,8 +87,8 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   its drums keep their place and the two copies trade level in phase. Gunfire and hits can lift the fight's music
   once the fade has finished (`page/musicChange.ts`, `page/scoreMixer.ts`,
   [[The Intro's Music and Its Fights Turn Into Each Other]]).
-- **The opening's film** plays The fifth light, from the opening's own pack. The opening and descent keep their
-  picture clocks.
+- **The opening's film** plays The Fifth Light, Take 2, from `opening-pixel`. One track carries the Vestige chime,
+  the flight and the title. Only the music from 91.2 to 168 seconds repeats. The descent keeps its own picture clock.
 - **The Iron Vow** plays *The Long Watch* (`music/vessel`), a 36-bar loop at 75 BPM. The bridge hum drops 5.5 dB
   during this cue. The return scan starts loading the theme, and so does the commander screen over the title, for a
   commander who goes straight aboard. A successful mission brings it in after 12 bars and a loss after 25. Boarding for
