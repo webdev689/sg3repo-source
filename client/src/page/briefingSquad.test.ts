@@ -423,7 +423,7 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
     points: 4,
     gun: { foundry: 'Jovian', variant: 5, sight: 1, tuning: {} },
     field: null,
-    relief: { id: 'p42', role: 'Scout', trait: 'Bold', kit: 3 },
+    relief: { id: 'p42', role: 'Scout', trait: 'Bold', level: 17, kit: 3 },
   } as const;
   const owner: Mate = {
     ...{ name: 'Mariner', leads: true, down: false, ready: false, mark: null, squad: [], relief: [guest] },

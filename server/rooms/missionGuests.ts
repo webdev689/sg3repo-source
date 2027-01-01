@@ -80,7 +80,7 @@ export class Loans {
     const { names, soldiers, reserveFrom, receipt } = flight.start;
     if (reserveFrom === undefined) return;
     const next = names.slice();
-    const badges = names.map((_name, seat) => flight.start.badges?.[seat] ?? null);
+    const badges = flight.start.badges?.slice() ?? [];
     const inactive: string[] = [];
     for (let seat = reserveFrom; seat < names.length; seat++) {
       const guest = this.issued.get(seat);
@@ -91,7 +91,7 @@ export class Loans {
         inactive.push(soldier.relief!.id);
       } else {
         next[seat] = soldier.call;
-        badges[seat] = null;
+        badges[seat] = { level: soldier.relief!.level };
       }
     }
     flight.start = { ...flight.start, names: next, badges };

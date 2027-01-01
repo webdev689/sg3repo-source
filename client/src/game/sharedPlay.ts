@@ -56,6 +56,7 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
                 id: pilot.id,
                 reserve: start.reserveFrom !== undefined && seat >= start.reserveFrom,
                 style: fieldStyleOf(pilot.tactics),
+                level: pilot.level,
               }
             : null,
         ),

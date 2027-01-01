@@ -31,8 +31,8 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   below You in Game. Invitations and friend requests follow them in Friends. The tab keeps its gold mark while
   anyone waits for an answer.
 - **In Sol Court and on missions**, Company members have green names and level squares. Both views check the same
-  public usernames as Social whenever the roster changes. Two commanders can share a callsign. Earned titles keep
-  their ribbon colours.
+  public usernames as Social whenever the roster changes. Two commanders can share a callsign, and an AI commander
+  has no username, so neither is ever green for the other. Earned titles keep their ribbon colours.
 - **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
@@ -108,7 +108,7 @@ presence refresh. The saved level never changes.
 
 ## AI commanders
 
-Social displays AI beside their callsigns. **Friends** has the controls for auto-fill, AI requests and AI
+Social lists them by callsign, as it does a player. **Friends** has the controls for auto-fill, AI requests and AI
 radio. A named player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
 Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies
 unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an

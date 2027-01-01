@@ -373,13 +373,14 @@ function fieldTags(
       seat: 0,
       level: 4,
       owners: [0, 0, 1, 0],
-      names: ['Self', 'Rey', 'Tor', reserve ? 'AI Ash' : 'Ada'],
+      names: ['Self', 'Rey', 'Tor', reserve ? 'Ash' : 'Ada'],
       badges: [
         { level: 3 },
         { level: 100, title: 'Signal Keeper', account: 'Birch' },
         { level: 18, account: 'Rey' },
-        reserve ? null : { level: 29, title: 'Pathfinder' },
+        reserve ? { level: 17 } : { level: 29, title: 'Pathfinder' },
       ],
+      airRoster: [null, null, { id: 'p42', reserve: false, style: undefined, level: 17 }, null],
     },
     vehicles: [{ id: 7, x: 0, y: 0, z: -8, frame: 'panther' }],
     ride: riding ? { id: 7 } : null,
@@ -410,8 +411,7 @@ test('the field paints the same title, callsign and level as Sol Court for the c
   assert.equal(field.boxes[1]!.ink, kit.company);
   assert.equal(field.text[0]!.ink, '#84e2d2', 'earned title keeps its own ribbon');
   assert.deepEqual(fieldTags([{ seat: 2 }]).words, ['Tor', '18']);
-  assert.deepEqual(fieldTags([{}]).words, ['Pad 2']);
-  assert.deepEqual(fieldTags([{ seat: 3 }], { reserve: true }).words, ['AI Ash']);
+  assert.deepEqual(fieldTags([{}]).words, ['Pad 2'], 'a recruit has only a callsign');
   assert.deepEqual(fieldTags([{ seat: 0 }, { seat: 1, out: true }]).words, []);
 });
 
@@ -446,8 +446,26 @@ test('a player leaving the Company stays on the mission without green, even in a
   assert.deepEqual(sample([{ name: 'Birch' }]), [kit.company, '#fff5df']);
   assert.deepEqual(sample([{ name: 'Rey' }]), ['#fff5df', kit.company]);
   assert.deepEqual(sample(undefined), ['#fff5df', '#fff5df']);
-  const reserve = fieldTags([{ seat: 3 }], { reserve: true, companyMembers: [{ name: 'AI Ash' }] });
-  assert.notEqual(reserve.text[0]!.ink, kit.company);
+});
+
+test('an AI commander wears a player’s plate, in a reserve seat or without one, never a namesake’s green', () => {
+  const player = fieldTags([{ seat: 2 }]);
+  const hud = { reserve: true, companyMembers: [{ name: 'Ash' }, { name: 'Pad 3' }] };
+  const reserve = fieldTags([{ seat: 3 }], hud);
+  assert.deepEqual(reserve.words, ['Ash', '17']);
+  // The second of the two stands on the third pad, which the room filled with an assigned commander.
+  const assigned = fieldTags([{ out: true }, {}], hud);
+  assert.deepEqual(assigned.words, ['Pad 3', '17']);
+  for (const { text, boxes } of [reserve, assigned]) {
+    assert.deepEqual(
+      text.map(({ font, ink }) => [font, ink]),
+      player.text.map(({ font, ink }) => [font, ink]),
+    );
+    assert.deepEqual(
+      boxes.map(({ w, h, ink }) => [w, h, ink]),
+      player.boxes.map(({ w, h, ink }) => [w, h, ink]),
+    );
+  }
 });
 
 test('a recruit’s callsign is measured once, not again on every frame', () => {

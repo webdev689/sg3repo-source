@@ -241,7 +241,10 @@ export function rosterOf(
   // dormant channels for AI bodies. Only the room can later put an account at one.
   const guests = reinforce ? team.filter(({ soldier }) => soldier.relief) : [];
   const names = all.map(({ name }) => name);
-  const badges = [...all.map(({ file, username }) => badgeOf(file, username)), ...guests.map(() => null)];
+  const badges = [
+    ...all.map(({ file, username }) => badgeOf(file, username)),
+    ...guests.map(({ soldier }) => ({ level: soldier.relief!.level })),
+  ];
   if (!guests.length) return { manifest: manifestOf(all, team, drawn, level, perks), team, names, badges };
   const deployed = [
     ...team.slice(0, all.length),

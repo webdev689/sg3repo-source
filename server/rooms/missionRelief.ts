@@ -60,7 +60,7 @@ export function reliefOf(value: unknown): Soldier[] {
   const seen = new Set<string>();
   for (const entry of value.slice(0, 16) as unknown[]) {
     if (!assigned(entry) || seen.has(entry.id)) continue;
-    const { name, id, pledge, kit, role, trait } = entry;
+    const { name, id, pledge, kit, role, trait, level } = entry;
     // Stored pre-issue room arrivals can still be replayed. New arrivals require
     // the account's actual, fit member, including their independently fitted gun.
     const issue = checkedIssue(entry);
@@ -79,6 +79,7 @@ export function reliefOf(value: unknown): Soldier[] {
         id,
         role,
         trait,
+        level,
         kit: issue?.issued.grade?.tier ?? kit,
         ...('tactics' in entry &&
           validTactics(entry.tactics) && {

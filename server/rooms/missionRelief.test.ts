@@ -58,7 +58,7 @@ test('legacy rooms can replay every pilot’s prior faction, role, grade and unl
     const member = pilot(index, record, 0);
     const deployed = reliefOf([member])[0]!;
     const { id, role, trait, kit, level, pledge, name } = member;
-    assert.deepEqual(deployed.relief, { id, role, trait, kit });
+    assert.deepEqual(deployed.relief, { id, role, trait, level, kit });
     assert.equal(deployed.call, name);
     assert.equal(deployed.faction, pledge);
     assert.equal(deployed.gun?.foundry, pledge);
@@ -99,6 +99,11 @@ test('an AI never displaces selected crew or gains a human seat, cargo, vote or 
   assert.deepEqual(
     soldiers.map((one) => one.relief?.id),
     [undefined, undefined, medic.id, scout.id],
+  );
+  assert.deepEqual(
+    soldiers.map((one) => one.relief?.level),
+    [undefined, undefined, 17, 17],
+    'an AI commander without a seat brings the level of their own record',
   );
   assert.ok(!manifest.includes(medic.id));
   assert.match(manifest, /"role":"Medic"/);
@@ -199,7 +204,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   const start = ada.rally!.start!;
   assert.equal(start.reserveFrom, 1);
   assert.deepEqual(start.names, ['Harrow', 'Ash', 'Reed']);
-  assert.deepEqual(start.badges, [{ level: 1, account: 'ada' }, null, null]);
+  assert.deepEqual(start.badges, [{ level: 1, account: 'ada' }, { level: 17 }, { level: 17 }]);
   assert.deepEqual(
     start.soldiers.map((soldier) => soldier.seat),
     [0, 1, 2, 0],
@@ -222,7 +227,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(0.1);
   assert.equal(ben.rally!.seat, 1);
   assert.equal(ada.rally!.start!.names[1], 'Quill');
-  const occupied = [{ level: 1, account: 'ada' }, { level: 3, title: 'Dust Walker', account: 'ben' }, null];
+  const occupied = [{ level: 1, account: 'ada' }, { level: 3, title: 'Dust Walker', account: 'ben' }, { level: 17 }];
   assert.deepEqual(ada.rally!.start!.badges, occupied);
   assert.equal(ben.rally!.start!.manifest, start.manifest, 'the replay still starts with the same soldiers');
   ben.lands();
@@ -534,7 +539,7 @@ test('an unboarded, disconnected or stalled guest cannot hold a place forever wi
   advance(60);
   assert.equal(loans.seatOf(flight, guest), -1);
   assert.deepEqual(flight.start.names, ['Harrow', 'Ash']);
-  assert.equal(flight.start.badges?.[1], null);
+  assert.deepEqual(flight.start.badges?.[1], { level: 17 }, 'the commander back at the controls wears their own');
   assert.ok(await claim());
   loans.board(flight, 1);
   turns++;

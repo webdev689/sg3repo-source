@@ -30,7 +30,7 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     reserveFrom: 1,
     soldiers: [],
     names: ['Harrow', 'Ash'],
-    badges: [{ level: 3 }, null],
+    badges: [{ level: 3 }, { level: 17 }],
     planned: { level: 2 },
   } as unknown as Start;
   const link = { lands() {}, tick() {}, rally: null as Rally | null };
@@ -46,13 +46,13 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
         ...start,
         receipt,
         names: ['Harrow', pilot],
-        badges: [{ level: 3 }, pilot === 'Ash' ? null : { level: 41, title: 'Signal Keeper' }],
+        badges: [{ level: 3 }, pilot === 'Ash' ? { level: 17 } : { level: 41, title: 'Signal Keeper' }],
       },
     }) as unknown as Rally;
   const badge = () => play.company!.badges?.[1];
   const occupied = { level: 41, title: 'Signal Keeper' };
   assert.equal(callOf(run, 1), 'Ash');
-  assert.equal(badge(), null);
+  assert.deepEqual(badge(), { level: 17 });
   link.rally = news('one', 'Quill');
   assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
@@ -64,5 +64,17 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = news('one', 'Ash');
   assert.equal(callOf(run, 1), 'Ash');
-  assert.equal(badge(), null);
+  assert.deepEqual(badge(), { level: 17 });
+});
+
+test('an AI commander assigned without a seat comes to their pad with the level the room sent', () => {
+  const crew = { name: 'Reed', call: 'Reed', faction: 'Jovian', seed: 7, seat: 0, points: 0 };
+  const relief = { id: 'p42', role: 'Medic', trait: 'Loyal', level: 17 };
+  const start = { soldiers: [crew, { ...crew, call: 'Ash', relief }], names: ['Harrow'], planned: { level: 2 } };
+  const play = together({ lands() {}, tick() {} }, {} as SharedMission, start as unknown as Start, 0, null);
+  const pilots = play.company!.airRoster!;
+  assert.deepEqual(
+    pilots.map((pilot) => pilot?.level),
+    [undefined, 17],
+  );
 });

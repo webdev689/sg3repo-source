@@ -197,7 +197,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         pointed = squad.pointed === slot && !squad.fall;
       bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
       // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
-      if (commander(mate)) mask(at.left + 1, y + 4, rank, tint);
+      if (commander(mate) || run.company?.airRoster?.[slot]) mask(at.left + 1, y + 4, rank, tint);
       else box(at.left + 2, y + 3, 2, row - 7, tint);
       text(callOf(run, slot).slice(0, 11), at.left + 8, y + 4, pointed ? C.hot : C.ice);
       if (said?.slot === slot && run.t - said.born < says) {
@@ -291,7 +291,7 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
   const company = run.company;
   for (const mate of squad.mates) {
     if (mate.slot === squad.me || (mate.seat !== undefined && mate.seat === company?.seat)) continue;
-    const { slot, p, fall, out } = mate,
+    const { slot, seat, p, fall, out } = mate,
       above = nameRow(run, mate);
     if (above === null || out || fall?.by === squad.me || pairedAction(fall?.state)) continue;
     const feet = p.motion?.height,
@@ -308,16 +308,17 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;
     const distance = near(car?.x ?? p.x, car?.z ?? p.z);
     const opacity = clamp(1.25 - distance / 90, 0.45, 1);
+    const call = callOf(run, slot);
     // A commander can change soldiers in Last Stand. The seat follows control, not the owner of the pad.
-    const badge = mate.seat === undefined ? undefined : company?.badges?.[mate.seat];
-    const name = mate.seat === undefined ? undefined : company?.names[mate.seat];
-    if (badge && name) {
+    // An AI commander assigned to one player's squad has a pad and no seat.
+    const badge = seat === undefined ? company?.airRoster?.[slot] : company?.badges?.[seat];
+    if (badge) {
       const point = car
         ? { x: car.x, y: aboveHull(car), z: car.z }
         : { x: p.x, y: ground + (fall ? 0.7 : 1.6), z: p.z };
       if (shotClearance(run, g.cam, point) < 0.9999) continue;
       people.push({
-        person: { id: 'seat-' + mate.seat, name, ...badge, squad: true },
+        person: { ...badge, id: seat === undefined ? 'pad-' + slot : 'seat-' + seat, name: call, squad: true },
         ...(car && { vehicle: car.id }),
         x,
         y: head - (car ? 14 : 0),
@@ -326,7 +327,7 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       });
       continue;
     }
-    // Recruits, AI reserves and older room snapshots only have a callsign.
+    // Recruits and older room snapshots only have a callsign.
     // Clear of the compass and the clock under it, however near they stand.
     const stack = car ? 11 * (squad.mates.filter((other) => vehicleOf(run, other) === id).length - 1) : 0;
     const y = Math.max(head - (car ? 14 : 0), edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12) + stack) - above;
@@ -341,7 +342,6 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       '#050911c9',
       fall ? C.warn : squadTint,
     ];
-    const call = callOf(run, slot);
     ctx.strokeText(call, x, y);
     ctx.fillText(call, x, y);
     if (company?.badges) {
