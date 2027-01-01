@@ -180,12 +180,11 @@ export class UnionLink {
         const action = request.action?.type;
         if (here && action !== 'board' && action !== 'visit' && action !== 'exit') {
           request.position = { ...here };
-          if (!this.pending && now < this.due) request.revision = this.revision;
           this.sent = request.position;
-        } else if (!action && !this.retry && !this.place && this.view && !this.view.me.aboard) {
-          // With no screen open and no deck to draw, a register unchanged since the last read has nothing to send.
-          request.revision = this.revision;
         }
+        // With no screen open, a register unchanged since the last read has nothing to send but who stands where.
+        if (!request.action && this.view && (now < this.due || (!this.place && !this.retry)))
+          request.revision = this.revision;
         this.moved = now + 1000;
         if (this.departure) this.due = now + 8000;
         else if (this.pending || now >= this.due) this.due = now + (this.place || this.view?.me.aboard ? 4000 : 30000);

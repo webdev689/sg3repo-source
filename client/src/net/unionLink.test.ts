@@ -361,7 +361,7 @@ test('a purchase keeps its confirmation revision through a failed in-flight read
   link.take([], null, 4);
 });
 
-test('with the register shut and nobody aboard, a read asks only whether it changed since the last', async () => {
+test('with the register shut, a read asks only whether it changed since the last', async () => {
   const state = fixture();
   const requests: UnionRequest[] = [];
   const messages: MenuSaid[] = [];
@@ -411,5 +411,10 @@ test('with the register shut and nobody aboard, a read asks only whether it chan
   await read(90_048, [{ kind: 'union', action: { type: 'board' } }]);
   assert.equal(link.active, false);
   assert.equal(link.current()?.me.aboard, 'LAKE');
-  assert.deepEqual(await read(94_048), [{ slot: 1 }], 'so does everyone aboard');
+  const position = { x: 1, z: 2, yaw: 0 };
+  link.stand(position);
+  const aboard = [{ slot: 1, position, revision }];
+  assert.deepEqual(await read(94_048), aboard, 'a deck is told only who stands where');
+  assert.deepEqual(await read(98_047), [], 'every four seconds, standing still');
+  assert.deepEqual(await read(98_048), aboard);
 });
