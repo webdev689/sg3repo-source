@@ -139,12 +139,14 @@ export function supply(records: RecordOfService[], donor: number, buyer: number,
   if ((relation?.resentment ?? 0) >= 25 || (relation?.trust ?? 50) < 40) return false;
   const receiver = target.temper!.peers.find((peer) => peer.id === donor);
   if ((receiver?.resentment ?? 0) >= 25 || (receiver?.trust ?? 50) < 40) return false;
-  const gift = target.bank - policy(target, hour).reserve < tradePrice;
-  if (gift && giving.protege !== buyer && (relation?.trust ?? 50) + source.temper!.loyalty < 108) return false;
   const from = source.hold?.crew;
   const to = target.hold?.crew;
   if (!from || !to || spareCargo(from, 'material') <= 1 || spareCargo(to, 'material') !== 0) return false;
-  if (!gift && to.credits < tradePrice) return false;
+  // A projection can predate a purchase. A trade uses the actual wallets and
+  // must leave the buyer's reserve intact and the seller able to accept payment.
+  const gift = to.credits - policy(target, hour).reserve < tradePrice;
+  if (gift && giving.protege !== buyer && (relation?.trust ?? 50) + source.temper!.loyalty < 108) return false;
+  if (!gift && from.credits > Number.MAX_SAFE_INTEGER - tradePrice) return false;
   const payment = addCurrency(from.credits, gift ? 0 : tradePrice);
   stow(to, { item: 'material', count: 1, tier: 0 });
   takeCargo(from, 'material', 0, 1);
@@ -152,9 +154,11 @@ export function supply(records: RecordOfService[], donor: number, buyer: number,
   receiving.stock = 1;
   if (gift) source.temper!.reputation = rating(source.temper!.reputation + 2);
   else {
-    source.bank = from.credits = payment;
-    target.bank = to.credits -= tradePrice;
+    from.credits = payment;
+    to.credits -= tradePrice;
   }
+  source.bank = from.credits;
+  target.bank = to.credits;
   remember(giving, hour, gift ? 'helped' : 'sold', buyer);
   remember(receiving, hour, gift ? 'received' : 'bought', donor);
   return true;

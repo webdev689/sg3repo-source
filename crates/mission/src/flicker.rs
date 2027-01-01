@@ -225,7 +225,7 @@ impl Flicker {
     }
 }
 
-fn target(me: Player) -> Point {
+pub(crate) fn target(me: Player) -> Point {
     [me.x, me.motion.height + if me.motion.low { 0.68 } else { 1.12 }, me.z]
 }
 
@@ -233,7 +233,7 @@ fn difference(from: Point, to: Point) -> Point {
     [to[0] - from[0], to[1] - from[1], to[2] - from[2]]
 }
 
-fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
+pub(crate) fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
     // The opening's deck. A mission's own ground stops it like any wall.
     let level = run.land.is_none() && direction[1] < 0.;
     let cap = if level { min(limit, -from[1] / direction[1]) } else { limit };
@@ -248,14 +248,14 @@ fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
     run.damage.nearest(from, direction, wall).map_or(wall, |(_, distance)| distance)
 }
 
-fn sees(run: &Run, from: Point, to: Point) -> bool {
+pub(crate) fn sees(run: &Run, from: Point, to: Point) -> bool {
     clip(run, from, difference(from, to), 1.) >= 1.
 }
 
 /// Intersect the finite ray with the height interval of an upright pilot, then
 /// find the closest horizontal approach within that interval. The centre check
 /// prevents the beam radius from grazing someone through the far side of cover.
-fn touches(run: &Run, from: Point, end: Point) -> bool {
+pub(crate) fn touches(run: &Run, from: Point, end: Point) -> bool {
     let me = run.player;
     let feet = me.motion.height;
     let top = feet + if me.motion.low { 1.32 } else { 1.78 };

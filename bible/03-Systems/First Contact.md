@@ -159,16 +159,13 @@ The commander uses a silhouette until creation. Combat calls sit below the compa
 leave the sights clear. Recordings show playback progress and a warning near the edge of
 recorder range. The current voice and subtitle share one clock.
 
-The field plate shares the Codex's briefing gates. It teaches movement after the rescue, aiming before
-the pressure door opens, and pinning a route once the stations appear. The west relay and the Gatling
-each use the first visible Orbital row. The room decides when that row is available. Outside either end
-of the drop lane, return to the amber mark. Inside it, sheathe a drawn blade before calling the Gatling.
-Once the beacon is away the pickup takes over.
+The intro keeps interaction prompts, incoming attack markers, radio captions and the ward's suit
+messages on the HUD. It has no timed control lessons. The Codex names the active objective. In the
+gallery and at the torn roof, it shows how to sidestep the shot using the current controls.
 
-Optional lessons last up to four seconds, with four seconds clear between them. They follow the current
-input device and stay spent for the same commander between drops in one session. A required action,
-a live grenade, a radio caption or the sights clears the lesson. No lesson changes a save or a spoken line.
-On the surface the amber bracket lesson waits for a rifle actually lining up a burst.
+The west relay and the Gatling each use the first visible Orbital row. The room decides when that
+row is available. Outside either end of the drop lane, return to the amber mark. Inside it, sheathe
+a drawn blade before calling the Gatling. Once the beacon is away the pickup takes over.
 
 Inspect either wall within 1.6 metres and use the displayed weapon to commit. Where
 two mounts overlap, looking toward one favors that weapon. Turning away from the wall

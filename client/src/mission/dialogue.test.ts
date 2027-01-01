@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { given } from '../../../shared/rustForTests.ts';
+import { body, given } from '../../../shared/rustForTests.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 import { reels } from '../platform/introStage.ts';
-import { captionAt, timeline } from '../platform/directions.ts';
+import { captionAt, desired, timeline } from '../platform/directions.ts';
 import { reading } from './crew/reading.ts';
 import { breakerTalk, OrbitDialogue, originalCall } from './dialogue.ts';
 
@@ -509,11 +509,12 @@ test('an interrupted recorder can be replayed deliberately at its final position
 
 test('the gallery warning reaches the caption and voice once, even across a wrist interruption', () => {
   const radio = new OrbitDialogue();
-  const note = { who: 'Venn', text: 'On your six! That’s a Flicker.', born: 107, end: 111 };
+  const note = { who: 'Venn', text: 'Flicker up ahead. Watch where that beam stops.', born: 107, end: 111 };
+  assert.ok(body('specimen.rs', 'specimen_contact').includes(note.text));
   const state = (age: number) =>
     sample('survivors', age, 0, {
       p: { x: 8, z: 150 },
-      host: [{ kind: 'husk', flicker: { state: 'listen' } }],
+      host: [{ kind: 'husk', hp: 4, t: 2, flicker: { state: 'listen' } }],
       note,
     });
   assert.equal(radio.read(state(6), false).note, null);
@@ -524,6 +525,50 @@ test('the gallery warning reaches the caption and voice once, even across a wris
   assert.deepEqual(radio.read(state(9), false), { note, say: '' });
   assert.equal(radio.read(state(11), false).note, null);
   assert.match(radio.read(sample('breach', 25, 0, { p: { x: 0, z: 268 } }), false).say, /marked the way/);
+});
+
+const roofCall = 'Shrike overhead! Shoot while it charges or keep moving.';
+const wing = { kind: 'skitter', hp: 3, t: 0, shrike: { phase: 'cruise' } };
+
+test('walking and sprinting leave a breath before the cargo hits, then a single call before the vault', () => {
+  assert.ok(body('specimen.rs', 'ossuary_contact').includes(roofCall));
+  for (const pace of [3.95, 6.25]) {
+    const radio = new OrbitDialogue();
+    const lines: NonNullable<MissionState['note']>[] = [];
+    // From the archive's gate, which holds the pilot until both recorders are found.
+    const impact = 100 + (62.35 - 21) / pace + 0.74;
+    for (let age = 0; age < 96 / pace; age += 0.05) {
+      const z = 62.35 - age * pace;
+      const host = 100 + age >= impact && z > -6 ? [wing] : [];
+      const note = host.length ? { who: 'Venn', text: roofCall, born: impact, end: impact + 3.2 } : null;
+      const run = sample('survivors', age, 3, { p: { x: -17, z }, furthestZ: z, host, note });
+      const line = radio.read(run, false);
+      if (!line.say || !line.note) continue;
+      if (line.note.text === roofCall) assert.equal(reading(run, line.note)?.channel, 'radio');
+      lines.push(line.note);
+    }
+    assert.equal(lines.length, 4);
+    assert.match(lines[0]!.text, /What are the Lattice/);
+    assert.match(lines[1]!.text, /Axis/);
+    assert.ok(lines[1]!.end < impact - 0.3);
+    for (const { text, born, end } of lines.slice(0, 2)) assert.ok(end - born >= desired(text, 'Four') - 0.01, text);
+    assert.equal(lines[2]!.text, roofCall);
+    assert.match(lines[3]!.text, /up ahead/);
+  }
+});
+
+test('the roof warning cuts a late reply and ends on a kill, bypass, or death without reviving the reply', () => {
+  for (const change of [{ host: [{ ...wing, hp: 0 }] }, { host: [] }, { dead: true }]) {
+    const radio = new OrbitDialogue();
+    const note = { who: 'Venn', text: roofCall, born: 107, end: 110.2 };
+    const at = (age: number, more = {}) =>
+      sample('survivors', age, 3, { p: { x: -17, z: 15 }, host: [wing], note, ...more });
+    assert.match(radio.read(at(6, { p: { x: 0, z: 47 }, host: [] }), false).say, /Axis/);
+    assert.equal(radio.read(at(7), false).say, 'Venn · ' + roofCall);
+    assert.equal(radio.read(at(7.2), true).note, null);
+    assert.deepEqual(radio.read(at(7.3), false), { note, say: '' });
+    assert.equal(radio.read(at(7.5, change), false).note, null);
+  }
 });
 
 test('visor receipts never open a channel or suppress another speaker, including practice and drills', () => {

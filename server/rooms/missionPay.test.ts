@@ -430,3 +430,29 @@ test('each visiting pilot recovers only their pack, rescues and gun history on a
   assert.equal(payOf({ ...flight, ended: false }, viewer, done).reliefPay, undefined);
   assert.equal(payOf(flight, { ...viewer, there: false }, done).reliefPay, undefined);
 });
+
+test('a field breakdown follows its original serial even when two visitors both carried aboard-0', () => {
+  const crew = team.map((one, pad) =>
+    pad % 2
+      ? {
+          ...one,
+          seat: -2 - pad,
+          relief: 'p' + pad,
+          cargoKeys: ['i' + pad],
+          down: [{ id: 'i' + pad, kind: 'medkit' as const, count: 1, tier: 0 }],
+        }
+      : one,
+  );
+  const item = { id: 'field-scrap0-aboard-0', kind: 'material' as const, count: 2, found: 1, tier: 0, x: 0, y: 0 };
+  const cargo = result.cargo.map((pack, pad) => (pad % 2 ? { deployed: ['aboard-0'], items: [item] } : pack));
+  const witness = payOf({ ...flown, team: crew, result: { ...result, cargo } }, { seat: 0, there: true, went }, done);
+  assert.equal(witness.reliefPay?.length, 2);
+  for (const { sortie, pad } of witness.reliefPay) {
+    const report = sortieOf(sortie);
+    assert.ok(report);
+    const pack = report.cargo![0]!;
+    assert.deepEqual(pack.deployed, ['i' + pad]);
+    assert.deepEqual(pack.items, [{ ...item, id: 'field-scrap0-i' + pad }]);
+  }
+  assert.equal(item.id, 'field-scrap0-aboard-0');
+});

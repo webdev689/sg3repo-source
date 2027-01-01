@@ -203,6 +203,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
               said['reliefPads'],
               times?.began,
               said['reliefPay'],
+              { alloy: said['alloy'], shards: said['shards'] },
             )
           : undefined,
       )

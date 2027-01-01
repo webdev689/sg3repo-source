@@ -144,12 +144,16 @@ export function camera(): Camera {
   const sighted = canSight(run.action, !!run.blade);
   const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
   const fov = sightFov(aim, zoom, travel.fov);
-  const glass = sighted && aim > 0.5 ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1) : undefined;
+  const glass =
+    sighted && aim > 0.5
+      ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1, stable ? undefined : run.kick?.power)
+      : undefined;
   const shots = shotsFor(run.fx);
   const state = {
     gun,
     aim,
     ...(run.armory ? { armory: run.armory } : {}),
+    ...(run.kick && { power: run.kick.power }),
     steady: stable,
     age: run.act,
     action: run.action,
@@ -164,11 +168,11 @@ export function camera(): Camera {
     ...(glass && { glass }),
   };
   const last = shots.at(-1);
-  if (!strength || !gun || last?.kind !== gun || t - last.born > 0.8)
+  if (!strength || !last || t - last.born > 0.8)
     return leaned({ ...eye, yaw: eye.yaw + bump, pitch: eye.pitch + bump * 0.65 }, strength);
   // The room raises the generic floor on every shot. Keep an independent hit
   // or explosion, without adding a second jolt to each round of a burst.
-  const floor = max(0, (gun === 'Gatling' ? 0.073 : 0.05) - 1.28 * (t - last.born));
+  const floor = max(0, (last.kind === 'Gatling' ? 0.073 : 0.05) - 1.28 * (t - last.born));
   const impact = Math.abs(shake - floor) < 1e-6 ? 0 : bump;
   const lens = recoilLens(eye.pitch + impact * 0.65, fov, recoilPixels(state, shots, t, strength));
   return leaned({ ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch }, strength);

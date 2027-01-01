@@ -79,6 +79,7 @@ test('a commander without a pledge can follow a chosen hall, browse freely and s
   assert.match(watch.objective(keys, { target: 2 })!.detail, /ID & gear/);
   assert.match(watch.objective(keys, { target: 2, speaker: 2 })!.detail, /Trade & requests/);
   assert.ok(watch.meet(2));
+  assert.ok(watch.browse(2));
   assert.equal(watch.destination, -1);
   assert.match(watch.objective({ touch: true }, place)!.hint, /Hold Vessel/);
   watch.deck(file);
@@ -185,11 +186,11 @@ test('real deck stations take the commander from boarding to Intel with no order
   assert.match(stationHint('table', false, true, actor), /press A/);
   const { state, activate } = chart();
   watch.deck(profile, { chart: state });
-  assert.equal(watch.objective(keys)?.step, 9);
+  assert.equal(watch.objective(keys)?.step, 10);
   const back = make();
   back.deck(profile);
   await Promise.resolve();
-  assert.equal(back.objective(keys)?.step, 9);
+  assert.equal(back.objective(keys)?.step, 10);
   activate('cell-tern', 'details');
   back.deck(profile, { chart: state, briefing: true });
   assert.ok(back.active);
@@ -265,15 +266,16 @@ test('opt in from old saves, skip unavailable stations, and give mission pads pr
       assert.equal(watch.present(other, file), other);
     }
     assert.ok(watch.change('start', file));
-    assert.equal(watch.objective(keys, place)?.total, 6);
+    assert.equal(watch.objective(keys, place)?.total, 7);
     watch.visitTerminal();
     watch.meet(1);
+    watch.browse(1);
     watch.deck(file, { assigned: true });
     assert.equal(watch.station, undefined);
     assert.equal(watch.objective(keys), undefined);
     watch.deck(file);
     assert.equal(watch.station, 'table');
-    assert.equal(watch.objective(keys)?.step, 5);
+    assert.equal(watch.objective(keys)?.step, 6);
   }
 });
 

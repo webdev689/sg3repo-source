@@ -71,11 +71,17 @@ export function reconnect(record: RecordOfService) {
   const before = record.temper?.field;
   if (intake && before) {
     const match = (serial: number) => (serial === -1 ? intake[0] : intake.find((row) => row[0] === serial));
-    before.bonds = before.bonds.flatMap(([serial, score]) => {
-      const member = match(serial);
-      return member ? [[member[1], score] as [number, number]] : [];
-    });
+    // The original room recruit and the first simulated berth can refer to the same
+    // soldier. Preserve their strongest attachment once, including on a second load.
+    const bonds = new Map<number, number>();
+    for (const [serial, score] of before.bonds) {
+      const known = before.calls?.some(([id]) => id === serial);
+      const next = known ? serial : match(serial)?.[1];
+      if (next !== undefined) bonds.set(next, Math.max(bonds.get(next) ?? 0, score));
+    }
+    before.bonds = [...bonds];
     for (const battle of before.past) {
+      if (battle[6] !== undefined) continue;
       const member = match(battle[3]);
       if (member) {
         battle[3] = member[1];
@@ -108,7 +114,10 @@ export function project(record: RecordOfService) {
   }
 }
 
-export function prepare(record: RecordOfService, pilot: Identity, now: number, level?: number) {
+export function prepare(record: RecordOfService, pilot: Identity, now: number, level?: number, frozen = false) {
+  // A reconnect can inspect an existing launch across midnight, but it cannot
+  // recruit, rotate a loan, or spend the next day's supplies during that flight.
+  if (frozen && !record.hold) return;
   const vessel = record.hold ?? enlist(record, pilot, now);
   const { crew } = vessel;
   const day = utcDay(pilot.name, pilot.pledge, now);
@@ -125,7 +134,7 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
       .filter((person) => person.recoveryUntil <= now)
       .sort((first, second) => score(second) - score(first));
   let hired = false;
-  if (crew.soldiers.filter((person) => person.status === 'active').length < 4) {
+  if (!frozen && crew.soldiers.filter((person) => person.status === 'active').length < 4) {
     refresh(crew, day);
     while (crew.soldiers.filter((person) => person.status === 'active').length < 4) {
       const saving = ready().some((member) => !member.loan) ? plan.reserve : 0;
@@ -138,13 +147,13 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
       hired = true;
     }
   }
-  keepManned(crew, now);
+  if (!frozen) keepManned(crew, now);
   const preferred = ready()[0]?.id;
-  if (day > vessel.day) {
+  if (!frozen && day > vessel.day) {
     provision(crew, pilot.role, now, preferred, plan.reserve);
     vessel.day = day;
   } else if (hired) equipCrew(crew, pilot.role, preferred);
-  project(record);
+  if (!frozen) project(record);
   const lineup = mustered(crew, now);
   if (!lineup) return;
   const issued =

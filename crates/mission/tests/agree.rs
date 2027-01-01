@@ -50,6 +50,7 @@ fn the_flights_meet_the_brood_the_roar_and_both_deaths() {
     }
     assert!(gallery.starts_with(&["flickerIdle", "flickerCharge", "flickerFire", "flickerShift"]), "{gallery:?}");
     assert_eq!(gallery.last(), Some(&"flickerDeath"));
+    assert!(said.contains("shrikeDown"), "the pilot missed the roof encounter after the recorders");
     for cue in ["bwSeed", "bwHatch", "bwRage", "bwDeath", "bwDeathR"] {
         assert!(said.contains(cue), "the flights never said {cue}");
     }

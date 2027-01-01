@@ -183,17 +183,25 @@ test('a catalogue that does not load is asked for again, though a card was open 
   assert.ok(page.activeElement.matches('#evRetry'));
 });
 
-test('First Watch shows Daily requests only after choosing Trade & requests on the guided visit', async () => {
-  for (const reviewRequests of [true, false]) {
-    const { page, press, orders } = await openDesk({ index: 0, reviewRequests });
-    assert.ok(page.find('#evTrade'));
+test('First Watch leads to actual stock, teaches each tab and never orders for the player', async () => {
+  for (const reviewTrade of [true, false]) {
+    const { page, press, choices, orders } = await openDesk({ index: 0, reviewTrade });
+    const views = () => choices.filter((choice) => choice.kind === 'envoy' && choice.action === 'browse');
+    assert.equal(views().length, 0);
+    if (reviewTrade) assert.ok(page.activeElement.matches('#evTrade'));
     await press('#evTrade');
-    const selected = () => page.find('[data-tab][aria-pressed=true]').dataset['tab'];
-    assert.equal(selected(), reviewRequests ? 'requests' : 'trade');
-    if (reviewRequests) {
-      assert.ok(page.activeElement.matches('[data-tab="requests"]'));
+    assert.equal(page.find('[data-tab][aria-pressed=true]').dataset['tab'], 'trade');
+    assert.equal(!!page.querySelector('.fxWatch'), reviewTrade);
+    assert.equal(views().length, Number(reviewTrade));
+    if (reviewTrade) {
+      assert.match(page.find('.fxWatch').textContent, /sell/);
+      assert.doesNotMatch(page.find('.fxFocus').textContent, /Unlock at faction level/);
+      await press('[data-tab="requests"]');
+      assert.match(page.find('.fxWatch').textContent, /Deliver/);
+      await press('[data-tab="rewards"]');
+      assert.match(page.find('.fxWatch').textContent, /Badge of Honor/);
       await press('[data-tab="trade"]');
-      assert.equal(selected(), 'trade');
+      assert.equal(views().length, 1);
     }
     assert.equal(orders.length, 0);
   }

@@ -50,8 +50,11 @@ export function relayFace(run: Paused, selected: number) {
   const here = run.context === 'city' ? 'Sol Court' : run.vesselName || 'Vessel';
   const cards = panels
     .map(
-      (title, n) => `<button data-key="${n}" aria-keyshortcuts="${n + 1}" type="button">
-  <span class="seal">${seal(n)}</span><span class="legend"><b>${title}</b><small>${guidance[n]}</small><span class="rlStat" id="${n === 3 ? 'rlCount' : 'rlStock' + n}" aria-live="polite"></span></span>
+      (
+        title,
+        n,
+      ) => `<button data-key="${n}"${run.terminal?.reviewShop && n === 1 ? ' data-watch' : ''} aria-keyshortcuts="${n + 1}" type="button">
+  <span class="seal">${seal(n)}</span><span class="legend"><b>${title}</b><small>${run.terminal?.reviewShop && n === 1 ? 'Find Shards in satchels on online missions.' : guidance[n]}</small><span class="rlStat" id="${n === 3 ? 'rlCount' : 'rlStock' + n}" aria-live="polite"></span></span>
   <span class="index" aria-hidden="true">0${n + 1}</span>
  </button>`,
     )

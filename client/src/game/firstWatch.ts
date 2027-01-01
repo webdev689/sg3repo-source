@@ -13,7 +13,18 @@ import { memorialTarget, landingAnnouncement, type CityHud } from './courtDirect
 import { deckBearing, stationHint, type WatchStation } from './watchDeck.ts';
 import { watchChart } from './watchChart.ts';
 
-const stages = ['directory', 'supplies', 'envoy', 'board', 'crew', 'range', 'operations', 'map', 'intel'] as const;
+const stages = [
+  'directory',
+  'supplies',
+  'envoy',
+  'trade',
+  'board',
+  'crew',
+  'range',
+  'operations',
+  'map',
+  'intel',
+] as const;
 type Task = (typeof stages)[number];
 const noCrew: Task[] = stages.filter((stage) => stage !== 'crew');
 const noShip: Task[] = stages.filter((stage) => stage !== 'operations' && stage !== 'range');
@@ -199,13 +210,21 @@ export class FirstWatch {
       this.advance('supplies');
   }
 
+  private accepts(index: number) {
+    return this.active && !!districts[index] && (this.faction < 0 || index === this.faction);
+  }
+
   meet(index: number) {
-    if (!this.active) return false;
-    if (this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
-      this.advance('board');
-      return true;
-    }
-    return false;
+    if (!this.accepts(index)) return false;
+    if (this.task === 'envoy') this.advance('trade');
+    return this.task === 'trade';
+  }
+
+  // Talking, a clock sync and a failed catalog load all happen before the player can browse the shop.
+  browse(index: number) {
+    if (this.task !== 'trade' || !this.accepts(index)) return false;
+    this.advance('board');
+    return true;
   }
 
   /** An interaction is enough. No purchase, hire or matchmaking order is required. */
@@ -221,7 +240,7 @@ export class FirstWatch {
 
   get destination() {
     if (!this.active) return -1;
-    if (this.task === 'envoy') return this.faction;
+    if (this.task === 'envoy' || this.task === 'trade') return this.faction;
     if (this.task === 'supplies') return memorialTarget;
     return -1;
   }
@@ -329,11 +348,11 @@ export class FirstWatch {
       const station = this.station;
       if (station && (station !== 'table' || current === 'map' || current === 'intel')) {
         const hint = stationHint(station, touch, !!padMode, this.actor);
-        if (current === 'crew') return point('Check your crew', hint, 'Select a Starfarer for Storage & loadout.');
+        if (current === 'crew') return point('Check your crew', hint, 'Select a Starfarer for Vessel storage.');
         if (current === 'range' && station === 'operations')
           return point('Open Operations', hint, 'Or try the firing range opposite Crew.');
         if (current === 'range') return point('Firing range (optional)', hint, 'Or open Operations by the hangar.');
-        if (current === 'operations') return point('Open Operations', hint, 'Call your four selections from Orbitals.');
+        if (current === 'operations') return point('Open Operations', hint, 'Spend mined Alloy on ship upgrades.');
         return current === 'intel'
           ? point('Return to the galaxy map', hint, 'Open Intel on a planet with ground.')
           : point(
@@ -359,11 +378,7 @@ export class FirstWatch {
     const use = touch ? 'Tap the prompt' : 'Press ' + (padMode ? 'A' : 'E');
     const speak = use + ' to speak.';
     if (current === 'directory' && city.speaker !== memorialTarget)
-      return point(
-        'Find Sol Memorial',
-        findTerminal,
-        touch ? 'Tap View to switch cameras.' : padMode ? 'Press R3 to switch cameras.' : 'Press V to switch cameras.',
-      );
+      return point('Find Sol Memorial', findTerminal, 'The Cosmetic Shop is in the square.');
     if (current === 'directory' || current === 'supplies') {
       const ready = city.speaker === memorialTarget;
       return point(
@@ -373,10 +388,10 @@ export class FirstWatch {
           : city.target === memorialTarget
             ? 'Follow the pin to a terminal.'
             : findTerminal,
-        ready ? 'Preview cosmetics before spending Shards.' : 'Find a group, read mail or honor the fallen.',
+        ready ? 'The Cosmetic Shop takes Shards.' : 'Use any screen around the monument.',
       );
     }
-    if (current === 'envoy') {
+    if (current === 'envoy' || current === 'trade') {
       const hall = this.faction < 0 ? city.target : this.faction;
       const place = districts[hall]?.name;
       const near =
@@ -387,15 +402,15 @@ export class FirstWatch {
           ? 'Follow the compass to ' + place + '.'
           : guide + ' for ' + (place ?? 'a faction hall') + '.';
       return point(
-        this.faction >= 0 ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
+        current === 'trade' ? 'Open the gear shop' : 'Find the faction shop',
         hint,
-        near ? 'Open Trade & requests for daily jobs.' : 'Check ID & gear before recruiting.',
+        near || current === 'trade' ? 'Choose Trade & requests at the desk.' : 'Check ID & gear before recruiting.',
       );
     }
     return point(
       'Board your vessel',
       hold + ' to return to the bridge.',
-      errand ? 'Your tour continues aboard ship.' : 'You can return to Sol Court from Raum.',
+      errand ? 'Your tour continues aboard ship.' : 'Pause · Commander · Shops & resources',
     );
   }
 

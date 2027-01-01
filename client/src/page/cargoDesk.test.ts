@@ -1,3 +1,4 @@
+import { combineMove } from './cargoTools.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CargoOrder, CargoSlot } from '../../../shared/cargo.ts';
@@ -281,4 +282,49 @@ test('wide cargo panes retain both scroll positions when another item changes', 
   refresh();
   assert.equal(read()[0]!.scrollLeft, 47);
   assert.equal(read()[1]!.scrollTop, 24);
+});
+
+test('a fresh stack combines with a deployed stack in either direction without losing its deployed serial', () => {
+  const fresh = { ...patch, id: 'field-b', x: 2 };
+  const forward = combineMove('pack', fresh, 'pack', patch)!;
+  assert.equal(forward.item, fresh.id);
+  assert.deepEqual(combineMove('pack', patch, 'pack', fresh), forward);
+  assert.equal(combineMove('pack', patch, 'pack', { ...fresh, id: 'i4' }), undefined);
+  assert.equal(combineMove('pack', patch, 'source', fresh), undefined);
+  assert.equal(combineMove('pack', patch, 'pack', { ...fresh, locked: true }), undefined);
+  assert.equal(combineMove('pack', patch, 'pack', { ...fresh, tier: 1 }), undefined);
+});
+
+test('the manual field desk offers one take action, stops at capacity and never forwards it as an item action', () => {
+  const page = openPage();
+  page.body.innerHTML = '<button id="opener"></button>';
+  const panel = { ...field('source', gun), canTake: true };
+  const actions: string[] = [];
+  const modal = cargoDesk(
+    page.body as unknown as HTMLElement,
+    panel,
+    () => assert.fail('unexpected item action'),
+    undefined,
+    undefined,
+    (key) => actions.push(key),
+  );
+  modal.open(page.find('#opener') as unknown as HTMLButtonElement);
+  page.find('[data-cargo-tool=take]').click();
+  assert.deepEqual(actions, ['take']);
+  modal.update({ ...panel, canTake: false });
+  const blocked = page.find('[data-cargo-tool=take]');
+  assert.ok(blocked.disabled);
+  blocked.click();
+  assert.equal(actions.length, 1);
+  modal.update({ lockers: panel.lockers.slice(1) });
+  assert.equal(page.querySelector('[data-cargo-tool=take]'), null);
+});
+
+test('touch and controller selection explain a rejected merge, without moving or unlocking a pile', () => {
+  const { page, slot, orders } = desk();
+  slot(0).click();
+  slot(2, 1).click();
+  assert.match(page.find('.cgBar span').textContent, /Locked and unlocked/);
+  assert.equal(slot(2, 1).getAttribute('aria-pressed'), 'true');
+  assert.equal(orders.length, 0);
 });

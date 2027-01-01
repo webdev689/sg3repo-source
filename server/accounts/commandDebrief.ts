@@ -31,7 +31,17 @@ export function settlePilot(crew: Roster, payment: PilotPayment): boolean {
   if (id === crew.settledFlight || crew.reports.some((report) => report.id === id)) return false;
   const pack = sortie.cargo[0]!;
   const member = deployed(crew).find((one) => one.id === pack.id);
-  if (!member || !pack.down || team.some((one, pad) => one.id !== pack.id && one.id !== 'other-' + pad)) return false;
+  const sent = team.find((one) => one.id === pack.id);
+  if (
+    !member ||
+    !sent ||
+    sent.name !== member.name ||
+    sent.call !== member.call ||
+    !pack.down ||
+    team.some((one, pad) => one.id !== pack.id && one.id !== 'other-' + pad)
+  )
+    return false;
+  if (!member.loan && (member.weapon !== pack.equipped || member.secondary !== pack.secondary)) return false;
   const won = primary && team.some(({ status }) => status === 'standing');
   if (!won && (shards || alloy || pack.items.length)) return false;
   if (credits !== creditsFor(level, { primary, won }) + fieldValue(pack.items).credits) return false;

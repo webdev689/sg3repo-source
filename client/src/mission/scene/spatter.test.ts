@@ -33,8 +33,8 @@ function drawn(color: string, blood: boolean): number {
 }
 
 test('with blood effects off no hit throws a speck of blood, and sparks still fly', () => {
-  // A soldier's and a creature's hit, and a round on steel (crates/mission/src/casualty.rs, fire.rs).
-  for (const blood of ['#922d31', '#e7472b', '#b43827', '#af3440'])
+  // Soldier and creature hits, a Shrike landing, and a round on steel.
+  for (const blood of ['#922d31', '#e7472b', '#b43827', '#af3440', '#ae362e'])
     assert.deepEqual([drawn(blood, true), drawn(blood, false)], [1, 0], blood);
   assert.deepEqual([drawn('#ffd58c', true), drawn('#ffd58c', false)], [1, 1]);
 });

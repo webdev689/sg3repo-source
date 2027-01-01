@@ -4,7 +4,17 @@ import { bladeOf, isMelee, meleeSlot, type MeleeId } from './melee.ts';
 import type { CargoOrder } from '../cargo.ts';
 import { type Cargo, takeCargo, vessel } from './cargo.ts';
 import { isProtection, protectionSlot, protectionCost } from './protection.ts';
-import { exchange, handleCargo, saveGrids, stacksOf, type Storage, storageOf, type WeaponSlot } from './storage.ts';
+import {
+  exchange,
+  handleCargo,
+  type Organization,
+  organizeGear,
+  saveGrids,
+  stacksOf,
+  type Storage,
+  storageOf,
+  type WeaponSlot,
+} from './storage.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
@@ -35,6 +45,7 @@ export type GearAction = { readonly id: string } & (
   | { readonly utility: Utility }
   | { readonly throwable: Throwable }
   | { readonly cargo: CargoOrder }
+  | { readonly organize: Organization }
   | { readonly protection: 'equip' | 'remove' | 'upgrade'; readonly item: string }
 );
 export interface CrewGun {
@@ -184,10 +195,14 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
 
 /** Apply the same physical transfers to a private roster. The desk already has the grid at this revision. */
 export function assignGear(crew: Roster, order: GearAction, storage?: Storage) {
+  const handlingCargo = 'cargo' in order || 'organize' in order;
   const person = crew.soldiers.find(
-    ({ id, status }) => id === order.id && (status === 'active' || ('cargo' in order && status === 'loan')),
+    ({ id, status }) => id === order.id && (status === 'active' || (handlingCargo && status === 'loan')),
   );
   if (!person) throw Error('Only your own Starfarers can be equipped.');
+  if ('organize' in order) {
+    return organizeGear(crew, storage ?? storageOf(crew), person.id, order.organize).moved > 0;
+  }
   if ('protection' in order) {
     suit(crew, storage ?? storageOf(crew), order);
     return true;

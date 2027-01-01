@@ -124,3 +124,65 @@ test('a wrist handoff during a cold reload cancels only the local pending record
   assert.equal(voices.length, 1);
   assert.equal(voices[0]!.next!.positionX.value, 3);
 });
+
+test('only close discharges shape their own attack, leaving spatial fire, reloads and spin-down on the dry path', async () => {
+  const { score, voices, host, context } = await range();
+  score.guns(['reloadSentry0', 'gatling', 'gatlingCoast']);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  host.run([sentry(0), sentry(0.076), { ...sentry(0), at: [0, 0] }]);
+  const dry = voices[2]!.next!.next!.next!;
+  assert.ok(voices[0]!.startTime! < voices[1]!.startTime!);
+  assert.notEqual(voices[0]!.next!.next!.next, voices[1]!.next!.next!.next);
+  for (const name of ['auto', 'gatling']) {
+    context.currentTime += 0.15;
+    score.fx(name);
+  }
+  assert.equal(voices.length, 5);
+  const boosts: number[] = [];
+  for (const voice of [voices[0]!, voices[1]!, ...voices.slice(3)]) {
+    const crack = voice.next!.next!.next!;
+    const body = crack.next!;
+    assert.equal(crack.type, 'peaking');
+    assert.equal(body.type, 'peaking');
+    assert.equal(body.next, dry);
+    assert.ok(crack.frequency.value > 2000);
+    assert.ok(body.frequency.value >= 80 && body.frequency.value <= 150);
+    const [bass, start] = body.gain.scheduled[0]!;
+    const [attack, snap] = crack.gain.scheduled[0]!;
+    assert.equal(start, voice.startTime);
+    assert.equal(snap, voice.startTime);
+    assert.ok(attack > 0 && bass > attack);
+    boosts.push(bass);
+    const [flat, ends] = body.gain.ramps[0]!;
+    assert.equal(flat, 0);
+    assert.ok(crack.gain.ramps[0]![1] < ends);
+    assert.ok(ends > voice.startTime! + 0.03 && ends < voice.startTime! + 60 / weaponStats(0, 'high', { rpm: 30 }).rpm);
+  }
+  assert.ok(boosts[3]! < boosts[0]!, 'keep the Gatling’s existing heavy bass within its loudness target');
+  for (const name of ['gatlingCoast', 'reloadSentry0']) {
+    context.currentTime += 1;
+    score.fx(name);
+    assert.equal(voices.at(-1)!.next!.next!.next, dry);
+  }
+  assert.equal(voices.length, 7, 'one voice per shot, reload or spin-down');
+});
+
+test('starter and handheld Gatling rounds in a single frame keep separate attacks and stop queued reports at pause', async () => {
+  const { host, score, voices, context } = await range();
+  score.guns(['plasma', 'gun', 'auto', 'beam', 'gatling']);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  for (const voice of ['plasma', 'gun', 'auto', 'beam', 'gatling']) {
+    context.currentTime += 1;
+    const previous = voices.length;
+    host.run([0, 0.08, 0.16].map((shot) => ({ kind: 'fx' as const, voice, pan: 0, shot })));
+    const shots = voices.slice(previous);
+    assert.equal(shots.length, 3, voice);
+    assert.ok(shots[0]!.startTime! < shots[1]!.startTime! && shots[1]!.startTime! < shots[2]!.startTime!);
+    context.currentTime += 0.008;
+    score.pause(true);
+    assert.equal(shots[0]!.stopTime, undefined);
+    assert.equal(shots[1]!.stopTime, 0);
+    assert.equal(shots[2]!.stopTime, 0);
+    score.pause(false);
+  }
+});

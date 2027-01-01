@@ -10,14 +10,14 @@ export function contactTime(a: Assault, index: number) {
   return a.wind + (a.active * index) / max(1, a.hits);
 }
 
-export function attackClock(a: Assault) {
-  const load = clamp(a.age / max(1 / 60, a.wind)),
-    elapsed = a.age - a.wind;
+export function attackClock(a: Assault, age = a.age) {
+  const load = clamp(age / max(1 / 60, a.wind)),
+    elapsed = age - a.wind;
   const previous = a.beat ? contactTime(a, a.beat - 1) : a.wind;
   const step = (a.beat < a.hits ? contactTime(a, a.beat) : a.wind + a.active) - previous,
     release = clamp(elapsed / max(1 / 60, a.active));
   const settle = ease((elapsed - a.active) / max(1 / 60, a.end - a.wind - a.active));
-  const since = a.beat ? max(0, a.age - previous) : -1;
+  const since = a.beat ? max(0, age - previous) : -1;
   const kick = since < 0 ? 0 : 1 - ease(since / 0.18);
   const cock = ease(load) * (1 - release);
   const sustain = ease(load) * (1 - settle);
@@ -119,8 +119,8 @@ export function latticePose(a: Assault): LatticePose {
 }
 
 type Exposure = readonly [clip: string, u: number, yaw: number];
-export function flickerPose(a: Assault): Exposure {
-  const { load, elapsed, release, since, settle } = attackClock(a);
+export function flickerPose(a: Assault, age = a.age): Exposure {
+  const { load, elapsed, release, since, settle } = attackClock(a, age);
   const yaw = a.move === 'flankShot' ? Math.atan2(a.target[0] - a.path[0], a.target[2] - a.path[2]) : bearing(a);
   if (settle > 0) return ['recover', settle, yaw];
   if (a.move === 'sweep') {

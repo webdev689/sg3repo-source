@@ -159,7 +159,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     );
     label(
       ctx,
-      compact && target < 4 ? place.role + ' / Trade' : place.role,
+      compact && target < 4 ? place.role + ' / Shop' : place.role,
       info,
       mid + Math.max(8, 9 * unit),
       Math.max(10, 10.4 * unit),

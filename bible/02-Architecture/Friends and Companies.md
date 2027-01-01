@@ -166,7 +166,9 @@ the same rules as a player. The faction can cover a shortage with a loan.
 
 Live deployment uses the saved recruit and their fitted weapons, armor, melee weapon, pack and
 supplies. The room owns the frozen issue and keeps local serials private. A relief pad has its own
-searches. Its owner receives its pack under the normal extraction rules. A late human borrowing
+searches. Pilots use the same Take what fits action as a player. Shared resources get priority,
+then larger items. A full pack can accept part of a stack. Its owner receives the pack under
+normal extraction rules. A late human borrowing
 that body cannot take the items home. An abandoned or cancelled room without a settled launch
 commander creates no new shared receipt.
 
@@ -178,6 +180,9 @@ A human witness's accepted report queues each visiting pilot's payment once. A s
 the same hour applies outstanding inventory changes before choosing the next soldier. The hourly
 career cursor still observes that flight once. The transaction guards every private row with
 the winning checkpoint stamp. The social cache and public cards contain no armory or payment.
+If a vessel file is damaged or belongs to someone else, the pilot sits out. Pending payments
+survive cleanup until the original file is restored. Other crews can continue to fly and settle.
+While a human is borrowing a pad, reconnecting across a change of day keeps the issued gear.
 
 To verify a migration, inspect a pilot before and after their first launch, then finish a mission
 and immediately launch again. Compare the soldier, guns, remaining supplies and credits after

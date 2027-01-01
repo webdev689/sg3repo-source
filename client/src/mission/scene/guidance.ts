@@ -1,9 +1,10 @@
 // Long runs have a destination plate at each end. Don't advertise the next
 // encounter while the player is still several blind turns away from it.
-import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 import { passSpan, siegeSpan, pantherLine } from '../../platform/panthers.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import { approach } from '../field/pantherDrive.ts';
+import { passageThreat } from '../passageDialogue.ts';
 import { runs } from '../passages.ts';
 import type { Projected } from '../render/g.ts';
 import type { Edges } from './screen.ts';
@@ -29,10 +30,14 @@ export function dropReturn(step: Step, z: number, drill: boolean) {
     : undefined;
 }
 
-/** The room keeps the ring offline until the last patrol member is down.
- * Respect a delayed entrance without leaking the rifleman's coordinates. */
-export function relayGuard(host: readonly Host[]) {
-  return host.some((e) => e.hp > 0);
+/** Run::route_clear leaves the archive open during the optional roof encounter. */
+export function routeGuard(step: Step, enemy: Host) {
+  return enemy.hp > 0 && (step !== 'survivors' || !enemy.shrike);
+}
+
+/** Respect a delayed patrol entrance without revealing its coordinates. */
+export function relayGuard(host: readonly Host[], step: Step = 'pad') {
+  return host.some((enemy) => routeGuard(step, enemy));
 }
 
 export const bays = [
@@ -164,71 +169,23 @@ export function routeMarker(
   return { off, x, y, dx, left: x + Math.min(-10, dx - 17), right: x + Math.max(10, dx + 17) };
 }
 
+/** A ground contact drops its marker at close range. A flyer can still be
+ * out of view directly overhead, where deck distance alone would read zero. */
+export function threatRange(edge: Edges, point: Pick<Projected, 'x' | 'y' | 'depth'>, distance: number, rise?: number) {
+  if (rise === undefined && distance <= 7.2) return;
+  const outside = point.depth <= 0 || point.x < 0 || point.x > edge.w || point.y > 392 + edge.b;
+  if (!outside && (rise === undefined || point.y >= edge.t)) return;
+  return rise === undefined ? distance : Math.hypot(distance, rise);
+}
+
 export const binding = (mode: Hands, keys: string, pad: string, touch: string) =>
   mode === 'touch' ? touch : mode === 'pad' ? pad : keys;
 
-/** Walk, fire and navigate when the wreck's own script calls for it. The field plate owns timing and priority. */
-export function openingLesson(
-  run: Run,
-  mode: Hands,
-  secondary: boolean,
-  tracked: number,
-  prefs?: FieldControls,
-): [string, string] | undefined {
-  const { step, p, armory } = run;
+/** Counterplay belongs to the Codex. The glass demonstration is harmless. */
+export function passageAdvice(run: Run, mode: Hands, prefs?: FieldControls): string | undefined {
+  const foe = passageThreat(run);
+  if (!foe || foe.flicker?.demo || foe.flicker?.state === 'listen') return;
   const keys = fieldKeys(prefs);
-  const codex = binding(mode, keys.codex, 'View', 'Codex');
-  if (step === 'search') {
-    if (p.z < 420 && p.z > 360) return ['route', codex + '   Follow the amber route'];
-    if (p.z <= 360 && p.z > 318 && !run.sprint && !p.motion?.low)
-      return [
-        'walk',
-        binding(
-          mode,
-          `${keys.jump}   Jump     ${keys.crouch}   Crouch`,
-          'LB   Jump     R3   Crouch',
-          'Jump   Clear obstacles     Low   Crouch',
-        ),
-      ];
-    return;
-  }
-  if (step === 'breach' && run.contactClosed && (!armory || armory.shot < 0))
-    return [
-      'fire',
-      binding(
-        mode,
-        'Hold right click   Aim     Left click   Fire',
-        'LT   Aim     RT   Fire',
-        'AIM   Steady the gun     FIRE   Shoot',
-      ),
-    ];
-  if (
-    step === 'breach' &&
-    p.z < 275 &&
-    p.z > 232 &&
-    !run.frag &&
-    !run.host.some((enemy) => enemy.hp > 0 && enemy.t >= 0)
-  )
-    return [
-      'sprint',
-      binding(
-        mode,
-        `${keys.sprint}   Sprint     ${keys.crouch}   Slide while sprinting`,
-        'L3   Sprint     R3   Slide while sprinting',
-        'Drag forward to sprint. Tap Slide.',
-      ),
-    ];
-  if (
-    (step === 'breach' || step === 'survivors') &&
-    tracked < 0 &&
-    !unbriefed(step, run.furthestZ ?? p.z) &&
-    run.sites.length === 2 &&
-    run.sites.every((site) => !site.linked) &&
-    !run.contactClosed
-  )
-    return ['pin', codex + '   Pin a route to a station'];
-  if (step === 'vault' && secondary) return ['swap', binding(mode, keys.switch, 'Y', 'Swap') + '   Switch weapons'];
-  if (step === 'pad' && run.support?.available[1])
-    return ['supply', binding(mode, orbitalHint(prefs), 'Hold D-pad ↑', 'Orbitals') + '   Call Field supplies'];
-  return;
+  const move = binding(mode, keys.left + ' / ' + keys.right, 'Left stick', 'Drag left side');
+  return move + (foe.shrike ? '   Sidestep the Shrike’s bolt' : '   Sidestep when the beam locks');
 }

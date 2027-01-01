@@ -31,7 +31,7 @@ export async function sweep(database: Db, now: number): Promise<void> {
     database.prepare('DELETE FROM command_actions WHERE at <= ?1').bind(now - 7 * 86400000),
     database
       .prepare(
-        'DELETE FROM command_sorties WHERE at <= ?1 AND seq <= (SELECT last_seq FROM command_population WHERE id = 1)',
+        'DELETE FROM command_sorties WHERE at <= ?1 AND deferred = 0 AND seq <= (SELECT last_seq FROM command_population WHERE id = 1)',
       )
       .bind(now - 7 * 86400000),
     database.prepare(

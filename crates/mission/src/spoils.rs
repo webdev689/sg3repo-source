@@ -361,16 +361,18 @@ impl Finds {
         }
     }
 
-    fn order(&mut self, run: &mut Run, pad: usize, word: u32) {
-        let seat = run.seat;
-        let source = self.source(run, pad);
+    fn one_order(
+        &mut self,
+        pad: usize,
+        seat: usize,
+        opened: Option<usize>,
+        word: u32,
+        now: f64,
+        loot: Option<&mut crate::loot::Field>,
+    ) {
         let search = &mut self.seats[seat];
-        if word >> 30 != pad as u32 || ((word >> 17) & 8191) != (search.revision & 8191) {
-            return;
-        }
         let scrap = |kind: &str| self.stock.one(kind, format!("field-p{seat}-{}-{kind}", search.serial), 1, 0);
         let pack = &mut self.packs[pad];
-        let opened = source.and_then(|id| search.index(id).ok());
         let grid = opened.map(|index| &mut search.sources[index].grid);
         // A stack can grow even when every cell is occupied. Track the quantity taken at the source.
         let taking = (word >> 15) & 3 == 1 && word & (256 | 128) == 256;
@@ -404,19 +406,19 @@ impl Finds {
         if let Some(index) = opened {
             let entry = &mut search.sources[index];
             if entry.grid.items.is_empty() {
-                entry.taken.get_or_insert(run.t);
+                entry.taken.get_or_insert(now);
             } else {
                 entry.taken = None;
             }
             // Moving an old weapon or retrieving the same pile again is not another find.
-            if let Some((kind, tier, count, before)) = pickup {
+            if let (Some(loot), Some((kind, tier, count, before))) = (loot, pickup) {
                 // Collect either removes the selected row or leaves the remainder there.
                 let left = if entry.grid.items.len() == before { entry.grid.items[at].count } else { 0 };
-                run.loot.found(u32::MAX - search.serial, kind, tier, count - left, run.t);
+                loot.found(u32::MAX - search.serial, kind, tier, count - left, now);
             }
         }
         if !broken.is_empty() {
-            self.spend(&broken, run.t);
+            self.spend(&broken, now);
         }
     }
 
@@ -575,7 +577,7 @@ impl Finds {
 }
 
 impl Run {
-    /// The only actions allowed are moving, toggling a lock, scrapping for materials and closing.
+    /// Handle quick loot, individual moves, locks, dismantling and closing the current source.
     pub(crate) fn cargo(&mut self, word: u32) {
         if word == 1 {
             if let Some(operation) = &mut self.operation {

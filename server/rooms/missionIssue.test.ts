@@ -9,6 +9,7 @@ import { sortieOf } from '../../shared/crew/sortie.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { SILENT } from '../../shared/rooms/rally.ts';
 import { settlePilot } from '../accounts/commandDebrief.ts';
+import { returnedPay } from '../accounts/commandReturns.ts';
 import { FILES, HOLD, idsOf, pads } from './missionForTests.ts';
 import { reliefOf } from './missionRelief.ts';
 import { equipmentOf } from './missionSeats.ts';
@@ -36,6 +37,35 @@ function visitor(id: string, name: string) {
   } as const;
 }
 
+test('an incomplete visiting issue cannot interrupt the human crew or displace a fit pilot', () => {
+  const pilot = visitor('p42', 'Ash');
+  const { issued } = pilot;
+  const pack = issued.pack!;
+  const invalid = [
+    { person: { faction: pilot.pledge } },
+    { person: { ...issued.person, traits: [null] } },
+    { gun: { ...issued.gun, variant: 10 } },
+    { held: 'unissued' },
+    { secondaryHeld: issued.held },
+    { secondaryHeld: 'g99' },
+    { down: 'incomplete' },
+    { pack: {} },
+    { pack: { ...pack, width: pack.width + 1 } },
+    { pack: { ...pack, items: [...pack.items, null] } },
+    { pack: { ...pack, items: [...pack.items, ...pack.items] } },
+    { pack: { ...pack, items: [{ ...pack.items[0], count: 10 }] } },
+  ];
+  for (const change of invalid) {
+    const bad = { ...pilot, issued: { ...issued, ...change } };
+    const read = (relief: unknown[]) =>
+      arrivedOf(JSON.stringify({ slot: 0, file: JSON.stringify(FILES.ada), relief }), now);
+    const fresh = read([bad, pilot]);
+    assert.equal(goersOf(fresh, []).length, 1);
+    assert.equal(read([bad]).relief.length, 0);
+    assert.deepEqual(fresh.relief, reliefOf([pilot]));
+  }
+});
+
 test('a private serial swap or recovery cancels countdown even if the public kit looks identical', async () => {
   const first = visitor('p42', 'Ash');
   const read = (change = first.issued) =>
@@ -52,6 +82,7 @@ test('a private serial swap or recovery cancels countdown even if the public kit
   assert.equal((await check({ ...first.issued, held: 'greplacement' }))(), true);
   assert.deepEqual(reliefOf([{ ...first, issued: { ...first.issued, unfit: 'Recovering' } }]), []);
   assert.deepEqual(reliefOf([{ ...first, issued: undefined }]), []);
+  assert.deepEqual(reliefOf(JSON.parse(JSON.stringify([{ ...first, issued: undefined }]))), []);
 });
 
 for (const reinforce of [false, true]) {
@@ -131,10 +162,12 @@ for (const reinforce of [false, true]) {
         assert.deepEqual(sortie.cargo![0]!.deployed, ['iprivate']);
         assert.equal(sortie.cargo![0]!.items[0]?.id, 'iprivate');
         assert.deepEqual(sortie.cargo![0]!.down, pilot.issued.down);
+        const payment = returnedPay(pilot.id, pad, human.sortie, human.reliefPay);
+        assert.ok(payment, 'the accounts accept each real room receipt, including a borrowed seat');
         const crew = aboard(pilot.name);
-        assert.equal(settlePilot(crew, pay), true);
+        assert.equal(settlePilot(crew, payment), true);
         assert.equal(crew.settledFlight, human.sortie.id);
-        assert.equal(settlePilot(crew, pay), false, 'replayed receipts cannot train or pay twice');
+        assert.equal(settlePilot(crew, payment), false, 'replayed receipts cannot train or pay twice');
       }
     },
   );

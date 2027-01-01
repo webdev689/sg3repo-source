@@ -32,6 +32,9 @@ impl Finds {
             if *row == Value::Null {
                 continue;
             }
+            if !matches!(row, Value::Object(_)) {
+                return None;
+            }
             soldiers.get(pad)?.role?;
             if owners[pad] != pad {
                 owners[pad] = next;
@@ -77,12 +80,7 @@ impl Finds {
             return;
         }
         let Ok(index) = search.index(id) else { return };
-        let source = &mut search.sources[index];
-        self.packs[pad].gather(&mut source.grid);
-        if source.grid.items.is_empty() {
-            source.taken = Some(run.t);
-        }
-        search.revision += 1;
+        self.take_fitting(pad, seat, index, run.t, None);
     }
 
     pub(super) fn write_pilots(&self, out: &mut crate::json::Writer<'_>) {

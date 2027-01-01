@@ -18,6 +18,7 @@ export function comradeReport(
   pads?: unknown,
   began?: number,
   payments?: unknown,
+  shared?: { alloy: unknown; shards: unknown },
 ) {
   if (!Array.isArray(said)) return;
   const pilots = [...new Set(said.filter(validPilot))].slice(0, 3);
@@ -35,21 +36,32 @@ export function comradeReport(
     pads.length === pilots.length &&
     new Set(pads).size === pads.length &&
     pads.every((pad) => typeof pad === 'number' && Number.isInteger(pad) && sortie.team[pad]?.id === 'other-' + pad);
-  const notes = pilots.map((pilot, index) => {
+  // Once a room supplies private payments it must also identify the exact pads.
+  // Do not let an invalid witness claim the permanent receipt before a valid one.
+  if (payments !== undefined && !marked) return;
+  const notes = pilots.flatMap((pilot, index) => {
     const visitor = marked ? sortie.team[Number(pads[index])] : undefined;
     const note = impression(sortie, visitor);
     const payment =
       marked && visitor && payments !== undefined
         ? returnedPay(pilot, Number(pads[index]), sortie, payments)
         : undefined;
-    return {
-      pilot,
-      ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
-      ...note,
-      ...(payment !== undefined && note.result && { result: { ...note.result, payment } }),
-      encounter: encounter(game, sortie, visitor),
-    };
+    if (
+      payments !== undefined &&
+      (!payment || !shared || payment.alloy !== shared.alloy || payment.shards !== shared.shards)
+    )
+      return [];
+    return [
+      {
+        pilot,
+        ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
+        ...note,
+        ...(payment !== undefined && note.result && { result: { ...note.result, payment } }),
+        encounter: encounter(game, sortie, visitor),
+      },
+    ];
   });
+  if (!notes.length) return;
   return database
     .prepare(
       `INSERT OR IGNORE INTO command_actions (account_id, game, receipt, pilot, at, won, memory, episode)

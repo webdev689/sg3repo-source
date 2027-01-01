@@ -21,15 +21,15 @@ import {
   type Temper,
   trait,
 } from './commandTemper.ts';
-import type { Db, Statement } from './database.ts';
+import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
 
 import { grantService } from '../../shared/crew/debrief.ts';
 import { addCurrency } from '../../shared/loot.ts';
-import { embark, unload, type Manifest } from './commandStores.ts';
+import { embark, unload } from './commandStores.ts';
 import { type Vessel, prepare, project, settle } from './commandVessel.ts';
 import { pilotSpoils } from './commandSpoils.ts';
-import { applyReceipt } from './commandReturns.ts';
+import { applyReceipt, pendingReceipts, replay } from './commandReturns.ts';
 export { POPULATION, roll };
 
 const calls = [
@@ -239,7 +239,8 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     const prepared = supplies.patch + Number(supplies.pouch);
     chances += 63 + advantage + skill + prepared - level * 9;
   }
-  const won = roll(hour * 7919 + slotOf(index) * 4) % 100 < chances / flights.length;
+  // Separate flights in one wing roll independently. Only a shared deployment shares the outcome.
+  const won = roll(hour * 7919 + index) % 100 < chances / flights.length;
   const payments = pilotSpoils(
     flights.map((row) => row.issued),
     { hour, region: target.region, order, level, won },
@@ -340,7 +341,14 @@ async function watchHour(
   leave: Set<string>,
 ) {
   const plan = schedule(records, hour, leave);
-  await embark(database, records, plan.groups.flat());
+  const damaged = await embark(database, records, plan.groups.flat());
+  for (const id of damaged) records[id]!.order = 'Refitting';
+  // A recovered archive or a just-landed live mission can already contain this
+  // watch's pilot reports. Never launch the same crew into the same hour twice.
+  plan.groups = plan.groups.filter(
+    (group) =>
+      !group.some((id) => damaged.has(id) || records[id]!.hold?.crew.reports.some(({ at }) => at >= hour * HOUR)),
+  );
   choices(records, hour, fronts, plan);
 }
 
@@ -367,23 +375,6 @@ interface Exchange {
   at: number;
 }
 
-// A backlog can outgrow a single D1 response. Page it up to the same snapshot for both
-// queues so new activity cannot extend a watch while it is being processed.
-async function replay<Item extends { seq: number }>(
-  query: Statement,
-  cursor: number,
-  through: number,
-  apply: (item: Item) => void,
-) {
-  while (cursor < through) {
-    const { results } = await query.bind(cursor, through, 256).all<Item>();
-    if (!results.length) break;
-    for (const item of results) apply(item);
-    cursor = results.at(-1)!.seq;
-  }
-  return cursor;
-}
-
 // A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
 export async function population(database: Db, now: number) {
@@ -394,7 +385,12 @@ export async function population(database: Db, now: number) {
       .prepare('SELECT hour, body, last_seq, last_talk, stamp FROM command_population WHERE id = 1')
       .first<Archive>();
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
-    if (row) records.forEach((record, index) => disposition(index, record));
+    if (row)
+      records.forEach((record, index) => {
+        // Only the private table may supply equipment, even on a resumed watch.
+        delete record.hold;
+        disposition(index, record);
+      });
     if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;
       const [map, attached, queued] = await database.batch<{
@@ -402,6 +398,8 @@ export async function population(database: Db, now: number) {
         pilot: string;
         reports: number;
         talks: number;
+        equipped: number;
+        deferred: number;
       }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
         database
@@ -411,38 +409,33 @@ export async function population(database: Db, now: number) {
           )
           .bind(now),
         database.prepare(`SELECT coalesce((SELECT max(seq) FROM command_sorties), 0) AS reports,
-          coalesce((SELECT max(seq) FROM command_conversations), 0) AS talks`),
+          coalesce((SELECT max(seq) FROM command_conversations), 0) AS talks,
+          EXISTS(SELECT 1 FROM command_sorties WHERE deferred=1) AS deferred,
+          EXISTS(SELECT 1 FROM command_vessels) AS equipped`),
       ]);
       const war = map?.results[0]?.body;
       const fronts = war ? (JSON.parse(war) as War).fronts : begin(hour).fronts;
       const leave = new Set(attached?.results.map(({ pilot }) => pilot));
 
       const pending = queued!.results[0]!;
-      const arrivals: Manifest[] = [];
-      const lastSeq = await replay<Manifest>(
-        database.prepare(
-          'SELECT seq, pilot, receipt, won, result, at FROM command_sorties WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
-        ),
-        row?.last_seq ?? 0,
-        pending.reports,
-        (item) => {
-          if (validPilot(item.pilot)) arrivals.push(item);
-        },
-      );
+      const previousSeq = row?.last_seq ?? 0;
+      const { arrivals, lastSeq } = await pendingReceipts(database, previousSeq, pending.reports, !!pending.deferred);
       // Nobody can have flown a background run with a weapon still at the front.
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
       for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++)
         await watchHour(database, records, tick, fronts, waiting);
-      await embark(
+      const damaged = await embark(
         database,
         records,
         arrivals.map((row) => Number(row.pilot.slice(1))),
       );
       for (const report of arrivals) {
         const index = Number(report.pilot.slice(1));
+        if (damaged.has(index)) continue;
         const record = records[index]!;
         const result = pilotResult(report.result);
         const actual = applyReceipt(record, report);
+        if (actual === null) continue;
         // Older rooms sent the result only. Preserve their one-time service credit, never roll loot for them.
         const pay = actual?.credits ?? (report.won ? 145 + 62 * (result?.level ?? 1) : 38);
         if (!actual) {
@@ -471,14 +464,29 @@ export async function population(database: Db, now: number) {
             heardRadio(records, Number(pilot.slice(1)), Number(peer.slice(1)), topic, Math.floor(at / HOUR));
         },
       );
-      // No private vessel predates the first checkpoint. Cold workers must not race
-      // through different numbers of reads or hydrate the losing hour from the winner.
-      if (row) await watchHour(database, records, hour, fronts, leave);
+      // Empty installations can start directly. If only the public checkpoint is
+      // missing, hydrate the surviving vessels before any first-watch purchase.
+      if (row || pending.equipped) await watchHour(database, records, hour, fronts, leave);
       else advance(records, hour, fronts, leave);
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.
       const stamp = crypto.randomUUID();
       const saves = unload(database, records, stamp, true);
+      // Unreadable ships alone keep their place in the queue. Clearing a flag,
+      // advancing the public cursor and paying the private vessel are one write.
+      if (damaged.size || pending.deferred) {
+        const held = JSON.stringify([...damaged].map((id) => 'p' + id));
+        saves.push(
+          database
+            .prepare(
+              `UPDATE command_sorties SET deferred=1-deferred
+          WHERE (deferred=1 OR (seq>?1 AND seq<=?2))
+          AND deferred != (pilot IN (SELECT value FROM json_each(?3)))
+          AND EXISTS (SELECT 1 FROM command_population WHERE id=1 AND stamp=?4)`,
+            )
+            .bind(previousSeq, lastSeq, held, stamp),
+        );
+      }
       const checkpoint = database
         .prepare(
           `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) VALUES(1,?1,?2,?4,?5,?6)

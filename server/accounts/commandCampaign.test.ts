@@ -225,6 +225,34 @@ test('sales and assistance conserve AI supplies and funds, without charging a hu
   assert.equal(ledger(vendor).leadership, former - 4);
 });
 
+test('trade uses live wallets, respects locked materials and leaves both vessels intact on refusal', () => {
+  const records = startWatch();
+  const buyer = records[0]!;
+  const vendor = records[1]!;
+  const to = enlist(buyer, identity(0), HOUR).crew;
+  const from = enlist(vendor, identity(1), HOUR).crew;
+  from.credits = Number.MAX_SAFE_INTEGER;
+  to.credits = 600;
+  stow(from, { item: 'material', tier: 0, count: 2 });
+  stow(from, { item: 'material', tier: 0, count: 3 }, true);
+  project(buyer);
+  project(vendor);
+  const before = structuredClone([from, to]);
+  assert.equal(supply(records, 1, 0, 2), false);
+  assert.deepEqual([from, to], before);
+  from.credits = 50;
+  to.credits = policy(buyer, 2).reserve;
+  ledger(vendor).protege = 0;
+  assert.equal(supply(records, 1, 0, 2), true);
+  assert.equal(to.credits, policy(buyer, 2).reserve);
+  assert.equal(from.credits, 50);
+  assert.equal(buyer.bank, to.credits);
+  assert.equal(vendor.bank, from.credits);
+  assert.equal(spareCargo(from, 'material'), 1);
+  assert.equal(spareCargo(to, 'material'), 1);
+  assert.equal(from.goods!.find((item) => item.locked && item.kind === 'material')?.count, 3);
+});
+
 test('a week of saved watches keeps each squad reciprocal and produces witnessed changes across all 500 pilots', () => {
   const { fronts } = begin(1);
   let records = startWatch();

@@ -224,6 +224,8 @@ pub struct Enemy {
     pub rifle: Option<crate::faction::Rifle>,
     /// A ranged Husk keeps the same target, loot and wound rules as its host.
     pub flicker: Option<crate::flicker::Flicker>,
+    /// An airborne Lattice brood member shares a Skitterling's population and reward slot.
+    pub(crate) shrike: Option<crate::shrike::Shrike>,
     pub fallout: crate::casualty::Aftermath,
     pub kind: Kind,
     pub rank: crate::rank::Rank,
@@ -345,6 +347,21 @@ pub struct Trace {
     pub kind: Gun,
     pub impact: bool,
     pub organic: bool,
+}
+
+impl Trace {
+    pub(crate) fn write(&self, out: &mut crate::json::Writer<'_>) {
+        out.open("trace", "{");
+        out.number("x", self.x);
+        out.number("y", self.y);
+        out.number("z", self.z);
+        out.number("born", self.born);
+        out.flag("beam", self.beam);
+        out.text("kind", self.kind.name());
+        out.flag("impact", self.impact);
+        out.flag("organic", self.organic);
+        out.close("}");
+    }
 }
 
 /// The Bulwark's strike landing: the volley it locked, when it landed, where it stood, the look and its mask then,

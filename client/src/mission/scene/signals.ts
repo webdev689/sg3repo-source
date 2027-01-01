@@ -80,7 +80,7 @@ const blows = {
 export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean, floor = 0, slot = 0) {
   const marks: { yaw: number; progress: number }[] = [];
   for (const e of enemies) {
-    if (e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
+    if (e.hp <= 0 || e.t < 0 || e.shrike || e.status !== 'attack') continue;
     let progress: number, yaw: number;
     if (e.assault) {
       const a = e.assault;

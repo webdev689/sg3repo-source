@@ -4,7 +4,7 @@ import { protectionSlots } from '../../../shared/crew/protection.ts';
 import { meleeSlot } from '../../../shared/crew/melee.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { equippedKey, gearCount, packSize, storageLimit } from '../../../shared/crew/storage.ts';
-import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
+import { cargoCommand, quickCargo, samePack } from '../../../shared/fieldCargo.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
@@ -16,7 +16,10 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   const grids = board.storage;
   const person = board.crew.find((person) => person.id === id)!;
   const fixed = grids[equippedKey(id)];
-  const ready = board.cargo.find(({ hold, item, locked }) => hold === vessel && item === 'material' && !locked);
+  const ready = board.cargo.reduce(
+    (sum, entry) => (entry.hold === vessel && entry.item === 'material' && !entry.locked ? sum + entry.count : sum),
+    0,
+  );
   const lockers: Locker[] = [
     { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
     { key: id, name: person.call + ' · ' + packSize(person).name, grid: grids[id]! },
@@ -43,7 +46,7 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   return {
     lockers,
     ...(fixed && !person.loan && { kit: { person, supplies: board.supplies } }),
-    materials: ready?.count ?? 0,
+    materials: ready,
     gearUsed: used,
     book,
     ...(board.pledge && { foundry: board.pledge }),
@@ -57,7 +60,8 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
   if (view.source) lockers.unshift({ key: 'source', name: view.label, grid: view.source });
   return {
     lockers,
-    ...(!run.shared && { notice: 'Your pack and wallet stay unchanged in training.' }),
+    ...(view.source && { canTake: quickCargo(view) !== null }),
+    training: !run.shared,
     ...(book && { book }),
     ...(run.pledge && { foundry: run.pledge }),
   };
@@ -104,6 +108,11 @@ export function bindCargo(menu: Menus, run: Paused) {
       const slot = mini.querySelectorAll<HTMLButtonElement>('.cgSlot')[index];
       (slot ?? button).focus({ preventScroll: true });
     },
+    undefined,
+    (tool) => {
+      const command = tool === 'take' && quickCargo(view);
+      if (typeof command === 'number') menu.choose({ kind: 'cargo', command });
+    },
   );
   const show = (next: CargoView) => {
     // A Medpatch or Frag spent beside the pack changes the strip alone: a drag or a focused cell under it stays.
@@ -127,10 +136,19 @@ export function bindCargo(menu: Menus, run: Paused) {
     modal.open(button);
   };
   show(view);
-  if (view.source)
+  if (view.source?.items.length) {
+    const { opened, pad } = view;
     queueMicrotask(() => {
-      if (activeControl(root)) modal.open(button);
+      if (
+        activeControl(root) &&
+        !modal.openNow &&
+        view.pad === pad &&
+        view.opened === opened &&
+        view.source?.items.length
+      )
+        modal.open(button);
     });
+  }
   void fetchCatalog().then(
     (result) => {
       book = result;

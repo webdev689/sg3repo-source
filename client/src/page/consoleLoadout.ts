@@ -53,7 +53,7 @@ function plate(slot: string, title: string, piece?: Piece) {
  <i aria-hidden="true">${art}</i><div><small${ink}>${label}</small><b>${text(name)}</b>${detail ? `<small>${text(detail)}</small>` : ''}</div></button>`;
 }
 
-/** What they wear and hold, a slot each, as Storage & loadout has them. */
+/** What they wear and hold, a slot each, as Vessel storage has them. */
 function gear(board: GearBoard, book: Catalog, person: Starfarer) {
   const gun = (slot: 'primary' | 'secondary') => {
     const held = board.guns.find(
@@ -109,27 +109,23 @@ function issue(board: GearBoard, person?: Starfarer) {
     const tier = person ? gradeOf(person, supplies, kind) : undefined;
     return tier === undefined ? [] : [store(kind, frags, tier, ['throwable', kind])];
   });
-  const kit = person
+  const fixed = !person || person.loan;
+  const utility = fixed ? 'Utility' : holds === 'none' ? utilities.none : 'Choose one utility';
+  const grenade = fixed || !choices.length ? 'Throwable' : 'Choose one throwable';
+  const group = (label: string, items: string) =>
+    `<div role="group" aria-label="${label}"><small class="cnIssue">${label}</small><div class="cnStores">${items}</div></div>`;
+  const tools = person
     ? utilityOptions({ person, supplies })
         .map(({ kind, tier, count }) => store(kind, count, kind === 'repairTool' ? undefined : tier, ['utility', kind]))
         .join('')
     : store('medkit', patches, supplies.patch);
-  const choose =
-    !person || person.loan
-      ? ''
-      : holds === 'none'
-        ? utilities.none
-        : choices.length
-          ? 'One utility, one throwable'
-          : 'Choose one utility';
-  return `${choose ? `<small class="cnIssue">${choose}</small>` : ''}<div class="cnStores">${
-    kit + store('frag', frags, undefined, choices.length ? ['throwable', 'frag'] : undefined) + choices.join('')
-  }</div>`;
+  const throws = store('frag', frags, undefined, choices.length ? ['throwable', 'frag'] : undefined) + choices.join('');
+  return `<div class="cnSupplies"${choices.length || fixed ? '' : ' data-single'}>${group(utility, tools)}${group(grenade, throws)}</div>`;
 }
 
 /** `who` goes down with it all, or each soldier with the same issue while no one is aboard. */
 export function loadout(board: GearBoard, book: Catalog, person?: Starfarer) {
-  const pack = person && !person.loan && board.storage[person.id];
+  const pack = person && board.storage[person.id];
   if (!pack) return rail(person ? 'Loadout' : 'Each soldier carries', '') + issue(board, person);
   const penalty = !crossTrained(person)
     ? ''
@@ -138,9 +134,9 @@ export function loadout(board: GearBoard, book: Catalog, person?: Starfarer) {
           ? 'Two equipped · −25% reserve ammo per gun'
           : 'A second weapon reduces both reserves by 25%'
       }</p>`;
-  return `${rail('Loadout', `${packSize(person).name} pack <b>${packCount(pack)}</b>`)}
- <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button>
- ${gear(board, book, person)}${penalty}${issue(board, person)}`;
+  const packButton = `<button type="button" id="cnPack" aria-haspopup="dialog" aria-controls="cgCard">${packSize(person).name} pack <b>${packCount(pack)}</b> ›</button>`;
+  return `${rail('Loadout', packButton)}
+ ${person.loan ? '<p class="cnNote">On loan · Faction gear is fixed. You can still manage the pack.</p>' : gear(board, book, person) + penalty}${issue(board, person)}`;
 }
 
 export const loadoutStyle = `#envoy .cnStores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13em,100%),1fr));gap:.6em}
@@ -161,6 +157,6 @@ export const loadoutStyle = `#envoy .cnStores{display:grid;grid-template-columns
 #envoy .cnGear b{margin:.1em 0;font:1.35em/1.15 var(--title)}
 #envoy .cnGear[data-vacant]{border-style:dashed;color:var(--muted)}
 #envoy .cnIssue{display:block;margin:.9em 0 .5em;font:.95em var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-#envoy :is(#cgOpen,#cnWorkshop){width:100%;min-height:3.2em;margin-bottom:.7em}
+
 @media (max-width:560px){#envoy .cnGear{gap:.5em}#envoy .cnGear>i{width:3.5em;height:2.2em}}
 `;

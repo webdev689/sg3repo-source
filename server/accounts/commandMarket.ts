@@ -4,9 +4,8 @@ import { isSupplyKind, gearLimit } from '../../shared/cargo.ts';
 import { isPart, isScrap, resale, spareCargo, vessel, type Material } from '../../shared/crew/cargo.ts';
 import { crateKey, requests } from '../../shared/crew/factionDesk.ts';
 import { assignGear } from '../../shared/crew/gearDesk.ts';
-import { currencyOf, marketKey, priceOf } from '../../shared/crew/market.ts';
+import { currencyOf, marketKey } from '../../shared/crew/market.ts';
 import { visitMarket, type MarketBoard, type MarketOffer, type MarketOrder } from '../../shared/crew/marketDesk.ts';
-import { stockFor } from '../../shared/crew/marketStock.ts';
 import { gunRecord } from '../../shared/crew/marketWeapon.ts';
 import { isMelee } from '../../shared/crew/melee.ts';
 import { factions } from '../../shared/crew/portrait.ts';
@@ -32,12 +31,14 @@ export { equipCrew };
 // A sealed crate or locked stack cannot double as payment.
 function offerSurplus(board: MarketBoard, crowded: boolean): MarketOrder | undefined {
   let spare = 0;
+  const weapons = board.items.filter(({ item }) => item.kind === 'sale' && item.id === 'weapon').length;
   let cheapest: MarketOffer | undefined;
   for (const offer of board.items) {
     const { item } = offer;
     if (item.kind !== 'sale') continue;
     if (item.id === 'weapon' || isMelee(item.id) || isProtection(item.id)) {
       spare++;
+      if (item.id === 'weapon' && weapons === 1) continue;
       if (!cheapest || offerScore(offer) < offerScore(cheapest)) cheapest = offer;
       continue;
     }
@@ -70,7 +71,14 @@ function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>,
       needed.add(plan.item);
   }
   const priority = ({ item, price, owned, remaining, storageFull, held = 0, weapon }: MarketOffer) => {
-    if (storageFull || owned || remaining === 0 || ordered.has(item.kind) || price + reserve > crew.credits) return 0;
+    if (
+      storageFull ||
+      owned ||
+      remaining === 0 ||
+      ordered.has(item.kind) ||
+      (price > 0 && price + reserve > crew.credits)
+    )
+      return 0;
     switch (item.kind) {
       case 'utility':
         if (item.id === utilityChoice[role]) return 98 + item.tier;
@@ -154,13 +162,22 @@ function deliveries(crew: Roster, now: number) {
   if (!crew.faction || !crew.goods?.length) return false;
   let opened = false;
   for (const id of [crew.faction, ...factions.filter((other) => other !== crew.faction)]) {
-    const task = requests(crew, id, now).find((order) => !order.done && !order.blocked && order.held >= order.count);
-    if (task) visitMarket(crew, id, now, (board) => ({ revision: board.revision, key: task.key }));
-    if (spareCargo(crew, crateKey(id)))
-      opened =
-        visitMarket(crew, id, now, (board) =>
-          board.crateBlocked ? undefined : { revision: board.revision, key: 'open' },
-        ) || opened;
+    // A ship visits once a day. Allow both posted requests and recheck room for
+    // each reward after the preceding delivery or opening changed the hold.
+    for (const task of requests(crew, id, now)) {
+      if (!task.done && task.held >= task.count)
+        visitMarket(crew, id, now, (board) => {
+          const live = board.tasks?.find((entry) => entry.key === task.key);
+          if (live && !live.done && !live.blocked && live.held >= live.count)
+            return { revision: board.revision, key: live.key };
+          return;
+        });
+      if (spareCargo(crew, crateKey(id)))
+        opened =
+          visitMarket(crew, id, now, (board) =>
+            board.crateBlocked ? undefined : { revision: board.revision, key: 'open' },
+          ) || opened;
+    }
   }
   if (!spareCargo(crew, 'badge')) return opened;
   visitMarket(crew, crew.faction, now, (board) => {
@@ -198,20 +215,19 @@ function tidy(crew: Roster, preferred?: string) {
 
 function atelier(crew: Roster, now: number) {
   if (!crew.shards) return false;
-  const stock = stockFor('atelier', now, { earned: crew.market?.glyphs ?? [], outfits: crew.market?.outfits ?? [] });
-  const wanted = stock.items.find(
-    (item) =>
-      priceOf(item) <= crew.shards! &&
-      (item.kind === 'skin'
-        ? !spareCargo(crew, item.id) && crew.guns.some((gun) => !gun.loan && !gun.lost && !gun.skin)
-        : (item.kind === 'outfit' || item.kind === 'glyph') && !item.owned),
-  );
-  if (!wanted) return false;
+  const issued = new Set(readyCrew(crew).flatMap((member) => [member.weapon, member.secondary]));
+  const canFinish = crew.guns.some((gun) => issued.has(gun.id) && !gun.loan && !gun.lost && !gun.locked && !gun.skin);
   return visitMarket(crew, 'atelier', now, (board) => {
-    const key = marketKey(wanted);
-    const offer = board.items.find((row) => marketKey(row.item) === key);
-    if (offer && !offer.storageFull && !offer.owned && offer.remaining !== 0 && currencyOf(offer.item) === 'shards')
-      return { revision: board.revision, key };
+    const wanted = board.items.find(
+      ({ item, price, storageFull, owned, remaining }) =>
+        !storageFull &&
+        !owned &&
+        remaining !== 0 &&
+        price <= board.shards &&
+        currencyOf(item) === 'shards' &&
+        (item.kind !== 'skin' || (canFinish && !spareCargo(crew, item.id))),
+    );
+    if (wanted) return { revision: board.revision, key: marketKey(wanted.item) };
     return;
   });
 }
@@ -240,8 +256,10 @@ export function provision(crew: Roster, role: Role, now: number, preferred?: str
   tidy(crew, preferred);
   improveCrew(crew, floor, preferred);
   const ordered = new Set<string>();
-  const { choose, exchange } = select(crew, role, floor, ordered, preferred);
   for (let visit = 0; visit < 3; visit++) {
+    // A refinery exchange can satisfy an upgrade without spending any Credits.
+    // Reassess the remaining shortage before considering another paid order.
+    const { choose, exchange } = select(crew, role, floor, ordered, preferred);
     if (crew.credits <= floor && !exchange && !hasSurplus(crew)) break;
     if (!visitMarket(crew, crew.faction, now, choose)) break;
   }

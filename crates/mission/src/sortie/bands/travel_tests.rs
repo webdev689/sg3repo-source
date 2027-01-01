@@ -502,3 +502,93 @@ fn survey_crossings() {
 
 #[path = "senses_tests.rs"]
 mod senses;
+
+#[test]
+fn shrike_uses_one_existing_slot_obeys_air_clearance_and_stays_out_of_garrisons() {
+    fn populate(cover: &[Solid], level: usize, people: usize) -> Run {
+        let mut run = field_run(cover, people);
+        with(&mut run, |sortie, run| {
+            sortie.level = level;
+            for i in 0..8 {
+                let id = sortie.form(Band::new([40., 80.]));
+                sortie.recruit(run, id, [22. + f64::from(i), 70.], 2, 0.);
+            }
+        });
+        run
+    }
+    let count = |run: &Run| run.host.iter().filter(|foe| foe.shrike.is_some()).count();
+    let easy = populate(&[], 0, 1);
+    let grim = populate(&[], 4, 1);
+    assert_eq!(easy.host.len(), 8);
+    assert_eq!(grim.host.len(), 8);
+    assert_eq!(count(&easy), 0);
+    assert_eq!(count(&grim), 5);
+    let cover = [(0, [25., 19., 70.], [30., 1., 10.], 0.)];
+    assert_eq!(count(&populate(&cover, 4, 1)), 0);
+    let mut guards = field_run(&[], 1);
+    with(&mut guards, |sortie, run| {
+        sortie.level = 4;
+        assert!(!sortie.camps.is_empty());
+        sortie.recruit(run, 0, [18., 70.], 2, 0.);
+    });
+    assert_eq!(count(&guards), 0);
+}
+
+#[test]
+fn a_shrike_selects_the_nearer_commander_and_the_second_seat_takes_the_bolt() {
+    let mut run = field_run(&[], 2);
+    at(&mut run, 0, [8., 160.]);
+    at(&mut run, 1, [0., 110.]);
+    with(&mut run, |sortie, run| {
+        sortie.level = 4;
+        let id = sortie.form(Band::new([0., 110.]));
+        sortie.recruit(run, id, [0., 98.], 2, 0.);
+    });
+    assert!(run.host[0].shrike.is_some());
+    let mut repeat = run.clone();
+    for field in [&mut run, &mut repeat] {
+        let mut intervened = false;
+        for _ in 0..280 {
+            field.t += 1. / 60.;
+            field.pursue(1. / 60.);
+            let foe = &field.host[0];
+            if !intervened && foe.shrike.is_some_and(crate::shrike::Shrike::released) {
+                field.bullet_hit(0, Gun::Jovian, 0.1, None, [foe.x, foe.lift + 0.43, foe.z]);
+                assert_eq!(field.host[0].prey, 1);
+                intervened = true;
+            }
+        }
+        assert!(intervened);
+    }
+    assert_eq!(run.state_json(), repeat.state_json());
+    assert_eq!(run.host[0].prey, 1);
+    assert_eq!(run.player.hp, 100.);
+    run.as_commander(1, |run| assert!(run.player.hp < 100.));
+}
+
+#[test]
+fn a_shrike_finishes_its_stun_even_if_the_band_loses_the_shooter() {
+    let mut run = field_run(&[], 1);
+    run.player.x = 0.;
+    run.player.z = 110.;
+    run.player.motion.height = 12.;
+    run.player.y = 13.61;
+    with(&mut run, |sortie, run| {
+        sortie.level = 4;
+        let id = sortie.form(Band::new([0., 110.]));
+        sortie.recruit(run, id, [0., 98.], 2, 0.);
+    });
+    let dt = 1. / 60.;
+    run.host[0].lift = 15.;
+    run.host[0].cool = 0.;
+    run.pursue(dt);
+    assert!(run.host[0].shrike.is_some());
+    assert_eq!(run.host[0].status, crate::parts::Status::Attack);
+    run.lattice_hit(0, 0.1, [0., 15.43, 98.]);
+    run.player.z = -10.;
+    for _ in 0..40 {
+        run.t += dt;
+        run.pursue(dt);
+    }
+    assert!(run.host[0].cool > 1., "search orders cannot cancel the recovery delay");
+}

@@ -533,68 +533,42 @@ fn breaking_down_a_deposit_leaves_it_whole_for_the_other_commanders() {
 }
 
 #[test]
-fn visiting_pilot_searches_only_in_reach_with_personal_stock_and_the_same_loot_rules() {
+fn quick_loot_skips_oversized_gear_and_partially_fills_the_only_compatible_stack() {
     let (mut run, mut finds) = room();
-    let mut soldiers = [crate::soldier::Soldier::default(); 2];
-    let mut owners = [0, 0];
-    let manifest = parse(r#"{"pilots":[null,{"patch":2,"case":true}]}"#).unwrap();
-    assert_eq!(finds.pilots(&manifest, &soldiers, &mut owners, 1), None);
-    soldiers[1].role = Some(crate::soldier::Role::Medic);
-    finds.pilots(&manifest, &soldiers, &mut owners, 1).unwrap();
-    assert_eq!(owners, [0, 1]);
-    assert_eq!(finds.issue(0), None);
-    assert_eq!(finds.issue(1).unwrap().patch, 2);
-    assert!(finds.issue(1).unwrap().case);
-    finds.packs[1] = Grid::empty(6, 6);
-    let mut body = run.player;
-    let step = |finds: &mut Finds, run: &mut Run, body: &Player| {
-        run.t += TAKES / 2.;
-        finds.gather(run, body, 1, true, TAKES / 2.);
-    };
-    step(&mut finds, &mut run, &body);
-    body.x = 8.;
-    step(&mut finds, &mut run, &body);
-    body.x = 0.;
-    step(&mut finds, &mut run, &body);
-    assert!(finds.packs[1].items.is_empty());
-    step(&mut finds, &mut run, &body);
-    assert!(finds.packs[0].items.is_empty());
-    assert!(finds.seats[0].sources.is_empty());
-    assert!(finds.seats[1].get(0).unwrap().taken.is_some());
-    assert!(finds.seats[1].get(1).is_none());
-    let pack = finds.packs[1].clone();
-    assert!(!pack.items.is_empty());
-    step(&mut finds, &mut run, &body);
-    step(&mut finds, &mut run, &body);
-    assert_eq!(finds.packs[1], pack);
-    assert_eq!(finds.near(&run), Some(0));
+    let raw = r#"{"packs":[{"width":3,"height":1,"items":[
+      {"id":"i1","kind":"material","count":2,"tier":0,"limit":10,"width":1,"height":1,"locked":true,"yield":[0,0,0]},
+      {"id":"i2","kind":"material","count":9,"tier":0,"limit":10,"width":1,"height":1,"x":1,"yield":[0,0,0]},
+      {"id":"i3","kind":"material","count":6,"tier":1,"limit":8,"width":1,"height":1,"x":2,"yield":[0,0,0]}]}],
+      "supplies":[{"id":"field","kind":"material","count":1,"tier":0,"limit":10,"width":1,"height":1,"yield":[0,0,0]}],
+      "weapons":[]}"#;
+    finds.load(&parse(raw).unwrap(), &[0]).unwrap();
     finds.take(&run, 0);
-    assert!(finds.seats[0].get(0).unwrap().taken.is_none());
+    let gun = cargo::Slot::read(
+        &parse(
+            r#"{"id":"field-w0","kind":"weapon","count":1,"tier":3,"variant":0,"width":4,"height":2,"yield":[4,1,0]}"#,
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let stack = finds.stock.one("material", "field-a".into(), 4, 0).unwrap();
+    finds.seats[0].sources[0].grid = Grid::container(alloc::vec![stack, gun]).unwrap();
+    let take = |finds: &mut Finds, run: &mut Run| finds.order(run, 0, (finds.seats[0].revision << 17) | 2);
+    take(&mut finds, &mut run);
+    let pack = &finds.packs[0].items;
+    assert_eq!(pack.iter().map(|item| item.count).collect::<Vec<_>>(), [2, 10, 6]);
+    assert_eq!(finds.seats[0].sources[0].grid.items[0].count, 3);
+    assert_eq!(finds.seats[0].sources[0].grid.items[1].id, "field-w0");
+    let prior = finds.clone();
+    take(&mut finds, &mut run);
+    assert_eq!(finds, prior, "no room never changes stock or revision");
+    finds.packs[0].items.pop();
+    take(&mut finds, &mut run);
+    assert_eq!(finds.packs[0].items[2].count, 3);
+    let left = &finds.seats[0].sources[0];
+    assert_eq!(left.grid.items.len(), 1);
+    assert_eq!(left.grid.items[0].id, "field-w0");
+    assert!(left.taken.is_none());
 }
 
-#[test]
-fn full_pilot_pack_only_merges_what_fits() {
-    let mut pack = Grid::read(
-        &parse(
-            r#"{"width":1,"height":1,"items":[
-        {"id":"aboard-0","kind":"medkit","count":2,"width":1,"height":1,"limit":3,"tier":0,"yield":[2,0,0]}]}"#,
-        )
-        .unwrap(),
-    )
-    .unwrap();
-    let mut source = Grid::read(
-        &parse(
-            r#"{"width":1,"height":1,"items":[
-        {"id":"imed","kind":"medkit","count":3,"width":1,"height":1,"limit":3,"tier":0,"yield":[3,0,0]}]}"#,
-        )
-        .unwrap(),
-    )
-    .unwrap();
-    source.items[0].id = "field-m".into();
-    pack.gather(&mut source);
-    assert_eq!(pack.items[0].count, 3);
-    assert_eq!(source.items[0].count, 2);
-    assert_eq!(pack.consume_spare("medkit", None), Some(0));
-    assert_eq!(pack.items[0].id, "aboard-0");
-    assert_eq!(pack.items[0].count, 2);
-}
+#[path = "pilot_tests.rs"]
+mod pilot_tests;

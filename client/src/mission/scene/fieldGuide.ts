@@ -1,22 +1,27 @@
 // Short lessons for the existing field plate. Interactions and warnings keep first use of it.
-import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
+import { fieldKeys, orbitalHint, orbitalKey, type FieldControls } from '../../platform/keyBindings.ts';
 import { fullHealth, patchable } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
+import type { Finds } from '../../rules/operation.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import { nextWeapon } from '../arms/weaponSlots.ts';
 import { liveThrow } from '../demolition.ts';
 import { missionOf } from '../activeMission.ts';
+import { oreState } from '../findSource.ts';
+import { tier } from '../operations/shiftStrata.ts';
 import { takesRows } from '../dialogue.ts';
 import { PIECE } from '../ordnance/clock.ts';
 import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
 import { restrainedBy } from './assaultState.ts';
 import { boostState } from './boostGauge.ts';
+import { scan } from './fieldPlan.ts';
+import { field } from './frame.ts';
 import { bladeAvailable } from './gear.ts';
-import { binding, dropReturn, openingLesson } from './guidance.ts';
+import { binding, dropReturn } from './guidance.ts';
 import { heavyHint, type Hands } from './heavyHint.ts';
-import { orbitalKey, orbitalReady, orbitalSlots, rearms } from './quickOrbitals.ts';
+import { orbitalReady, orbitalSlots, rearms } from './quickOrbitals.ts';
 import { aidOrder, commands, obeys } from './squadHud.ts';
 
 function quiet(run: Run, file: Profile) {
@@ -139,13 +144,51 @@ export class FieldGuide {
     return words;
   }
 
+  /** The Codex shows a floor arrow instead of the ore symbol on a different deck.
+   * Leave fixed cabinets and their hidden rolls to the room's own search prompt. */
+  private prospect(run: Run, finds: Finds['finds'], mode: Hands, prefs?: FieldControls) {
+    if (!finds?.length || (run.expedition && !field?.shift)) return;
+    const elapsed = this.clock - this.start;
+    if (elapsed >= 4 && (elapsed < 8 || (this.told.has('ore') && this.told.has('mine') && this.told.has('case'))))
+      return;
+    const shift = run.expedition && field?.shift;
+    const radius = scan(run) ** 2;
+    const close = 16 ** 2;
+    let mine = false,
+      ore = false,
+      caseNearby = false;
+    for (const find of finds) {
+      if (find.taken !== null || find.searched || find.container || find.y !== undefined) continue;
+      const d = (find.x - run.p.x) ** 2 + (find.z - run.p.z) ** 2;
+      if (d >= radius || (shift && tier(shift, find.z) !== tier(shift, run.p.z))) continue;
+      const state = oreState(find);
+      if (state === 'intact') {
+        ore = true;
+        if (d < close) mine = true;
+      } else if (!state && d < close) caseNearby = true;
+    }
+    if (!ore && !caseNearby) return;
+    const keys = fieldKeys(prefs);
+    const hold = 'Hold ' + binding(mode, keys.interact, 'A', 'Use') + '   ';
+    if (mine) {
+      const lesson = this.offer('mine', hold + 'Mine Alloy from silver-veined rocks');
+      if (lesson) return lesson;
+    }
+    if (ore) {
+      const codex = binding(mode, keys.codex, 'View', 'Codex');
+      const lesson = this.offer('ore', codex + '   Find Alloy on the map · Silver hexagons');
+      if (lesson) return lesson;
+    }
+    return caseNearby ? this.offer('case', hold + 'Search weapon cases and satchels') : undefined;
+  }
+
   hint(
     run: Run,
     file: Profile,
     mode: Hands,
     secondary: boolean,
     tracked: number,
-    bracketed: boolean,
+    bracketed = false,
     prefs?: FieldControls,
   ) {
     const { p, t, step, gun, armory, blade, squad } = run;
@@ -159,23 +202,25 @@ export class FieldGuide {
     )
       return;
     const mission = missionOf(run);
-    if (mission && (mission.outcome || mission.use || !['locked', 'ready'].includes(mission.exit.phase))) return;
+    const stage = stageOf(step);
+    // The opening needs the actual beacon and pickup controls. Its optional
+    // advice stays on the wrist and never spends a deployment lesson.
+    if (!mission) {
+      if (run.action !== 'idle') return;
+      if (stage.heavy) return callGuide(run, file, mode, false, prefs);
+      if (stage.heavyLanded && run.thrown && gun && bladeAvailable(run)) return 'Move to the Gatling';
+      return;
+    }
+    if (mission.outcome || mission.use || mission.cargo?.source || !['locked', 'ready'].includes(mission.exit.phase))
+      return;
     if (this.alias !== file.alias || t < this.clock) {
       if (this.alias !== file.alias) this.told.clear();
       this.alias = file.alias;
       this.start = -Infinity;
     }
     this.clock = t;
-    const stage = stageOf(step);
     if (run.action === 'fire') return run.brought ? heavyHint(run, mode, prefs) : undefined;
-    if (stage.heavy) return callGuide(run, file, mode, false, prefs);
-    if (stage.relay && run.support?.available[PIECE.boost - 1]) {
-      const call = callGuide(run, file, mode, false, prefs);
-      if (call) return this.offer('relay', call);
-    }
-    if (!stage.rescue && (!gun || !bladeAvailable(run) || stage.heavyInbound)) return;
-    if (bracketed && stage.transmat === 'power') return this.offer('burst', 'Amber brackets · Sidestep the burst');
-    if (stage.heavyLanded && run.thrown) return 'Move to the Gatling';
+    if (!gun || !bladeAvailable(run)) return;
     // An idle Honorblade leaves Utility available. A swing or climb occupies both hands.
     if (
       run.utility?.item.kind === 'medkit' &&
@@ -190,7 +235,7 @@ export class FieldGuide {
       );
       if (heal) return heal;
     }
-    if (mission?.exit.phase === 'ready') {
+    if (mission.exit.phase === 'ready') {
       const exit = this.offer('exit', 'Call the transmat at the pad. Stay in the ring.');
       if (exit) return exit;
     }
@@ -242,10 +287,6 @@ export class FieldGuide {
         if (lesson) return lesson;
       }
     }
-    if (!mission) {
-      const lesson = openingLesson(run, mode, secondary, tracked, prefs);
-      return lesson && this.offer(...lesson);
-    }
     if (mission.exit.phase === 'ready') return;
     if (run.hold?.fort?.outage) return this.offer('outage', 'Reset the breaker at the machine');
     if (run.hold?.phase === 'ready' && run.hold.fort?.kits && run.hold.gates.some((gate) => gate.bars === 'open')) {
@@ -258,16 +299,28 @@ export class FieldGuide {
       const action = aidOrder(squad.charges);
       return this.offer(action, order + '   Choose ' + action);
     }
-    const items = mission.cargo?.pack.items;
-    if (items?.some(({ id, found }) => id.startsWith('field-') || found)) {
-      const personal = items.some(
-        ({ kind, id, found }) => (id.startsWith('field-') || found) && kind !== 'alloy' && kind !== 'shards',
-      );
-      const cargo = personal
-        ? this.offer('personal', 'Extract to keep your personal finds')
-        : this.offer('share', 'Alloy and Shards are shared when anyone extracts');
-      if (cargo) return cargo;
+    if (bracketed || run.expedition?.warning) return;
+    // An ore grid often contains personal materials too. Teach both outcomes on separate turns.
+    let personal = false,
+      shared = false;
+    for (const item of mission.cargo?.pack.items ?? []) {
+      if (!item.id.startsWith('field-') && !item.found) continue;
+      if (item.kind === 'alloy' || item.kind === 'shards') shared = true;
+      else personal = true;
     }
+    if (personal || shared) {
+      if (!run.company) {
+        const training = this.offer('training', 'Training finds stay here');
+        if (training) return training;
+      } else {
+        const cargo =
+          (shared && this.offer('share', 'Alloy and Shards are shared if anyone extracts')) ||
+          (personal && this.offer('personal', 'Extract to keep your personal finds'));
+        if (cargo) return cargo;
+      }
+    }
+    const nearby = this.prospect(run, mission.finds, mode, prefs);
+    if (nearby) return nearby;
     if (tracked < 0 && (run.sortie || run.conquest || run.expedition)) {
       const codex = binding(mode, fieldKeys(prefs).codex, 'View', 'Codex');
       const map = run.expedition

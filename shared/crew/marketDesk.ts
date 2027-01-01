@@ -229,13 +229,14 @@ export function visitMarket(
   now: number,
   action: MarketOrder | ((board: MarketBoard) => MarketOrder | undefined),
 ) {
-  const grids = storageOf(crew);
+  // Cosmetics have no serial bids. A commander declining those offers needs no inventory grid.
+  const grids = districtMarket(id) ? storageOf(crew) : undefined;
   const board = offers(id, now, crew, grids, typeof action !== 'function');
   const order = typeof action === 'function' ? action(board) : action;
   if (order === undefined) return false;
   if (!order || order.revision !== board.revision || now < (crew.market?.lastPurchase ?? 0)) throw Error(stale);
   // Pin loose neighbours before removing or receiving a serial, just as a console exchange does.
-  saveGrids(crew, grids);
+  saveGrids(crew, grids ?? storageOf(crew));
   const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
   const offer = board.items.find((entry) => marketKey(entry.item) === order.key);
   if (order.quantity !== undefined && offer?.item.kind !== 'sale')

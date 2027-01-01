@@ -9,13 +9,13 @@ import {
   footprint,
   isSupplyKind,
   materialLimit,
-  moveCargo,
   splitBlocked,
   stackLimit,
   occupied,
   salvage,
   transferFit,
 } from '../../../shared/cargo.ts';
+import { moveAndStack } from '../../../shared/stackMove.ts';
 import { fieldValue } from '../../../shared/fieldCargo.ts';
 import { isCurrency } from '../../../shared/loot.ts';
 import { full, pawnQuote, stackBadge } from './quantity.ts';
@@ -62,13 +62,22 @@ export interface CargoPanel {
   /** The Materials aboard, for the vessel's storage; none for a pack in the field. */
   readonly materials?: number;
   readonly gearUsed?: number;
+  readonly canTake?: boolean;
   readonly notice?: string;
+  readonly training?: boolean;
   readonly book?: Catalog;
 }
 
 export function cargoHint(data: CargoPanel) {
   if (data.notice) return data.notice;
-  if (data.materials === undefined) return 'Select loot to pack it. Extract to keep it.';
+  if (data.training) return 'Your pack and wallet stay unchanged in training.';
+  if (data.materials === undefined) {
+    const source = data.lockers.find((bay) => bay.key === 'source');
+    if (!source) return 'Find Alloy in the Codex. Mine silver-veined rocks and pack the ore.';
+    if (!source.grid.items.length) return 'Source empty. Check your pack before leaving.';
+    if (data.canTake === false) return 'No room. Make space in your pack first.';
+    return 'Select a find and choose To pack, or use Take what fits.';
+  }
   return data.kit
     ? 'Drag or select gear to equip. Worn and packed gear is at risk.'
     : 'Loaned gear is fixed. Packed gear is at risk.';
@@ -103,6 +112,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
   const total = grid.width * grid.height;
   const room = total - used;
   const meter = `<div class="cgCapacity" role="meter" aria-label="Occupied cells" aria-valuemin="0" aria-valuenow="${used}" aria-valuemax="${total}" aria-valuetext="${room} ${room === 1 ? 'cell' : 'cells'} free"${room === 0 ? ' data-full' : ''}><i style="width:${(100 * used) / total}%"></i></div>`;
+  const shortcut = !mini && data.lockers.filter((bay) => !bay.fixed).length > 1;
   const items = grid.items
     .map((slot, n) => {
       const { width, height } = footprint(slot, slot.turned);
@@ -112,7 +122,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
       const { weapon } = slot;
       const description = `${gradeName(slot, ' ')}${text(weaponLabel(cargoName(data, slot), weapon))}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
-      return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
+      return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}${shortcut ? ' · Shift + click or Shift + Enter to transfer' : ''}"${shortcut ? ' aria-keyshortcuts="Shift+Enter"' : ''} aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
       ${slot.kind === 'weapon' || isMelee(slot.kind) ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
       ${stackBadge(slot.count)}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
@@ -175,7 +185,7 @@ export function cargoTransfer(data: CargoPanel, from: Locker, slot: CargoSlot) {
   if (!target) return;
   const { x, y, turned } = target;
   const move = { item: slot.id, from: from.key, to, x, y, turned: !!turned };
-  const result = moveCargo({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
+  const result = moveAndStack({ [from.key]: from.grid, [to]: destination.grid }, move, undefined, data.gearUsed);
   if (!result) return;
   const left = result[from.key]!.items.find(({ id }) => id === slot.id)?.count ?? 0;
   return { move, destination, result, left };
@@ -268,11 +278,12 @@ export function inspectCargo(
   const { attachments = {}, skin } = slot.weapon ?? {};
   const parts = Object.keys(attachments).length > 0;
   // A gun's parts are not broken down with it, and its finish is.
-  const terms =
-    (skin ? 'Its finish is lost. ' : '') +
-    (inField
-      ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
-      : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
+  const terms = data.training
+    ? 'This only affects this training run.'
+    : (skin ? 'Its finish is lost. ' : '') +
+      (inField
+        ? `${source ? `Collect ${them} here and extract` : `Extract with ${them}`} to keep ${them}${parts ? ' and its parts' : ''}.`
+        : (parts ? 'Its parts go back to storage. ' : '') + 'This is permanent.');
   const details = facts(slot);
   const stats =
     details?.stats
@@ -280,17 +291,20 @@ export function inspectCargo(
       .map((row) => `<div class="cgRail"><small>${text(row.label)}</small><b>${text(row.value)}</b></div>`)
       .join('') ?? '';
   const quote = isGoods(kind) && resale(kind);
-  const destinationText = isCurrency(kind)
-    ? kind === 'credits'
-      ? 'Extract to add Credits to your wallet.'
-      : 'If anyone extracts, the squad shares the full amount.'
-    : inField
-      ? 'Extract with this stack to store it aboard.'
-      : from.key !== 'vessel' && !isScrap(kind)
-        ? quote
-          ? 'Stow aboard to sell at a faction desk.'
-          : 'Stow aboard to use this item at a shop or workshop.'
-        : '';
+  const destinationText = data.training
+    ? 'Training finds stay here.'
+    : isCurrency(kind)
+      ? (source ? 'Move it to your pack first. ' : '') +
+        (kind === 'credits'
+          ? 'Extract to add Credits to your wallet.'
+          : 'If anyone extracts, the squad shares the packed amount.')
+      : inField
+        ? 'Extract with this stack to store it aboard.'
+        : from.key !== 'vessel' && !isScrap(kind)
+          ? quote
+            ? 'Stow aboard to sell at a faction desk.'
+            : 'Stow aboard to use this item at a shop or workshop.'
+          : '';
   const info = isMelee(kind)
     ? `<small>Serial ${text(slot.id)}</small>${meleeReadings(kind, slot.tier, slot.plus)}${meleeComparison(data, kind, slot.tier, slot.plus)}${gearLevel(data, slot)}`
     : isProtection(kind)
@@ -340,24 +354,27 @@ export function inspectCargo(
       action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
     inField && source
-      ? 'At source'
-      : inField
-        ? kind === 'alloy' || kind === 'shards'
-          ? 'In pack · Shared haul'
-          : 'In pack · Extract to keep'
-        : from.fixed
-          ? from.protection || from.melee
-            ? 'Equipped · ' + from.name
-            : from.position === 'secondary'
-              ? 'Equipped · Secondary'
-              : 'Equipped · Primary'
-          : from.key === 'vessel'
-            ? 'Stored aboard'
-            : 'Packed · Lost if you do not extract';
+      ? 'At source · Not packed'
+      : data.training
+        ? 'In pack · Training only'
+        : inField
+          ? kind === 'alloy' || kind === 'shards'
+            ? 'In pack · Shared haul'
+            : 'In pack · Extract to keep'
+          : from.fixed
+            ? from.protection || from.melee
+              ? 'Equipped · ' + from.name
+              : from.position === 'secondary'
+                ? 'Equipped · Secondary'
+                : 'Equipped · Primary'
+            : from.key === 'vessel'
+              ? 'Stored aboard'
+              : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
   const category = categoryOf(slot, details?.category);
-  const lockAdvice =
-    isMelee(kind) && inField
+  const lockAdvice = data.training
+    ? 'Unlock before putting this item back or dismantling it.'
+    : isMelee(kind) && inField
       ? 'Unlock to put this blade back. Extract to keep it.'
       : inField
         ? 'Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.'

@@ -8,6 +8,7 @@ import { LatticeBank, type Resident, type Source } from './lattice.ts';
 import { artPicture, artTable, inflated } from '../fetch.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import { loadSoldiers } from './soldier.ts';
+import { beginShrike } from './shrikeArt.ts';
 import { beginSoldiers } from './soldierLooks.ts';
 import { loadBlood } from './blood.ts';
 import { indexAt, type Anim } from './anim.ts';
@@ -113,6 +114,7 @@ const resident = (kind: Resident) => inflated(`mission/hostiles/${kind}`);
 
 function beginRun(seed: number) {
   beginFlicker(seed);
+  beginShrike(seed);
   beginSoldiers(seed);
   residents.husk.beginRun(seed);
   residents.skitter.beginRun(seed);

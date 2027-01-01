@@ -1,5 +1,8 @@
+import { reportedRoster } from '../../shared/crew/recruitSave.ts';
+import { crewLabel } from '../../shared/crew/starfarer.ts';
+import { LEVEL_ALLOY } from '../../shared/modulePrices.ts';
 import type { Db, Statement } from './database.ts';
-import type { RecordOfService } from './commandPopulation.ts';
+import { identity, type RecordOfService } from './commandPopulation.ts';
 import { reconnect, type Vessel } from './commandVessel.ts';
 
 export interface Manifest {
@@ -11,9 +14,55 @@ export interface Manifest {
   at: number;
 }
 
+function readVessel(body: string, index: number) {
+  let hold: Vessel;
+  try {
+    hold = JSON.parse(body) as Vessel;
+  } catch {
+    return;
+  }
+  if (!hold?.crew) return;
+  const { name, pledge } = identity(index);
+  const { alloy, day, through, modules, intake } = hold;
+  if (
+    hold.crew.commander !== name ||
+    hold.crew.faction !== pledge ||
+    !Number.isSafeInteger(day) ||
+    day < -1 ||
+    day >= 100000000 ||
+    ![alloy, through, modules].every((value) => Number.isSafeInteger(value) && value >= 0) ||
+    modules > LEVEL_ALLOY.length * 3
+  )
+    return;
+  if (
+    intake !== undefined &&
+    (!Array.isArray(intake) ||
+      intake.length > 4 ||
+      !intake.every(
+        (entry) =>
+          Array.isArray(entry) &&
+          entry.length === 3 &&
+          Number.isSafeInteger(entry[0]) &&
+          entry[0] >= 0 &&
+          Number.isSafeInteger(entry[1]) &&
+          entry[1] > 0 &&
+          crewLabel(entry[2]),
+      ) ||
+      new Set(intake.map(([former]) => former)).size !== intake.length ||
+      new Set(intake.map(([, serial]) => serial)).size !== intake.length)
+  )
+    return;
+  const crew = reportedRoster(JSON.stringify(hold.crew));
+  if (!crew) return;
+  hold.crew = crew;
+  return hold;
+}
+
 // Only fetch the pilots being deployed or paid. Never move 500 full inventories through
-// the Social response or a single database value. One row owns one complete vessel.
+// the Social response or a single database value. An unreadable ship must sit out this
+// deployment. It is not a missing ship eligible for a fresh inventory.
 export async function embark(database: Db, records: RecordOfService[], pilots: number[]) {
+  const invalid = new Set<number>();
   const missing = [...new Set(pilots.filter((id) => !records[id]!.hold))];
   for (let start = 0; start < missing.length; start += 12) {
     const keys = missing.slice(start, start + 12).map((id) => 'p' + id);
@@ -22,11 +71,18 @@ export async function embark(database: Db, records: RecordOfService[], pilots: n
       .bind(JSON.stringify(keys))
       .all<{ pilot: string; body: string }>();
     for (const { pilot, body } of rows.results) {
-      const record = records[Number(pilot.slice(1))]!;
-      record.hold = JSON.parse(body) as Vessel;
+      const index = Number(pilot.slice(1));
+      const record = records[index]!;
+      const hold = readVessel(body, index);
+      if (!hold) {
+        invalid.add(index);
+        continue;
+      }
+      record.hold = hold;
       reconnect(record);
     }
   }
+  return invalid;
 }
 
 // Capture private rows for the same transaction as the checkpoint. A losing writer's

@@ -156,11 +156,12 @@ export class Shell {
       const command = this.quick.take(this.run);
       if (command) this.acts.first(command);
     }
+    const consumed = this.cargo.take(this, this.playable() && this.interaction.takeRelease());
     const acts = this.acts.take();
     const taken = {
       ...(this.orbitalsOpen && this.playable() && { orbitals: true }),
       ...(this.triggerTap && this.playable() && { fire: true }),
-      ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
+      ...(consumed && { interact: false }),
       ...(this.look && { look: this.look }),
       ...(acts.length > 0 && { acts }),
     };
@@ -205,7 +206,8 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     if (this.route === 'paused') syncReturn(this.out, previous, run);
-    this.cargo.follow(this, previous);
+    const lootStatus = this.cargo.follow(this, previous, behind);
+    if (lootStatus) this.run = { ...this.run, lootStatus };
     this.tracks.follow(this.run, this.prefs.steady, events);
     const hidden = behind || finished || this.route === 'complete' || (this.wrist.active && stageOf(run.step).play);
     this.speech.follow(this.run, hidden);

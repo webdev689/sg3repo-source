@@ -3,7 +3,7 @@ import type { Picture, Point } from '../render/g.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { cutsInto } from './fragments.ts';
 import { g, profile, run } from './frame.ts';
-import { groundAt, rising } from './level.ts';
+import { groundAt, relief, rising } from './level.ts';
 import { settle } from './settledStains.ts';
 import { cos, hypot, max, sin } from './shared.ts';
 
@@ -19,6 +19,7 @@ export function groundStamp(
   a = 0,
   soil = false,
   settled?: unknown,
+  beneath?: number,
 ) {
   // Only subdivide decals that overlap uneven ground. Their height is deck-relative.
   const radius = hypot(w, d) * 0.5;
@@ -31,6 +32,8 @@ export function groundStamp(
   if (uneven) {
     const parts = Math.min(18, Math.max(1, Math.ceil(max(w, d) * 3)));
     const pits = soil ? run.craters.filter((pit) => cutsInto(pit, x - radius, z - radius, x + radius, z + radius)) : [];
+    const soilY = (u: number, v: number) =>
+      beneath === undefined ? groundAt(u, v, pits) : relief(u, v, beneath, pits);
     /** The corners along one line of its cuts, which the parts on both sides of it share. */
     const line = (v: number) =>
       Array.from({ length: parts + 1 }, (_, i): Point => {
@@ -38,7 +41,7 @@ export function groundStamp(
           dz = d * (v - 0.5);
         const sx = x + dx * cos(a) - dz * sin(a),
           sz = z + dx * sin(a) + dz * cos(a);
-        return [sx, y + (soil ? groundAt(sx, sz, pits) : deckLevel(run.ramps, sx, sz)), sz];
+        return [sx, y + (soil ? soilY(sx, sz) : deckLevel(run.ramps, sx, sz)), sz];
       });
     const cut = () => {
       let above = line(0);
@@ -52,7 +55,7 @@ export function groundStamp(
     };
     if (!soil || settled === undefined) return cut();
     const dug = pits.flatMap((pit) => [pit.x, pit.z, pit.radius, pit.depth, pit.lip, pit.tx, pit.tz]);
-    return settle(settled, [c, x, y, z, w, d, a, ...dug], cut);
+    return settle(settled, [c, x, y, z, w, d, a, beneath, ...dug], cut);
   }
   const p = (u: number, v: number) =>
     [x + w * u * cos(a) - d * v * sin(a), y, z + w * u * sin(a) + d * v * cos(a)] as const;

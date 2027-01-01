@@ -121,6 +121,18 @@ test('cash reserves protect recruitment, and only earned mastery and unlocked ma
   assert.equal(countCargo(crew, 'material'), 10);
 });
 
+test('one daily visit can complete both posted requests without duplicating an opening', () => {
+  const crew = crewOf(1).crew();
+  const tasks = requests(crew, 'Jovian', now);
+  for (const task of tasks) addCargo(crew, task.item, task.tier, task.count * 2);
+  provision(crew, 'Medic', now);
+  assert.deepEqual(crew.market?.factions?.Jovian, { points: 25, opened: 2 });
+  assert.ok(requests(crew, 'Jovian', now).every((task) => task.done));
+  provision(crew, 'Medic', now);
+  assert.deepEqual(crew.market?.factions?.Jovian, { points: 25, opened: 2 });
+  assert.ok(reportedRoster(JSON.stringify(crew)));
+});
+
 test('a commander buys a real serial once per paid lot and cannot wind the vendor clock back', () => {
   const crew = crewOf(2).crew();
   crew.credits = 5000;
@@ -136,6 +148,56 @@ test('a commander buys a real serial once per paid lot and cannot wind the vendo
   provision(crew, 'Scout', now - marketDay);
   assert.deepEqual(crew, after);
   assert.ok(reportedRoster(JSON.stringify(crew)));
+});
+
+test('a zero-credit exchange can fund a pending upgrade without spending the reserve or buying the same input twice', () => {
+  for (const credits of [0, 320]) {
+    const crew = crewOf(1).crew();
+    crew.credits = credits;
+    const gun = crew.guns[0]!;
+    Object.assign(gun, { level: 10, xp: 1000 });
+    crew.market = {
+      version: 1,
+      patches: 0,
+      outfits: [],
+      glyphs: [],
+      weapons: [],
+      lastPurchase: now,
+      factions: { Jovian: { points: 15, opened: 0 } },
+    };
+    addCargo(crew, 'material', 0, 6);
+    provision(crew, 'Medic', now, undefined, 250);
+    assert.equal(crew.market.trade?.counts['refine'], 1);
+    assert.equal(crew.market.trade?.counts['highGrade'], undefined);
+    assert.equal(spareCargo(crew, 'highGrade'), 1);
+    assert.ok(crew.credits >= Math.min(credits, 250));
+    provision(crew, 'Medic', now, undefined, 250);
+    assert.equal(gun.level, 11);
+    assert.equal(spareCargo(crew, 'highGrade'), 0);
+    assert.ok(reportedRoster(JSON.stringify(crew)));
+  }
+});
+
+test('surplus armor does not put the only backup firearm up for sale', () => {
+  const crew = crewOf(1).crew();
+  crew.guns[0]!.locked = true;
+  const backup = awardGun(crew, 8, 0, 'spare', 'Recovered.');
+  for (let i = 0; i < 6; i++) addCargo(crew, 'fieldVest', 1, 1);
+  provision(crew, 'Medic', now, undefined, 500);
+  assert.ok(crew.guns.some((gun) => gun.id === backup));
+  assert.equal(crew.goods!.filter((piece) => piece.kind === 'fieldVest').length, 5);
+  assert.equal(crew.credits, 45);
+  assert.ok(reportedRoster(JSON.stringify(crew)));
+});
+
+test('the Atelier leaves Shards untouched when the only firearm is locked', () => {
+  const crew = crewOf(1).crew();
+  crew.shards = 40;
+  crew.guns[0]!.locked = true;
+  provision(crew, 'Medic', now);
+  assert.equal(crew.shards, 40);
+  assert.equal(crew.guns[0]!.skin, undefined);
+  assert.equal(crew.market?.trade?.counts['finish'], undefined);
 });
 
 test('a full hold releases real spare serials at quoted bids without touching locked or equipped gear', () => {

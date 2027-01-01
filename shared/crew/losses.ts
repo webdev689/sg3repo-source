@@ -1,7 +1,7 @@
 // What a mission cost the vessel. The desks aboard stay open while a pack is down, so a gun in it can be stripped or
 // broken down there, and a stack moved or added to, before the mission is settled. What was left behind is lost all the
 // same, and what was added since is not.
-import { type CargoItem, isSupplyKind, salvage, type SupplyKind } from '../cargo.ts';
+import { type CargoItem, isSupplyKind, salvage } from '../cargo.ts';
 import { hardware, isPart, itemName, materials, validStack, vessel } from './cargo.ts';
 import { isMelee } from './melee.ts';
 import { isProtection } from './protection.ts';
@@ -9,6 +9,7 @@ import { type Parcel, stacked } from './fieldCargo.ts';
 import { armory, type Roster } from './recruitRoster.ts';
 import type { ReturnedPack } from './recovery.ts';
 import { stow, type Supply } from './storage.ts';
+import { shortfall } from './supplyTrace.ts';
 import { type Fittings, readMods } from './weaponKit.ts';
 
 type Fitting = NonNullable<Fittings[keyof Fittings]>;
@@ -102,36 +103,6 @@ function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<strin
   if (due > 0) stow(crew, { item: 'material', tier: 0, count: due });
 }
 
-/** A second desk can merge a deployed supply into another serial. Settle only what
- * went down. Protect returned quantities, and charge materials only for units already dismantled. */
-function missingSupply(
-  crew: Roster,
-  fates: ReadonlyMap<string, Fate>,
-  id: string,
-  kind: SupplyKind,
-  tier: number,
-  count: number,
-) {
-  const matching = (crew.goods ?? []).filter((stack) => stack.kind === kind && stack.tier === tier);
-  for (const locked of [false, true]) {
-    for (const stack of matching) {
-      if (!count || !!stack.locked !== locked) continue;
-      const link = stack.joined?.find((one) => one.from === id);
-      if (!link) continue;
-      const back = fates.get(stack.id)?.back ?? 0;
-      const used = Math.min(count, link.count, Math.max(0, stack.count - back));
-      link.count -= used;
-      stack.joined = stack.joined!.filter((one) => one.count > 0);
-      if (!stack.joined.length) delete stack.joined;
-      else for (const one of stack.joined) one.count = Math.min(one.count, stack.count - used);
-      count -= used;
-      stack.count -= used;
-    }
-  }
-  crew.goods = (crew.goods ?? []).filter((item) => item.count);
-  return count;
-}
-
 /** Takes from the vessel what did not come back of all in `fates`: what it lost. Those in the packs are out of them by
  *  now, and `was` has everything as it was aboard before. As much of it as other missions flown at the same time had
  *  `already` lost cannot be lost again. One that left as much of a stack as went down this time was flown before
@@ -141,19 +112,18 @@ export function bearLosses(
   fates: ReadonlyMap<string, Fate>,
   was: ReadonlyMap<string, CargoItem>,
   already: readonly Lost[],
-  prior: readonly Supply[],
+  balance: ReadonlyMap<string, number>,
 ): Lost[] {
   const lost: Lost[] = [];
   const owed: Parcel[] = [];
   let due = 0;
-  const merged: { id: string; kind: SupplyKind; tier: number; missing: number; unpaid: number }[] = [];
-  for (const { id, kind, tier, count, back, scraps, ...went } of fates.values()) {
+  for (const fate of fates.values()) {
+    const { id, kind, tier, count, back, scraps, ...went } = fate;
     if (back >= count) continue;
     const now = was.get(id);
     const had = already.filter((one) => one.id === id);
     const parts = (went.parts ?? []).filter((part) => !had.some((one) => hasPart(one.parts ?? [], part)));
-    const gone = had.reduce((sum, one) => sum + (one.of - one.count < count ? one.count : 0), 0);
-    const short = Math.max(0, count - Math.max(back, gone));
+    const short = shortfall(fate, already);
     if (short || parts.length) lost.push({ id, kind, tier, count: short, of: count, ...(parts.length && { parts }) });
     // Worn gear never merges. Only its own serial can be lost, never a spare of the same grade.
     if (isMelee(kind) || isProtection(kind)) continue;
@@ -168,26 +138,8 @@ export function bearLosses(
       continue;
     }
     if (isSupplyKind(kind)) {
-      const aboard = now?.count ?? 0;
-      if (!back && now && aboard > short) {
-        // This serial was removed with the lost pack, including anything loaded into it after launch.
-        const joined = prior
-          .find((slot) => slot.id === id)
-          ?.joined?.map((link) => ({
-            from: link.from,
-            count: Math.min(link.count, aboard - short),
-          }));
-        (crew.goods ??= []).push({
-          id,
-          kind,
-          tier,
-          count: aboard - short,
-          ...(now.locked && { locked: true }),
-          ...(joined && { joined }),
-        });
-      }
-      const missing = Math.max(0, short - Math.max(0, aboard - back));
-      if (missing) merged.push({ id, kind, tier, missing, unpaid: Math.max(0, scraps[0]! - aboard) });
+      const material = balance.get(id) ?? 0;
+      if (material < 0) owed.push({ item: 'material', tier: 0, count: -material });
       continue;
     }
     const fitted = partsOn(now);
@@ -197,13 +149,6 @@ export function bearLosses(
     if (now || !short) continue;
     for (const [n, units] of salvage({ kind, tier, count: short }).entries())
       if (units > scraps[n]!) owed.push({ item: materials[n]!, tier: 0, count: units - scraps[n]! });
-  }
-  // The receiving serial may itself be deployed and lost. Restore every surplus before looking for a merge.
-  for (const { id, kind, tier, missing, unpaid } of merged) {
-    const broken = missingSupply(crew, fates, id, kind, tier, missing);
-    if (broken > unpaid) owed.push({ item: 'material', tier: 0, count: broken - unpaid });
-    // Scrap from a merged serial was not issued by recovery. Pay only the units just removed.
-    else if (unpaid > broken) stow(crew, { item: 'material', tier: 0, count: unpaid - broken });
   }
   collect(crew, owed, fates, due);
   return lost;

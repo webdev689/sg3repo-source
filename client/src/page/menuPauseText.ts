@@ -171,7 +171,14 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
       );
       group('Squad', squad);
     }
-    if (field) system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
+    if (field) {
+      group('Field loot', [
+        ['Search', 'Hold ' + keys.interact, 'Hold A', 'Hold Use'],
+        ['Pack what fits', 'Keep holding ' + keys.interact, 'Keep holding A', 'Keep holding Use'],
+        ['Inspect after search', keys.inventory, 'Start', 'Pause (II)'],
+      ]);
+      system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
+    }
     hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
     if (boost && run.boost === null) {
       hint += field
@@ -411,5 +418,5 @@ export function pausedCard(
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
  ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone, run.returnIn)}
- <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary, run.secondary) : ''}</div>`;
+ <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command, run, prefs) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary, run.secondary) : ''}</div>`;
 }

@@ -147,6 +147,42 @@ fn the_crosshair_gives_separate_posts_and_a_focus_without_changing_them() {
 }
 
 #[test]
+fn a_kicked_sight_marks_the_same_enemy_and_ground_as_a_steady_sight_and_preserves_input() {
+    let mut run = two(&[], &[], [0., 150.], [-2., 149.]);
+    run.outfit(Loadout::new(crate::tables::Gun::Dorset, 6, 0).unwrap());
+    run.host.clear();
+    run.pose(Action::Idle);
+    run.t = 1.;
+    run.shoot();
+    let (drift, climb) = run.kick_offset();
+    assert!(climb > 0.05);
+    let mut steady = run.clone();
+    steady.firearm.kick = None;
+    for game in [&mut steady, &mut run] {
+        let (yaw, pitch) = game.kick_offset();
+        (game.player.yaw, game.player.pitch) = (-yaw, -0.16 - pitch);
+        game.command(Command::MoveHold);
+        assert_eq!((game.player.yaw, game.player.pitch), (-yaw, -0.16 - pitch));
+    }
+    let post = |game: &Run| {
+        let Order::Hold(position) = party(game).mates[0].order else { panic!("missing post") };
+        position
+    };
+    for (a, b) in post(&steady).into_iter().zip(post(&run)) {
+        assert!((a - b).abs() < 1e-5);
+    }
+    let index = run.spawn(Kind::Husk, 0., 134., 0.);
+    run.host[index].t = 1.;
+    let id = run.host[index].id;
+    let raw = (-drift, -0.05 - climb);
+    (run.player.yaw, run.player.pitch) = raw;
+    assert!(run.target(&run.host[index]).is_none());
+    run.command(Command::FocusFire);
+    assert_eq!(party(&run).mates[0].focus.map(|(who, _)| who), Some(id));
+    assert_eq!((run.player.yaw, run.player.pitch), raw);
+}
+
+#[test]
 fn a_wall_blocks_both_the_focus_and_a_station_behind_it() {
     let mut run = two(&[(0, [0., 12., 145.], [8., 5., 0.5], 0.)], &[], [0., 150.], [-2., 149.]);
     run.host.clear();

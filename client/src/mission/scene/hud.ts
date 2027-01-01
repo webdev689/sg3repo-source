@@ -1,4 +1,4 @@
-import { fieldKeys, movementKeys } from '../../platform/keyBindings.ts';
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { recorder } from './recorder.ts';
 import { toolUp } from '../repairs.ts';
 import { toolPrompt, yardGuide } from '../repairPrompts.ts';
@@ -7,7 +7,7 @@ import { vehicleOptics } from './vehicleOptics.ts';
 import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
-import { dropReturn, fieldClock, roadBearing, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { dropReturn, fieldClock, roadBearing, ringRadius, ringZ, routeMarker, threatRange } from './guidance.ts';
 import { takesRows } from '../dialogue.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
@@ -25,6 +25,7 @@ import { compactRange } from './compactRange.ts';
 import { drawPrompt, fieldLane, type PromptLook } from './prompt.ts';
 import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { angle, atan2, pi } from './shared.ts';
+import { shrikeBase, shrikeBody } from './level.ts';
 import { passageHint } from './passage.ts';
 import { supportHud } from './supportHud.ts';
 import { calledNames } from './calledVehicles.ts';
@@ -57,10 +58,10 @@ import { stageOf } from '../../platform/introStage.ts';
 import { liveThrow } from '../demolition.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
-function mark(x: number, y: number, z: number, open: boolean, color = red) {
+function mark(x: number, y: number, z: number, open: boolean, color = red, range = near(x, z)) {
   const a = g.project(x, y, z),
     p = run.p,
-    d = Math.ceil(near(x, z)),
+    d = Math.ceil(range),
     dir = angle(atan2(x - p.x, p.z - z) - p.yaw);
   const {
     off,
@@ -239,7 +240,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const carrying = handsFull(run);
   // Last Stand has its own choice of soldier. A casualty cannot loot, board or interact.
   const rescue = squadHint(run, use, mode);
-  const missionPrompt = rescue ?? (mission && !carrying && missionHint(run, use));
+  const inspect = touchMode ? 'II' : padMode ? 'Start' : fieldKeys(prefs).inventory;
+  const missionPrompt = rescue ?? (mission && !carrying && missionHint(run, use, inspect));
   const hideUtility = mode === 'keys' && listOpen;
   const yard = s === 'repair' && !hideUtility ? yardGuide(run, touchMode, padMode, prefs) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode, prefs);
@@ -312,15 +314,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
     hint(lesson.field);
   } else if (obstacle) {
     hint(obstacle);
-  } else if (s === 'search' && !ready && p.z > 421 && t < 9)
-    hint(
-      touchMode
-        ? 'Drag left   Move      Drag right   Look'
-        : padMode
-          ? 'Left stick   Move      Right stick   Look'
-          : movementKeys(prefs) + '   Move      Click   Capture mouse      P   Menu',
-    );
-  else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
+  } else if (s === 'search' && run.rack && p.z <= briefingZ.intake) {
     const prompt = intakeHint(run, touchMode, padMode, prefs);
     if (prompt && !run.note) hint(prompt);
   } else if (yard?.prompt) {
@@ -357,9 +351,10 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   ) {
     const close = live.filter((e) => e.t > 0).sort((a, b) => near(a.x, a.z) - near(b.x, b.z))[0];
     if (close) {
-      const a = g.project(close.x, (close.lift ?? 0) + 0.7, close.z);
-      if ((a.depth < 0 || a.x < 0 || a.x > edge.w || a.y > 392 + edge.b) && near(close.x, close.z) > 7.2)
-        mark(close.x, (close.lift ?? 0) + 0.45, close.z, orbitalsOpen);
+      const { x, z, lift = 0, shrike } = close;
+      const y = shrike ? shrikeBase(close) + shrikeBody.core : lift + 0.7;
+      const range = threatRange(edge, g.project(x, y, z), near(x, z), shrike ? y - p.y : undefined);
+      if (range !== undefined) mark(x, shrike ? y : lift + 0.45, z, orbitalsOpen, red, range);
     }
   }
 }

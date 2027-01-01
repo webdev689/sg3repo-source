@@ -23,8 +23,10 @@ impl Run {
             let Operation::Sortie(sortie) = operation else { return };
             let band = &mut sortie.bands[roam.band];
             let foe = &run.host[index];
+            // The return shot may come from a different soldier than the one under fire.
+            let shooter = run.doer();
             if !band.sent
-                && let Some((slot, body, ..)) = run.band_candidates(foe.prey).find(|&(slot, ..)| slot == foe.prey)
+                && let Some((slot, body, ..)) = run.band_candidates(shooter).find(|&(slot, ..)| slot == shooter)
                 && let Some(land) = run.land.as_deref()
                 && land.sees(&run.damage, run.band_eye(foe), [body.x, body.y, body.z])
             {

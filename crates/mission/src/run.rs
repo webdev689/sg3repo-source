@@ -319,6 +319,7 @@ impl Run {
         self.aim = 0.0;
         self.walk = 0.0;
         self.recoil = 0.0;
+        self.firearm.kick = None;
         self.act = 0.0;
         self.dead = false;
         self.action = Action::Idle;
@@ -428,6 +429,7 @@ impl Run {
             spoor: None,
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,
+            shrike: None,
             fallout: crate::casualty::Aftermath::default(),
             kind,
             rank: Rank::Minor,

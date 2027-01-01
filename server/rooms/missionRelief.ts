@@ -6,7 +6,7 @@ import { rollTraits, tuningOf } from '../../shared/crew/weaponKit.ts';
 import { openingRecruit, standardRoll } from '../../shared/crew/recruitRoster.ts';
 import { trainingSlots } from '../../shared/crew/serviceRank.ts';
 import { crewLabel, crewRow, fieldRecord, starfarerRecord } from '../../shared/crew/starfarer.ts';
-import { assignIssue, type Issue } from './missionIssue.ts';
+import { assignIssue, checkedIssue, type Issue } from './missionIssue.ts';
 import { PADS, type Soldier } from '../../shared/rooms/rally.ts';
 
 const roles = {
@@ -63,7 +63,8 @@ export function reliefOf(value: unknown): Soldier[] {
     const { name, id, pledge, kit, role, trait } = entry;
     // Stored pre-issue room arrivals can still be replayed. New arrivals require
     // the account's actual, fit member, including their independently fitted gun.
-    const current = 'issued' in entry ? entry.issued : legacy(entry);
+    const issue = checkedIssue(entry);
+    const current = 'issued' in entry || 'supplies' in entry ? issue?.issued : legacy(entry);
     if (!current || !current.gun || current.unfit || current.person?.faction !== pledge) continue;
     const { person, gun } = current;
     const soldier: Soldier = {
@@ -78,7 +79,7 @@ export function reliefOf(value: unknown): Soldier[] {
         id,
         role,
         trait,
-        kit: entry.issued?.grade?.tier ?? kit,
+        kit: issue?.issued.grade?.tier ?? kit,
         ...('tactics' in entry &&
           validTactics(entry.tactics) && {
             tactics: {
@@ -91,10 +92,7 @@ export function reliefOf(value: unknown): Soldier[] {
           }),
       },
     };
-    if ('issued' in entry) {
-      if (!entry.issued || !entry.supplies || !entry.issued.held || !entry.issued.pack || !entry.issued.down) continue;
-      assignIssue(soldier, { issued: entry.issued, supplies: entry.supplies });
-    }
+    if (issue) assignIssue(soldier, issue);
     reserves.push(soldier);
     seen.add(id);
     if (reserves.length === PADS - 1) break;

@@ -59,6 +59,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[First Contact]], [[Sol Court Market Walk]]). A visit changes nothing but the tour's step and this device's best
   scores. Not yet known: how the drills feel in a person's hands, with a pad and on a real phone, and whether the tips
   come too often over a long mission.
+- **Each round moves the next one by the gun's own recoil pattern, a shot in the hand has more bass and a sharper start,
+  and First Watch shows both kinds of shop** ([[The Armory and the Honorblade]], [[The Score and the Sounds]],
+  [[Sol Court Market Walk]]). Shops & resources, under Commander, says what each currency is for. Not yet known: how
+  the recoil feels with a pad and on a real phone, and how it goes in a live Company.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.
@@ -102,8 +106,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   and the Shard Atelier sells four more outfits and three weapon finishes that move** ([[The Economy]],
   [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
   play, and how a trade and a moving finish go on a real phone.
-- **The crew console shows each Starfarer's gear in one place, and closing any screen gives the pointer back**
-  ([[The Vessel's Stations]], [[The Game Thread]]). Not yet known: whether Firefox and Safari give it back too.
+- **The crew console keeps Vessel storage and the workshop beside its four sections, one press combines stacks or
+  stows a pack, and closing any screen gives the pointer back** ([[The Vessel's Stations]], [[The Game Thread]]). A
+  search on a mission stays on the HUD: hold on to pack what fits ([[The Economy]]). Not yet known: whether Firefox and
+  Safari give the pointer back too, and how a shared search goes on a slow connection.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
@@ -129,6 +135,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.
+- **Shrikes fly in open country from Normal up and at the wreck's torn roof, and the intro has no timed control tips**
+  ([[The Enemies]], [[First Contact]]). Not yet known: how fair their shots are with a full squad, and how they run on a
+  phone.
 - **Rocks, pipes and stairs are solid only where they show, vehicles go by the ground under them, and a blast cuts a
   hole in a large wall where it lands** ([[Operations]], [[The Hollow Orbit's Parts]]). Not yet known: how it plays in
   a live Company and on a phone, and whether the place where the owner met invisible walls is now open.
@@ -171,8 +180,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   to say: what Sol Court plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and
   asks Claude to put the edits in the game. Republish the page before each pass, as the game's words move.
-- **Ammo Boxes and two drones** use the same Utility slot ([[The Utility Slot Uses a Medpatch]]). Check balance with
-  four commanders and the timing of the link, shots and shutdown on phones.
+- **Ammo Boxes and two drones** use the same Utility slot ([[The Utility Slot Uses a Medpatch]]), and a drone flies in
+  plain view ([[A Drone Flies at the Right Shoulder, in Plain View]]). Check balance with four commanders and the timing
+  of the link, shots and shutdown on phones.
 - **The intro's last ties**: the files of `client/src/mission/scene/` that still ask for its steps, each held to a count
   (`CEILINGS` in `checks/intro.rs`). Move them out, one file to a pull request ([[Running the Checks]]).
 - **The throw drill and the vault practice have no way in** since the title lost their buttons

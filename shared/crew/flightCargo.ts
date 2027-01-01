@@ -46,17 +46,19 @@ const blanks = [
   ...parts.flatMap((kind) => Array.from({ length: 5 }, (_none, tier) => fitted({ id: 'field', kind, count: 1, tier }))),
 ];
 
+/** Check an attachment before putting it on a pad, using the same rules as launch. */
+export function validFlightPack(pack: CargoGrid, person: Flown['person']) {
+  const { width, height } = packSize(person);
+  if (pack.width !== width || pack.height !== height || !Array.isArray(pack.items)) return false;
+  // A fit checks every neighbour. Reject a missing slot before comparing footprints.
+  const items: readonly CargoItem[] = pack.items;
+  return items.every(Boolean) && validGrid(pack) && items.every((item) => item.count <= stackLimit(item));
+}
+
 export function flightCargo(who: readonly Flown[], seed: number, level: number, scope: 'all' | 'loose' = 'all') {
   const packs = who.map(({ pack, person }) => {
-    const { width, height } = packSize(person);
-    if (
-      pack &&
-      (pack.width !== width ||
-        pack.height !== height ||
-        !validGrid(pack) ||
-        pack.items.some((item) => item.count > stackLimit(item)))
-    )
-      throw Error('Invalid field pack.');
+    if (pack && !validFlightPack(pack, person)) throw Error('Invalid field pack.');
+    const { width, height } = pack ?? packSize(person);
     return { width, height, items: pack?.items.map(fitted) ?? [] };
   });
   // Draw distinct variants for each commander. Last Stand changes who carries the gun, never the roll.

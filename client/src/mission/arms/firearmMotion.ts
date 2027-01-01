@@ -6,6 +6,8 @@ import type { WeaponState } from './guns.ts';
 import { guns } from './guns.ts';
 import { reloadTime } from './reload.ts';
 import { usesJumpGrip } from './jump.ts';
+import { lookOf } from './shotProjection.ts';
+import { sightMotion, sightRow } from './sightMotion.ts';
 
 type Point = [number, number];
 // The hip motion every gun had before the armory, which the owner kept for all of them: each old Idle, Walk and
@@ -70,9 +72,11 @@ export function gait(s: WeaponState, idleAge = s.action === 'idle' ? (s.age ?? 0
   return idle.pos[frame(idle, (Math.max(0, idleAge) * 1000) % idle.total)]!;
 }
 
+const durationOf = (c: Clip, interval: number) => Math.min(c.total, interval > 0 ? Math.max(56, interval) : c.total);
+
 // A short first exposure remains visible through rapid bursts at 30 Hz.
 export function clock(c: Clip, shot: number, interval: number) {
-  const duration = Math.min(c.total, interval > 0 ? Math.max(56, interval) : c.total);
+  const duration = durationOf(c, interval);
   const active = shot >= 0 && shot < duration;
   const first = c.ms[0]!,
     hold = Math.min(duration * 0.25, 32, first);
@@ -87,6 +91,23 @@ export function equip(gun: string | null, s?: ArmoryState) {
 
 /** The hand and the lens must agree on the tick a throw, call or reload owns the view. */
 export const canSight = (action: string, blade: boolean) => !blade && (action === 'fire' || action === 'idle');
+
+/** The stock comes back toward the eye in the first two frames and
+ * seats before the next round. Use the same class weights as the muzzle. */
+export function setback(
+  v: Firearm,
+  gun: ArmoryState | { shot: number; interval: number },
+  power: number,
+  aim: boolean,
+) {
+  const ms = gun.shot * 1000;
+  const duration = Math.min(160, durationOf(v, gun.interval * 1000));
+  if (ms < 0 || ms >= duration) return 1;
+  const peak = Math.min(18, duration / 4);
+  const pulse = ms < peak ? 0.6 + (0.4 * ms) / peak : ((duration - ms) / (duration - peak)) ** 2;
+  const force = ('foundry' in gun ? lookOf(gun.foundry, gun).punch : 1) * power;
+  return 1 + Math.min(0.15, force * (aim ? 0.048 : 0.065)) * pulse;
+}
 
 export function firing(s: WeaponState, v: Firearm) {
   const gun = guns[s.gun!]!;
@@ -121,6 +142,10 @@ export function firing(s: WeaponState, v: Firearm) {
   const rounds = arm?.rounds ?? s.ammo ?? arm?.mag ?? gun.mag;
   return {
     aim,
+    setback:
+      moving && !steady && s.power !== undefined && canSight(s.action, !!s.blade)
+        ? setback(v, arm ?? { shot, interval: gun.interval }, s.power, aim)
+        : undefined,
     moving,
     steady,
     tick,
@@ -137,8 +162,24 @@ export function firing(s: WeaponState, v: Firearm) {
 }
 export type Firing = ReturnType<typeof firing>;
 
+/** One transform for receiver, hands, glass, flash and tracer. At the hip
+ * brace against the shoulder. In ADS bring the moving sight back to the
+ * room's bore, preserving the wrist's authored turn on every exposure. */
+export function receiverPose(f: Firing, v: Firearm) {
+  if (f.setback === undefined) return;
+  if (!f.aim) return { scale: f.setback, x: 96 * (1 - f.setback), y: 108 * (1 - f.setback) };
+  const sight = sightMotion(v, f);
+  const row = sightRow(v.turns);
+  // The pistol briefly dips below its rest. Keep the last row off screen.
+  const scale = Math.max(f.setback, (108 - row) / (108 - sight.y));
+  return { scale, x: 96 - sight.x * scale, y: row - sight.y * scale };
+}
+
 /** The end of the barrel on the cel. Down a sight that hides it, the lower edge of the glass a shot comes up from. */
 export function firearmPort(f: Firing, view: Firearm): Shift {
   const [x, y] = view.port[f.aim ? 1 : 0];
-  return [x + f.thrown[0], y + f.thrown[1]];
+  const px = x + f.thrown[0],
+    py = y + f.thrown[1];
+  const pose = receiverPose(f, view);
+  return pose ? [px * pose.scale + pose.x, py * pose.scale + pose.y] : [px, py];
 }

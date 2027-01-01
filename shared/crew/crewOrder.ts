@@ -72,8 +72,14 @@ export function orderOf(raw: unknown): CrewOrder | null {
     if (!row(order)) return null;
     const { revision, id, gun, slot, utility, throwable, melee } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
-    if (['gun', 'utility', 'throwable', 'cargo', 'protection', 'melee'].filter((key) => key in order).length !== 1)
-      return null;
+    const keys = ['gun', 'utility', 'throwable', 'cargo', 'protection', 'melee', 'organize'];
+    if (keys.filter((key) => key in order).length !== 1) return null;
+    if ('organize' in order) {
+      const { organize } = order;
+      return (organize === 'stack' || organize === 'stow') && Object.keys(order).length === 3
+        ? { desk, order: { revision, id, organize } }
+        : null;
+    }
     if ('melee' in order) {
       if (!isMelee(melee)) return null;
       if (!('item' in order))

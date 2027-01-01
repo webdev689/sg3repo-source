@@ -33,6 +33,7 @@ import {
   storageOf,
   stowStock,
 } from './storage.ts';
+import { settleSupplies } from './supplyTrace.ts';
 import { FRAMES, makeRoom } from './weaponFind.ts';
 
 export interface ReturnedPack {
@@ -288,21 +289,31 @@ function storeSupply(crew: Roster, grids: Storage, who: string, item: CargoSlot)
 /** Account for what actually went down. Changes from another desk never duplicate an item, save a lost one or consume
  * what was added since departure. Only a returning soldier brings their cargo back. */
 export function recover(crew: Roster, sortie: Sortie) {
-  const prior = crew.goods ?? [];
   const grids = storageOf(crew);
   const own = new Set(flown(crew).map(({ id }) => id));
   const packs = sortie.cargo!.filter(({ id }) => own.has(id));
   const left = new Set(sortie.team.flatMap(({ id, status }) => (status === 'left' ? [id] : [])));
   const fates = fatesOf(packs, left);
   const was = new Map(Object.values(grids).flatMap(({ items }) => items.map((item) => [item.id, item] as const)));
+  const already = crew.reports.flatMap(({ lost = [] }) => lost);
+  const { remaining, balance } = settleSupplies(crew.goods ?? [], fates, already);
   const old = new Map<string, CargoSlot>();
   const sent = new Set(packs.flatMap(({ deployed }) => deployed));
   // Worn equipment comes home in place, including gear moved at another desk while the squad was out.
   for (const fate of fates.values()) if (fate.worn && !fate.back) sent.add(fate.id);
   const equipped = new Set<string>();
   for (const [where, grid] of Object.entries(grids)) {
-    for (const item of grid.items) {
+    const kept = grid.items.flatMap((item) => {
+      const count = remaining.get(item.id);
+      return count === undefined ? [item] : count ? [{ ...item, count }] : [];
+    });
+    for (const item of kept) {
       if (!sent.has(item.id)) continue;
+      // All deployed units of this serial are gone. Anything still here was added at another desk.
+      if (isSupplyKind(item.kind) && fates.get(item.id)?.back === 0) {
+        sent.delete(item.id);
+        continue;
+      }
       if (wornHold(where) && fates.get(item.id)?.back) {
         sent.delete(item.id);
         continue;
@@ -310,7 +321,7 @@ export function recover(crew: Roster, sortie: Sortie) {
       old.set(item.id, item);
       if (where.startsWith('equipped-')) equipped.add(item.id);
     }
-    grids[where] = { ...grid, items: grid.items.filter((item) => !sent.has(item.id)) };
+    grids[where] = { ...grid, items: kept.filter((item) => !sent.has(item.id)) };
   }
   const found: CargoSlot[] = [];
   const supplies: [string, CargoSlot][] = [];
@@ -338,10 +349,8 @@ export function recover(crew: Roster, sortie: Sortie) {
         old.delete(item.id);
         // An extracted gun already equipped by another desk stays equipped, never in two places.
         if (equipped.has(item.id)) continue;
-        // Only what was used up there is gone from the stack, which can have grown or shrunk aboard. A stack of
-        // materials comes back whole.
-        const used = isSupplyKind(before.kind) ? Math.max(0, (went ?? before).count - units) : 0;
-        const count = Math.max(Math.min(before.count, units), before.count - used);
+        // Modern reports already settled supplies by serial. Legacy reports give only the return count.
+        const count = isSupplyKind(before.kind) && !went ? Math.min(before.count, units) : before.count;
         if (count < 1) continue;
         after = {
           ...before,
@@ -354,7 +363,13 @@ export function recover(crew: Roster, sortie: Sortie) {
       } else if (scrap) {
         // A second desk could already have dismantled this exact serial. Never grant its materials twice.
         const broken = old.get(scrap.serial);
-        const count = broken ? Math.min(salvage(broken)[scrap.n]!, units) : 0;
+        const supply = went && isSupplyKind(went.kind);
+        if (supply && scrap.n !== 0) continue;
+        const count = supply
+          ? Math.max(0, balance.get(went.id) ?? 0)
+          : broken
+            ? Math.min(salvage(broken)[scrap.n]!, units)
+            : 0;
         if (count) bank({ item: materials[scrap.n]!, tier: 0, count }, item.locked);
         // Its fittings are not broken down with it. Every breakdown leaves the first of the materials.
         const parts = scrap.n ? [] : partsOn(broken);
@@ -375,8 +390,7 @@ export function recover(crew: Roster, sortie: Sortie) {
   }
   for (const item of old.values()) if (item.kind === 'weapon') forfeitGun(crew, item.id);
   saveGrids(crew, grids);
-  const already = crew.reports.flatMap(({ lost = [] }) => lost);
-  const lost = bearLosses(crew, fates, was, already, prior);
+  const lost = bearLosses(crew, fates, was, already, balance);
   if (supplies.length) {
     const kept = storageOf(crew);
     for (const [who, item] of supplies) storeSupply(crew, kept, who, item);

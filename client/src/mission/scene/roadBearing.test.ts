@@ -93,6 +93,8 @@ function fieldCanvas() {
     },
     beginPath() {},
     closePath() {},
+    clip() {},
+    drawImage() {},
     stroke() {},
     fill() {},
     moveTo() {},
@@ -102,6 +104,56 @@ function fieldCanvas() {
   };
   return { ctx, labels, hints, turns, origins, brackets: () => brackets };
 }
+
+test('the intro and chase do not pulse controls over the field or conceal suit and sound captions', () => {
+  for (const mode of ['keys', 'pad', 'touch']) {
+    const { ctx, hints, labels, origins } = fieldCanvas();
+    const p = { x: 0, z: 429, yaw: 0, pitch: 0, hp: 100, stam: 100, motion: { kind: 'ground', height: 0, ledge: 0 } };
+    const base = { step: 'search', action: 'idle', p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    const draw = (age: number, more = {}) => {
+      labels.length = hints.length = origins.length = 0;
+      setFrame({
+        ctx,
+        screen: REF_SCREEN,
+        touchMode: mode === 'touch',
+        padMode: mode === 'pad',
+        prefs: { steady: true },
+        profile: { look: { skin: 1 } },
+        g: { cam: { focus: [0, 1, -5] }, project: () => ({ x: 384, y: 216, depth: 2 }) },
+        run: { ...base, age, t: age, ...more },
+      } as unknown as Frame);
+      hud();
+      assert.doesNotMatch(labels.join(' '), /Capture mouse|Drag left|Left stick|Steady|Hold click|Hold FIRE|Hold RT/);
+    };
+    for (const age of [0, 2, 4, 8, 9, 0]) draw(age);
+    draw(2, {
+      hollow: {
+        beat: 2,
+        since: 0.6,
+        taken: true,
+        cuts: 1,
+        seals: [],
+        threats: 0,
+        target: { x: 0, z: 417 },
+        signal: 'Signal lost. No carrier.',
+      },
+    });
+    assert.ok(labels.includes('Signal lost') && labels.includes('No carrier.'));
+    assert.ok(labels.includes('Knocking in the walls'));
+    const chase = {
+      step: 'chase',
+      pursuit: { ride: 1, raiders: [], pace: 16, marked: null, boom: [0, 0, 3, 0] },
+      vehicles: [{ id: 1, frame: 'panther', hp: 100, full: 100, wrecked: null, turret: { locked: false, heat: 0 } }],
+    };
+    for (const age of [1.01, 3, 7.99, 9, 2]) {
+      draw(age, chase);
+      assert.ok(
+        origins.some(([x, y]) => x === 384 && y === 216),
+        'chase reticle stays visible',
+      );
+    }
+  }
+});
 
 test('the two intro seals teach the throw and yield the prompt to real mounts', () => {
   const supply = { x: -1.65, z: 304 };

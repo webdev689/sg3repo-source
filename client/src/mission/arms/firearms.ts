@@ -5,7 +5,7 @@ import { receiverPaint, sightPaint } from './finishFilm.ts';
 import { glint } from './bounce.ts';
 import { fouling, SHADE, shadeOn } from './fieldFinish.ts';
 import { active, lookup, selectView, type Firearm, type Tile } from './firearmAtlas.ts';
-import { equip, firing, type Firing } from './firearmMotion.ts';
+import { equip, firing, receiverPose, setback, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { sightFor, drawSight, type SightOptions, type Sight } from './sights.ts';
 import { ironView } from './kick.ts';
@@ -205,9 +205,15 @@ export function drawFirearm(
   const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm), arm?.skin);
   if (!view) return;
   const [x, y] = grip(s);
+  const f = firing(s, view);
+  const pose = receiverPose(f, view);
   ctx.scale(4, 4);
   ctx.translate(x, y + lowered(act, t));
-  paintFirearm(ctx, view, hand, firing(s, view), s.spill, s.finish, options);
+  if (pose) {
+    ctx.translate(pose.x, pose.y);
+    ctx.scale(pose.scale, pose.scale);
+  }
+  paintFirearm(ctx, view, hand, f, s.spill, s.finish, options);
 }
 
 const fitted = (gun: string | null, armory: WeaponState['armory']) => {
@@ -218,9 +224,18 @@ const fitted = (gun: string | null, armory: WeaponState['armory']) => {
 export const scopeZoom = (gun: string | null, armory: WeaponState['armory']) => fitted(gun, armory)?.zoom ?? 1;
 
 /** What stays in focus down a sniper's scope on a screen `h` high, and the blur outside it at `strength`, 0 to 1. */
-export function scopeGlass(gun: string | null, armory: WeaponState['armory'], h: number, strength: number) {
-  const shape = fitted(gun, armory)?.glass;
-  if (!shape) return;
+export function scopeGlass(
+  gun: string | null,
+  armory: WeaponState['armory'],
+  h: number,
+  strength: number,
+  power?: number,
+) {
+  const view = fitted(gun, armory);
+  if (!view?.glass || !armory) return;
+  const shape = view.glass;
+  const travel = power === undefined ? 1 : setback(view, armory, power, true);
   const unit = 4 * ironView(true, h, gun, armory).scale;
-  return [shape[0] * unit, shape[1] * unit, shape[2] * unit, 3.5 * unit * strength] as const;
+  const size = unit * travel;
+  return [shape[0] * size, shape[1] * size, shape[2] * size, 3.5 * unit * strength] as const;
 }

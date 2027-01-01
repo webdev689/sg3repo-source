@@ -144,6 +144,7 @@ export function wireCommander(
   wireBanners(root, book);
   wireSlots(root, look ? wireWardrobe(root, look, dress) : blank);
   if (titles && root.querySelector('#tiCard')) wireTitles(root, titles);
+  if (root.querySelector('#fundOpen')) inspect(root, '#fund');
   if (root.querySelector('#ccOpen')) inspect(root, '#cc', '.ccProfile .pHead');
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
   if (archive && root.querySelector('#evOpen')) wireEvidence(root, archive);

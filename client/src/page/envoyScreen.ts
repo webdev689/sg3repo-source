@@ -272,6 +272,7 @@ export function openDesk(
       };
     prompt.showModal();
   }
+  let focusTrade = !!data.reviewTrade;
   function paint(index: number) {
     if (!board) return;
     selected = Math.max(0, index);
@@ -287,8 +288,10 @@ export function openDesk(
         if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
       };
     const person = board.candidates[selected];
+    const first = focusTrade && trade;
+    focusTrade = false;
     if (!person) {
-      (refresh && !refresh.disabled ? refresh : get('#evExit')).focus();
+      (first || (refresh && !refresh.disabled ? refresh : get('#evExit'))).focus();
       return;
     }
     const draw = (canvas: HTMLCanvasElement, who = person) => {
@@ -326,11 +329,18 @@ export function openDesk(
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
     const main = root.querySelector<HTMLButtonElement>('#evHire');
     if (main) main.onclick = confirm;
-    tiles[selected]!.focus({ preventScroll: true });
+    (first || tiles[selected]!).focus({ preventScroll: true });
   }
-  function move(direction: number, across = false) {
+  function move(direction: number, across = false, tab = false) {
     const modal = openModal();
     const focused = document.activeElement;
+    if (modal?.id === 'cgCard') {
+      const key = across ? (direction < 0 ? 'ArrowLeft' : 'ArrowRight') : direction < 0 ? 'ArrowUp' : 'ArrowDown';
+      (focused && modal.contains(focused) ? focused : modal).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+      return;
+    }
     if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
       if (modal.hasAttribute('aria-busy')) return void notify(orderOut);
       const [count, was] = [focused.options.length, focused.selectedIndex];
@@ -357,7 +367,14 @@ export function openDesk(
       modal.scrollTop += direction * modal.clientHeight * 0.55;
       return;
     }
-    if (!modal && across && shop?.cycle(direction)) return;
+    if (!modal && !tab && data.console && focused?.hasAttribute('data-who')) {
+      // Follow the visible roster. At the ends keep moving to Leave or the storage controls.
+      const roster = Array.from(listing.querySelectorAll('[data-who]'));
+      const horizontal = !!(
+        roster[1] && roster[1].getBoundingClientRect().left !== roster[0]!.getBoundingClientRect().left
+      );
+      if (across === horizontal && roster[roster.indexOf(focused) + direction] && shop?.cycle(direction)) return;
+    } else if (!modal && across && shop?.cycle(direction)) return;
     if (
       !modal &&
       across &&
@@ -381,9 +398,9 @@ export function openDesk(
   }
   // Read the quote or focused task panel even if every action is unavailable.
   const scrollExchange = (direction: number) => {
-    const panels = Array.from(listing.querySelectorAll<HTMLElement>('.fxRead, .fxTasks section')).filter(
-      (part) => part.scrollHeight > part.clientHeight,
-    );
+    const panels = Array.from(
+      listing.querySelectorAll<HTMLElement>('.fxRead, .fxTasks section, .cnSection:not([hidden])'),
+    ).filter((part) => part.scrollHeight > part.clientHeight);
     const pane = panels.find((part) => part.contains(document.activeElement)) ?? panels[0];
     if (!pane) return false;
     pane.scrollTop += direction * pane.clientHeight * 0.72;
@@ -406,7 +423,11 @@ export function openDesk(
       move(
         key === 'ArrowUp' || key === 'ArrowLeft' || (key === 'Tab' && event.shiftKey) ? -1 : 1,
         key === 'ArrowLeft' || key === 'ArrowRight',
+        key === 'Tab',
       );
+    } else if (!openModal() && data.console && key.toLowerCase() === 's' && !event.repeat) {
+      event.preventDefault();
+      listing.querySelector<HTMLButtonElement>('#cgOpen')?.click();
     } else if (!openModal() && key.toLowerCase() === 'i' && !event.repeat)
       root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
     else if (event.repeat && (key === 'Enter' || key === ' ')) event.preventDefault();
@@ -424,6 +445,7 @@ export function openDesk(
         focused.click();
     } else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);
+    else if (tap(3) && !modal && data.console) listing.querySelector<HTMLButtonElement>('#cgOpen')?.click();
     else if (tap(2) && !modal) root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
   }
   const host = { root, listing, data, crew, sound, notify, redraw, carry, fail };
