@@ -187,7 +187,7 @@ export async function radio(
     const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
     const personal = channel === 'company' && !place.audience;
     const bond = personal
-      ? (roster.contacts.find((p) => p.id === speaker.id)?.connection ?? {
+      ? (roster.contacts.find((contact) => contact.id === speaker.id)?.connection ?? {
           trust: 50,
           respect: 50,
           resentment: 0,
@@ -214,7 +214,9 @@ export async function radio(
     context = last.context;
   } else {
     const others = eligible.filter((row) => row.id !== speaker.id);
-    const familiar = others.find((p) => p.name === speaker.mind?.friend || p.name === speaker.mind?.rival);
+    const familiar = others.find(
+      (peerPilot) => peerPilot.name === speaker.mind?.friend || peerPilot.name === speaker.mind?.rival,
+    );
     // Give people time to play. An occasional exchange is two pilots' own conversation.
     peer = familiar ?? others[roll(seed + 31 * window) % Math.max(1, others.length)];
     if (peer && (familiar || roll(window + seed) % 4 !== 0)) {

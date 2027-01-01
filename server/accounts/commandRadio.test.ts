@@ -377,7 +377,7 @@ test('a private negotiation survives expiry and compares its next verified fligh
     const result = (await ask('POST', '/v1/social', { token: ada.token, body: { watch: true } })).body[
       'watch'
     ] as Watch;
-    return result.contacts.find((p) => p.id === pilot.id)!;
+    return result.contacts.find((contact) => contact.id === pilot.id)!;
   };
   assert.equal((await readCard()).connection?.promise?.difficulty, 'Grim');
   // Let the original chat disappear. Keep the deck lease alive using only the regular Social endpoint.
@@ -387,12 +387,12 @@ test('a private negotiation survives expiry and compares its next verified fligh
   }
   await sweep(database, clock.now);
   assert.match(await askOne('@' + pilot.name + ' what did we agree on?'), /Grim/);
-  const settle = (at: number, level: number) =>
+  const settle = (when: number, level: number) =>
     database
       .prepare(
         "INSERT INTO command_actions(account_id,game,receipt,pilot,at,won,memory,episode) VALUES (?1,'slot',?2,?3,?4,1,'We got home.',?5)",
       )
-      .bind(ada.id, 'flight-' + at, pilot.id, at, JSON.stringify({ level }))
+      .bind(ada.id, 'flight-' + when, pilot.id, when, JSON.stringify({ level }))
       .run();
   await settle(900000, 3);
   assert.equal((await readCard()).connection?.outcome, undefined);
@@ -417,7 +417,7 @@ test('a private negotiation survives expiry and compares its next verified fligh
   assert.doesNotMatch(shared, /Grim|home/);
   assert.equal((await ben.read('company')).lines.at(-1)?.text, shared);
   const other = (await ask('POST', '/v1/social', { token: ben.token, body: { watch: true } })).body['watch'] as Watch;
-  assert.equal(other.contacts.find((p) => p.id === pilot.id)?.connection, undefined);
+  assert.equal(other.contacts.find((contact) => contact.id === pilot.id)?.connection, undefined);
 });
 
 test('the polling browser cannot transfer a speaker, an offer or its response to another author', async () => {
@@ -500,7 +500,7 @@ test('a local exchange alternates identified pilots, affects one watch once and 
     .bind(row.pair)
     .all<{ pilot: string }>();
   assert.deepEqual(
-    turns.results.map((r) => r.pilot),
+    turns.results.map((turn) => turn.pilot),
     [row.pilot, row.peer, row.pilot],
   );
   assert.equal(await rows('command_conversations'), 1);
