@@ -34,6 +34,9 @@ export async function sweep(database: Db, now: number): Promise<void> {
         'DELETE FROM command_sorties WHERE at <= ?1 AND seq <= (SELECT last_seq FROM command_population WHERE id = 1)',
       )
       .bind(now - 7 * 86400000),
+    database.prepare(
+      'DELETE FROM command_conversations WHERE seq <= (SELECT last_talk FROM command_population WHERE id = 1)',
+    ),
     database.prepare('DELETE FROM command_radio WHERE sent_at <= ?1').bind(now - 900000),
     database.prepare('DELETE FROM command_reports WHERE at <= ?1').bind(now - 30 * 86400000),
     ...expiredReceipts(database, now),

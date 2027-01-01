@@ -1,3 +1,5 @@
+import { sweep } from './housekeeping.ts';
+import { population } from './commandPopulation.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type ChatChannel, readChatFeed } from '../../shared/chat.ts';
@@ -351,4 +353,186 @@ test('a human sharing an AI callsign keeps priority in their own room even if th
   await ada.send('court', '@' + target.name + ' what ship do you fly?');
   clock.now += 8000;
   assert.equal((await ada.read('court')).lines.at(-1)?.pilot, target.id);
+});
+
+test('a private negotiation survives expiry and compares its next verified flight without leaking into a Company', async () => {
+  const { ada, ben, clock, database, ask } = await lobby();
+  const watch = await ada.order('fill:');
+  const pilot = watch.party[0]!;
+  assert.ok(pilot.mind);
+  const askOne = async (text: string) => {
+    clock.now += 1100;
+    const question = (await ada.send('company', text)).lines.at(-1)!;
+    clock.now += 7200;
+    const answers = (await ada.read('company')).lines.filter((line) => line.source === question.id);
+    assert.equal(answers.length, 1, text);
+    assert.equal(answers[0]!.pilot, pilot.id);
+    return answers[0]!.text;
+  };
+  assert.match(await askOne('@' + pilot.name + ' how about Grim?'), /Grim/);
+  const why = await askOne('Why?');
+  assert.ok(!why.includes('Grim?'));
+  assert.match(await askOne('I agree'), /Grim/);
+  const readCard = async () => {
+    const result = (await ask('POST', '/v1/social', { token: ada.token, body: { watch: true } })).body[
+      'watch'
+    ] as Watch;
+    return result.contacts.find((p) => p.id === pilot.id)!;
+  };
+  assert.equal((await readCard()).connection?.promise?.difficulty, 'Grim');
+  // Let the original chat disappear. Keep the deck lease alive using only the regular Social endpoint.
+  for (let i = 0; i < 2; i++) {
+    clock.now += 8 * 60000;
+    await readCard();
+  }
+  await sweep(database, clock.now);
+  assert.match(await askOne('@' + pilot.name + ' what did we agree on?'), /Grim/);
+  const settle = (at: number, level: number) =>
+    database
+      .prepare(
+        "INSERT INTO command_actions(account_id,game,receipt,pilot,at,won,memory,episode) VALUES (?1,'slot',?2,?3,?4,1,'We got home.',?5)",
+      )
+      .bind(ada.id, 'flight-' + at, pilot.id, at, JSON.stringify({ level }))
+      .run();
+  await settle(900000, 3);
+  assert.equal((await readCard()).connection?.outcome, undefined);
+  await settle(clock.now - 1000, 1);
+  assert.match((await readCard()).connection?.outcome ?? '', /Normal/);
+  await settle(clock.now - 2000, 4);
+  assert.match((await readCard()).connection?.outcome ?? '', /Grim/);
+  await settle(clock.now, 2);
+  assert.match((await readCard()).connection?.outcome ?? '', /Grim/);
+  clock.now += 130000;
+  assert.match(await askOne('@' + pilot.name + ' did I keep my word?'), /flew Grim/);
+  await ada.order('host:');
+  assert.equal(
+    (await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name: 'Ben' } })).status,
+    200,
+  );
+  assert.equal(
+    (await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'accept', name: 'Ada' } })).status,
+    200,
+  );
+  const shared = await askOne('@' + pilot.name + ' what did we agree on?');
+  assert.doesNotMatch(shared, /Grim|home/);
+  assert.equal((await ben.read('company')).lines.at(-1)?.text, shared);
+  const other = (await ask('POST', '/v1/social', { token: ben.token, body: { watch: true } })).body['watch'] as Watch;
+  assert.equal(other.contacts.find((p) => p.id === pilot.id)?.connection, undefined);
+});
+
+test('the polling browser cannot transfer a speaker, an offer or its response to another author', async () => {
+  const { ada, ben, clock, database } = await lobby();
+  const pilot = (await ada.order('invites:')).court[0]!;
+  await ada.send('court', '@' + pilot.name + ' up for Grim?');
+  clock.now += 7500;
+  assert.equal((await ben.read('court')).lines.at(-1)?.pilot, pilot.id);
+  clock.now += 1250;
+  await ben.send('court', 'I agree');
+  clock.now += 7500;
+  assert.equal((await ada.read('court')).lines.at(-1)?.pilot, undefined);
+  const source = (await ada.send('court', 'yes')).lines.at(-1)!;
+  clock.now += 7500;
+  await Promise.all([ben.read('court'), ada.read('court')]);
+  const reply = (await ada.read('court')).lines.filter((row) => row.source === source.id);
+  assert.equal(reply.length, 1);
+  assert.equal(reply[0]?.pilot, pilot.id);
+  assert.match(reply[0]!.text, /Grim/);
+  assert.deepEqual(Object.keys(reply[0]!).sort(), ['at', 'id', 'name', 'pilot', 'source', 'text']);
+  assert.equal(await database.prepare('SELECT 1 FROM command_contacts WHERE agreement IS NOT NULL').first(), null);
+});
+
+test('a cancelled agreement leaves no active promise and an unrelated reply never accepts one', async () => {
+  const { ada, clock, database } = await lobby();
+  const pilot = (await ada.order('fill:')).party[1]!;
+  const say = async (text: string) => {
+    clock.now += 1100;
+    const origin = (await ada.send('company', text)).lines.at(-1)!;
+    clock.now += 8000;
+    return (await ada.read('company')).lines.find((line) => line.source === origin.id);
+  };
+  const count = async () =>
+    !!(await database.prepare('SELECT 1 FROM command_contacts WHERE agreement IS NOT NULL').first());
+  await say('@' + pilot.name + ' try Hard?');
+  assert.equal(await say('maybe tomorrow'), undefined);
+  assert.equal(await count(), false);
+  await say('Deal');
+  assert.equal(await count(), true);
+  clock.now += 130000;
+  assert.equal((await say('@' + pilot.name + ' cancel our plan'))?.pilot, pilot.id);
+  assert.equal(await count(), false);
+  const record = await database.prepare("SELECT context FROM command_radio WHERE context LIKE '%tomorrow%'").first();
+  assert.equal(record, null);
+});
+
+async function quietLobby() {
+  const made = await lobby();
+  const { database, ada, ben, clock } = made;
+  for (let n = 10; n < 40; n++) {
+    clock.now = n * 115000 + 2000;
+    await database
+      .prepare('UPDATE places SET until = ?1')
+      .bind(clock.now + 120000)
+      .run();
+    const feed = await ada.read('court');
+    const row = await database
+      .prepare('SELECT peer, pilot, exchange_id AS pair FROM command_radio WHERE phase=0 ORDER BY sent_at DESC LIMIT 1')
+      .first<{ peer: string; pilot: string; pair: string }>();
+    if (row) {
+      assert.equal(feed.lines.at(-1)?.id, row.pair);
+      assert.equal((await ben.read('court')).lines.at(-1)?.id, row.pair);
+      return { ...made, row };
+    }
+  }
+  throw Error('No pilots exchanged a word in thirty quiet windows');
+}
+
+test('a local exchange alternates identified pilots, affects one watch once and respects mute and report', async () => {
+  const { ada, ben, clock, ask, rows, database, row } = await quietLobby();
+  for (const speaker of [row.peer, row.pilot]) {
+    clock.now += 11000;
+    await Promise.all([ada.read('court'), ben.read('court')]);
+    const reply = (await ada.read('court')).lines.at(-1)!;
+    assert.equal(reply.pilot, speaker);
+    assert.equal(reply.source, undefined);
+  }
+  const turns = await database
+    .prepare('SELECT pilot FROM command_radio WHERE exchange_id=?1 ORDER BY phase')
+    .bind(row.pair)
+    .all<{ pilot: string }>();
+  assert.deepEqual(
+    turns.results.map((r) => r.pilot),
+    [row.pilot, row.peer, row.pilot],
+  );
+  assert.equal(await rows('command_conversations'), 1);
+  await ben.order('mute:' + row.peer);
+  assert.ok(!(await ben.read('court')).lines.some((line) => line.id === row.pair));
+  const visible = await ada.read('court');
+  assert.equal(visible.lines.at(-3)!.id, row.pair);
+  const report = await ask('POST', '/v1/chat/report', {
+    token: ada.token,
+    body: { channel: 'court', scope: visible.scope, id: visible.lines.at(-2)!.id },
+  });
+  assert.equal(report.status, 200);
+  assert.ok(!(await ada.read('court')).lines.some((line) => line.id === row.pair));
+  clock.now += 3600000;
+  await sweep(database, clock.now);
+  assert.equal(await rows('command_radio'), 0);
+  assert.equal(await rows('command_conversations'), 1);
+  await Promise.all([population(database, clock.now), population(database, clock.now)]);
+  assert.equal(
+    (await database.prepare('SELECT last_talk FROM command_population').first<{ last_talk: number }>())?.last_talk,
+    1,
+  );
+  await sweep(database, clock.now);
+  assert.equal(await rows('command_conversations'), 0);
+});
+
+test('human speech interrupts an ambient exchange with no fabricated relationship event', async () => {
+  const { ada, ben, clock, rows, row } = await quietLobby();
+  const first = (await ada.send('court', '@Ben hold that thought')).lines;
+  clock.now += 12000;
+  const heard = (await ben.read('court')).lines;
+  assert.equal(heard.length, first.length);
+  assert.ok(heard.some((line) => line.id === row.pair));
+  assert.equal(await rows('command_conversations'), 0);
 });

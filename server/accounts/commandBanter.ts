@@ -5,12 +5,24 @@ import { roll } from './commandPopulation.ts';
 export const banterPrompts = [
   ['wing', /\b(your wing|which wing|what wing|who do you fly with)\b/],
   ['ship', /\b(your (ship|vessel)|what ship|which ship|what do you fly)\b/],
-  ['kit', /\b(your (kit|loadout)|what (kit|loadout)|what are you carrying)\b/],
-  ['specialty', /\b(your (role|class|speciali?ty)|what (role|class)|what do you do(?=[?.!]|$))\b/],
-  ['career', /\b(your (level|record|stats)|what level|how many (runs|wins|sorties)|your career)\b/],
-  ['posting', /\b(where are you|where you at|what are you up to|what are you doing|where are ya)\b/],
+  [
+    'kit',
+    /\b(your (kit|loadout)|what (kit|loadout)|what are you carrying|what do you carry|what are you running with)\b/,
+  ],
+  [
+    'specialty',
+    /\b(your (role|class|speciali?ty)|what (role|class)|what do you do(?=[?.!]|$)|what do you play|are you a (medic|gunner|scout|engineer))\b/,
+  ],
+  ['career', /\b(your (level|record|stats)|what (level|rank)|how many (runs|wins|sorties|missions)|your career)\b/],
+  [
+    'posting',
+    /\b(where are you|where (are u|you at)|where[’']?re you|what are you up to|what are you doing|where are ya)\b/,
+  ],
   ['taste', /\b(what do you (like|enjoy|prefer)|tell me about yourself|your favou?rite thing)\b/],
-  ['mood', /\b(how are (you|things)|how( have|[’']ve)? you (been|doing)|how[’']?s (life|it going|your day)|hru)\b/],
+  [
+    'mood',
+    /\b(how are (you|things|u)|you (doing|okay|alright|ok)|how do you feel|your mood|how( have|[’']ve)? you (been|doing)|how[’']?s (life|it going|your day)|hru)\b/,
+  ],
   ['joke', /\b(tell (me |us )?a joke|make me laugh)\b/],
 ] as const;
 
@@ -39,9 +51,19 @@ const tastes = [
   'I like watching ships come in over Raum. I try to guess the names.',
   'That little bit of quiet just after a run. Even better with everyone back.',
   'Give me a long flight and somebody on the radio.',
-  'I like the bustle in Sol Court. Always end up taking the long way through.',
+  'I like the bustle in Sol Court. I take the long way through.',
   'I like flying with the same few people. You get to know their timing.',
   'I like a full chart. Could spend all day picking a route.',
+  'I like that first look down at a planet. Before we pick a landing.',
+  'The first step off the pad. I’m fine once my boots hit dirt.',
+  'Give me a spot by the window. I’ll miss the whole briefing.',
+  'I like the walk back. You can hear the ship before you see it.',
+  'I like working with a new crew. Everyone has a different rhythm.',
+  'Give me a quiet watch and a long list of repairs.',
+  'I guess who’s coming back by the paint on the hull.',
+  'I like the moment the last person gets aboard.',
+  'I like to hear how other crews handled the same job.',
+  'My favorite thing? A trip back with a full crew.',
 ];
 
 const jokes = [
@@ -71,7 +93,22 @@ export function banter(person: Pilot, now: number, kind: Banter): string {
       return tastes[roll(seed) % tastes.length]!;
     case 'mood':
       if (task === 'Refitting') return 'Been better. Waiting on a refit.';
-      return mood[person.trait];
+      switch (person.mind?.mood ?? '') {
+        case 'Elated':
+          return 'Feeling good. Who’s up for another run?';
+        case 'Hopeful':
+          return 'Better. I think we’ve got a shot out there.';
+        case 'Frustrated':
+          return 'Bit wound up. I keep going over what I’d do differently.';
+        case 'Shaken':
+          return 'Still a little shaky. Give me a minute.';
+        case 'Weary':
+          return 'Running on fumes. How about you?';
+        case 'Restless':
+          return 'Can’t sit still. Any word on the next drop?';
+        default:
+          return mood[person.trait];
+      }
     case 'joke':
       return jokes[roll(seed + Math.floor(now / 900000)) % jokes.length]!;
   }

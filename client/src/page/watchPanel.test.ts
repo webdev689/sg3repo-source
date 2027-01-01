@@ -136,3 +136,39 @@ test('active flights hide unavailable actions and retain recent squadmates in Fr
   assert.match(groupList(active, 'friends'), /In the field/);
   assert.equal(watchOrder(active, 'ai:p15', 'block'), 'block:p15');
 });
+
+test('the service card shows real branch data, shared memories and plans only to the owner', () => {
+  const data = service({
+    mind: {
+      mood: 'Weary',
+      goal: 'Regroup',
+      nerve: 42,
+      warmth: 50,
+      loyalty: 78,
+      reputation: 52,
+      friend: 'Pike',
+      rival: 'Voss',
+      memory: 'Voss and I finally cleared the air.',
+    },
+    connection: {
+      trust: 65,
+      respect: 57,
+      resentment: 0,
+      episodes: ['Held the hill.', 'Helped <the crew>.'],
+      promise: { difficulty: 'Brutal', condition: 'supplies', state: 'agreed' },
+    },
+  });
+  const panel = (connected: boolean) => playerDetails(data, 'ai:p15', connected, null, '');
+  assert.match(panel(true), /Weary · Regroup.*Wingmate · Pike.*Rival · Voss/s);
+  assert.match(panel(true), /Trust 65 · Respect 57 · Resentment 0/);
+  assert.match(panel(true), /Brutal with extra supplies/);
+  assert.match(panel(true), /Helped &lt;the crew&gt;/);
+  assert.match(panel(true), /Recall another run/);
+  assert.equal(panel(true).split('Held the hill.').length, 2);
+  assert.doesNotMatch(panel(false), /Between you|Brutal|Held the hill|Meet &lt;me&gt;/);
+  const row = data.watch!.contacts[0]!;
+  row.muted = true;
+  assert.doesNotMatch(panel(true), /cleared the air|Recall another run|Meet &lt;me&gt;/);
+  row.bond = 'blocked';
+  assert.doesNotMatch(panel(true), /Weary|Between you|Held the hill/);
+});

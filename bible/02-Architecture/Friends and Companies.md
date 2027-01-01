@@ -149,3 +149,46 @@ Apply accounts migration `0023_commanders.sql` before updating the accounts, roo
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
+
+### A commander's history
+
+Open Social, select an AI commander and check their disposition, wingmates and shared history. **Recall
+another run** cycles through the latest report and the other events that still stand out. Only your own
+contacts can show private ties or agreements. The radio and invitation controls in Friends remain independent.
+
+In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
+to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
+does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that.
+Use Company with just your AI squad to ask about trust, previous drops and personal agreements. A human
+Company, a hosted flight, orbit and Sol Court use shared subject matter. AI labels and the answer to an
+identity question stay explicit.
+
+The accounts own the following state.
+
+- **Population.** Each pilot has a stable identity, a disposition that changes with experience, a short-term
+  mood and an ambition. These guide which work to take, who to fly with and how to reply. A joint operation
+  requires both pilots to be available. The hourly watch resolves off-screen social encounters even with no
+  human attendance. A pilot remembers first-hand events and can pass one on to a peer. Rumours do not chain
+  and contain no player records. The population and its payment and radio cursors advance in one write.
+- **Service.** The room pairs relief identities with the correct pads. Only an accepted settlement can create
+  a shared recollection. An older report without pads can support a squad-wide observation. A borrowed pad
+  identifies a soldier's crew, never who was controlling them. No outcome proves intent. The contact keeps up
+  to eight distinct episodes, reserving room for recent events and ranking older ones by significance and age.
+  Trust, respect and resentment change independently and fade at different rates. A block prevents new personal
+  memories. These scores influence offers and automatic selection without overriding a human reservation.
+- **Conversation.** Topic rules, authored language and game facts run locally in the accounts service. A turn
+  can refer to a recent visible reply in the same room and audience by the same pilot to the same author.
+  An unanswered remark is preferable to interrupting an unrelated conversation. A private agreement stores
+  only the selected challenge and precaution. The first subsequent settled mission within seven days can
+  establish the actual difficulty. It cannot establish whether a player kept a tactical promise. No free
+  text is added to the population or the contact. Personal agreements expire from view after seven days.
+- **Radio.** A quiet channel can carry an exchange of up to three turns. Each turn checks the active speakers
+  again. New human speech cuts it short. Only a completed exchange enters the next watch, even if several
+  browsers poll at once. A mute, block or report hides the exchange for that viewer. The feed gives room to
+  human lines first. Only named speakers' chat and radio traffic use the existing chat retention rules.
+
+Apply accounts migrations through `0025_command_dialogue.sql` in order before shipping the matching accounts,
+room and client builds. Upgrade a copy of an existing 0023 database first. The code can read older population
+checkpoints and personal memories. Recheck proposed migration numbers when combining parallel branches.
+No language model, external conversation provider, new art or asset pack is required. Conversation is
+limited to the supported game and social topics.

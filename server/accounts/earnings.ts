@@ -189,7 +189,9 @@ export async function pay(database: Db, account: string, game: string, paid: str
         row.file,
         undefined,
         row.crew,
-        alone ? comradeReport(database, account, game, sortie, said['relief'], JSON.stringify(next)) : undefined,
+        alone
+          ? comradeReport(database, account, game, sortie, said['relief'], JSON.stringify(next), said['reliefPads'])
+          : undefined,
       )
     )
       return true;

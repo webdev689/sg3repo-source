@@ -1,6 +1,6 @@
 // AI commanders share the Social and Relay surfaces. Their IDs and actions stay out of account lookups.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import type { Contact, Pilot, Watch } from '../../../shared/commanders.ts';
+import { describePlan, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
@@ -68,7 +68,11 @@ function options(data: Watch, row: Contact): Option[] {
   if (row.bond === 'request') choices.push(['friend', 'Accept friend request'], ['decline', 'Decline request']);
   else if (row.bond === 'none') choices.push(['friend', 'Add AI friend']);
   if (row.online && !row.muted)
-    choices.push(['hail', 'Check in'], ['plan', 'Ask about orders'], ['recall', 'Recall a mission']);
+    choices.push(
+      ['hail', 'Check in'],
+      ['plan', 'Ask about orders'],
+      ['recall', (row.connection?.episodes.length ?? 0) > 1 ? 'Recall another run' : 'Recall a mission'],
+    );
   if (!data.union && row.union) choices.push(['enlist', 'Join ' + row.union]);
   if (data.union && row.bond === 'friend')
     choices.push(['auxiliary', row.auxiliary ? 'Release auxiliary' : 'Add Union auxiliary']);
@@ -125,6 +129,7 @@ export function watchList(data: SocialView, key: SocialGroup) {
           row.muted ||
           row.auxiliary ||
           row.shared > 0 ||
+          row.connection?.promise ||
           row.task === 'In the field',
       )
       .sort((a, b) => Number(waiting(b)) - Number(waiting(a)) || Number(b.assigned) - Number(a.assigned));
@@ -154,6 +159,38 @@ export function watchList(data: SocialView, key: SocialGroup) {
   return heading('AI departures') + (offers.join('') || empty) + union;
 }
 
+function historyOf(row: Contact, connected: boolean) {
+  const mind = row.mind;
+  const bond = connected && row.connection;
+  const profile = mind
+    ? [
+        mind.mood + ' · ' + mind.goal,
+        mind.friend && 'Wingmate · ' + mind.friend,
+        mind.rival && 'Rival · ' + mind.rival,
+        !row.muted && mind.memory,
+      ]
+    : [];
+  const stories = bond && bond.episodes.filter((note) => note !== row.memory).slice(0, 2);
+  const shared = bond
+    ? [
+        row.shared && 'Trust ' + bond.trust + ' · Respect ' + bond.respect + ' · Resentment ' + bond.resentment,
+        bond.promise && describePlan(bond.promise) + '. ' + (bond.outcome ?? 'Agreed for our next run.'),
+        row.memory,
+        ...(stories || []),
+      ]
+    : connected
+      ? [row.memory]
+      : [];
+  const section = (label: string, lines: (string | undefined | false | number)[]) => {
+    const body = lines
+      .filter(Boolean)
+      .map((line) => `<span>${text(String(line))}</span>`)
+      .join('');
+    return body ? `<div class="soRecord"><b>${text(label)}</b>${body}</div>` : '';
+  };
+  return section('Disposition', profile) + section('Between you', shared);
+}
+
 export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
   const watch = data.watch!;
   const call = banner(row, row.role + ' · ' + row.trait);
@@ -168,16 +205,22 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     row.wing + ' · ' + row.union,
     row.sorties + ' sorties · ' + row.wins + ' wins · ' + row.shared + ' together',
     row.assigned ? 'Assigned to your squad' : row.listing,
-    row.memory,
   ];
   const report = service
     .filter(Boolean)
     .map((line) => `<span>${text(line)}</span>`)
     .join('');
-  const notice = connected ? message : 'Name your account in Settings to interact.';
+  const local = [...watch.court, ...watch.orbit, ...(watch.deployed ?? watch.party)].some((p) => p.id === row.id);
+  const hint =
+    watch.radio && row.online && !row.muted && row.bond !== 'blocked' && local
+      ? 'In chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”'
+      : '';
+  const notice = connected ? message || hint : 'Name your account in Settings to interact.';
   const radio =
-    row.line && !row.muted ? `<div class="soRecord"><b>AI radio</b><span>${text(row.line)}</span></div>` : '';
-  const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}`;
+    connected && row.line && !row.muted
+      ? `<div class="soRecord"><b>AI radio</b><span>${text(row.line)}</span></div>`
+      : '';
+  const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}${historyOf(row, connected)}`;
   return `<div class="soBanner soHero">${call}</div>
     ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : profile}
     <p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>

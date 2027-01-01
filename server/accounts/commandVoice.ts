@@ -16,11 +16,7 @@ const advice = {
     'I reload before a push. Learned that the hard way.',
     'Pick one side. Crossfire gets messy.',
   ],
-  Scout: [
-    'Mark a landing you like. I’d rather walk than land on top of them.',
-    'Check the map before committing.',
-    'Watch the way back too.',
-  ],
+  Scout: ['Mark a safe landing. I’d rather walk.', 'Check the map before committing.', 'Watch the way back too.'],
   Engineer: [
     'Leave a route open for the vehicle.',
     'Keep the approaches clear of wrecks if you can.',
@@ -42,10 +38,14 @@ function choose(person: Pilot, now: number, phrases: readonly string[]) {
 
 export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: number, memory: string) {
   if (!person.online) return 'Off duty. Leave it with the Relay.';
-  if (verb === 'hail') return choose(person, now, greeting[person.trait]);
+  if (verb === 'hail') {
+    if (person.mind?.mood === 'Shaken') return choose(person, now, ['Hey. Give me a minute.', 'Still here. You good?']);
+    if (person.mind?.mood === 'Elated') return choose(person, now, ['Hey, good to see you.', 'o7. One more?']);
+    return choose(person, now, greeting[person.trait]);
+  }
   if (verb === 'plan') {
     if (person.listing) return 'Looking for another hand. ' + person.listing + ' at ' + person.planet + '.';
-    if (person.task === 'Refitting') return 'Waiting on the crew. That last run hurt.';
+    if (person.task === 'Refitting') return 'Waiting on the crew. We’re refitting.';
     if (person.task === 'Recruiting')
       return 'Checking the new recruits. Could use another ' + person.role.toLowerCase() + '.';
     return person.task + '. ' + choose(person, now, advice[person.role]);
@@ -57,22 +57,23 @@ export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: numb
 }
 
 const prompts = [
-  ['remember', /\b(remember|last time|know me|last mission|last run)\b/],
-  ['identity', /\b(bot|bots|ai|human|real player|are you real)\b/],
+  ['identity', /\b(bots?|ai|a\.i|human|real (player|person)|are (you|u) real|is this a player)\b/],
+  ['remember', /\b(remember|recall|last time|know me|last (mission|run|drop|sortie)|flown together|met before)\b/],
   ['alloy', /\balloy\b/],
   ['gear', /\b(shop|vendor|buy|storage|stash|inventory|sell|market|gear)\b/],
   ['squad', /\b(lfg|invite|inv|squad|party|group|join|room|solo|company|spots?|team up)\b/],
   ['union', /\b(union|guild|clan)\b/],
-  ['aid', /\b(revive|medic|downed|bleeding|heal|patch)\b/],
+  ['aid', /\b(revive|downed|bleeding|heal|patch)\b/],
   ['thanks', /\b(ty|thx|thanks|thank you|cheers|appreciate it)\b/],
-  ['wait', /\b(wait|hold on|brb|afk|one sec|one second)\b/],
+  ['wait', /\b(wait|hold on|brb|afk|one sec|one second|not ready|not yet|give me a minute)\b/],
   ['extract', /\b(extract|evac|extraction|leave|out of here)\b/],
   ['end', /\b(gg|ggs|wp|good game|nice job|well played|good run|nice run)\b/],
-  ['go', /\b(ready|rdy|lets go|go go|drop|launch|landing|deploy)\b/],
+  ['go', /\b(ready|rdy|let[’']?s go|go go|drop|launch|landing|deploy)\b/],
   ['help', /\b(new|rookie|tips|help|start|lost|how do i)\b/],
   ...banterPrompts,
+  ['aid', /\bmedic\b/],
   ['place', /\b(where|planet|front|what are we running|where to|next)\b/],
-  ['bye', /\b(bye|later|cya|night|gtg|gotta go|goodnight)\b/],
+  ['bye', /\b(bye|cya|gtg|gotta go|goodnight|see (you|ya) later)\b|^(later|night)[ .!]*$/],
   ['hail', /\b(hi|hey|hello|sup|yo|o7|howdy|anyone here|anybody here|anyone on)\b/],
 ] as const;
 
@@ -85,11 +86,16 @@ export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof int
     case 'remember':
       return 'Check my service card in Social. We can go over the last run there.';
     case 'identity':
-      return 'AI commander here. Human players get first pick of open spots.';
+      return pick([
+        'AI commander here. Human players get first pick of open spots.',
+        'I’m an AI commander. I can take an open pad.',
+        'AI commander here. People get seats first.',
+      ]);
     case 'alloy':
       return pick([
         'Mine the deposits out in the field. Bring the Alloy back on extraction.',
         'Look for deposits on the ground. Extract with the Alloy.',
+        'I look for Alloy deposits on the way in. Bring it back.',
       ]);
     case 'gear':
       return pick([

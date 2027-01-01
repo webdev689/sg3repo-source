@@ -1,15 +1,59 @@
 // Human social records remain usable when an older service omits AI, or sends an incomplete watch.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import { POPULATION, validPilot, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
+import {
+  challenges,
+  conditions,
+  POPULATION,
+  validPilot,
+  type Contact,
+  type Pilot,
+  type Watch,
+} from '../../../shared/commanders.ts';
 
 const words = (value: unknown) => typeof value === 'string' && value.length <= 512;
 const list = (value: unknown) => Array.isArray(value) && value.length <= POPULATION;
 const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
+const rating = (value: number) => count(value) && value <= 100;
+const optional = (value: unknown) => value === undefined || words(value);
+
+function personality(mind: Pilot['mind']) {
+  return (
+    mind === undefined ||
+    (!!mind &&
+      words(mind.mood) &&
+      words(mind.goal) &&
+      [mind.nerve, mind.warmth, mind.loyalty, mind.reputation].every(rating) &&
+      [mind.friend, mind.rival, mind.memory, mind.rumor].every(optional))
+  );
+}
+
+function history(bond: Contact['connection']) {
+  if (bond === undefined) return true;
+  if (
+    !bond ||
+    ![bond.trust, bond.respect, bond.resentment].every(rating) ||
+    !Array.isArray(bond.episodes) ||
+    bond.episodes.length > 8 ||
+    !bond.episodes.every(words) ||
+    !optional(bond.latest) ||
+    !optional(bond.outcome)
+  )
+    return false;
+  const plan = bond.promise;
+  return plan === undefined
+    ? bond.outcome === undefined
+    : !!plan &&
+        plan.state === 'agreed' &&
+        (plan.difficulty === '' || challenges.includes(plan.difficulty)) &&
+        conditions.includes(plan.condition);
+}
+
 function pilot(value: unknown): value is Pilot {
   if (!value || typeof value !== 'object') return false;
   const row = value as Pilot;
   return (
     validPilot(row.id) &&
+    personality(row.mind) &&
     words(row.name) &&
     !!row.name &&
     Object.hasOwn(FACTION_NAMES, row.pledge) &&
@@ -30,6 +74,7 @@ function contact(value: unknown): value is Contact {
     [row.assigned, row.invited, row.muted, row.auxiliary].every((flag) => typeof flag === 'boolean') &&
     (row.available === undefined || typeof row.available === 'boolean') &&
     count(row.shared) &&
+    history(row.connection) &&
     words(row.memory) &&
     words(row.line)
   );

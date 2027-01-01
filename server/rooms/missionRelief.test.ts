@@ -110,6 +110,7 @@ test('an AI never displaces selected crew or gains a human seat, cargo, vote or 
   );
   const receipt = paid[0]!;
   assert.deepEqual(receipt.relief, [medic.id, scout.id]);
+  assert.deepEqual(receipt.reliefPads, [2, 3]);
   const trusted = sortieOf(receipt.sortie);
   assert.ok(trusted);
   assert.deepEqual(

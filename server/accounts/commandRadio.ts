@@ -2,7 +2,9 @@
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
 import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
-import { answerTo, aside, intent, speak } from './commandVoice.ts';
+import type { Pilot } from '../../shared/commanders.ts';
+import { converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
+import { answerTo, aside, intent } from './commandVoice.ts';
 import { pilotNames, roll } from './commandPopulation.ts';
 import { activePilot } from './commandFlights.ts';
 import { watch } from './commandWatch.ts';
@@ -17,13 +19,20 @@ export interface Audience {
 export interface Transmission extends Omit<ChatLine, 'source'> {
   pilot: string;
   source: string | null;
+  context?: string | null;
+  sameAuthor?: number;
+  peer?: string | null;
+  exchange_id?: string | null;
+  phase?: number | null;
 }
 
 const quiet = 115000;
-const wait = 11500;
+const wait = 4200;
 const listening = `NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0)`;
-const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = voice.pilot
-    AND (muted = 1 OR bond = 'blocked'))`;
+const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
+    AND (muted = 1 OR bond = 'blocked'))
+    AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
+      WHERE hidden.reporter = ?1 AND turn.exchange_id = voice.exchange_id)`;
 
 // Only the newest human message can invite a reply. Never wake a full roster for a sender
 // who opted out, a private line from an older audience or a message that was already answered.
@@ -38,7 +47,10 @@ export function radioStatus(member: string) {
 }
 
 export function radioHistory(member: string) {
-  return `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source
+  return `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source,
+      voice.context, voice.peer, voice.phase, voice.exchange_id,
+      (SELECT author_id FROM chat_lines WHERE id = voice.source) =
+      (SELECT author_id FROM chat_lines WHERE room = here.room ORDER BY sent_at DESC, rowid DESC LIMIT 1) AS sameAuthor
     FROM (${member}) AS here JOIN command_radio AS voice ON voice.room = here.room AND voice.audience IS here.audience
     WHERE voice.sent_at > ?2 - 900000 AND voice.sent_at <= ?2 AND ${listening} AND ${audible}
     AND NOT EXISTS (SELECT 1 FROM command_reports WHERE reporter = ?1 AND line_id = voice.id)
@@ -110,32 +122,39 @@ export async function radio(
   if (words.length >= CHAT_LINES) return words;
   const ids = new Set(words.map((word) => word.id));
   const heard = history.filter((voice) => !voice.source || ids.has(voice.source));
+  const previous = mix(words, heard);
   const latest = words.at(-1);
   const last = heard[0];
   const age = latest ? now - latest.at : Infinity;
-  const seed = [...(latest?.id ?? place.room)].reduce((acc, char) => roll(acc + char.charCodeAt(0)), 17);
-  const delay = 2100 + (seed % 4400);
-  const answer = !!latest && age >= delay && latest.id === place.prompt;
   const gap = last ? now - last.at : Infinity;
-  const previous = mix(words, heard);
-  const follow =
-    !answer &&
-    age >= quiet &&
-    last &&
-    !last.source &&
-    last.text.endsWith('?') &&
-    gap >= 15000 &&
-    gap < 30000 &&
-    roll(last.at) % 2 === 0 &&
-    channel !== 'company';
-  if (gap < wait || (!answer && !follow && (age < quiet || gap < quiet))) return previous;
+  const seed = [...(latest?.id ?? place.room)].reduce((acc, char) => roll(acc + char.charCodeAt(0)), 17);
+  const answer = latest && age >= 2100 + (seed % 4400) && latest.id === place.prompt ? latest : undefined;
+  const follow = last?.peer && (last.phase === 0 || last.phase === 1) && gap >= 8100 && gap < 36000;
   const window = Math.floor(now / quiet);
-  // Idle rooms can be quiet for several watches. No backlog is generated on return.
-  if (!answer && !follow && (now % quiet > 12000 || roll(window + place.room.length) % 3 !== 0)) return previous;
-  const line = answer ? latest.text.toLowerCase() : '';
-  const kind = intent(line);
+  // Public and private replies take precedence. Idle speakers fall silent as soon as a player types.
+  if (
+    gap < wait ||
+    (!answer &&
+      (age < quiet || (!follow && (gap < quiet || now % quiet > 12000 || roll(window + place.room.length) % 3 !== 0))))
+  )
+    return previous;
+  const line = answer?.text.toLowerCase() ?? '';
   const target = radioTarget(line);
-  if (answer && (target === null || (!target && !kind))) return previous;
+  if (target === null) return previous;
+  // A thread is personal to its author, regardless of which member happened to poll first.
+  // Drop it on audience change, a hidden source, a different addressee or a long pause.
+  const prior =
+    answer &&
+    heard.find(
+      (row) =>
+        row.sameAuthor &&
+        row.source &&
+        row.context &&
+        row.at <= answer.at &&
+        answer.at - row.at <= 120000 &&
+        (!target || row.name.toLowerCase() === target),
+    );
+  if (answer && !target && !prior && !recognizes(line)) return previous;
   const roster = await watch(database, account, now, false);
   const group =
     channel === 'company' ? (roster.deployed ?? roster.party) : channel === 'court' ? roster.court : roster.orbit;
@@ -143,41 +162,84 @@ export async function radio(
     (person) => !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
   );
   if (!eligible.length) return previous;
-  const direct = eligible.find((person) => person.name.toLowerCase() === target);
-  if (target && !direct) return previous;
   const fresh = eligible.filter((person) => !heard.slice(0, 2).some((voice) => voice.pilot === person.id));
   const pool = fresh.length ? fresh : eligible;
-  const prior = last && eligible.find((person) => person.id === last.pilot);
-  const continuing = prior && gap < 75000 && (kind === 'thanks' || kind === 'remember' || kind === 'bye');
-  const speaker = direct ?? (continuing && prior ? prior : pool[roll(seed + window) % pool.length]!);
-  if (follow && speaker.id === last.pilot) return previous;
-  const personal = channel === 'company' && !place.audience && kind === 'remember';
-  const memory = personal && roster.contacts.find((person) => person.id === speaker.id)?.memory;
-  const reply = follow
-    ? answerTo(speaker, now, intent(last.text) ?? 'hail', channel)
-    : memory
-      ? speak(speaker, 'recall', now, memory)
-      : answer
-        ? answerTo(speaker, now, kind, channel)
-        : aside(speaker, channel, now);
-  const text = cleanLine(reply);
-  if (!text || heard.some((voice) => voice.text === text) || refusalForLine(foldedLine(text))) return previous;
+  const direct = target ? eligible.find((person) => person.name.toLowerCase() === target) : undefined;
+  if (target && !direct) return previous;
+  const priorPilot = prior && eligible.find((person) => person.id === prior.pilot);
+  let speaker = direct ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
+  let peer: Pilot | undefined;
+  let phase: 0 | 1 | 2 | null = null;
+  let pair: string | null = null;
+  let context: string | null = null;
+  let reply: string;
   const id = crypto.randomUUID();
-  const source = answer ? latest.id : null;
-  // The source unique key and room cadence cover concurrent browsers. Recheck audience at write time.
+  if (answer) {
+    const prompt = target ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
+    const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
+    const personal = channel === 'company' && !place.audience;
+    const bond = personal
+      ? (roster.contacts.find((p) => p.id === speaker.id)?.connection ?? {
+          trust: 50,
+          respect: 50,
+          resentment: 0,
+          episodes: [],
+        })
+      : undefined;
+    const turn = converse(speaker, now, prompt, channel, thread, bond);
+    if (!turn && !target) return previous;
+    reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
+    context = turn ? JSON.stringify(turn.thread) : null;
+  } else if (follow && last?.exchange_id && last.context) {
+    const next = eligible.find((row) => row.id === last.peer);
+    peer = eligible.find((row) => row.id === last.pilot);
+    if (!next || !peer) return previous;
+    speaker = next;
+    pair = last.exchange_id;
+    phase = last.phase === 0 ? 1 : 2;
+    const { topic } = JSON.parse(last.context) as { topic: string };
+    reply = exchange(speaker, peer, now, phase, channel, topic).text;
+    context = last.context;
+  } else {
+    const others = eligible.filter((row) => row.id !== speaker.id);
+    const familiar = others.find((p) => p.name === speaker.mind?.friend || p.name === speaker.mind?.rival);
+    // Give people time to play. An occasional exchange is two pilots' own conversation.
+    peer = familiar ?? others[roll(seed + 31 * window) % Math.max(1, others.length)];
+    if (peer && (familiar || roll(window + seed) % 4 !== 0)) {
+      phase = 0;
+      pair = id;
+      const open = exchange(speaker, peer, now, phase, channel);
+      reply = open.text;
+      context = JSON.stringify({ topic: open.topic });
+    } else {
+      peer = undefined;
+      reply = aside(speaker, channel, now);
+    }
+  }
+  const text = cleanLine(reply);
+  if (!text || refusalForLine(foldedLine(text))) return previous;
+  const source = answer?.id ?? null;
+  const present =
+    channel === 'company'
+      ? activePilot
+      : `NOT EXISTS (SELECT 1 FROM command_duty WHERE pilot = ?7 AND until > ?2)
+       AND NOT EXISTS (SELECT 1 FROM command_flights WHERE until > ?2 AND ?7 IN (SELECT value FROM json_each(pilots)))`;
+  // The unique source, exchange turn and room cadence cover concurrent browsers.
+  // Recheck both seats and the absence of a new human interruption in the same write.
   const saved = await database
     .prepare(
-      `INSERT OR IGNORE INTO command_radio (id, room, audience, pilot, callsign, words, sent_at, source, cadence)
-     SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11 FROM (${member})
+      `INSERT OR IGNORE INTO command_radio
+       (id, room, audience, pilot, callsign, words, sent_at, source, cadence, context, peer, exchange_id, phase)
+     SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11, ?13, ?14, ?15, ?16 FROM (${member})
      WHERE room = ?4 AND audience IS ?5 AND ${listening}
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot = ?7
+       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (?7,?14)
          AND (muted = 1 OR bond = 'blocked'))
-       AND ${
-         channel === 'company'
-           ? `(${activePilot})`
-           : `NOT EXISTS (SELECT 1 FROM command_duty WHERE pilot = ?7 AND until > ?2)
-          AND NOT EXISTS (SELECT 1 FROM command_flights WHERE until > ?2 AND ?7 IN (SELECT value FROM json_each(pilots)))`
-       }
+       AND (${present}) AND (?14 IS NULL OR (${present.replaceAll('?7', '?14')}))
+       AND (?10 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM chat_lines WHERE room=?4 AND sent_at > ?2 - ${quiet}))
+       AND (?16 IS NULL OR ?16 = 0 OR EXISTS (SELECT 1 FROM command_radio AS preceding
+         WHERE preceding.exchange_id = ?15 AND preceding.phase = ?16 - 1 AND preceding.peer = ?7
+           AND preceding.pilot = ?14 AND preceding.id = (SELECT id FROM command_radio WHERE room = ?4
+             ORDER BY sent_at DESC LIMIT 1)))
        AND (?10 IS NULL OR EXISTS (SELECT 1 FROM chat_lines AS original
          WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5 AND original.allow_radio = 1
            AND original.id = (SELECT id FROM chat_lines WHERE room = ?4 ORDER BY sent_at DESC, rowid DESC LIMIT 1)
@@ -185,7 +247,8 @@ export async function radio(
            AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = original.author_id
              AND pilot = ?7 AND (muted = 1 OR bond = 'blocked'))))
        AND NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND sent_at > ?2 - ?12)
-       AND NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND words = ?9 AND sent_at > ?2 - 900000)`,
+       AND (?10 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND words = ?9
+          AND sent_at > ?2 - 900000 AND (phase IS NULL OR phase = 0) AND coalesce(?16,0) = 0))`,
     )
     .bind(
       account,
@@ -200,6 +263,10 @@ export async function radio(
       source,
       Math.floor(now / wait),
       answer || follow ? wait : quiet,
+      context,
+      peer?.id ?? null,
+      pair,
+      phase,
     )
     .run();
   if (!saved.meta.changes) return previous;

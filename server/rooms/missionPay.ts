@@ -78,6 +78,8 @@ export interface Went {
 export interface Paid extends Went {
   /** Only actual teammates from the frozen manifest, never a page's invitation list. */
   readonly relief?: readonly string[];
+  /** Same order as relief. The room can distinguish a visitor's soldier from every other foreign pad. */
+  readonly reliefPads?: readonly number[];
   readonly credits: number;
   readonly alloy: number;
   readonly shards: number;
@@ -120,10 +122,11 @@ export function payOf(
     { alloy, shards } = home ? result : { alloy: 0, shards: 0 };
   // Two crews may have people by the same id, as one name and faction draw the same recruits.
   const ids = team.map((one, pad) => (one.seat === seat ? one.id : `other-${pad}`));
-  const relief = team.flatMap((one) => one.relief ?? []);
+  const reliefPads = team.flatMap((one, pad) => (one.relief ? [pad] : []));
+  const relief = reliefPads.map((pad) => team[pad]!.relief!);
   return {
     ...{ ...went, credits, alloy, shards },
-    ...(there && ended && relief.length > 0 && { relief }),
+    ...(there && ended && relief.length > 0 && { relief, reliefPads }),
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       level: planned.level,

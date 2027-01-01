@@ -158,7 +158,9 @@ test('a late payment and two human witnesses advance one pilot once, including a
   const before = (await population(database, age))[7]!;
   const record = (user: string) =>
     database
-      .prepare("INSERT INTO command_actions VALUES (?1, 'game', 'rescue', 'p7', ?2, 1, 'Home.')")
+      .prepare(
+        "INSERT INTO command_actions (account_id, game, receipt, pilot, at, won, memory) VALUES (?1, 'game', 'rescue', 'p7', ?2, 1, 'Home.')",
+      )
       .bind(user, now)
       .run();
   await Promise.all([record(ada), record(ben)]);
