@@ -169,7 +169,7 @@ export class HomeRoute {
   }
 
   enter(shell: Shell): void {
-    this.bridge.called = false;
+    this.bridge.called = this.bridge.turnedBack = false;
     const run = shell.run;
     if (
       this.active ||
@@ -246,6 +246,7 @@ export class HomeRoute {
     this.platform.menus({ kind: 'skip', label: null });
     if (!restored) this.platform.sound.score({ kind: 'home', action: 'stop' });
     if (!shell) return;
+    this.bridge.turnedBack ||= !this.scene || !!this.error;
     if (!restored) this.platform.sound.score({ kind: 'cue', name: 'vessel' });
     shell.bindings = this.platform.pad?.pressed ?? [];
     shell.release();
@@ -282,10 +283,9 @@ export class HomeRoute {
     const skipPressed = choices.some((choice) => choice.kind === 'skip');
     if (this.error) {
       const error = this.error;
-      this.error = null;
       this.stop(shell);
-      this.platform.fault(error);
-      return;
+      this.error = null;
+      return this.platform.fault(error);
     }
     if (this.hidden) return;
     this.view.poll();
