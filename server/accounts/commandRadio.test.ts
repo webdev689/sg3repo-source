@@ -436,8 +436,8 @@ test('the polling browser cannot transfer a speaker, an offer or its response to
   const reply = (await ada.read('court')).lines.filter((row) => row.source === source.id);
   assert.equal(reply.length, 1);
   assert.equal(reply[0]?.pilot, pilot.id);
-  assert.match(reply[0]!.text, /Grim/);
-  assert.deepEqual(Object.keys(reply[0]!).sort(), ['at', 'id', 'name', 'pilot', 'source', 'text']);
+  assert.match(reply[0].text, /Grim/);
+  assert.deepEqual(Object.keys(reply[0]).sort(), ['at', 'id', 'name', 'pilot', 'source', 'text']);
   assert.equal(await database.prepare('SELECT 1 FROM command_contacts WHERE agreement IS NOT NULL').first(), null);
 });
 
@@ -577,7 +577,7 @@ test('declining an alternative leaves a previously accepted private agreement in
     clock.now += 7400;
     const reply = (await ada.read('company')).lines.find((line) => line.source === prompt.id);
     assert.equal(reply?.pilot, pilot.id);
-    return reply!.text;
+    return reply.text;
   };
   await say('@' + pilot.name + ' try Grim?');
   await say('yes');
