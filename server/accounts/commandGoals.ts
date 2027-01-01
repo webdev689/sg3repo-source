@@ -75,9 +75,10 @@ export function pursuit(record: RecordOfService, kind: 'title' | 'cosmetic') {
   if (!target) return 'Nothing on my list at the Atelier right now.';
   const value = priceOf(target);
   const progress = record.wishes![1];
+  const saved = progress === 1 ? 'one Shard' : progress + ' Shards';
   return progress >= value
     ? 'I’m waiting for ' + target.name + ' to come back to the Atelier.'
-    : 'I’m saving for ' + target.name + '. I’ve got ' + progress + ' Shards. The regular price is ' + value + '.';
+    : 'I’m saving for ' + target.name + '. I’ve got ' + saved + '. The regular price is ' + value + '.';
 }
 
 // A title can steer a vote among legal missions. The mission planner still checks

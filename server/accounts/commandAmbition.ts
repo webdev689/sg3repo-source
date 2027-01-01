@@ -242,15 +242,12 @@ export function ambition(record: RecordOfService, hour: number) {
   if (!task) return;
   const target = task.days;
   const goal = days === target ? 'I met my goal today. I’ll pick another tomorrow.' : task.words;
+  const finished = completed + Number(days === target);
+  const history = finished === 1 ? 'I’ve finished one goal.' : 'I’ve finished ' + finished + ' goals.';
   const progress =
     days === target
-      ? 'That makes ' + (completed + 1) + ' goals met.'
-      : 'I’ve got ' +
-        days +
-        ' of the ' +
-        target +
-        ' days I’m after.' +
-        (completed ? ' I’ve finished ' + completed + ' goals so far.' : '');
+      ? history
+      : 'I’ve got ' + days + ' of the ' + target + ' days I’m after.' + (finished ? ' ' + history : '');
   const place = world && strength > 0 ? 'I keep going back to ' + world[0]!.toUpperCase() + world.slice(1) + '. ' : '';
   const routine =
     place +

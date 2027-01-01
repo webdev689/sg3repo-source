@@ -95,9 +95,13 @@ test('every service goal counts only the right deployments and survives reload a
       for (const offset of [8, 9]) rememberDeployment(row, day * 24 + offset, REGIONS[0], true, true, true, true);
       assert.equal(book[2], day + 1);
     }
+    assert.equal(ambition(row, goal.days * 24 - 1)?.progress, 'I’ve finished one goal.');
     const fresh = JSON.parse(JSON.stringify(row)) as RecordOfService;
     reviewAmbition(0, fresh, goal.days * 24);
     assert.equal(fresh.pursuit![5], 1);
+    assert.match(ambition(fresh, goal.days * 24)!.progress, /I’ve finished one goal\.$/);
+    fresh.pursuit![5] = 2;
+    assert.match(ambition(fresh, goal.days * 24)!.progress, /I’ve finished 2 goals\.$/);
     assert.notEqual(fresh.pursuit![0], key);
     assert.equal(fresh.pursuit![6], book[6]);
     assert.equal(fresh.pursuit![2], 0);
@@ -182,6 +186,9 @@ test('a commander saves for a specific cosmetic, buys it on rotation and wears o
     const target = stockFor('atelier', day * marketDay).items.find((i) => marketKey(i) === key)!;
     assert.ok(target.kind === 'glyph' || target.kind === 'outfit');
     const price = priceOf(target);
+    crew.shards = 1;
+    project(row);
+    assert.match(pursuit(row, 'cosmetic'), /one Shard\./);
     crew.shards = price - 1;
     prepare(row, identity(id), day * marketDay);
     assert.equal(crew.shards, price - 1);
