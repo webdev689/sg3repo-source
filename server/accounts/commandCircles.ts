@@ -158,6 +158,14 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
     wing + 2,
     wing + 3,
   ]);
+  // A new flight asks its own wing first. After a day, open seats can also reach
+  // independent Union members whose immediate friends already have a flight.
+  if (book.leader === index && hour - (book.since ?? hour) >= 24) {
+    for (const id of active) {
+      const mate = records[id]!;
+      if (mate.campaign?.leader === undefined && sameUnion(record, mate)) candidates.add(id);
+    }
+  }
   let chosen: number | undefined;
   let best = -Infinity;
   for (const id of candidates) {

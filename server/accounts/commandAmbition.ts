@@ -19,6 +19,7 @@ interface Aim {
   days: number;
   words: string;
   fits: (record: RecordOfService, hour: number) => number;
+  interest?: { score: (record: RecordOfService) => number; words: string };
   why: string;
   counts: (event: Completion) => boolean;
   style: {
@@ -36,6 +37,7 @@ export const objectives = {
     days: 14,
     words: 'I want a run of clean returns for my crew.',
     fits: (row, hour) => (recentLoss(row, hour) ? 110 : 0),
+    interest: { score: (row) => 100 - row.temper!.nerve, words: 'I like to know we’ve got a way out before we drop.' },
     why: 'We lost somebody. It changed what I ask of the crew.',
     counts: (event) => event.safe,
     style: { defense: 9, bold: -3 },
@@ -51,7 +53,9 @@ export const objectives = {
   reserve: {
     days: 28,
     words: 'I’m building a reserve for the next shortage.',
-    fits: (row) => (row.campaign?.stock === 0 ? 45 : 0),
+    // A blank ledger means no evidence yet. Let actual shortages affect the next review.
+    fits: (row): number => (row.campaign?.stock === 0 && (row.pursuit?.[10] ?? 0) > 0 ? 45 : 0),
+    interest: { score: (row) => (row.bank < 350 ? 60 : 25), words: 'I’d like enough set aside for a refit.' },
     why: 'Our stores ran low.',
     counts: (event) => event.record.bank >= 350 && (event.record.campaign?.stock ?? 0) > 0,
     style: { reserve: 85 },
@@ -61,6 +65,7 @@ export const objectives = {
     words: 'I’m trying to put together a regular flight.',
     fits: (row) =>
       row.temper!.peers.some((peer) => peer.trust >= 65 && peer.resentment < 20) ? row.temper!.warmth : 0,
+    interest: { score: (row) => row.temper!.warmth, words: 'I’d like to fly with the same people for a while.' },
     why: 'I’ve seen what a reliable wingmate can do.',
     counts: (event) => event.together,
     style: { partner: 20, defense: 9 },
@@ -118,12 +123,16 @@ function choose(index: number, record: RecordOfService, hour: number): [Path, nu
   let best = -1;
   for (const [i, path] of paths.entries()) {
     if (path === old && paths.length > 1) continue;
-    const weight = objectives[path].fits(record, hour);
+    // Temperament can suggest a goal before the first deployment. Only a witnessed
+    // event may supply a first-person story about why the commander chose it.
+    const aim: Aim = objectives[path];
+    const weight = aim.fits(record, hour);
+    const interest = aim.interest?.score(record) ?? 0;
     const inherited = union && clan[union.focus] === path && union.reputation >= 55;
-    const score = weight + (inherited ? 25 : 0) + (roll(seed + i) % 40);
+    const score = (weight ? weight + (aim.interest ? 15 : 0) : interest) + (inherited ? 25 : 0) + (roll(seed + i) % 40);
     if (score > best) {
       choice = path;
-      why = inherited ? 2 : weight ? 1 : 0;
+      why = inherited ? 2 : weight ? 1 : interest ? 3 : 0;
       best = score;
     }
   }
@@ -250,7 +259,14 @@ export function ambition(record: RecordOfService, hour: number) {
       : 'I fly when I can get the crew ready.');
   return {
     goal,
-    reason: why === 1 ? task.why : why === 2 ? 'It’s what the wing has been working on.' : 'I wanted a change of pace.',
+    reason:
+      why === 1
+        ? task.why
+        : why === 2
+          ? 'It’s what the wing has been working on.'
+          : why === 3 && task.interest
+            ? task.interest.words
+            : 'I wanted a change of pace.',
     progress,
     routine,
   };

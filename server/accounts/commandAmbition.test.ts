@@ -16,11 +16,68 @@ import {
   spending,
   tradeHistory,
 } from './commandAmbition.ts';
+import { ledger } from './commandCampaign.ts';
+import { organize } from './commandCircles.ts';
+import { linkUnions } from './commandSociety.ts';
 import { fieldRun } from './commandExperience.ts';
 import { jointTask, pursuit, soughtKind } from './commandGoals.ts';
 import { grade, identity, locations, pilot, startWatch, type RecordOfService } from './commandPopulation.ts';
 import { enlist, prepare, project } from './commandVessel.ts';
 import { HOUR } from './limits.ts';
+
+test('viewing a pilot and opening an empty ledger cannot invent a shortage or change a goal', () => {
+  for (const [index, fresh] of startWatch().entries()) {
+    const viewed = structuredClone(fresh);
+    pilot(index, viewed, 0);
+    assert.deepEqual(viewed, fresh);
+    ledger(viewed);
+    assert.equal(objectives.reserve.fits(viewed), 0);
+    reviewAmbition(index, fresh, 1);
+    reviewAmbition(index, viewed, 1);
+    assert.deepEqual(viewed.pursuit, fresh.pursuit);
+    tradeHistory(viewed, 80, 0, 0);
+    assert.ok(objectives.reserve.fits(viewed) > 0);
+  }
+});
+
+test('the first watch has different ambitions without invented casualties, shortages or friends', () => {
+  const goals = new Map<string, number>();
+  for (const [index, row] of startWatch().entries()) {
+    reviewAmbition(index, row, 1);
+    const key = row.pursuit![0];
+    goals.set(key, (goals.get(key) ?? 0) + 1);
+    const reason = ambition(row, 1)!.reason;
+    for (const aim of [objectives.home, objectives.reserve, objectives.partners]) assert.notEqual(reason, aim.why);
+  }
+  for (const key of ['home', 'partners', 'crew', 'reserve', 'frontier']) assert.ok(goals.has(key));
+  assert.ok(Math.max(...goals.values()) < 250);
+});
+
+test('a captain can invite an isolated Union member beyond the wing and must wait for consent', () => {
+  const fleet = startWatch();
+  linkUnions(fleet, () => 'Night Freight');
+  const lead = ledger(fleet[0]!);
+  lead.leader = 0;
+  lead.partners = [1];
+  lead.since = 0;
+  lead.leadership = 100;
+  const mate = ledger(fleet[1]!);
+  mate.leader = 0;
+  mate.partners = [0];
+  const guest = ledger(fleet[16]!);
+  for (const id of [0, 1, 16]) fleet[id]!.temper!.goal = 'Find a wingmate';
+  const side = () => 'Crimson';
+  for (let hour = 1; hour < 24; hour++) organize(fleet, [0, 16], hour, side);
+  assert.equal(guest.invitation, undefined);
+  for (let hour = 24; hour < 72 && !guest.invitation; hour++) organize(fleet, [0, 16], hour, side);
+  const invitation = ledger(fleet[16]!).invitation;
+  assert.ok(invitation);
+  assert.equal(invitation[0], 0);
+  assert.equal(guest.leader, undefined);
+  organize(fleet, [0, 16], invitation[1] + 1, side);
+  assert.equal(guest.leader, 0);
+  assert.ok(lead.partners.includes(16));
+});
 
 test('every service goal counts only the right deployments and survives reload and retirement', () => {
   for (const [key, goal] of Object.entries(objectives)) {

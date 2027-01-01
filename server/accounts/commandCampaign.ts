@@ -44,13 +44,17 @@ export interface CampaignBook {
   last?: [at: number, region: string, won: boolean, lead: number, size: number, level: number];
 }
 
-export function ledger(record: RecordOfService): CampaignBook {
-  return (record.campaign ??= {
+function freshBook(record: RecordOfService): CampaignBook {
+  return {
     leadership: Math.min(65, 25 + Math.floor(record.wins / 4)),
     stock: 0,
     partners: [],
     log: [],
-  });
+  };
+}
+
+export function ledger(record: RecordOfService): CampaignBook {
+  return (record.campaign ??= freshBook(record));
 }
 
 export function remember(book: CampaignBook, hour: number, event: Event, other: number) {
@@ -170,7 +174,8 @@ export function campaign(
   hour: number,
   nameOf: (id: number) => string,
 ): Campaign {
-  const book = ledger(record);
+  // Viewing an unflown pilot must never open a supply account.
+  const book = record.campaign ?? freshBook(record);
   const plan = policy(record, hour);
   const leader = book.leader;
   const standing =
