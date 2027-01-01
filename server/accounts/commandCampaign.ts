@@ -70,7 +70,14 @@ export function policy(record: RecordOfService, hour: number) {
     if (hour - event.at > 72 || event.at > hour) continue;
     if (
       event.kind === 'argued' &&
-      !person.stories.some((story) => story.id === event.id && story.kind === 'reconciled' && story.at >= event.at)
+      !person.stories.some(
+        (story) =>
+          story.id === event.id &&
+          story.at >= event.at &&
+          story.at <= hour &&
+          // Older watches filed a completed truce under its radio subject.
+          (story.kind === 'reconciled' || (story.kind === 'radio' && story.topic === 'truce')),
+      )
     )
       dispute = true;
     if (event.at <= recent || (event.kind !== 'won' && event.kind !== 'lost')) continue;

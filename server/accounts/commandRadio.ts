@@ -46,14 +46,16 @@ const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1
 // who opted out, a private line from an older audience or a message that was already answered.
 export function radioStatus(member: string) {
   // Anchor an unqualified follow-up to the author's most recent reply, before the reader's
-  // filters. A hidden reply cannot revive an older offer. Speaking to a person ends the thread.
+  // filters. Speaking to a person ends the thread. Only a direct answer can authorize a new
+  // seat, even if a request to cancel or change the subject received no radio response.
   return `SELECT here.*, ${listening} AS enabled, line.id AS prompt,
     CASE WHEN line.id IS NOT NULL THEN (
       SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM command_reports
           WHERE reporter = line.author_id AND line_id = prior.id)
         AND NOT EXISTS (SELECT 1 FROM chat_lines AS interruption WHERE interruption.room = here.room
           AND interruption.author_id = line.author_id AND interruption.sent_at >= prior.sent_at
-          AND (interruption.allow_radio = 0 OR interruption.audience IS NOT here.audience))
+          AND (interruption.allow_radio = 0 OR interruption.audience IS NOT here.audience
+            OR (interruption.id != line.id AND json_extract(prior.context, '$.invite') IS NOT NULL)))
         THEN prior.id END
       FROM command_radio AS prior LEFT JOIN chat_lines AS original ON original.id = prior.source
       WHERE prior.room = here.room AND prior.audience IS here.audience AND (original.author_id = line.author_id OR
@@ -189,23 +191,24 @@ export async function radio(
   const id = crypto.randomUUID();
   let join: string | undefined;
   const personal = channel === 'company' && !place.audience;
-  const returning =
+  // A greeting belongs to a particular shared mission. Skip past pilots who have already
+  // checked in, without paying for this lookup when a player is waiting for an answer.
+  const reunion =
+    !answer &&
     personal &&
     roster.invites &&
     !roster.deployed &&
     !last &&
-    eligible.find((person) => {
-      const seen = roster.contacts.find((contact) => contact.id === person.id)?.connection?.lastMission;
-      return seen && now - seen >= 3 * 86400000;
-    });
-  const greet =
-    returning &&
     (await database
       .prepare(
-        'SELECT 1 FROM command_contacts WHERE account_id=?1 AND pilot=?2 AND greeted_at<seen AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1 AND greeted_at>?3)',
+        `SELECT pilot FROM command_contacts WHERE account_id=?1 AND pilot IN (SELECT value FROM json_each(?2))
+         AND history>0 AND muted=0 AND bond!='blocked' AND greeted_at<seen AND seen<=?3-259200000
+         AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1 AND greeted_at>?3-86400000)
+         ORDER BY seen DESC,pilot LIMIT 1`,
       )
-      .bind(account, returning.id, now - 86400000)
-      .first());
+      .bind(account, JSON.stringify(eligible.map((person) => person.id)), now)
+      .first<{ pilot: string }>());
+  const returning = reunion && eligible.find((person) => person.id === reunion.pilot);
   if (answer) {
     const prompt = target ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
     const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
@@ -231,7 +234,7 @@ export async function radio(
       reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
       context = turn ? JSON.stringify(turn.thread) : null;
     }
-  } else if (returning && greet) {
+  } else if (returning) {
     speaker = returning;
     const greeting = checkIn(speaker, now, roster.contacts.find((contact) => contact.id === speaker.id)?.connection);
     reply = greeting.text;
@@ -280,7 +283,8 @@ export async function radio(
        (id, room, audience, pilot, callsign, words, sent_at, source, cadence, context, peer, exchange_id, phase)
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11, ?13, ?14, ?15, ?16 FROM (${member})
      WHERE room = ?4 AND audience IS ?5 AND ${listening}
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (?7,?14)
+       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1
+         AND pilot IN (?7,?14,json_extract(?13,'$.invite'),?18)
          AND (muted = 1 OR bond = 'blocked'))
        AND (${present}) AND (?14 IS NULL OR (${present.replaceAll('?7', '?14')}))
        AND (?10 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM chat_lines WHERE room=?4 AND sent_at > ?2 - ${quiet}))
@@ -318,17 +322,24 @@ export async function radio(
       pair,
       phase,
       prior?.pilot === speaker.id ? prior.id : null,
+      join ?? null,
     );
   if (join) {
     // A second leader may win the seat after our read. Store the same answer
     // the player sees, even when the client's next poll uses a different worker.
-    const unavailable = 'They’re already committed. Check the pads.';
+    const unavailable = 'I couldn’t add that pilot. Check Social for available crew.';
     const [saved, assigned] = await database.batch([
       transmission,
       reserve(database, account, join, now, false, 3, '', id),
       database.prepare('UPDATE command_radio SET words=?2 WHERE id=?1 AND changes()=0').bind(id, unavailable),
     ]);
-    if (!saved?.meta.changes) return previous;
+    // A mute or block between selecting the candidate and writing the confirmation can
+    // invalidate the proposal in the same poll. Do not echo the old, unfiltered invitation.
+    if (!saved?.meta.changes)
+      return mix(
+        words,
+        heard.filter((row) => !row.context || (JSON.parse(row.context) as Thread).invite !== join),
+      );
     if (!assigned?.meta.changes)
       return mix(words, [{ id, name: speaker.name, pilot: speaker.id, text: unavailable, at: now, source }, ...heard]);
   } else if (!(await transmission.run()).meta.changes) return previous;

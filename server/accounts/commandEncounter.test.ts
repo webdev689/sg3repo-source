@@ -7,7 +7,8 @@ import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { battlefield, encounter, recognition } from './commandEncounter.ts';
 import { connection, impression, pilotResult } from './commandMemory.ts';
-import { population } from './commandPopulation.ts';
+import { pilot, population, startWatch } from './commandPopulation.ts';
+import { converse } from './commandDialogue.ts';
 import { pay } from './earnings.ts';
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
@@ -143,4 +144,28 @@ test('paid room evidence builds the same personal history across a sweep without
   assert.ok(await settle(19, rescue));
   assert.equal((await state()).veterans, saved.veterans);
   assert.equal(connection(await state(), now + 19 * HOUR), undefined);
+});
+
+test('the last recruit and the most memorable rescue can be different people', () => {
+  const rescue = line(soldier());
+  const current = line(soldier('s1a2-4', 'Flare', {}), now + HOUR);
+  const time = now + HOUR;
+  const person = pilot(0, startWatch()[0]!, time);
+  const ask = (visits: (typeof rescue)[], words: string) => {
+    const memory = recognition(JSON.stringify(visits), time, time);
+    assert.ok(memory);
+    return converse(person, time, words, 'company', undefined, {
+      trust: 55,
+      respect: 60,
+      resentment: 0,
+      episodes: [],
+      ...memory.result,
+    })?.text;
+  };
+  assert.match(ask([current, rescue], 'who did I bring?') ?? '', /Flare/);
+  assert.match(ask([rescue, current], 'who flew for me?') ?? '', /Flare/);
+  assert.match(ask([current, rescue], 'remember my soldier?') ?? '', /Wick/);
+  assert.doesNotMatch(ask([rescue], 'who did I send?') ?? '', /Wick/);
+  assert.doesNotMatch(ask([current, { ...rescue, at: time }], 'who did I send?') ?? '', /Wick|Flare/);
+  assert.doesNotMatch(converse(person, time, 'who did I bring?', 'court')?.text ?? '', /Wick|Flare/);
 });

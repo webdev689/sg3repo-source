@@ -4,7 +4,8 @@ import { fieldStyles } from '../../shared/commanders.ts';
 import { begin } from '../../shared/war/war.ts';
 import { advance, nameOf, pilot, POPULATION, startWatch } from './commandPopulation.ts';
 import { campaign, ledger, policy, replenish, siteWeight, supply } from './commandCampaign.ts';
-import { coach, organize, prepareFlight, reportFlight } from './commandCircles.ts';
+import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
+import { heardRadio, witnessed } from './commandPeers.ts';
 import { HOUR } from './limits.ts';
 
 test('all 500 pilots change spending, risk and posting preferences when only one memory changes', () => {
@@ -97,6 +98,84 @@ test('a flight offer requires a later answer, a willing member and the same foun
   organize(records, [], 480, allied);
   assert.equal(member.leader, undefined);
   assert.equal(leader.protege, undefined);
+});
+
+test('a radio truce settles only that dispute, even after more ordinary radio traffic', () => {
+  const records = startWatch();
+  const person = records[0]!;
+  const calm = policy(person, 1);
+  witnessed(records, 0, 1, 2, 'objected');
+  const dispute = policy(person, 2);
+  assert.ok(dispute.tempo < calm.tempo && dispute.reserve > calm.reserve);
+  heardRadio(records, 0, 2, 'truce', 3);
+  assert.deepEqual(policy(person, 3), dispute);
+  heardRadio(records, 0, 1, 'truce', 4);
+  assert.deepEqual(policy(person, 3), dispute);
+  const archived = structuredClone(records.slice(0, 2));
+  for (const record of archived) {
+    for (const story of record.temper!.stories) if (story.topic === 'truce') story.kind = 'radio';
+  }
+  heardRadio(archived, 0, 1, 'route', 5);
+  assert.deepEqual(policy(archived[0]!, 5), calm);
+  heardRadio(records, 0, 1, 'route', 5);
+  assert.deepEqual(policy(person, 5), calm);
+  witnessed(records, 0, 1, 6, 'objected');
+  assert.deepEqual(policy(person, 6), dispute);
+});
+
+test('a wingmate can decline a rival’s coaching and flight even when both still trust the leader', () => {
+  const records = startWatch().slice(0, 4);
+  const ready = new Set(records.keys());
+  for (const [id, record] of records.entries()) {
+    const book = ledger(record);
+    book.leader = 0;
+    book.partners = [...ready].filter((index) => index !== id);
+    record.temper!.goal = 'Train the crew';
+  }
+  const trainee = records[1]!;
+  ledger(trainee).mentor = 2;
+  ledger(records[2]!).protege = 1;
+  const recruit = trainee.crew[0]!;
+  const before = recruit[1];
+  const hour = Array.from({ length: 100 }, (_unused, i) => i + 5).find(
+    (tick) => rendezvous(records, ready, tick).length,
+  );
+  assert.ok(hour);
+  for (let tick = 1; tick <= 3; tick++) witnessed(records, 1, 2, tick, 'objected');
+  assert.equal(pilot(1, trainee, 3 * HOUR).mind!.rival, nameOf(2));
+  assert.equal(pilot(2, records[2]!, 3 * HOUR).mind!.rival, undefined);
+  assert.deepEqual(rendezvous(records, ready, hour), [[0, 1, 3]]);
+  coach(records, 1, [...ready], hour, recruit);
+  assert.equal(recruit[1], before);
+  heardRadio(records, 1, 2, 'truce', hour);
+  assert.deepEqual(rendezvous(records, ready, hour), [[0, 1, 2, 3]]);
+  coach(records, 1, [...ready], hour, recruit);
+  assert.equal(recruit[1], before + 1);
+});
+
+test('a prearranged pair checks for a new rivalry before taking the same drop', () => {
+  const { fronts } = begin(1);
+  const watch = advance(startWatch(), 1, fronts, new Set());
+  const first = watch.findIndex(
+    (row, id) => id % 2 === 0 && row.order === 'On patrol' && watch[id + 1]!.order === 'On patrol',
+  );
+  assert.ok(first >= 0);
+  const other = first + 1;
+  const records = startWatch();
+  for (const index of [first, other]) {
+    const mind = records[index]!.temper!;
+    mind.flight = { id: index ^ 1, until: 5 };
+    mind.goal = 'Train the crew';
+    mind.review = 5;
+  }
+  const friendly = structuredClone(records);
+  for (let i = 0; i < 3; i++) witnessed(records, first, other, 0, 'objected');
+  advance(records, 1, fronts, new Set());
+  advance(friendly, 1, fronts, new Set());
+  for (const index of [first, other]) {
+    assert.equal(ledger(records[index]!).last, undefined);
+    assert.equal(ledger(friendly[index]!).last?.[3], first);
+  }
 });
 
 test('sales and assistance conserve AI supplies and funds, without charging a human or creating a pad', () => {

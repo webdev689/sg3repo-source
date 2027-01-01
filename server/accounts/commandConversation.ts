@@ -26,7 +26,8 @@ const questions = [
     'lesson',
     /\b(?:what did (?:we|you) learn|what have (?:we|you) learned|what went wrong|our debrief|lesson from|lessons learned|learn from our|what could we do better)\b/,
   ],
-  ['soldier', /\b(?:my (?:soldier|starfarer|recruit|trooper)|who did i bring|who did i send|who flew for me)\b/],
+  ['lastCrew', /\b(?:who did i (?:bring|send)|who flew for me|my last (?:soldier|starfarer|recruit|trooper))\b/],
+  ['soldier', /\bmy (?:soldier|starfarer|recruit|trooper)\b/],
   [
     'veteran',
     /\b(?:your (?:soldier|starfarer|trooper|oldest|best recruit|veteran)|who (?:fights|serves) for you|most experienced|veterans?|who do you send)\b/,
@@ -252,6 +253,12 @@ export function discussion(
             ? 'Our last run was ' + bond.missionSite + '.'
             : 'I don’t have a site for that run.'
           : silence,
+      );
+    case 'lastCrew':
+      if (!bond) return say(silence);
+      if (more && bond.latest) return say(bond.latest);
+      return say(
+        bond.lastSoldier ? bond.lastSoldier + ' was there on our last run.' : 'I can’t place who went on our last run.',
       );
     case 'soldier':
       if (!bond) return say(silence);

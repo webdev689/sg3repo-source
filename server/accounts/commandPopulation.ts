@@ -8,7 +8,7 @@ import { campaign, type CampaignBook, ledger, policy, replenish, siteWeight } fr
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
 import { attachment, doctrine, familiarity, fieldReport, fieldRun } from './commandExperience.ts';
 import { pilotResult } from './commandMemory.ts';
-import { agePeers, confer, debrief, heardRadio, outlook } from './commandPeers.ts';
+import { agePeers, confer, debrief, heardRadio, outlook, rivals } from './commandPeers.ts';
 import {
   disposition,
   learned,
@@ -278,6 +278,7 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     const pairing =
       ready.has(candidate) &&
       foundryOf(index) === foundryOf(candidate) &&
+      !rivals(records, index, candidate) &&
       person.goal !== 'Regroup' &&
       other.goal !== 'Regroup';
     const planned = pairing && person.flight?.id === candidate && other.flight?.id === index;
@@ -290,8 +291,6 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
       !person.flight &&
       !other.flight &&
       mate.partner === index &&
-      !person.peers.some((peer) => peer.id === candidate && peer.resentment >= 32) &&
-      !other.peers.some((peer) => peer.id === index && peer.resentment >= 32) &&
       roll(hour * 313 + index) % 100 < 10 + record.trust * 3 + other.loyalty / 4;
     const together = planned || (pairing && willing);
     launch(together ? [index, candidate] : [index]);
@@ -417,7 +416,14 @@ export async function population(database: Db, now: number) {
           develop(record, !!report.won, result?.level ?? 1);
           if (result) {
             returned(record.temper!, result);
-            fieldReport(Number(report.pilot.slice(1)), record, Math.floor(report.at / HOUR), !!report.won, result);
+            fieldReport(
+              Number(report.pilot.slice(1)),
+              record,
+              Math.floor(report.at / HOUR),
+              !!report.won,
+              result,
+              hour,
+            );
           }
         },
       );

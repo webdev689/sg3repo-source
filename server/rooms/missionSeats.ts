@@ -83,6 +83,22 @@ interface Present extends AtPads {
   review?: true;
 }
 
+// Only the leader's copy has the orders shaped by their agreements. Keep each pad's own
+// eligible roster, sharing just the published tactics for a matching pilot in the briefing and at launch.
+function assigned(each: AtPads, leader: AtPads | undefined, ours?: Foundry) {
+  const roster = reserves(each.relief, ours);
+  if (!roster.relief || !leader?.relief || leader === each) return roster;
+  return {
+    relief: roster.relief.map((soldier) => {
+      const { relief, faction } = soldier;
+      if (!relief) return soldier;
+      const tactics = leader.relief?.find((other) => other.faction === faction && other.relief?.id === relief.id)
+        ?.relief?.tactics;
+      return tactics ? { ...soldier, relief: { ...relief, tactics } } : soldier;
+    }),
+  };
+}
+
 /** Everyone on the pads first, keeping the leader at the head even while away. */
 export function rollOf(
   all: Present[],
@@ -94,6 +110,7 @@ export function rollOf(
   const away = [...present].filter((each) => !all.includes(each));
   const chief = (each: Present) => Number(each.account === leader);
   const everyone = [...all, ...away].sort((one, other) => chief(other) - chief(one));
+  const captain = everyone.find((each) => each.account === leader);
   return everyone.map((each) => {
     const { player, account, username, name, pledge, say, goers, review } = each;
     return {
@@ -102,7 +119,7 @@ export function rollOf(
       ...(review && { review }),
       squad: goers.map(({ soldier }) => soldier),
       ...beacons.report(each),
-      ...reserves(each.relief, ours),
+      ...assigned(each, captain, ours),
     };
   });
 }
@@ -190,7 +207,7 @@ function teamOf(all: readonly AtPads[], ours?: Foundry) {
     const goer = owner.goers[whose.slice(0, pad).filter((other) => other === seat).length];
     if (goer) return [{ ...goer, seat }];
     if (pad < all.length) return [];
-    const soldier = nextRelief(reserves(owner.relief, ours).relief, used);
+    const soldier = nextRelief(assigned(owner, all[0], ours).relief, used);
     if (!soldier?.relief) return [];
     return [{ seat, id: soldier.relief.id, held: null, soldier }];
   });

@@ -205,9 +205,118 @@ test('a competing crew taking the pilot at commit time changes both the immediat
   const reply = await say('yes');
   assert.ok(raced);
   assert.ok(reply);
-  assert.match(reply.text, /already committed/);
+  assert.match(reply.text, /couldn’t add that pilot/);
+  assert.ok(!reply.text.includes(response.text.split(' ')[0]!));
   const saved = (await read()).lines.find((line) => line.id === reply.id);
   assert.equal(saved?.text, reply.text);
   assert.equal((await order()).party.length, 1);
   assert.equal((await order(undefined, ben)).party[0]!.id, medic);
+});
+
+test('a delayed approval cannot rewrite an invitation won on another page', async () => {
+  const { database, propose, order, send, read, clock } = await attachment();
+  const { name } = await propose();
+  const { source } = await send('yes');
+  clock.now += 8000;
+  const batch = database.batch.bind(database);
+  let winner: string | undefined;
+  database.batch = async <Row>(statements: Statement[]) => {
+    if (statements.some((entry) => 'sql' in entry && String(entry.sql).includes('INSERT INTO command_duty'))) {
+      database.batch = batch;
+      winner = (await read()).lines.find((row) => row.source === source)?.text;
+    }
+    return batch<Row>(statements);
+  };
+  await read();
+  assert.ok(winner?.includes(name));
+  const replies = await database.prepare('SELECT words FROM command_radio WHERE source = ?1').bind(source).all();
+  assert.deepEqual(replies.results, [{ words: winner }]);
+  assert.equal((await order()).party.length, 2);
+});
+
+test('a private offer needs an answer immediately after the proposal, even when the pilot has no reply', async () => {
+  const { propose, say, order } = await attachment();
+  await propose();
+  await say('no, cancel that');
+  await say('sure');
+  assert.equal((await order()).party.length, 1);
+});
+
+test('silencing a candidate during confirmation hides their offer on the immediate response too', async () => {
+  const { database, propose, order, send, say, read, proposedPilot, clock } = await attachment();
+  const { response } = await propose();
+  const medic = await proposedPilot(response.id);
+  const repeated = await say('bring a medic');
+  assert.ok(repeated);
+  assert.equal(await proposedPilot(repeated.id), medic);
+  const { source } = await send('yes');
+  clock.now += 8000;
+  const batch = database.batch.bind(database);
+  let raced = false;
+  database.batch = async <Row>(statements: Statement[]) => {
+    if (statements.some((entry) => 'sql' in entry && String(entry.sql).includes('INSERT INTO command_duty'))) {
+      database.batch = batch;
+      await order('mute:' + medic);
+      raced = true;
+    }
+    return batch<Row>(statements);
+  };
+  const immediate = await read();
+  assert.ok(raced);
+  for (const feed of [immediate, await read()]) {
+    assert.ok(!feed.lines.some((line) => line.id === response.id || line.id === repeated.id));
+    assert.ok(!feed.lines.some((line) => line.text.includes(response.text.split(' ')[0]!)));
+    assert.doesNotMatch(
+      feed.lines.find((line) => line.source === source)?.text ?? '',
+      /already committed|check the pads/i,
+    );
+  }
+  assert.equal((await order()).party.length, 1);
+});
+
+test('an earlier reunion never crowds out a different returning pilot or appears in a hosted room', async () => {
+  const { id, clock, order, database, read, say, rows } = await attachment();
+  const other = (await order()).court[0]!;
+  const roster = (await order('invite:' + other.id)).party;
+  assert.equal(roster.length, 2);
+  const day = 86400000;
+  clock.now = 12 * day;
+  await database
+    .prepare('UPDATE command_duty SET until=?1')
+    .bind(clock.now + day)
+    .run();
+  await database
+    .prepare('UPDATE command_population SET hour=?1')
+    .bind(Math.floor(clock.now / 3600000))
+    .run();
+  for (const [index, pilot] of roster.entries()) {
+    await database
+      .prepare(
+        `INSERT INTO command_contacts(account_id,pilot,history,memory,seen,greeted_at)
+      VALUES (?1,?2,1,'Our last defense.',?3,?4)
+      ON CONFLICT(account_id,pilot) DO UPDATE SET history=1,memory=excluded.memory,
+        seen=excluded.seen,greeted_at=excluded.greeted_at`,
+      )
+      .bind(id, pilot.id, clock.now - 6 * day, index === 0 ? clock.now - 3 * day : 0)
+      .run();
+  }
+  const start = Math.ceil(clock.now / 115000);
+  for (let step = 0; step < 30; step++) {
+    clock.now = (start + step) * 115000 + 2000;
+    const feed = await read();
+    if (!feed.lines.length) continue;
+    const first = feed.lines.at(-1)!;
+    assert.equal(first.pilot, roster[1]!.id);
+    assert.match(first.text, /days since/);
+    assert.equal(await rows('command_radio'), 1);
+    const debrief = await say('yes');
+    assert.ok(debrief);
+    assert.equal(debrief.text, 'Our last defense.');
+    assert.equal(debrief.pilot, first.pilot);
+    await order('host:');
+    const hosted = await read();
+    assert.ok(!hosted.lines.some((line) => line.id === first.id || line.id === debrief.id));
+    return;
+  }
+  assert.fail('No returning pilot spoke');
 });

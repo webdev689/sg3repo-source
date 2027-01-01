@@ -45,6 +45,13 @@ function regard(peer: Bond) {
   return peer.affinity + peer.trust + peer.respect - peer.resentment * 2;
 }
 
+// A flight or a drill needs both pilots' consent, even when the offer predates the dispute.
+export function rivals(records: RecordOfService[], first: number, second: number) {
+  const resents = (index: number, other: number) =>
+    records[index]!.temper!.peers.some((peer) => peer.id === other && peer.resentment >= 32);
+  return resents(first, second) || resents(second, first);
+}
+
 function intensity(peer: Bond, hour: number) {
   return Math.abs(regard(peer) - 150) - Math.max(0, hour - peer.at) / 2;
 }
@@ -67,7 +74,10 @@ function bond(person: Temper, index: number, hour: number): Bond {
 function recall(person: Temper, event: Story) {
   // Keep one landmark even after the rolling set has filled. It must have been witnessed.
   if ((event.kind === 'won' || event.kind === 'reconciled') && !person.landmark) person.landmark = event;
-  const prior = person.stories.findIndex((old) => old.id === event.id && old.kind === event.kind);
+  const prior = person.stories.findIndex((old) => {
+    const kind = old.kind === 'radio' && old.topic === 'truce' ? 'reconciled' : old.kind;
+    return old.id === event.id && kind === event.kind;
+  });
   if (prior >= 0) {
     if (person.stories[prior]!.at > event.at) return;
     person.stories.splice(prior, 1);
@@ -346,7 +356,8 @@ export function heardRadio(records: RecordOfService[], index: number, other: num
       adjust(peer, 2, 2, -1, 4);
       person.spirit = rating(person.spirit + (topic === 'nerves' ? 8 : 2));
     }
-    recall(person, { at: hour, kind: 'radio', id: listener, topic });
+    // Routine radio traffic must not replace a truce and revive a settled argument.
+    recall(person, { at: hour, kind: topic === 'truce' ? 'reconciled' : 'radio', id: listener, topic });
   }
 }
 
@@ -373,6 +384,7 @@ function describe(story: Story, nameOf: (id: number) => string) {
     case 'advised':
       return 'I traded field notes with ' + name + '.';
     case 'reconciled':
+      if (story.topic === 'truce') return name + ' and I ' + radioSubjects.truce + '.';
       return name + ' and I finally cleared the air.';
     case 'raced':
       return name + ' and I challenged each other to a race.';

@@ -86,6 +86,8 @@ export interface Connection {
   resentment: number;
   episodes: string[];
   soldier?: string;
+  /** A verified recruit from the last shared mission, independent of the strongest memory. */
+  lastSoldier?: string;
   lesson?: string;
   lastMission?: number;
   missionSite?: string;

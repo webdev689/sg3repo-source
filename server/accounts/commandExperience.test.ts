@@ -4,7 +4,8 @@ import { type FieldDoctrine, POPULATION, fieldStyles } from '../../shared/comman
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
 import { doctrine, fieldReport, fieldRun, familiarity, attachment } from './commandExperience.ts';
-import { nameOf, pilot, startWatch } from './commandPopulation.ts';
+import { nameOf, pilot, population, startWatch } from './commandPopulation.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
 import { nextWatch, risk, seedOf } from './commandTemper.ts';
 import { HOUR } from './limits.ts';
 import type { PilotResult } from './commandMemory.ts';
@@ -67,6 +68,33 @@ test('identical pilots diverge after a missed extraction, a clean win and a resc
   fieldReport(0, missed, 3, false, { ...outcome, status: 'left' });
   assert.equal(missed.temper!.field!.fear, 0);
   assert.equal(doctrine(0, missed, 5000).landmark, undefined);
+});
+
+test('a delayed first report earns career credit without granting a fresh rescue bond', async () => {
+  const database = sqliteForTests();
+  const now = 5000 * HOUR;
+  await database
+    .prepare(`INSERT INTO command_flights(receipt,owner,pilots,until) VALUES('seat','owner','["p0","p1","p2"]',?1)`)
+    .bind(now + 4 * HOUR)
+    .run();
+  const before = await population(database, now);
+  for (const [id, when] of [HOUR, now - 8 * 24 * HOUR, now].entries()) {
+    assert.equal(before[id]!.temper!.field, undefined);
+    await database
+      .prepare("INSERT INTO command_sorties(receipt,pilot,at,won,result) VALUES('drop',?1,?2,1,?3)")
+      .bind('p' + id, when, JSON.stringify({ ...outcome, aid: true }))
+      .run();
+  }
+  const after = await population(database, now + HOUR);
+  const fields = after.slice(0, 3).map((row, id) => {
+    assert.equal(row.xp, before[id]!.xp + 393);
+    return doctrine(id, row, 5001);
+  });
+  assert.equal(fields[0]!.history, undefined);
+  assert.equal(fields[0]!.veteran, undefined);
+  assert.equal(fields[1]!.veteran, undefined);
+  assert.match(fields[1]!.landmark!, /helped a squadmate/);
+  assert.ok(fields[2]!.veteran);
 });
 
 test('a lost veteran is remembered by enlistment number, the replacement starts fresh, and the other berths stay intact', () => {

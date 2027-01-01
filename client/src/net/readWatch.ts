@@ -71,7 +71,7 @@ function history(bond: Contact['connection']) {
     !Array.isArray(bond.episodes) ||
     bond.episodes.length > 8 ||
     !bond.episodes.every(words) ||
-    ![bond.lesson, bond.soldier, bond.missionSite].every(optional) ||
+    ![bond.lesson, bond.soldier, bond.lastSoldier, bond.missionSite].every(optional) ||
     (bond.lastMission !== undefined && !count(bond.lastMission)) ||
     !optional(bond.latest) ||
     !optional(bond.outcome)

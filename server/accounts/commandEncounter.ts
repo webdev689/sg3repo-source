@@ -92,7 +92,10 @@ export function encounter(game: string, sortie: Sortie, visitor?: Sent): Veteran
 export function recognition(raw: string | undefined, seen: number, now: number) {
   if (!raw) return;
   const notes = JSON.parse(raw) as Veteran[];
-  const latest = notes.find((item) => item.at === seen);
+  const current = notes.filter((item) => item.at === seen);
+  // Equal timestamps cannot establish which of two different crews flew last.
+  const latest = current.length === 1 ? current[0] : undefined;
+  let lastSoldier: string | undefined;
   const place = latest && location(latest.region);
   const site = latest && place && assignment(latest.order) ? latest.order + ' at ' + place : undefined;
   let highlight: Veteran | undefined;
@@ -102,12 +105,13 @@ export function recognition(raw: string | undefined, seen: number, now: number) 
       continue;
     const prior = notes.filter((entry) => entry.member === item.member && entry.call === item.call).length;
     const strength = impact[item.deed] + Math.min(3, prior - 1) - Math.max(0, now - item.at) / (28 * 24 * HOUR);
+    if (strength > 0 && item === latest && site) lastSoldier = item.call;
     if (strength > 0 && strength > best) {
       best = strength;
       highlight = item;
     }
   }
-  const result = { lastMission: seen, ...(site && { missionSite: site }) };
+  const result = { lastMission: seen, ...(site && { missionSite: site }), ...(lastSoldier && { lastSoldier }) };
   if (!highlight?.call || !highlight.deed) return { result, bonus: 0 };
   const spot = location(highlight.region);
   if (!spot) return { result, bonus: 0 };

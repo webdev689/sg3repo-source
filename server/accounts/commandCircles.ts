@@ -2,13 +2,12 @@
 // while only available, consenting pilots can answer the leader's call to fly.
 import type { RecordOfService } from './commandPopulation.ts';
 import { ledger, policy, remember, supply, type CampaignBook } from './commandCampaign.ts';
-import { witnessed } from './commandPeers.ts';
+import { rivals, witnessed } from './commandPeers.ts';
 import { pace, rating, roll } from './commandTemper.ts';
 
 type Fleet = RecordOfService[];
 type Side = (id: number) => string;
 const tie = (record: RecordOfService, id: number) => record.temper!.peers.find((item) => item.id === id);
-const conflict = (record: RecordOfService, id: number) => (tie(record, id)?.resentment ?? 0) >= 32;
 
 function score(record: RecordOfService) {
   const person = record.temper!;
@@ -18,7 +17,7 @@ function score(record: RecordOfService) {
 function accept(record: RecordOfService, captain: RecordOfService, id: number, hour: number) {
   const person = record.temper!;
   const peer = tie(record, id);
-  if (conflict(record, id) || person.goal === 'Regroup' || (peer?.trust ?? 50) < 40) return false;
+  if (person.goal === 'Regroup' || (peer?.trust ?? 50) < 40) return false;
   const warning = person.heard?.story.id === id && person.heard.story.kind === 'argued' ? 12 : 0;
   const risk = policy(record, hour).danger < 0 && policy(captain, hour).danger > 0 ? 15 : 0;
   return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 >= 82 + warning + risk;
@@ -52,7 +51,7 @@ function appoint(records: Fleet, members: number[], lead: number, hour: number) 
     const recruit = rank[rank.length - slot - 1]!;
     const senior = records[veteran]!;
     const junior = records[recruit]!;
-    if (senior.xp - junior.xp < 500 || conflict(senior, recruit) || conflict(junior, veteran)) continue;
+    if (senior.xp - junior.xp < 500 || rivals(records, veteran, recruit)) continue;
     ledger(senior).protege = recruit;
     ledger(junior).mentor = veteran;
   }
@@ -66,7 +65,7 @@ function review(records: Fleet, lead: number, hour: number, roster: Set<number>)
     const mate = records[id]!;
     const partner = ledger(mate);
     const awake = roster.has(lead) && roster.has(id);
-    const dispute = conflict(captain, id) || conflict(mate, lead);
+    const dispute = rivals(records, lead, id);
     if (awake && dispute) {
       const cordial = captain.temper!.warmth + mate.temper!.warmth + mate.temper!.loyalty;
       if (cordial >= 160 && roll(id + hour * 307) % 100 < 44) {
@@ -122,8 +121,8 @@ function answer(records: Fleet, index: number, hour: number, active: Set<number>
   delete book.invitation;
   if (
     !accept(record, captain, from, hour) ||
-    conflict(captain, index) ||
-    circle.partners.some((id) => conflict(record, id) || conflict(records[id]!, index))
+    rivals(records, index, from) ||
+    circle.partners.some((id) => rivals(records, index, id))
   ) {
     remember(book, hour, 'declined', from);
     return;
@@ -164,7 +163,7 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
     if (
       partner.invitation ||
       partner.leader !== undefined ||
-      conflict(record, id) ||
+      rivals(records, index, id) ||
       book.log.some(([when, event, other]) => other === id && event === 'asked' && hour - when < 24)
     )
       continue;
@@ -228,7 +227,7 @@ export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
     for (const id of willing) {
       if (id === officer) continue;
       const row = records[id]!;
-      if (conflict(row, officer) || conflict(captain, id)) continue;
+      if (group.some((member) => rivals(records, member, id))) continue;
       if (plan.danger > 0 && policy(row, hour).danger < 0 && (tie(row, officer)?.trust ?? 50) < 65) {
         remember(ledger(row), hour, 'objected', officer);
         witnessed(records, id, officer, hour, 'objected');
@@ -280,7 +279,7 @@ export function reportFlight(records: Fleet, group: number[], hour: number, won:
 export function coach(records: Fleet, id: number, group: number[], hour: number, soldier: [number, number, number]) {
   const book = ledger(records[id]!);
   const teacher = book.mentor;
-  if (teacher === undefined || !group.includes(teacher) || conflict(records[teacher]!, id)) return;
+  if (teacher === undefined || !group.includes(teacher) || rivals(records, teacher, id)) return;
   soldier[1] += 1;
   remember(book, hour, 'studied', teacher);
   remember(ledger(records[teacher]!), hour, 'trained', id);

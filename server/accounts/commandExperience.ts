@@ -81,8 +81,9 @@ function observe(
   flags: number,
   region: string | undefined,
   order: Assignment | undefined,
+  watch = hour,
 ) {
-  if (!Number.isSafeInteger(hour) || hour < 0) return;
+  if (!Number.isSafeInteger(hour) || hour < 0 || hour > watch) return;
   const person = disposition(index, record);
   const mind = experience(person, hour);
   const success = !!(flags & won);
@@ -109,8 +110,8 @@ function observe(
                 : !success
                   ? 36
                   : 18;
-  // A late payment can fill a historical gap. Do not reopen an old wound as if it happened today.
-  const strength = Math.max(0, 1 - Math.max(0, mind.hour - hour) / (day * 7));
+  // A first report can be months late. Its receipt time must not become the pilot's clock.
+  const strength = Math.max(0, 1 - (Math.max(watch, mind.hour) - hour) / (day * 7));
   mind.hour = Math.max(hour, mind.hour);
   mind.fear = rating(mind.fear + injury * strength);
   // Practice and confidence give diminishing returns. A repeated routine flight should
@@ -155,6 +156,7 @@ export function fieldReport(
   hour: number,
   success: boolean,
   result: PilotResult | undefined,
+  watch = hour,
 ) {
   if (!result) return;
   const flags =
@@ -165,7 +167,7 @@ export function fieldReport(
     (result.rescued ? rescued : 0) |
     (result.lastStand ? stood : 0) |
     ((result.level ?? 0) >= 3 ? hard : 0);
-  observe(index, record, hour, deployed, flags, result.region, assignment(result.order));
+  observe(index, record, hour, deployed, flags, result.region, assignment(result.order), watch);
 }
 
 export function familiarity(person: Temper, region: string) {
