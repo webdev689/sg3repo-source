@@ -3,8 +3,9 @@ use super::comments::Comment;
 /// Characters after which a slash starts a regular expression rather than a division.
 const REGEX_CAN_FOLLOW: &str = "(,=:[!&|?{};+-*%<>~^";
 
-/// The comments of a TypeScript or JavaScript file. Strings, template literals and regular expressions are skipped,
-/// so their contents are never read as comments; consecutive `//` lines that stand alone form one comment.
+/// The comments of a TypeScript or JavaScript file. Strings, regular expressions and the text of template literals are
+/// skipped, so their contents are never read as comments, while the code in a template's `${ }` is read as any other;
+/// consecutive `//` lines that stand alone form one comment.
 pub fn script_comments(text: &str) -> Vec<Comment> {
     let chars: Vec<char> = text.chars().collect();
     let mut comments: Vec<Comment> = Vec::new();
@@ -13,6 +14,8 @@ pub fn script_comments(text: &str) -> Vec<Comment> {
     let mut line_has_code = false;
     let mut last_standalone_line: Option<usize> = None;
     let mut previous_significant: Option<char> = None;
+    // the braces open in each `${ }` the scan is inside, innermost last
+    let mut inside: Vec<usize> = Vec::new();
     while index < chars.len() {
         let current = chars[index];
         let next = chars.get(index + 1).copied();
@@ -41,17 +44,34 @@ pub fn script_comments(text: &str) -> Vec<Comment> {
             comments.push(Comment { lines });
             last_standalone_line = None;
             index = (end + 2).min(chars.len());
-        } else if current == '"' || current == '\'' || current == '`' {
+        } else if current == '"' || current == '\'' {
             let (end, crossed) = skip_string(&chars, index, current);
             line += crossed;
             line_has_code = true;
             previous_significant = Some('"');
+            index = end;
+        } else if current == '`' || (current == '}' && inside.last() == Some(&0)) {
+            if current == '}' {
+                inside.pop();
+            }
+            let (end, crossed, opens) = skip_template(&chars, index);
+            line += crossed;
+            line_has_code = true;
+            previous_significant = Some(if opens { '{' } else { '"' });
+            if opens {
+                inside.push(0);
+            }
             index = end;
         } else if current == '/' && previous_significant.is_none_or(|ch| REGEX_CAN_FOLLOW.contains(ch)) {
             line_has_code = true;
             previous_significant = Some('"');
             index = skip_regex(&chars, index);
         } else {
+            match (current, inside.last_mut()) {
+                ('{', Some(braces)) => *braces += 1,
+                ('}', Some(braces)) => *braces -= 1,
+                _ => {}
+            }
             if !current.is_whitespace() {
                 line_has_code = true;
                 let is_value_end = current.is_alphanumeric() || matches!(current, '_' | '$' | ')' | ']');
@@ -63,34 +83,47 @@ pub fn script_comments(text: &str) -> Vec<Comment> {
     comments
 }
 
-/// Skips a quoted string or a template literal (with its `${ }` parts), returning where it ends and the lines it
-/// crossed.
+/// Skips a quoted string, returning where it ends and the lines it crossed.
 fn skip_string(chars: &[char], start: usize, quote: char) -> (usize, usize) {
     let mut position = start + 1;
     let mut crossed = 0;
-    let mut depth = 0;
     while position < chars.len() {
         let current = chars[position];
         if current == '\\' {
             crossed += usize::from(chars.get(position + 1) == Some(&'\n'));
             position += 2;
-            continue;
-        }
-        if current == '\n' {
-            if quote != '`' {
-                return (position, crossed);
-            }
-            crossed += 1;
-        } else if quote == '`' && current == '$' && chars.get(position + 1) == Some(&'{') {
-            depth += 1;
-        } else if quote == '`' && current == '}' && depth > 0 {
-            depth -= 1;
-        } else if current == quote && depth == 0 {
+        } else if current == '\n' {
+            return (position, crossed);
+        } else if current == quote {
             return (position + 1, crossed);
+        } else {
+            position += 1;
         }
-        position += 1;
     }
     (position, crossed)
+}
+
+/// Skips a template literal's text from the backtick or the `}` at `start`, as far as its closing backtick or the next
+/// `${`. Returns where that ends, the lines it crossed, and whether it stopped at a `${`.
+fn skip_template(chars: &[char], start: usize) -> (usize, usize, bool) {
+    let mut position = start + 1;
+    let mut crossed = 0;
+    while position < chars.len() {
+        let current = chars[position];
+        let next = chars.get(position + 1);
+        if current == '\\' {
+            crossed += usize::from(next == Some(&'\n'));
+            position += 2;
+        } else if current == '`' {
+            return (position + 1, crossed, false);
+        } else if current == '$' && next == Some(&'{') {
+            return (position + 2, crossed, true);
+        } else {
+            crossed += usize::from(current == '\n');
+            position += 1;
+        }
+    }
+    (position, crossed, false)
 }
 
 fn skip_regex(chars: &[char], start: usize) -> usize {
@@ -137,6 +170,25 @@ mod tests {
     fn strings_templates_and_regexes_are_not_comments() {
         let text = "const url = 'https://example.com';\nconst t = `a // ${f('/* x */')} b`;\nconst re = /\\/\\/[/]/g;\nconst half = width / 2; // real\n";
         assert_eq!(bodies(text), vec![vec![" real"]]);
+    }
+
+    #[test]
+    fn a_comment_after_any_template_is_found() {
+        for template in [
+            "`{${x}}`",
+            "`a ${list.map((x) => `{${x}}`)} b`",
+            "`${f({ a: { b: 1 } })}`",
+            "`${name.replace(/'/g, '`')} // ${/[`}]/.test(`}`)}`",
+            "`\\${ ${'}'} \\``",
+        ] {
+            let text = format!("const t = {template};\n// after\n");
+            assert_eq!(bodies(&text), vec![vec![" after"]], "{template}");
+        }
+    }
+
+    #[test]
+    fn a_comment_in_the_code_of_a_template_is_found() {
+        assert_eq!(bodies("const t = `a ${f(/* inner */ x)} /* text */`;\n"), vec![vec![" inner "]]);
     }
 
     #[test]
