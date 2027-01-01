@@ -510,6 +510,8 @@ test('focus loss, hiding the page and returning from the squad cancel unconfirme
       key('e', 'KeyE');
       key('q', 'KeyQ');
     },
+    // A Mac says Command was let go, and never that the key was.
+    () => up('Meta', 'MetaLeft'),
   ]) {
     key('d', 'KeyD');
     reset();
@@ -518,7 +520,7 @@ test('focus loss, hiding the page and returning from the squad cancel unconfirme
     frame(performance.now() + 50);
     assert.match(root().querySelector('#brRead').innerHTML, />Landing</);
   }
-  assert.deepEqual(actions(asked), ['aim', 'aim', 'aim']);
+  assert.deepEqual(actions(asked), ['aim', 'aim', 'aim', 'aim']);
 });
 
 test('the flank button sends the surveyed point and disappears when the supply route is lost', () => {

@@ -406,6 +406,8 @@ function openBriefing(
   document.addEventListener(
     'keyup',
     (event) => {
+      // A Mac says nothing of a key let go while Command is down, so where the landing was let go is not known.
+      if (event.key === 'Meta' && drive.keyed()) cancel();
       drive.release(letters[event.code] ?? event.key);
       drive.release(event.key);
       drive.hurry(event.shiftKey);
