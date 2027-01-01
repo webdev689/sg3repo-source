@@ -179,3 +179,44 @@ test('updates through a different parser retire the old concept without losing e
   assert.equal(converse(book, 1, 3, 'Is the lantern green?').answer, 'no');
   assert.match(converse(restore(book), 1, 4, 'What color was the lantern before?').text, /green/);
 });
+
+test('a request can name its note before asking for the contents or source without changing the facts', () => {
+  const sender = send(0),
+    other = notebook(),
+    receiver = notebook();
+  assert.ok(exchange(sender, receiver, 0, 5, 1));
+  converse(other, 2, 1, 'A message for the next crew. The ferry captain is Bren.');
+  assert.ok(exchange(other, receiver, 2, 5, 1));
+  for (const query of [
+    'Someone left a memo about the harbor symbol. What does it say?',
+    'I found a note regarding the harbor symbol! Read it back to me.',
+    'What did the message about the harbor symbol say?',
+    'The message is about the harbor symbol. What did it say?',
+    'What does the harbor symbol memo say?',
+  ]) {
+    const copy = restore(receiver);
+    const reply = converse(copy, 5, 2, query);
+    assert.match(reply.text, /kestrel/, query);
+    assert.equal(reply.source, 0);
+    assert.deepEqual(copy.memory12?.rows, receiver.memory12?.rows);
+    assert.equal(converse(copy, 5, 2, 'Who told you?').source, 0);
+  }
+  const author = converse(restore(receiver), 5, 2, 'I found a message on the harbor symbol. Who sent it?');
+  assert.equal(author.source, 0);
+  assert.match(author.text, /day 1/);
+  assert.doesNotMatch(author.text, /kestrel/);
+  assert.match(converse(restore(sender), 0, 2, 'A note about the harbor symbol. What does it say?').text, /kestrel/);
+  for (const query of [
+    'I have a message. What did the ferry captain say?',
+    'I have a note about the harbor symbol keeper. What does it say?',
+    'What did the missing ship memo say?',
+    'A memo about the harbor symbol. Is the ferry captain still here?',
+    'A memo about the harbor symbol and ferry captain. What does it say?',
+  ]) {
+    const reply = converse(restore(receiver), 5, 2, query);
+    assert.doesNotMatch(reply.text, /kestrel|bren/i, query);
+    assert.equal(reply.source, undefined);
+  }
+  assert.ok(exchange(send(3, 'owl'), receiver, 3, 5, 2));
+  assert.equal(converse(receiver, 5, 2, 'A note about the harbor symbol. What did it say?').kind, 'uncertain');
+});

@@ -55,31 +55,57 @@ function memo(book: Notebook, line: string): Thought | undefined {
     };
   }
   const query = trim(line);
-  const facts = facts12(book);
+  // The first sentence can name a memo and the second ask for its contents.
+  // Split only a complete readback or citation request. Other questions must
+  // never borrow the memo's subject or fall back to unrelated mail.
+  const clauses = query.split(/[.!?]+ +/);
+  const tail = clauses.at(-1)!;
+  const read =
+    /^(?:what (?:does|did) (?:it|that|the (?:note|message|memo)) say|(?:can you |could you |please )?read (?:it|that)(?: back)?(?: to me)?)$/;
+  const sender = /^who (?:sent|wrote|left|passed|relayed) (?:it|that|the (?:message|memo|note))$/;
+  const split = clauses.length === 2 && (read.test(tail) || sender.test(tail));
+  if (clauses.length > 1 && !split) return;
+  const request = split ? clauses[0]! : query;
   const direct =
     /\b(?:notes?|memos?|messages?|word from|word about|relayed|pass(?:ed)? (?:it |this )?(?:on|along)|told you by)\b/.test(
-      query,
+      request,
     );
-  if (!asking.test(query) && !line.includes('?')) return;
+  if (split ? !direct : !asking.test(query) && !line.includes('?')) return;
+  const facts = facts12(book);
   const all = facts.filter((fact) => fact.relation === 'message' && !fact.retired);
-  if (!all.length) return;
   // A subject mention is not a request for every piece of mail about it.
-  // "Who is the inspector?" can use a received note. A question about the
-  // inspector's schedule must go to the ordinary query resolver instead.
-  const named = /\b(?:about|for|on|concerning|regarding) (.+)$/.exec(query)?.[1];
-  const source = /^(?:who (?:told|said|gave|reported|sent|shared|passed|relayed)|where did you hear)/.test(query);
-  const implicit = /^(?:what|who)(?:'s| is| was| are| were) (.+)$/.exec(query)?.[1];
-  const topic = direct || source ? named : implicit;
-  if (!direct && !topic) return;
+  const source = split
+    ? sender.test(tail)
+    : /^(?:who (?:told|said|gave|reported|sent|shared|passed|relayed|wrote|left)|where did you hear)/.test(request);
+  const named = /\b(?:about|for|on|concerning|regarding) (.+)$/.exec(request)?.[1];
+  const titled = /^what (?:does|did) (?:the |that |my )?(.+) (?:memo|note|message) say$/.exec(request)?.[1];
+  const implicit = /^(?:what|who)(?:'s| is| was| are| were) (.+)$/.exec(request)?.[1];
+  const topic = direct || source ? (named?.replace(/ say$/, '') ?? titled) : implicit;
+  if (
+    !topic &&
+    (!direct ||
+      !(
+        read.test(request) ||
+        sender.test(request) ||
+        /^(?:what (?:was|is)|did you get|have you got) (?:a |the |my |that |any )?(?:messages?|notes?|memos?)$/.test(
+          request,
+        )
+      ))
+  )
+    return;
   const matched = mentions(
-    query,
+    request,
     all.map((fact) => fact.subject),
   );
   if (matched.length > 1) return;
   if (topic) {
     const name = matched[0];
-    if (!name || ![name, name + 's', name + 'es', name.replace(/y$/, 'ies')].includes(bare(topic))) return;
+    if (!name || ![name, name + 's', name + 'es', name.replace(/y$/, 'ies')].includes(bare(topic))) {
+      if (direct) return { kind: 'clarify', text: 'I can’t match that to a single message. What was the subject?' };
+      return;
+    }
   }
+  if (!all.length) return;
   const item = matched.length
     ? all.find((fact) => fact.subject === matched[0])
     : (all.find((fact) => fact.subject === focus12(book)) ?? all[0]);
