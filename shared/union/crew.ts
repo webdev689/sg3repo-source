@@ -175,6 +175,20 @@ export function leave(state: Registry, house: House, member: Member) {
   if (!house.size) dissolve(state, house);
   tally(state, 'left');
 }
+/** The lines of a log that name a Union, a culture or a planet, and no commander. */
+const unmanned =
+  /^(?:Signed an|Declared a|Returned to|Diverted to) |^\w+ now leads? the watch | (?:proposed an alliance|requested assistance on .+|answered the call over .+)\.$/;
+/** A line of a log without the callsign `name`, taken out only where `remember` is given a commander's: callsigns are
+ *  short and free to choose, so one is often a word of the line, or a part of another commander's or of a Union's. */
+function withoutPilot(line: string, name: string) {
+  if (unmanned.test(line)) return line;
+  const placed = new RegExp(
+    `(?:^|(?<= taught | took command from ))${name}(?= |,)` +
+      `|(?<= appointed )${name}(?= as )|(?<= returned )${name}(?= to )|(?<=, )${name}(?=,| won on | fell back from )`,
+    'g',
+  );
+  return line.replace(placed, 'Retired pilot');
+}
 
 export function erase(state: Registry, id: string) {
   const member = has(state.members, id);
@@ -200,6 +214,6 @@ export function erase(state: Registry, id: string) {
       if (edit.before) edit.before.by = redact(edit.before.by);
       if (edit.after) edit.after.by = redact(edit.after.by);
     }
-    for (const row of [...house.log, ...house.annals]) row.text = row.text.split(member.name).join('Retired pilot');
+    for (const row of [...house.log, ...house.annals]) row.text = withoutPilot(row.text, member.name);
   }
 }
