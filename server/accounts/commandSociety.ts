@@ -2,6 +2,7 @@
 // 25 copies or a second transaction. Lookups belong to this particular snapshot.
 import { describeSteps, matchesPlan, validPlan } from '../../shared/commandPlan.ts';
 import { location } from './commandEncounter.ts';
+import { familiarRoute } from './commandTrends.ts';
 import { discoveries } from './commandDiscovery.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { rating } from './commandTemper.ts';
@@ -241,7 +242,7 @@ function evolve(records: RecordOfService[], ids: number[], book: UnionBook, hour
           break;
       }
     }
-    preserve(id, row, book, hour);
+    if (row.retired === undefined) preserve(id, row, book, hour);
   }
   chronicle(book, highlights, hour);
   // Distinct habits take hold over many encounters. Small changes in the
@@ -313,11 +314,12 @@ function chosen(row: RecordOfService, hour: number) {
   return;
 }
 
-export function unionWeight(record: RecordOfService, hour: number, region: string) {
+export function unionWeight(record: RecordOfService, hour: number, region: string, squad?: readonly number[]) {
+  const regular = familiarRoute(record, hour, region, squad);
   const report = chosen(record, hour);
-  if (!report || report[1] !== region || !record.temper) return 0;
+  if (!report || report[1] !== region || !record.temper) return regular;
   const age = Math.max(0, 1 - (hour - report[0]) / (30 * day));
-  return Math.round(verdict(record, report).preference * age);
+  return regular + Math.round(verdict(record, report).preference * age);
 }
 
 export function society(record: RecordOfService, hour: number) {

@@ -4,7 +4,7 @@ import { encodePlan, matchesPlan, steps, visibleScene } from '../../shared/comma
 import { imaginedScene } from './commandDiscoveryTalkScene.ts';
 import { trialOutcome } from './commandRehearsal.ts';
 import { roll, seedOf } from './commandTemper.ts';
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 
 export function scenarioCue(line: string) {
   if (!/^(?:what if|suppose|and if|how about|instead|what about|but what if)\b/.test(line)) return;
@@ -34,7 +34,7 @@ export function projection(id: number, scene: number, a: number, b: number, togg
   if (
     !Number.isInteger(id) ||
     id < 0 ||
-    id >= POPULATION ||
+    id >= PILOT_LIMIT ||
     !matchesPlan(a, scene) ||
     !matchesPlan(b, scene) ||
     !visibleScene(toggle) ||

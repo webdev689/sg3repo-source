@@ -152,6 +152,76 @@ function passAlong(from: Temper, source: number, listener: Temper, other: number
   impression.respect = rating(impression.respect + (story.kind === 'argued' ? -3 : 3));
 }
 
+// A listener distinguishes a reliable first-hand account from gossip. A
+// later run with the subject decides the matter, even after a disagreement.
+const impressions = {
+  won: [5, 'We’ve won together. I’d fly with them again.'],
+  lost: [0, 'We had a rough drop. I’m not blaming anybody.'],
+  helped: [6, 'We talked through a rough patch. I remember things like that.'],
+  stocked: [6, 'We shared supplies before a drop. I know I can count on them.'],
+  drilled: [4, 'We’ve trained together. We know each other’s moves.'],
+  argued: [-7, 'We disagreed over a route. I’d want that settled first.'],
+  reconciled: [4, 'We talked it through. I’d give them another chance.'],
+} as const;
+
+function verdict(record: RecordOfService, other: number, hour: number) {
+  const person = record.temper!;
+  const direct = person.stories
+    .filter(
+      (event) =>
+        event.id === other && event.at <= hour && hour - event.at <= 7 * 24 && Object.hasOwn(impressions, event.kind),
+    )
+    .sort((a, b) => b.at - a.at)[0];
+  if (direct) {
+    const [weight, words] = impressions[direct.kind as keyof typeof impressions];
+    return { weight, words, direct: true };
+  }
+  const heard = person.heard;
+  const source = heard && person.peers.find((peer) => peer.id === heard.source);
+  if (
+    !heard ||
+    !source ||
+    source.trust < 50 ||
+    source.resentment >= 25 ||
+    source.at > hour ||
+    heard.story.id !== other ||
+    heard.story.at > hour ||
+    hour - heard.story.at > 72
+  )
+    return;
+  const report = impressions[heard.story.kind as keyof typeof impressions];
+  if (!report || !report[0]) return;
+  return {
+    weight: Math.trunc(report[0] / 2),
+    words:
+      report[0] > 0
+        ? 'Someone I trust spoke well of them. I’d give them a shot.'
+        : 'I heard they had a falling out. I’d want their side of it.',
+    direct: false,
+  };
+}
+export function opinionOf(record: RecordOfService, other: number, hour: number) {
+  return verdict(record, other, hour)?.weight ?? 0;
+}
+
+// Keep the source distinction in the reply without identifying a private contact.
+export function wordOfMouth(record: RecordOfService, hour: number) {
+  const person = record.temper!;
+  const answers: string[] = [];
+  for (const event of [...person.stories].sort((a, b) => b.at - a.at)) {
+    const opinion = verdict(record, event.id, hour);
+    if (opinion?.direct) {
+      answers.push('One of my wingmates comes to mind. ' + opinion.words);
+      break;
+    }
+  }
+  if (person.heard) {
+    const report = verdict(record, person.heard.story.id, hour);
+    if (report && !report.direct) answers.push('There’s a pilot I’ve heard about. ' + report.words);
+  }
+  return answers;
+}
+
 function prefer(record: RecordOfService, other: number) {
   const person = record.temper!;
   const favoured = person.peers.find((peer) => peer.id === record.partner);
@@ -289,7 +359,7 @@ export function confer(records: RecordOfService[], roster: number[], hour: numbe
   for (const index of roster) {
     const record = records[index]!;
     const person = record.temper!;
-    if (record.acted === hour || person.flight) continue;
+    if (record.retired !== undefined || record.acted === hour || person.flight) continue;
     const wants = person.goal === 'Find a wingmate' ? 20 : 0;
     if (roll(hour * 79 + index * 301) % 100 >= 17 + person.warmth / 3 + wants) continue;
     const key = foundry(index);

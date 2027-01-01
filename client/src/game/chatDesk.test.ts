@@ -195,7 +195,7 @@ test('Company chat follows deployed seats over deck assignments and routes AI bl
     { deployed: [{ ...pilot, id: 'p12' }] },
     { deployed: [pilot, pilot] },
     { contacts: [{ ...pilot, available: 1 }] },
-    ...['p009', 'p500'].map((id) => ({ contacts: [{ ...pilot, id }], deployed: [{ ...pilot, id }] })),
+    ...['p009', 'p1500'].map((id) => ({ contacts: [{ ...pilot, id }], deployed: [{ ...pilot, id }] })),
   ])
     assert.equal(tiesOf({ watch: { ...watch, ...change } }).watch, undefined);
   const contacts = ['p0', 'p1', 'p2', 'p499'].map((id) => ({ ...pilot, id }));

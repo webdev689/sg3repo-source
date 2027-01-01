@@ -117,7 +117,7 @@ test('bounded ledger, stale cues, malformed state and privacy checks', () => {
   assert.doesNotMatch(JSON.stringify(saved), /sapphire ruaa/);
   assert.ok(worldNotes(saved).length <= 9);
   assert.equal(worldAsk(saved, 4, 169), undefined);
-  assert.equal(validWorld({ ...saved, owner: 500 }), false);
+  assert.equal(validWorld({ ...saved, owner: 1500 }), false);
   assert.equal(validWorld({ ...saved, extra: 'oops' }), false);
   assert.equal(validWorld({ ...saved, agent: '<script>' }), false);
   assert.equal(validWorld({ ...saved, events: [['in', 'a', 'b']] }), false);

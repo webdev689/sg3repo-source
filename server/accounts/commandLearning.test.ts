@@ -232,7 +232,7 @@ test('the archive bounds and validates instruction shape, lineage and evidence w
   row.school = [
     [99, [8], 1, []],
     [0, [16, 16], 1, []],
-    [0, [], 1, [], [500, 2]],
+    [0, [], 1, [], [1500, 2]],
   ] as School;
   assert.equal(decide(8, row, 2), undefined);
   const now = 500000;

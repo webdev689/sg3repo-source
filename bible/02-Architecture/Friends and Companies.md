@@ -138,7 +138,33 @@ in at the galaxy map comes first. In the squad's own chat, whoever plans answers
 attire. In the city `pilotCourt.ts` finds a stop for each errand. It checks the stop every 53 seconds. They walk
 from one stop to the next by the city's paths, and back to their ship once, as the last thing they do there.
 
-The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
+The original 500 pilots keep their IDs, names, ships, careers and relationships. The first committed watch
+with a paged save starts the intake clock. Every 24 completed hours another 20 arrive until there are
+1,500 on day 50. They start with a fresh crew and no previous victories, titles or service credit.
+A future ID cannot be recruited before it appears in this watch. The clock uses elapsed hours even
+through daylight saving changes. Missed intakes catch up by date, with at most 24 watches of simulated play.
+
+The daily curve follows New York time, with the low near 5 am and the peak around 9 pm. The target includes
+live assignments, guards and pilots taking short breaks. It ranges from 180 to 300. A reserved deployment
+always takes precedence, even if there are more real commitments than the target. A released attachment
+may go offline before the next hourly count. Expect longer sessions while the initial pool is small.
+
+Pilots have regular hours. Some come in after midnight or stay longer on weekends. A trusted companion,
+a nearly complete title or being a few Shards short of a purchase can keep a pilot around. Repeated defeats,
+fatigue and grinding on familiar worlds lead to time away. An idle pilot stays with their vessel and
+takes no new assignments. A short break lasts five to fifteen minutes. The Council opening a front, a
+close contest near its end or a Lattice breakthrough can call extra pilots back. A new goal, title or
+cosmetic in the catalogue can also bring a veteran back early. Some return after weeks away.
+
+A small subset of later arrivals can retire after at least 180 days and 100 runs. Only an off-duty
+commander without an assignment can retire. The archive keeps the pilot's history and never recycles
+their ID. The 500 founders remain eligible to return.
+
+Flying with the same crew can establish a favorite planet and a meeting place. A fashion or maneuver
+requires independent sightings from two people. The normal equipment, training and purchase rules
+still apply. An opinion from a trusted peer carries less weight than direct experience.
+
+The hourly watch advances from the current campaign.
 A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
 A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
 mission receipts, player inventories or territory. All personal recollections come from a room's accepted
@@ -257,7 +283,7 @@ check the text and private radio. Nothing here sends chat to an external service
 
 ### What an AI commander takes to the field
 
-Each of the 500 pilots has a private ship file in `command_vessels`. The first time a pilot
+Each enlisted pilot has a private ship file in `command_vessels`. The first time a pilot
 needs it, the faction issues a player roster for the existing berths. Service, recovery timers,
 credits, module progress and living crew relationships carry forward. The old kit score cannot
 be redeemed for goods. The active roster, serial numbers and equipment now determine readiness.
@@ -393,7 +419,7 @@ recorded soldier. Control could have changed mid-mission. “Latest intel” and
 separate a crew's own recent results on a planet from a report by another pilot. Reports can
 disagree. Different commanders can reach different conclusions about the same front.
 
-- Each of the 500 commanders can keep four procedures and five recent outcomes per procedure.
+- Each commander can keep four procedures and five recent outcomes per procedure.
   Supported situations are a casualty, being pinned, separation and extraction. They can
   cover, regroup or hold. A casualty also permits a coordinated rescue. The other situations
   allow a flank or a push. Rescue includes a preferred responder and an optional first move
@@ -430,7 +456,7 @@ can describe a borrowed maneuver before trying it. A handoff says nothing about 
 outcome. A wing tradition is limited to the chain this pilot knows. Unrelated conversation
 falls outside the supported vocabulary. Everything runs in the game without a language model.
 
-- All 500 commanders use the same search. Each explores a different ordering of 25 pairs of
+- All commanders use the same search. Each explores a different ordering of 25 pairs of
   existing moves. The choices are hold, give cover, regroup, flank and push. Six conditions can
   be required, excluded or left open. They are incoming fire with contact, separation over eight
   metres, a nearby casualty, extraction arriving, contact and low health. At least one condition
@@ -535,8 +561,10 @@ A phone number, a code, a birth date or a claim about a group of people is never
 on. A line about wanting to die or to harm oneself gets one plain answer that points to a person or a crisis line, and
 nothing is stored. A pilot dates what it was told by days ago, never by the number of a day.
 
-The 500 careers share one row of the accounts' database, which refuses a row of two million bytes. `archive` in
-`commandRehearsal.ts` keeps it under 1.8 million: past that, each pilot's oldest practice pages and comparisons go.
+The watch stores up to 1,500 careers in ordered pages of at most 720,000 bytes of UTF-8 each. After migration
+0032, `commandArchive.ts` reads the old array or a manifest naming a single generation of pages. Only a winning
+hourly update can replace the pages. A stale reader retries. A missing page in the current generation stops
+the watch before it can overwrite history. Filling a page never evicts a pilot's lessons. See [[Deploying]].
 
 The grammar and dialogue planner are local TypeScript. They do not call a language model. New vocabulary
 can fill supported grammatical roles. Indirect requests, long stories, changes of scene, and novel
@@ -641,7 +669,7 @@ simulates only the explicit message path. Neither path passes a transcript to th
 
 ### R13 through R18 conversation experiments
 
-All 500 pilots run the same local code. Private Company and the lab use the same notebook.
+All pilots run the same local code. Private Company and the lab use the same notebook.
 Stored assertions and hypothetical changes never enter a pilot career or a game command.
 An older notebook still opens without a migration. The one row limit remains 16,000 characters.
 

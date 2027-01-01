@@ -1,3 +1,4 @@
+import { popular } from './commandTrends.ts';
 import { wishlist } from './commandGoals.ts';
 import { motivation, spending, tradeHistory } from './commandAmbition.ts';
 // The public watch only needs readiness and the pilot's career. Serial numbers, purchases,
@@ -99,7 +100,7 @@ export function reconnect(record: RecordOfService) {
 }
 
 // No separate AI wallet. These are the compact read model used in planning and on the bridge.
-export function project(record: RecordOfService) {
+export function project(record: RecordOfService, hour?: number) {
   const { crew, modules } = record.hold!;
   record.modules = modules;
   const onboard = aboard(crew);
@@ -112,7 +113,7 @@ export function project(record: RecordOfService) {
   }
   ledger(record).stock = Math.min(3, spareCargo(crew, 'material'));
   projectHonours(record);
-  wishlist(record);
+  wishlist(record, hour);
   const mind = record.temper?.field;
   if (mind) {
     mind.bonds = mind.bonds.filter(([serial]) => onboard.some((member) => member.serial === serial));
@@ -129,7 +130,8 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   const vessel = record.hold ?? enlist(record, pilot, now);
   const { crew } = vessel;
   const day = utcDay(pilot.name, pilot.pledge, now);
-  const plan = policy(record, Math.floor(now / HOUR));
+  const hour = Math.floor(now / HOUR);
+  const plan = policy(record, hour);
   const training =
     (record.temper!.goal === 'Train the crew' || motivation(record).recruit || record.campaign?.mentor !== undefined) &&
     level !== undefined &&
@@ -157,6 +159,7 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   }
   if (!frozen) keepManned(crew, now);
   const preferred = ready()[0]?.id;
+  const tastes = () => ({ ...habits(record, hour), fashion: popular(record, hour).frame });
   if (!frozen && day > vessel.day) {
     const before = crew.credits;
     provision(
@@ -165,13 +168,13 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
       now,
       preferred,
       Math.max(0, plan.reserve + spending(record)),
-      habits(record, Math.floor(now / HOUR)),
-      wishlist(record),
+      tastes(),
+      wishlist(record, hour),
     );
     tradeHistory(record, before, crew.credits, spareCargo(crew, 'material'));
     vessel.day = day;
-  } else if (hired) equipCrew(crew, pilot.role, preferred, habits(record, Math.floor(now / HOUR)));
-  if (!frozen) project(record);
+  } else if (hired) equipCrew(crew, pilot.role, preferred, tastes());
+  if (!frozen) project(record, hour);
   const lineup = mustered(crew, now);
   if (!lineup) return;
   const issued =

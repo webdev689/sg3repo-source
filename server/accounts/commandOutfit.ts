@@ -38,6 +38,7 @@ import {
 import { compatible } from '../../shared/crew/weaponKit.ts';
 import { modifyGear, upgradePlan } from '../../shared/crew/workshop.ts';
 
+export type Preferences = Habits & { fashion?: number };
 export type Role = Pilot['role'];
 const model = { Medic: 0, Scout: 2, Gunner: 1, Engineer: 3 };
 const preferredBlade: Record<Role, MeleeId> = {
@@ -93,9 +94,16 @@ export function wornScore(role: Role, kind: MeleeId | Protection, tier: number, 
 }
 
 // A primary goes to a permanent soldier before any spare is considered for a second slot.
-function arm(crew: Roster, role: Role, people: Applicant[], habits?: Habits) {
+function arm(crew: Roster, role: Role, people: Applicant[], habits?: Preferences) {
   const rate = (gun: MarketWeapon, secondary: boolean) =>
-    gunScore(role, gun, secondary) + (!secondary && habits?.frame === 1 + ((gun.variant ?? 0) >> 1) ? 6 : 0);
+    gunScore(role, gun, secondary) +
+    (!secondary && gun.variant !== undefined
+      ? habits?.frame === 1 + (gun.variant >> 1)
+        ? 6
+        : habits?.fashion === 1 + (gun.variant >> 1)
+          ? 3
+          : 0
+      : 0);
   const used = new Set(
     people.flatMap((person) => (person.secondary ? [person.weapon, person.secondary] : [person.weapon])),
   );
@@ -156,7 +164,7 @@ function wear(crew: Roster, role: Role, id: string) {
   }
 }
 
-function supplies(crew: Roster, role: Role, person: Applicant, habits?: Habits) {
+function supplies(crew: Roster, role: Role, person: Applicant, habits?: Preferences) {
   const { id } = person;
   const stores = suppliesOf(crew.market);
   const preferred = utilityChoice[role];
@@ -244,7 +252,7 @@ function fit(crew: Roster, gun: string) {
   if (finish && isSkin(finish.kind)) modifyGear(crew, { kind: 'skin', gun, skin: finish.kind });
 }
 
-export function equipCrew(crew: Roster, role: Role, preferred?: string, habits?: Habits) {
+export function equipCrew(crew: Roster, role: Role, preferred?: string, habits?: Preferences) {
   const people = readyCrew(crew, preferred);
   arm(crew, role, people, habits);
   const dress = crew.goods?.some(

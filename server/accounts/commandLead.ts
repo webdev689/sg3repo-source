@@ -93,10 +93,11 @@ export async function leadOf(
     index = Number(seat.pilot.slice(1)),
     known = ties.get(seat.pilot),
     kept = seat.plan ? (JSON.parse(seat.plan) as Kept) : undefined;
+  if (!records[index]) return;
   const open = openTo(player, identity(index).pledge, war).find(({ region }) => region === kept?.at);
   let plan = kept;
   if (!kept || !open || !kindsOf(open).includes(kept.kind) || kept.runs !== (known?.history ?? 0)) {
-    plan = draft(index, records[index]!, war, now, player, known, kept);
+    plan = draft(index, records[index], war, now, player, known, kept);
     await database
       .prepare('UPDATE command_duty SET plan = ?4 WHERE owner = ?1 AND pilot = ?2 AND since = ?3')
       .bind(own, seat.pilot, seat.since, plan ? JSON.stringify(plan) : '')

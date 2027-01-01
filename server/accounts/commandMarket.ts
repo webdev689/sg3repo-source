@@ -1,6 +1,5 @@
 // All orders are chosen on the server from the crew's own current board. Daily offers, quotas, standing,
 // currencies, registered serials and storage are the same ones the Court checks for a human commander.
-import type { Habits } from './commandHabits.ts';
 import { isSupplyKind, gearLimit } from '../../shared/cargo.ts';
 import { isPart, isScrap, resale, spareCargo, vessel, type Material } from '../../shared/crew/cargo.ts';
 import { crateKey, requests } from '../../shared/crew/factionDesk.ts';
@@ -23,6 +22,7 @@ import {
   readyCrew,
   utilityChoice,
   wornScore,
+  type Preferences,
   type Role,
 } from './commandOutfit.ts';
 
@@ -56,7 +56,7 @@ function offerScore(offer: MarketOffer) {
   return item.kind === 'sale' ? item.tier * 10 + (item.plus ?? 0) + (weapon?.level ?? 0) : Infinity;
 }
 
-function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>, preferred?: string) {
+function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>, preferred?: string, fashion?: number) {
   const people = readyCrew(crew, preferred);
   const primaries = people.flatMap((person) => {
     const copy = crew.guns.find((gun) => gun.id === person.weapon);
@@ -93,7 +93,10 @@ function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>,
       case 'weapon': {
         if (!weapon) return 0;
         const gain = gunScore(role, weapon) - floor;
-        return gain > 0 ? 79 + gain : 0;
+        // Popularity breaks a close choice between upgrades. It never justifies
+        // paying for a downgrade, going into debt or displacing an issued serial.
+        const familiar = weapon.variant !== undefined && fashion === 1 + (weapon.variant >> 1);
+        return gain > 0 ? 79 + gain + (familiar ? 3 : 0) : 0;
       }
       case 'protection':
       case 'melee': {
@@ -256,7 +259,7 @@ export function provision(
   now: number,
   preferred?: string,
   reserve = 0,
-  habits?: Habits,
+  habits?: Preferences,
   cosmetic?: string,
 ) {
   if (!crew.faction || now < (crew.market?.lastPurchase ?? 0)) return;
@@ -269,7 +272,7 @@ export function provision(
   for (let visit = 0; visit < 3; visit++) {
     // A refinery exchange can satisfy an upgrade without spending any Credits.
     // Reassess the remaining shortage before considering another paid order.
-    const { choose, exchange } = select(crew, role, floor, ordered, preferred);
+    const { choose, exchange } = select(crew, role, floor, ordered, preferred, habits?.fashion);
     if (crew.credits <= floor && !exchange && !hasSurplus(crew)) break;
     if (!visitMarket(crew, crew.faction, now, choose)) break;
   }

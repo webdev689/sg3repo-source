@@ -1,5 +1,5 @@
-// Keep the 500 identities stable across the field, the register and the radio.
-import { POPULATION } from '../../shared/commanders.ts';
+// Founders keep their original permutation. Later wings get separate names, even when a pilot retires.
+import { PILOT_LIMIT, POPULATION } from '../../shared/commanders.ts';
 import { roll, seedOf } from './commandTemper.ts';
 import { FACTIONS } from '../../shared/war/territory.ts';
 const calls = [
@@ -15,7 +15,31 @@ const tails = 'Fox Wire Moon Moss Finch Tide Bell Mile Sun Star Ice Ash Knife Se
   ' ',
 );
 
+const given =
+  'Nora Teo Nell Finn Lena Kai Luca Sia Roma Max Hana Vera Ellis Arlo Jae Mira Ben Isla Mara Leo Priya Kit Enzo Ava Theo'.split(
+    ' ',
+  );
+const family =
+  'Vance Dell Gage Chen Wells Silva Moran Dale Frost Miles Kerr Hart Shaw Novak Park Knox York Holt Finch Reed'.split(
+    ' ',
+  );
+const signals =
+  'Quiet Cobalt Night Slate Ember Lucky Storm Heavy Rebel Solar Faded Gray Hollow Polar Black Lunar Blind White Royal Broken Gold Sharp Copper Amber Clear'.split(
+    ' ',
+  );
+// Shuffle only inside this intake. Never change the modulus when a new intake is added.
+const pairs = given.length * family.length;
+const intake = pairs + signals.length * tails.length;
+const tagOf = (index: number) =>
+  index < POPULATION ? (index * 127 + 191) % POPULATION : POPULATION + (((index - POPULATION) * 127 + 191) % intake);
+
 function callsign(tag: number) {
+  if (tag >= POPULATION) {
+    const offset = tag - POPULATION;
+    if (offset < pairs) return given[offset % given.length]! + family[Math.floor(offset / given.length)]!;
+    const mark = offset - pairs;
+    return signals[mark % signals.length]! + tails[Math.floor(mark / signals.length)]!;
+  }
   const root = calls[tag % calls.length]!;
   if (tag < 100) return root;
   if (tag < 200) return root + (roll(tag) % 100);
@@ -23,15 +47,18 @@ function callsign(tag: number) {
   const index = ((tag - 300) * 137) % 400;
   return handles[index % handles.length]! + tails[Math.floor(index / handles.length)]!;
 }
-// Let a chat poll recognize a call without projecting all 500 service records.
-export const pilotNames = new Set(Array.from({ length: POPULATION }, (_unused, tag) => callsign(tag).toLowerCase()));
+// The private radio can parse every callsign. A reply still requires a present, unmuted speaker.
+export const pilotNames = new Set(Array.from({ length: PILOT_LIMIT }, (_unused, tag) => callsign(tag).toLowerCase()));
 
 const first =
   'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(
     ' ',
   );
-const last =
-  'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash'.split(' ');
+const last = (
+  'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash ' +
+  'Sound Path Harbor Cloud Lantern Beacon Wish Bridge Ark Rock Swan Comet Sun Fleet Scout Bird Stone Haven Oak Spear ' +
+  'Horizon Arrow Kite Flare Winter Claw Drift Vale Glen Spring Lake Forge River Falcon King Peak Wind Blade Frost Storm'
+).split(' ');
 export const callsigns =
   'Rook Lantern Weir Line Sable Archer Stone Gale Drift North Kite Lancer Hound Copper Timber'.split(' ');
 const groups = [
@@ -58,7 +85,7 @@ const groups = [
 ];
 const jobs = ['Medic', 'Scout', 'Gunner', 'Engineer'] as const;
 export const slotOf = (index: number) => Math.floor(index / 4);
-export const nameOf = (index: number) => callsign((index * 127 + 191) % POPULATION);
+export const nameOf = (index: number) => callsign(tagOf(index));
 export const foundryOf = (index: number) => FACTIONS[slotOf(index) % FACTIONS.length]!;
 export const groupOf = (index: number) => groups[slotOf(index) % groups.length]!;
 export function identity(index: number) {
@@ -71,6 +98,6 @@ export function identity(index: number) {
 }
 
 export function vesselName(index: number) {
-  const tag = (index * 127 + 191) % POPULATION;
+  const tag = tagOf(index);
   return first[tag % first.length]! + ' ' + last[Math.floor(tag / first.length)]!;
 }

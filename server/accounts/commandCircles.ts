@@ -2,7 +2,7 @@
 // while only available, consenting pilots can answer the leader's call to fly.
 import type { RecordOfService } from './commandPopulation.ts';
 import { ledger, policy, remember, supply, type CampaignBook } from './commandCampaign.ts';
-import { rivals, witnessed } from './commandPeers.ts';
+import { opinionOf, rivals, witnessed } from './commandPeers.ts';
 import { custom, sameUnion, standing } from './commandSociety.ts';
 import { pace, rating, roll } from './commandTemper.ts';
 
@@ -19,12 +19,12 @@ function accept(record: RecordOfService, captain: RecordOfService, id: number, h
   const person = record.temper!;
   const peer = tie(record, id);
   if (person.goal === 'Regroup' || (peer?.trust ?? 50) < 40) return false;
-  const warning = person.heard?.story.id === id && person.heard.story.kind === 'argued' ? 12 : 0;
+  const opinion = opinionOf(record, id, hour);
   const risk = policy(record, hour).danger < 0 && policy(captain, hour).danger > 0 ? 15 : 0;
   // A Union's standing can help an unfamiliar captain get a hearing.
   // Direct experience, refusal, rivalries and the size limit still come first.
   const recommendation = peer ? 0 : (standing(captain) - 50) / 10;
-  return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 + recommendation >= 82 + warning + risk;
+  return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 + recommendation + opinion >= 82 + risk;
 }
 
 function leave(book: CampaignBook) {
@@ -64,34 +64,55 @@ function appoint(records: Fleet, members: number[], lead: number, hour: number) 
 function review(records: Fleet, lead: number, hour: number, roster: Set<number>) {
   const captain = records[lead]!;
   const circle = ledger(captain);
-  const retained = [lead];
-  for (const id of circle.partners) {
+  // Retiring ends membership, not friendships or the service history.
+  // Preserve the rest of a flight when two or more crew remain.
+  const retained = captain.retired === undefined ? [lead] : [];
+  const partners = circle.partners;
+  const lastActive = circle.active ?? hour;
+  if (!retained.length) leave(circle);
+
+  for (const id of partners) {
     const mate = records[id]!;
     const partner = ledger(mate);
-    const awake = roster.has(lead) && roster.has(id);
-    const dispute = rivals(records, lead, id);
-    if (awake && dispute) {
-      const cordial = captain.temper!.warmth + mate.temper!.warmth + mate.temper!.loyalty;
+    if (mate.retired !== undefined) {
+      leave(partner);
+      continue;
+    }
+    if (captain.retired !== undefined) {
+      retained.push(id);
+      continue;
+    }
+    // Two wingmates may still refuse one another even when both trust
+    // their captain. Review a dispute only with all three in attendance.
+    const other =
+      roster.has(lead) && roster.has(id)
+        ? retained.find((peer) => roster.has(peer) && rivals(records, peer, id))
+        : undefined;
+    if (other !== undefined) {
+      const peer = records[other]!;
+      const cordial = peer.temper!.warmth + mate.temper!.warmth + mate.temper!.loyalty;
       if (cordial >= 160 && roll(id + hour * 307) % 100 < 44) {
-        witnessed(records, lead, id, hour, 'settled');
-        remember(circle, hour, 'settled', id);
-        remember(partner, hour, 'settled', lead);
+        witnessed(records, other, id, hour, 'settled');
+        remember(ledger(peer), hour, 'settled', id);
+        remember(partner, hour, 'settled', other);
       } else {
-        remember(partner, hour, 'left', lead);
+        remember(partner, hour, 'left', other);
         leave(partner);
         continue;
       }
     }
     retained.push(id);
   }
-  if (retained.length < 2 || hour - (circle.active ?? hour) > 24 * 10) {
+  if (retained.length < 2 || hour - lastActive > 24 * 10) {
     for (const id of retained) leave(ledger(records[id]!));
     return;
   }
-  const vote = hour - (circle.since ?? hour) >= 24 && (hour % 24 === 0 || captain.losses >= 2);
+  const replacing = captain.retired !== undefined;
+  const vote = replacing || (hour - (circle.since ?? hour) >= 24 && (hour % 24 === 0 || captain.losses >= 2));
   const candidates = vote ? retained.filter((id) => roster.has(id)) : [];
-  const strongest = candidates.reduce((best, id) => (score(records[id]!) > score(records[best]!) ? id : best), lead);
-  const next = score(records[strongest]!) > score(captain) + 8 ? strongest : lead;
+  const first = replacing ? (candidates[0] ?? retained[0]!) : lead;
+  const strongest = candidates.reduce((best, id) => (score(records[id]!) > score(records[best]!) ? id : best), first);
+  const next = replacing || score(records[strongest]!) > score(captain) + 8 ? strongest : lead;
   if (next !== lead) {
     ledger(records[next]!).since = hour;
     for (const id of retained) {
@@ -111,6 +132,8 @@ function answer(records: Fleet, index: number, hour: number, active: Set<number>
   const captain = records[from]!;
   const circle = ledger(captain);
   if (
+    record.retired !== undefined ||
+    captain.retired !== undefined ||
     hour > sent + 24 ||
     from === index ||
     side(index) !== side(from) ||
@@ -183,6 +206,7 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
     const priority =
       (peer?.trust ?? 50) +
       (peer?.respect ?? 50) / 2 +
+      opinionOf(record, id, hour) +
       mate.temper!.reputation / 4 +
       (record.partner === id ? 12 : 0) +
       (sameUnion(record, mate) ? 3 : 0) +
@@ -200,10 +224,15 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
 }
 
 export function organize(records: Fleet, roster: number[], hour: number, side: Side) {
-  const active = new Set(roster);
+  const active = new Set(roster.filter((id) => records[id]!.retired === undefined));
   const leaders: number[] = [];
   for (const [index, record] of records.entries()) {
     const book = ledger(record);
+    if (
+      record.temper?.flight &&
+      (record.retired !== undefined || records[record.temper.flight.id]?.retired !== undefined)
+    )
+      delete record.temper.flight;
     if (book.leader === index) leaders.push(index);
     if (book.last && hour - book.last[0] > 24 * 30) delete book.last;
     if (book.log.length && hour - book.log[book.log.length - 1]![0] > 24 * 180)
@@ -217,7 +246,7 @@ export function organize(records: Fleet, roster: number[], hour: number, side: S
     const remaining = record.campaign!.invitation;
     if (remaining) waiting.add(remaining[0]);
   }
-  for (const id of roster) invite(records, id, hour, active, side, waiting);
+  for (const id of active) invite(records, id, hour, active, side, waiting);
 }
 
 export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
@@ -227,7 +256,7 @@ export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
     if (book.leader !== lead) continue;
     const willing = [lead, ...book.partners].filter((id) => {
       const person = records[id]!.temper!;
-      return ready.has(id) && !person.flight && person.goal !== 'Regroup';
+      return records[id]!.retired === undefined && ready.has(id) && !person.flight && person.goal !== 'Regroup';
     });
     if (willing.length < 2) continue;
     const officer = willing.includes(lead)

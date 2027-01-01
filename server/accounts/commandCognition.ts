@@ -1,4 +1,4 @@
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import { conditionMask, conditionValue, matchesPlan, steps, validPlan } from '../../shared/commandPlan.ts';
 
 type Link = [number, number, number, number, number, number, number];
@@ -40,12 +40,12 @@ export type Forecast = {
 };
 
 /** Bounded commander memory. The caller supplies each authorized event once.
- * AI identifiers are integers 0..499. Hours are monotonic per record.
+ * Pilot identifiers are permanent roster indices. Hours are monotonic per record.
  * No raw speech, human identifiers, coordinates or answer keys enter this state.
  */
 export function createMind() {
   const between = (n: number, low: number, high: number) => Number.isInteger(n) && n >= low && n <= high;
-  const pilot = (id: number | undefined): id is number => typeof id === 'number' && between(id, 0, POPULATION - 1);
+  const pilot = (id: number | undefined): id is number => typeof id === 'number' && between(id, 0, PILOT_LIMIT - 1);
   const validTime = (hour: number) => between(hour, 0, 99999999);
   // A negative half rounds to -0, which JSON would normalize only on cold workers.
   const number = (n: number, low = 0) => Math.round(Math.min(100, Math.max(low, n))) + 0;
@@ -60,7 +60,7 @@ export function createMind() {
     'gratitude',
     'curiosity',
   ];
-  const bases = Array.from({ length: POPULATION }, (_unused, id) => [
+  const bases = Array.from({ length: PILOT_LIMIT }, (_unused, id) => [
     42 + ((id * 13) % 19),
     0,
     8,
@@ -107,7 +107,7 @@ export function createMind() {
         !between(card[3], -100, 100) ||
         !between(card[4], 0, 8) ||
         !between(card[5], 0, 100) ||
-        !between(card[6], -1, POPULATION - 1) ||
+        !between(card[6], -1, PILOT_LIMIT - 1) ||
         card[6] === id ||
         (!card[4] && ((card[2] && stamp - card[2] <= 504) || card[3] || card[5] || card[6] < 0 || card[9] >= 2)) ||
         (card[6] < 0 && (card[7] || card[8] || card[9])) ||
