@@ -158,6 +158,14 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
+**Mission questions.** The commander reads a squad question as a whole, even when it starts with a greeting.
+For each Company turn, Accounts asks the mission room for the sender’s current orders. The room checks
+membership and returns only the stage, site, mission kind and difficulty. It uses the active flight until
+settlement. A different player polling chat cannot substitute their own orders. Court and orbit never
+query the room. Without an order, the pilot can recommend a mission from the current fronts. A short
+follow-up keeps the mode and difficulty in the conversation. The next room read takes precedence.
+Chat cannot lock an assignment, change the difficulty, reserve a seat or launch a mission through this path.
+
 Apply accounts migrations 0023 through 0030 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
@@ -548,3 +556,54 @@ copy. Reports with different values from different senders remain disputed. An e
 message can resolve the dispute. Attribution displays the name only to the permitted audience.
 The older concept lesson path remains separate. The offline lab pairs adjacent roster IDs and
 simulates only the explicit message path. Neither path passes a transcript to the public fleet.
+
+### R13 through R18 conversation experiments
+
+All 500 pilots run the same local code. Private Company and the lab use the same notebook.
+Stored assertions and hypothetical changes never enter a pilot career or a game command.
+An older notebook still opens without a migration. The one row limit remains 16,000 characters.
+
+- R13 mines pairs of traits from distinct subjects in active, direct observations. It can propose
+  a name on the next day. A name needs two matching subjects. A missing trait is a question.
+  A conflicting observation can exclude a member or leave too few examples to support the name.
+- R14 rehearses up to eight changes and retains one previous alternative. The model is rebuilt
+  from current facts and dated events. Real observations, simulations and corrections stay separate.
+  Repair proposals check at most two independent inputs. An unrelated turn closes the rehearsal.
+- R15 tracks a recent answer, the evidence path and the last revision. A guess can use shared
+  traits from other subjects. The pilot keeps at most four open predictions. Only a subsequent
+  direct observation scores a prediction. Repeating a claim or disagreeing is insufficient.
+- R16 infers up to two argument positions from paired examples. Word order can change between
+  forms. It keeps at most 18 pairs within 2,550 characters. A translated question can consult a
+  copy of the notebook. A translation can never issue an order, deliver a note or establish a fact.
+- R17 permits an explicit request to pass a tentative name and two traits to one present wingmate.
+  The report can travel further on another request. This is separate from the one-hop R12 memo.
+  The same origin counts once. Only local examples qualify a new endorsement. A pilot can use
+  a local variant, adopt a more popular one or withdraw support. Keep three definitions, at most
+  14 recent origins each, with a 30-day window. Counts describe recent records in that window.
+  They are not global totals. A recipient keeps its own copy until erasure, expiry or eviction.
+- R18 checks transitions, restored notebooks and interactions of all five capabilities. A private
+  test runner compares frozen builds against unseen scripted questions. It has no runtime role.
+  Rule coverage, evidence retrieval and human conversation quality are different measures.
+
+The R18 audit separates a place from the words inside a language lesson. A scoped meaning
+is a dated private claim. A conflicting meaning in a different place requires clarification.
+Players can also define a category by a distinguishing property and teach an ordinary practice
+with a more specific exception. The answer is a description of the taught rule. Questions about
+an imagined instance do not write facts. The audit was informed by a scored experiment.
+Retesting these questions measures repair on known examples. Keep the original results.
+
+### R18.1 conversation audit
+
+Explicit permission can select a single firsthand travel detail, crew role, named craft
+or group glossary entry for the existing one-hop memo. A recipient hears who reported
+it and cannot authorize a further hop from that report. A same-day readback of the same
+pending memo preserves a single delivery. Delivery, cancellation or a change of topic
+ends the offer. The service can deliver immediately, so cancellation never recalls an
+already received copy. A local expression alone confers no permission to send it.
+
+The interpreter tracks dated private relationships and keeps fictional aliases in the
+play frame. Two different demonstrations can support a shared word, spelling change or
+word-order rule. Conflicting analyses require clarification. Corrections supersede
+earlier values. Named erasure removes dependent indexes in the addressed notebook.
+Player chat history, other recipients and authoritative career events remain separate.
+Experience reports and vocabulary do not authorize gameplay actions.

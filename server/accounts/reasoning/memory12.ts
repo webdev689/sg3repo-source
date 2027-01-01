@@ -55,11 +55,15 @@ function phrase(term: unknown, size: number) {
     !refusalForLine(foldedLine(term))
   );
 }
+// A navigational noun is safe as a complete label. "Stop" still cannot
+// appear as a command in a payload or as part of a longer label.
+export const memoSubject = (value: string) =>
+  /^(?:next|first|last|final|planned) stop$/.test(value) || singleValue(value);
 const safe = (subject: string, relation: string, object: string) =>
   phrase(subject, 48) &&
   phrase(relation, 32) &&
   phrase(object, 84) &&
-  (relation !== 'message' || (singleValue(subject) && singleValue(object)));
+  (relation !== 'message' || (memoSubject(subject) && singleValue(object)));
 const maximum = 72;
 const capacity = 6800;
 export function validMemory12(value: unknown, pilot: number, day: number, turns: number): value is Memory12 {
@@ -205,7 +209,13 @@ export function learn12(book: Page12, claims: Claim[], source = -1, when = book.
         discard(memory, memory.rows.indexOf(row));
         continue;
       }
-      if (same || (previous.has(row) && !negative && (correction || changing.has(relation)))) row[4] |= 2;
+      if (
+        same ||
+        (previous.has(row) &&
+          !negative &&
+          (correction || changing.has(relation) || (relation === 'is' && subject.startsWith('favorite '))))
+      )
+        row[4] |= 2;
     }
     memory.rows.unshift([subject, relation, object, when, flag, source]);
     memory.offer = relation === 'message' && source < 0 && !flag ? book.turns : -1;
@@ -225,22 +235,51 @@ export function learn12(book: Page12, claims: Claim[], source = -1, when = book.
   fit12(book);
   return !!book.memory12 && changed;
 }
-export function forget12(book: Page12, subject: string) {
+export function forget18(book: Page12, subject: string, place?: string) {
   const memory = book.memory12;
   if (!memory) return false;
-  const before = memory.rows.length;
-  for (let index = memory.rows.length - 1; index >= 0; index--) {
-    const row = memory.rows[index]!;
-    if (row[0] === subject || row[2] === subject) discard(memory, index);
+  const prior = memory.rows.length;
+  for (let i = prior - 1; i >= 0; i--) {
+    const row = memory.rows[i]!;
+    if (row[0] === subject && row[1].startsWith('means at ') && (!place || row[1] === 'means at ' + place))
+      discard(memory, i);
   }
+  if (memory.rows.length === prior) return false;
   if (memory.focus === subject) {
     memory.focus = '';
     memory.last = -1;
   }
-  if (memory.pending?.[0] === subject) delete memory.pending;
+  fit12(book);
+  return true;
+}
+// Remove history as well as the active value. Moving indexes must preserve
+// the referent of any unrelated citation and must never arm a new delivery.
+export function remove12(book: Page12, match: (subject: string, relation: string, value: string) => boolean) {
+  const memory = book.memory12;
+  if (!memory) return false;
+  const before = memory.rows.length;
+  for (let index = before - 1; index >= 0; index--) {
+    const [name, relation, value] = memory.rows[index]!;
+    if (match(name, relation, value)) discard(memory, index);
+  }
+  if (memory.pending && match(memory.pending[0], memory.pending[1], '')) delete memory.pending;
+  if (!memory.rows.some(([name]) => name === memory.focus)) {
+    memory.focus = '';
+    memory.last = -1;
+  }
   const removed = memory.rows.length < before;
   fit12(book);
   return removed;
+}
+export function forget12(book: Page12, subject: string) {
+  return remove12(
+    book,
+    (name, relation, value) =>
+      name === subject ||
+      value === subject ||
+      relation === 'keeps ' + subject ||
+      (name === 'word for ' + subject && (relation === 'glossary' || relation === 'message')),
+  );
 }
 
 // Share only an explicitly labeled message, once per requested delivery. A

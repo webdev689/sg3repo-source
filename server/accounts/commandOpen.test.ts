@@ -402,3 +402,157 @@ test('a delivery confirmation naming a wingmate disappears when the receiver is 
   assert.doesNotMatch(next.text, /GlassBolt/);
   assert.deepEqual(await owner.memory(226), saved);
 });
+
+test('Company radio answers the squad question from the room, refreshes it and never books a pad', async () => {
+  const { user, clock, rows, deps, database } = await channel();
+  const one = await user('Mara');
+  await one.join(227);
+  const { pads, FILES, HOLD } = await import('../rooms/missionForTests.ts');
+  const room = pads({}, { [one.id]: FILES.ada });
+  room.leads(one.id);
+  const lead = await room.arrives(one.id, { at: 'console', flight: HOLD, locked: false });
+  room.pass(0.1);
+  const calls: string[] = [];
+  Object.assign(deps, {
+    readMission: (name: string, account: string) => {
+      calls.push(name + ' ' + account);
+      return Promise.resolve(room.door.radioMission(account));
+    },
+  });
+  const hello = await one.say('Hey, what mission are we taking on?');
+  assert.equal(hello.pilot, 'p227');
+  assert.match(hello.text, /Defense.*Sower Fen.*Normal.*selected/);
+  assert.deepEqual(calls, ['solo-' + one.id + ' ' + one.id]);
+  lead.says({ locked: true, flight: { ...HOLD, kind: 'expedition' } });
+  room.pass(0.1);
+  assert.match((await one.say('What’s the plan again?')).text, /Expedition.*locked in/);
+  assert.match((await one.say('What do we do there?')).text, /relay.*crew roll/);
+  assert.match((await one.say('How about Brutal instead?')).text, /Normal.*locked in/);
+  assert.equal(room.door.radioMission(one.id)?.level, 1);
+  lead.says({ at: 'vessel', locked: false, flight: null });
+  room.pass(0.1);
+  const next = await one.say('Which mission should we do next?');
+  assert.doesNotMatch(next.text, /locked in|selected/);
+  assert.match(next.text, /I’d|My pick/);
+  assert.equal(room.door.radioMission(one.id), null);
+  assert.equal(await one.memory(227), undefined);
+  const before = calls.length;
+  clock.now += 125000;
+  await one.say('Why?');
+  assert.equal(calls.length, before);
+  for (const table of ['command_actions', 'command_flights', 'command_conversations', 'earnings'])
+    assert.equal(await rows(table), 0);
+  const agreement = await database.prepare('SELECT 1 FROM command_contacts WHERE agreement IS NOT NULL').first();
+  assert.equal(agreement, null);
+});
+
+test('a missing room read cannot turn a locked drop into a new suggestion or break a crew follow-up', async () => {
+  const { user, deps, rows } = await channel();
+  const one = await user('Tess');
+  await one.join(227);
+  let online = true;
+  Object.assign(deps, {
+    readMission: () => {
+      if (!online) return Promise.reject(Error('no current room'));
+      return Promise.resolve({ stage: 'locked', kind: 'expedition', level: 3, at: 'juniper/sower-fen' });
+    },
+  });
+  assert.match(
+    (await one.say('Morning Voss, what op are we taking on?')).text,
+    /Expedition.*Sower Fen.*Brutal.*locked in/,
+  );
+  assert.match((await one.say('Who’s in?')).text, /medic/i);
+  assert.match((await one.say('Why that one?')).text, /briefing.*entry pad/);
+  online = false;
+  for (const line of ['Is it locked in?', 'Where are we dropping?', 'Why?', 'Lock it in.']) {
+    const answer = await one.say(line);
+    assert.match(answer.text, /can’t confirm/, line);
+    assert.doesNotMatch(answer.text, /Sower Fen|Just my pick|locked in|I’d drop/);
+  }
+  online = true;
+  assert.match((await one.say('Where to?')).text, /Sower Fen/);
+  assert.equal(await rows('command_flights'), 0);
+  assert.equal(await one.memory(227), undefined);
+});
+
+test('an ambiguous trip question recalls a private destination until the squad has a mission', async () => {
+  const { user, deps } = await channel();
+  const one = await user('Mara');
+  await one.join(227);
+  await one.say('We are heading to Bromley after lunch.');
+  assert.match((await one.say('Where are we going?')).text, /Bromley/i);
+  const pick = await one.say('Hey, what mission are we taking on?');
+  assert.match(pick.text, /Defense/);
+  assert.doesNotMatch((await one.say('Where are we headed?')).text, /Bromley/i);
+  await one.say('We are bound for Bromley tomorrow.');
+  Object.assign(deps, {
+    readMission: () => Promise.resolve({ stage: 'locked', kind: 'hold', level: 1, at: 'juniper/sower-fen' }),
+  });
+  assert.match((await one.say('Where are we heading?')).text, /Sower Fen/);
+});
+
+test('muting a wingmate hides earlier recruitment and mission rosters that name them', async () => {
+  const { user, database, ask } = await channel();
+  const owner = await user('Lane');
+  await owner.join(227);
+  await owner.join(226);
+  await owner.join(225);
+  const list = await owner.say('@Voss Show me the roster.');
+  const team = await owner.say('@Voss Who is coming with us?');
+  for (const [line, topic] of [
+    [list, 'recruit'],
+    [team, 'mission'],
+  ] as const) {
+    assert.match(line.text, /GlassBolt/);
+    const row = await database
+      .prepare('SELECT context FROM command_radio WHERE id=?1')
+      .bind(line.id)
+      .first<{ context: string }>();
+    assert.ok(row);
+    const context = JSON.parse(row.context) as { topic: string; roster: string[] };
+    assert.equal(context.topic, topic);
+    assert.ok(context.roster.includes('p225') && context.roster.includes('p226'));
+  }
+  await database
+    .prepare("INSERT INTO command_contacts(account_id,pilot,muted) VALUES(?1,'p226',1)")
+    .bind(owner.id)
+    .run();
+  const feed = await owner.read();
+  assert.ok(!feed.lines.some((line) => line.id === list.id || line.id === team.id));
+  for (const id of [list.id, team.id]) {
+    const report = await ask('POST', '/v1/chat/report', {
+      token: owner.token,
+      body: { channel: 'company', scope: feed.scope, id },
+    });
+    assert.equal(report.status, 404);
+  }
+  assert.doesNotMatch((await owner.say('@Voss Who is joining with us?')).text, /GlassBolt/);
+});
+
+test('a wingmate blocked during a mission lookup cannot be named in a new roster reply', async () => {
+  const { user, deps, database, clock } = await channel();
+  const owner = await user('Mara');
+  await owner.join(227);
+  await owner.join(226);
+  let calls = 0;
+  Object.assign(deps, {
+    readMission: async () => {
+      if (++calls === 1)
+        await database
+          .prepare("INSERT INTO command_contacts(account_id,pilot,bond) VALUES(?1,'p226','blocked')")
+          .bind(owner.id)
+          .run();
+      return null;
+    },
+  });
+  const source = await owner.send('@Voss Who is coming with us?');
+  clock.now += 7600;
+  const feed = await owner.read();
+  assert.equal(calls, 1);
+  assert.ok(!feed.lines.some((line) => line.source === source));
+  assert.equal(await database.prepare('SELECT 1 FROM command_radio WHERE source=?1').bind(source).first(), null);
+  clock.now += 1500;
+  const refreshed = (await owner.read()).lines.find((line) => line.source === source);
+  assert.ok(refreshed);
+  assert.doesNotMatch(refreshed.text, /GlassBolt/);
+});

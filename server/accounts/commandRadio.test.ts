@@ -620,3 +620,46 @@ test('a cancellation without an addressee or recent conversation never picks a p
     .all();
   assert.equal(remaining.results.length, deck.party.length);
 });
+
+test('shared Company checks the author’s mission room even when a different player polls first', async () => {
+  const { ada, ben, ask, clock, deps, database } = await lobby();
+  await ada.order('fill:');
+  const watch = await ada.order('host:');
+  const speaker = watch.party[0]!;
+  assert.equal(
+    (await ask('POST', '/v1/social/ask', { token: ada.token, body: { ask: 'invite', name: 'Ben' } })).status,
+    200,
+  );
+  assert.equal(
+    (await ask('POST', '/v1/social/ask', { token: ben.token, body: { ask: 'accept', name: 'Ada' } })).status,
+    200,
+  );
+  const crew = await database
+    .prepare('SELECT company_id FROM company_members WHERE account_id=?1')
+    .bind(ben.id)
+    .first<{ company_id: string }>();
+  const calls: string[] = [];
+  Object.assign(deps, {
+    readMission: (name: string, who: string) => {
+      calls.push(name + ' ' + who);
+      return Promise.resolve({ at: 'juniper/sower-fen', level: 2, stage: 'locked', kind: 'expedition' });
+    },
+  });
+  const origin = (await ben.send('company', '@' + speaker.name + ', hey, what mission are we taking on?')).lines.at(
+    -1,
+  )!;
+  clock.now += 8200;
+  const reply = (await ada.read('company')).lines.find((line) => line.source === origin.id);
+  assert.deepEqual(calls, ['mission-' + crew!.company_id + ' ' + ben.id]);
+  assert.match(reply!.text, /Expedition.*Sower Fen.*Hard.*locked in/);
+  const feed = await ben.read('company');
+  assert.equal(feed.lines.at(-1)?.text, reply!.text);
+  assert.ok(!JSON.stringify(feed).includes(ben.id));
+  assert.equal(calls.length, 1);
+  await ben.send('court', 'Which mission should we pick?');
+  clock.now += 8200;
+  const outer = (await ada.read('court')).lines.at(-1)!;
+  assert.ok(outer.pilot);
+  assert.doesNotMatch(outer.text, /locked in/);
+  assert.equal(calls.length, 1);
+});

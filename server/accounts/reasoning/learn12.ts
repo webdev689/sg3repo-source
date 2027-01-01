@@ -49,7 +49,7 @@ const never =
 function act(frame: Frame, line: string) {
   const assertion =
     alias.exec(line) ??
-    /^(?:we|i|people|they) (?:call|named?|named|nicknamed) (it|them|this|that|(?:the |an? |our )?[a-z0-9-]+) (.+)$/.exec(
+    /^(?:we|i|people|they) (?:call|named?|named|nicknamed) (it|them|this|that|(?:the |an? |our |my )?[a-z0-9-]+) (.+)$/.exec(
       line,
     );
   if (assertion) {

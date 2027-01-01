@@ -1,3 +1,5 @@
+import { briefing, validOrder, type MissionFocus, type MissionView } from './commandMission.ts';
+import { missionAsk } from './commandMissionAsk.ts';
 import { challenges, type Connection, type Drill, type Pilot, type Plan } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
@@ -18,12 +20,17 @@ export { exchange } from './commandExchange.ts';
 export interface Thread {
   topic: string;
   depth: number;
+  briefing?: MissionFocus;
+  // Keep a failed read from quietly turning a confirmed order into a suggestion.
+  sawOrder?: true;
   episode?: number;
   seen?: number;
   plan?: Plan;
   invite?: string;
   /** Pilot named as a source or a student. Recheck silence at both write and read. */
   citation?: string;
+  /** Pilot IDs named in a private roster reply. */
+  roster?: string[];
   question?: string;
   draft?: Partial<Drill>;
   recent?: boolean;
@@ -107,6 +114,7 @@ function subject(words: string) {
 export const recognizes = (words: string) => {
   const line = normal(words);
   return (
+    !!missionAsk(line) ||
     !!subject(line) ||
     asksForCrew(line) ||
     startsDiscussion(line) ||
@@ -153,6 +161,7 @@ export function converse(
   channel: ChatChannel,
   previous?: Thread,
   connection?: Connection,
+  view: MissionView = {},
 ): { text: string; thread: Thread } | undefined {
   const line = normal(words);
   const bond = channel === 'company' ? connection : undefined;
@@ -161,6 +170,31 @@ export function converse(
   if (kind !== 'identity') {
     const lesson = instruction(person, line, previous, !!bond, depth);
     if (lesson) return lesson;
+  }
+  const focus = previous?.topic === 'mission' ? previous.briefing : undefined;
+  const question = missionAsk(line, !!focus, person.name);
+  const agreement = bond?.outcome ? undefined : bond?.promise;
+  // An explicit agreement is still handled by the existing negotiation and recall path.
+  const recapPlan = (previous?.plan || agreement) && /\b(?:the plan|our plan|next run)\b/.test(line);
+  if (question && !recapPlan) {
+    const wasOrder = channel === 'company' && previous?.topic === 'mission' && previous.sawOrder === true;
+    const details: MissionView =
+      channel === 'company'
+        ? { ...view, checkingOrder: wasOrder, ...(agreement && { promise: agreement }) }
+        : view.fronts
+          ? { fronts: view.fronts }
+          : {};
+    const result = briefing(person, question, details, wasOrder && !details.unavailable ? undefined : focus);
+    return {
+      text: result.text,
+      thread: {
+        topic: 'mission',
+        depth,
+        briefing: result.focus,
+        ...((validOrder(details.assignment) || (wasOrder && details.unavailable)) && { sawOrder: true }),
+        ...(previous?.draft && bond && { draft: previous.draft }),
+      },
+    };
   }
   const thought =
     kind === 'identity'
