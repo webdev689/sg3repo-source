@@ -58,8 +58,8 @@ export function unionFlight(
  SELECT h.actor AS actor FROM json_each(?6) AS w
  JOIN union_handles h ON h.account_id=json_extract(w.value,'$.account') AND h.game=json_extract(w.value,'$.game')
  JOIN saves s ON s.account_id=h.account_id AND s.game=h.game
- WHERE json_extract(s.body,'$.alias')=json_extract(w.value,'$.alias')
- AND json_extract(s.body,'$.intro.seed') IS json_extract(w.value,'$.seed')
+ WHERE CASE WHEN json_valid(s.body) THEN json_extract(s.body,'$.alias')=json_extract(w.value,'$.alias')
+ AND json_extract(s.body,'$.intro.seed') IS json_extract(w.value,'$.seed') END
  UNION SELECT value FROM json_each(?7)))))
  WHERE EXISTS(SELECT 1 FROM earnings WHERE account_id=?1 AND game=?2 AND body=?3)
  AND NOT EXISTS(SELECT 1 FROM union_receipts WHERE receipt=?4) AND EXISTS(SELECT 1 FROM union_clock WHERE enabled=1)`,

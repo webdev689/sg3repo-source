@@ -76,6 +76,7 @@ export function reliefOf(value: unknown): Soldier[] {
       faction: pledge,
       points: person.points,
       gun,
+      ...(person.uniform && { uniform: person.uniform }),
       field: fieldRecord(person),
       relief: {
         ...(tag && { tag }),

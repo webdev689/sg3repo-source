@@ -269,7 +269,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ number: ++missions, planned: planned!, seed: drawn, manifest, ground: markOf(made) },
       soldiers: team.map(({ seat, soldier }) => ({ ...soldier, seat })),
       ...{ names, badges },
-      ...(tags.some(Boolean) && { tags }),
+      tags,
       ...(names.length > all.length && { reserveFrom: all.length }),
     };
     for (let seat = all.length; seat < names.length; seat++) door.leave(seat);

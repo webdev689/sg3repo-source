@@ -98,11 +98,12 @@ export function goersOf(
   ids: Say['squad'],
 ): Goer[] {
   const told = (person: Starfarer, gun: ArmoryChoice | null, held: string | null): Goer => {
-    const { id, name, call, faction, seed, points } = person;
+    const { id, name, call, faction, seed, points, uniform } = person;
     return {
       ...{ id, held },
       soldier: clean({
         ...{ name, call, faction: isFoundry(faction) ? faction : 'Crimson', seed, points, gun },
+        ...(uniform && { uniform }),
         field: fieldRecord(person),
       }),
     };

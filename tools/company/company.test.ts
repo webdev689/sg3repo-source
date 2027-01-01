@@ -124,7 +124,7 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   assert.deepEqual(play.company, {
     seat: 1,
     names: ['Harrow', 'Quill'],
-    tags: undefined, // Neither commander has a registered Union.
+    tags: ['', ''], // Neither commander has a registered Union.
     badges: [
       { level: 1, account: 'ada' },
       { level: 1, account: 'ben' },

@@ -98,12 +98,7 @@ export class Loans {
         badges[seat] = { level };
       }
     }
-    flight.start = {
-      ...flight.start,
-      names: next,
-      badges,
-      ...((flight.start.tags || tags.some(Boolean)) && { tags }),
-    };
+    flight.start = { ...flight.start, names: next, badges, tags };
     if (receipt && this.seated) {
       this.pending = inactive;
       void this.report(receipt);

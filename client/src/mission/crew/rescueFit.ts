@@ -1,9 +1,11 @@
 // The rescue rig records the points on each soldier's clothing and head that
 // reached the eye. Read those points on the same garments and faces as standing.
+import type { Sigil } from '../../../../shared/union/types.ts';
 import { garmentOf, type Garment } from './attire.ts';
 import { defaults } from './look.ts';
 import { colour, palette } from './militia.ts';
 import { nativeHead, type Rig, type Uniform } from './native.ts';
+import { unionCoat } from './unionCoat.ts';
 
 export function rescueFit(data: ArrayBuffer) {
   const header = 139 * 4;
@@ -34,10 +36,10 @@ export function rescueFit(data: ArrayBuffer) {
 }
 
 /** One soldier, keeping each facing only while their complete field look matches. */
-export function fieldWear(rig: Rig, kit: Uniform) {
+export function fieldWear(rig: Rig, kit: Uniform, mark?: Sigil) {
   const heads: Uint32Array[] = [];
   const head = (dir: number) => (heads[dir] ??= nativeHead(rig, kit, dir));
-  const garment = garmentOf(kit.outfit) ?? garmentOf(defaults.outfit)!;
+  const garment = mark ? unionCoat(mark) : (garmentOf(kit.outfit) ?? garmentOf(defaults.outfit)!);
   const skin = rig.skin[kit.tone]!.map(([r, g, b]) => (0xff000000 | r | (g << 8) | (b << 16)) >>> 0);
   const boots = garment.boots ?? palette(rig.ramps.rubber.join(' ').replaceAll('#', ''));
   return { head, garment, skin, boots };
