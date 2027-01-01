@@ -52,6 +52,8 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
   members board the leader's vessel ([[The Shared Vessel]]). A fresh sign-in or the first personal run ticket on a
   restored session releases previous AI visitors and flight plans. A socket reconnect keeps the current crew.
+  Auto-fill waits out a released manual invitation before choosing the same pilot again. A shared sortie can still
+  lead to a friend request during that wait.
 - **Join game** on a friend's card goes to their city: from the bridge at Raum the commander goes down to it, and from
   another copy they move across. A full one is said to be full.
 - **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that

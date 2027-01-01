@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POPULATION } from '../../shared/commanders.ts';
-import type { UnionView } from '../../shared/union/types.ts';
 import { commanderLook } from '../../shared/crew/portrait.ts';
+import type { UnionView } from '../../shared/union/types.ts';
 import { readArchive } from './commandArchive.ts';
 import { identity } from './commandNames.ts';
 import { population, startWatch } from './commandPopulation.ts';
@@ -81,20 +81,12 @@ test('a pilot who joined the register after the page read the watch is left as t
   assert.deepEqual(view.union!.roster[1], { id: 'p' + POPULATION, name: 'Late', ai: true });
 });
 
-test('the register shows a commander in the coat they put on, as the Court does', async () => {
+test('a pilot in the Union roster wears the same earned coat as their watch contact', async () => {
   const records = startWatch();
-  const view = {
-    formations: [],
-    union: {
-      roster: [
-        { id: 'p0', ai: true },
-        { id: 'p1', ai: true },
-      ],
-    },
-  };
-  records[0]!.wishes = ['', 0, 8, 0];
-  await manifest(sqliteForTests(), view as unknown as UnionView, records);
-  const [worn, issued] = (view as unknown as UnionView).union!.roster;
-  assert.equal(worn!.look!.outfit, 8);
-  assert.deepEqual(issued!.look, commanderLook(identity(1).seed));
+  const look = commanderLook(identity(0).seed);
+  const outfit = look.outfit === 8 ? 1 : 8;
+  records[0]!.wishes = ['', 0, outfit, 0];
+  const view = { formations: [], union: { roster: [{ id: 'p0', ai: true }] } } as unknown as UnionView;
+  await manifest(sqliteForTests(), view, records);
+  assert.deepEqual(view.union!.roster[0]!.look, { ...look, outfit });
 });

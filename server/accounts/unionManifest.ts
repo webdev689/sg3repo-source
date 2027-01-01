@@ -48,7 +48,8 @@ export async function manifest(database: Db, view: UnionView, records: RecordOfS
       person.vessel = vesselName(index);
       const { seed } = identity(index);
       const look = commanderLook(seed);
-      person.look = style({ ...look, outfit: regalia(record).outfit ?? look.outfit });
+      const { outfit } = regalia(record);
+      person.look = outfit === undefined ? look : style({ ...look, outfit });
       person.livery = commanderPaint(seed, person.foundry);
       person.level = careerOf(record.xp).level;
     } else {

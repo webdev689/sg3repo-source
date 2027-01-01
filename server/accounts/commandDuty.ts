@@ -8,7 +8,7 @@ export const boardingReply = 'I’ll meet you at the pads.';
 
 /** The end of a visit must release the leader's plan and the followers together. Wait out a
  * manual invitation's original lease before auto-fill can choose that same pilot. A deliberate
- * invitation still works immediately. Leave the pilot's friendship and history alone. */
+ * invitation bypasses that wait if the pilot is available. Keep the friendship and history. */
 export function releaseDuty(database: Db, own: string, now: number, action: 'start' | 'leave' | 'leaveSolo') {
   const held = 'owner = ?1 AND since <= ?2';
   const free =
@@ -16,9 +16,9 @@ export function releaseDuty(database: Db, own: string, now: number, action: 'sta
   return [
     database
       .prepare(
-        `INSERT INTO command_contacts (account_id, pilot, cooldown)
+        `INSERT INTO command_contacts (account_id, pilot, refill_after)
        SELECT owner, pilot, until FROM command_duty WHERE ${held} AND automatic = 0 AND until > ?2${free}
-       ON CONFLICT (account_id, pilot) DO UPDATE SET cooldown = max(cooldown, excluded.cooldown),
+       ON CONFLICT (account_id, pilot) DO UPDATE SET refill_after = max(refill_after, excluded.refill_after),
          line = CASE WHEN line IN (?3, ?4) THEN '' ELSE line END`,
       )
       .bind(own, now, leadReply, boardingReply),
@@ -68,7 +68,8 @@ export function reserve(
             (SELECT company_id FROM company_members WHERE account_id = ?2)))
        AND NOT EXISTS (SELECT 1 FROM command_flights, json_each(command_flights.pilots) WHERE until > ?4 AND value = ?1)
        AND (?3 = 0 OR (EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?2 AND fill = 1)
-         AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?2 AND pilot = ?1 AND cooldown > ?4)))
+         AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?2 AND pilot = ?1
+           AND (cooldown > ?4 OR refill_after > ?4))))
        AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE pilot = ?1 AND bond = 'blocked'
          AND (account_id = ?2 OR account_id IN (SELECT account_id FROM company_members WHERE company_id =
             (SELECT company_id FROM company_members WHERE account_id = ?2))))
