@@ -44,18 +44,18 @@ test('Tab focuses the current destination, arrows wrap within columns and select
   assert.equal(frame([key('Tab')]).city?.cursor, 0);
   assert.equal(frame([key('Tab', true)]).city?.cursor, 0);
   assert.equal(frame([key('ArrowUp')]).city?.cursor, 4);
-  assert.equal(frame([key('ArrowRight')]).city?.cursor, 8);
+  assert.equal(frame([key('ArrowRight')]).city?.cursor, 9);
   const picked = frame([key('Enter')]);
   contained(picked);
-  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 3 }); // Bastion Row.
-  assert.equal(frame([key('Tab')]).city?.cursor, 8);
+  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 9 }); // Unionmaster.
+  assert.equal(frame([key('Tab')]).city?.cursor, 9);
   assert.equal(frame([key('e')]).city?.target, -1);
   assert.deepEqual(actions, []);
 });
 
 test('the square and four faction counters have distinct columns, and every row can cross to the other side', () => {
   const { list } = courtLayout(desktop);
-  assert.equal(destinations.length, 9);
+  assert.equal(destinations.length, 10);
   assert.deepEqual(routeOrder.map((target) => destinations[target]!.title).slice(0, 4), [
     'Sol Memorial',
     'Central square',
@@ -64,9 +64,9 @@ test('the square and four faction counters have distinct columns, and every row 
   ]);
   assert.deepEqual(
     list.map(({ target }) => target).sort((a, b) => a - b),
-    Array.from({ length: 9 }, (_unused, i) => i),
+    Array.from({ length: 10 }, (_unused, i) => i),
   );
-  assert.ok(Math.abs(list[4]!.y + list[4]!.h - (list[8]!.y + list[8]!.h)) < 1e-6);
+  assert.ok(Math.abs(list[4]!.y + list[4]!.h - (list[9]!.y + list[9]!.h)) < 1e-6);
   for (const [i, entry] of list.entries()) {
     const { frame } = visit();
     frame([key('Tab')]);

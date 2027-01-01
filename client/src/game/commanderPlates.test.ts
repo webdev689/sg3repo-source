@@ -1,3 +1,4 @@
+import { updateUnionTags } from '../platform/unionTags.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { City } from '../gpu/raumData.ts';
@@ -357,6 +358,34 @@ test('the top of a name or title fades before hitting the safe area, without cha
   }
 });
 
+test('the live tag follows the name, refreshes a cached plate and survives narrow layouts', () => {
+  const plates = new CommanderPlates();
+  try {
+    updateUnionTags([
+      ['Rey', 'WAVE'],
+      ['Voss', 'DAJO'],
+    ]);
+    assert.deepEqual(render([rey], { plates }).words, ['Rey [WAVE]', '1']);
+    assert.deepEqual(render([{ ...rey, tag: 'NOVA' }], { plates }).words, ['Rey [NOVA]', '1']);
+    assert.deepEqual(render([{ ...rey, tag: '' }], { plates }).words, ['Rey', '1']);
+    updateUnionTags([['Rey', 'DAWN']]);
+    assert.deepEqual(render([rey], { plates }).words, ['Rey [DAWN]', '1']);
+    const name = 'Commander of the Twilight Watch';
+    updateUnionTags([
+      [name, 'DUSK'],
+      ['Voss', 'DAJO'],
+    ]);
+    const compact = render([{ ...rey, name }], { width: 400, height: 268, plates });
+    assert.match(compact.words[0]!, /… \[DUSK\]$/u);
+    assert.ok(
+      render([{ ...rey, name: '[AI] Voss' }], { width: 1280, height: 720, plates }).words.includes('[AI] Voss [DAJO]'),
+    );
+  } finally {
+    updateUnionTags([]);
+  }
+  assert.deepEqual(render([rey], { plates }).words, ['Rey', '1']);
+});
+
 function fieldTags(
   mates: object[],
   options: { wall?: boolean; riding?: boolean; reserve?: boolean; companyMembers?: CompanyMembers } = {},
@@ -492,4 +521,23 @@ test('a wall removes the plate immediately but keeps rescue signals, and vehicle
   const [first, , , third] = full.strips;
   assert.ok(third!.right < first!.left || third!.left > first!.right);
   assert.ok(full.strips.every(({ top }) => top > 80));
+});
+
+test('Company green belongs to the human account and each Union suffix stays with its commander in the field', () => {
+  const hud = { companyMembers: [{ name: 'Birch' }, { name: 'Ash' }] };
+  try {
+    updateUnionTags([
+      ['Rey', 'MINT'],
+      ['Ash', 'DAWN'],
+    ]);
+    const human = fieldTags([{ seat: 1 }], hud);
+    assert.equal(human.text.find(({ word }) => word === 'Rey [MINT]')?.ink, kit.company);
+    const assigned = fieldTags([{ out: true }, {}], hud);
+    assert.deepEqual(assigned.words, ['Ash [DAWN]', '17']);
+    assert.notEqual(assigned.text[0]!.ink, kit.company);
+    const relief = fieldTags([{ seat: 3 }], { ...hud, reserve: true });
+    assert.deepEqual(relief.words, assigned.words);
+  } finally {
+    updateUnionTags([]);
+  }
 });

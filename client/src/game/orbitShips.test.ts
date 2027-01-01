@@ -6,6 +6,7 @@ import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { type Neighbour, REACH } from '../mission/keel/hullPictures.ts';
 import type { Field } from '../mission/scene/frame.ts';
 import type { Screen } from '../mission/scene/screen.ts';
+import { updateUnionTags } from '../platform/unionTags.ts';
 import { READ_MS } from '../net/socialLink.ts';
 
 // The hull's art makes a canvas as it is read; nothing here is painted on one.
@@ -161,6 +162,15 @@ test('names hang over the vessels the windows show, and the menu lists everyone 
     names.map(({ name, vessel, title }) => [name, vessel, title]),
     [['Harrow, Vesper', 'Rook', undefined]],
   );
+  updateUnionTags([
+    ['Harrow', 'IRON'],
+    ['Vesper', 'WIND'],
+  ]);
+  try {
+    assert.equal(orbit.names(eye)[0]?.name, 'Harrow [IRON], Vesper [WIND]');
+  } finally {
+    updateUnionTags([]);
+  }
   const { x, y, z, level, busy } = names[0]!;
   assert.deepEqual([level, busy], [45, true]);
   const away = Math.hypot(x - eye[0], y! - eye[1], z - eye[2]);
@@ -290,4 +300,86 @@ test('on a mission the vessel looked at is named, one at a time, and not through
   assert.match(looking(overhead(1, 0), 0, [0.15, 0.07]), /ROOK.*BEN/, 'a cut that throws the view keeps the name');
   hill = 400;
   assert.equal(looking(overhead(1, 0)), '');
+});
+
+test('a solo bridge without a Company sees the local Union frigate, escorts and equipped sigils', async (context) => {
+  const { unionLink } = await import('../net/unionLink.ts');
+  const sigil = { base: 0, mark: 1, tint: 3 };
+  context.mock.method(unionLink, 'current', () => ({
+    me: { tag: 'ALLY' },
+    directory: [{ tag: 'HOME', sigil }],
+    formations: [
+      {
+        tag: 'HOME',
+        name: 'Fireflies',
+        foundry: 'Jovian',
+        level: 3,
+        paint: 6,
+        planet: 'raum',
+        aboard: [
+          {
+            id: 'captain',
+            name: 'Ada',
+            tag: 'HOME',
+            foundry: 'Jovian',
+            equipped: ['insignia'],
+            vessel: 'Beetle',
+            livery: 7,
+            modules: 5,
+          },
+        ],
+      },
+    ],
+  }));
+  let seen: readonly Neighbour[] = [];
+  context.mock.method(Keel, 'around', (ships: readonly Neighbour[]) => {
+    seen = ships;
+    return new Set(seen.map((ship) => ship.id));
+  });
+  const orbit = new OrbitShips(null, () => 0, new HandClock());
+  for (const berth of [null, '', 'crew']) {
+    orbit.frame(berth, true, false, null, { planet: 'raum' });
+    assert.equal(seen.length, 2);
+    assert.equal(seen[0]?.capital, 'Jovian');
+    assert.equal(seen[1]?.vessel, 'Beetle');
+    assert.deepEqual(seen[1]?.unionSigil, sigil);
+    assert.deepEqual(
+      orbit.names([0, 1.6, 0]).map(({ name, tag }) => [name, tag]),
+      [
+        ['Fireflies', 'HOME'],
+        ['Ada', 'HOME'],
+      ],
+    );
+    orbit.frame(berth, true, false, null, { planet: 'tern' });
+    assert.equal(seen.length, 0);
+  }
+});
+
+test('orbit tags follow each crew slot when names collide and stay out of Social account keys', async () => {
+  const crew = [
+    { account: 'Rey', name: 'Harrow', tag: 'DUSK' },
+    { account: 'Tao', name: 'Harrow', tag: 'DAWN' },
+  ];
+  const { orbit, after } = deck({
+    place: 0,
+    ships: [
+      ship(1, 'Ben', { name: 'Rook', crew }),
+      ship(2, 'Sol', { crew: [{ account: 'Sol', name: 'Wren', tag: 'MINT' }] }),
+      ship(3, 'Kim', { crew: [{ account: 'Kim', name: 'Ash', tag: 'malformed' }] }),
+    ],
+  });
+  await after(17);
+  await after(17);
+  const names = orbit.names([0, 1.6, -11.8]);
+  assert.ok(names.some(({ name }) => name === 'Harrow [DUSK], Harrow [DAWN]'));
+  assert.equal(names.find(({ name }) => name === 'Wren')?.tag, 'MINT');
+  assert.deepEqual(
+    orbit.crews().map(({ id, name, tag }) => [id, name, tag]),
+    [
+      ['@Rey', 'Harrow', 'DUSK'],
+      ['@Tao', 'Harrow', 'DAWN'],
+      ['@Sol', 'Wren', 'MINT'],
+      ['@Kim', 'Ash', undefined],
+    ],
+  );
 });

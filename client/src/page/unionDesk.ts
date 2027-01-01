@@ -1,0 +1,160 @@
+import type { UnionAction, UnionView, Sigil, Item, Prop, RoomPlan } from '../../../shared/union/types.ts';
+import type { UnionPlace, Passenger } from '../platform/union.ts';
+import { plainText as text } from './starfarerService.ts';
+import { tints } from '../../../shared/union/catalog.ts';
+export { text };
+export type Tab =
+  | 'Orders'
+  | 'Members'
+  | 'Recruit'
+  | 'Directory'
+  | 'Charter'
+  | 'Market'
+  | 'Equipment'
+  | 'Frigate'
+  | 'Chart'
+  | 'Build'
+  | 'Archive'
+  | 'Invites';
+export const metric = (n: number) => n.toLocaleString('en-US');
+export const heading = (title: string, detail = '') =>
+  `<div class="uhHeading"><h2>${title}</h2><i></i><small>${detail}</small></div>`;
+export const info = (title: string, detail: string) =>
+  `<div class="uhInfo"><small>${title}</small><strong>${detail}</strong></div>`;
+export const placeName = (name: string) => text(name ? name.charAt(0).toUpperCase() + name.slice(1) : 'None');
+export const progress = (n: number, goal: number) =>
+  `<progress value="${Math.min(n, goal)}" max="${goal}">${n} / ${goal}</progress>`;
+interface Options {
+  label?: string;
+  disabled?: boolean;
+  selected?: boolean;
+  css?: string;
+  note?: string;
+  hint?: string;
+}
+export class Desk {
+  view!: UnionView;
+  place: UnionPlace = 'social';
+  crew: Passenger[] = [];
+  docked = false;
+  tab: Tab = 'Invites';
+  name = '';
+  tag = '';
+  query = '';
+  pledge = '';
+  sigil: Sigil = { base: 0, mark: 0, tint: 2 };
+  slot: Item = 'insignia';
+  page = 0;
+  filter = 'All';
+  log = false;
+  paint = 0;
+  light = 0;
+  planet = '';
+  spatial = true;
+  plan: RoomPlan | undefined;
+  arranging = false;
+  placing: Prop = 'sofa';
+  moving = 0;
+  x = -1;
+  z = -1;
+  turn = 0;
+  dirty = false;
+  keys: (() => void)[] = [];
+  busy = false;
+  notice = '';
+  failed = false;
+  confirm: { message: string; action: UnionAction } | undefined;
+  run: (action: UnionAction) => void = () => {};
+  get foreman() {
+    return this.view.me.rank !== 'Member';
+  }
+  get counter() {
+    return this.place === 'vendor';
+  }
+  get aboard() {
+    return !!this.view.me.aboard && this.view.me.aboard === this.view.me.tag;
+  }
+  get passage() {
+    return this.counter || this.docked || !!this.view.me.aboard;
+  }
+  get tabs(): Tab[] {
+    if (this.place === 'equipment') return ['Equipment'];
+    const { union, me } = this.view;
+    if (!union) {
+      const tabs: Tab[] = ['Invites', 'Directory', 'Charter'];
+      if (Object.values(me.owned).some((count) => count > 0)) tabs.push('Equipment');
+      return tabs;
+    }
+    return [
+      'Orders',
+      'Members',
+      ...(me.rank === 'Member' ? ['Invites' as const] : []),
+      ...(this.foreman ? ['Recruit' as const] : []),
+      'Directory',
+      'Frigate',
+      ...(union.ship && this.aboard ? ['Chart' as const, 'Build' as const] : []),
+      ...(this.counter ? ['Market' as const] : []),
+      'Equipment',
+      'Archive',
+      ...(this.foreman ? ['Charter' as const] : []),
+    ];
+  }
+  select(tab: Tab) {
+    this.plan = undefined;
+    this.arranging = false;
+    this.tab = tab;
+    this.confirm = undefined;
+    this.page = 0;
+    this.query = '';
+    this.filter = 'All';
+    this.notice = '';
+    const ship = this.view.union?.ship;
+    if (ship && !this.dirty) {
+      this.paint = ship.paint;
+      this.light = ship.light;
+    }
+    if (this.view.union) this.sigil = { ...this.view.union.sigil };
+    this.planet = ship?.planet ?? this.view.union?.home ?? 'raum';
+  }
+  button(content: string, fire: () => void, options: Options = {}) {
+    const { label, disabled, selected, css, note, hint } = options;
+    return `<button type="button" data-act="${this.keys.push(fire) - 1}" class="${css ?? ''}"${label ? ` aria-label="${text(label)}"` : ''}${note ? ` data-stock="${text(note)}"` : ''}${hint ? ` title="${text(hint)}"` : ''}${disabled ? ' disabled' : ''}${selected !== undefined ? ` aria-pressed="${selected}"` : ''}>${content}</button>`;
+  }
+  link(tab: Tab, label: string = tab) {
+    return this.button(label, () => this.select(tab));
+  }
+  send(action: UnionAction, message?: string) {
+    if (this.busy) return;
+    if (message) this.confirm = { action, message };
+    else {
+      this.confirm = undefined;
+      this.busy = true;
+      this.notice = '';
+      this.run(action);
+    }
+  }
+  action(label: string, action: UnionAction, message?: string, disabled = false, css = '') {
+    return this.button(label, () => this.send(action, message), { disabled: disabled || this.busy, css });
+  }
+  colors(label: string, value: number, change: (n: number) => void) {
+    return `<fieldset><legend>${label}</legend><div class="uhSwatches">${tints.map((color, index) => this.button(`<i style="background:${color}"></i>`, () => change(index), { label: label + ' ' + ['Red', 'Blue', 'Gold', 'Green', 'Violet', 'Silver', 'Coral', 'Ice'][index], selected: value === index })).join('')}</div></fieldset>`;
+  }
+  who(id: string) {
+    const person = this.view.people.find((entry) => entry.id === id);
+    return person ? text(person.name) + (person.tag ? ` <em>[${text(person.tag)}]</em>` : '') : 'Former member';
+  }
+  search(what: string) {
+    return `<input data-model="query" type="search" autocomplete="off" aria-label="Find ${what}" value="${text(this.query)}" placeholder="Find ${what}">`;
+  }
+  list<T>(entries: T[], draw: (row: T) => string, empty: string) {
+    if (!entries.length) return `<p>${empty}</p>`;
+    const limit = 10;
+    const pages = Math.ceil(entries.length / limit);
+    this.page = Math.max(0, Math.min(this.page, pages - 1));
+    const first = this.page * limit;
+    return `${pages > 1 ? `<div class="uhActions">${this.button('Previous', () => this.page--, { disabled: this.page === 0 })}<small>Page ${this.page + 1} / ${pages} · ${entries.length} results</small>${this.button('Next', () => this.page++, { disabled: this.page === pages - 1 })}</div>` : ''}${entries
+      .slice(first, first + limit)
+      .map(draw)
+      .join('')}`;
+  }
+}

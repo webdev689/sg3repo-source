@@ -11,7 +11,8 @@ import type { Heard } from '../net/channels.ts';
 import { people, welcome } from '../net/roomForTests.ts';
 import { READ_MS } from '../net/socialLink.ts';
 import { options } from '../../../shared/crew/look.ts';
-import { commanderLook, fieldLook } from '../../../shared/crew/portrait.ts';
+import { commanderLook } from '../../../shared/crew/commanderLook.ts';
+import { fieldLook } from '../../../shared/crew/portrait.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { validLivery } from '../platform/liveries.ts';
 import { courtRoster } from './courtRoster.ts';
@@ -584,4 +585,24 @@ test('offline and disconnected play never fabricate a live orbit or AI attendanc
   } finally {
     Keel.around = original;
   }
+});
+
+test('Union passenger changes suppress duplicate public visits before the next Social watch', async (context) => {
+  const { unionLink } = await import('../net/unionLink.ts');
+  const { absentPilots } = await import('./pilotTraffic.ts');
+  const traffic = present([pilot(0), pilot(1)]);
+  const ashore = { ...traffic, watch: { ...traffic.watch, party: [] } };
+  const berths = new PilotBerths();
+  const orbit = { place: 24, ships: [] };
+  assert.equal(berths.around(orbit, ashore, 'raum').length, 2);
+  const boarding = context.mock.method(unionLink, 'current', () => ({
+    formations: [{ aboard: [{ id: 'p1', ai: true }] }],
+  }));
+  assert.ok(absentPilots(ashore.watch).has('p1'));
+  assert.deepEqual(
+    berths.around(orbit, ashore, 'raum').map((ship) => ship.pilot),
+    ['p0'],
+  );
+  boarding.mock.restore();
+  assert.equal(berths.around(orbit, ashore, 'raum').length, 2);
 });

@@ -1,4 +1,4 @@
-import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../../platform/uniformIdentity.ts';
 import { selectUtility } from '../arms/fieldUtility.ts';
 import type { Identity } from '../arms/hud.ts';
 import { fieldMotion } from '../hudMotion.ts';

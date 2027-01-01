@@ -336,7 +336,7 @@ export class Shell {
 
   choose(choice: Choice): void {
     const run = this.run;
-    if (!run) return;
+    if (!run || choice.kind === 'union') return; // UnionControls already sent it to the register.
     const profile = this.profile ?? run.profile;
     switch (choice.kind) {
       case 'click':

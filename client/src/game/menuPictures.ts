@@ -1,8 +1,11 @@
+import { facing } from '../mission/crew/native.ts';
+import { coatFor } from '../platform/unionWear.ts';
+import { uniformCard } from './courtActors.ts';
 // The pictures of the player's own that the menus show, painted by the crew on the game's thread: the character in the
 // pause hangar, with the soldier they play where they play one, and the recruit's portrait as it is chosen.
 import { Crew } from '../mission/scene/elsewhere.ts';
 import { silhouette } from '../mission/crew/silhouette.ts';
-import { fieldIdentity } from '../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../platform/uniformIdentity.ts';
 import { inMission } from '../platform/missionAccess.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Shell } from './shell.ts';
@@ -27,11 +30,19 @@ export function menuPictures(
           },
           (error: unknown) => platform.fault(error),
         );
+      const coat = profile.alias === shell.profile?.alias ? coatFor() : coatFor(profile.alias);
       const officer =
-        profile.intro?.commander === false ? silhouette(Crew.body(Crew.commander)) : Crew.body(profile.look);
+        profile.intro?.commander === false
+          ? silhouette(Crew.body(Crew.commander))
+          : coat
+            ? uniformCard(profile.look, coat, facing)
+            : Crew.body(profile.look);
       void send(officer);
-      if (profile.intro && shell.run && inMission(shell.run.step, profile.practice, profile.drill))
-        void send(Crew.body(fieldIdentity(profile).look), true);
+      if (profile.intro && shell.run && inMission(shell.run.step, profile.practice, profile.drill)) {
+        const { look, soldier } = fieldIdentity(profile);
+        const sigil = soldier?.uniform?.sigil;
+        void send(sigil ? uniformCard(look, sigil, facing) : Crew.body(look), true);
+      }
     },
     portrait: ({ look }, t) => {
       // The crew paints a new portrait 16 times a second at most: one is sent each time it does.

@@ -1,5 +1,5 @@
 import { C, type Painter } from '../mission/arms/painter.ts';
-import { messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
+import { messTarget, unionTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
 
 function chart({ box, dot, line, bevel }: Painter) {
   // Brass-edged folded survey chart. The road crosses both creases.
@@ -111,7 +111,14 @@ function binoculars({ box, bevel, line, dot }: Painter) {
 export function citySymbol(pen: Painter, target: number) {
   if (target === 4 || target === memorialTarget) memorial(pen);
   else if (target === 5 || target === galleryTarget) binoculars(pen);
-  else if (target === messTarget) {
+  else if (target === unionTarget) {
+    pen.bevel(3, 2, 18, 14, 3, C.ink, C.steel);
+    for (let i = 0; i < 7; i++) pen.box(3 + i, 15 + i, 18 - i * 2, 1, C.steel);
+    for (const x of [7, 15]) pen.box(x, 6, 2, 8, C.teal);
+    pen.box(8, 14, 8, 2, C.teal);
+    pen.box(11, 4, 2, 7, C.amber);
+    pen.box(10, 6, 4, 2, C.hot);
+  } else if (target === messTarget) {
     pen.bevel(2, 9, 16, 12, 3, C.ink, C.steel);
     pen.box(4, 10, 12, 2, C.ice);
     pen.box(4, 13, 10, 5, C.lip);

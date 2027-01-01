@@ -25,6 +25,7 @@ export interface OrbitShip {
   readonly crew: readonly {
     readonly account: string | null;
     readonly name: string;
+    readonly tag?: string;
     readonly level: number;
     readonly busy?: boolean;
   }[];
@@ -43,19 +44,22 @@ function shipOf(raw: unknown): OrbitShip | null {
   const { place, name, livery, modules, pledge, crew } = (raw ?? {}) as Record<string, unknown>;
   if (!isPlace(place) || typeof name !== 'string' || typeof livery !== 'number' || !Array.isArray(crew)) return null;
   if (typeof modules !== 'number') return null;
-  const aboard = crew.flatMap((each: { account?: unknown; name?: unknown; level?: unknown; busy?: unknown } | null) => {
-    if (typeof each?.name !== 'string') return [];
-    const { account, name, level, busy } = each;
-    // Accounts of an older build say no level.
-    return [
-      {
-        account: typeof account === 'string' ? account : null,
-        name,
-        level: commanderLevel(Number(level)),
-        ...(busy === true && { busy }),
-      },
-    ];
-  });
+  const aboard = crew.flatMap(
+    (each: { account?: unknown; name?: unknown; tag?: unknown; level?: unknown; busy?: unknown } | null) => {
+      if (typeof each?.name !== 'string') return [];
+      const { account, name, tag, level, busy } = each;
+      // Accounts of an older build say no level.
+      return [
+        {
+          account: typeof account === 'string' ? account : null,
+          name,
+          level: commanderLevel(Number(level)),
+          ...(typeof tag === 'string' && /^[A-Z]{4}$/u.test(tag) && { tag }),
+          ...(busy === true && { busy }),
+        },
+      ];
+    },
+  );
   if (!aboard.length) return null;
   return { place, name, livery, modules, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
 }

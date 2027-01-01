@@ -27,6 +27,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
     const city = friend?.city ?? null;
     return {
       ...{ id, name, ...tie(name) },
+      ...(friend?.tag && { tag: friend.tag }),
       // The place says who is in it at once, the accounts within half a minute.
       online: here.has(id) || !!friend?.online,
       location: here.has(id) ? place.location : city ? 'Sol Court' : '',

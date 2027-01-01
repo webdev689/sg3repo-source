@@ -1,3 +1,5 @@
+import { dressedLook, type Dress } from '../../../shared/union/uniform.ts';
+import { tailor, patch } from '../platform/unionWear.ts';
 // Sol Court's roster and field ID use the same face, faction uniform and fitted limbs.
 import { load, rig, skins } from '../platform/portrait/atlas.ts';
 import { badgeHeight, badgeWidth, badgeState, drawPortraitBadge } from '../platform/portrait/badge.ts';
@@ -97,7 +99,7 @@ export interface PortraitCondition {
   incoming?: Condition['incoming'];
 }
 
-type Subject = { seed: number; faction: string; bionics: readonly string[]; points: number };
+type Subject = { uniform?: Dress; seed: number; faction: string; bionics: readonly string[]; points: number };
 
 /** The same 56 px head, 61 × 60 frame and live insignia as fieldVitals. Freeze on the mission tick. */
 async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: PortraitCondition) {
@@ -114,17 +116,23 @@ async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: Portr
     incoming = [],
     maxHp = 100,
   } = run;
-  const face = portrait(starfarerLook(soldier.seed, soldier.faction), time, false, undefined, {
-    p: { hp, tired },
-    soldier: { maxHp },
-    t: time,
-    aim,
-    dead,
-    hurt,
-    repair,
-    amount,
-    incoming,
-  });
+  const face = portrait(
+    dressedLook(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform),
+    time,
+    false,
+    undefined,
+    {
+      p: { hp, tired },
+      soldier: { maxHp },
+      t: time,
+      aim,
+      dead,
+      hurt,
+      repair,
+      amount,
+      incoming,
+    },
+  );
   framePortrait(
     canvas,
     { portrait: face, soldierRank: rankForService(soldier.points) },
@@ -177,7 +185,7 @@ export async function drawStarfarer(
   const ctx = canvas.getContext('2d');
   if (!ctx || faction < 0) return;
   const [sheet] = await Promise.all([spriteSheet(), load()]);
-  const look = style(starfarerLook(soldier.seed, soldier.faction));
+  const look = dressedLook(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform);
   const texels = nativeHead(rig, wardrobe(look), 0);
   const head = new OffscreenCanvas(headWidth, headHeight);
   head.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(texels.buffer), headWidth, headHeight), 0, 0);
@@ -195,7 +203,9 @@ export async function drawStarfarer(
   layer(faction, 0, 15, width, height - 15);
   const uniform = ctx.getImageData(0, 15, width, height - 15);
   toned(uniform.data, skins[uniformTone]!, skins[look.skin]!);
+  if (soldier.uniform?.outfit) tailor(uniform, soldier.uniform.sigil);
   ctx.putImageData(uniform, 0, 15);
+  if (soldier.uniform?.outfit && soldier.uniform.sigil) patch(ctx, soldier.uniform.sigil, 27, 22, 8);
   ctx.drawImage(head, ...headAt);
   // The front-facing actor’s left is on screen right.
   for (const limb of soldier.bionics) {

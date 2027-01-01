@@ -1,6 +1,6 @@
 // What stands in the relay's yard once the riflemen are down: the disabled Panther and its repairs, the Repair Tool
 // sent down for it, and the soldiers who come through the ring.
-import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../../platform/uniformIdentity.ts';
 import type { AllyState, MotorState } from '../../rules/vehicles.ts';
 import { recruitLook, trooper, along, type Stance } from '../crew/trooper.ts';
 import type { Point } from '../render/g.ts';

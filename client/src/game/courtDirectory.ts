@@ -6,7 +6,8 @@ import { districts } from '../../../shared/crew/districts.ts';
 // The memorial is one physical stop, whichever service the visitor needs.
 export const memorialTarget = 6,
   messTarget = 7,
-  galleryTarget = 8;
+  galleryTarget = 8,
+  unionTarget = 9;
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -19,17 +20,18 @@ export const destinations = [
   { title: 'Sol Memorial', role: 'Cosmetic Shop', light: '#8ce1e3', target: memorialTarget },
   { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: messTarget },
   { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: galleryTarget },
+  { title: 'Unionmaster', role: 'Union Avenue', light: '#94ebcc', target: unionTarget },
 ];
 
 const halls = districts.map((_ward, index) => index);
 const columns = [
   { title: 'SOL COURT', targets: [memorialTarget, 4, 5, messTarget, galleryTarget] },
-  { title: 'FACTION SHOPS', targets: halls },
+  { title: 'SHOPS', targets: [...halls, unionTarget] },
 ];
 export const routeOrder = columns.flatMap(({ targets }) => targets);
 // Keep the same targets when the phone layout reflows.
 const compactColumns = [
-  { title: 'SQUARE', targets: [memorialTarget, 4] },
+  { title: 'SQUARE', targets: [memorialTarget, 4, unionTarget] },
   { title: 'FACTIONS', targets: halls },
   { title: 'LOOKOUT', targets: [5, messTarget, galleryTarget] },
 ];

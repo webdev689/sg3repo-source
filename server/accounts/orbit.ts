@@ -5,6 +5,7 @@
  */
 
 import { ORBIT_PLACES, savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
+import { games } from './unionTags.ts';
 import { companyOf } from './companies.ts';
 import type { Db } from './database.ts';
 import { bodyOf, json, refused } from './http.ts';
@@ -30,6 +31,7 @@ interface Neighbour {
     readonly name: string;
     readonly level: number;
     readonly busy?: boolean;
+    readonly tag?: string;
   }[];
 }
 
@@ -52,6 +54,7 @@ interface Row extends Aboard {
   readonly id: string;
   readonly account: string | null;
   readonly place: number;
+  readonly tag: string | null;
   readonly until: number;
 }
 
@@ -60,10 +63,11 @@ async function around(database: Db, account: string, now: number): Promise<Row[]
   const { results } = await database
     .prepare(
       `SELECT account_id AS id, username AS account, ship, planet, place, until, callsign, vessel, livery, pledge,
-         modules, level, busy, slot FROM orbits JOIN accounts ON accounts.id = account_id WHERE until > ?2
+         modules, level, busy, slot, (SELECT tag FROM union_handles WHERE account_id=orbits.account_id
+         AND game=CASE WHEN orbits.slot>=0 THEN json_extract(?3,'$['||orbits.slot||']') END) AS tag FROM orbits JOIN accounts ON accounts.id = account_id WHERE until > ?2
        AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)`,
     )
-    .bind(account, now)
+    .bind(account, now, games)
     .all<Row>();
   // Sorted here, as the database would count each row it sorted as one more read.
   const visiting = ({ id, ship }: Row) => (id === ship ? 0 : 1);
@@ -97,6 +101,8 @@ async function board(database: Db, account: string, aboard: Aboard, now: number)
          ?4, ?5, ?6, ?7, ?9, ?11, ?12, ?13, ?14 FROM room
        WHERE EXISTS (SELECT 1 FROM saves WHERE account_id = ?1 AND game = ?15
            AND json_extract(body, '$.cleared') = 1)
+       AND NOT EXISTS (SELECT 1 FROM union_handles h JOIN union_positions p USING(actor)
+          WHERE p.until > ?8 AND ((h.account_id = ?1 AND h.game = ?15) OR (?1 != ?2 AND h.account_id = ?2)))
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
          pledge = excluded.pledge, until = excluded.until, modules = excluded.modules, level = excluded.level,
@@ -137,7 +143,7 @@ export async function orbit(
   }
   const leader = company?.leader ?? account;
   // While a leader has no vessel yet, each member is aboard their own.
-  const theirs = leader === account ? null : await commanderOf(database, leader);
+  const theirs = leader === account ? null : await commanderOf(database, leader, undefined, now);
   const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
   const aboard: Aboard = {
     ...{ slot, ship, planet, callsign: own.callsign, level: own.level, busy: Number(busy) },
@@ -158,7 +164,13 @@ export async function orbit(
   for (const row of there) {
     const known = ships.get(row.ship);
     const crew = known?.crew ?? [];
-    crew.push({ account: row.account, name: row.callsign, level: row.level, ...(row.busy === 1 && { busy: true }) });
+    crew.push({
+      account: row.account,
+      name: row.callsign,
+      level: row.level,
+      ...(row.tag && { tag: row.tag }),
+      ...(row.busy === 1 && { busy: true }),
+    });
     const { place, vessel: name, livery, pledge, modules } = row;
     if (!known) ships.set(row.ship, { place, name, livery, pledge, modules, crew });
   }

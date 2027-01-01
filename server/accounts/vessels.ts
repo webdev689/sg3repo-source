@@ -40,7 +40,12 @@ export interface Commander {
 
 /** The commander `account` has in `slot`, or the one of theirs last played where it is not said; null for one with no
  *  vessel yet, whose story has not come that far. */
-export async function commanderOf(database: Db, account: string, slot?: number): Promise<Commander | null> {
+export async function commanderOf(
+  database: Db,
+  account: string,
+  slot?: number,
+  orbitAt?: number,
+): Promise<Commander | null> {
   const slots = slot === undefined ? Array.from({ length: SLOTS }, (_none, each) => each) : [slot];
   const row = await database
     .prepare(
@@ -52,16 +57,20 @@ export async function commanderOf(database: Db, account: string, slot?: number):
            (SELECT json_extract(earnings.body, '$.credits') FROM earnings
              WHERE (earnings.account_id, earnings.game) = (saves.account_id, saves.game))
            - coalesce(json_extract(body, '$.haul.paid[0]'), 0), 0) AS earned,
-         json_extract(body, '$.intro.ordnance') AS ranks
+         json_extract(body, '$.intro.ordnance') AS ranks,
+         (?3 IS NOT NULL AND EXISTS (SELECT 1 FROM union_handles h JOIN union_positions p USING(actor)
+             WHERE h.account_id = ?1 AND p.until > ?3)) AS sailing
        FROM saves WHERE account_id = ?1 AND game IN (SELECT value FROM json_each(?2))
        AND json_extract(body, '$.cleared') = 1 ORDER BY saved_at DESC LIMIT 1`,
     )
-    .bind(account, JSON.stringify(slots.map(savedGame)))
+    .bind(account, JSON.stringify(slots.map(savedGame)), orbitAt ?? null)
     .first<
       Record<'alias' | 'planet' | 'name' | 'pledge' | 'ranks', string | null> &
-        Record<'livery' | 'modules' | 'interior' | 'earned', number | null>
+        Record<'sailing' | 'livery' | 'modules' | 'interior' | 'earned', number | null>
     >();
-  if (!row) return null;
+  // While the Company leader's vessel escorts a Union frigate, its other
+  // members retain their own orbit instead of presenting the vessel twice.
+  if (!row || row.sailing) return null;
   // A file from before the vessels were named has none: its page flies the Iron Vow, as a name of null has it here.
   const name = row.name ?? 'Iron Vow';
   return {

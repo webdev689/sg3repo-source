@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
+import type { UnionChoice } from '../platform/union.ts';
+import { updateUnionTags, unionTag } from '../platform/unionTags.ts';
+import { openPage, Piece } from './deskPageForTests.ts';
+import { registryFields } from './menuText.ts';
+import { chatRow } from './chatPanel.ts';
+import { equippedRoster, groupList } from './socialPanel.ts';
+import { soloRoster } from '../platform/social.ts';
+import { Menus } from './menu.ts';
+import { unionScreen } from './unionScreen.ts';
+
+test('the pause card and wardrobe use the live suffix and protect anonymous aliases', () => {
+  const page = openPage();
+  page.body.innerHTML = '<h2 data-alias></h2><h2 data-alias></h2>';
+  const paused = { alias: 'Sora', anonymous: false };
+  const menu = Object.assign(Object.create(Menus.prototype) as object, { paused, panel: page.body });
+  const update = () => Menus.prototype.unionNames.call(menu as unknown as Menus);
+  const labels = () => Array.from(page.body.querySelectorAll('[data-alias]'), (entry) => entry.textContent);
+  updateUnionTags([['Sora', 'GOLD']]);
+  update();
+  assert.deepEqual(labels(), ['Sora [GOLD]', 'Sora [GOLD]']);
+  updateUnionTags([['Sora', 'NOVA']]);
+  update();
+  assert.deepEqual(labels(), ['Sora [NOVA]', 'Sora [NOVA]']);
+  paused.anonymous = true;
+  update();
+  assert.deepEqual(labels(), ['Commander', 'Commander']);
+  paused.anonymous = false;
+  updateUnionTags([]);
+  update();
+  assert.deepEqual(labels(), ['Sora', 'Sora']);
+});
+test('transport failures preserve the exit action, and a closed station drops its input listeners', () => {
+  const page = openPage();
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: class Input extends Piece {} });
+  Object.assign(Piece.prototype, { scrollTo: () => {} });
+  const state = createRegistry(1);
+  const actor = register(state, { id: 'pilot', ai: false, name: 'Esker', credits: 7000, foundry: 'Crimson' });
+  act(state, actor.id, { type: 'apply' });
+  act(state, actor.id, { type: 'found', name: 'River Crew', tag: 'WAVE', sigil: { base: 1, mark: 2, tint: 4 } });
+  act(state, actor.id, { type: 'pledge', credits: 6000 });
+  act(state, actor.id, { type: 'frigate' });
+  act(state, actor.id, { type: 'board' });
+  const presses: UnionChoice[] = [];
+  const focus: boolean[] = [];
+  const hall = unionScreen(
+    (choice) => presses.push(choice),
+    () => {},
+    (active) => focus.push(active),
+  );
+  const post = { kind: 'union', place: 'social', view: view(state, actor.id), revision: 5 } as const;
+  hall.show({ ...post, tags: [['Esker', 'WAVE']] });
+  const old = page.find('#unionHall');
+  hall.show({ ...post, refused: 'The accounts service is unreachable.' });
+  assert.match(page.find('footer').textContent, /Refresh/);
+  const depart = Array.from(page.find('footer').querySelectorAll('button')).find(
+    (element) => element.textContent === 'Disembark',
+  );
+  assert.ok(depart);
+  depart.click();
+  assert.deepEqual(presses, [{ kind: 'union', action: { type: 'exit' }, revision: 5 }]);
+  hall.show({ kind: 'union', place: null });
+  assert.equal(hall.active, false);
+  hall.show(post);
+  old.dispatchEvent(new Event('cancel', { cancelable: true }));
+  assert.equal(presses.length, 1);
+  page.press('Escape');
+  assert.equal(presses.at(-1)?.action, 'close');
+  hall.dispose();
+  assert.deepEqual(focus, [true, false, true, false]);
+  assert.equal(unionTag('Esker'), '');
+  assert.equal(page.querySelector('#unionHall'), null);
+});
+
+test('room plans show the exact prop quote, respond to a concurrent purchase and spend only after confirmation', () => {
+  const page = openPage();
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: class Input extends Piece {} });
+  Object.assign(Piece.prototype, { scrollTo: () => {} });
+  const state = createRegistry(1);
+  const actor = register(state, { id: 'pilot', ai: false, name: 'Esker', credits: 7000, foundry: 'Crimson' });
+  act(state, actor.id, { type: 'apply' });
+  act(state, actor.id, { type: 'found', name: 'River Crew', tag: 'WAVE', sigil: { base: 1, mark: 2, tint: 4 } });
+  act(state, actor.id, { type: 'pledge', credits: 6000 });
+  act(state, actor.id, { type: 'frigate' });
+  act(state, actor.id, { type: 'board' });
+  const choices: UnionChoice[] = [];
+  const hall = unionScreen(
+    (choice) => choices.push(choice),
+    () => {},
+    () => {},
+  );
+  const show = (revision: number) =>
+    hall.show({ kind: 'union', place: 'layout', revision, view: view(state, actor.id) });
+  const button = (label: string) => {
+    const found = page.body.querySelectorAll('button').find((entry) => entry.textContent.startsWith(label));
+    assert.ok(found, label);
+    return found;
+  };
+  show(1);
+  button('Stargazer').click();
+  assert.equal(page.body.querySelectorAll('.uhPlanned span').length, 11);
+  assert.ok(button('Install Stargazer').disabled);
+  actor.writs = actor.earned = 100;
+  show(2);
+  button('Install Stargazer').click();
+  assert.match(page.find('#uhPrompt').textContent, /65 personal Writs.*donate 11/);
+  act(state, actor.id, { type: 'purchase', item: 'sofa' });
+  show(3);
+  assert.equal(page.querySelector('#uhPrompt'), null);
+  assert.equal(choices.length, 0);
+  button('Install Stargazer').click();
+  assert.match(page.find('#uhPrompt').textContent, /57 personal Writs.*10 new.*donate 11.*1 from your inventory/);
+  button('Confirm').click();
+  assert.deepEqual(choices, [
+    { kind: 'union', action: { type: 'furnish', plan: 'Stargazer', cost: 57, donating: 11 }, revision: 3 },
+  ]);
+  const order = choices[0]!.action;
+  assert.ok(typeof order === 'object');
+  act(state, actor.id, order);
+  hall.show({ kind: 'union', place: 'layout', revision: 4, view: view(state, actor.id), done: 'furnish' });
+  assert.equal(actor.writs, 35);
+  assert.doesNotMatch(page.body.textContent, /Empty deck/);
+  button('Arrange in 3D').click();
+  assert.ok(page.activeElement.closest('.uhTray'));
+  assert.ok(page.find('#unionHall').hasAttribute('data-fitting'));
+  const right = { standard: true, buttons: [], pressed: [], axes: [1, 0] };
+  hall.pad(right);
+  assert.equal(choices.at(-1)?.draft?.x, 1);
+  hall.pad(right);
+  assert.equal(choices.at(-1)?.draft?.x, 1, 'holding the stick does not repeatedly skip tiles');
+  hall.pad({ ...right, pressed: [false, false, true] });
+  assert.equal(choices.at(-1)?.draft?.turn, 1);
+  page.press('Escape');
+  assert.equal(page.find('#unionHall').hasAttribute('data-fitting'), false);
+  assert.equal(choices.at(-1)?.action, 'preview');
+  assert.equal(choices.at(-1)?.draft, undefined);
+  hall.dispose();
+});
+
+test('the vessel registry and commander wardrobe reflect the active slot without replacing pending registry fields', () => {
+  const page = openPage();
+  page.body.innerHTML = registryFields + '<span data-writs hidden></span><button data-union-outfit hidden></button>';
+  const paused = { alias: 'Esker', anonymous: false };
+  const menu = Object.assign(Object.create(Menus.prototype) as object, {
+    slot: 2,
+    paused,
+    panel: page.body,
+  }) as unknown as Menus;
+  const record = {
+    slot: 2,
+    foundry: 'Dorset',
+    writs: 46,
+    tag: 'WAVE',
+    owned: true,
+    equipped: false,
+    outfit: true,
+    sigil: { base: 1, mark: 0, tint: 1 },
+  };
+  const field = page.find('#hullName');
+  field.focus();
+  menu.unionNames(undefined, record);
+  assert.match(page.find('[data-hull-foundry]').textContent, /Dorset/);
+  assert.ok(page.find('[data-hull-foundry] image'));
+  assert.equal(page.find('#unionGear').disabled, false);
+  assert.match(page.find('#unionGear').textContent, /Equip/);
+  assert.match(page.find('[data-writs]').textContent, /Writs 46/);
+  assert.ok(!page.find('[data-union-outfit]').hidden);
+  menu.unionNames(undefined, { ...record, equipped: true });
+  assert.match(page.find('#unionGear').textContent, /\[WAVE\]/);
+  assert.ok(page.find('#unionGear .uhBadge'));
+  assert.equal(page.activeElement, field);
+  for (const other of [{ ...record, slot: 3 }, null]) {
+    menu.unionNames(undefined, other);
+    assert.equal(page.find('#unionGear').disabled, true);
+    assert.ok(page.find('[data-writs]').hidden);
+    assert.ok(page.find('[data-union-outfit]').hidden);
+    assert.equal(page.activeElement, field);
+  }
+});
+
+test('social and chat use authenticated account tags without assigning a coincidentally matching callsign', () => {
+  updateUnionTags([
+    ['Kite', 'MIST'],
+    ['Alex', 'LAKE'],
+  ]);
+  try {
+    const friend = { id: '@Kite', name: 'Kite', online: true };
+    const room = equippedRoster({
+      ...soloRoster('Esker', 'space', 'Sol Court'),
+      game: [{ ...friend, name: 'Alex', tag: 'BEAM' }],
+      friends: [friend, { ...friend, id: '@Alex', name: 'Alex', tag: 'FOAM' }],
+    });
+    const contacts = groupList(room, 'friends');
+    assert.match(contacts, /Alex \[FOAM\]/);
+    assert.doesNotMatch(contacts, /MIST|LAKE/);
+    assert.match(groupList(room, 'game'), /Alex \[BEAM\]/);
+    const line = { id: 'abcd', name: 'Kite', text: 'Ready', at: 0 };
+    assert.doesNotMatch(chatRow(line, 'Kite'), /MIST/);
+    assert.match(chatRow({ ...line, tag: 'FOAM' }, 'Kite'), /<strong>Kite \[FOAM\]<\/strong>/);
+    const pilot = chatRow({ ...line, name: '[AI] Alex', pilot: 'p3' }, 'Kite');
+    assert.match(pilot, /Alex \[LAKE\]/);
+    assert.doesNotMatch(pilot, /\[AI\]/);
+  } finally {
+    updateUnionTags([]);
+  }
+});

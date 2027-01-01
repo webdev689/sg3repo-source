@@ -1,7 +1,9 @@
+import { dressFor, type Dress, type Equipment } from '../../../shared/union/uniform.ts';
 // Just the data needed to animate a watch. No inventory, medical history or mission orders go to the renderer.
 import { crewRow, ownsCrew, starfarerRecord } from '../../../shared/crew/starfarer.ts';
 
 export interface WatchMember {
+  uniform?: Dress;
   readonly id: string;
   readonly call: string;
   readonly seed: number;
@@ -34,7 +36,8 @@ export function watchMembers(state: unknown, commander: string, now: number): Wa
     const person = starfarerRecord(row, commander);
     if (!person || ids.has(person.id)) continue;
     const { id, seed, call, faction } = person;
-    people.push({ id, seed, call, faction, wait: Math.max(0, until - now) });
+    const uniform = dressFor(state['unionKit'] as Equipment, Number(row['serial']));
+    people.push({ id, seed, call, faction, ...(uniform && { uniform }), wait: Math.max(0, until - now) });
     ids.add(id);
   }
   return people;

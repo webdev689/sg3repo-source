@@ -1,3 +1,5 @@
+import { unionLink } from '../net/unionLink.ts';
+import { onFrigate } from './unionTravel.ts';
 import type { Choice } from '../platform/messages.ts';
 import { courtPulse } from './courtConditions.ts';
 import type { CourtReply, CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
@@ -39,6 +41,8 @@ export class CourtView {
   private readonly platform: Platform;
   private readonly war: WarLink | null;
   private visitId = 0;
+  private draft: typeof unionLink.draft;
+  private layout: object | undefined;
   private archive: CourtArchive | undefined;
   private report: Reported | null = null;
   private cached: CourtPulse | undefined;
@@ -83,7 +87,8 @@ export class CourtView {
       scene,
       clock,
       input,
-      held,
+      held: blocked,
+      hidden,
       free,
       showControls,
       watch,
@@ -93,6 +98,7 @@ export class CourtView {
       clock: number;
       input: HomeInput;
       held: boolean;
+      hidden?: boolean;
       free: boolean;
       showControls: () => boolean;
       watch: FirstWatch | undefined;
@@ -103,7 +109,15 @@ export class CourtView {
     resized = false,
     registry?: Registry,
   ): void {
-    if (held && !resized) {
+    // Furnishing uses a live camera over the held room. A cursor or layout
+    // change repaints once, without passing any time or input to the player.
+    const held = hidden || blocked;
+    const draft = hidden ? undefined : unionLink.draft;
+    const layout = draft && (onFrigate()?.ship ?? undefined);
+    const repaint = !hidden && (draft !== this.draft || layout !== this.layout);
+    this.draft = draft;
+    this.layout = layout;
+    if (held && !resized && !repaint) {
       if (frame && frame.time >= HOME_TIMING.control && frame.departure === undefined) scene?.refreshVisitors?.();
       return;
     }

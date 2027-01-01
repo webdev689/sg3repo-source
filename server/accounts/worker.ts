@@ -1,3 +1,5 @@
+import { unionTags } from './unionTags.ts';
+import { activate } from './unionStore.ts';
 import type { RoomObject } from '../rooms/roomObject.ts';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { muster, seated, standDown } from './commandFlights.ts';
@@ -41,6 +43,10 @@ interface Env {
 export class ForRooms extends WorkerEntrypoint<Env> {
   redeem(ticket: string, room: string): Promise<Redeemed | null> {
     return redeem(this.env.DB, ticket, room, Date.now());
+  }
+
+  unionTags(people: Pick<Present, 'account' | 'slot'>[]) {
+    return unionTags(this.env.DB, people);
   }
 
   /** A visitor may buy a glyph in Sol Court after redeeming their ticket. */
@@ -140,6 +146,7 @@ export default {
     await sweep(env.DB, Date.now());
     // An hour nobody asks after it goes by all the same.
     await theWar(env.DB, Date.now);
+    await activate(env.DB);
     await population(env.DB, Date.now());
   },
 } satisfies ExportedHandler<Env>;

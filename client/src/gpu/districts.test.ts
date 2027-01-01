@@ -22,13 +22,13 @@ function court(): City {
   };
 }
 
-test('the four avenues widen after the gates and only the north pier crosses the central gap', () => {
+test('the four avenues widen after the gates and the pier and Union Avenue cross the central gap', () => {
   assert.ok(courtBoundary(0, 20));
   assert.ok(courtBoundary(25.11, 25.11));
   assert.ok(!courtBoundary(25.12, 0));
   for (const side of [-1, 1]) {
-    assert.equal(courtBoundary(0, side * 26), side < 0);
-    assert.equal(courtBoundary(0, side * 50), side < 0);
+    assert.equal(courtBoundary(0, side * 26), true);
+    assert.equal(courtBoundary(0, side * 50), true);
     for (let depth = 25.5; depth < 74; depth += 0.25) {
       assert.ok(courtBoundary(side * 2.5, -depth));
       assert.ok(!courtBoundary(side * 2.51, -depth));
@@ -191,4 +191,17 @@ test('four illuminated keys on every terminal match the quadrant order even on d
     assert.equal(found.size, 4);
     assert.ok([...found.values()].every((count) => count === 6));
   }
+});
+
+test('all active districts, the Union counter and frigate signs fit the shared lettering atlas', () => {
+  const city = court();
+  for (const id of ['Lookout', 'Sol memorial', 'High market', ...avenues.map((item) => item.faction)])
+    city.parts.push({ id, track: [], min: [0, 0, 0], max: [0, 0, 0], first: 0, count: 0 });
+  const signs = new Set<string>();
+  expandCourt(city, new Float32Array(), (label) => {
+    signs.add(label);
+    return [0, 0, 1, 1];
+  });
+  for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'FURNISH', 'GALACTIC MAP']) assert.ok(signs.has(name));
+  assert.ok(signs.size <= 32, 'The reserved atlas area has eight rows of four signs.');
 });

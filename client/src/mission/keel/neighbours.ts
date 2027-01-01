@@ -9,7 +9,8 @@ import { far, HullPictures, type Neighbour, PICTURE, REACH } from './hullPicture
 import { DECK_VIEW } from './shaders.ts';
 
 /** No First Fleet uses a player's berth. Keep room for each flagship and its two escorts. */
-const NEIGHBOURS_MOST = ORBIT_PLACES - 1 + factions.length * 3;
+export const UNION_PLACES = 56;
+const NEIGHBOURS_MOST = ORBIT_PLACES - 1 + factions.length * 3 + UNION_PLACES;
 /** The bridge's middle, at a commander's eyes. */
 export const MIDDLE = [0, 1.6, BRIDGE_Z] as const;
 

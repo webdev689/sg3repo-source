@@ -10,6 +10,7 @@ export interface HullFace {
   readonly c: Point;
   readonly color: string;
   readonly lit?: boolean;
+  readonly enamel?: number;
   readonly drive?: boolean;
   readonly drum?: number;
 }
@@ -97,7 +98,16 @@ export class CapitalKit {
     const level = lit ? 1 : 0.78 + 0.38 * Math.max(-0.75, dot(n, [0.46, 0.82, 0.33]) / length);
     const color = hex(dim(this.palette[metal], level));
     const drive = metal.startsWith('jet');
-    (trim ? this.fittings : this.faces).push({ a, b, c: third, color, lit, drive, drum: this.drum });
+    (trim ? this.fittings : this.faces).push({
+      a,
+      b,
+      c: third,
+      color,
+      lit,
+      drive,
+      drum: this.drum,
+      ...((metal === 'paint' || metal === 'enamel') && { enamel: level * (metal === 'paint' ? 1 : 0.58) }),
+    });
   }
 
   private quad(a: Point, b: Point, third: Point, fourth: Point, metal: Metal, side: Point, trim = false) {

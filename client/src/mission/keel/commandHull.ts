@@ -1,7 +1,7 @@
 // The Keel's commander hull in distant formations. At this scale the windows read as one lit strip and
 // plating as the colour of its tile. Registered ships retain the fitted hull, its name and its full atlas.
 import type { CapitalHull, Point } from '../../gpu/capitalHulls.ts';
-import { liveryOf } from '../../platform/liveries.ts';
+import { liveryOf, splitLivery, validLivery } from '../../platform/liveries.ts';
 import { makeMaterials } from './pixels.ts';
 
 type Section = readonly [x: number, bottom: number, top: number, halfWidth: number, chamfer: number];
@@ -60,9 +60,9 @@ function floor(y: number, from: number, to: number, half: number): Point[] {
   return [point(from, y, -half), point(from, y, half), point(to, y, half), point(to, y, -half)];
 }
 
-function assemble(faction: number, far: boolean): CapitalHull {
+function assemble(paint: number, far: boolean): CapitalHull {
   // Request no atlas tiles. The exterior material table is the same one that paints the registered Keel.
-  const { colors } = makeMaterials(undefined, liveryOf(faction).palette, undefined, true, undefined, {}, {});
+  const { colors } = makeMaterials(undefined, liveryOf(paint).palette, undefined, true, undefined, {}, {});
   const faces: CapitalHull['faces'][number][] = [];
   const engines: CapitalHull['engines'][number][] = [];
   function face(a: Point, b: Point, c: Point, material: string) {
@@ -165,9 +165,11 @@ function assemble(faction: number, far: boolean): CapitalHull {
 
 const cached: (CapitalHull | undefined)[] = [];
 
-/** One immutable geometry per foundry and distance. No user profile or Commander paint is cached here. */
-export function commandHull(faction: number, far = false): CapitalHull {
+/** One distant hull per Yard palette and distance. A patrol defaults to
+ * its foundry, a member in the Union window keeps their registered colours. */
+export function commandHull(faction: number, far = false, livery = faction): CapitalHull {
   if (!Number.isInteger(faction) || faction < 0 || faction >= 4) throw new RangeError('Unknown patrol faction');
-  const key = faction * 2 + Number(far);
-  return (cached[key] ??= assemble(faction, far));
+  const paint = validLivery(livery) ? splitLivery(livery).color : faction;
+  const key = paint * 2 + Number(far);
+  return (cached[key] ??= assemble(paint, far));
 }

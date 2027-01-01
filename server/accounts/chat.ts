@@ -1,3 +1,4 @@
+import { games, playingGame } from './unionTags.ts';
 /**
  * The account behind a live session speaks under its own name. A channel selects a membership query,
  * never a client-supplied room. The reader, writer and report queue all use that same audience.
@@ -130,17 +131,23 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     // question belongs to them even if they leave before another page polls for a reply.
     const target = body['radio'] === true ? radioTarget(text.toLowerCase()) : null;
     const reserved = target
-      ? `AND NOT EXISTS (SELECT 1 FROM accounts AS recipient WHERE recipient.username_key = ?10
+      ? `AND NOT EXISTS (SELECT 1 FROM accounts AS recipient WHERE recipient.username_key = ?11
           AND EXISTS (SELECT 1 FROM (${PRESENT[channel].replace(/\?1\b/g, 'recipient.id')}) AS addressed
             WHERE addressed.room = ?4 AND addressed.audience IS ?5))`
       : '';
     const radioOn = Number(target !== null);
+    const game =
+      channel === 'company'
+        ? playingGame('?1', '?10')
+        : `(SELECT json_extract(?10,'$['||slot||']')
+      FROM ${channel === 'court' ? 'places' : 'orbits'} WHERE account_id=?1 AND slot>=0 AND until>?2)`;
     statements.push(
       database
         .prepare(
-          `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded, allow_radio)
+          `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded, allow_radio, union_tag)
        SELECT ?6, ?1, room, audience, ?2, ?7, ?8,
-         ?9 AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0) ${reserved}
+         ?9 AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0) ${reserved},
+         (SELECT nullif(tag,'') FROM union_handles WHERE account_id=?1 AND game=${game})
        FROM (${member})
        WHERE room = ?4 AND audience IS ?5 AND ${ALLOWED}`,
         )
@@ -154,6 +161,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
           text,
           folded,
           radioOn,
+          games,
           ...(target ? [target] : []),
         ),
     );
@@ -165,7 +173,7 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
   const where = database.prepare(listening ? radioStatus(member) : member).bind(account, now, hash);
   const feed = database
     .prepare(
-      `SELECT line.id, accounts.username AS name, line.words AS text, line.sent_at AS at
+      `SELECT line.id, accounts.username AS name, line.words AS text, line.sent_at AS at,line.union_tag AS tag
        FROM (${member}) AS here JOIN chat_lines AS line ON line.room = here.room
        JOIN accounts ON accounts.id = line.author_id
        WHERE ${VISIBLE} ORDER BY line.sent_at DESC, line.rowid DESC LIMIT ${CHAT_LINES}`,
@@ -182,7 +190,9 @@ async function answer({ deps, request }: Asked, { account, username, hash }: Ses
     if (held) return refused(403, 'Sending messages is temporarily restricted on this account.');
     return refused(429, 'Repeated or frequent messages. Wait before sending again.');
   }
-  const lines = (batch.at(-1)?.results as ChatLine[]).reverse();
+  const lines = (batch.at(-1)?.results as ChatLine[])
+    .reverse()
+    .map(({ tag, ...line }) => (tag ? { ...line, tag } : line));
   const { planet } = place;
   return json({
     self: username,

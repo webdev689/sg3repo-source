@@ -1,3 +1,7 @@
+import { courtWalk } from './courtWalk.ts';
+import { UnionRoom } from './unionRoom.ts';
+import { unionmaster } from '../gpu/unionAvenue.ts';
+import { unionLink } from '../net/unionLink.ts';
 import { loadPanther } from '../mission/field/pantherRig.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import type { CompanyMembers } from '../platform/social.ts';
@@ -7,24 +11,22 @@ import { envoyIndex } from '../platform/envoys.ts';
 import { envoyView } from './envoyView.ts';
 import { relayOutfits } from './relayOutfits.ts';
 import { CourtRack, courtSamples } from './courtSamples.ts';
-import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { gestureStamp, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
-import { cityGuide, courtStep, wardAt } from './courtGuide.ts';
+import { cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
-import { courtSeat, courtUse } from './courtUse.ts';
+import { courtSeat, courtUse, residentInReach } from './courtUse.ts';
 import { standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
-import { galleryTarget, memorialTarget, messTarget } from './courtDirectory.ts';
+import { galleryTarget, memorialTarget, messTarget, unionTarget } from './courtDirectory.ts';
 import { CommanderPlates } from './commanderPlates.ts';
-import { canAddress, courtResident, counterLines } from './courtResidents.ts';
+import { courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { CommanderView } from './commanderView.ts';
 import {
-  TURN,
   arrival,
   arrivalShot,
   arrivalView,
@@ -122,6 +124,7 @@ export async function createHomecoming(
     courtSamples(Date.now()),
     insignia(),
   ]);
+  const room = new UnionRoom(scene);
   const rack = new CourtRack(samples, scene.exhibit, body);
   const city = { ...scene.city, people: scene.city.people.map(courtResident) };
   const guide = cityGuide(city);
@@ -146,6 +149,7 @@ export async function createHomecoming(
     scene.engrave([]);
     motion.clear();
     rack.reset();
+    room.reset();
     crowd = new CourtCrowd(city);
     visitors = new PilotCourt();
     readyToBoard = false;
@@ -190,6 +194,7 @@ export async function createHomecoming(
     const start = t < HOME_TIMING.control;
     const transfer = start && frame.departure === undefined ? landingSignal(t) : -1;
     const awake = !start && frame.departure === undefined;
+    if (t >= HOME_TIMING.skip && room.draw(target, ctx, frame, view)) return;
     if (frame.pulse) city.pulse = scene.city.pulse = frame.pulse;
     else {
       delete city.pulse;
@@ -213,28 +218,7 @@ export async function createHomecoming(
       gesture = greeting;
       began = t;
     }
-    if (awake) {
-      player.yaw += frame.turn;
-      if (sitting && !view.third) {
-        // Only the seated first-person eye is limited. Wrap any completed orbits first.
-        const turn = player.yaw - sitting.yaw;
-        player.yaw = sitting.yaw + Math.max(-1.46, Math.min(1.46, Math.atan2(Math.sin(turn), Math.cos(turn))));
-      }
-      player.pitch = Math.min(1.37, Math.max(-1.32, player.pitch + frame.tilt));
-      const distance = Math.min(0.1, dt) * (frame.sprint ? 6.45 : 3.34),
-        cosine = Math.cos(player.yaw),
-        sine = Math.sin(player.yaw);
-      const n = Math.ceil(distance / 0.085);
-      for (let i = 0; i < n; i++) {
-        const stepX = ((frame.x * cosine + frame.z * sine) * distance) / n;
-        const stepZ = ((frame.x * sine - frame.z * cosine) * distance) / n;
-        courtStep(city.blocks, player, stepX, stepZ);
-      }
-      const stride = Math.floor(player.bob / TURN - 0.75);
-      player.bob += 3.16 * Math.hypot(player.x - before.x, player.z - before.z);
-      // A foot lands as the eye is lowest.
-      if (Math.floor(player.bob / TURN - 0.75) > stride) frame.hear?.('court.step');
-    }
+    if (awake) courtWalk(player, frame, city.blocks, sitting, view.third);
     const people = crowd.sample(
       t,
       scene.sight,
@@ -243,25 +227,18 @@ export async function createHomecoming(
       frame.stock,
       frame.visitingEnvoy,
     );
-    const near = people
-      .flatMap(({ person, pose }) => {
-        if (sitting || !canAddress(person)) return [];
-        const x = pose.x - player.x,
-          z = pose.z - player.z;
-        const distance = Math.hypot(x, z),
-          aim = (Math.sin(player.yaw) * x - Math.cos(player.yaw) * z) / Math.max(0.001, distance);
-        return distance < 3.9 && aim > 0.72 && !courtObstructed(scene.sight, player.x, player.z, pose.x, pose.z)
-          ? [{ person, dist: distance * (1.4 - aim) }]
-          : [];
-      })
-      .sort((a, b) => a.dist - b.dist)[0]?.person;
-    if (frame.guideActive && frame.city && near) frame.city.speaker = envoyIndex(near.id);
+    const near = sitting ? undefined : residentInReach(player, people, scene.sight);
+    if (frame.guideActive && frame.city && near)
+      frame.city.speaker = near.id === unionmaster ? unionTarget : envoyIndex(near.id);
     if (talking && (frame.back || near !== talking)) talking = undefined;
     let desk = frame.visitingEnvoy && talking;
     if (desk && frame.nextLine && conversation.length) line = (line + 1) % conversation.length;
 
     if (awake && frame.use && near) {
-      if (talking === near) {
+      if (near.id === unionmaster) {
+        frame.speech?.stop();
+        unionLink.open('vendor');
+      } else if (talking === near) {
         if (++line >= conversation.length) talking = undefined;
       } else {
         talking = near;
@@ -398,13 +375,15 @@ export async function createHomecoming(
           fade(0, 0.34, age) * (1 - fade(2.2, 3.1, age)),
           ward?.faction.toUpperCase() ?? 'RAUM / NEUTRAL GROUND',
           ward?.name.toUpperCase() ??
-            (district === messTarget
-              ? 'WATCH MESS'
-              : district === galleryTarget
-                ? 'EAST GALLERY'
-                : district === 5
-                  ? 'NORTH LOOKOUT'
-                  : 'SOL COURT'),
+            (district === unionTarget
+              ? 'UNION AVENUE'
+              : district === messTarget
+                ? 'WATCH MESS'
+                : district === galleryTarget
+                  ? 'EAST GALLERY'
+                  : district === 5
+                    ? 'NORTH LOOKOUT'
+                    : 'SOL COURT'),
           frame.touch,
         );
       }
@@ -485,7 +464,10 @@ export async function createHomecoming(
     draw,
     canBoard: () => readyToBoard,
     // The route keeps this court for the next visit, and the HUD draws the emblems again then, so they stay open.
-    release: () => scene.release(),
+    release: () => {
+      room.reset();
+      scene.release();
+    },
     guide: (target: number) => guide.follow(player, target),
   };
 }

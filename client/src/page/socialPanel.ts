@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 // Commander ID and every account banner share the original Pause v2 art.
 import { contactById, watchDetails, watchList } from './watchPanel.ts';
 import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
@@ -84,7 +85,7 @@ export function socialPanel() {
   return socialGroups
     .map(
       (key) =>
-        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div>${key === 'friends' ? addForm : ''}<div class="soList"></div></article>`,
+        `<article data-group="${key}" class="soColumn" aria-labelledby="so-${key}"><div class="soHeading"></div>${key === 'friends' ? addForm : ''}<div class="soList"></div>${key === 'union' ? '<button type="button" id="unionOpen" aria-haspopup="dialog">Union hall</button>' : ''}</article>`,
     )
     .join('');
 }
@@ -143,7 +144,9 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
     ? 'Offline'
     : person.location || (data.game.some((member) => member.id === person.id) ? data.location : 'Online');
   const sub = showTitle ? role || person.vessel : tieOf(person, location) || location;
-  return `${fabric(glyph)}<span class="soIdentity"><strong>${text(person.name)}</strong>${sub ? `<small${showTitle ? ribbon(role) : ''}>${text(sub)}</small>` : ''}</span>
+  // The Friends column shows usernames. A matching callsign belongs to a potentially different account.
+  const tag = person.tag ?? (data.friends.includes(person) ? '' : undefined);
+  return `${fabric(glyph)}<span class="soIdentity"><strong>${text(unionName(person.name, tag))}</strong>${sub ? `<small${showTitle ? ribbon(role) : ''}>${text(sub)}</small>` : ''}</span>
  ${own ? '<b class="soMe">You</b>' : knownAway(person) || person.online ? presence(person.online) : ''}`;
 }
 
@@ -161,7 +164,7 @@ export function groupList(data: SocialView, key: SocialGroup, draft = newNotice(
   const players = data[key];
   if (!players?.length && extra) return extra;
   if (players === undefined)
-    return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
+    return `<div class="soDeferred"><div>${crest}</div><h3>Union registry</h3><p>View your roster, invitations and open Unions in the hall.</p></div>`;
   if (!players.length)
     return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No other players here.' : key === 'friends' ? noFriends(data) : 'No Union members.'}</p></div>`;
   const accounts = players

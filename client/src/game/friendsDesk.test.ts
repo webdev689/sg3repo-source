@@ -201,3 +201,22 @@ test('Court departure notices and private replies follow the current room roster
   ]);
   assert.ok(told.some((said) => said.kind === 'roster' && said.social.game[1]?.service?.missions === 7));
 });
+
+test('friends and Company carry validated Union tags separately from account identity', () => {
+  const ties = tiesOf({
+    username: 'Kes',
+    friends: [
+      { ...rey('open'), tag: 'HARB' },
+      { name: 'Emil', tag: 'x><z' },
+    ],
+    company: { leader: 'Kes', members: [{ name: 'Kai', online: true, tag: 'WAVE' }] },
+  });
+  assert.deepEqual(
+    withTies(DECK, ties, true).friends.map(({ name, tag, id }) => [name, tag, id]),
+    [
+      ['Kai', 'WAVE', '@Kai'],
+      ['Rey', 'HARB', '@Rey'],
+      ['Emil', undefined, '@Emil'],
+    ],
+  );
+});

@@ -41,6 +41,7 @@ export interface Flown {
 
 interface Guest {
   readonly owner: Seat;
+  readonly tag: string;
   readonly name: string;
   readonly badge: ReturnType<typeof badgeOf>;
   /** A guest has a limited time to board or reclaim a lost link. Only fresh turns extend a loan. */
@@ -80,11 +81,13 @@ export class Loans {
     const { names, soldiers, reserveFrom, receipt } = flight.start;
     if (reserveFrom === undefined) return;
     const next = names.slice();
+    const tags = flight.start.tags?.slice() ?? names.map(() => '');
     const badges = flight.start.badges?.slice() ?? [];
     const inactive: string[] = [];
     for (let seat = reserveFrom; seat < names.length; seat++) {
       const guest = this.issued.get(seat);
       const soldier = soldiers[seat]!;
+      tags[seat] = guest && !guest.away ? guest.tag : (soldier.relief?.tag ?? '');
       if (guest && !guest.away) {
         next[seat] = guest.name;
         badges[seat] = guest.badge;
@@ -95,7 +98,12 @@ export class Loans {
         badges[seat] = { level };
       }
     }
-    flight.start = { ...flight.start, names: next, badges };
+    flight.start = {
+      ...flight.start,
+      names: next,
+      badges,
+      ...((flight.start.tags || tags.some(Boolean)) && { tags }),
+    };
     if (receipt && this.seated) {
       this.pending = inactive;
       void this.report(receipt);
@@ -200,6 +208,7 @@ export class Loans {
     this.issued.set(seat, {
       owner: seatsOf([each], began)[0]!,
       name: each.name,
+      tag: each.tag ?? '',
       badge: badgeOf(each.file, each.username),
       seen: flight.clock,
       received: flight.door.received(seat),

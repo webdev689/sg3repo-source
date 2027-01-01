@@ -22,7 +22,8 @@ import { validPilot } from './commandRecords.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
 import type { Foundry } from '../../shared/armory.ts';
-import { COURT_PLACES, ORBIT_PLACES, savedGame, SLOTS } from '../../shared/rooms/roomNames.ts';
+import { games as slots, playingGame, publicMembership } from './unionTags.ts';
+import { COURT_PLACES, ORBIT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { HOUR, MINUTE } from './limits.ts';
 
 interface Tie extends Experience {
@@ -69,16 +70,13 @@ function lastReply(tie: Tie | undefined, now: number, lead?: Lead) {
 /** A part of the file of the commander the player is as, in the location query below. */
 const ofFile = (part: string) =>
   `(SELECT CASE WHEN json_valid(body) THEN json_extract(body, '$.${part}') END FROM saves WHERE account_id = ?1
-     AND game = json_extract(?4, '$[' || coalesce(
-       (SELECT slot FROM places WHERE account_id = ?1 AND slot >= 0 AND until > ?2),
-       (SELECT slot FROM orbits WHERE account_id = ?1 AND slot >= 0 AND until > ?2), 0) || ']'))`;
-const slots = JSON.stringify(Array.from({ length: SLOTS }, (_unused, index) => savedGame(index)));
+     AND game = ${playingGame('?1', '?4', true)})`;
 
 export async function desk(database: Db, own: string, now: number) {
   const company = await companyOf(database, own);
   const leader = company?.leader ?? own;
   const free = 4 - (company?.members.length ?? 1);
-  const [settings, friendships, seats, location] = await database.batch<
+  const [settings, friendships, seats, location, roll] = await database.batch<
     Preferences &
       Tie &
       Duty & {
@@ -87,6 +85,9 @@ export async function desk(database: Db, own: string, now: number) {
         orbit: number;
         people: number;
         berths: number;
+        membership: string | null;
+        passengers: string | null;
+        actor: string | null;
         excluded: string;
         deployed: string | null;
         pledge: Foundry | null;
@@ -121,8 +122,12 @@ export async function desk(database: Db, own: string, now: number) {
            AND account_id IN (SELECT value FROM json_each(?3))) AS excluded`,
       )
       .bind(own, now, JSON.stringify(company?.members ?? [own]), slots),
+    publicMembership(database, own, now),
   ]);
-  const preferences: Preferences = settings?.results[0] ?? defaults;
+  const publicRoll = roll?.results[0];
+  const registry = publicRoll?.membership ? (JSON.parse(publicRoll.membership) as Record<string, string>) : null;
+  const preferences: Preferences = { ...(settings?.results[0] ?? defaults) };
+  if (registry) preferences.regiment = registry[publicRoll?.actor ?? ''] ?? '';
   const ties = new Map<string, Tie>(friendships?.results.map((tie) => [tie.pilot, tie]));
   for (const tie of ties.values()) {
     const feeling = experience(tie, now);
@@ -134,7 +139,19 @@ export async function desk(database: Db, own: string, now: number) {
   const assigned = [...busy.values()]
     .filter((seat) => seat.owner === leader && !excluded.has(seat.pilot))
     .slice(0, free);
-  return { preferences, ties, busy, here, excluded, assigned, free, leader, hosted: company?.members.length === 1 };
+  return {
+    registry,
+    passengers: new Set(publicRoll?.passengers ? (JSON.parse(publicRoll.passengers) as string[]) : []),
+    preferences,
+    ties,
+    busy,
+    here,
+    excluded,
+    assigned,
+    free,
+    leader,
+    hosted: company?.members.length === 1,
+  };
 }
 
 type Desk = Awaited<ReturnType<typeof desk>>;
@@ -175,7 +192,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         (person.pledge === view.here.pledge ? 180 : 0) +
         (tie?.auxiliary ? 80 : 0) +
         (tie?.bond === 'friend' ? 40 : 0) +
-        (person.union === preferences.regiment ? 18 : 0) +
+        (preferences.regiment && person.union === preferences.regiment ? 18 : 0) +
         (person.planet === view.here.planet ? 8 : 0) +
         Math.min(10, tie?.history ?? 0) +
         willingness(tie?.feeling) +
@@ -275,6 +292,7 @@ export async function watch(database: Db, own: string, now: number, named = true
   const saved = await population(database, now);
   const people = saved.map((record, index) => pilot(index, record, now));
   let view = await desk(database, own, now);
+  if (view.registry) for (const person of people) person.union = view.registry[person.id] ?? '';
   for (let attempt = 0; named && attempt < 3; attempt++) {
     if (!(await staff(database, own, view, people, now))) break;
     view = await desk(database, own, now);
@@ -287,12 +305,15 @@ export async function watch(database: Db, own: string, now: number, named = true
   if (records !== saved)
     for (const id of ready) {
       const index = Number(id.slice(1));
-      people[index] = pilot(index, records[index]!, now);
+      const updated = pilot(index, records[index]!, now);
+      if (view.registry) updated.union = view.registry[id] ?? '';
+      people[index] = updated;
     }
   respectSilence(people, ties.values());
   const planet = here.planet ?? 'Raum';
   const available = people.filter((person) => !busy.has(person.id));
-  const where = locations(available, planet, now, here.city ?? 1, here.orbit ?? 0);
+  const ashore = available.filter((person) => !view.passengers.has(person.id));
+  const where = locations(ashore, planet, now, here.city ?? 1, here.orbit ?? 0);
   const visible = (person: Pilot) => ties.get(person.id)?.bond !== 'blocked';
   // A player takes a place before any viewer's block list is applied. The same pilots
   // are present for everyone in a copy, including the speakers on its radio.
@@ -330,7 +351,8 @@ export async function watch(database: Db, own: string, now: number, named = true
     const person = people[Number(id.slice(1))]!;
     cards.set(id, busy.has(id) ? { ...person, task: 'Attached to another crew', listing: '' } : person);
   }
-  for (const person of available.filter((entry) => entry.union === preferences.regiment)) cards.set(person.id, person);
+  for (const person of available.filter((entry) => !!preferences.regiment && entry.union === preferences.regiment))
+    cards.set(person.id, person);
   for (const person of available.filter((entry) => entry.listing && visible(entry)).slice(0, 8))
     cards.set(person.id, person);
   for (const person of [...court, ...orbit, ...party, ...(deployed ?? [])]) cards.set(person.id, person);
@@ -367,6 +389,7 @@ export async function watch(database: Db, own: string, now: number, named = true
     hosted: view.hosted,
     note,
     union: preferences.regiment,
+    ...(view.registry && { registered: true }),
     fill: !!preferences.fill,
     invites: !!preferences.invites,
     radio: !!preferences.radio,
@@ -392,7 +415,7 @@ export function forPage(view: Watch): Watch {
 }
 
 export async function relief(database: Db, own: string, now: number) {
-  const { assigned, leader, ties } = await desk(database, own, now);
+  const { assigned, leader, ties, registry } = await desk(database, own, now);
   if (!assigned.length) return [];
   const equipped = await issue(
     database,
@@ -401,6 +424,7 @@ export async function relief(database: Db, own: string, now: number) {
   );
   return equipped.map(({ index, record, issued, supplies }) => {
     const person = pilot(index, record, now);
+    if (registry) person.union = registry[person.id] ?? '';
     return {
       ...person,
       issued,
@@ -419,6 +443,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
     return 'Choose a commander.';
   const view = await desk(database, own, now);
   const { preferences, leader, ties, free, busy, assigned } = view;
+  if (view.registry && ['leave', 'enlist', 'auxiliary'].includes(verb)) return 'Open the Union hall in Social.';
   const edits = [database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own)];
   const release = () =>
     database.prepare('DELETE FROM command_duty WHERE owner = ?1 AND pilot = ?2').bind(own, id ?? '');
@@ -449,6 +474,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
   } else {
     if (!validPilot(id)) return 'Choose a commander.';
     const original = pilot(Number(id.slice(1)), (await population(database, now))[Number(id.slice(1))]!, now);
+    if (view.registry) original.union = view.registry[original.id] ?? '';
     const deployed = (JSON.parse(view.here.deployed ?? '[]') as string[]).includes(id);
     const person = deployed
       ? { ...original, online: true, task: 'In the field', listing: '' }

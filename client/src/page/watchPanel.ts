@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 // AI commanders share the Social and Relay surfaces, and nothing there says which they are. Their IDs and actions
 // stay out of account lookups.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
@@ -20,7 +21,7 @@ export const watchRequests = (data: SocialView) =>
 
 function banner(row: Pilot, detail: string) {
   const image = fabric(Math.abs(row.seed) % presets.length);
-  return `${image}<span class="soIdentity"><strong>${text(row.name)}</strong><small>${text(detail)}</small></span>${presence(row.online)}`;
+  return `${image}<span class="soIdentity"><strong>${text(unionName(row.name))}</strong><small>${text(detail)}</small></span>${presence(row.online)}`;
 }
 
 function roster(row: Contact, detail: string) {
@@ -53,7 +54,7 @@ function settings(data: Watch, leads?: boolean): Option[] {
   if (data.leader) choices.unshift(['fill', data.fill ? 'Auto-fill · On' : 'Auto-fill · Off']);
   if (data.hosted && !data.deployed) choices.push(['standdown', 'Stop hosting']);
   else if (!leads && data.leader && !data.deployed && data.party.length) choices.push(['host', 'Host reinforcements']);
-  if (data.union) choices.push(['leave', 'Leave Union']);
+  if (!data.registered && data.union) choices.push(['leave', 'Leave Union']);
   return choices;
 }
 
@@ -77,8 +78,8 @@ function options(data: Watch, row: Contact): Option[] {
   else if (row.bond === 'none') choices.push(['friend', 'Add friend']);
   if (row.online && !row.muted)
     choices.push(['hail', 'Check in'], ['plan', 'Ask about orders'], ['recall', 'Recall a mission']);
-  if (!data.union && row.union) choices.push(['enlist', 'Join ' + row.union]);
-  if (data.union && row.bond === 'friend')
+  if (!data.registered && !data.union && row.union) choices.push(['enlist', 'Join ' + row.union]);
+  if (!data.registered && data.union && row.bond === 'friend')
     choices.push(['auxiliary', row.auxiliary ? 'Release auxiliary' : 'Add Union auxiliary']);
   if (row.bond === 'friend') choices.push(['remove', 'Remove friend']);
   choices.push(['mute', row.muted ? 'Unmute' : 'Mute'], ['block', 'Block']);
@@ -158,7 +159,7 @@ export function watchList(data: SocialView, key: SocialGroup) {
   const union = watch.union
     ? heading(watch.union) +
       units.map((row) => roster(row, row.auxiliary ? 'Auxiliary' : relation(row, watch.lead))).join('')
-    : `${heading('Unions')}<div class="soBoard"><p>${named ? 'Select a commander to join their Union.' : 'Name your account in Settings to join.'}</p></div>`;
+    : `${heading('Unions')}<div class="soBoard"><p>${watch.registered ? 'Use the Union hall to join or found a Union.' : named ? 'Select a commander to join their Union.' : 'Name your account in Settings to join.'}</p></div>`;
   const empty = '<div class="soBoard"><p>No wings recruiting.</p></div>';
   return heading('Wings recruiting') + (offers.join('') || empty) + union;
 }
@@ -186,7 +187,7 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
   const service = [
     FACTION_NAMES[row.pledge] + ' · Level ' + row.level,
     row.vessel + ' · ' + row.planet,
-    row.wing + ' · ' + row.union,
+    row.wing + (row.union ? ' · ' + row.union : ''),
     row.sorties + ' sorties · ' + row.wins + ' wins' + (signedIn ? ' · ' + row.shared + ' together' : ''),
     !signedIn || !row.assigned
       ? row.listing

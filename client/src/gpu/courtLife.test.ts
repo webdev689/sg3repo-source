@@ -225,7 +225,7 @@ if (stage)
       actors.map(({ id, name, role, outfit, lines }) => ({ id, name, role, outfit, lines })),
       original,
     );
-    assert.equal(city.people.length, 62);
+    assert.equal(city.people.length, 67);
     assert.deepEqual(
       city.people.filter(({ id }) => id.startsWith('vendor-')).map(({ id, name, role }) => [id, name, role]),
       [],

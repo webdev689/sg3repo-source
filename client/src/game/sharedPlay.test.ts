@@ -40,12 +40,13 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     company: play.company,
     squad: { me: 0, mates: [{ slot: 1, seat: 1 }] },
   } as unknown as Parameters<typeof callOf>[0];
-  const news = (receipt: string, pilot: string) =>
+  const news = (receipt: string, pilot: string, tag = '') =>
     ({
       start: {
         ...start,
         receipt,
         names: ['Harrow', pilot],
+        tags: ['', tag],
         badges: [{ level: 3 }, pilot === 'Ash' ? { level: 17 } : { level: 41, title: 'Signal Keeper' }],
       },
     }) as unknown as Rally;
@@ -53,6 +54,12 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
   const occupied = { level: 41, title: 'Signal Keeper' };
   assert.equal(callOf(run, 1), 'Ash');
   assert.deepEqual(badge(), { level: 17 });
+  link.rally = news('one', 'Quill', 'WING');
+  assert.equal(callOf(run, 1), 'Quill [WING]');
+  assert.equal(play.company?.names[1], 'Quill');
+  assert.deepEqual(badge(), occupied);
+  link.rally = null;
+  assert.equal(callOf(run, 1), 'Quill [WING]');
   link.rally = news('one', 'Quill');
   assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
@@ -69,7 +76,7 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
 
 test('an AI commander without a seat is known by callsign and level, and the starfarer they sent by their own', () => {
   const crew = { name: 'Reed', call: 'Reed', faction: 'Jovian', seed: 7, seat: 0, points: 0 };
-  const relief = { id: 'p42', name: 'Ash', role: 'Medic', trait: 'Loyal', level: 17 };
+  const relief = { id: 'p42', name: 'Ash', tag: 'LARK', role: 'Medic', trait: 'Loyal', level: 17 };
   const sent = { ...crew, name: 'Otto Marin', call: 'Match', relief };
   const start = { soldiers: [crew, sent], names: ['Harrow'], planned: { level: 2 } };
   const play = together({ lands() {}, tick() {} }, {} as SharedMission, start as unknown as Start, 0, null);
@@ -83,6 +90,6 @@ test('an AI commander without a seat is known by callsign and level, and the sta
   );
   const { company, members } = play;
   const run = { company, members, squad: { me: 0, mates: [{ slot: 1 }] } } as unknown as Parameters<typeof callOf>[0];
-  assert.equal(callOf(run, 1), 'Ash');
+  assert.equal(callOf(run, 1), 'Ash [LARK]');
   assert.deepEqual([members[1]!.name, members[1]!.call], ['Otto Marin', 'Match']);
 });

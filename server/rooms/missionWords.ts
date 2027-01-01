@@ -29,6 +29,7 @@ const VESSEL = { seed: 0, vessel: 'Iron Vow', livery: 0, commander: true, rack: 
 /** A commander as the accounts hand them to the room where they fly: which of their account's they are, their file, and
  *  their crew, each its JSON, or null for none. */
 export interface Arrived {
+  readonly tag?: string;
   readonly slot: number;
   readonly file: string | null;
   readonly crew: string | null;
@@ -59,7 +60,7 @@ function read(json: unknown): Record<string, unknown> {
 /** What the room goes by of a commander as they arrive (`Arrived`): their crew as it is at `now`, null for none, and
  *  how many missions it has won. */
 export function arrivedOf(saved: string | null, now: number) {
-  const { slot, file: kept, crew: held, relief } = read(saved),
+  const { slot, file: kept, crew: held, relief, tag } = read(saved),
     file = read(kept),
     { alias } = file;
   let crew: Muster | null = null,
@@ -79,7 +80,9 @@ export function arrivedOf(saved: string | null, now: number) {
   }
   const pledge = isFoundry(file.pledge) ? file.pledge : null;
   const picked = typeof alias === 'string' ? reliefOf(relief) : [];
-  return { slot: Number(slot ?? 0), file, crew, wins, name: callsignOf(alias), pledge, relief: picked };
+  // Only the room binding may supply a tag, never the commander's save.
+  const badge = typeof tag === 'string' && /^[A-Z]{4}$/.test(tag) ? tag : '';
+  return { slot: Number(slot ?? 0), tag: badge, file, crew, wins, name: callsignOf(alias), pledge, relief: picked };
 }
 
 /** The seed of the intro in a commander's file, null for none. */

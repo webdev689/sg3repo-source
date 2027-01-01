@@ -40,6 +40,7 @@ export async function keepBeside(
   counter: { slot: number; now: number; relay?: boolean } | undefined,
   companion: string | null,
   together?: Statement,
+  mission?: Statement,
 ): Promise<boolean> {
   // The other record was read together with this one. A sale must see a concurrent award, and an
   // award must recheck spendable balances if the market changed them before it could commit.
@@ -54,6 +55,9 @@ export async function keepBeside(
        ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
     .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion);
-  const kept = together ? (await database.batch([write, together]))[0]! : await write.run();
+  const kept =
+    together || mission
+      ? (await database.batch([write, ...(together ? [together] : []), ...(mission ? [mission] : [])]))[0]!
+      : await write.run();
   return kept.meta.changes > 0;
 }

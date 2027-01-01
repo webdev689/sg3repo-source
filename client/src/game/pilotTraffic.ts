@@ -1,7 +1,10 @@
 // Interpolate only what the accounts placed here. These names never enter human attendance, Company tickets,
 // mission ownership or the presence messages sent by this page.
+import { unionLink } from '../net/unionLink.ts';
+import type { UnionView } from '../../../shared/union/types.ts';
 import type { Pilot, Watch } from '../../../shared/commanders.ts';
-import { commanderLook, factions } from '../../../shared/crew/portrait.ts';
+import { commanderLook } from '../../../shared/crew/commanderLook.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Visitor } from '../net/courtLink.ts';
@@ -34,13 +37,19 @@ export function pilotTraffic(read: () => Watch | undefined, clock: Pick<Clock, '
 
 // A Company may still have assigned pilots down on a mission when a friend comes aboard late.
 // Index their absence and the block list once per immutable Social snapshot.
-const hidden = new WeakMap<Watch, ReadonlySet<string>>();
+const hidden = new WeakMap<Watch, { registry: UnionView | undefined; absent: ReadonlySet<string> }>();
 export function absentPilots(watch: Watch) {
   const prior = hidden.get(watch);
-  if (prior) return prior;
+  const registry = unionLink.current();
+  if (prior && prior.registry === registry) return prior.absent;
   const absent = new Set(watch.contacts.filter((entry) => entry.bond === 'blocked').map((entry) => entry.id));
   for (const person of watch.deployed ?? []) absent.add(person.id);
-  hidden.set(watch, absent);
+  // The Union snapshot and Social watch refresh independently. Suppress
+  // stale departures until the next assignment list arrives.
+  for (const group of registry?.formations ?? [])
+    for (const person of group.aboard)
+      if (person.ai && !watch.party.some((pilot) => pilot.id === person.id)) absent.add(person.id);
+  hidden.set(watch, { registry, absent });
   return absent;
 }
 
@@ -82,6 +91,7 @@ function shipOf(pilot: Pilot, place: number): CrewedShip {
 export class PilotBerths {
   private prior: Orbit | null = null;
   private visitors: Watch | undefined;
+  private absent: ReadonlySet<string> | undefined;
   private ships: readonly CrewedShip[] = [];
 
   get current(): boolean {
@@ -92,13 +102,14 @@ export class PilotBerths {
     const watch = traffic?.watch;
     const local = !planet || watch?.planet.trim().toLowerCase() === planet.trim().toLowerCase();
     const visitors = local ? watch : undefined;
-    if (orbit === this.prior && visitors === this.visitors) return this.ships;
+    const absent = visitors && absentPilots(visitors);
+    if (orbit === this.prior && visitors === this.visitors && absent === this.absent) return this.ships;
+    this.absent = absent;
     this.prior = orbit;
     this.visitors = visitors;
-    if (!orbit || !visitors?.orbit.length) return (this.ships = orbit?.ships ?? []);
+    if (!orbit || !visitors?.orbit.length || !absent) return (this.ships = orbit?.ships ?? []);
     const ships: CrewedShip[] = [...orbit.ships];
     const held = new Set([orbit.place, ...ships.map((ship) => ship.place)]);
-    const absent = absentPilots(visitors);
     const pilots = visitors.orbit.filter((pilot) => pilot.online && !absent.has(pilot.id));
     const remaining = pilots.slice(0, ORBIT_PLACES - held.size).sort((a, b) => a.seed - b.seed);
     for (const pilot of remaining) {

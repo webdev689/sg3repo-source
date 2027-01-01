@@ -205,6 +205,7 @@ export interface Lead extends Omit<Flight, 'drop'> {
 }
 
 export interface Watch {
+  registered?: boolean;
   now: number;
   court: Pilot[];
   orbit: Pilot[];

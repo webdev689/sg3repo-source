@@ -1,7 +1,7 @@
 // The seat mask belongs to the room. A commander's Company seat and their current
 // Starfarer's pad can differ, and neither one is a seat in the Panther.
 import { fieldLook, factions } from '../../../../shared/crew/portrait.ts';
-import { fieldIdentity, memberIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity, memberIdentity } from '../../platform/uniformIdentity.ts';
 import type { Chair, VehicleState } from '../../rules/vehicles.ts';
 import { soldierSeed } from '../hostiles/soldierLooks.ts';
 import type { Look, Profile, Run } from '../run.ts';
