@@ -71,11 +71,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Each looks like the commander they made, and plans the mission for a player who answers their listing
   ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]), sends a starfarer of their own on missions
   ([[An AI Commander Sends a Starfarer, as a Player Does]]), and answers questions about the mission in Company chat.
-  Each works toward a title, saves for a coat, a banner or a finish, keeps memories with its Union and meets friends in
-  Sol Court ([[Friends and Companies]]). On a mission its crew goes to the objectives by itself: orders reach a player's
-  own recruits alone ([[The Shared Mission]], [[Operations]]). They keep hours of their own, New York time, with 180 to
-  300 on at once, and take time away. Their careers are saved in pages from the first hour after the deploy, so a build
-  older than the pages cannot be put back ([[Deploying]]).
+  Each works toward a title by the players' own tasks, with or without a player along ([[Titles]]), saves for a coat, a
+  banner or a finish, keeps memories with its Union and meets friends in Sol Court ([[Friends and Companies]]). On a
+  mission its crew goes to the objectives by itself: orders reach a player's own recruits alone ([[The Shared Mission]],
+  [[Operations]]). They keep hours of their own, New York time, with 180 to 300 on at once, and take time away. Their
+  careers are saved in pages from the first hour after the deploy, so a build older than the pages cannot be put back
+  ([[Deploying]]).
   Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
   panel feels on a real phone. Practice no longer moves their mood

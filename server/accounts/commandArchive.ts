@@ -2,6 +2,7 @@
 // when a private vessel issue changes command_population.stamp during the hour.
 import { PILOT_LIMIT, POPULATION } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
+import { type Incidents, validIncidents } from './commandFronts.ts';
 import type { Db } from './database.ts';
 
 const pageBytes = 720_000;
@@ -13,6 +14,7 @@ const generationKey = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 96;
 
 interface Manifest {
+  incidents?: Incidents;
   version: 1;
   generation: string;
   founded: number;
@@ -57,7 +59,13 @@ function manifest(value: unknown, hour: number): value is Manifest {
 
 // Add every statement immediately after the guarded checkpoint in the same batch
 // as the other watch writes. Never replace even one page under a losing stamp.
-export function packArchive(database: Db, records: readonly RecordOfService[], stamp: string, founded: number) {
+export function packArchive(
+  database: Db,
+  records: readonly RecordOfService[],
+  stamp: string,
+  founded: number,
+  incidents?: Incidents,
+) {
   if (!generationKey(stamp) || !populationSize(records.length) || !whole(founded))
     throw Error('Invalid commander checkpoint.');
   const pages: Page[] = [];
@@ -80,7 +88,14 @@ export function packArchive(database: Db, records: readonly RecordOfService[], s
     rows.push(row);
   }
   flush();
-  const header: Manifest = { version: 1, generation: stamp, founded, count: records.length, pages: pages.length };
+  const header: Manifest = {
+    ...(incidents && { incidents }),
+    version: 1,
+    generation: stamp,
+    founded,
+    count: records.length,
+    pages: pages.length,
+  };
   const body = JSON.stringify(header);
   const guard = 'WHERE EXISTS (SELECT 1 FROM command_population WHERE id=1 AND stamp=?1 AND body=?2)';
   const writes = [database.prepare('DELETE FROM command_pages ' + guard).bind(stamp, body)];
@@ -95,7 +110,12 @@ export function packArchive(database: Db, records: readonly RecordOfService[], s
 
 // Legacy arrays remain untouched during a same-hour read. The first successful
 // new watch chooses their founding hour. Only a concurrent replacement asks for a retry.
-export async function readArchive(database: Db, row: { body: string; hour: number }) {
+interface Restored {
+  records: RecordOfService[];
+  founded: number | undefined;
+  incidents?: Incidents;
+}
+export async function readArchive(database: Db, row: { body: string; hour: number }): Promise<Restored | undefined> {
   const header: unknown = JSON.parse(row.body);
   if (Array.isArray(header)) {
     if (!populationSize(header.length) || !header.every(pilot)) throw Error('Invalid legacy commander archive.');
@@ -136,5 +156,7 @@ export async function readArchive(database: Db, row: { body: string; hour: numbe
     }
   }
   if (records.length !== header.count) throw Error('Incomplete commander archive.');
-  return { records, founded: header.founded };
+  // The outbreaks are only a memory of the watch. An unreadable one must not ground every pilot.
+  const incidents = header.incidents && validIncidents(header.incidents, row.hour) ? header.incidents : undefined;
+  return { records, founded: header.founded, ...(incidents && { incidents }) };
 }

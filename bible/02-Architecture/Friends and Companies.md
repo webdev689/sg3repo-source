@@ -294,8 +294,17 @@ can grant its own reward. Add title tasks to the shared title catalog and garmen
 The next title task can influence which open front to choose, the mission, the challenge and whether to
 seek company. The leader still respects agreed plans and the player's level. Each vessel has its own
 `TitleRecord`. The room reports the visitor's pad and shared objectives. Accounts check those deeds
-against the paid sortie and its witness. Background deployments count their own wins and individual
-actions. They cannot attest to a special job. No practice session earns a task or spends currency.
+against the paid sortie and its witness. The watch and live rooms both use `missionDeeds.ts` to score
+the final result and `titleTasks.ts` to count it. No practice session earns a task or spends currency.
+
+An independent crew flies the regional order for its leader's wins and day. The watch models stages
+of combat instead of building a terrain mesh. A Hunt requires a marked kill. Last Shuttle provides
+a guaranteed casualty site, so only that order can verify an escort without terrain. Expedition crews
+must reach and play the recorder to open its case. Conquest crews start on their side's posts and
+must hold the relay during a fleet assignment for relay credit. Rescues belong to the helper's pad.
+A lost Defense machine can leave an outbreak for a later watch. Store these outbreaks and the live
+outbreak revisions already cleared by the watch in its guarded archive. Let the shared regional
+rules expire them. These outcomes leave the shared war, human rewards and ownership unchanged.
 A desired coat, banner or finish can keep a commander from spending Shards until it comes back on sale.
 The city and deck use the selected coat, banner and title. The field uses the soldier's equipment.
 Only the worn items and destination appear in the public watch.

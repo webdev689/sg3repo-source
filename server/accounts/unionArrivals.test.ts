@@ -50,3 +50,20 @@ test('a leader who retires leaves their Union to another, and the register witho
   assert.ok(left.leader !== house.leader && state.members[left.leader]);
   assert.ok(!left.ids.includes(house.leader));
 });
+
+test('opening the register on a campaign under way keeps the station its pilots still have to reclaim', async () => {
+  const database = sqliteForTests();
+  await database.prepare('UPDATE union_clock SET enabled=0').run();
+  await population(database, start);
+  const hour = Math.floor(start / HOUR);
+  const lost = { serial: 1, sites: { 'cairn/stone-choir': { infested: hour + 24, outbreak: 1 } } };
+  await database
+    .prepare(`UPDATE command_population SET body=json_set(body,'$.incidents',json(?1))`)
+    .bind(JSON.stringify(lost))
+    .run();
+  await database.prepare('UPDATE union_clock SET enabled=1').run();
+  await population(database, start, true);
+  const row = (await currentWatch(database))!;
+  assert.equal(row.opening, 0);
+  assert.deepEqual((await readArchive(database, row))!.incidents, lost);
+});

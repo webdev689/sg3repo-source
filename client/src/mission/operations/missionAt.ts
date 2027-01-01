@@ -1,11 +1,12 @@
 // The mission at a landing site, as whoever chooses it, the page that flies it and the room that runs it all make it:
 // the same kind, difficulty and seed give the same ground wherever they are made.
+import { missionSeed } from '../../../../shared/rooms/missionSeed.ts';
 import { type MakeGround, type Planned, sameGarrison, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
 import { expeditionGround, type ExpeditionGround } from './expeditionGround.ts';
 import { conquestGround } from './conquestGround.ts';
 import { planConquest, type ConquestPlan } from './conquestPlan.ts';
 import { holdGround, holdRegion, type HoldGround } from './holdGround.ts';
-import { landing, type Landing } from './landings.ts';
+import { landing } from './landings.ts';
 import type { MissionGround } from './missionGround.ts';
 import { generateRegion, type Region } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
@@ -19,10 +20,7 @@ export type Surveyed = { readonly level: number; readonly seed: number } & (
   | { readonly kind: 'hold'; readonly ground: HoldGround }
 );
 
-/** A mission's own seed at a landing site: another each day (UTC), and once one there is won. */
-export function missionSeed(site: Pick<Landing, 'seed'>, day: number, won: number) {
-  return (Math.imul(site.seed ^ Math.imul(day + 1, 0x9e3779b1), 0x85ebca6b) ^ Math.imul(won + 1, 0xc2b2ae35)) >>> 1;
-}
+export { missionSeed };
 
 /** The land of the landing site last asked for, made as it is needed: its open country, and its walled place. */
 let last: { readonly at: string; open?: Region; walled?: Region } | undefined;

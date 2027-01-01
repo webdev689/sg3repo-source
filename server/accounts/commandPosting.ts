@@ -1,15 +1,18 @@
-// The front a commander's next flight goes to: their own plans, memories and beliefs over the needs of the war.
+// The front a commander's next flight goes to, and the grade it is flown at: their own plans, memories and beliefs
+// over the needs of the war.
+import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { kindsOf } from '../../shared/war/cause.ts';
-import type { Front } from '../../shared/war/war.ts';
+import type { Front, War } from '../../shared/war/war.ts';
 import { routeInterest } from './commandAmbition.ts';
 import { policy, siteWeight } from './commandCampaign.ts';
 import { familiarity } from './commandExperience.ts';
-import { soughtKind } from './commandGoals.ts';
+import { opportunity } from './commandFronts.ts';
+import { soughtKind, challengeFloor } from './commandGoals.ts';
 import { belief } from './commandLearning.ts';
-import { foundryOf, slotOf } from './commandNames.ts';
+import { slotOf, foundryOf } from './commandNames.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { unionWeight } from './commandSociety.ts';
-import { roll } from './commandTemper.ts';
+import { disposition, risk, roll } from './commandTemper.ts';
 
 export function posting(
   index: number,
@@ -18,6 +21,7 @@ export function posting(
   lastSite: string,
   record: RecordOfService,
   squad?: readonly number[],
+  war?: War,
   rally?: string,
 ) {
   const person = record.temper!;
@@ -41,9 +45,10 @@ export function posting(
       urgency * 28;
     const history = familiarity(person, region) + siteWeight(plan, region);
     const continuity = last && last[2] && hour - last[0] <= 24 && last[1] === region ? 17 : 0;
+    const sought = soughtKind(record, kindsOf(front));
     const choice =
       priority +
-      (soughtKind(record, kindsOf(front)) ? 14 : 0) +
+      (sought ? 14 + opportunity(war, record, region, front.opened, pledge) : 0) +
       history +
       routeInterest(record, region, defender === pledge, urgency) +
       unionWeight(record, hour, region, squad) +
@@ -53,4 +58,16 @@ export function posting(
     if (choice > best) [best, target] = [choice, front];
   }
   return target;
+}
+
+export function grade(index: number, record: RecordOfService, hour: number) {
+  const ceiling = hardestAt(careerOf(record.xp).level);
+  const danger = risk(disposition(index, record)) + policy(record, hour).danger;
+  return Math.max(
+    0,
+    Math.min(
+      ceiling,
+      Math.max(challengeFloor(record), 1 + danger + Math.floor(record.kit / 2) - Number(record.losses > 0)),
+    ),
+  );
 }

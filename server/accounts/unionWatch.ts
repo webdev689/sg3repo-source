@@ -3,6 +3,7 @@ import { advance, fitCrew } from '../../shared/union/pilots.ts';
 import { erase, report } from '../../shared/union/registry.ts';
 import { identity } from './commandNames.ts';
 import { packArchive } from './commandArchive.ts';
+import type { Incidents } from './commandFronts.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import type { Db, Statement } from './database.ts';
 import { closeBoard, settleEvents, committed, DAY, pagesFor, snapshot, type Snapshot } from './unionStore.ts';
@@ -36,14 +37,14 @@ export async function installed(
   records: RecordOfService[],
   row: Archive,
   now: number,
-  founded = row.hour,
+  { founded = row.hour, incidents }: { founded?: number | undefined; incidents?: Incidents } = {},
 ) {
   const world = await watchRegister(database, records, row.hour, now);
   if (world.revision) return false;
   await watchDawn(database, world, records, row.hour, true);
   const stamp = crypto.randomUUID();
   const register = saveRegister(database, world, records, stamp, now);
-  const packed = packArchive(database, records, stamp, founded);
+  const packed = packArchive(database, records, stamp, founded, incidents);
   const checkpoint = database
     .prepare(
       `UPDATE command_population SET body=?1,stamp=?2 WHERE id=1 AND stamp=?3 AND hour=?4

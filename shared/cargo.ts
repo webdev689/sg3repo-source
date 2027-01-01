@@ -185,10 +185,14 @@ export function cargoOrder(raw: unknown): CargoOrder | null {
 const priorFootprint = (item: CargoItem, turned = false) =>
   item.kind === 'relic' || item.kind === 'core' ? { width: 1, height: 1 } : footprint(item, turned);
 
+function inside(grid: CargoGrid, x: number, y: number, width: number, height: number) {
+  return coordinate(x) && coordinate(y) && x + width <= grid.width && y + height <= grid.height;
+}
+
 function fits(grid: CargoGrid, slot: CargoSlot, ignore?: string, size = footprint) {
   const { x, y, turned } = slot;
   const { width, height } = size(slot, turned);
-  if (!coordinate(x) || !coordinate(y) || x + width > grid.width || y + height > grid.height) return false;
+  if (!inside(grid, x, y, width, height)) return false;
   return !grid.items.some((other) => {
     if (ignore === other.id) return false;
     const otherSize = size(other, other.turned);
@@ -204,6 +208,9 @@ export const validGrid = (grid: CargoGrid) => checkGrid(grid, footprint);
 export const validLegacyGrid = (grid: CargoGrid) => checkGrid(grid, priorFootprint);
 function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
   if (!coordinate(grid.width) || !coordinate(grid.height) || !grid.width || !grid.height) return false;
+  // Validate a packed rack in one pass using the same row masks as firstFit.
+  // Sparse imports and wider grids keep the direct rectangle check.
+  const rows = grid.width <= 30 && grid.items.length > 1 && grid.height <= 4096 ? new Uint32Array(grid.height) : null;
   const ids = new Set<string>();
   return grid.items.every((slot) => {
     if (
@@ -224,7 +231,16 @@ function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
       return false;
     if (slot.kind === 'weapon' && (!coordinate(slot.variant) || slot.variant >= 10 || slot.count !== 1)) return false;
     ids.add(slot.id);
-    return fits(grid, slot, slot.id, size);
+    if (!rows) return fits(grid, slot, slot.id, size);
+    const { x, y } = slot;
+    const { width, height } = size(slot, slot.turned);
+    if (!inside(grid, x, y, width, height)) return false;
+    const mask = ((1 << width) - 1) << x;
+    for (let row = y; row < y + height; row++) {
+      if (rows[row]! & mask) return false;
+      rows[row] = rows[row]! | mask;
+    }
+    return true;
   });
 }
 

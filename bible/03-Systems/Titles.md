@@ -4,7 +4,10 @@ status: live
 code:
   - shared/crew/titles.ts
   - shared/crew/titleTasks.ts
-  - server/rooms/missionPay.ts#deedsAt
+  - shared/crew/missionDeeds.ts#deedsAt
+  - server/rooms/missionPay.ts
+  - server/accounts/commandSpoils.ts#simulateFlight
+  - server/accounts/commandHonours.ts#earn
   - server/accounts/earnings.ts#titlesOf
   - client/src/game/crewDesk.ts
   - client/src/page/titleBand.ts
@@ -28,6 +31,9 @@ callsign ([[Titles Are Earned by Tasks, Not by Level]]). Ported from No Shores (
   Starfarers did there, from the rules' final state. A win and a special job are the whole squad's. Kills, rescues and
   last stands are the commander's own soldiers'. A marked creature counts whether a recorder or the day's own orders
   named it, and a settlement counts as the war secures it, though nobody got out.
+- **Independent commanders** use the same `deedsAt` and `countDeeds` on every paid mission. For a flight with
+  no player, the watch models the squad's final state from its orders, battle and extraction. Each vessel records
+  its own tasks. A drill, a second copy of a payment or a pilot's choice of goal cannot grant any credit.
 - **The accounts count it once** (`earnings.ts`), in the row that keeps the mission's pay and in the same write, so a
   retry adds nothing ([[The Economy]]). Two missions flown at once by one commander count as one. A count is kept past
   its target, so a target raised later takes nothing back.

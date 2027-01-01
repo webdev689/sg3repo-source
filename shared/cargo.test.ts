@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parts, resale, salvage as deposits, scrap, skins, STACK_MOST, trinkets, vessel } from './crew/cargo.ts';
 import {
+  canPlace,
   cargoOrder,
   fitAt,
   firstFit,
@@ -11,6 +12,7 @@ import {
   salvage,
   stackLimit,
   validGrid,
+  validLegacyGrid,
   type CargoSlot,
 } from './cargo.ts';
 
@@ -86,6 +88,53 @@ test('packing agrees with the footprint of all ten frames in either orientation,
     items: Array.from({ length: 55 }, (_unused, i) => ({ ...coins, id: String(i), x: i % 5, y: Math.floor(i / 5) })),
   };
   assert.equal(firstFit(shelves, gun)?.y, 11);
+});
+
+test('a full rack checks every serial and cell, including the final row of a rotated gun', () => {
+  const items = Array.from({ length: 300 }, (_unused, index) => ({
+    ...gun,
+    id: 'g' + index,
+    x: (index % 5) * 2,
+    y: Math.floor(index / 5) * 5,
+    turned: true,
+  }));
+  const rack = { width: 10, height: 300, items };
+  assert.ok(validGrid(rack));
+  assert.ok(validLegacyGrid(rack));
+  for (const extra of [
+    { ...coins, x: 9, y: 299 },
+    { ...coins, x: 10, y: 299 },
+    { ...coins, x: 9, y: 300 },
+    { ...coins, x: -1 },
+    { ...coins, y: 1.5 },
+    { ...coins, x: NaN },
+  ]) {
+    assert.ok(!validGrid({ ...rack, items: [...items, extra] }));
+    assert.ok(!validGrid({ ...rack, items: [extra, ...items] }));
+  }
+  assert.ok(!validGrid({ ...rack, items: [...items.slice(1), { ...items[0]!, id: 'g1' }] }));
+});
+
+test('current and legacy footprints keep their own collision rules across grid sizes', () => {
+  for (const [width, height] of [
+    [30, 12],
+    [31, 12],
+    [10, 65535],
+  ] as const) {
+    const edge = { ...gun, x: width - 5, y: height - 2 };
+    const grid = { width, height, items: [edge] };
+    for (let x = width - 7; x <= width; x++) {
+      const extra = { ...coins, x, y: height - 1 };
+      assert.equal(validGrid({ ...grid, items: [edge, extra] }), canPlace(grid, extra));
+    }
+    for (const kind of ['relic', 'core'] as const) {
+      const item = { ...coins, kind, count: 1, x: edge.x - 1, y: edge.y };
+      const old = { ...grid, items: [item, edge] };
+      assert.ok(validLegacyGrid(old));
+      assert.ok(!validGrid(old));
+      assert.ok(!validLegacyGrid({ ...grid, items: [edge, { ...item, x: edge.x }] }));
+    }
+  }
 });
 
 test('a tap keeps the chosen cell under the item, including rotations and moves across its old footprint', () => {
