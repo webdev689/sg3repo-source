@@ -132,6 +132,13 @@ for (const reinforce of [false, true]) {
       }
       ada.lands();
       room.pass(1);
+      // The room must enforce ownership even if an older client still sends the shortcut.
+      room.pass(0.2, () => ({ acts: ['holdPosition'] }));
+      const mates = ada.state().squad.mates;
+      assert.equal(mates.length, 3);
+      for (const mate of mates) {
+        assert.equal('holdAt' in mate, !padsUsed.includes(mate.slot), 'only the personal recruit holds');
+      }
       if (reinforce) {
         const ben = await room.arrives('ben');
         ben.reinforce(start.receipt!);
@@ -186,7 +193,24 @@ for (const reinforce of [false, true]) {
   );
 }
 
-test('the room reports the drill that actually fired after the hold order was lifted', async () => {
+test('a Guard medic moves to defend the machine while the player stays at the landing', async () => {
+  const tactics = { style: 'Guard', focus: 50, resolve: 50, caution: 50, rescue: 50 } as const;
+  const medic = { ...visitor('p42', 'Ash'), role: 'Medic', tactics } as const;
+  const room = pads({}, {}, undefined, undefined, [medic]);
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  room.pass(3.3);
+  ada.lands();
+  room.pass(0.2);
+  const start = ada.state();
+  const from = start.squad.mates[0]!.p;
+  room.pass(3);
+  const end = ada.state();
+  const to = end.squad.mates[0]!.p;
+  assert.ok(Math.hypot(to.x - from.x, to.z - from.z) > 1);
+  assert.ok(Math.hypot(end.p.x - start.p.x, end.p.z - start.p.z) < 0.1);
+});
+
+test('visitors ignore player orders and the room credits only the drill they actually used', async () => {
   const drill = { when: 'separated', act: 'regroup', by: 'any', then: 'none' } as const;
   const tactics = { style: 'Steady', focus: 50, resolve: 50, caution: 50, rescue: 50, drill } as const;
   const pilots = [
@@ -201,6 +225,10 @@ test('the room reports the drill that actually fired after the hold order was li
   ada.lands();
   room.pass(0.5);
   room.pass(0.1, () => ({ acts: ['holdPosition'] }));
+  assert.equal(
+    ada.state().squad.mates.some((mate) => 'holdAt' in mate),
+    false,
+  );
   room.pass(4, () => ({ x: 1, sprint: true }));
   const { p, squad } = ada.state();
   assert.ok(Math.abs(p.x - squad.mates[0]!.p.x) > 8);

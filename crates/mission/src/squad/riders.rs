@@ -52,7 +52,7 @@ impl Mate {
     /// for whoever plays them.
     pub(super) fn free_to_ride(&self) -> bool {
         let told = matches!(self.order, Order::Hold(_)) || self.errand.is_some();
-        self.up() && self.own.is_none() && !told
+        self.up() && self.recruit() && !told
     }
 }
 

@@ -987,6 +987,11 @@ each called five seconds ahead. They make for a machine that must stand for five
   ahead, one on either side, where the player sees them and does not shoot past them, and the third behind. The
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
+- **Visiting commanders** send their own soldiers. They cover active work or an available site, guard the core in
+  Defense, move to open or threatened posts in Conquest and cover the current task in Expeditions. They still fight,
+  use their training and help casualties. A separation drill ends after one manoeuvre. When the transmitter opens
+  they move to it. The player still handles site interactions and calls extraction. A spare pad gives no authority to
+  issue orders, assign a driver or make them board the player's vehicle.
 - **Squad orders** use the Squad tab, T and a number, or D-pad down and a face button. Tap T or D-pad down
   to refill from the Ordnance Pack. A commander orders only their own recruits. The first four commands keep
   their original shortcuts. On a controller, hold D-pad down and then RB for the next four: RB on its own throws a
