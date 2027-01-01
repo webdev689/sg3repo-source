@@ -325,7 +325,7 @@ test('the Conquest briefing shows army aid even alone, including the extra Spore
 test('the briefing explains how to help an AI casualty only when those soldiers deploy', () => {
   const allPlayers = planPanel('conquest', 2, undefined, 4, [], 0);
   assert.match(allPlayers, /same pool/);
-  assert.doesNotMatch(allPlayers, /AI soldier|with Revive/);
+  assert.doesNotMatch(allPlayers, /downed soldier|with Revive/);
   const pair = planPanel('conquest', 2, undefined, 2, [], 1);
   assert.match(pair, /direct aid/);
   assert.doesNotMatch(pair, /with Revive/);
@@ -417,7 +417,7 @@ test('the briefing shows an equipped box stack or one drone per soldier', () => 
 test('an AI is labeled on an open pad and remains replaceable by a selected soldier', () => {
   const guest = {
     name: 'Tessa Reed',
-    call: 'AI Gale',
+    call: 'Gale',
     faction: 'Jovian',
     seed: 23,
     points: 4,
@@ -433,9 +433,9 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
   const crew = crewOf(['a']);
   const show = (pads: Pads) => squadPanel(menu, crew, pads, { spots: spotsOf(company) });
   const open = padsOf(crew);
-  assert.match(show(open), /Pad <\/span>2 \/ AI Scout.*AI Gale.*Legendary/s);
+  assert.match(show(open), /Pad <\/span>2 \/ Scout.*Gale.*Legendary/s);
   const placed = put(open, 'd');
-  assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ AI Scout/s);
-  assert.equal(show(placed).match(/AI Scout/g)?.length, 1);
-  assert.doesNotMatch(show(padsOf(crew, ['a', 'd', 'e', 'f'])), /AI Scout/);
+  assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ Scout/s);
+  assert.equal(show(placed).match(/\/ Scout/g)?.length, 1);
+  assert.doesNotMatch(show(padsOf(crew, ['a', 'd', 'e', 'f'])), /\/ Scout/);
 });

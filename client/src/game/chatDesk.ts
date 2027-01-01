@@ -35,9 +35,8 @@ function hasCompany(ties: Ties | null) {
 export class ChatDesk {
   localAir?: (verb: string) => string;
   private readonly airMutes = new Set<string>();
-  hearAir(name: string) {
-    const label = '[AI] ' + name;
-    return this.revision === this.accounts.revision && !this.airMutes.has(label) && !this.ties?.blocked.includes(label);
+  hearAir(pilot: string) {
+    return this.revision === this.accounts.revision && !this.airMutes.has(pilot);
   }
   private readonly accounts: Pick<AccountLink, 'chat' | 'revision'>;
   private readonly social: Pick<SocialLink, 'ties' | 'ask'>;
@@ -64,7 +63,7 @@ export class ChatDesk {
     const current = ties === this.stale ? null : ties;
     const blocked = [...(current?.blocked ?? [])];
     for (const row of current?.watch?.contacts ?? []) {
-      if (row.bond === 'blocked' || row.muted) blocked.push('[AI] ' + row.name);
+      if (row.bond === 'blocked' || row.muted) blocked.push('ai:' + row.id);
     }
     this.menus({
       kind: 'chatState',
@@ -77,7 +76,7 @@ export class ChatDesk {
       ...(current?.watch?.radio === false && { radio: false }),
       ...(here === 'mission' &&
         current?.watch?.radio &&
-        current.watch.deployed?.some((pilot) => !blocked.includes('[AI] ' + pilot.name)) && { deployedRadio: true }),
+        current.watch.deployed?.some((pilot) => !blocked.includes('ai:' + pilot.id)) && { deployedRadio: true }),
       blocked,
     });
   }
@@ -93,10 +92,10 @@ export class ChatDesk {
 
   private async answer(choice: ChatAsk): Promise<void> {
     if (choice.airMute !== undefined) {
-      const { name, muted, session } = choice.airMute;
-      if (session === this.accounts.revision && name.startsWith('[AI] ')) {
-        if (muted) this.airMutes.add(name);
-        else this.airMutes.delete(name);
+      const { pilot, muted, session } = choice.airMute;
+      if (session === this.accounts.revision) {
+        if (muted) this.airMutes.add(pilot);
+        else this.airMutes.delete(pilot);
       }
       return;
     }
@@ -115,15 +114,14 @@ export class ChatDesk {
       return this.menus(reject(answer));
     }
     try {
-      const target = block?.startsWith('[AI] ') ? choice.pilot : undefined;
-      if (block?.startsWith('[AI] ') && !target) return this.menus(reject('Commander no longer present.'));
       const reply: ChatAnswer = block
         ? {
             kind: 'chatAnswer',
             ask,
             answer:
-              (target ? await this.social.ask('watch', 'block:' + target) : await this.social.ask('block', block)) ??
-              true,
+              (choice.pilot
+                ? await this.social.ask('watch', 'block:' + choice.pilot)
+                : await this.social.ask('block', block)) ?? true,
           }
         : await this.accounts.chat(choice);
       if (revision === this.accounts.revision) this.menus(reply);

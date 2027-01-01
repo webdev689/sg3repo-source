@@ -11,6 +11,7 @@ import { keepSave } from './saves.ts';
 import { COURT_PLACES, ORBIT_PLACES, savedGame } from '../../shared/rooms/roomNames.ts';
 import { orbit } from './orbit.ts';
 import { muster, seated, standDown } from './commandFlights.ts';
+import { watch } from './commandWatch.ts';
 import type { Statement } from './database.ts';
 
 async function lobby() {
@@ -67,7 +68,7 @@ test('a delayed Court answer is shared once and follows the source line, room, m
   const feed = await ben.read('court');
   const reply = feed.lines.at(-1)!;
   assert.equal(feed.lines.length, 2);
-  assert.match(reply.name, /^\[AI\] /);
+  assert.match(reply.name, /^\w{2,20}$/);
   assert.match(reply.text, /deposit/i);
   assert.ok(reply.pilot);
   assert.equal(reply.source, sent.lines[0]!.id);
@@ -357,9 +358,7 @@ test('a human sharing an AI callsign keeps priority in their own room even if th
 
 test('a private negotiation survives expiry and compares its next verified flight without leaking into a Company', async () => {
   const { ada, ben, clock, database, ask } = await lobby();
-  const watch = await ada.order('fill:');
-  const pilot = watch.party[0]!;
-  assert.ok(pilot.mind);
+  const pilot = (await ada.order('fill:')).party[0]!;
   const askOne = async (text: string) => {
     clock.now += 1100;
     const question = (await ada.send('company', text)).lines.at(-1)!;
@@ -379,7 +378,12 @@ test('a private negotiation survives expiry and compares its next verified fligh
     ] as Watch;
     return result.contacts.find((contact) => contact.id === pilot.id)!;
   };
-  assert.equal((await readCard()).connection?.promise?.difficulty, 'Grim');
+  const bond = async () =>
+    (await watch(database, ada.id, clock.now)).contacts.find((contact) => contact.id === pilot.id)!.connection;
+  assert.equal((await bond())?.promise?.difficulty, 'Grim');
+  const card = await readCard();
+  assert.equal(card.agreed, true);
+  for (const inner of ['mind', 'connection', 'reference']) assert.ok(!(inner in card), 'a page is told ' + inner);
   // Let the original chat disappear. Keep the deck lease alive using only the regular Social endpoint.
   for (let i = 0; i < 2; i++) {
     clock.now += 8 * 60000;
@@ -395,13 +399,13 @@ test('a private negotiation survives expiry and compares its next verified fligh
       .bind(ada.id, 'flight-' + when, pilot.id, when, JSON.stringify({ level }))
       .run();
   await settle(900000, 3);
-  assert.equal((await readCard()).connection?.outcome, undefined);
+  assert.equal((await bond())?.outcome, undefined);
   await settle(clock.now - 1000, 1);
-  assert.match((await readCard()).connection?.outcome ?? '', /Normal/);
+  assert.match((await bond())?.outcome ?? '', /Normal/);
   await settle(clock.now - 2000, 4);
-  assert.match((await readCard()).connection?.outcome ?? '', /Grim/);
+  assert.match((await bond())?.outcome ?? '', /Grim/);
   await settle(clock.now, 2);
-  assert.match((await readCard()).connection?.outcome ?? '', /Grim/);
+  assert.match((await bond())?.outcome ?? '', /Grim/);
   clock.now += 130000;
   assert.match(await askOne('@' + pilot.name + ' did I keep my word?'), /flew Grim/);
   await ada.order('host:');
@@ -417,7 +421,7 @@ test('a private negotiation survives expiry and compares its next verified fligh
   assert.doesNotMatch(shared, /Grim|home/);
   assert.equal((await ben.read('company')).lines.at(-1)?.text, shared);
   const other = (await ask('POST', '/v1/social', { token: ben.token, body: { watch: true } })).body['watch'] as Watch;
-  assert.equal(other.contacts.find((contact) => contact.id === pilot.id)?.connection, undefined);
+  assert.equal(other.contacts.find((contact) => contact.id === pilot.id)?.agreed, undefined);
 });
 
 test('the polling browser cannot transfer a speaker, an offer or its response to another author', async () => {

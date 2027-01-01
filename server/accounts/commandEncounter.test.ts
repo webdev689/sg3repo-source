@@ -9,6 +9,7 @@ import { battlefield, encounter, recognition } from './commandEncounter.ts';
 import { connection, impression, pilotResult } from './commandMemory.ts';
 import { pilot, population, startWatch } from './commandPopulation.ts';
 import { converse } from './commandDialogue.ts';
+import { watch } from './commandWatch.ts';
 import { pay } from './earnings.ts';
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
@@ -110,8 +111,8 @@ test('paid room evidence builds the same personal history across a sweep without
   assert.ok(await settle(2, rescue));
   assert.ok(await settle(2, rescue));
   clock.now += 3 * HOUR;
-  const roster = await read(token);
-  const card = roster.contacts.find((entry) => entry.id === 'p7')!;
+  const known = async () => (await watch(database, id, clock.now)).contacts.find((entry) => entry.id === 'p7')!;
+  const card = await known();
   assert.equal(card.shared, 2);
   assert.equal(card.connection!.trust, 84);
   assert.equal(card.connection!.lastMission, now + 2 * HOUR);
@@ -120,7 +121,8 @@ test('paid room evidence builds the same personal history across a sweep without
   assert.equal(card.connection!.lesson, 'Wick helped my soldier at Cold Harbor, Tern.');
   assert.match(card.mind!.field!.landmark!, /needed help during the defense at Cold Harbor, Tern/);
   assert.doesNotMatch(JSON.stringify(card.mind), /s1a2|Private Name|receipt|publication/);
-  assert.doesNotMatch(JSON.stringify(await read(second)), /Wick helped my soldier|private-receipt|s1a2/);
+  for (const reader of [token, second])
+    assert.doesNotMatch(JSON.stringify(await read(reader)), /Wick helped my soldier|private-receipt|s1a2/);
   const stored = await database.prepare('SELECT result FROM command_sorties').first<{ result: string }>();
   assert.doesNotMatch(stored!.result, /Wick|Private|s1a2|receipt|other-1|publication/);
   const state = async () =>
@@ -139,7 +141,8 @@ test('paid room evidence builds the same personal history across a sweep without
   assert.equal(current.lastMission, now + 17 * HOUR);
   assert.equal(current.soldier, 'Spoke');
   clock.now = now + 18 * HOUR;
-  assert.equal((await read(login)).contacts.find((entry) => entry.id === 'p7')!.connection!.lesson, current.lesson);
+  assert.equal((await known()).connection!.lesson, current.lesson);
+  assert.ok((await read(login)).contacts.some((entry) => entry.id === 'p7' && entry.shared > card.shared));
   await database.prepare("UPDATE command_contacts SET bond='blocked' WHERE pilot='p7'").run();
   assert.ok(await settle(19, rescue));
   assert.equal((await state()).veterans, saved.veterans);

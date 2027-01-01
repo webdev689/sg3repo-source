@@ -4,6 +4,7 @@ import type { Tactics } from '../../shared/commanders.ts';
 import { now } from '../../shared/crew/crewForTests.ts';
 import { SILENT } from '../../shared/rooms/rally.ts';
 import { begin } from '../../shared/war/war.ts';
+import { orders } from '../accounts/commandOrders.ts';
 import { relief, watch } from '../accounts/commandWatch.ts';
 import { HOUR } from '../accounts/limits.ts';
 import { sqliteForTests } from '../accounts/sqliteForTests.ts';
@@ -44,7 +45,8 @@ test('the same agreement applies to a pilot on either human’s spare pad and su
   const { database, load, leader, member } = await company();
   const all = [leader, member];
   const view = await watch(database, 'Ada', now, false);
-  const expected = view.contacts.find((pilot) => pilot.id === 'p8')!.approach;
+  const medic = view.contacts.find((pilot) => pilot.id === 'p8')!;
+  const expected = orders(medic, medic.connection);
   assert.equal(expected?.style, 'Support');
   const before = structuredClone(member.relief);
   const briefing = rollOf(all, all, leader.account, member.player);

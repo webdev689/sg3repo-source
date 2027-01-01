@@ -33,7 +33,7 @@ test('the room issues a persistent soldier for each AI and filters duplicates an
   assert.deepEqual(team[0], reliefOf([medic])[0]);
   assert.equal(team[0]!.field?.skill, 'F1');
   assert.deepEqual(team[0]!.field?.drills, ['Rescue']);
-  assert.equal(team[0]!.call, 'AI Ash');
+  assert.equal(team[0]!.call, 'Ash');
   assert.deepEqual(reliefOf([{ ...medic, id: 'p500' }]), []);
   for (const kit of [0, 1, 2, 3, 4]) {
     const gun = reliefOf([{ ...medic, kit, level: 20 }])[0]!.gun!;
@@ -59,7 +59,7 @@ test('legacy rooms can replay every pilot’s prior faction, role, grade and unl
     const deployed = reliefOf([member])[0]!;
     const { id, role, trait, kit, level, pledge, name } = member;
     assert.deepEqual(deployed.relief, { id, role, trait, kit });
-    assert.equal(deployed.call, 'AI ' + name);
+    assert.equal(deployed.call, name);
     assert.equal(deployed.faction, pledge);
     assert.equal(deployed.gun?.foundry, pledge);
     assert.equal(deployed.gun?.perks?.length, Math.min(kit, Math.floor(level / 5)));
@@ -189,7 +189,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(3.3);
   const start = ada.rally!.start!;
   assert.equal(start.reserveFrom, 1);
-  assert.deepEqual(start.names, ['Harrow', 'AI Ash', 'AI Reed']);
+  assert.deepEqual(start.names, ['Harrow', 'Ash', 'Reed']);
   assert.deepEqual(
     start.soldiers.map((soldier) => soldier.seat),
     [0, 1, 2, 0],
@@ -301,7 +301,7 @@ test('a membership answer after disconnect cannot reserve a seat for another soc
   await settled();
   pass(0.2);
   assert.equal(back.rally!.seat, null);
-  assert.equal(ada.rally!.start!.names[1], 'AI Ash');
+  assert.equal(ada.rally!.start!.names[1], 'Ash');
 });
 
 test('only deployed pilots are reserved, once per receipt even on retry, through the last payment', async () => {
@@ -408,7 +408,7 @@ test('a voluntary return frees the same living AI for another member without tou
   ben.says({ at: 'vessel', down: null });
   pass(1.2);
   assert.equal(ben.rally!.seat, null);
-  assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'AI Gray']);
+  assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'Gray']);
   assert.ok(cal.rally!.canRelieve);
   cal.reinforce(start.receipt!);
   await settled();
@@ -467,7 +467,7 @@ for (const kind of ['open', 'conquest', 'expedition'] as const) {
     cal.lands();
     pass(1);
     assert.equal(cal.state().squad.me, 1);
-    assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'River', 'AI Reed', 'AI Dale']);
+    assert.deepEqual(lead.rally!.start!.names, ['Harrow', 'River', 'Reed', 'Dale']);
     over.how = over.done = true;
     pass(0.3);
     assert.deepEqual(
@@ -491,7 +491,7 @@ test('an unboarded, disconnected or stalled guest cannot hold a place forever wi
     start: {
       receipt,
       reserveFrom: 1,
-      names: ['Harrow', 'AI Ash'],
+      names: ['Harrow', 'Ash'],
       soldiers: [null, ...reliefOf([medic])],
       planned: {},
     },
@@ -517,7 +517,7 @@ test('an unboarded, disconnected or stalled guest cannot hold a place forever wi
   assert.ok(await claim());
   advance(60);
   assert.equal(loans.seatOf(flight, guest), -1);
-  assert.deepEqual(flight.start.names, ['Harrow', 'AI Ash']);
+  assert.deepEqual(flight.start.names, ['Harrow', 'Ash']);
   assert.ok(await claim());
   loans.board(flight, 1);
   turns++;

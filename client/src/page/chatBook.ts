@@ -2,6 +2,7 @@
 import {
   CHAT_CHANNELS as channels,
   cleanLine,
+  speakerOf,
   type ChatChannel,
   type ChatFeed,
   type ChatLine,
@@ -41,7 +42,8 @@ export class ChatBook {
   state: ChatState | null = null;
   channel: ChatChannel = 'court';
   readonly rooms = { court: new ChatRoom(), orbit: new ChatRoom(), company: new ChatRoom() };
-  readonly muted = new Set<string>();
+  /** By who they are, each with the name their lines have. */
+  readonly muted = new Map<string, string>();
 
   constructor(post: (choice: ChatAsk) => void) {
     this.post = post;
@@ -71,7 +73,7 @@ export class ChatBook {
       const room = this.rooms[key];
       if (!room.feed) continue;
       const shown = room.feed.lines.filter(
-        (line) => !this.state?.blocked.includes(line.name) && (!line.pilot || this.state?.radio !== false),
+        (line) => !this.state?.blocked.includes(speakerOf(line)) && (!line.pilot || this.state?.radio !== false),
       );
       const lines = shown.filter((line) => !line.source || shown.some((origin) => origin.id === line.source));
       if (lines.length !== room.feed.lines.length) room.feed = { ...room.feed, lines };
@@ -80,12 +82,17 @@ export class ChatBook {
     }
   }
 
+  private silenced(line: ChatLine) {
+    const speaker = speakerOf(line);
+    return this.muted.has(speaker) || !!this.state?.blocked.includes(speaker);
+  }
+
   visible(line: ChatLine, room = this.room) {
-    if (this.muted.has(line.name) || this.state?.blocked.includes(line.name)) return false;
+    if (this.silenced(line)) return false;
     if (line.pilot && this.state?.radio === false) return false;
     if (!line.source) return true;
     const source = room.feed?.lines.find((origin) => origin.id === line.source);
-    return !!source && !this.muted.has(source.name) && !this.state?.blocked.includes(source.name);
+    return !!source && !this.silenced(source);
   }
 
   close() {
@@ -122,10 +129,10 @@ export class ChatBook {
 
   moderate(id: string, action: 'mute' | 'block' | 'report') {
     const line = this.room.feed?.lines.find((item) => item.id === id);
-    if (!line || line.name === this.state?.self || !this.visible(line)) return;
+    if (!line || speakerOf(line) === this.state?.self || !this.visible(line)) return;
     if (action === 'mute') {
-      this.muted.add(line.name);
-      this.airMute(line.name, true);
+      this.muted.set(speakerOf(line), line.name);
+      if (line.pilot) this.airMute(line.pilot, true);
       this.prune();
       this.room.message = `Muted ${line.name} for this session.`;
       return;
@@ -141,10 +148,10 @@ export class ChatBook {
     this.act({ localAir: verb });
   }
 
-  airMute(name: string, muted: boolean) {
+  airMute(pilot: string, muted: boolean) {
     const session = this.state?.session;
-    if (session === undefined || !name.startsWith('[AI] ')) return;
-    this.post({ kind: 'chat', ask: 0, channel: this.channel, airMute: { name, muted, session } });
+    if (session === undefined) return;
+    this.post({ kind: 'chat', ask: 0, channel: this.channel, airMute: { pilot, muted, session } });
   }
 
   private act(action: { localAir: string } | { text: string } | { id: string } | { block: string; pilot?: string }) {

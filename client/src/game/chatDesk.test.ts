@@ -148,7 +148,6 @@ test('Company chat follows deployed seats over deck assignments and routes AI bl
     invited: false,
     muted: false,
     shared: 0,
-    memory: '',
     line: '',
     auxiliary: false,
   };
@@ -183,7 +182,7 @@ test('Company chat follows deployed seats over deck assignments and routes AI bl
   });
   desk.frame('mission', '');
   assert.equal(states.at(-1)?.company, true);
-  desk.take([{ ...read, channel: 'company', block: '[AI] Ward', pilot: pilot.id }]);
+  desk.take([{ ...read, channel: 'company', block: 'Ward', pilot: pilot.id }]);
   await settled();
   assert.deepEqual(choices, ['watch block:p9']);
   social.ties = tiesOf({ username: 'Rey', watch: { ...watch, party: [pilot], deployed: [], radio: false } });

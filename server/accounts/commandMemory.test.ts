@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { POPULATION, type Watch } from '../../shared/commanders.ts';
+import { POPULATION } from '../../shared/commanders.ts';
 import { now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Sent, Sortie } from '../../shared/crew/sortie.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
@@ -10,6 +10,7 @@ import { accounts } from './accountsForTests.ts';
 import { connection, impression, pilotResult } from './commandMemory.ts';
 import { pay } from './earnings.ts';
 import { population } from './commandPopulation.ts';
+import { watch } from './commandWatch.ts';
 import { sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
@@ -278,12 +279,7 @@ test('all 500 commanders remember their own deployments across the account, with
   }
   for (const table of ['command_actions', 'command_sorties', 'command_contacts'])
     assert.equal(await rows(table), POPULATION);
-  const read = async (token: string) => {
-    const response = await ask('POST', '/v1/social', { token, body: { watch: true } });
-    assert.equal(response.status, 200);
-    return response.body['watch'] as Watch;
-  };
-  const mine = await read(token);
+  const mine = await watch(database, id, clock.now);
   const contacts = new Map(mine.contacts.map((pilot) => [pilot.id, pilot]));
   assert.equal(contacts.size, POPULATION);
   for (let index = 0; index < POPULATION; index++) {
@@ -291,12 +287,13 @@ test('all 500 commanders remember their own deployments across the account, with
     const first = index - (index % 3);
     assert.equal(card.shared, 1);
     assert.equal(card.connection?.trust, index === first ? 66 : 59);
-    assert.deepEqual(card.connection?.episodes, [card.memory]);
-    assert.ok(card.memory.endsWith('Site ' + first + '.'));
+    assert.equal(card.connection?.episodes.length, 1);
+    assert.ok(card.connection.episodes[0]!.endsWith('Site ' + first + '.'));
   }
-  const other = await read(visitor);
+  const them = (await ask('GET', '/v1/me', { token: visitor })).body['account'] as { id: string };
+  const other = await watch(database, them.id, clock.now);
   assert.ok(other.contacts.length > 0);
-  assert.ok(other.contacts.every((pilot) => !pilot.connection && !pilot.shared && !pilot.memory));
+  assert.ok(other.contacts.every((pilot) => !pilot.connection && !pilot.shared));
 });
 
 test('only the winning settlement can append its roster even when concurrent debriefs have identical bodies', async () => {

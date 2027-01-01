@@ -69,7 +69,7 @@ export function reliefOf(value: unknown): Soldier[] {
     const { person, gun } = current;
     const soldier: Soldier = {
       name: person.name,
-      call: `AI ${name}`,
+      call: name,
       seed: person.seed,
       faction: pledge,
       points: person.points,

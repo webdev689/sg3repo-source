@@ -1,99 +1,18 @@
 // Human social records remain usable when an older service omits AI, or sends an incomplete watch.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
 import { flightOf } from '../../../shared/rooms/rally.ts';
-import {
-  challenges,
-  conditions,
-  POPULATION,
-  validPilot,
-  validTactics,
-  type PilotMind,
-  type Contact,
-  type Lead,
-  type Pilot,
-  type Watch,
-} from '../../../shared/commanders.ts';
+import { POPULATION, validPilot, type Contact, type Lead, type Pilot, type Watch } from '../../../shared/commanders.ts';
 
 const words = (value: unknown) => typeof value === 'string' && value.length <= 512;
 const list = (value: unknown) => Array.isArray(value) && value.length <= POPULATION;
 const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
-const rating = (value: number) => count(value) && value <= 100;
-const reference = (value: unknown) => value === undefined || value === 'wary' || value === 'endorsed';
-const optional = (value: unknown) => value === undefined || words(value);
-
-const captions = (value: unknown, limit: number) =>
-  value === undefined || (Array.isArray(value) && value.length <= limit && value.every(words));
-
-function service(mind: PilotMind) {
-  const { field, campaign } = mind;
-  return (
-    (field === undefined ||
-      (validTactics(field) &&
-        words(field.reason) &&
-        optional(field.veteran) &&
-        optional(field.landmark) &&
-        captions(field.history, 4))) &&
-    (campaign === undefined ||
-      (!!campaign &&
-        typeof campaign === 'object' &&
-        !Array.isArray(campaign) &&
-        [
-          campaign.circle,
-          campaign.mentor,
-          campaign.protege,
-          campaign.standing,
-          campaign.economy,
-          campaign.strategy,
-          campaign.rationale,
-        ].every(optional) &&
-        (campaign.leadership === undefined || rating(campaign.leadership)) &&
-        captions(campaign.history, 6) &&
-        captions(campaign.neighbors, 3)))
-  );
-}
-
-function personality(mind: Pilot['mind']) {
-  return (
-    mind === undefined ||
-    (!!mind &&
-      service(mind) &&
-      words(mind.mood) &&
-      words(mind.goal) &&
-      [mind.nerve, mind.warmth, mind.loyalty, mind.reputation].every(rating) &&
-      [mind.friend, mind.rival, mind.memory, mind.rumor].every(optional))
-  );
-}
-
-function history(bond: Contact['connection']) {
-  if (bond === undefined) return true;
-  if (
-    !bond ||
-    !reference(bond.reference) ||
-    ![bond.trust, bond.respect, bond.resentment].every(rating) ||
-    !Array.isArray(bond.episodes) ||
-    bond.episodes.length > 8 ||
-    !bond.episodes.every(words) ||
-    ![bond.lesson, bond.soldier, bond.lastSoldier, bond.missionSite].every(optional) ||
-    (bond.lastMission !== undefined && !count(bond.lastMission)) ||
-    !optional(bond.latest) ||
-    !optional(bond.outcome)
-  )
-    return false;
-  const plan = bond.promise;
-  return plan === undefined
-    ? bond.outcome === undefined
-    : !!plan &&
-        plan.state === 'agreed' &&
-        (plan.difficulty === '' || challenges.includes(plan.difficulty)) &&
-        conditions.includes(plan.condition);
-}
+const flag = (value: unknown) => value === undefined || typeof value === 'boolean';
 
 function pilot(value: unknown): value is Pilot {
   if (!value || typeof value !== 'object') return false;
   const row = value as Pilot;
   return (
     validPilot(row.id) &&
-    personality(row.mind) &&
     words(row.name) &&
     !!row.name &&
     Object.hasOwn(FACTION_NAMES, row.pledge) &&
@@ -112,12 +31,9 @@ function contact(value: unknown): value is Contact {
   return (
     ['none', 'request', 'friend', 'blocked'].includes(row.bond) &&
     [row.assigned, row.invited, row.muted, row.auxiliary].every((flag) => typeof flag === 'boolean') &&
-    (row.available === undefined || typeof row.available === 'boolean') &&
-    reference(row.reference) &&
+    flag(row.available) &&
+    flag(row.agreed) &&
     count(row.shared) &&
-    (row.approach === undefined || validTactics(row.approach)) &&
-    history(row.connection) &&
-    words(row.memory) &&
     words(row.line)
   );
 }
@@ -131,7 +47,7 @@ export function readWatch(value: unknown): Watch | undefined {
   const data = value as Watch;
   if (
     !count(data.now) ||
-    (data.hosted !== undefined && typeof data.hosted !== 'boolean') ||
+    !flag(data.hosted) ||
     ![data.planet, data.union, data.note].every(words) ||
     ![data.fill, data.invites, data.leader, data.radio].every((flag) => typeof flag === 'boolean') ||
     !list(data.contacts) ||

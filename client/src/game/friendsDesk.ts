@@ -72,7 +72,7 @@ const waitingOf = (ties: Ties | null): string[] => [
   ...(ties?.watch?.invites
     ? ties.watch.contacts
         .filter((pilot) => !pilot.muted && pilot.bond !== 'blocked' && (pilot.invited || pilot.bond === 'request'))
-        .map((pilot) => `AI · ${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
+        .map((pilot) => `${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
     : []),
 ];
 
@@ -137,8 +137,7 @@ export class FriendsDesk {
       if (social) this.out.menus({ kind: 'roster', social });
     } else if (menu === 'can' && this.news.length > 0) {
       const [first] = this.news;
-      const who = this.news.some((line) => line.startsWith('AI · ')) ? 'commanders' : 'players';
-      const said = this.news.length === 1 ? first : `${this.news.length} ${who} wait for your answer`;
+      const said = this.news.length === 1 ? first : `${this.news.length} commanders wait for your answer`;
       this.out.menus({ kind: 'news', text: `${said}: pause and open Social.` });
       this.news = [];
     }

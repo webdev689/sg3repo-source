@@ -265,7 +265,7 @@ export function squadPanel(
     const one = stood[pad],
       { nth, mate } = spot,
       chosen = !!muster && !mate && nth === pads.chosen,
-      label = one?.role ? ` / AI ${text(one.role)}` : whose(spot, shared),
+      label = one?.role ? ` / ${text(one.role)}` : whose(spot, shared),
       title = `<span>Pad </span>${pad + 1}${label}`;
     const pick =
       muster && !mate
@@ -319,7 +319,7 @@ export function planPanel(
   let aid = 'Allied soldiers can revive you while your army has reinforcements and a charge remains.';
   if (many > 1) aid = 'Army medics and players draw from the same pool when reviving a player.';
   if (aiCrew) {
-    aid = 'Army medics revive players. Give direct aid to a downed AI soldier';
+    aid = 'Army medics revive players. Give direct aid to a downed soldier';
     aid += aiCrew > 1 ? ' or send a standing squadmate with Revive.' : '.';
   }
   return `${heading('Mission')}<dl>${rows.join('')}</dl>${kind === 'conquest' ? `<p>${aid}</p>` : ''}`;

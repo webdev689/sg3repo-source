@@ -50,7 +50,7 @@ const labels = { game: 'Game', friends: 'Friends', union: 'Union' };
 const locations = { mission: 'Co-op squad', space: 'Social space', orbit: 'Orbit' };
 /** Each action as its button names it, and what is said once it is done. */
 const actions: Readonly<Record<SocialAction, readonly [label: string, done: string]>> = {
-  watch: ['AI commander', ''],
+  watch: ['Commander', ''],
   post: ['Post', 'Updated.'],
   interest: ['Interested', 'Interest sent.'],
   retract: ['Withdraw interest', 'Interest withdrawn.'],

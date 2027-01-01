@@ -7,11 +7,8 @@ export function validPilot(value: unknown): value is string {
   return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
 }
 
-// Mission calls use the deployed doctrine first. A later refit must not
-// rewrite the tactics a pilot took into this mission.
-export function fieldStyleOf(deployed: { style?: string | undefined } | undefined, pilot?: Contact) {
-  return deployed?.style ?? pilot?.approach?.style ?? pilot?.mind?.field?.style;
-}
+/** How a pilot was told to fight on this mission. A later refit must not change what they took into it. */
+export const fieldStyleOf = (deployed: { style?: string | undefined } | undefined) => deployed?.style;
 
 export const fieldStyles = ['Guard', 'Flank', 'Support', 'Press', 'Steady'] as const;
 export interface FieldDoctrine {
@@ -81,18 +78,6 @@ export function validTactics(value: unknown): value is Tactics {
   );
 }
 
-/** The field brief and the personal comparison share the same ratings. */
-export function describeTactics(plan: Tactics, detail = false) {
-  if (!detail) return plan.style;
-  return [
-    plan.style,
-    'Resolve ' + plan.resolve,
-    'Caution ' + plan.caution,
-    'Rescue ' + plan.rescue,
-    'Focus ' + plan.focus,
-  ].join(' · ');
-}
-
 export interface Campaign {
   circle?: string;
   mentor?: string;
@@ -106,7 +91,7 @@ export interface Campaign {
   neighbors?: string[];
 }
 
-/** Public temperament and service history. Never contains a human contact's record. */
+/** Temperament and service history. Never contains a human contact's record. */
 export interface PilotMind {
   field?: FieldDoctrine;
   campaign?: Campaign;
@@ -172,6 +157,7 @@ export const onCourt = [
 ];
 
 export interface Pilot {
+  /** For the services alone: no page is told it. */
   mind?: PilotMind;
   id: string;
   seed: number;
@@ -194,15 +180,16 @@ export interface Pilot {
 }
 
 export interface Contact extends Pilot {
-  approach?: Tactics;
+  /** These two are for the services alone, as `mind` is. */
   reference?: Connection['reference'];
   connection?: Connection;
+  /** They have agreed a next run with the player. */
+  agreed?: boolean;
   bond: 'none' | 'friend' | 'request' | 'blocked';
   assigned: boolean;
   available?: boolean;
   invited: boolean;
   shared: number;
-  memory: string;
   line: string;
   muted: boolean;
   auxiliary: boolean;

@@ -49,13 +49,11 @@ export function assignedPilots(people: readonly Pick<Visitor, 'id'>[]): string[]
   return people.flatMap(({ id }) => (id.startsWith('ai:') ? [id.slice(3)] : []));
 }
 
-const label = (pilot: Pilot) => '[AI] ' + pilot.name;
-
 export function visiting(pilot: Pilot): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account'> {
   return {
     id: 'ai:' + pilot.id,
     account: null,
-    name: label(pilot),
+    name: pilot.name,
     level: pilot.level,
     look: commanderLook(pilot.seed),
   };
@@ -75,7 +73,7 @@ function shipOf(pilot: Pilot, place: number): CrewedShip {
     pledge: pilot.pledge,
     livery: liveryCode(color, (seed >>> 16) % patterns.length),
     modules: pilot.modules,
-    crew: [{ account: null, name: label(pilot), level: pilot.level }],
+    crew: [{ account: null, name: pilot.name, level: pilot.level }],
   };
 }
 

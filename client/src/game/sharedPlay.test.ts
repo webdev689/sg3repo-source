@@ -29,7 +29,7 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     receipt: 'one',
     reserveFrom: 1,
     soldiers: [],
-    names: ['Harrow', 'AI Ash'],
+    names: ['Harrow', 'Ash'],
     planned: { level: 2 },
   } as unknown as Start;
   const link = { lands() {}, tick() {}, rally: null as Rally | null };
@@ -41,13 +41,13 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
   } as unknown as Parameters<typeof callOf>[0];
   const news = (receipt: string, pilot: string) =>
     ({ start: { ...start, receipt, names: ['Harrow', pilot] } }) as unknown as Rally;
-  assert.equal(callOf(run, 1), 'AI Ash');
+  assert.equal(callOf(run, 1), 'Ash');
   link.rally = news('one', 'Quill');
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = null;
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = news('other', 'River');
   assert.equal(callOf(run, 1), 'Quill');
-  link.rally = news('one', 'AI Ash');
-  assert.equal(callOf(run, 1), 'AI Ash');
+  link.rally = news('one', 'Ash');
+  assert.equal(callOf(run, 1), 'Ash');
 });

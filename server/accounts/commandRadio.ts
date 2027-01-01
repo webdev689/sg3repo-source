@@ -102,7 +102,7 @@ function mix(words: ChatLine[], heard: Transmission[]) {
   if (count <= 0) return words;
   const voices = heard.slice(0, count).map(({ id, name, text, at, pilot, source }) => ({
     id,
-    name: '[AI] ' + name,
+    name,
     text,
     at,
     pilot,

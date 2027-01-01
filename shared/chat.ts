@@ -11,6 +11,7 @@ export interface ChatLine {
   readonly name: string;
   readonly text: string;
   readonly at: number;
+  /** Which AI commander spoke, if one did: their callsign may be a player's too. */
   readonly pilot?: string;
   /** For a direct AI reply, the earlier human message in this same feed. */
   readonly source?: string;
@@ -24,6 +25,9 @@ export interface ChatFeed {
   readonly scope: string;
   readonly lines: readonly ChatLine[];
 }
+
+/** Who spoke, as mutes and blocks know them. No username has a colon, so an AI commander's id never is one. */
+export const speakerOf = ({ name, pilot }: Pick<ChatLine, 'name' | 'pilot'>) => (pilot ? 'ai:' + pilot : name);
 
 /** One visible line at both ends, following No Shores' rules on spacing, joiners and stacked marks.
  *  Refuse overlong text and broken pairs, so no message is silently cut short. */
@@ -64,7 +68,7 @@ export function readChatFeed(value: unknown): ChatFeed | null {
       if (!username(name) || source !== undefined) return null;
       human.add(id);
     } else {
-      if (!validPilot(pilot) || !/^\[AI\] [a-zA-Z0-9_]{2,20}$/.test(name)) return null;
+      if (!validPilot(pilot) || !/^[a-zA-Z0-9_]{2,20}$/.test(name)) return null;
       if (source !== undefined && (typeof source !== 'string' || !human.has(source))) return null;
     }
     seen.add(id);

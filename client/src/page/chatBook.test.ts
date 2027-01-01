@@ -248,7 +248,7 @@ test('unread counts follow visible history through moderation and expiry, even w
 
 test('muting a human also hides linked replies and unread counts across channels until unmuted', () => {
   const { book } = start();
-  const reply = { id: 'voice', name: '[AI] Ward', pilot: 'p9', text: 'o7', at: 3, source: one.id };
+  const reply = { id: 'voice', name: 'Ward', pilot: 'p9', text: 'o7', at: 3, source: one.id };
   const feed = { ...city, lines: [one, reply] };
   book.heard({ kind: 'chatAnswer', ask: 1, answer: feed });
   book.heard({ kind: 'chatAnswer', ask: 2, answer: crew });
@@ -267,9 +267,27 @@ test('muting a human also hides linked replies and unread counts across channels
   assert.deepEqual(book.rooms.company.feed?.lines, [two]);
 });
 
+test('a player and a commander of one name are muted, blocked and answered apart', () => {
+  const { book, asks } = start();
+  const twin = { ...two, id: 'twin', name: one.name, pilot: 'p9', at: 4 };
+  const own = { ...twin, id: 'own', name: court.self, pilot: 'p3', at: 5 };
+  book.heard({ kind: 'chatAnswer', ask: 1, answer: { ...city, lines: [one, twin, own] } });
+  book.moderate(twin.id, 'mute');
+  assert.deepEqual(
+    [one, twin, own].map((line) => book.visible(line)),
+    [true, false, true],
+  );
+  assert.deepEqual([...book.muted], [['ai:p9', one.name]]);
+  book.muted.clear();
+  book.changed({ ...court, blocked: ['ai:p9'] });
+  assert.deepEqual(book.room.feed?.lines, [one, own]);
+  book.moderate(own.id, 'block');
+  assert.equal(asks.at(-1)?.pilot, 'p3', 'a commander who has the name of the player is not the player');
+});
+
 test('radio opt-out prunes delayed AI lines while preserving human messages and the current draft', () => {
   const { book, asks } = start();
-  const pilot = { id: 'voice', name: '[AI] Ward', pilot: 'p9', text: 'o7', at: 2 };
+  const pilot = { id: 'voice', name: 'Ward', pilot: 'p9', text: 'o7', at: 2 };
   const feed = { ...city, lines: [one, pilot] };
   book.heard({ kind: 'chatAnswer', ask: 1, answer: feed });
   book.room.draft = 'still here';
@@ -295,7 +313,7 @@ test('radio opt-out prunes delayed AI lines while preserving human messages and 
 
 test('local radio controls use the active Company channel without consuming the text draft', () => {
   const { book, asks } = start({ ...court, here: 'mission', session: 9 });
-  const line = { ...one, name: '[AI] Voss', pilot: 'p1' };
+  const line = { ...one, name: 'Voss', pilot: 'p1' };
   book.heard({ kind: 'chatAnswer', ask: 1, answer: { ...crew, lines: [line] } });
   book.room.draft = 'Keep this draft';
   book.radio('report');
@@ -304,9 +322,9 @@ test('local radio controls use the active Company channel without consuming the 
   assert.equal(book.room.draft, 'Keep this draft');
   assert.equal(book.room.message, 'Radio check queued locally.');
   book.moderate('one', 'mute');
-  assert.deepEqual(asks.at(-1)?.airMute, { name: '[AI] Voss', muted: true, session: 9 });
-  book.airMute(line.name, false);
-  assert.deepEqual(asks.at(-1)?.airMute, { name: '[AI] Voss', muted: false, session: 9 });
+  assert.deepEqual(asks.at(-1)?.airMute, { pilot: 'p1', muted: true, session: 9 });
+  book.airMute(line.pilot, false);
+  assert.deepEqual(asks.at(-1)?.airMute, { pilot: 'p1', muted: false, session: 9 });
   const old = asks.length;
   book.changed(court);
   book.radio('report');

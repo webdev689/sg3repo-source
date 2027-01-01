@@ -157,7 +157,7 @@ export function squadStatus(run: Run, mate: Mate) {
   if (mate.device) return mate.device === 'ammoCrate' ? 'RESUPPLY' : 'LAUNCH';
   if (mending !== null || patch !== null) return 'HEALING';
   if (repairing) return 'REPAIRING';
-  if (away) return mate.automated ? 'AI' : 'AWAY';
+  if (away && !mate.automated) return 'AWAY';
   if (errand !== null) return mate.evacuate || !run.squad?.charges ? 'CARRY' : 'TO AID';
   if (mate.focus !== undefined && (mate.focusUntil ?? 0) > run.t) return 'FOCUS';
   if (mate.holdAt && Math.hypot(p.x - mate.holdAt[0], p.z - mate.holdAt[2]) > 1.5) return 'MOVING';
