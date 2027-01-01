@@ -16,12 +16,14 @@ import {
   moduleDetail,
   moduleList,
   moduleOffer,
+  operationsAdvice,
   operationsFrame,
   ordnanceDetail,
   ordnanceList,
   ordnanceOffer,
   ordnancePicture,
   packSwap,
+  requiredModule,
   type Offer,
   type Picked,
   tabs,
@@ -103,6 +105,8 @@ export class OperationsDesk {
   /** The vessel and the money as the game has them now. */
   update(menu: OperationsMenu): void {
     const before = this.menu;
+    // The tour advances on entry. Subsequent room snapshots no longer carry the opening flag.
+    if (before.reviewOrdnance) menu = { ...menu, reviewOrdnance: true };
     this.menu = menu;
     this.menus.part('pause').dataset['by'] = workedBy(menu);
     // Another way of working it alone rebuilds nothing: the button that is being pressed has to stay for its click.
@@ -254,6 +258,10 @@ export class OperationsDesk {
     this.typed();
     this.typed = () => undefined;
     if (tab !== this.tab) arrive(this.menus.part('opView'), true);
+    if (this.tab === ORDNANCE && tab === MODULES && this.menu.reviewOrdnance) {
+      const needed = requiredModule(this.menu, this.piece());
+      if (needed) this.picked = { ...this.picked, ...needed };
+    }
     this.tab = tab;
     this.leaving = false;
     this.holding.clear();
@@ -266,6 +274,7 @@ export class OperationsDesk {
     const view = menus.part('opView');
     view.setAttribute('aria-labelledby', 'opTab' + tab);
     view.dataset['tab'] = tabs[tab]!.toLowerCase();
+    menus.panel.querySelector<HTMLElement>('.opMain')?.scrollTo?.(0, 0);
     menus.part('opShip').hidden = tab === ORDNANCE;
     menus.part('opGear').hidden = tab !== ORDNANCE;
     if (tab !== ORDNANCE) this.film.clear();
@@ -311,6 +320,11 @@ export class OperationsDesk {
       const piece = this.piece();
       this.film.show(menus.part('opGear'), piece, ordnancePicture(piece), menus.prefs.steady);
     }
+    // Keep help beside the list, where it cannot push the mission slots or the price off a short screen.
+    const offer = this.offer();
+    menus.part('opAdvice').innerHTML = offer
+      ? operationsAdvice(menu, offer, tab === ORDNANCE ? this.piece() : null, menus.prefs)
+      : '';
     menus.part('opDetail').innerHTML =
       tab === MODULES
         ? moduleDetail(menu, picked)

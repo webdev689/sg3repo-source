@@ -8,7 +8,8 @@ import { titlesButton, titlesDialog } from './titlesCard.ts';
 import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { commandFunds, type CommandRecord, type CommandReport } from '../../../shared/crew/commandRecord.ts';
-import type { Look, Paused } from '../platform/messages.ts';
+import { resourceButton, resourceGuide } from './resourceGuide.ts';
+import type { Look, Paused, Prefs } from '../platform/messages.ts';
 import { style } from '../../../shared/crew/look.ts';
 import type { Wardrobe } from '../platform/wardrobe.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
@@ -101,7 +102,7 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
   const current = reports[0];
   const roster = `<div class="ccBerths sfHero"><div><small>Starfarer roster</small><b>${active} / ${berths}</b></div>
     <div class="sfProgress" role="meter" aria-label="Starfarer roster slots used" aria-valuemin="0" aria-valuemax="${berths}" aria-valuenow="${active}">${Array.from({ length: berths }, (_slot, index) => (index < active ? '<i class="filled"></i>' : '<i></i>')).join('')}</div></div>`;
-  return `${line('Command record', balances(data, bank))}
+  return `${line('Command record', balances(data, bank) + resourceButton)}
     <div class="ccPlate">${banner(allegiance(faction), 'Allegiance', faction)}
     <div class="ccMetrics">${metric('Missions', data.missions)}${metric('Victories', data.wins)}${metric('Squad kills', data.kills)}${metric('Rescues', data.rescues)}</div>
     ${roster}</div>
@@ -120,7 +121,7 @@ function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank
   const location =
     context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
   const checkpoint = recordActions[run.save] ?? location;
-  return `${line('Campaign record', bank ? balances(null, bank, crewSaid) : '')}
+  return `${line('Campaign record', (bank ? balances(null, bank, crewSaid) : '') + (profile ? resourceButton : ''))}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div></div></div>
     ${line('Personal history', evidenceButton(archive))}
@@ -147,7 +148,7 @@ function reportCard(entry: CommandReport, number: number) {
   </article>`;
 }
 
-export function commanderDialogs(view: CommandView) {
+export function commanderDialogs(view: CommandView, run: Paused, prefs: Prefs) {
   const { profile, record } = view;
   const faction = profile?.pledge ?? record?.faction;
   const list = record?.reports ?? [];
@@ -175,5 +176,11 @@ export function commanderDialogs(view: CommandView) {
    <div class="ccArchive">${list.map((entry, i) => reportCard(entry, flown - i)).join('')}</div></dialog>`
     : '';
   // The ID opens the titles over itself. Before it here, they are the open card that a pad's buttons find first.
-  return (profile ? titlesDialog(view.titles) : '') + identity + log + evidenceDialog(view.archive);
+  return (
+    (profile ? titlesDialog(view.titles) : '') +
+    identity +
+    log +
+    evidenceDialog(view.archive) +
+    (profile || record ? resourceGuide(view, run, prefs, balance) : '')
+  );
 }

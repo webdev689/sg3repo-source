@@ -51,7 +51,8 @@ export function marketCounter(id: MarketId, host: MarketHost) {
 
   let stock: MarketBoard | undefined;
   let quantity: number | undefined;
-  let tab: Department = district && data.reviewRequests ? 'requests' : 'trade',
+  let showShop = !!data.reviewTrade;
+  let tab: Department = 'trade',
     group = 0;
   let book: Catalog | undefined;
   let ahead: number | undefined;
@@ -81,7 +82,7 @@ export function marketCounter(id: MarketId, host: MarketHost) {
     const holdLeft = listing.querySelector('.cgScroll')?.scrollLeft ?? 0;
     access.innerHTML = district ? standing(stock) : vendorLabel(id);
     listing.innerHTML = district
-      ? exchange(district, stock, index, tab, group, book, quantity, kept)
+      ? exchange(district, stock, index, tab, group, book, quantity, kept, data.reviewTrade)
       : shelves(data, stock, index, book);
     tickClock();
     if (!entry || listing.querySelector('.evProblem')) {
@@ -89,6 +90,10 @@ export function marketCounter(id: MarketId, host: MarketHost) {
       return;
     }
     if (district) {
+      if (showShop && tab === 'trade') {
+        showShop = false;
+        choose({ kind: 'envoy', action: 'browse' });
+      }
       for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-tab],[data-visit]')) {
         button.onclick = () => {
           const view = button.dataset['tab'] ?? button.dataset['visit'];
@@ -249,7 +254,20 @@ export function marketCounter(id: MarketId, host: MarketHost) {
               (seen.kind !== 'skin' || item.kind !== 'skin' || isMovingSkin(item.id) === isMovingSkin(seen.id)),
           )
         : 0;
-    selected = Math.max(0, kept < 0 ? fallback : kept);
+    // A daily rotation can start with a locked offer. Show an unlocked example
+    // on the first guided visit, then keep the player's own selection.
+    const first =
+      !stock && showShop
+        ? fresh.items.findIndex(
+            ({ item, level, owned, remaining }) =>
+              item.kind !== 'sale' &&
+              item.kind !== 'exchange' &&
+              (level ?? 1) <= (fresh.standing?.level ?? 1) &&
+              !owned &&
+              remaining !== 0,
+          )
+        : -1;
+    selected = first >= 0 ? first : Math.max(0, kept < 0 ? fallback : kept);
     if (oldSerial && kept < 0) group = 0;
     const remaining = fresh.items[selected]?.item;
     quantity =

@@ -69,3 +69,58 @@ test('the Credits show as unknown until the accounts say the crew, never as all 
   assert.match(card(false), /Credits <b><span aria-label="Unavailable">—/);
   assert.match(card(false), /Alloy <b>17/);
 });
+
+test('Shops & resources follows the live hall, wallet and field controls, even after skipping First Watch', () => {
+  const bank = { credits: 341, alloy: 73, plate: [], medkit: [] };
+  for (const [index, pledge] of factions.entries()) {
+    for (const mode of [{}, { touch: true }, { pad: true }]) {
+      const run = pausedAt('orbit', { context: 'vessel', pledge, ...mode, haul: { bank, field: bank } });
+      const html = pausedCard(run, { ...freshPrefs(false), customKeys: { standard: { interact: 'L' } } });
+      assert.match(html, /id="fundOpen"[^>]*aria-controls="fundCard"/);
+      const guide = html.split('<dialog id="fundCard"')[1]!.split('</dialog>')[0]!;
+      assert.ok(guide.includes(districts[index]!.name));
+      assert.ok(guide.includes(run.touch ? 'Tap Directory' : run.pad ? 'Press View' : 'Press Tab'));
+      assert.ok(guide.includes('Hold <b>' + (run.touch ? 'Use' : run.pad ? 'A' : 'L') + '</b>'));
+      assert.match(guide, /Alloy<\/h3><b>73<\/b>/);
+      assert.match(
+        guide,
+        /mine a silver-veined rock.*Keep holding to pack what fits.*release.*Inspect.*Select Alloy.*To pack/,
+      );
+      assert.match(guide, /Offline missions pay no rewards/);
+      assert.match(guide, /anyone extracts/);
+      assert.match(guide, /Cosmetic Shop.*Sol Memorial.*Sol Relay.*vessel passage/);
+      assert.ok(guide.includes('hold <b>' + (run.touch ? 'Sol Court' : run.pad ? 'Y' : 'N') + '</b> to land'));
+      assert.ok(guide.includes(run.touch ? 'tap the prompt' : run.pad ? 'press A' : 'press E'));
+      assert.match(guide, /Hire at your faction’s hall/);
+      assert.doesNotMatch(guide, /Pledge to a faction/);
+      assert.doesNotMatch(guide, /Training/);
+    }
+  }
+  const guide = (shared: boolean, alone = false) =>
+    pausedCard(
+      pausedAt('search', {
+        context: 'deployment',
+        ...(shared && { shared: true }),
+        ...(alone && { alone: true, squad: true }),
+      }),
+      freshPrefs(false),
+    );
+  assert.match(guide(false), /This run pays no rewards/);
+  assert.doesNotMatch(guide(false), /anyone extracts/);
+  assert.doesNotMatch(guide(true), /This run pays no rewards/);
+  assert.match(guide(true), /anyone extracts/);
+  assert.match(guide(true, true), /Extract to keep the Alloy/);
+  assert.doesNotMatch(guide(true, true), /anyone extracts/);
+  assert.doesNotMatch(pausedCard(pausedAt('wake', { context: 'intro' }), freshPrefs(false)), /fundOpen|fundCard/);
+});
+
+test('a city visitor without a campaign pledge sees the route and the Crew requirement', () => {
+  for (const record of [null, crew]) {
+    const city = pausedAt('orbit', { context: 'city' });
+    const html = pausedCard(city, freshPrefs(false), false, null, record);
+    const guide = html.split('<dialog id="fundCard"')[1]!.split('</dialog>')[0]!;
+    assert.match(guide, /You’re in Sol Court.*Press Tab/);
+    assert.match(guide, /Pledge to a faction.*Crew/);
+    assert.doesNotMatch(guide, /to land|Hire at your faction’s hall/);
+  }
+});

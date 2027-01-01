@@ -17,6 +17,7 @@ export const relayStyle = `
 }
 #panel #pause.relay[data-page="-1"]{width:min(84%,58em);height:min(72%,29em)}
 #panel #pause.relay:before{inset:1px;background:linear-gradient(110deg,#132a36f7,#08141efc 62%,#0b2230fa)}
+#pause.relay .rlKeys [data-watch]{border-color:var(--gold);box-shadow:inset .25em 0 var(--gold)}
 #pause.relay .rlTop{height:5.6em;padding:.7em 1.5em;gap:1em;text-align:left;border-bottom:1px solid #427070;background:linear-gradient(100deg,#1b3740,#101f2c)}
 #pause.relay .rlTop>svg{height:3.8em;flex:none;color:#f5c07c;filter:drop-shadow(0 0 6px #e9993e50)}
 #pause.relay .rlTop>div{flex:auto}
@@ -181,6 +182,7 @@ ${relayColors.map((tone, i) => `#pause.relay[data-page="${i}"],#pause.relay .rlK
  #pause.relay .rlKeys .seal{padding:.28em;width:25%}
  #pause.relay .rlKeys .legend{width:70%}
  #pause.relay .rlKeys small{display:none}
+ #pause.relay .rlKeys [data-watch] small{display:block;font-size:.9em}
  #pause.relay .rlKeys .rlStat{font-size:.94em}
  #pause.relay .rlMail{gap:.36em}
  #pause.relay .rlDetails h3{font-size:1.7em}

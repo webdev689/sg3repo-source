@@ -144,6 +144,8 @@ export interface WeaponState {
   blade?: BladeState;
   motion?: Player['motion'];
   bloom?: number;
+  /** The room's recoil multiplier for the last shot, including the soldier and the fitted gun. */
+  power?: number;
   gripPoint?: Projected;
   gun: string | null;
   heavy?: HeavyHands;

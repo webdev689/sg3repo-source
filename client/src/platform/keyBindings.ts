@@ -148,6 +148,12 @@ export function movementKeys(prefs?: Layout) {
   const keys = [forward, left, back, right];
   return keys.join(keys.some((key) => key.length > 1) ? ' ' : '');
 }
+
+/** Brought slots and the field selector use the same face buttons in the same order. */
+const orbitalButtons = ['A', 'B', 'X', 'Y'];
+export const orbitalKey = (row: number, pad: boolean) =>
+  pad ? orbitalButtons[row % orbitalButtons.length]! : String(row + 1);
+
 export const orbitalHint = (prefs?: FieldControls) =>
   (prefs?.ordnanceMode === 'hold' ? 'Hold ' : 'Tap ') + fieldKeys(prefs).orbitals;
 export const ordnanceHint = (prefs: FieldControls, mode: OrdnanceMode) =>

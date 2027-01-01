@@ -24,7 +24,7 @@ import { storageLimit } from '../../../shared/crew/storage.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootColor } from '../platform/loot.ts';
 import { capacityOf, equipment, issueChoices } from './cargoLoadout.ts';
-import { cargoDialog, cargoTransfer, cells, inspectCargo } from './cargoPanel.ts';
+import { cargoDialog, cargoHint, cargoTransfer, cells, inspectCargo } from './cargoPanel.ts';
 import { fieldPanel, stores } from './cargoScreens.ts';
 import { cargoStyle } from './cargoStyle.ts';
 import type { Catalog } from './fieldArmory.ts';
@@ -104,6 +104,45 @@ test('only a deployed Starfarer sees the field grid, with the actual source, gra
   assert.match(inspectCargo(panel, locker, pack.items[0]!), /Upgrade aboard/);
   assert.match(inventory(run, null), /aria-controls="cgCard"/);
   assert.equal(inventory({ ...run, context: 'intro' }, null), '');
+});
+
+test('the field grid explains the actual transfer step and never promises a training payout', () => {
+  const alloy = { id: 'field-ore', kind: 'alloy', tier: 0, count: 2, x: 0, y: 0 } as const;
+  const cargo = {
+    pack,
+    pad: 0,
+    revision: 1,
+    opened: 1,
+    index: 0,
+    label: 'Alloy ore',
+    source: { width: 2, height: 1, items: [alloy] },
+    frags: 0,
+    medkit: [],
+  };
+  const run = pausedAt('operation', { context: 'deployment', shared: true });
+  const online = fieldPanel(cargo, run);
+  const source = online.lockers[0]!;
+  assert.equal(online.canTake, true);
+  assert.match(cargoHint(online), /choose To pack.*Take what fits/);
+  const full = fieldPanel({ ...cargo, pack: { ...pack, width: 3, height: 2 } }, run);
+  assert.equal(full.canTake, false);
+  assert.match(cargoHint(full), /No room/);
+  assert.match(
+    words(inspectCargo(online, source, alloy)),
+    /At source .*Not packed .*Move it to your pack first.*anyone extracts.*To pack/,
+  );
+  const transfer = cargoTransfer(online, source, alloy)!;
+  const after = { ...cargo, source: transfer.result['source']!, pack: transfer.result['pack']! };
+  const packed = fieldPanel(after, run);
+  assert.equal(packed.canTake, false);
+  assert.match(cargoHint(packed), /Source empty/);
+  assert.match(words(inspectCargo(packed, packed.lockers[1]!, alloy)), /In pack .*Shared haul .*squad shares/);
+  assert.match(cargoHint({ lockers: [locker] }), /Codex.*silver-veined rocks/);
+  const training = fieldPanel(cargo, pausedAt('operation', { context: 'deployment' }));
+  assert.equal(training.canTake, true);
+  assert.match(cargoHint(training), /unchanged in training/);
+  assert.doesNotMatch(words(inspectCargo(training, training.lockers[0]!, alloy)), /squad shares/);
+  assert.match(words(inspectCargo(training, training.lockers[1]!, alloy)), /Training only/);
 });
 
 test('inspection identifies the next perk, currency risk and where to retrieve dismantled materials', () => {

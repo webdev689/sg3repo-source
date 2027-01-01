@@ -1,3 +1,5 @@
+import { lootColor } from '../../platform/loot.ts';
+import { oreState } from '../findSource.ts';
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
@@ -51,6 +53,25 @@ function disc(x: number, y: number, r: number, col: string, ring = false) {
     ctx.fillStyle = col;
     ctx.fill();
   }
+}
+
+// Only an intact deposit gets the silver hexagon. Broken rock can still hold an ordinary find.
+const silver = lootColor({ kind: 'alloy', tier: 0 });
+function oreMark(x: number, y: number) {
+  ctx.beginPath();
+  ctx.moveTo(x - 5, y);
+  ctx.lineTo(x - 2.5, y - 4.5);
+  ctx.lineTo(x + 2.5, y - 4.5);
+  ctx.lineTo(x + 5, y);
+  ctx.lineTo(x + 2.5, y + 4.5);
+  ctx.lineTo(x - 2.5, y + 4.5);
+  ctx.closePath();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = night;
+  ctx.stroke();
+  ctx.fillStyle = silver;
+  ctx.fill();
+  rect(x - 2.5, y - 1, 5, 2, night);
 }
 
 function cacheMark(x: number, y: number, searched = false) {
@@ -229,7 +250,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.strokeStyle = glow;
       ctx.lineWidth = 1.75;
       ctx.stroke();
-    } else if (tint) disc(x, y, 4, tint);
+    } else if (oreState(find) === 'intact') oreMark(x, y);
+    else if (tint) disc(x, y, 4, tint);
     else cacheMark(x, y, find.searched);
   }
   const breach = run.expedition?.warning;
@@ -406,6 +428,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       : field
         ? [
             ...(shift ? ['UPHILL'] : run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []),
+            'ALLOY',
             'CACHE',
             'TRANSMAT',
             'HOSTILE',
@@ -413,10 +436,13 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
           : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
+  // Fit the mission's seven keys between the map edges without shrinking the type.
+  const gap = legend.length === 5 ? 29 : legend.length === 4 ? 43 : 67;
   let left = 57;
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
+    else if (key === 'ALLOY') oreMark(left, 298);
     else if (key === 'CACHE') cacheMark(left, 298);
     else if (key === 'UPHILL' && shift) uphill(left, 298, shift.descending);
     else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
@@ -436,7 +462,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted, 'left', 'Space');
-    left += key.length * 5.65 + (shift ? 41 : legend.length > 3 ? 45 : field?.chart ? 58 : 67);
+    left += key.length * 5.65 + gap;
   }
   ctx.restore();
 }

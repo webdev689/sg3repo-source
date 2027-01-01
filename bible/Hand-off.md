@@ -59,6 +59,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[First Contact]], [[Sol Court Market Walk]]). A visit changes nothing but the tour's step and this device's best
   scores. Not yet known: how the drills feel in a person's hands, with a pad and on a real phone, and whether the tips
   come too often over a long mission.
+- **Each round moves the next one by the gun's own recoil pattern, a shot in the hand has more bass and a sharper start,
+  and First Watch shows both kinds of shop** ([[The Armory and the Honorblade]], [[The Score and the Sounds]],
+  [[Sol Court Market Walk]]). Shops & resources, under Commander, says what each currency is for. Not yet known: how
+  the recoil feels with a pad and on a real phone, and how it goes in a live Company.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.

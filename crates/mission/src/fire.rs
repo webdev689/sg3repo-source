@@ -1,15 +1,18 @@
 //! A shot: logic.js's `shoot()`, what it can strike (`target(e)`: the Bulwark's organs where its sprite shows them and
 //! its armour, its brood's pods, the pressure cells by `cellRay(m, p)`), and `rupture(m)`, a cell's blast.
 
+mod cells;
+
 use crate::bounds::half;
 use crate::events::Command;
 use crate::foes::{bulwark_point, bulwark_sites};
 use crate::land::FAR;
-use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
-use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
+use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
+use crate::parts::{Action, Echo, Enemy, HitKind, Pod, Rage, Stain, Status, Trace, Wound};
 use crate::run::Run;
-use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES, Store};
+use crate::tables::{BULWARK_ASPECT, Gun, Kind, LOCK, STORES};
 use crate::vehicle::gunner::HEALTH;
+pub use cells::cell_ray;
 
 /// What a shot would strike of an enemy or a pod: how deep along the look, the Bulwark's organ, whether armour turns
 /// it, and where it lands, where the target's pose fixes that.
@@ -44,24 +47,6 @@ pub fn vital_echo(foe: &Enemy, j: usize, t: f64) -> f64 {
         Some(recent) => mix(recent.was, foe.parts[j], ease((t - recent.born - 0.09) / 0.36)),
         None => foe.parts[j],
     }
-}
-
-/// `cellRay(m, p)`: how far along the look the shot meets a cell's caps or side, exactly; infinity if it misses.
-#[must_use]
-pub fn cell_ray(store: Store, me: &Player) -> f64 {
-    let (dx, dz) = (store.x - me.x, store.z - me.z);
-    let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
-    let ahead = dx * sin - dz * cos;
-    let side = dx * cos + dz * sin;
-    if side.abs() > 0.343 {
-        return f64::INFINITY;
-    }
-    let reach = roots::sqrt(max(0.0, 0.343 * 0.343 - side * side));
-    let tan = libm::tan(me.pitch);
-    let slope = if tan == 0.0 || tan.is_nan() { 1e-12 } else { tan };
-    let (a, b) = ((0.09 - me.y) / slope, (1.39 - me.y) / slope);
-    let start = max(max(0.04, ahead - reach), min(a, b));
-    if start <= min(ahead + reach, max(a, b)) { start } else { f64::INFINITY }
 }
 
 impl Run {
@@ -200,6 +185,10 @@ impl Run {
             _ => 0.74,
         };
         self.shake = max(self.shake, if gun == Gun::Gatling { 0.073 } else { 0.05 });
+        self.fire_bore(gun, shot);
+    }
+
+    pub(crate) fn resolve_round(&mut self, gun: Gun, shot: Option<crate::armory::handling::Shot>) {
         let mut best: Option<(Struck2, Struck)> = None;
         for (index, foe) in self.host.iter().enumerate() {
             if foe.hp <= 0.0 || foe.t < 0.0 {
@@ -562,39 +551,5 @@ impl Run {
             self.enemy_sound("bwHit", x, z);
         }
         self.report_damage(index, before, at, Some(j));
-    }
-
-    /// A cell's pressure wave reaches nearby enemies on this side of the bulkhead.
-    pub(crate) fn rupture(&mut self, store: Store) {
-        self.used[store.id] = Some(self.t);
-        self.blast_cover(store.x, store.z, 0.6);
-        self.panned("rupture", self.pan(store.x, store.z));
-        self.stain(store.x, store.z, Stain::Fracture, 1.5);
-        self.shake = max(self.shake, 0.4 * (1.0 - unit(self.near(store.x, store.z) / 30.0)));
-        self.burst([store.x, 0.78, store.z], "#ffe997", 21, 4.74);
-        self.burst([store.x, 0.36, store.z], "#f66927", 19, 4.28);
-        for index in 0..self.host.len() {
-            let foe = &self.host[index];
-            if foe.phased() || foe.kind == Kind::Bulwark || foe.hp <= 0.0 && foe.kind != Kind::Soldier || foe.t < 0.0 {
-                continue;
-            }
-            let dist = hypot(&[foe.x - store.x, foe.z - store.z]);
-            let line = [foe.x - store.x, foe.lift + foe.size() * 0.78 - 0.6, foe.z - store.z];
-            if dist > 4.8 || self.wall_hit([store.x, 0.6, store.z], line, 1.).is_some() {
-                continue;
-            }
-            let damage = if dist < 3.45 { 7.0 } else { 2.0 };
-            if foe.kind == Kind::Soldier {
-                if self.damage.nearest([store.x, 0.6, store.z], line, 1.).is_none() {
-                    self.splash_soldier(index, dist, damage, crate::casualty::Blast::Local);
-                }
-                continue;
-            }
-            let height = foe.lift + foe.size() * 0.78 - self.ground_dig(foe.x, foe.z, foe.lift);
-            self.lattice_hit(index, damage, [foe.x, height, foe.z]);
-            if self.host[index].hp <= 0.0 {
-                self.kill(index);
-            }
-        }
     }
 }

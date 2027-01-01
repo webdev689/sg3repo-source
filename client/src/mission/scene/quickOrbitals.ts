@@ -1,6 +1,6 @@
 // The mission chooses which hardpoints the soldier carries. Their shortcuts stay
 // in the same order when a charge is spent, a crate lands or a cooldown starts.
-import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
+import { fieldKeys, orbitalKey, type FieldControls } from '../../platform/keyBindings.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
@@ -42,8 +42,6 @@ export function orbitalReady({ support, brought }: Pick<Run, 'support' | 'brough
 export const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
 
 const fieldGap = 15;
-const buttons = ['A', 'B', 'X', 'Y'];
-export const orbitalKey = (row: number, pad: boolean) => (pad ? buttons[row % 4]! : String(row + 1));
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
 }

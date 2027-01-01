@@ -1,3 +1,4 @@
+import { boreLook } from '../mission/bore.ts';
 import { campaignPost } from './campaignMail.ts';
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
 import { RelayStation } from './relayStation.ts';
@@ -519,7 +520,7 @@ export async function runGame(
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
-          const player = { ...run.p, ...shell.facing() };
+          const player = { ...run.p, ...boreLook(shell.facing() ?? run.p, run.kick) };
           const shown = paint({
             run: { ...run, p: player, fx: sparks, paused: shell.paused, dead: run.dead ? 1 : 0 },
             profile,

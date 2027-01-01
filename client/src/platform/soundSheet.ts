@@ -81,8 +81,11 @@ export const soundOf = (name: string): Sound =>
 /** Whether the recording `id` is one of a gun's, fetched only once such a gun is in play (`game/gunTrack.ts`). */
 export const ofGun = (id: string): boolean => id.startsWith('guns/');
 
-/** A fitted gun's single discharge. Only a local discharge owns the player's firing clock. */
-export const gunReport = (name: string) => name.startsWith('fire') && !!SOUNDS[name]?.recording?.startsWith('guns/');
+/** Single rounds, including the four starter guns and the handheld Gatling. Reloads, charge and
+ * spin-down keep the regular effect clock. The firing clock is separate for each nearby shooter. */
+const issueShots = new Set(['plasma', 'gun', 'beam', 'auto', 'gatling']);
+export const gunReport = (name: string) =>
+  issueShots.has(name) || (name.startsWith('fire') && !!SOUNDS[name]?.recording?.startsWith('guns/'));
 
 /** A sound inside a recorder's or a radio's line, as its script asks for it. */
 export interface Recorded {

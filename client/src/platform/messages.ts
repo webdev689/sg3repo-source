@@ -238,6 +238,7 @@ export interface CargoView extends FieldCargo {
 
 /** A visit to a Sol Relay terminal: the commander drawn in each outfit the shop can sell. */
 export interface RelayVisit {
+  readonly reviewShop?: boolean;
   readonly outfits: readonly ImageData[];
 }
 
@@ -402,7 +403,7 @@ export type Choice =
   | CourtReply
   | { readonly kind: 'welcome'; readonly guide: boolean }
   | ChatAsk
-  | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
+  | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' | 'browse' }
   | MarketSignal
   | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }

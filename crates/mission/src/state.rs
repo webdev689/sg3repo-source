@@ -527,6 +527,7 @@ impl Run {
         out.text("respawn", self.respawn.name());
         out.number("aim", self.aim);
         out.number("recoil", self.recoil);
+        self.write_kick(out);
         out.number("walk", self.walk);
         out.unseen(|out| out.number("stepTimer", self.step_timer));
         out.number("door", self.door);
@@ -580,21 +581,6 @@ impl Run {
             out.whole("random", self.random.state);
             out.whole("scatter", self.scatter.state);
         });
-        out.close("}");
-    }
-}
-
-impl crate::parts::Trace {
-    pub(crate) fn write(&self, out: &mut Writer<'_>) {
-        out.open("trace", "{");
-        out.number("x", self.x);
-        out.number("y", self.y);
-        out.number("z", self.z);
-        out.number("born", self.born);
-        out.flag("beam", self.beam);
-        out.text("kind", self.kind.name());
-        out.flag("impact", self.impact);
-        out.flag("organic", self.organic);
         out.close("}");
     }
 }

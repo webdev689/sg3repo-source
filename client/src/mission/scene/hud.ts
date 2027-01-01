@@ -196,7 +196,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   damageNumbers(!!meter);
   drawFieldArms(state, orbitalWrist);
   strikeFlash();
-  feedback();
+  const bracketed = feedback();
   const listOpen = orbitalsOpen || (mode === 'keys' && ordersOpen);
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, listOpen, lesson?.light, prefs);
   traversalHud();
@@ -335,7 +335,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
   else if (!ordersOpen && !orbitalsOpen && !full && !takesRows(run.note)) {
-    const tip = guide.hint(run, profile, mode, !!state.secondary, target, prefs);
+    const tip = guide.hint(run, profile, mode, !!state.secondary, target, !!bracketed, prefs);
     if (tip) hint(tip);
   }
   // Only use the direction cue for a hostile not already identified on the compass.

@@ -17,15 +17,29 @@ const p = { x: 0, y: 1.6, z: -100, yaw: 0, pitch: 0, hp: 100, stam: 100, bob: 0,
 const hit = { x: 0, y: 1.2, z: -120 };
 
 /** Where the shot's light is drawn `age` seconds after it left, by a player looking down the lane. */
-function lit(kind: Gun, age: number, smoke: Point[] = [], organic = false, impact = true): Point[] {
+function lit(kind: Gun, age: number, smoke: Point[] = [], organic = false, impact = true, swap = false): Point[] {
   const drawn: Point[] = [];
   const at = (...[x, y, z]: number[]) => void drawn.push([x!, y!, z!]);
   const line = (from: Point, to: Point) => void drawn.push(from, to);
   const trace = { ...hit, born: 30, beam: kind === 'Saturnian', kind, impact, organic };
   const fx: Particle[] = [];
-  noteShot([], fx, { t: 30, trace, p }, false);
+  const armory = { foundry: 'Dorset' as const, weapon: 'Breacher', variant: 7 };
+  noteShot([], fx, { t: 30, trace, p, ...(swap && { armory }) }, false);
   setFrame({
-    run: { t: 30 + age, step: 'siege', p, gun: kind, aim: 0, action: 'fire', act: age, ammo: {}, fx, trace, walls: [] },
+    run: {
+      t: 30 + age,
+      step: 'siege',
+      p,
+      gun: kind,
+      aim: 0,
+      action: 'fire',
+      act: age,
+      ammo: {},
+      fx,
+      trace,
+      walls: [],
+      ...(swap && { armory: { ...armory, weapon: 'Sentry', variant: 0, secondaryActive: true } }),
+    },
     prefs: { steady: false },
     profile: { look: { skin: 2 } },
     g: {
@@ -41,6 +55,15 @@ function lit(kind: Gun, age: number, smoke: Point[] = [], organic = false, impac
   discharges();
   return drawn;
 }
+
+test('a Breacher round still lands eight pellets after a swap without lighting the new barrel', () => {
+  const near = ([x, y, z]: Point) => Math.hypot(x - hit.x, y - hit.y, z - hit.z) < 3;
+  const rifle = lit('Dorset', 0.06);
+  const swapped = lit('Dorset', 0.06, [], false, true, true);
+  assert.ok(rifle.some((point) => !near(point)));
+  assert.ok(swapped.every(near));
+  assert.equal(swapped.length, rifle.filter(near).length + 8);
+});
 
 test("a player's shot lights the muzzle and the hit, and nothing on its way between them", () => {
   for (const kind of ['Crimson', 'Jovian', 'Saturnian', 'Dorset', 'Gatling'] as const) {

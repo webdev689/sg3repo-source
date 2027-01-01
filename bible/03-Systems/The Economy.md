@@ -206,8 +206,8 @@ Flight jacket and Envoy rotate with Breach crew, Honor guard, Deep Reach and Dus
 per six days. The banner advances one extra place each cycle so all 90 pairings appear.
 
 Nebula, Faultline and Riptide are exclusive to the Atelier. Each shipment allows one animated tin
-and one field tin per commander. Both go into vessel storage. Select the weapon and tin in Workshop
-& storage to preview the fitted weapon before committing. Applying one consumes the tin and permanently
+and one field tin per commander. Both go into vessel storage. Select the weapon and tin in **Weapon workshop**
+to preview the fitted weapon before committing. Applying one consumes the tin and permanently
 replaces any earlier finish on that serial. Neither type affects combat. The Atelier shows a sample on
 the pledged foundry's carbine, or a Dorset Sentry before the pledge. Inspect a tin to cycle through
 all twenty models and compare the standard finish. A preview never changes the weapon you own.
@@ -219,14 +219,20 @@ Atelier tin to storage. It cannot increase that stack or award a new Atelier tin
 
 ### Field recovery and storage
 
-Hold Interact to mine a deposit or search a container. The first completed search reveals the contents
-on the HUD. Keep holding for another 0.35 seconds to pack what fits, or release and open the Starfarer
-screen to inspect individual items. Use the inventory binding on the keyboard, Start on a pad, or II on
-touch. The room checks the current soldier, pack revision and reach. Shared resources go first, then
-larger items. The pack keeps its layout. Any excess stays at the source. The broken rock stays in place
-and a bag marks any remaining cargo. Each commander searches independently.
-The squad counts the same Alloy units once. Shards appear in a satchel on one mission in four. Extra items
-are rolled as the mission begins.
+The Codex marks intact Alloy deposits within sensor range on the same floor with silver hexagons.
+Hold Interact (E by default, A on a pad, Use on touch) to mine a silver-veined rock or search a weapon
+case or satchel. Each commander searches independently. A completed search shows the contents on the
+HUD. Mining fractures the rock for that commander.
+
+Keep holding for another 0.35 seconds to pack what fits. Shared resources go first, then larger items.
+The pack keeps its layout. To choose individual items, release and open the Starfarer screen with the
+inventory key, Start on a pad or II on touch. Select a find and choose **To pack**. The room checks the
+current soldier, pack revision and reach. Excess stays at the source. A bag marks any cargo left at a
+broken rock.
+
+Training awards no loot. On an online mission, if anyone extracts, the squad shares packed Alloy and
+Shards. The same Alloy units count once. Extract with personal loot to keep it. Shards appear in a
+satchel on one mission in four. Extra items are rolled as the mission begins.
 
 A kill that leaves Credits drops a small satchel. Rounds fall in an ammunition can and the opening can also
 leave a sealed Medpatch. These use the existing automatic collection after landing. The package holds the
@@ -276,10 +282,11 @@ supplies first. Goods added aboard after launch are outside that mission's haul 
 by the accounts alone. The save, ledger and wallet use exact whole units through 9,007,199,254,740,991.
 The slot badge abbreviates long counts. Inspection and the wallet give exact quantities.
 
-Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack, with the cells
-each has filled. Drag a stack to another hold, or select it and its destination. Equal items of the same grade merge.
-A pack without room for a stack does not take it, and the workshop says so. Choose one, half (rounded down) or all.
-Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show equipped
+Select a Starfarer at the crew console and open **Vessel storage** to see the vessel's stacks and the
+cells filled in that Starfarer's pack. Drag a stack to another hold, or select it and its destination.
+Equal items of the same grade merge. Choose one, half (rounded down) or all. Excess stays at the source.
+
+In **Weapon workshop**, select a mount to see compatible parts and compare stat changes. The armory can show equipped
 guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A locked stack wears
 a lock and counts for none of the three until it is unlocked. A departing Starfarer's pack returns to storage.
 

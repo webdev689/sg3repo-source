@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Paused } from '../platform/messages.ts';
+import { pausedAt } from './pausedForTests.ts';
 import { seal, relayFace, panels } from './relayFace.ts';
 import { atelierStage } from './envoyPanel.ts';
 import { socialView, soloRoster } from '../platform/social.ts';
@@ -55,4 +56,12 @@ test('the four physical keys and their active headers retain distinct silhouette
     return icon;
   });
   assert.equal(new Set(icons).size, 4);
+});
+
+test('First Watch highlights the real Cosmetic Shop without displacing another service', () => {
+  const home = (reviewShop: boolean) =>
+    relayFace(pausedAt('orbit', { context: 'city', alias: 'Vale', terminal: { outfits: [], reviewShop } }), -1);
+  assert.match(home(true), /data-key="1" data-watch/);
+  assert.match(home(true), /Shards in satchels on online missions/);
+  assert.doesNotMatch(home(false), /data-watch/);
 });

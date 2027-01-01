@@ -209,27 +209,32 @@ test('the staffed desks, stations and Intel advance exactly one tour', async () 
     assert.equal(resume.destination, index);
     resume.meet(index);
     assert.equal(resume.objective(keys, city)?.step, 4);
+    assert.equal(resume.destination, index);
+    assert.equal(resume.browse((index + 1) % 4), false);
+    assert.equal(resume.browse(index), true);
+    assert.equal(resume.browse(index), false);
+    assert.equal(resume.objective(keys, city)?.step, 5);
     assert.equal(resume.destination, -1);
-    assert.equal(resume.objective(keys, city)?.total, 9);
+    assert.equal(resume.objective(keys, city)?.total, 10);
     assert.equal(resume.visitTerminal(), false);
     resume.deck(file);
-    assert.equal(resume.objective(keys)?.step, 5);
-    assert.match(resume.objective(keys, city)!.title, /Board/);
-    assert.equal(resume.objective(keys, city)?.step, 4, 'a return to the city still requires boarding');
-    assert.equal(resume.objective(keys)?.step, 5);
-    resume.deck(file, { crew: true });
     assert.equal(resume.objective(keys)?.step, 6);
+    assert.match(resume.objective(keys, city)!.title, /Board/);
+    assert.equal(resume.objective(keys, city)?.step, 5, 'a return to the city still requires boarding');
+    assert.equal(resume.objective(keys)?.step, 6);
+    resume.deck(file, { crew: true });
+    assert.equal(resume.objective(keys)?.step, 7);
     assert.equal(resume.station, 'range');
     resume.visitRange();
     resume.visitRange();
-    assert.equal(resume.objective(keys)?.step, 7);
-    resume.deck(file, { operations: true });
     assert.equal(resume.objective(keys)?.step, 8);
+    resume.deck(file, { operations: true });
+    assert.equal(resume.objective(keys)?.step, 9);
     assert.match(resume.objective(keys)!.hint, /press E/);
     assert.match(resume.objective({ touch: true })!.hint, /Tap/);
     assert.match(resume.objective({ ...keys, padMode: true })!.hint, /press A/);
     resume.deck(file, { chart: chart().state });
-    assert.equal(resume.objective(keys)?.step, 9);
+    assert.equal(resume.objective(keys)?.step, 10);
     inspectPlanet(resume, file);
     resume.deck(file, { chart: chart().state });
     assert.equal(said.filter((message) => message.kind === 'news').length, 1);
@@ -384,6 +389,8 @@ test('the final tutorial text fits every faction and control scheme, including s
       watch.deck(file, { berth: 'Raum' });
       review();
       watch.meet(Math.max(0, district));
+      review(district);
+      watch.browse(Math.max(0, district));
       review(-1);
       watch.deck(file);
       review();
@@ -433,7 +440,7 @@ test('a delayed saved route restores the compass without replacing a new choice'
   }
 });
 
-test('visiting the terminal and the envoy advances the route without a purchase or hire and waits for actual boarding', async () => {
+test('visiting the terminal and browsing stock advances the route without a purchase or hire and waits for actual boarding', async () => {
   const { platform, make, said } = fixture();
   const watch = make();
   const { shell } = shellAt('meeting', { age: 19, profile, paused: true }, false);
@@ -479,23 +486,38 @@ test('visiting the terminal and the envoy advances the route without a purchase 
       const desk = said.filter((msg) => msg.kind === 'envoy').at(-1)?.data;
       assert.equal(desk?.index, envoy);
       assert.equal(desk?.market, undefined);
-      assert.equal(desk?.reviewRequests, true);
+      assert.equal(desk?.reviewTrade, true);
       route.step(shell, 0.02, [], [{ kind: 'envoy', action: 'leave' }]);
+      assert.equal(watch.destination, envoy);
+      assert.match(watch.objective(keys, city)!.title, /gear shop/);
+      route.step(shell, 0.02, [key('e')]);
+      route.draw(target, ctx, { glyphs: {} });
+      route.step(shell, 0.02, [], [{ kind: 'envoy', action: 'stock', id: 'Dorset', ahead: 0 }]);
+      assert.equal(watch.destination, envoy);
+      route.step(
+        shell,
+        0.02,
+        [],
+        [
+          { kind: 'envoy', action: 'browse' },
+          { kind: 'envoy', action: 'leave' },
+        ],
+      );
     }
-    assert.equal(watch.objective(keys, city)?.step, step + 1);
+    assert.equal(watch.objective(keys, city)?.step, step === 2 ? 3 : 5);
   }
   assert.equal(watch.destination, -1);
   route.step(shell, 0.02, [key('n')]);
   route.step(shell, 1.25, []);
   route.step(shell, 1.51, []);
   assert.equal(shell.boarding, true);
-  assert.equal(watch.objective(keys, city)?.step, 4);
+  assert.equal(watch.objective(keys, city)?.step, 5);
   shell.run = { ...shell.run!, step: 'orbit', paused: false };
   route.step(shell, 0.01, []);
   route.step(shell, 2, []);
   assert.equal(route.active, false);
   watch.deck(profile);
-  assert.equal(watch.objective(keys)?.step, 5);
+  assert.equal(watch.objective(keys)?.step, 6);
   watch.deck(profile, { crew: true });
   watch.deck(profile, { operations: true });
   inspectPlanet(watch, profile);
@@ -572,6 +594,7 @@ test('compact cards retain the way past optional stops and yield to the live sta
   watch.welcome(PREFS, [start], mode);
   watch.visitTerminal();
   watch.meet(factions.indexOf('Dorset'));
+  watch.browse(factions.indexOf('Dorset'));
   const view = { width: 568, height: 320, ratio: 1 };
   const box = trackerBounds(view, view.width);
   assert.equal(box.h, 57);
@@ -602,4 +625,26 @@ test('compact cards retain the way past optional stops and yield to the live sta
   assert.equal(draws.length, 0);
   trackWatch(watch, motion, pen, view, 568, true, false);
   assert.deepEqual(draws, ['first-watch']);
+});
+
+test('a saved shop lesson waits for stock after a pause and a reload', async () => {
+  const { make, records } = fixture();
+  const watch = make();
+  watch.follow(profile);
+  await Promise.resolve();
+  watch.change('start', profile);
+  watch.visitTerminal();
+  const index = watch.destination;
+  assert.ok(watch.meet(index));
+  assert.ok(watch.change('stop', profile));
+  assert.equal(watch.browse(index), false);
+  assert.deepEqual([...records.values()], ['paused/trade']);
+  const again = make();
+  again.follow(profile);
+  await Promise.resolve();
+  assert.ok(again.change('resume', profile));
+  assert.equal(again.destination, index);
+  assert.ok(again.meet(index));
+  assert.ok(again.browse(index));
+  assert.deepEqual([...records.values()], ['board']);
 });
