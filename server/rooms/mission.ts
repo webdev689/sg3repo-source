@@ -25,7 +25,7 @@ import type { Fought } from '../accounts/ballots.ts';
 import type { Counted } from '../accounts/war.ts';
 import { welcomeBytes } from './fromRoom.ts';
 import { accountReply, type MissionOrders, revised } from './missionOrders.ts';
-import { countFor, type Paid, payOf, type Result } from './missionPay.ts';
+import { countFor, type Paid, paymentsFor, type Result } from './missionPay.ts';
 import { type Flown, Loans, type Reinforce } from './missionGuests.ts';
 import { FlightReservations, type Reservations } from './missionReservations.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
@@ -263,11 +263,13 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (team.some(({ soldier }) => soldier.relief)) reservations.release(receipt);
       return;
     }
+    const tags = names.map((_name, seat) => all[seat]?.tag ?? team[seat]?.soldier.relief?.tag ?? '');
     const start: Flown['start'] = {
       receipt,
       ...{ number: ++missions, planned: planned!, seed: drawn, manifest, ground: markOf(made) },
       soldiers: team.map(({ seat, soldier }) => ({ ...soldier, seat })),
       ...{ names, badges },
+      tags,
       ...(names.length > all.length && { reserveFrom: all.length }),
     };
     for (let seat = all.length; seat < names.length; seat++) door.leave(seat);
@@ -329,17 +331,12 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
 
   /** Pays everyone who went, for a mission that has just `ended`, or that all of them left. */
   function settle(flight: Flown, ended: boolean) {
-    const { start, door, seats, team, clock, last, heard } = flight;
+    const { start, door, team } = flight;
     const result = JSON.parse(door.result()) as Result,
       done = { id: start.receipt ?? crypto.randomUUID(), at: now() };
-    // Relief settles on an eligible launch commander's receipt. A borrowed seat can
-    // finish the fight but never issues a payment if every original commander deserts.
-    const pays = seats.map((whose, seat) => {
-      const there = clock - last[seat]! <= DESERTED * TICK_HZ;
-      const went = { ...whose.went, until: heard[seat]! };
-      const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, went }, done);
-      return settleOne(whose, owed, start.number);
-    });
+    const pays = paymentsFor(flight, result, ended, done, DESERTED * TICK_HZ).map(({ seat, award }) =>
+      settleOne(seat, award, start.number),
+    );
     void Promise.allSettled(pays).then(() => {
       if (team.some((one) => one.relief)) reservations.release(done.id);
     });

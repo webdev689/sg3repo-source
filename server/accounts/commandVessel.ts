@@ -37,6 +37,25 @@ export interface Vessel {
   intake?: [former: number, serial: number, call: string][];
 }
 
+// A day can turn before a pilot's private vessel is loaded. The database
+// still contains yesterday's balance until the entire watch commits. Keep
+// this override on the in-flight record only, never on the public checkpoint.
+type WatchUpdate = Pick<Roster, 'credits' | 'unionKit'>;
+const staged = new WeakMap<RecordOfService, WatchUpdate>();
+function applyWatch(crew: Roster, { credits, unionKit }: WatchUpdate) {
+  crew.credits = credits;
+  // Never add an empty slot to a vessel that has not received Union gear.
+  if (unionKit || crew.unionKit !== undefined) crew.unionKit = unionKit ?? null;
+}
+export function stageWatch(record: RecordOfService, kit: Roster['unionKit']) {
+  const pending = { credits: record.bank, unionKit: kit ?? null };
+  if (record.hold) applyWatch(record.hold.crew, pending);
+  else staged.set(record, pending);
+}
+export function clearWatch(record: RecordOfService) {
+  staged.delete(record);
+}
+
 type Identity = Pick<Pilot, 'name' | 'role' | 'seed' | 'pledge'>;
 
 // Pre-inventory records already paid for four enlistments. Port those berths once through
@@ -68,7 +87,12 @@ export function enlist(record: RecordOfService, pilot: Identity, now: number): V
 // Reconcile the pre-inventory IDs once, before replaying the first live return.
 // The original shared-room veteran used the sentinel -1.
 export function reconnect(record: RecordOfService) {
-  const { intake } = record.hold!;
+  const { intake, crew } = record.hold!;
+  const pending = staged.get(record);
+  if (pending) {
+    applyWatch(crew, pending);
+    clearWatch(record);
+  }
   const before = record.temper?.field;
   if (intake && before) {
     const match = (serial: number) => (serial === -1 ? intake[0] : intake.find((row) => row[0] === serial));

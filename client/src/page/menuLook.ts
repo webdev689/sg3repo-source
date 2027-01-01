@@ -83,6 +83,10 @@ button.subtle:hover,button.link:hover{color:var(--gold)}
 input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:1.96cqw;height:1.96cqw;margin:0 .36cqw 0 0;background:#060b13;border:.12cqw solid #617b87}
 input[type=checkbox]:checked{background:var(--sand);box-shadow:inset 0 0 0 .32cqw #0a1420;border-color:var(--sand)}
 input[type=checkbox]:hover{border-color:var(--sand)}
+#registry .hullSlots{gap:.45em;flex-wrap:wrap}
+#registry .hullSlots :is(span,button){display:inline-flex;align-items:center;gap:.4em;font:inherit;letter-spacing:0}
+#registry .hullSlots button{min-height:2.1em;margin:0;padding:.36em .65em;width:auto}
+#registry .hullSlots svg{width:1.55em;height:1.55em;flex:none}
 .fieldhead,.gauge,.issue{display:flex;align-items:center;justify-content:space-between;font:1.18cqw/1.32 var(--label);text-transform:uppercase;letter-spacing:.11em;margin:1.18cqw 0 .46cqw;color:var(--ice)}
 .fieldhead span,.gauge output{font-family:var(--reading);letter-spacing:0;color:var(--dim)}
 input[type=text],input[type=password]{display:block;width:100%;height:4.23cqw;user-select:text;-webkit-user-select:text;border:.12cqw solid #445666;background:#060d15;padding:.63cqw 1.01cqw;font:1.51cqw var(--label);caret-color:var(--ice)}

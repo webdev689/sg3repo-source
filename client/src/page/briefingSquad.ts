@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 // Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
@@ -122,7 +123,7 @@ function weapon(fit: ArmoryChoice | undefined, { gun }: BriefingMenu, book: Cata
 
 /** Whose a pad is, beside its number. */
 const whose = ({ nth, mate }: Spot, shared: boolean) =>
-  mate ? ` / ${text(mate.name)}` : nth ? (shared ? ' / Your crew' : '') : ' / You';
+  mate ? ` / ${text(unionName(mate.name, mate.tag))}` : nth ? (shared ? ' / Your crew' : '') : ' / You';
 
 interface Shown {
   readonly menu: BriefingMenu;
@@ -266,7 +267,7 @@ export function squadPanel(
     const one = stood[pad],
       { nth, mate } = spot,
       chosen = !!muster && !mate && nth === pads.chosen,
-      label = one?.sender ? ` / ${text(one.sender)}` : whose(spot, shared),
+      label = one?.sender ? ` / ${text(unionName(one.sender))}` : whose(spot, shared),
       title = `<span>Pad </span>${pad + 1}${label}`;
     const pick =
       muster && !mate

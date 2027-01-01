@@ -5,6 +5,9 @@ import { LAMPLIT } from './raumShaders.ts';
 /** How many lamps the shader lights a surface with. */
 const LAMPS = 16;
 
+/** Union Avenue, between the tall walls of the streets either side: half its width, and where it leaves Arrivals. */
+const AVENUE = { half: 4.8, from: 24.8 };
+
 /** The shader's lights go to the lamps nearest in view, in the city's order where two are as near. A lamp outside the
  * widest view, 60 degrees from its middle, counts as further off, over five times as far straight behind, and so
  * leaves its place to one ahead, but not one whose light the eye stands well inside: that light falls on what is in
@@ -32,7 +35,10 @@ export function courtLights(lights: readonly Lamp[]) {
       const length = Math.hypot(deltaX, deltaY, deltaZ);
       const facing = front[0] * deltaX + front[1] * deltaY + front[2] * deltaZ;
       const behind = Math.max(0, length / 2 - facing) * clamp(length / lamp.radius - 0.5);
-      const distance = length - lamp.radius + 3 * behind;
+      // From either of those streets its lamps are out of sight, and count as further off the further up the eye is.
+      const beside = Math.abs(eye[0]) > AVENUE.half && Math.abs(point[0]) < AVENUE.half && point[2] > AVENUE.from;
+      const walled = beside ? Math.max(0, eye[2] - AVENUE.from) : 0;
+      const distance = length - lamp.radius + 3 * behind + 5 * walled;
       if (distance >= cut()) continue;
       lamp.point = point;
       lamp.distance = distance;

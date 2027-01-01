@@ -143,6 +143,17 @@ struct Projector {
 
 const plateY = ${CHART_GLASS.height};
 
+// A Union's deck draws the table into the city's pass, which has its first row at the top and its depth the other way
+// round, with no far end.
+override city: bool = false;
+fn seen(point: vec3f) -> vec4f {
+  let pt = point - camera.eye.xyz;
+  let w = dot(pt,camera.forward.xyz);
+  let xy = vec2f(dot(pt,camera.right.xyz),dot(pt,camera.up.xyz)) * camera.focal.xy;
+  if (city) {return vec4f(xy,.09,w);}
+  return vec4f(xy.x,-xy.y,(w-.05)*120./119.95,w);
+}
+
 @vertex fn projector(@builtin(vertex_index) i:u32, @builtin(instance_index) slot:u32) -> Projector {
   let t = abs(camera.eye.w);
   let phase = select(0., 1.-smoothstep(.41,.88,t), camera.eye.w < 0.);
@@ -157,13 +168,9 @@ const plateY = ${CHART_GLASS.height};
   let breadth = mix(select(.006,.063,fan),select(.009,.71,fan)*spread,up);
   let point = foot + camera.right.xyz * (up*reach + edge*breadth)
             + vec3f(0.,up*lift*.76,0.);
-  let pt = point - camera.eye.xyz;
-  let w = dot(pt,camera.forward.xyz);
-  let xy = vec2f(dot(pt,camera.right.xyz),-dot(pt,camera.up.xyz)) * camera.focal.xy;
-  let pos = vec4f(xy,(w-.05)*120./119.95,w);
   let pulse = .95+.05*cos(2.*camera.orbit.x+ray);
   let power = pulse*lift*(1.+phase)*select(.8,1.,fan);
-  return Projector(pos,vec2f(edge,up),vec2f(power,phase));
+  return Projector(seen(point),vec2f(edge,up),vec2f(power,phase));
 }
 
 @fragment fn shafts(input:Projector) -> Output {
@@ -189,12 +196,7 @@ struct Placed {
 
 @vertex fn place(@location(0) pos:vec3f, @location(1) normal:vec3f,
                  @location(2) uv:vec2f, @location(3) detail:vec4f) -> Placed {
-  let n = 0.05;
-  let f = 120.0;
-  let pt = pos - camera.eye.xyz;
-  let w = dot(pt,camera.forward.xyz);
-  let xy = vec2f(dot(pt,camera.right.xyz),-dot(pt,camera.up.xyz)) * camera.focal.xy;
-  return Placed(vec4f(xy,(w-n)*f/(f-n),w),pos,normal,uv,detail,uv);
+  return Placed(seen(pos),pos,normal,uv,detail,uv);
 }
 
 @fragment fn steel(input: Placed) -> Output {

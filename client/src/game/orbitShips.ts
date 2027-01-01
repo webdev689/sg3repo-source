@@ -1,7 +1,11 @@
+import { unionName, unionTag } from '../platform/unionTags.ts';
+import { hullFor } from '../platform/unionWear.ts';
 // The other players' vessels in the deck's windows, and over a mission: each in formation ahead of the player's, or
 // round the sky from the one the squad came down from, coming in from afar as its player arrives and gone the way it
 // came as they leave, under its commander's name.
 
+import { unionLink } from '../net/unionLink.ts';
+import { unionFlight, type UnionContact } from './unionOrbit.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -22,6 +26,16 @@ import { approach, distanceScale } from './orbitFlight.ts';
 import { CommanderPlates, type CommanderPresence, viewOf } from './commanderPlates.ts';
 
 type Point = readonly [number, number, number];
+
+// Preserve the tag separately for fitting a single name on a narrow HUD.
+// A ship carrying several commanders can represent several Unions.
+function companyLabel({ crew }: CrewedShip) {
+  if (crew.length === 1) {
+    const { name, tag } = crew[0]!;
+    return { name, ...(tag && { tag }) };
+  }
+  return { name: crew.map(({ name, tag }) => (tag ? name + ' [' + tag + ']' : unionName(name))).join(', ') };
+}
 
 /** How far a vessel drifts as it keeps station, metres, and how long one drift takes, milliseconds. */
 const DRIFT = 0.3;
@@ -84,6 +98,7 @@ export class OrbitShips {
   private own: number | null = null;
   private drawnAt = 0;
   private readonly fleets = new FleetShips();
+  private convoys: UnionContact[] = [];
   private hung: readonly Neighbour[] = [];
   /** Those the last picture showed, by id. */
   private seen: ReadonlySet<string> = new Set();
@@ -133,12 +148,27 @@ export class OrbitShips {
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * drift), y + Math.sin(turn) * drift, z];
       const { name: vessel, livery, modules, pledge } = ship;
-      return { id: (below ? SKY : SHIP) + ahead, at: drifted, heading, vessel, livery, modules, pledge };
+      const [first] = ship.crew;
+      const stamp = first && hullFor(first.name, ship.pilot ? unionTag(first.name) : first.tag);
+      return {
+        id: (below ? SKY : SHIP) + ahead,
+        at: drifted,
+        heading,
+        vessel,
+        livery,
+        modules,
+        pledge,
+        ...(stamp && { unionSigil: stamp }),
+      };
     });
     // Only crewed vessels can have a name over them or be inspected in Social.
     const fleet = !away && view?.fleets ? { planet: view.planet, fleets: view.fleets } : undefined;
     const navy = this.fleets.frame(fleet, now, steady, below?.facing);
-    const ships = navy.length ? [...this.hung, ...navy] : this.hung;
+    const snapshot = !away && !below && view ? unionLink.current() : undefined;
+    this.convoys = snapshot
+      ? unionFlight(snapshot.formations, view!.planet, snapshot.me.tag, now, steady, snapshot.directory)
+      : [];
+    const ships = navy.length || this.convoys.length ? [...this.hung, ...navy, ...this.convoys] : this.hung;
     if (below) below.pen.overhead(Keel.overhead(ships));
     else this.seen = Keel.around(ships);
   }
@@ -188,17 +218,24 @@ export class OrbitShips {
 
   /** The names over the vessels the last picture showed, from `eye`: near enough to it for a name to be read. */
   names([eyeX, eyeY, eyeZ]: Point): CommanderPresence[] {
-    return this.hung.flatMap(({ id, at: [x, y, z] }) => {
-      const ship = this.shipOf(id);
-      if (!ship || !this.seen.has(id)) return [];
+    return [...this.hung, ...this.convoys].flatMap(({ id, at: [x, y, z] }) => {
+      if (!this.seen.has(id)) return [];
+      const convoy = this.convoys.find((member) => member.id === id);
+      const ship = convoy ? undefined : this.shipOf(id);
+      if (!ship && !convoy) return [];
       const way = [MIDDLE[0] + x - eyeX, MIDDLE[1] + y + OVER - eyeY, MIDDLE[2] + z - eyeZ] as const;
       const far = Math.hypot(...way);
       // Behind all who stand on the deck. A name fades from 38 metres on, which is a vessel at 190.
       const near = (8 + far * 0.16) / far;
-      const name = ship.crew.map((each) => each.name).join(', ');
+      const label = convoy ? { name: convoy.label, ...(convoy.tag && { tag: convoy.tag }) } : companyLabel(ship!);
       return {
-        ...{ id, name, vessel: vesselName({ vessel: ship.name }), level: ship.crew[0]!.level },
-        ...(ship.crew[0]!.busy && { busy: true }),
+        ...{
+          id,
+          ...label,
+          vessel: convoy?.vessel ?? vesselName({ vessel: ship!.name }),
+          level: convoy?.level ?? ship!.crew[0]!.level,
+        },
+        ...(ship?.crew[0]!.busy && { busy: true }),
         ...{ x: eyeX + way[0] * near, y: eyeY + way[1] * near, z: eyeZ + way[2] * near },
       };
     });
@@ -224,9 +261,9 @@ export class OrbitShips {
       const { id, at, vessel } = nearest;
       const near = 12 / Math.hypot(...at);
       people.push({
-        ...{ id, name: ship.crew.map((each) => each.name).join(', '), vessel: vesselName({ vessel }) },
+        ...{ id, ...companyLabel(ship), vessel: vesselName({ vessel }) },
         level: ship.crew[0]!.level,
-        ...(ship.crew[0]!.busy && { busy: true }),
+        ...(ship?.crew[0]!.busy && { busy: true }),
         ...{ x: camera.x + at[0] * near, y: camera.y + (at[1] + OVER) * near, z: camera.z + at[2] * near },
       });
     }
@@ -256,7 +293,8 @@ export class OrbitShips {
    *  name. */
   crews(): SocialPlayer[] {
     return (this.link.orbit?.ships ?? []).flatMap(({ place, name: vessel, crew }) =>
-      crew.map(({ account, name, level, busy }, index) => ({
+      crew.map(({ account, name, tag, level, busy }, index) => ({
+        ...(tag && { tag }),
         ...(busy && { busy }),
         ...{ name, level, vessel: vesselName({ vessel }), online: true },
         ...(account ? { id: `@${account}` } : { id: `#${SHIP}${place}-${index}`, guest: true }),

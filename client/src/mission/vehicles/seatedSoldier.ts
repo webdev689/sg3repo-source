@@ -1,5 +1,6 @@
 // Keep the Starfarer's own wardrobe and head on the eight directions of the field rig.
 // The seated hips are the anchor. Express the turning rim in its native joint coordinates.
+import { embroideryOf } from '../../platform/uniformIdentity.ts';
 import { rig } from '../crew/atlas.ts';
 import { benchPose } from '../crew/benchPose.ts';
 import { style } from '../crew/look.ts';
@@ -79,7 +80,8 @@ export function seatedSoldier(
   if (!rig) return;
   const key = car + '.' + seat;
   const uniform = wardrobe(style(look));
-  const outfit = JSON.stringify(uniform);
+  const mark = embroideryOf(look);
+  const outfit = JSON.stringify([uniform, mark]);
   let rider = figures.get(key);
   if (!rider || rider.outfit !== outfit) {
     if (!rider && figures.size >= 64) figures.delete(figures.keys().next().value!);
@@ -88,7 +90,7 @@ export function seatedSoldier(
       vertices,
       outfit,
       frame: -1,
-      draw: character(rig, uniform),
+      draw: character(rig, uniform, mark),
     };
     figures.set(key, rider);
   }

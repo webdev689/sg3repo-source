@@ -8,6 +8,7 @@ import type { FieldRecord } from '../crew/fieldSources.ts';
 import { heldBlade } from '../crew/melee.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
 import { throwables, utilities } from '../crew/supplies.ts';
+import type { Dress } from '../union/uniform.ts';
 import type { Change } from '../war/aftermath.ts';
 import type { FleetCredit } from '../war/fleet.ts';
 import type { Delivery } from '../war/supply.ts';
@@ -138,6 +139,7 @@ export interface Soldier {
   readonly relief?: Pick<Pilot, 'id' | 'name' | 'role' | 'trait' | 'level'> & {
     readonly kit?: number;
     readonly tactics?: Tactics;
+    readonly tag?: string;
   };
   readonly name: string;
   readonly call: string;
@@ -145,6 +147,8 @@ export interface Soldier {
   readonly seed: number;
   readonly points: number;
   readonly gun: ArmoryChoice | null;
+  /** Their Union's service dress, which only the pages draw; absent in their faction's attire. */
+  readonly uniform?: Dress;
   /** What the rules go by of them; null for nobody in particular. */
   readonly field: FieldRecord | null;
 }
@@ -188,6 +192,8 @@ export const SILENT: Say = {
 
 /** A commander in the room, by the order of the pads. */
 export interface Mustered {
+  /** Public Union tag of this commander slot. */
+  readonly tag?: string;
   /** The last unexpired chart ping attributed to this player by the room. */
   readonly beacon?: string;
   readonly player: number;
@@ -225,6 +231,8 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Public Union tag of each channel's active pilot, empty for unaffiliated pilots. */
+  readonly tags?: readonly string[];
   /** Sol Court badges by seat, an AI commander's too. As in Mustered, account is the public username. */
   readonly badges?: readonly { readonly level: number; readonly title?: string; readonly account?: string }[];
   /** Seats from here on may be borrowed, with no inventory or career credit. */
@@ -327,7 +335,7 @@ export function sayOf(json: string): Say | null {
 }
 
 /** A soldier of the Company as the page's own are drawn and named: what the rest are not told of is left out. */
-export function toldOf({ name, call, faction, seed, points, field }: Soldier): Starfarer {
+export function toldOf({ name, call, faction, seed, points, uniform, field }: Soldier): Starfarer {
   const { traits, drills, effects } = field ? fieldWords(field) : { traits: [], drills: [], effects: [] };
   return {
     ...{ id: `told-${seed}`, name, call, faction, seed, points, rank: rankNames[rankForService(points)] },
@@ -341,5 +349,6 @@ export function toldOf({ name, call, faction, seed, points, field }: Soldier): S
     ...(field?.protection && { protection: field.protection }),
     ...{ traits, bionics: [...(field?.bionics ?? [])], drills, effects, injuries: [] },
     ...{ loan: false, missions: 0, kills: 0, rescues: 0 },
+    ...(uniform && { uniform }),
   };
 }

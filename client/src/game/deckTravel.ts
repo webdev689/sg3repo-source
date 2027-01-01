@@ -1,4 +1,5 @@
 // Both sides of the bridge's Sol Court control share the same hold, layout and availability.
+import { onFrigate, shouldBoard } from './unionTravel.ts';
 import type { FirstWatch } from './firstWatch.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import type { Profile } from '../mission/run.ts';
@@ -25,6 +26,8 @@ export class DeckTravel {
   private readonly enter: (shell: Shell) => void;
   /** The bridge goes down to the city as soon as the menu is closed. */
   called = false;
+  /** The player turned back from a frigate that had yet to load. */
+  turnedBack = false;
 
   constructor(
     platform: Platform,
@@ -81,6 +84,11 @@ export class DeckTravel {
     if (covered || !this.onDeck(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
       this.leaveDeckInput();
       return events;
+    }
+    this.turnedBack &&= !!onFrigate();
+    if (!this.turnedBack && shouldBoard(shell)) {
+      this.enter(shell);
+      return [];
     }
     const mode = this.deckMode(shell);
     const { strip, hit } = deckControls(screen, mode, view);

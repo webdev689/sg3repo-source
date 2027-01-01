@@ -7,7 +7,7 @@ function cross(a: V, b: V): V {
 function unit(a: V): V {
   return scaled(a, 1 / Math.hypot(...a));
 }
-function rgb(hex: string): V {
+export function rgb(hex: string): V {
   const tint = parseInt(hex.slice(1), 16);
   return [((tint >> 16) & 255) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255];
 }
@@ -99,6 +99,9 @@ export class DistrictMesh {
     this.vertex(a, n, tint, 0, 0, mat);
     this.vertex(b, n, tint, w, 0, mat);
     this.vertex(farCorner, n, tint, w, h, mat);
+    // Foundry models already consist of triangles. Repeating their last
+    // corner should not upload another three vertices per face.
+    if (farCorner === hem) return;
     this.vertex(a, n, tint, 0, 0, mat);
     this.vertex(farCorner, n, tint, w, h, mat);
     this.vertex(hem, n, tint, 0, h, mat);

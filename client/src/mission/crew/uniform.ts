@@ -1,5 +1,6 @@
 // Commander v5's character renderer. Preserve art-space units, bone projection, pixel-depth ownership
 // and palette math so each native frame can be checked against its original 96×80 cell.
+import type { Sigil } from '../../../../shared/union/types.ts';
 import { garmentOf } from './attire.ts';
 import { nativeHead, pivot, type Clip, type Limb, type Pose, type Rig, type Uniform, type Vec } from './native.ts';
 type Paint = (u: number, k: number, edge: number, along: number, x: number, y: number) => number;
@@ -39,10 +40,10 @@ export interface Fitting {
   torsoOnly?: boolean;
 }
 
-export function fabrics(data: Rig, outfit: number) {
+export function fabrics(data: Rig, outfit: number, mark?: Sigil) {
   const graphite = palette(...data.ramps.graphiteCloth);
   const rubber = palette(...data.ramps.rubber);
-  const worn = garmentOf(outfit);
+  const worn = garmentOf(outfit, mark);
   if (worn) return { graphite, rubber, suit: worn.suit, trousers: worn.legs, shoe: worn.boots ?? rubber };
   const suit = [graphite, suede, wool][outfit]!;
   const trousers = outfit === 2 ? dark : outfit === 0 ? graphite : pantsBrown;
@@ -51,11 +52,11 @@ export function fabrics(data: Rig, outfit: number) {
 
 /** One Commander. Combat and the wake sequence can supply poses on the same joints. */
 // prettier-ignore
-export function character(data:Rig,opt:Uniform) {
+export function character(data:Rig,opt:Uniform,mark?:Sigil) {
  const {bones,ramps,timing,boots,crew}=data
- const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit)
+ const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit,mark)
  const leather=palette(...ramps.leather)
- const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=garmentOf(o),skin=data.skin[opt.tone]!.map(row=>pack(...row))
+ const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=garmentOf(o,mark),skin=data.skin[opt.tone]!.map(row=>pack(...row))
  const long=I||!!M?.lining,padded=B||M?.padded
  const heads = new Map<number, Uint32Array>()
  return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,fit?:Fitting){
@@ -505,12 +506,13 @@ export function character(data:Rig,opt:Uniform) {
    const frontDepth=near>.6?1.2:.1
    bone(shoulder,E,M?.mantle?4.1:padded?3.29:2.95,padded?2.91:2.46,sleeve,4,frontDepth,.65,.56)
    // A shoulder board stays seated even when the sleeve lifts for a salute.
-   if((A||M?.boards)&&abs(c)>.58){
+   const boards=A||M?.boards===true?brass:M?.boards
+   if(boards&&abs(c)>.58){
     const t=lerp(sh,shoulder,.61),q:Vec=[...shoulder]
     t[1]-=1.26;q[1]-=1.45
-    bone(t,q,.94,.91,(_u,k,g)=>pick(brass,5.58-g*4.8-k*.84-(k>.4&&k<.56?1.46:0)),4,4.31,.6,.71)
+    bone(t,q,.94,.91,(_u,k,g)=>pick(boards,5.58-g*4.8-k*.84-(k>.4&&k<.56?1.46:0)),4,4.31,.6,.71)
    }
-   bone(E,wrist,padded?2.9:2.52,padded?2.16:1.97,fore,5,frontDepth+.22,.61,.20)
+   bone(E,wrist,padded?2.9:2.52,M?.cuffs?2.7:padded?2.16:1.97,fore,5,frontDepth+.22,.61,.20)
    if(fit)return
    const relaxed=!moving&&(id==='idle'||(wave||salute)&&side===1)
    if(relaxed){hand=[...hand];hand[0]-=side*.5}

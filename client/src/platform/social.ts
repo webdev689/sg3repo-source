@@ -22,6 +22,7 @@ export function inCompany(members: CompanyMembers, account: string | null | unde
 }
 
 export interface SocialPlayer {
+  readonly tag?: string;
   readonly service?: PublicService;
   readonly id: string;
   readonly name: string;

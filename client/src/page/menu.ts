@@ -1,3 +1,5 @@
+import type { UnionRecord } from '../platform/union.ts';
+import { openCommission, unionFields, unionChoice } from './registryForm.ts';
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
 import { type solRelay, terminalOf } from './solRelay.ts';
 
@@ -30,7 +32,6 @@ import { AppPart } from './menuDesktop.ts';
 import { type Asked, openConfirm, openWelcome } from './menuConfirm.ts';
 import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
-import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
@@ -40,7 +41,7 @@ import { playingLabels, completeCard, defeatCard, freshPrefs } from './menuText.
 
 // The page handles crew storage, conversations and dedicated screens before forwarding menu events.
 type PageEvent = 'mail' | 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
-type Heard = Exclude<MenuSaid, { kind: PageEvent | 'envoy' | 'briefing' | 'news' | 'evidence' }>;
+type Heard = Exclude<MenuSaid, { kind: PageEvent | 'union' | 'envoy' | 'briefing' | 'news' | 'evidence' }>;
 
 export class Menus implements Panel {
   route = '';
@@ -116,6 +117,8 @@ export class Menus implements Panel {
     // What came of the crew while a card was open is drawn as the card closes, once its button has the focus again.
     this.panel.addEventListener('close', () => setTimeout(() => this.behind && this.redraw()), true);
     this.panel.addEventListener('click', (event) => {
+      const union = unionChoice(event.target as Element);
+      if (union) return this.choose(union);
       if (this.route === 'welcome' && !(event.target as Element).closest('button'))
         this.part('beginWatch').focus({ preventScroll: true });
     });
@@ -185,8 +188,10 @@ export class Menus implements Panel {
         return;
     }
   }
-  frame(pads: readonly (Gamepad | null)[]): void {
+  /** Each page frame: the pad works the menu that is open, unless another screen `covered` it. */
+  frame(pads: readonly (Gamepad | null)[], covered = false): void {
     const tap = this.edges.read(pads);
+    if (covered) return;
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
     this.account?.frame(performance.now(), this.edges.held(0));
     this.operations?.frame(performance.now(), !!tap?.(0), this.edges.held(0));
@@ -480,6 +485,10 @@ export class Menus implements Panel {
     this.open({ ...run, social: this.social.snapshot(), openSocial: false, inspectBuffs: false }, true);
   }
 
+  unionNames(run = this.paused, record?: UnionRecord | null): void {
+    unionFields(this.panel, this.slot, run, record);
+    if (this.pauseTab === 2) this.roster?.refresh();
+  }
   private openCrew(run: Paused, again: boolean): void {
     const context = pauseContext(run);
     const book = this.crewBook({ ...run, localCrew: !run.online });
@@ -493,7 +502,7 @@ export class Menus implements Panel {
     // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
     const wear = (choice: Choice, worn: Partial<Paused>) => {
       this.choose(choice);
-      if (this.paused) this.paused = { ...this.paused, ...worn };
+      if (this.paused) this.unionNames((this.paused = { ...this.paused, ...worn }));
     };
     const sendGlyph = (glyph: number) => wear({ kind: 'wearGlyph', glyph }, { glyph });
     const banner = pausedBanner(run, crew, () => this.commanderKept(), sendGlyph);
@@ -518,8 +527,7 @@ export class Menus implements Panel {
           : undefined,
         archive,
       );
-    for (const name of this.panel.querySelectorAll('[data-alias]'))
-      name.textContent = run.anonymous ? 'Commander' : run.alias;
+    this.unionNames(run);
     for (const arrow of this.panel.querySelectorAll<HTMLButtonElement>('[data-turn]')) {
       this.click(arrow.id, () =>
         this.choose({ kind: 'turnCommander', direction: arrow.dataset['turn'] === 'left' ? -1 : 1 }),

@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ByteBuffer } from 'flatbuffers';
 import { ToRoom, Walk } from '../../../generated/messages/ts/to_room.ts';
+import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
+import type { Sigil } from '../../../shared/union/types.ts';
+import { updateUniforms } from '../platform/unionWear.ts';
+import type { Registry } from '../mission/keel/keel.ts';
 import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
@@ -16,6 +20,8 @@ import type { Paused } from '../platform/messages.ts';
 globalThis.OffscreenCanvas = class {
   readonly getContext = () => ({ createImageData: () => ({ data: [] }) });
 } as unknown as typeof OffscreenCanvas;
+const { Keel, vesselSigil } = await import('../mission/keel/keel.ts');
+const { ShipPainter } = await import('./shipPainter.ts');
 const { DeckCompany, LANDING, inSight, seenAt } = await import('./deckCompany.ts');
 
 const PROFILE = { alias: 'Wren', pledge: 'Dorset', intro: { commander: true, vessel: 'Iron Vow', livery: 1 } };
@@ -194,4 +200,89 @@ test('those who board together stand apart and in view of each other, and where 
     for (const other of landed.slice(index + 1)) assert.ok(Math.hypot(one.x - other.x, one.z - other.z) > 1);
   }
   assert.deepEqual(seenAt({ x: 0.5, z: 3, yaw: 1 }, 2), { x: 0.5, z: 3, yaw: 1 });
+});
+
+const ownMark = { base: 0, mark: 1, tint: 2 };
+const hostMark = { base: 4, mark: 10, tint: 3, metal: 1 };
+function charters() {
+  const state = createRegistry(2);
+  for (const [id, name, tag, sigil] of [
+    ['one', 'Wren', 'LAKE', ownMark],
+    ['two', 'Harrow', 'WAVE', hostMark],
+  ] as const) {
+    const pilot = register(state, { id, name, credits: 9000, foundry: 'Dorset', ai: false });
+    pilot.writs = pilot.earned = 50;
+    act(state, id, { type: 'apply' });
+    act(state, id, { type: 'found', name: tag + ' Union', tag, sigil });
+    act(state, id, { type: 'purchase', item: 'insignia' });
+    act(state, id, { type: 'equip', item: 'insignia' });
+  }
+  // The local slot remains unambiguous even when two aliases are identical.
+  register(state, { id: 'third', name: 'Wren', credits: 0, foundry: 'Dorset', ai: false });
+  updateUniforms(view(state, 'one'));
+  return state;
+}
+
+test('The leader’s marked hull retains the visitor’s own identity on deck and over a mission', async (context) => {
+  const state = charters();
+  context.after(() => updateUniforms());
+  const { company, dials, boards, drawn, led } = deck('Ben');
+  assert.deepEqual(vesselSigil(mine), ownMark);
+  await boards(HERON);
+  assert.equal(company.fly(mine).unionSigil, null);
+  assert.equal(vesselSigil(company.fly(mine)), undefined);
+  const { heard } = dials[0]!;
+  heard.message(
+    people(
+      1,
+      [
+        { player: 4, name: 'Wren [LAKE]', account: 'Cal', x: -1 },
+        { player: 7, name: 'Harrow [WAVE]', account: 'Ben', x: 1 },
+      ],
+      HERON,
+    ),
+  );
+  await drawn();
+  const host = company.fly(mine);
+  assert.equal(host.alias, 'Wren');
+  assert.equal(host.intro?.vessel, 'Night Heron');
+  assert.deepEqual(vesselSigil(host), hostMark);
+  heard.message(people(2, [{ player: 4, name: 'Wren [LAKE]', account: 'Cal', x: -1 }], HERON));
+  await drawn();
+  assert.deepEqual(vesselSigil(company.fly(mine)), hostMark, 'the leader went down to the mission first');
+  await drawn(null);
+  assert.deepEqual(vesselSigil(company.below(mine)), hostMark);
+  act(state, 'two', { type: 'equip', item: 'insignia' });
+  updateUniforms(view(state, 'one'));
+  assert.equal(company.below(mine).unionSigil, null);
+  led('Cal');
+  await drawn();
+  assert.deepEqual(vesselSigil(company.fly(mine)), ownMark);
+});
+
+test('Steady inspection redraws once for a new Union mark or its removal, never for an unchanged poll', (context) => {
+  const state = charters();
+  context.after(() => updateUniforms());
+  const seen: (Sigil | null | undefined)[] = [];
+  context.mock.method(Keel, 'inspect', (_camera: unknown, _target: GPUTexture, profile: Registry) => {
+    seen.push(profile.unionSigil);
+  });
+  const canvas = {
+    getContext: () => ({ configure() {}, getCurrentTexture: () => ({}) }),
+  } as unknown as OffscreenCanvas;
+  const preview = new ShipPainter({} as GPUDevice, 'rgba8unorm');
+  const shown = { part: 'ship' as const, vessel: 'Iron Vow', livery: 1, interior: 0, modules: 0 };
+  const draw = () => preview.draw({ canvas, width: 512, height: 256 }, shown, mine, 100, true);
+  draw();
+  updateUniforms(view(state, 'one'));
+  draw();
+  const newMark = { ...ownMark, frame: 3 };
+  act(state, 'one', { type: 'sigil', sigil: newMark });
+  updateUniforms(view(state, 'one'));
+  draw();
+  act(state, 'one', { type: 'equip', item: 'insignia' });
+  updateUniforms(view(state, 'one'));
+  draw();
+  draw();
+  assert.deepEqual(seen, [ownMark, newMark, null]);
 });

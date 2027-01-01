@@ -26,10 +26,10 @@ export const weaponLook = `${rarityStyle}
 #pause .sfAmmo div b,#pause .sfBasic div b{display:block;font:1.2em/1.16 var(--small);margin-top:.08em}
 #pause .sfAmmo div:first-child b{color:#ffda96}
 #pause .sfMeters{grid-area:1/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.55em;row-gap:.76em;align-content:center;padding:0 1.19em}
-#pause .sfReading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.39em .22em}
-#pause .sfReading b{font:1em/1.2 var(--reading);white-space:nowrap}
-#pause .sfReading i,#pause .sfAdvance{grid-column:1/-1;display:block;height:.39em;background:#081321;box-shadow:inset 0 1px 2px #010914cc,0 1px #54718a99}
-#pause .sfReading em,#pause .sfAdvance i{display:block;height:100%;background:linear-gradient(#f8f5e4,#c2d7db);box-shadow:inset 0 1px #ffffffa1}
+:is(#pause,#unionHall) .sfReading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.39em .22em}
+:is(#pause,#unionHall) .sfReading b{font:1em/1.2 var(--reading);white-space:nowrap}
+:is(#pause,#unionHall) .sfReading i,#pause .sfAdvance{grid-column:1/-1;display:block;height:.39em;background:#081321;box-shadow:inset 0 1px 2px #010914cc,0 1px #54718a99}
+:is(#pause,#unionHall) .sfReading em,#pause .sfAdvance i{display:block;height:100%;background:linear-gradient(#f8f5e4,#c2d7db);box-shadow:inset 0 1px #ffffffa1}
 #pause .sfNumbers.sfBasic{display:flex;align-items:center;justify-content:space-around;text-align:center}
 #pause .sfNumbers.sfBasic>div{flex:1}
 #pause .sfBasic>div+div{border-left:1px solid var(--line)}
@@ -115,7 +115,7 @@ export const weaponLook = `${rarityStyle}
  #pause .sfMake{font-size:.79em;margin-top:.1em}
  #pause .sfNumbers{padding:.68em 0}
  #pause .sfMeters{padding-inline:.97em;gap:.62em 1em}
- #pause .sfReading{row-gap:.25em}
+ :is(#pause,#unionHall) .sfReading{row-gap:.25em}
  #pause .sfAmmo{gap:.19em}
  #pause .sfAmmo div b{font-size:1.09em}
  #pause .sfDossier{padding:.52em;gap:.52em}
@@ -142,7 +142,7 @@ export const weaponLook = `${rarityStyle}
 }
 @media(max-width:740px),(max-aspect-ratio:1/1){
  #pause .sfReading small{letter-spacing:.015em;font-size:.76em}
- #pause .sfReading b{font-size:.93em}
+ :is(#pause,#unionHall) .sfReading b{font-size:.93em}
  #pause .sfAmmo div b{font-size:.99em}
  #pause .sfAmmo small{font-size:.75em}
  #pause .sfGunTitle{gap:.68em}
@@ -164,7 +164,7 @@ export const weaponLook = `${rarityStyle}
  #pause .sfPerk+.sfPerk{padding-top:.68em}
  #pause .sfPerk .sfAdvance{margin-block:.52em}
  #pause .sfNumbers{padding:.8em 0;grid-template-columns:minmax(0,1fr) 25%}
- #pause .sfReading{gap:.31em .15em}
+ :is(#pause,#unionHall) .sfReading{gap:.31em .15em}
  #pause .sfGunFile .sfMeters{column-gap:.81em;padding-inline:.71em}
  #pause .sfReading b,#pause .sfGunFile .sfReading b{font-size:.82em}
  #pause #sfGunCard .sfReading small{font-size:.68em;letter-spacing:0}

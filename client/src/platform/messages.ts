@@ -1,3 +1,4 @@
+import type { UnionChoice, UnionSaid } from './union.ts';
 import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { CustomKeys, KeyPreset, OrdnanceMode } from './keyBindings.ts';
 import type { MailSaid } from './mail.ts';
@@ -275,6 +276,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly fieldTeam?: string;
   readonly anonymous?: boolean;
   readonly vesselName?: string;
+  /** The Union frigate underfoot, which the city's menus otherwise take for Sol Court. */
+  readonly frigate?: { readonly name: string; readonly planet: string };
   /** The commander's own saved appearance, separate from the member in the field. */
   readonly commanderLook?: Look;
   /** Campaign allegiance can be verified without access to a local crew. */
@@ -400,6 +403,7 @@ export type Loading = { readonly kind: 'signal' } | { readonly kind: 'failed'; r
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | UnionChoice
   | CourtReply
   | { readonly kind: 'welcome'; readonly guide: boolean }
   | ChatAsk
@@ -510,6 +514,7 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | UnionSaid
   | CourtRequest
   | MailSaid
   | ChatState

@@ -1,3 +1,4 @@
+import { counter, onAvenue, unionStop, unionmaster } from '../gpu/unionAvenue.ts';
 import { terminalFace } from './courtUse.ts';
 import { terminals } from '../gpu/courtMonument.ts';
 import type { View } from '../gpu/raumPath.ts';
@@ -6,7 +7,7 @@ import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
 import { avenues, courtBoundary } from '../gpu/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
-import { messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
+import { messTarget, galleryTarget, memorialTarget, unionTarget } from './courtDirectory.ts';
 
 type Block = City['blocks'][number];
 const shoulder = 0.34;
@@ -86,6 +87,7 @@ export interface CourtPoint {
   z: number;
 }
 export function wardAt(x: number, z: number) {
+  if (onAvenue(x, z)) return unionTarget;
   if (z <= -74 && Math.abs(x) > 9.5) return x < 0 ? messTarget : galleryTarget;
   if (z < -25.11 && onLookout(x, z)) return 5;
   return Math.abs(z) < 24.5 || (Math.abs(z) < 25.2 && Math.abs(Math.abs(x) - 15.5) > 3)
@@ -123,6 +125,8 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
   const walkable: Clear = (x, z, halfX, halfZ) =>
     clear(walls[Math.round(2 * z) + north] ?? city.blocks, x, z, halfX, halfZ);
   const stops = landmarks.slice();
+  if (city.people.some((person) => person.id === unionmaster) && walkable(unionStop.x, unionStop.z))
+    stops[unionTarget] = { goal: unionStop, speaker: counter };
   for (const person of city.people) {
     const index = envoyIndex(person.id);
     const pose = person.track[0];

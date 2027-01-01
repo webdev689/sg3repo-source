@@ -7,9 +7,10 @@ export function companyOf(rally: Rally | null): BriefCompany | null {
   if (!rally) return null;
   const { commanders, player, planned, locked, refused, start, seat } = rally;
   return {
-    mates: commanders.map(({ name, leads, at, ready: set, down, mark, squad, relief }) => ({
+    mates: commanders.map(({ name, tag, leads, at, ready: set, down, mark, squad, relief }) => ({
       ...{ name, leads, at, ready: set, down, mark, squad },
       ...(relief && { relief }),
+      ...(tag && { tag }),
     })),
     you: commanders.findIndex((each) => each.player === player),
     plan: planned && { ...siteAt(planned.at), kind: planned.kind, level: planned.level },

@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { factions } from '../../../../shared/crew/portrait.ts';
 import type { CapitalHull, Point } from '../../gpu/capitalHulls.ts';
 import { ART } from '../../platform/art.ts';
-import { liveryOf } from '../../platform/liveries.ts';
+import { liveryOf, liveryCode } from '../../platform/liveries.ts';
 import { commandHull } from './commandHull.ts';
 import { type Group, shown, VERTEX_BYTES } from './frame.ts';
 
@@ -150,3 +150,16 @@ if (stage)
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+test('distant Union escorts keep the registered paint on both hulls without repainting the patrol', () => {
+  for (const far of [false, true]) {
+    const patrol = commandHull(1, far);
+    const painted = commandHull(1, far, liveryCode(7, 2));
+    const colors = new Set(painted.faces.map((face) => face.color));
+    assert.ok(colors.has(liveryOf(7).paint) && colors.has(liveryOf(7).stripe));
+    assert.deepEqual(vertices(painted), vertices(patrol));
+    assert.equal(commandHull(1, far, liveryCode(7, 0)), painted);
+    assert.equal(commandHull(1, far, -1), patrol);
+    assert.equal(commandHull(1, far), patrol);
+  }
+});

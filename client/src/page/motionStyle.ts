@@ -4,11 +4,11 @@ export const menuMotion = `
 ${controls('#stage :is(#skip,#loading)')}
 #stage #loading{translate:none!important}
 @media(prefers-reduced-motion:no-preference){
- :is(#pause,#envoy) dialog:not(.opFilm):not([open]),:is(#pause,#envoy) dialog:not(.opFilm):not([open])::backdrop{
+ :is(:is(#pause,#envoy) dialog,#unionHall):not(.opFilm):not([open]),:is(:is(#pause,#envoy) dialog,#unionHall):not(.opFilm):not([open])::backdrop{
   opacity:0;pointer-events:none;interactivity:inert;
   transition:opacity ${UI_EXIT}s ease-in,translate ${UI_EXIT}s ease-in,display ${UI_EXIT}s allow-discrete,overlay ${UI_EXIT}s allow-discrete
  }
- :is(#pause,#envoy) dialog:not(.opFilm):not([open]){translate:0 6px}
+ :is(:is(#pause,#envoy) dialog,#unionHall):not(.opFilm):not([open]){translate:0 6px}
 }
 @media(prefers-reduced-motion:reduce){
  #stage *,#stage *::before,#stage *::after,#stage dialog::backdrop{animation:none!important;transition:none!important}

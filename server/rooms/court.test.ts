@@ -372,3 +372,37 @@ test('Only valid idle gestures, seated state and moving sprint survive a Court t
   const row = page.people()[0]!;
   assert.deepEqual([row.gesture, row.gestureAge, row.sprint], [undefined, undefined, true]);
 });
+
+test('Court uses verified Union tags for identical callsigns and does not change the account identity', async () => {
+  const tags = new Map([
+    ['one', 'ALFA'],
+    ['two', 'BETA'],
+  ]);
+  const door = openCourtDoor(
+    COURT_PLACES,
+    () => null,
+    undefined,
+    (id) => tags.get(id),
+  );
+  const file = { alias: 'Aster', tag: 'FAKE' };
+  const { host, clock } = court({ one: file, two: file }, door);
+  const first = await joined(host, 'a', 'one'),
+    second = await joined(host, 'b', 'two');
+  host.message(first, walkBytes({ x: 1, z: 2 }));
+  host.message(second, walkBytes({ x: 2, z: 2 }));
+  clock.advance(TICK_MS);
+  assert.deepEqual(
+    first.people().map(({ account, name }) => [account, name]),
+    [
+      ['One', 'Aster [ALFA]'],
+      ['Two', 'Aster [BETA]'],
+    ],
+  );
+  tags.delete('two');
+  tags.set('one', 'BAD [TAG]');
+  clock.advance(TICK_MS);
+  assert.deepEqual(
+    second.people().map(({ name }) => name),
+    ['Aster', 'Aster'],
+  );
+});

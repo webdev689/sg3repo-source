@@ -31,8 +31,9 @@ export function resourceGuide(
   // The Court and vessel have their own controls. Only mining and the Codex use field bindings.
   const land = run.touch ? 'Sol Court' : run.pad ? 'Y' : 'N';
   const talk = run.touch ? 'tap the prompt' : run.pad ? 'press A' : 'press E';
-  const entry =
-    location === 'city'
+  const entry = run.frigate
+    ? 'Leave the frigate by its airlock to reach Sol Court.'
+    : location === 'city'
       ? 'You’re in Sol Court.'
       : `From the vessel in orbit around Raum, hold <b>${land}</b> to land in Sol Court.`;
   const crew = view.profile?.pledge
@@ -72,6 +73,7 @@ export function resourceGuide(
       'Search satchels during online missions. If you find Shards, move them to your pack.',
       'Open <b>Cosmetic Shop</b> at a <b>Sol Memorial</b> terminal in the square or at <b>Sol Relay</b> in the vessel passage.',
     )}
+    <p class="fundRoute"><b>Union Writs</b> <span data-writs hidden></span> · Open Social → Union hall for daily tasks. The Writs you earn are yours. Spend them on insignia, outfits, Deep Reach weapons and furniture at the Unionmaster in the city district of Sol Court or aboard your frigate.</p>
     <p class="fundRoute">${!practice && !run.online && !run.shared ? '<b>Offline missions pay no rewards.</b> ' : ''}${recovery}</p>
     </div></dialog>`;
 }

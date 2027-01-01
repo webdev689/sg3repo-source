@@ -117,6 +117,7 @@ export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof int
             'Look for the Relay by the memorial or aboard ship.',
           ]);
     case 'union':
+      if (!person.union) return 'I’m independent. I’m open to hearing from a Union.';
       return 'I’m with ' + person.union + '. Look me up in Social if you want in.';
     case 'aid':
       return pick([
@@ -177,7 +178,7 @@ export function aside(person: Pilot, channel: ChatChannel, now: number) {
         'Anyone up for a short run?',
         'Back to the ship in a minute.',
         'Need a hand with a first drop?',
-        'Anyone from ' + person.union + ' around?',
+        person.union ? 'Anyone from ' + person.union + ' around?' : 'Anyone heading back to Sol Court?',
       ]);
   }
 }

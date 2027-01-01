@@ -10,7 +10,7 @@ const depth = (state: ChartState) => (state.modal ? (state.searchKeys ? 6 : 5) :
 const key = (state: ChartState) => (state.modal ? state.modal + (state.searchKeys ? '-keys' : '') : depth(state));
 
 export function overlay({ modal }: ChartState) {
-  return modal === 'worlds' || modal === 'guide' || modal === 'war';
+  return modal === 'worlds' || modal === 'guide' || modal === 'war' || modal === 'union';
 }
 
 // Distinct ticks keep a trackpad, pad trigger, pinch and on-screen control interchangeable.

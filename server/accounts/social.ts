@@ -4,6 +4,7 @@
  * player is found by theirs; a guest is told none of it. Its read says the player is playing.
  */
 
+import { games, playingGame } from './unionTags.ts';
 import { forPage, watch, watchAction } from './commandWatch.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
@@ -24,6 +25,7 @@ const SEEN_AGAIN_MS = 45_000;
 interface Row {
   readonly id: string;
   readonly name: string;
+  readonly tag?: string | null;
   readonly online: number;
   readonly city: number | null;
   readonly accepted?: number;
@@ -32,12 +34,14 @@ interface Row {
 
 /** The columns and joins that show a player; `?2` is now and `?3` is when one last seen still plays. */
 const PERSON = `SELECT accounts.id, accounts.username AS name, coalesce(seen_at > ?3, 0) OR here.copy IS NOT NULL AS online,
+  (SELECT tag FROM union_handles WHERE account_id=accounts.id AND game=${playingGame('accounts.id', '?4')}) AS tag,
   CASE WHEN here.copy IS NOT NULL THEN
     (SELECT count(*) < ${COURT_PLACES} FROM places AS there WHERE there.copy = here.copy AND there.until > ?2) END AS city
   FROM accounts LEFT JOIN seen ON seen.account_id = accounts.id
   LEFT JOIN places AS here ON here.account_id = accounts.id AND here.until > ?2`;
 
-const shown = ({ name, online, city }: Row) => ({
+const shown = ({ name, online, city, tag }: Row) => ({
+  ...(online === 1 && tag && { tag }),
   name,
   online: online === 1,
   city: city === null || online !== 1 ? null : city === 1 ? 'open' : 'full',
@@ -62,7 +66,7 @@ async function socialOf(database: Db, own: string, username: string, now: number
            ORDER BY created_at DESC LIMIT ${FRIENDS_MOST})
          ORDER BY people.name COLLATE NOCASE`,
       )
-      .bind(own, now, now - PLAYING_MS),
+      .bind(own, now, now - PLAYING_MS, games),
     database
       .prepare(
         `SELECT username AS name, from_id = ?1 AS mine FROM company_invites
@@ -73,8 +77,8 @@ async function socialOf(database: Db, own: string, username: string, now: number
       )
       .bind(own, now - INVITE_MS),
     database
-      .prepare(`${PERSON} WHERE accounts.id != ?1 AND accounts.id IN (SELECT value FROM json_each(?4))`)
-      .bind(own, now, now - PLAYING_MS, JSON.stringify(company?.members ?? [])),
+      .prepare(`${PERSON} WHERE accounts.id != ?1 AND accounts.id IN (SELECT value FROM json_each(?5))`)
+      .bind(own, now, now - PLAYING_MS, games, JSON.stringify(company?.members ?? [])),
     database
       .prepare(
         `SELECT username AS name FROM blocks JOIN accounts ON accounts.id = blocked_id WHERE blocker_id = ?1

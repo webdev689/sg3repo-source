@@ -94,6 +94,22 @@ test('an AI commander’s starfarer comes home under their own name, credited to
   assert.deepEqual(credit(borrowed), expected, 'a player at their controls does not become their commander');
 });
 
+test('the debrief identifies the owner by seat even after Last Stand or a relief loan', () => {
+  const company = {
+    seat: 1,
+    level: 0,
+    owners: [0, 1, 2],
+    names: ['Ash', 'Quill', 'Ash'],
+    tags: ['AURA', 'DAWN', 'FIRE'],
+  };
+  const owners = (more: object) =>
+    resultOf(over('out', { company: { ...company, ...more } }))!.team.map((each) => each.of);
+  assert.deepEqual(owners({}), ['Ash [AURA]', '', 'Ash [FIRE]']);
+  const airRoster = [null, null, { id: 'p42', name: 'Vale', tag: 'MOON' }];
+  assert.deepEqual(owners({ relief: [2], airRoster }), ['Ash [AURA]', '', 'Vale [MOON]']);
+  assert.deepEqual(owners({ tags: ['bad', 'DAWN', ''] }), ['Ash', '', 'Ash']);
+});
+
 test('one alone with no crew is the soldier of their file, and walked out only where they got out standing', () => {
   const alone = (outcome: 'out' | 'down', health: number) => {
     const run = over(outcome, { company: undefined, squad: undefined, members: undefined });

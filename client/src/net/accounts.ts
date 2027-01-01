@@ -1,3 +1,4 @@
+import type { UnionRequest, UnionAnswer, UnionPulse } from '../platform/union.ts';
 import { isDeliveries, type Deliveries } from '../../../shared/crew/deliveries.ts';
 // The game's side of the accounts: the player's session, made a guest's on first need, and a one-time ticket before
 // each join of a room. The token is kept in the game's own store under the accounts' origin, and is sent only there,
@@ -211,6 +212,17 @@ export class AccountLink {
     const answer = await this.send('POST', '/v1/crew', { slot, receipt }, await this.token());
     if (answer.status !== 200) throw new SignInDown('the receipt lookup failed');
     return answer.body['paid'] === true;
+  }
+
+  async unions(request: UnionRequest): Promise<UnionAnswer | UnionPulse> {
+    const reply = await this.send('POST', '/v1/union', request, await this.token());
+    heldToLimit(reply);
+    const { view, revision, error } = reply.body;
+    if (reply.status === 200 && reply.body['pulse'] === true && !request.action && revision === request.revision)
+      return reply.body as unknown as UnionPulse;
+    if (view && typeof revision === 'number' && (reply.status === 200 || reply.status === 409))
+      return reply.body as unknown as UnionAnswer;
+    throw new Error(typeof error === 'string' ? error : 'The Unionmaster is out of reach.');
   }
 
   /** The crew of the commander in `slot`, after doing `order` where one is given: its JSON, or null for one who has

@@ -1,3 +1,4 @@
+import { unionControls } from './unionControls.ts';
 import { boreLook } from '../mission/bore.ts';
 import { campaignPost } from './campaignMail.ts';
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
@@ -52,6 +53,7 @@ import { pilotTraffic } from './pilotTraffic.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
+import { joinMap, stepVisit } from './frigateChart.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { CourtReports } from './courtReports.ts';
 import { menuPictures } from './menuPictures.ts';
@@ -104,7 +106,6 @@ export async function runGame(
       ? new (await import('./directorView.ts')).DirectorView()
       : null;
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
-  // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
   const came = accounts && platform.came && (await accounts.fromDiscord(platform.came).catch(accountsFailed));
   const commanders = accounts ? onlineCommanders(accounts, platform.store) : aloneCommanders(platform.store);
   const slot = () => commanders.slot;
@@ -201,6 +202,7 @@ export async function runGame(
       left: (words) => shell.commanders.again(words),
     });
   const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said), shell.commanders);
+  const hall = unionControls(accounts, platform, crew);
   const friends =
     social &&
     new FriendsDesk(social, {
@@ -223,7 +225,6 @@ export async function runGame(
     if (!home.active) shell.shown(hidden);
     last = null;
   });
-
   // Use real time so a slow fixed-step clock cannot replay the orbit fade.
   let courtArrival = false;
   let sparks: Particle[] = [];
@@ -257,6 +258,7 @@ export async function runGame(
     },
   });
   galaxy.plans = (from, site) => missions.briefing.open(from, site);
+  joinMap(home, galaxy, shell, () => screen);
   if (bound) await missions.route.prepare();
   /** Steps the run a tick with `held` and what the shell asks of it: whether it has yet to catch up with a mission. */
   const tick = (held: MissionInput): boolean => {
@@ -283,7 +285,6 @@ export async function runGame(
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare(run.step);
     return false;
   };
-
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     if (accounts) shell.commanders.session(accounts.revision, true);
@@ -364,9 +365,8 @@ export async function runGame(
         // Pausing from the wrist or quick tab must clear it behind inventory,
         // even though a paused room ordinarily keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
-        const events = platform.takeInput();
         if (accounts && started) shell.commanders.session(accounts.revision, false);
-        const requests = platform.takeChoices();
+        const { events, requests } = hall.read(shell, now, home.active);
         const said = chat?.take(requests) ?? requests;
         const asked = friends?.take(said) ?? said;
         const choices = crew?.take(asked, commanders.slot, shell.commanders.crewSlot !== null) ?? asked;
@@ -380,7 +380,7 @@ export async function runGame(
         const crossing = missions.route.state === 'crossing';
         if (visiting || crossing || !docked || missions.briefing.active || warp.active || transfer >= 0)
           range.leave(shell);
-        if (visiting) home.step(shell, elapsed, events, choices);
+        if (visiting) navigating = stepVisit(home, galaxy, shell, screen, { now, elapsed }, events, choices);
         else if (crossing) shell.hearLock(events);
         else if (range.holds(shell, screen, seconds, events, choices)) navigating = true;
         else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices))) {
@@ -406,8 +406,9 @@ export async function runGame(
         const deck = home.active ? null : commandDeck(shell.run);
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
-        const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
-        if (deck) galaxy.tell(theater, missions.call);
+        const charted = deck ?? (home.map.aboard ? shell.run : null);
+        const theater = charted ? theaterOf(war, charted.profile.pledge, votes) : null;
+        if (charted) galaxy.tell(theater, missions.call);
         const own = shell.commanders.crewSlot;
         if (own !== null && (deck || home.showsHome)) mail(own, shell.run?.profile, votes);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
@@ -416,9 +417,10 @@ export async function runGame(
           platform.sound.score({ kind: 'home', action: 'transmit' });
         if (deck)
           watch.aboard(shell, galaxy, warp.berth, crewConsole.active, missions.called, missions.briefing.active);
-        Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
+        Keel.warp(warp.streaks, warp.window(deck && theater), warp.skyTime(hour));
         if (friends && shell.run) {
-          const free = !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
+          const free =
+            !hall.active && !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
           const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
@@ -429,7 +431,7 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (chat) {
-          const covered = navigating || crossing || transfer >= 0;
+          const covered = hall.active || navigating || crossing || transfer >= 0;
           const here = chatPlace(shell, covered, home.canChat, !!deck && !warp.active, !!missions.mission);
           const guided = here === 'court' ? watch.active : here === 'orbit' && watch.onDeck;
           chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);
@@ -493,25 +495,23 @@ export async function runGame(
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
         const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
         if (range.active && shell.paused && !painting && !resized) {
-          layers.draw(showing, stamps, -1, shell.prefs.steady);
-          return;
+          return layers.draw(showing, stamps, -1, shell.prefs.steady);
         }
         if (range.draw(world, layers.ctx, screen, shell, profile?.intro?.interior)) {
           deckMotion.clear();
           showing = { screenHidden: false, bridgeHidden: true };
-          layers.draw(showing, stamps, -1, shell.prefs.steady);
           resized = false;
-          return;
+          return layers.draw(showing, stamps, -1, shell.prefs.steady);
         }
         const shot = home.commander.bridge(shell, life.gaps, aboard);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
-        if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
+        const onDeck = home.map.open || (!home.showsHome && !!run && stageOf(run.step).screen === 'hub');
+        if (resized || !onDeck) deckMotion.clear();
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
-        if (!home.active) {
+        if (!home.active || home.map.aboard) {
           galaxy.glass(shell, last ?? 0);
-          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion);
-          if (chart) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion)) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;

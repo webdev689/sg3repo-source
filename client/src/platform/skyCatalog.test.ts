@@ -23,6 +23,11 @@ test('the sky catalog uses every chart world once, with its chart system and uni
   assert.equal(systems.length, 9);
   assert.equal(SKY_WORLDS.length, 36);
   assert.equal(hosts.length, 36);
+  assert.deepEqual(
+    SKY_WORLDS.map((world) => world.id),
+    hosts.map((row) => row[2]),
+    'Frigate chart must follow the Conquest texture tile order',
+  );
   assert.deepEqual(new Set(SKY_WORLDS.map((world) => world.system)), new Set(systems));
   const ids = new Set<string>();
   for (const [, , id, parent, name] of hosts) {

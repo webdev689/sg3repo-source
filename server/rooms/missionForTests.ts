@@ -1,12 +1,14 @@
 // The pads of a Company under the rooms' own host, for the tests of its room: its files, its crews and the war are the
 // tests' own, and its pages play the mission through the real rules.
 
+import { setTimeout as delay } from 'node:timers/promises';
 import { makeGround } from '#ground';
 import type { crewOf } from '../../shared/crew/crewForTests.ts';
 import { now } from '../../shared/crew/crewForTests.ts';
 import { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
+import type { SignIn } from '../../shared/rooms/roomHost.ts';
 import type { Flight, MakeGround, Say } from '../../shared/rooms/rally.ts';
 import { ROOM_WASM } from '../../shared/rooms/roomWasmForTests.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
@@ -48,8 +50,10 @@ export function pads(
   relief?: Arrived['relief'],
   reinforce?: MissionRoom['reinforce'],
   reservations: Pick<MissionRoom, 'reserve' | 'release' | 'seated'> = {},
+  bindings?: Pick<MissionRoom, 'load' | 'pay'> & { signIn: SignIn },
 ) {
   const saves = new SavesForTests();
+  if (bindings) saves.load = bindings.load;
   /** The accounts have every crew as it is now. */
   const kept = () => {
     for (const [account, file] of Object.entries({ ...FILES, ...files })) {
@@ -95,7 +99,10 @@ export function pads(
       check: () => 'ready',
       cancel: () => undefined,
     },
-    pay: ({ account }, owed) => Promise.resolve(paid.push({ account, ...owed }) > 0),
+    pay: (whose, owed) => {
+      paid.push({ account: whose.account, ...owed });
+      return bindings ? bindings.pay(whose, owed) : Promise.resolve(true);
+    },
     count: (fought) => {
       if (accounts.deaf-- > 0) return Promise.reject(new Error('the accounts are starting over'));
       counted.push(fought);
@@ -109,13 +116,21 @@ export function pads(
     const [account = '', slot = '0'] = ticket.split('#');
     return Promise.resolve({ account, name: account, slot: Number(slot) });
   };
-  const { host, clock, restarts } = hosted(signIn, door, saves);
+  const { host, clock, restarts } = hosted(bindings?.signIn ?? signIn, door, saves);
   const pages: CompanyPage[] = [];
   const arrives = async (name: string, change: Partial<Say> = {}) => {
     const page = new CompanyPage(host, ground, name);
     pages.push(page);
-    for (let turn = 0; turn < 20 && !page.rally; turn++) {
-      await settled();
+    // Ticket redemption hashes off the event loop. Do not run the simulated
+    // connection timeout while a real session waits for the crypto worker.
+    const until = performance.now() + 2000;
+    for (
+      let turn = 0;
+      !page.rally && page.closed === null && (bindings ? performance.now() < until : turn < 20);
+      turn++
+    ) {
+      if (bindings) await delay(STEP_MS);
+      else await settled();
       clock.advance(STEP_MS);
     }
     // Nothing a page says of its soldier is heeded where the accounts keep no crew: it is the file's own.

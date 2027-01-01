@@ -1,3 +1,4 @@
+import { unionLink } from '../net/unionLink.ts';
 import type { CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
 import type { MarketSignal } from '../platform/envoys.ts';
 // A frame of input for the first arrival and every later visit. Presentation only.
@@ -14,13 +15,14 @@ import type { CommanderView } from './commanderView.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
+import type { TableFrame } from './frigateChart.ts';
 import { WalkingKeys, walks } from './walkingKeys.ts';
 import { belowTracker } from './watchTracker.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
-export interface HomeFrame {
+export interface HomeFrame extends TableFrame {
   readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;
@@ -84,6 +86,7 @@ export interface HomeVisit {
   readonly suggestion?: number;
   /** First Watch shows its tracker under the plate. */
   readonly guided?: boolean;
+  readonly frigate?: boolean;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   /** View choice is shared with the bridge and stays local to this commander. */
@@ -185,6 +188,7 @@ export class HomeInput {
   private padMode = false;
   private hasPause = false;
   private guided = false;
+  private frigate = false;
   private readonly directory = new CourtDirectory();
 
   guide(target: number) {
@@ -236,9 +240,10 @@ export class HomeInput {
     // Hit the controls as drawn.
     const touchLayout = this.touchLayout;
     this.hasPause = !!visit.pause;
+    this.frigate = !!visit.frigate;
     this.guided = !!visit.guided;
     const buttons = travelButtons(view, touchLayout, this.hasPause);
-    const commands = this.hasPause ? courtCommands(view, touchLayout, this.padMode) : null;
+    const commands = this.hasPause ? courtCommands(view, touchLayout, this.padMode, this.frigate) : null;
     const { time, steady, alias, sens, mute, skip } = visit;
     const dt = Math.max(0, Math.min(0.1, visit.dt));
     let moving = time >= HOME_TIMING.control;
@@ -255,6 +260,10 @@ export class HomeInput {
         visit.suggestion,
       );
       if (guide.used) {
+        if (this.frigate && this.directory.open) {
+          this.directory.close();
+          unionLink.open('social');
+        }
         this.walking.frame(events, 'screen');
         this.resumed = true;
         this.travel.reset(pad);
@@ -552,7 +561,7 @@ export class HomeInput {
       hubActions(
         ctx,
         signal,
-        courtCommands(view, touchLayout, this.padMode),
+        courtCommands(view, touchLayout, this.padMode, this.frigate),
         'VESSEL',
         canBoard ? { ...vessel, y: top, h } : null,
         this.travel.binding(this.touch, this.padMode),

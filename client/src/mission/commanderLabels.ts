@@ -1,3 +1,4 @@
+import { unionSuffix } from '../platform/unionTags.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { inCompany, type CompanyMembers } from '../platform/social.ts';
@@ -12,6 +13,7 @@ export interface CommanderLabel {
   /** Public username, separate from the callsign and the room's transient ID. */
   readonly account?: string | null;
   readonly name: string;
+  readonly tag?: string;
   readonly level: number;
   readonly busy?: boolean;
   readonly title?: string;
@@ -64,9 +66,9 @@ interface Line {
 }
 
 /** Keep names at reading size, even where long names and a three-digit level share a phone screen. */
-function fit(ctx: Ink, value: string, font: string, limit: number): Line {
+export function fitName(ctx: Ink, value: string, font: string, limit: number, suffix = ''): Line {
   ctx.font = font;
-  let text = value;
+  let text = value + suffix;
   let width = ctx.measureText(text).width;
   if (width > limit) {
     const letters = Array.from(graphemes.segment(value), (part) => part.segment);
@@ -74,11 +76,11 @@ function fit(ctx: Ink, value: string, font: string, limit: number): Line {
     let high = letters.length;
     while (low + 1 < high) {
       const mid = Math.floor((low + high) / 2);
-      const trial = letters.slice(0, mid).join('') + '…';
+      const trial = letters.slice(0, mid).join('') + '…' + suffix;
       if (ctx.measureText(trial).width <= limit) low = mid;
       else high = mid;
     }
-    text = letters.slice(0, low).join('') + '…';
+    text = letters.slice(0, low).join('') + '…' + suffix;
     width = ctx.measureText(text).width;
   }
   return { text, width, font };
@@ -92,20 +94,24 @@ interface Label {
   height: number;
 }
 
+function suffix({ name, tag }: CommanderLabel) {
+  return tag === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(tag) ? ' [' + tag + ']' : '';
+}
+
 function label(ctx: Ink, person: CommanderLabel, size: number, limit: number): Label | undefined {
   // SG3's worker registers Barlow Condensed Bold Italic as Barlow, DM Mono as DM.
   const side = size + 7;
   const space = limit - side - 17;
   const clean = commanderName(person.name);
   if (!clean) return;
-  const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space);
+  const name = fitName(ctx, clean, size + 'px Barlow, sans-serif', space, suffix(person));
   // Earned titles use the same condensed face and authored case as Commander ID.
   // Vessel names share the tab but keep their instrument lettering.
   const award = person.title !== undefined;
   const titleSize = award ? Math.max(12, Math.round(size * 0.84)) : Math.max(9, Math.round(size * 0.63));
   const caption = commanderName(person.title ?? person.vessel);
   const face = award ? 'px Barlow, sans-serif' : 'px DM, monospace';
-  const title = caption ? fit(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
+  const title = caption ? fitName(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
   const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
   return { name, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };
@@ -259,9 +265,10 @@ export class CommanderLabels {
       if ((spots.get(person.id)?.distance ?? Infinity) <= distance) continue;
       let cached = this.measured.get(person.id);
       const { title, vessel } = person;
+      const display = person.name + suffix(person);
       if (
         !cached ||
-        cached.name !== person.name ||
+        cached.name !== display ||
         cached.title !== title ||
         cached.vessel !== vessel ||
         cached.size !== size ||
@@ -269,7 +276,7 @@ export class CommanderLabels {
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title, vessel, size, limit, label: measured };
+        cached = { name: display, title, vessel, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;

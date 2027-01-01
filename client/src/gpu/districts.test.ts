@@ -22,13 +22,13 @@ function court(): City {
   };
 }
 
-test('the four avenues widen after the gates and only the north pier crosses the central gap', () => {
+test('the four avenues widen after the gates and the pier and Union Avenue cross the central gap', () => {
   assert.ok(courtBoundary(0, 20));
   assert.ok(courtBoundary(25.11, 25.11));
   assert.ok(!courtBoundary(25.12, 0));
   for (const side of [-1, 1]) {
-    assert.equal(courtBoundary(0, side * 26), side < 0);
-    assert.equal(courtBoundary(0, side * 50), side < 0);
+    assert.equal(courtBoundary(0, side * 26), true);
+    assert.equal(courtBoundary(0, side * 50), true);
     for (let depth = 25.5; depth < 74; depth += 0.25) {
       assert.ok(courtBoundary(side * 2.5, -depth));
       assert.ok(!courtBoundary(side * 2.51, -depth));
@@ -106,6 +106,33 @@ test('a crossing wall is trimmed even with no interior vertex, preserving the pl
     for (let j = i; j < i + 36; j += 12) assert.equal(vertices[j], vertices[j + 9]);
   }
   assert.equal(sides.size, 2);
+});
+
+test('the plants leave with the planters that Union Avenue cuts away', () => {
+  const city = court();
+  const plant = (x: number, y: number, z: number): City['flora'][number] => [x, y, z, 1, 1, 'fern.0'];
+  const kept = [plant(3, 7.7, 20), plant(30, 7.7, 46)];
+  city.flora.push(kept[0]!, plant(3, 7.7, 46), kept[1]!);
+  cutDistrictPaths(city, new Float32Array());
+  assert.deepEqual(city.flora, kept);
+});
+
+test('the lift sign over the old Arrivals doors leaves with them, and the header behind it stays', () => {
+  const city = court();
+  const vertex = (x: number, y: number, z: number) => [x, y, z, 0, 0, -1, 1, 1, 1, x, y, 12];
+  const face = (x: number, low: number, high: number, z: number) => [
+    ...vertex(-x, low, z),
+    ...vertex(x, low, z),
+    ...vertex(x, high, z),
+  ];
+  const [header, hall] = [face(2.87, 4.02, 6.8, 24.805), face(5.3, 5.4, 6.7, 20.35)];
+  const vertices = new Float32Array([...face(2.62, 4.24, 4.96, 24.77), ...header, ...hall]);
+  const box = { track: [], min: [-9, 0, 20], max: [9, 7, 26] } satisfies Partial<City['parts'][number]>;
+  city.parts.push({ id: 'Lookout', first: 0, count: 0, ...box }, { id: 'Arrivals', first: 0, count: 9, ...box });
+  cutDistrictPaths(city, vertices);
+  assert.equal(city.parts[1]!.count, 6);
+  const depths = new Set([0, 1].map((n) => vertices[n * 36 + 2]));
+  assert.deepEqual(depths, new Set([24.805, 20.35].map(Math.fround)));
 });
 
 test('train clears the north walking lanes and the courier keeps its plumes during relocation', () => {
@@ -191,4 +218,17 @@ test('four illuminated keys on every terminal match the quadrant order even on d
     assert.equal(found.size, 4);
     assert.ok([...found.values()].every((count) => count === 6));
   }
+});
+
+test('all active districts, the Union counter and frigate signs fit the shared lettering atlas', () => {
+  const city = court();
+  for (const id of ['Lookout', 'Sol memorial', 'High market', ...avenues.map((item) => item.faction)])
+    city.parts.push({ id, track: [], min: [0, 0, 0], max: [0, 0, 0], first: 0, count: 0 });
+  const signs = new Set<string>();
+  expandCourt(city, new Float32Array(), (label) => {
+    signs.add(label);
+    return [0, 0, 1, 1];
+  });
+  for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'FURNISH', 'GALAXY MAP']) assert.ok(signs.has(name));
+  assert.ok(signs.size <= 32, 'The reserved atlas area has eight rows of four signs.');
 });

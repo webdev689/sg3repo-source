@@ -1,5 +1,6 @@
 // The strikes in the mission's frame: the shake they give the view, their picture on the ground, and the white of a
 // blast over everything.
+import { vesselSigil } from '../keel/keel.ts';
 import { Strikes, type Scene } from '../ordnance/strikes.ts';
 import { mountOf } from '../mount.ts';
 import type { StrikeLayer, Went } from '../render/strikeLayer.ts';
@@ -30,7 +31,7 @@ export const vesselPicture = (): ImageBitmap | null => portrait?.hull ?? null;
 function hang(layer: StrikeLayer): void {
   const home = field?.home ?? profile;
   const { intro, pledge } = home;
-  const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge]);
+  const of = JSON.stringify([intro?.vessel, intro?.livery, intro?.modules, pledge, vesselSigil(home)]);
   if (portrait?.of === of && portrait.layer === layer) return;
   portrait?.hull?.close();
   const drawn: NonNullable<typeof portrait> = { of, layer, hull: null };

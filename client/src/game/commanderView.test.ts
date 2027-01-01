@@ -105,7 +105,9 @@ test('a seated orbit clears its bench but stops at the next counter, a rail and 
   assert.ok(Math.abs(near * 3 - 1.74) < 1e-6);
   const moved = courtClearance(from, to, [bench, { ...bar, z: 22.01 }], [], true);
   assert.ok(Math.abs((moved - near) * 3 - 0.01) < 1e-6);
-  const rail = courtClearance({ ...from, z: 24 }, { ...to, z: 27 }, [], [], true);
+  // The south rail remains on either side of the open Union Avenue approach.
+  assert.equal(courtClearance({ ...from, z: 24 }, { ...to, z: 27 }, [], [], true), 1);
+  const rail = courtClearance({ ...from, x: 6, z: 24 }, { ...to, x: 6, z: 27 }, [], [], true);
   assert.ok(Math.abs(24 + 3 * rail - 25.11) < 0.001);
   assert.ok(courtClearance({ x: 9.5, z: -76, y: 1 }, { x: 12.5, z: -76, y: 0.5 }, [], [], true) < 0.6);
 });

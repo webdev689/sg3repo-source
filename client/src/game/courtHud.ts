@@ -1,4 +1,5 @@
 // The field compass, combat equipment and original ID insignia on Sol Court’s walking HUD.
+import { unionmaster } from '../gpu/unionAvenue.ts';
 import { hubParts, label } from './courtControls.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import { compassPin } from '../mission/scene/compassPin.ts';
@@ -22,6 +23,7 @@ import {
   memorialTarget,
   galleryTarget,
   messTarget,
+  unionTarget,
   type CityHud,
 } from './courtDirectory.ts';
 
@@ -315,6 +317,22 @@ export function promptBounds(city: CityHud, w: number) {
   return { x: x * ratio, y: y * ratio, w: b * ratio, h: height * ratio };
 }
 
+export function actionPrompt(ctx: Ink, w: number, city: CityHud, mode: Mode, action: string) {
+  const key = mode.touch ? 'Tap' : mode.padMode ? 'A' : 'E';
+  const bounds = promptBounds(city, w);
+  const scale = (w * city.view.ratio) / city.view.width;
+  ctx.save();
+  ctx.scale(scale, scale);
+  drawPrompt(ctx, key + '   ' + action, {
+    left: bounds.x / scale,
+    right: (bounds.x + bounds.w) / scale,
+    center: (bounds.x + bounds.w * 0.5) / scale,
+    top: bounds.y / scale,
+    touch: mode.touch,
+  });
+  ctx.restore();
+}
+
 export function conversationPrompt(
   ctx: Ink,
   w: number,
@@ -323,9 +341,9 @@ export function conversationPrompt(
   art: Art,
   near: Person,
   signal: Signal,
+  index = near.id === unionmaster ? unionTarget : envoyIndex(near.id),
 ) {
   const { x, y, b, height, width, unit } = speakerPlate(city);
-  const index = envoyIndex(near.id);
   const cells = [fieldCell(mode.touch ? '' : mode.padMode ? 'A' : 'E', mode.touch ? 'TAP' : 'SPEAK', C.ice)];
   const action = stripWidth(cells);
   const panel = Math.round(b / unit) - action - 3;
@@ -334,7 +352,15 @@ export function conversationPrompt(
   ctx.translate(x, y + height / 2 - 18 * unit);
   ctx.scale(unit, unit);
   ctx.imageSmoothingEnabled = false;
-  streetBadge(ctx, signal, art, index, panel, near.name, destinations[index]?.role ?? near.role);
+  streetBadge(
+    ctx,
+    signal,
+    art,
+    index,
+    panel,
+    near.name,
+    index === unionTarget ? near.role : (destinations[index]?.role ?? near.role),
+  );
   ctx.translate(panel + 3, mode.touch ? 4 : 6);
   drawFieldStrip(fieldPen(ctx, signal), { cells, width: action, height: mode.touch ? 29 : 24 });
   ctx.restore();

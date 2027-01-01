@@ -125,8 +125,8 @@ function wireWardrobe(root: HTMLElement, look: Look, dress?: Dress) {
       if (!trying) worn[piece] = id;
       const shown = { ...worn, [piece]: id };
       show(shown);
-      dress?.(shown.outfit, shown.headset, trying);
       if (!trying) faces();
+      dress?.(shown.outfit, shown.headset, trying);
     };
   faces();
   root.querySelector('#ccCard')?.addEventListener('close', undress);

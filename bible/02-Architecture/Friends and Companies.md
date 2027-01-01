@@ -136,8 +136,69 @@ A pilot can patrol, serve with a wing, take losses, recruit a replacement, recov
 A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
 mission receipts, player inventories or territory. All personal recollections come from a room's accepted
 mission report. A commander can ask to stay in touch after a shared deployment. Declining, muting and blocking
-take precedence. An AI Union is a roster of pilots and selected auxiliaries. It grants no human leadership,
-money or votes.
+take precedence. Permanent Unions share a charter, ranks, missions and a frigate across Companies. A Union
+officer has no control over a Company, its ballots or another commander's personal wallet.
+
+### Union register and frigates
+
+The first path beyond Arrivals in Sol Court leads to the Unionmaster. The city counter issues an approval
+for 500 Credits. Rejecting a name, four-letter tag or sigil leaves that approval intact. Each tag appears
+after the callsign. A commander can join one Union at a time. The register uses opaque handles tied to the
+save slot. Occupants of a replacement slot inherit no membership. The Union hall in Social works away
+from the counter. During rollout the old pilot group remains readable until the first register is written.
+Old group settings never constitute a purchase, invitation, charter or accepted membership.
+
+The emblem stores only approved indices. The editor and world use the same stencil for the device, shape,
+field pattern, enamel, inlay, edge and metal. Missing layers preserve an older three-part badge. Design
+codes copy a drawing into the draft. Publishing it still requires an officer's authority and a current
+revision. Undo and redo affect the draft alone.
+
+The live route is POST `/v1/union`. It accepts a slot and, for a command, a nonce and the displayed revision.
+The server derives the actor, crew, money, invitations, rank and time. The current register, crew snapshot,
+seat at checkout and unused receipt must agree at commit. Pages, order receipts and the Credit debit
+follow a single winning transaction stamp. A concurrent writer must reread. Crew settlement queues a
+private event with the verified flight receipt and eligible seats. The receipt survives draining the queue.
+If that event cannot go in with the pay, the pay goes in without it and the event is tried once more alone.
+Only the eligible commanders receive task progress. Union XP belongs to the shared charter.
+The room counts accepted control turns across at least half the run. Leaving voluntarily or holding
+a borrowed pad earns no Union progress. The register verifies who belonged to the charter at settlement.
+Personal Writs and shared XP come from that record. The returning player sees a notice only after their
+own lifetime earnings increase. The debrief credits the launch owner of a borrowed soldier by pad.
+
+`tools/company/unionFlight.test.ts` takes two pages through Buried Signal using the regular controls,
+including calling and holding extraction. `server/rooms/unionJourney.test.ts` separately exercises tickets,
+a controlled settlement, the two balances, a fitting purchase and persistence after signing in again.
+
+Both leaders use `shared/union/registry.ts`. The hourly campaign settles the active pilots and advances
+Union policies once per UTC day. The public watch reads a separate projection of memberships. The
+private register, contacts, spendable balances and witness list stay on the server. Relationships and a
+record of shared missions inform recruitment. Turning down a Union prevents another offer from that
+Union. An officer can succeed a departing leader. After 30 days without contact an active successor can
+also take over. A succession keeps the ship and history. A final departure dissolves the Union.
+
+Writs stay with the individual who earned them. Players and pilots can volunteer Credits to the next
+6,000-Credit hull or either refit for 2,400 and 4,800 Credits. There is no withdrawal. A donated fitting
+belongs to the Union even after its donor leaves. Rearrangement, storing, lighting and paint are free.
+The counter sells through the faction vendors' own panels. The galaxy map is the vessel's table, cut from the bridge's
+mesh (`gpu/unionCabin.ts`), with the same map, controls and glass (`game/frigateChart.ts`). Anyone aboard opens it at
+the table. Its Union panel holds the officers' orders ([[Unions Use the Faction Counter and the Vessel's Map]]).
+Both remain accessible from the central aisle. A position lease expires after 100
+seconds. Changing the register forces a full membership read before a walking update is accepted.
+With no Union screen open, a page names the revision it has. The answer is then short: that nothing has
+changed and, aboard, who stands where. The whole register is over 100 KB, so only a change is worth it.
+A guest can board only under an alliance. Frigate travel moves the shared ship and the formation around
+it. Disembarking returns the commander to the entry location.
+
+A coat, a tag and a hull's mark are drawn on a commander only where the callsign and the tag their account
+vouches for agree. Two registered commanders with one callsign get no tag from the callsign alone.
+
+Gear entitlements stay with the commander. The second hull insignia and the uniform use the current
+charter's mark. An individual Starfarer's selection overrides the crew default. Axis Reforging uses the
+issued primary's serial, applies a daily model's appearance and tuning at muster and preserves the
+existing gear loss and recovery rules. Removing the Reforge restores the base weapon on the next issue.
+
+Apply `0031_unions.sql` after `0030_command_lead.sql`, before the Workers that read it. During rollback
+keep the tables and paid receipts. Reverting a client must never refund already settled purchases.
 
 With an empty campaign database, the watch uses the same starting fronts as the war. Payments enter a queue
 in the same transaction as the service record. The next watch advances the career once per pilot and receipt,
@@ -368,7 +429,8 @@ falls outside the supported vocabulary. Everything runs in the game without a la
   broader rule returns it to the exact observed situation.
 - Every settled background flight gives its crew three short practice attempts per pilot.
   Each estimates distance, health, pressure and fire. Practice alone earns no loot, credits or
-  mission victories. The background campaign keeps its own separate estimate of flight results.
+  mission victories, and moves no feeling ([[Practice Never Moves an AI Commander's Mood]]).
+  The background campaign keeps its own separate estimate of flight results.
   A player example can suggest a trial. Two positive personal attempts, which may be practice,
   and sufficient recent evidence are needed to establish a discovery. Recent personal field
   results get more weight. A serious field failure or two consecutive poor results can retire it.

@@ -1,6 +1,18 @@
 import { panelInk } from './panelInk.ts';
 import { starfarerStyle } from './starfarerStyle.ts';
 
+/** A counter's plain button, and its row of actions with the teal one: the Unionmaster's as well as the envoys'. */
+export const counterButton = `min-height:0;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:.68em;position:relative;appearance:none;padding:0;letter-spacing:.03em;
+ font:inherit;color:var(--text);cursor:pointer;border:1px solid #53677c;background:#132437;text-shadow:none;border-radius:0;box-shadow:none;touch-action:manipulation`;
+export const counterActions = `#envoy .evActions{display:flex;flex-wrap:wrap;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
+#envoy .evActions p{font-size:1.04em;color:#a8bdc9}
+#envoy .evLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
+#envoy .evActions .evWarning{flex:1 1 10em}
+#envoy .evActions .evWarning,#envoy .evProblem{color:var(--gold);font-size:1.12em}
+#envoy .evActions button,#envoy .cnMastery button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
+#envoy button.evPrimary,#envoy .evConfirm button[data-pay]{background:linear-gradient(164deg,#215653,#143c3b);border-color:#62bdb1;color:#a0f8e3}
+#envoy .evPrimary span{display:flex;align-items:center;gap:.58em;border-left:1px solid #56958e;padding-left:1em;margin-left:.55em;color:var(--gold)}`;
+
 export const envoyStyle = `
 #envoy{
  ${panelInk}
@@ -14,8 +26,7 @@ export const envoyStyle = `
 #envoy :is(button,b,strong,h1,h2,h3,p){margin:0;font-weight:400;font-style:normal}
 #envoy p{font-size:1em}
 #envoy :is(h1,h2,h3){font-family:var(--title);text-transform:uppercase;line-height:1;letter-spacing:.025em}
-#envoy button{min-height:0;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:.68em;position:relative;appearance:none;padding:0;letter-spacing:.03em;
- font:inherit;color:var(--text);cursor:pointer;border:1px solid #53677c;background:#132437;text-shadow:none;border-radius:0;box-shadow:none;touch-action:manipulation}
+#envoy button{${counterButton}}
 #envoy button:disabled{cursor:default;opacity:.52}
 #envoy button:enabled:hover{border-color:var(--gold);filter:brightness(1.12)}
 #envoy button:enabled:active{filter:brightness(1.25)}
@@ -107,14 +118,7 @@ export const envoyStyle = `
 #envoy #sfCard .sfTraits:has(.evIssue) ul{flex:none}
 #envoy .evConfirm .evBalance{color:var(--ice);margin-top:.7em}
 #envoy .evTraits svg{width:1.74em;height:1.74em;flex:none;color:var(--light)}
-#envoy .evActions{display:flex;flex-wrap:wrap;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
-#envoy .evActions p{font-size:1.04em;color:#a8bdc9}
-#envoy .evLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
-#envoy .evActions .evWarning{flex:1 1 10em}
-#envoy .evActions .evWarning,#envoy .evProblem{color:var(--gold);font-size:1.12em}
-#envoy .evActions button,#envoy .cnMastery button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
-#envoy button.evPrimary,#envoy .evConfirm button[data-pay]{background:linear-gradient(164deg,#215653,#143c3b);border-color:#62bdb1;color:#a0f8e3}
-#envoy .evPrimary span{display:flex;align-items:center;gap:.58em;border-left:1px solid #56958e;padding-left:1em;margin-left:.55em;color:var(--gold)}
+${counterActions}
 #envoy #evPin[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 #envoy .evConfirm{margin:auto;position:fixed;inset:0;width:min(90vw,31em);border:1px solid #7e96a9;color:var(--text);background:var(--plate);box-shadow:var(--raised);padding:1.6em;font:clamp(14px,2.1dvh,30px)/1.48 Space,sans-serif}
 #envoy .evConfirm h3{font-size:2.1em;margin:.4em 0}

@@ -3,9 +3,14 @@ import { test } from 'node:test';
 import { artAt } from '../platform/art.ts';
 import { faces, loadedFaces } from '../platform/fonts.ts';
 import { STYLE } from './menuLook.ts';
-import { pauseStyle } from './pauseStyle.ts';
+import { pauseStyle, focusInk, tabInk } from './pauseStyle.ts';
 import { briefingStyle } from './briefingStyle.ts';
 import { outcomeStyle } from './outcomeStyle.ts';
+import { unionStyle } from './unionStyle.ts';
+import { exchangeStyle } from './exchangeStyle.ts';
+import { arrangeStyle } from './unionArrange.ts';
+import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
+import { inspectionActionInk, selectedTabInk } from './starfarerSurface.ts';
 import { typeInk } from './panelInk.ts';
 import { deployedAt } from './pausedForTests.ts';
 import { fieldInventory, inspectItem } from './pauseInventory.ts';
@@ -52,7 +57,7 @@ test('page and worker request the same three approved assets for headings, label
 
 test('the portable ID, campaign, briefing and debrief share the same heading, label and reading roles', () => {
   assert.equal(typeInk, '--title:Barlow, sans-serif;--label:Space, sans-serif;--reading:DM, monospace;');
-  for (const style of [STYLE, pauseStyle, briefingStyle, outcomeStyle]) {
+  for (const style of [STYLE, pauseStyle, briefingStyle, outcomeStyle, unionStyle]) {
     assert.ok(style.includes(typeInk));
     for (const role of ['title', 'label', 'reading']) assert.ok(style.includes(`var(--${role})`));
   }
@@ -79,4 +84,32 @@ test('weapon inspection marks only the measured stats as readings, leaving the f
   assert.ok(html.includes('<b>Magazine</b>'));
   assert.ok(html.includes('<b class="pReading">188 RPM</b>'));
   assert.ok(html.includes('<b class="pReading">1.56 s</b>'));
+});
+
+test('the Union hall, Unionmaster and fitting tray reuse the kit controls and separate labels from readings', () => {
+  for (const treatment of [
+    focusInk,
+    tabInk,
+    inspectionCloseInk,
+    inspectionCrossInk,
+    inspectionActionInk,
+    selectedTabInk,
+  ]) {
+    assert.ok(pauseStyle.includes(treatment));
+    assert.ok(unionStyle.includes(treatment));
+  }
+  assert.match(tabInk, /text-transform:uppercase/);
+  // The Unionmaster's rack, card and hold are the faction exchange's own rules.
+  assert.ok(
+    unionStyle.includes(exchangeStyle.replaceAll('#envoy[data-market]', '#envoy').replaceAll('#envoy', '#unionHall')),
+  );
+  assert.match(STYLE, /#envoy \.fxHold,#unionHall \.fxHold\) \.cgGrid\{/);
+  assert.match(unionStyle, /#unionHall small\{[^}]*var\(--label\)/);
+  assert.match(unionStyle, /#unionHall \.uhItem\{[^}]*var\(--title\)/);
+  assert.match(unionStyle, /#unionHall :is\(\.uhNumber,[^{]*\{font-family:var\(--reading\)/);
+  assert.match(unionStyle, /#unionHall input::placeholder\{[^}]*var\(--label\)/);
+  assert.match(pauseStyle, /:is\(#pause,#unionHall\) \.sfReading b\{[^}]*var\(--reading\)/);
+  for (const side of ['top', 'right', 'bottom', 'left'])
+    assert.ok(unionStyle.includes('env(safe-area-inset-' + side + ')'));
+  assert.doesNotMatch(arrangeStyle, /#unionHall\[data-fitting\]\{[^}]*max-height:100dvh/);
 });

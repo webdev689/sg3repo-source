@@ -24,10 +24,19 @@ export interface Visitor extends Omit<Here, 'title'> {
   /** Their account's username; null for a guest. */
   readonly account: string | null;
   readonly name: string;
+  readonly tag?: string;
   /** The title they wear, as it reads; absent for none. */
   readonly title?: string;
   readonly level: number;
   readonly faction?: 'crimson' | 'jovian' | 'saturnian' | 'dorset';
+}
+
+// The shared room's legacy wire has one display string. Extract only an
+// authenticated callsign followed by the exact Union suffix, leaving the
+// name used for invitations, wardrobe lookup and the roster untouched.
+function callsign(text: string) {
+  const tagged = /^([A-Za-z0-9_-]{3,18}) \[([A-Z]{4})\]$/u.exec(text);
+  return tagged ? { name: tagged[1]!, tag: tagged[2]! } : { name: text };
 }
 
 export class CourtLink {
@@ -126,6 +135,12 @@ export class CourtLink {
     this.alone();
   }
 
+  /** Resolve only the account named by the Company, without advancing anyone's glide. */
+  commander(account: string): Pick<Visitor, 'name' | 'tag'> | undefined {
+    const present = this.others.find(({ person }) => person.account === account);
+    return present && callsign(present.person.name);
+  }
+
   /** Everyone else in the city, where to draw them now. */
   roster(): readonly Visitor[] {
     const now = this.clock.now();
@@ -136,7 +151,7 @@ export class CourtLink {
       look: person.look,
       id: String(person.player),
       account: person.account,
-      name: person.name,
+      ...callsign(person.name),
       level: person.level,
       // The latest status and insignia take effect at once, even if motion is interpolating older samples.
       ...(busy && { busy }),

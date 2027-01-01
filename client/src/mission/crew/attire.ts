@@ -2,9 +2,12 @@
 // field, cut for the crew's own rig. Every patch sits in the garment's own coordinates, as the militia's does, so it
 // stays on its panel through all eight views and every clip.
 import { factions } from '../../../../shared/crew/portrait.ts';
+import type { Sigil } from '../../../../shared/union/types.ts';
 import { attireFrom, defaults } from '../../../../shared/crew/look.ts';
+import { colour, palette } from '../../platform/cloth.ts';
+import { unionCoat } from '../../platform/unionCoat.ts';
 import { courtWear } from './courtWear.ts';
-import { colour, militia, palette } from './militia.ts';
+import { militia } from './militia.ts';
 
 /** A set of clothes: how each panel is painted, and the ramps the blade's finished cels are recoloured with. */
 export interface Garment extends Pick<typeof militia, 'jacket' | 'trousers'> {
@@ -15,8 +18,11 @@ export interface Garment extends Pick<typeof militia, 'jacket' | 'trousers'> {
   readonly hem?: number;
   readonly lining?: readonly number[];
   readonly padded?: boolean;
-  readonly boards?: boolean;
+  /** Shoulder boards in the service's brass, or in a metal of their own. */
+  readonly boards?: boolean | readonly number[];
   readonly mantle?: boolean;
+  /** Deep turned-back cuffs that stand out from the wrist. */
+  readonly cuffs?: boolean;
   sleeve(side: number, j: number, u: number, tone: number, skin: readonly number[]): number;
   forearm(side: number, j: number, u: number, tone: number, skin: readonly number[]): number;
 }
@@ -182,10 +188,10 @@ const attires: Readonly<Record<(typeof factions)[number], Garment>> = {
 };
 const fatigues: Garment = { ...militia, suit: militia.canvas, legs: militia.ash };
 
-/** The clothes of `outfit` that are painted a panel at a time; nothing for the Commander's own three, which are not. */
-export const garmentOf = (outfit: number): Garment | undefined =>
-  outfit === defaults.outfit
-    ? fatigues
-    : outfit >= attireFrom
-      ? attires[factions[outfit - attireFrom]!]
-      : courtWear[outfit];
+/** The clothes of `outfit` that are painted a panel at a time; nothing for the Commander's own three, which are not.
+ *  A Union's sigil puts its service dress over any of them. */
+export function garmentOf(outfit: number, mark?: Sigil): Garment | undefined {
+  if (mark) return unionCoat(mark);
+  if (outfit === defaults.outfit) return fatigues;
+  return outfit >= attireFrom ? attires[factions[outfit - attireFrom]!] : courtWear[outfit];
+}

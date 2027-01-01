@@ -377,7 +377,9 @@ export function nextOrder(state: ChartState) {
             : 'View ' + state.world.name
           : id === 'warp'
             ? 'Warp to ' + state.world.name
-            : 'Only your leader warps';
+            : state.union
+              ? 'Only Union officers warp'
+              : 'Only your leader warps';
   const blocked = !!refused || id === 'held';
   return { id, title, blocked, back };
 }

@@ -1,3 +1,4 @@
+import { buildAvenue, onAvenue } from './unionAvenue.ts';
 import { colours, northFracture } from './courtIndustry.ts';
 import { courtAnnex, onWing } from './courtAnnex.ts';
 import { districts } from '../../../shared/crew/districts.ts';
@@ -26,6 +27,7 @@ export function courtBoundary(x: number, z: number) {
     offset = Math.abs(Math.abs(x) - 15.5);
   return (
     onWing(x, z) ||
+    onAvenue(x, z) ||
     onLookout(x, z) ||
     (Math.abs(x) <= 25.11 && depth <= 25.11) ||
     (depth >= 24 && depth <= 71.5 && offset <= (depth < 32 ? 2.66 : 10.5))
@@ -177,6 +179,7 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
     const wing = new DistrictMesh(city, 'north', lettering);
     courtAnnex(wing);
     install(wing, 'Watch Mess and east gallery');
+    buildAvenue(city, lettering, install);
   }
   if (city.parts.some((part) => part.id === 'Sol memorial')) {
     raiseMemorial(city, vertices);

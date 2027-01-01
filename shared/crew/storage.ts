@@ -21,9 +21,8 @@ import {
   salvage,
   transferFit,
   type SupplyKind,
-  validGrid,
-  validLegacyGrid,
 } from '../cargo.ts';
+import { validStorageGrid } from './validateStorage.ts';
 import { moveAndStack } from '../stackMove.ts';
 import {
   type Address,
@@ -110,15 +109,24 @@ export function gunItem(gun: Gun): CargoItem {
   };
 }
 
-export function loadAboard(grids: Storage, item: CargoItem) {
-  let grid = grids[vessel]!;
+// Only fresh arrays under construction are writable. Caller-owned holds may
+// also back the old desk or an uncommitted transaction.
+type MutableGrid = { width: number; height: number; items: CargoSlot[] };
+function appendAboard(grid: MutableGrid, item: CargoItem) {
   let slot = firstFit(grid, item);
   if (!slot) {
-    grid = { ...grid, height: grid.height + rack.height };
-    slot = firstFit(grid, item);
+    const height = grid.height + rack.height;
+    slot = firstFit({ ...grid, height }, item);
+    if (!slot) throw Error('Could not stow this item.');
+    grid.height = height;
   }
-  if (!slot) throw Error('Could not stow this item.');
-  grids[vessel] = { ...grid, items: [...grid.items, slot] };
+  grid.items.push(slot);
+}
+export function loadAboard(grids: Storage, item: CargoItem) {
+  const hold = grids[vessel]!;
+  const grid = { ...hold, items: hold.items.slice() };
+  appendAboard(grid, item);
+  grids[vessel] = grid;
 }
 
 const intact = (value: unknown) => {
@@ -130,9 +138,10 @@ const whole = (n: unknown): n is number => typeof n === 'number' && Number.isSaf
 function mappedStorage(crew: Roster) {
   const { goods = [], itemSerial = 0 } = crew;
   intact(whole(itemSerial) && Array.isArray(goods));
-  const grids: Storage = { [vessel]: { ...rack, items: [] } };
+  const grids: Record<string, MutableGrid> = { [vessel]: { ...rack, items: [] } };
   const equipped = new Map<string, string>();
-  for (const person of aboard(crew)) {
+  const carriers = aboard(crew);
+  for (const person of carriers) {
     const record = starfarerRecord(person, crew.commander)!;
     const { width, height } = packSize(record);
     grids[person.id] = { width, height, items: [] };
@@ -168,11 +177,12 @@ function mappedStorage(crew: Roster) {
     if (!Object.hasOwn(grids, where)) return void pending.push(item);
     const grid = grids[where]!;
     const slot = { ...item, x, y, ...(turned !== undefined && { turned }) };
-    const height =
-      where === vessel
-        ? Math.max(grid.height, Math.ceil((y + footprint(slot, slot.turned).height) / rack.height) * rack.height)
-        : grid.height;
-    grids[where] = { ...grid, height, items: [...grid.items, slot] };
+    if (where === vessel)
+      grid.height = Math.max(
+        grid.height,
+        Math.ceil((y + footprint(slot, slot.turned).height) / rack.height) * rack.height,
+      );
+    grid.items.push(slot);
   };
   const ids = new Set<string>();
   for (const entry of goods) {
@@ -200,10 +210,10 @@ function mappedStorage(crew: Roster) {
     intact(gun.locked === undefined || typeof gun.locked === 'boolean');
     const item = gunItem(gun);
     const key = equipped.get(item.id);
-    if (key) grids[key] = { ...grids[key]!, items: [{ ...item, x: 0, y: 0 }] };
+    if (key) grids[key]!.items = [{ ...item, x: 0, y: 0 }];
     else place(item, gun.stowed);
   }
-  return { grids, pending };
+  return { grids, pending, carriers };
 }
 
 /** Older crews could keep bulk stacks in a pack. Relics and cores occupied one square.
@@ -225,7 +235,7 @@ export function migrateCargo(crew: Roster) {
   };
   for (const [where, grid] of Object.entries(grids)) {
     if (!grid.items.some((item) => enlarged(item) || item.count > stackLimit(item, where))) continue;
-    intact(validLegacyGrid(grid));
+    intact(validStorageGrid(grid, true));
     const fixed: CargoSlot[] = [],
       growing: CargoSlot[] = [],
       moving: CargoSlot[] = [];
@@ -253,13 +263,28 @@ export function migrateCargo(crew: Roster) {
 
 /** Also validates the manifest on save import. Never write or give a serial for inspecting it. */
 export function storageOf(crew: Roster): Storage {
-  const { grids, pending } = mappedStorage(crew);
-  for (const grid of Object.values(grids)) intact(validGrid(grid));
-  for (const item of pending) loadAboard(grids, item);
-  // Keep space for an unload when every existing rack is full. Rearranging one item cannot grow a sparse hold.
+  const { grids, pending, carriers } = mappedStorage(crew);
+  for (const grid of Object.values(grids)) intact(validStorageGrid(grid));
   const hold = grids[vessel]!;
-  if (aboard(crew).some(({ id }) => grids[id]!.items.some((item) => !firstFit(hold, item))))
-    grids[vessel] = { ...hold, height: hold.height + rack.height };
+  for (const item of pending) appendAboard(hold, item);
+  // Test each footprint once against the unchanged hold. A repeated serial
+  // always fails firstFit, even if a different item of this size would fit.
+  const fits = new Set<string>();
+  let serials: Set<string> | undefined;
+  for (const { id } of carriers)
+    for (const item of grids[id]!.items) {
+      const { width, height } = footprint(item);
+      const size = width + '/' + height;
+      if (fits.has(size)) {
+        serials ??= new Set(hold.items.map((slot) => slot.id));
+        if (!serials.has(item.id)) continue;
+      } else if (firstFit(hold, item)) {
+        fits.add(size);
+        continue;
+      }
+      hold.height += rack.height;
+      return grids;
+    }
   return grids;
 }
 
@@ -507,20 +532,22 @@ export function stowStock(
   const limit = stackLimit({ kind, tier }, to);
   if (!limit) throw Error('Keep faction rewards in vessel storage.');
   let more = count;
-  const slots = dest.items.map((item) => {
-    if (!more || item.count >= limit || item.kind !== kind || item.tier !== tier || !!item.locked !== locked)
-      return item;
+  const slots = dest.items.slice();
+  for (let i = 0; more && i < slots.length; i++) {
+    const item = slots[i]!;
+    if (item.count >= limit || item.kind !== kind || item.tier !== tier || !!item.locked !== locked) continue;
     const take = Math.min(more, limit - item.count);
     more -= take;
-    return { ...item, count: item.count + take };
-  });
-  grids[to] = { ...dest, items: slots };
+    slots[i] = { ...item, count: item.count + take };
+  }
+  const grid = { ...dest, items: slots };
+  grids[to] = grid;
   while (more) {
     const count = Math.min(more, limit);
     const loose = { id: 'i' + (++serial).toString(36), kind, tier, count, ...(locked && { locked }) };
-    if (to === vessel) loadAboard(grids, loose);
+    if (to === vessel) appendAboard(grid, loose);
     else {
-      const slot = firstFit(grids[to], loose);
+      const slot = firstFit(grid, loose);
       if (!slot) throw Error('Make room there first.');
       slots.push(slot);
     }

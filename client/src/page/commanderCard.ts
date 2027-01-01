@@ -93,7 +93,7 @@ function balances(record: CommandRecord | null, bank?: CommandBank, crewSaid = t
       const item = { kind, tier: 0 };
       return `<span>${lootIcon(item)} ${lootName(item)} <b>${balance(held[kind])}</b></span>`;
     })
-    .join('')}</span>`;
+    .join('')}<span data-writs hidden></span></span>`;
 }
 
 function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFaction, archive?: EvidenceBook) {
@@ -119,7 +119,11 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
 function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank?: CommandBank) {
   const context = pauseContext(run);
   const location =
-    context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
+    context === 'city'
+      ? (run.frigate?.name ?? 'Sol Court')
+      : context === 'vessel'
+        ? (run.vesselName ?? DEFAULT_VESSEL)
+        : 'Raum';
   const checkpoint = recordActions[run.save] ?? location;
   return `${line('Campaign record', (bank ? balances(null, bank, crewSaid) : '') + (profile ? resourceButton : ''))}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}

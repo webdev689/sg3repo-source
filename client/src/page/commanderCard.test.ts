@@ -114,6 +114,16 @@ test('Shops & resources follows the live hall, wallet and field controls, even a
   assert.doesNotMatch(pausedCard(pausedAt('wake', { context: 'intro' }), freshPrefs(false)), /fundOpen|fundCard/);
 });
 
+test('aboard a Union frigate the pause menu names it and its planet, its controls and the way to the shops', () => {
+  const run = pausedAt('orbit', { context: 'city', frigate: { name: 'Night Ledger', planet: 'Cress' } });
+  const html = pausedCard(run, freshPrefs(false), false, null, crew);
+  assert.match(html, /Cress <b>\/<\/b> Night Ledger/);
+  assert.match(html, /Galaxy map at the table<\/th><td>E \/ M/);
+  assert.match(html, /Union hall<\/th><td>Tab/);
+  assert.match(html, /Leave the frigate by its airlock to reach Sol Court\./);
+  for (const gone of ['Board vessel', 'City directory', 'You’re in Sol Court']) assert.ok(!html.includes(gone), gone);
+});
+
 test('a city visitor without a campaign pledge sees the route and the Crew requirement', () => {
   for (const record of [null, crew]) {
     const city = pausedAt('orbit', { context: 'city' });
