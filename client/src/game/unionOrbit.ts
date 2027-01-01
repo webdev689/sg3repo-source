@@ -53,7 +53,7 @@ export function unionFlight(
     visible.push({
       id,
       capital: formation.foundry,
-      vessel: formation.name,
+      vessel: formation.foundry + ' frigate',
       pledge: formation.foundry,
       paint: formation.paint,
       unionSigil: formation.sigil,

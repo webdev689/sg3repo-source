@@ -11,6 +11,8 @@ function meter(name: string, value: number, max = 100, low = false) {
 export const idIcon =
   '<svg class="sfIdIcon" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 1h22v16H1zM14 6h6m-6 4h5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M6 4h4v5H6zM4 10h8v4H4z"/></svg>';
 
+export const closeCaption = 'Close <i aria-hidden="true"></i>';
+
 export function inspectionTitle(
   prefix: 'chat' | 'cg' | 'sf' | 'sfItem' | 'sfGun' | 'cc' | 'ccLog' | 'fund' | 'ev' | 'ti' | 'so' | 'fo',
   label: string,
@@ -18,7 +20,7 @@ export function inspectionTitle(
 ) {
   return `<div class="sfTop"><h2 id="${prefix}Title">${icon} ${label}</h2>
  <div class="sfWing" aria-hidden="true">${crest}</div>
- <button id="${prefix}Close" type="button" ${prefix === 'fo' ? 'data-fo="close"' : 'autofocus'} aria-label="Close ${label}">Close <i aria-hidden="true"></i></button></div>`;
+ <button id="${prefix}Close" type="button" ${prefix === 'fo' ? 'data-fo="close"' : 'autofocus'} aria-label="Close ${label}">${closeCaption}</button></div>`;
 }
 
 /** Only the opening's search has a team to name: on a mission, as aboard, a soldier stands under their faction. */

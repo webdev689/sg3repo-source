@@ -317,6 +317,22 @@ export function promptBounds(city: CityHud, w: number) {
   return { x: x * ratio, y: y * ratio, w: b * ratio, h: height * ratio };
 }
 
+export function actionPrompt(ctx: Ink, w: number, city: CityHud, mode: Mode, action: string) {
+  const key = mode.touch ? 'Tap' : mode.padMode ? 'A' : 'E';
+  const bounds = promptBounds(city, w);
+  const scale = (w * city.view.ratio) / city.view.width;
+  ctx.save();
+  ctx.scale(scale, scale);
+  drawPrompt(ctx, key + '   ' + action, {
+    left: bounds.x / scale,
+    right: (bounds.x + bounds.w) / scale,
+    center: (bounds.x + bounds.w * 0.5) / scale,
+    top: bounds.y / scale,
+    touch: mode.touch,
+  });
+  ctx.restore();
+}
+
 export function conversationPrompt(
   ctx: Ink,
   w: number,
@@ -325,9 +341,9 @@ export function conversationPrompt(
   art: Art,
   near: Person,
   signal: Signal,
+  index = near.id === unionmaster ? unionTarget : envoyIndex(near.id),
 ) {
   const { x, y, b, height, width, unit } = speakerPlate(city);
-  const index = near.id === unionmaster ? unionTarget : envoyIndex(near.id);
   const cells = [fieldCell(mode.touch ? '' : mode.padMode ? 'A' : 'E', mode.touch ? 'TAP' : 'SPEAK', C.ice)];
   const action = stripWidth(cells);
   const panel = Math.round(b / unit) - action - 3;

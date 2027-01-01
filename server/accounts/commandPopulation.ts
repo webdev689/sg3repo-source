@@ -384,7 +384,9 @@ export async function population(database: Db, requested: number, opening = fals
         delete record.hold;
         disposition(index, record);
       });
-    if (row?.opening && row.hour >= hour) {
+    // Radio and roster reads must not spend a saved fleet's Credits between turns.
+    // Only the register can request a same-hour opening. A new hour still runs normally.
+    if (opening && row?.opening && row.hour >= hour) {
       if (!(await unions.installed(database, records, row, now))) continue;
     } else if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;

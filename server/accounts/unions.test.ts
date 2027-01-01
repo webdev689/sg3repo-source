@@ -13,7 +13,8 @@ import { unionTags } from './unionTags.ts';
 import { pay } from './earnings.ts';
 import { deleteSave, keepSave } from './saves.ts';
 import { stay } from './places.ts';
-import { population } from './commandPopulation.ts';
+import { population, startWatch } from './commandPopulation.ts';
+import { HOUR } from './limits.ts';
 import { snapshot, DAY } from './unionStore.ts';
 import type { Statement } from './database.ts';
 
@@ -412,6 +413,25 @@ test('a paid run racing a dismissal settles on the old roster before the leader 
   assert.equal(left.tag, '');
   assert.equal(left.writs, 17);
   assert.equal(await made.rows('union_events'), 0);
+});
+
+test('a cold fleet read leaves an existing watch untouched until the first Union visit', async () => {
+  const { visitor, database } = world();
+  const captain = await visitor('Captain', 55);
+  const original = JSON.stringify(startWatch());
+  await database
+    .prepare('INSERT INTO command_population(id,hour,body) VALUES(1,?1,?2)')
+    .bind(Math.floor(now / HOUR), original)
+    .run();
+  const before = await population(database, now);
+  const row = await database.prepare('SELECT body FROM command_population WHERE id=1').first<{ body: string }>();
+  assert.equal(row?.body, original);
+  assert.equal((await snapshot(database, now)).revision, 0);
+  const visit = await captain.ask();
+  assert.ok(visit.view.directory.length);
+  const after = await population(database, now);
+  assert.ok(after.some((record, index) => record.bank < before[index]!.bank));
+  assert.deepEqual(await population(database, now, true), after);
 });
 
 test('a mid-watch install runs one recruiting round against real balances without repeating departures', async () => {

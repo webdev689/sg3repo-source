@@ -9,7 +9,7 @@ import {
 import { roomPlans, roomQuote, layoutOf } from '../../../shared/union/plans.ts';
 import { PLANETS } from '../../../shared/war/galaxy.ts';
 import { SKY_WORLDS, chartLabel, skyWorld } from '../platform/skyCatalog.ts';
-import { type Desk, heading, metric, text, info, placeName, progress } from './unionDesk.ts';
+import { type Desk, reading, heading, metric, text, info, placeName, progress } from './unionDesk.ts';
 import { plural } from './quantity.ts';
 import { art } from './unionArt.ts';
 
@@ -23,21 +23,21 @@ function project(desk: Desk) {
   const credits = Number(desk.pledge);
   const ready = Number.isSafeInteger(credits) && credits > 0 && credits <= max;
   const leader = desk.foreman;
-  return `${heading(ship ? 'Upgrade to tier ' + (ship.level + 1) : 'Commission a frigate', metric(fund) + ' / ' + metric(cost) + ' Cr')}
- ${progress(fund, cost)}
+  return `${heading(ship ? 'Upgrade to tier ' + (ship.level + 1) : 'Commission a frigate', reading(metric(fund) + ' / ' + metric(cost) + ' Cr'))}
+ ${progress(fund, cost, 'Union fund')}
  ${
    left
      ? `<p>Contributions stay in the Union fund. ${plural(left, 'Credit')} still needed.</p>
  <div class="uhActions"><input inputmode="numeric" autocomplete="off" data-model="pledge" aria-label="Credits to pledge" placeholder="Credits" value="${text(desk.pledge)}">
  ${desk.button('Max', () => (desk.pledge = String(max)), { disabled: !max })}
- ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + plural(credits, 'Credit') + ' to this project permanently?', !ready, 'primary')}</div>`
+ ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + plural(credits, 'Credit') + ' to this project permanently?', !ready, 'uhPrimary')}</div>`
      : leader
        ? desk.action(
            ship ? 'Upgrade frigate' : 'Commission frigate',
            { type: ship ? 'upgrade' : 'frigate' },
            'Spend ' + metric(cost) + ' from the Union fund?',
            false,
-           'primary',
+           'uhPrimary',
          )
        : '<p>Fully funded. An officer or leader can complete the order.</p>'
  }`;
@@ -48,7 +48,7 @@ export function frigate(desk: Desk) {
   const { ship } = own;
   const crew = formations.find((row) => row.tag === own.tag)?.aboard ?? [];
   const board = desk.passage
-    ? desk.action('Board frigate', { type: 'board' }, undefined, false, 'primary')
+    ? desk.action('Board frigate', { type: 'board' }, undefined, false, 'uhPrimary')
     : '<p>Board from the Unionmaster or your vessel.</p>';
   const atHome = desk.aboard;
   const paint = desk.dirty ? desk.paint : (ship?.paint ?? own.sigil.tint);
@@ -80,12 +80,12 @@ export function frigate(desk: Desk) {
    desk.light = n;
  })}
  <div class="uhLight" style="--light:${tints[light]}"></div>
- <div class="uhActions">${desk.action('Apply colors', { type: 'style', paint, light }, undefined, !desk.dirty, 'primary')}${desk.button('Discard', () => (desk.dirty = false), { disabled: !desk.dirty })}</div>`
+ <div class="uhActions">${desk.action('Apply colors', { type: 'style', paint, light }, undefined, !desk.dirty, 'uhPrimary')}${desk.button('Discard', () => (desk.dirty = false), { disabled: !desk.dirty })}</div>`
      : ''
  }
  ${
    ship
-     ? `${heading('Flying alongside', crew.length + (crew.length === 1 ? ' ship' : ' ships'))}
+     ? `${heading('Flying alongside', plural(crew.length, 'ship'))}
  ${crew.map((person) => `<div class="uhRecord"><span>${desk.who(person.id)}</span><small>${text(person.vessel || person.foundry)}</small></div>`).join('') || '<p>No one aboard.</p>'}`
      : ''
  }
@@ -147,7 +147,7 @@ export function chart(desk: Desk) {
    })
    .join('')}</div>
  <small>Current orbit · ${text(chartLabel(ship.planet))}</small></section>
- <section>${heading('Plot course', destinations.length + ' worlds')}
+ <section>${heading('Plot course', reading(destinations.length) + ' worlds')}
  <div class="uhActions">${desk.search('a world or system')}${desk.button('Locate ship', () => {
    desk.planet = ship.planet;
    desk.query = '';
@@ -164,15 +164,15 @@ export function chart(desk: Desk) {
      .join('') || '<p>No matches.</p>'
  }</div>
  ${heading(placeName(planet), placeName(PLANETS.get(planet)?.terrain ?? 'Sol Court'))}
- <div class="uhStats">${info('Home port', placeName(own.home))}${info('Rally', placeName(own.goal))}${info('Frigates', String(ships.length))}</div>
+ <div class="uhStats">${info('Home port', placeName(own.home), false)}${info('Rally', placeName(own.goal), false)}${info('Frigates', String(ships.length))}</div>
  ${
    desk.foreman
-     ? `<div class="uhActions">${desk.action('Travel', { type: 'jump', planet }, 'Take the frigate and everyone aboard to ' + placeName(planet) + '?', ship.planet === planet, 'primary')}
+     ? `<div class="uhActions">${desk.action('Travel', { type: 'jump', planet }, 'Take the frigate and everyone aboard to ' + placeName(planet) + '?', ship.planet === planet, 'uhPrimary')}
  ${desk.action('Make home', { type: 'home', planet }, 'Set ' + placeName(planet) + ' as the home port?', own.home === planet)}
  ${desk.action('Call rally', { type: 'rally', planet }, 'Call Union members and allies to ' + placeName(planet) + ' for three days?')}</div>`
      : '<p>Ask your leader or an officer to set a course.</p>'
  }
- ${ships.map((row) => `<div class="uhRecord"><b>${text(row.name)} <em>[${text(row.tag)}]</em></b><small>${row.aboard.length} aboard</small></div>`).join('')}</section></div>`;
+ ${ships.map((row) => `<div class="uhRecord"><b>${text(row.name)} <em>[${text(row.tag)}]</em></b><small>${reading(row.aboard.length)} aboard</small></div>`).join('')}</section></div>`;
 }
 
 function roomChooser(desk: Desk) {
@@ -197,7 +197,7 @@ function roomChooser(desk: Desk) {
     chooser +
     `<div class="uhStats">${info('Union stores', String(pieces - donating))}${info('Personal', String(donating - buying))}${info('Buy', String(buying))}</div>
   <p>${pieces} fittings · ${donating} donated permanently. Placement is free.${me.writs < cost ? ' Earn ' + plural(cost - me.writs, 'more Writ') + '.' : ''}</p>
-  <div class="uhActions">${desk.action('Install ' + plan + ' · ' + metric(cost) + ' Writs', { type: 'furnish', plan, cost, donating }, message, me.writs < cost, 'primary')}
+  <div class="uhActions">${desk.action('Install ' + plan + ' · ' + reading(metric(cost) + ' Writs'), { type: 'furnish', plan, cost, donating }, message, me.writs < cost, 'uhPrimary')}
   ${desk.button('Back to manual', () => (desk.plan = undefined))}</div>`
   );
 }
@@ -257,7 +257,7 @@ export function builder(desk: Desk) {
           () => {
             desk.arranging = true;
           },
-          { css: 'primary' },
+          { css: 'uhPrimary' },
         )
       : ''
   }${desk.action('Undo last edit', { type: 'undo' })}<small>Keep the main aisles clear</small></div>
@@ -272,11 +272,11 @@ export function builder(desk: Desk) {
          { type: 'move', id: moving.id, x, z, turn },
          undefined,
          !valid || (moving.x === x && moving.z === z && moving.turn === turn),
-         'primary',
+         'uhPrimary',
        ) +
        desk.action('Store', { type: 'store', id: moving.id }) +
        desk.button('Cancel', () => (desk.moving = 0))
-     : desk.action('Place', { type: 'place', kind, x, z, turn }, undefined, !canPlace, 'primary')
+     : desk.action('Place', { type: 'place', kind, x, z, turn }, undefined, !canPlace, 'uhPrimary')
  }</div>
  ${heading('Union stores', 'Shared')}
  <div class="uhInventory">${fittings
@@ -292,12 +292,12 @@ export function builder(desk: Desk) {
          selected: !moving && kind === prop,
          css: 'mkTile',
          note: String(own.stock[prop] ?? 0),
-         label: 'Choose ' + prop,
+         label: 'Choose ' + prop + ' · ' + (own.stock[prop] ?? 0) + ' in stores',
        },
      ),
    )
    .join('')}</div>
- <p>You own ${me.owned[kind] ?? 0} × ${kind}. Give it to the Union before placing it.</p>
+ <p>You own ${reading(me.owned[kind] ?? 0)} × ${kind}. Give it to the Union before placing it.</p>
  <div class="uhActions">${desk.action('Donate ' + kind, { type: 'donate', kind }, 'Give one ' + kind + ' to the Union permanently?', !me.owned[kind])}
  ${desk.counter ? desk.link('Market', 'Buy props') : '<small>Visit the Unionmaster aboard for more.</small>'}</div>
  </section></div>`;

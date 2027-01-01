@@ -8,6 +8,34 @@ import { chart, frigate } from './unionFrigate.ts';
 import { equipment, market } from './unionMarket.ts';
 import { archive, charter, directory, invitations, members, recruit } from './unionSocial.ts';
 
+test('the archive, charter, market and inventory agree on single counts and currency shortfalls', () => {
+  const state = createRegistry(12);
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 1000, ai: false });
+  const desk = new Desk();
+  desk.place = 'vendor';
+  const visitor = register(state, { id: 'visitor', name: 'Tern', foundry: 'Dorset', credits: 499, ai: false });
+  desk.view = view(state, visitor.id);
+  assert.match(charter(desk), /Earn 1 more Credit to apply/);
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
+  act(state, pilot.id, { type: 'pledge', credits: 1 });
+  pilot.writs = pilot.earned = 9;
+  act(state, pilot.id, { type: 'purchase', item: 'banner' });
+  desk.view = view(state, pilot.id);
+  desk.view.union!.applications.push(visitor.id);
+  assert.match(members(desk), />1 application</);
+  desk.view.union!.applications.pop();
+  assert.match(market(desk), /aria-label="Union banner · 6 Writs"[^>]*data-stock="6 W"/);
+  assert.match(archive(desk), /1 day<.*pledged 1 Credit toward/s);
+  assert.match(invitations(desk), /class="uhNumber">1 Union<\/span> ·/);
+  assert.match(equipment(desk), />1 type</);
+  desk.slot = 'lamp';
+  assert.match(market(desk), /Earn 1 more Writ from/);
+  state.day++;
+  desk.view = view(state, pilot.id);
+  assert.match(archive(desk), />2 days</);
+});
+
 test('a former member can change personal gear and crew without reopening Union services', () => {
   const state = createRegistry(0);
   const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 1000, ai: false });
@@ -40,7 +68,7 @@ test('a former member can change personal gear and crew without reopening Union 
   function press(row: string, label: string) {
     desk.keys = [];
     const html = equipment(desk);
-    const section = html.split(/<div class="uhRow">|<article>/).find((entry) => entry.includes(row));
+    const section = html.split(/<div class="uhRow"[^>]*>|<article[^>]*>/).find((entry) => entry.includes(row));
     assert.ok(section);
     const target = [...section.matchAll(/data-act="(\d+)"[^>]*>([^<]*)<\/button>/g)].find(
       (match) => match[2] === label,
@@ -103,19 +131,15 @@ test('officers find commanders by name and invite the selected identity with the
   assert.doesNotMatch(roster, /\b(?:AI|Player|Human|Bot)\b/i);
 });
 
-test('one of a thing is said as one, and a world goes by its name', () => {
+test('one Credit or Union is said as one, and a world goes by its name', () => {
   const state = createRegistry(0);
-  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 499, ai: false });
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 9000, ai: false });
   const guest = register(state, { id: 'guest', name: 'Arden', foundry: 'Dorset', credits: 0, ai: false });
   const desk = new Desk();
   desk.place = 'vendor';
-  desk.view = view(state, pilot.id);
-  assert.match(charter(desk), /Earn 1 more Credit to apply/);
-  pilot.credits = 9000;
   act(state, pilot.id, { type: 'apply' });
   act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
   act(state, guest.id, { type: 'request', tag: 'FIRE' });
-  pilot.writs = pilot.earned = 23;
   pilot.owned.sofa = 1;
   act(state, pilot.id, { type: 'pledge', credits: 5999 });
   desk.pledge = '1';
@@ -124,11 +148,7 @@ test('one of a thing is said as one, and a world goes by its name', () => {
     desk.view = view(state, pilot.id);
   };
   shown();
-  assert.match(archive(desk), /1 day</);
-  assert.match(invitations(desk), /1 Union ·/);
-  assert.match(members(desk), /Recruit · 1 application</);
-  assert.match(market(desk), /Earn 1 more Writ from/);
-  assert.match(equipment(desk), /1 type</);
+  assert.match(members(desk), />1 application</);
   assert.match(frigate(desk), /> ?1 Credit still needed|\. 1 Credit still needed/);
   const pledge = [...frigate(desk).matchAll(/data-act="(\d+)"[^>]*>([^<]*)</g)].findLast(
     (match) => match[2] === 'Pledge',

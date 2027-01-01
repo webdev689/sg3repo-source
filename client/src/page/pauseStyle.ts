@@ -12,6 +12,9 @@ import { bannerStyle } from './commanderBanner.ts';
 import { artAt } from '../platform/art.ts';
 import { starfarerStyle } from './starfarerStyle.ts';
 
+export const focusInk = `outline:2px solid #affff4;outline-offset:-3px;z-index:2`;
+export const tabInk = `flex:1;background:transparent;color:#a8bed0;font:1.62em/1 var(--title);letter-spacing:.025em;height:2.07em;gap:.46em;border:0;box-shadow:none`;
+
 export const pauseStyle = `
 /* The two confirmation cards replace Pause. Keep their choices legible at the smallest field size. */
 #panel.view-clear .card{
@@ -51,7 +54,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause button:disabled{opacity:.45;cursor:default}
 #pause button:active:not(:disabled){filter:brightness(1.35)}
 @media (hover:hover){#pause button:hover:not(:disabled){border-color:var(--gold);filter:brightness(1.17)}}
-#pause :is(button,input,[tabindex]):focus-visible,#panel[data-pad] #pause :is(button,input,[tabindex]):focus{outline:2px solid #affff4;outline-offset:-3px;z-index:2}
+#pause :is(button,input,[tabindex]):focus-visible,#panel[data-pad] #pause :is(button,input,[tabindex]):focus{${focusInk}}
 #pause kbd{display:inline-grid;place-items:center;padding:.14em .42em;min-width:1.65em;color:#dce9f2;font:1em/1.18 var(--small);border:1px solid #60798c;background:#182c3d;border-radius:.2em;box-shadow:0 2px #080f17}
 #pause :is(h2,h3,h4){text-transform:uppercase}
 #pause h2,#pause h3{font:2em/1.05 var(--title);letter-spacing:${kit.headingTrack}em}
@@ -79,7 +82,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause nav{display:flex;align-items:center;position:relative;flex:none;background:#0a1522;border-block:1px solid var(--line)}
 #pause nav kbd{position:absolute;pointer-events:none;z-index:3;font-size:.85em;margin:0 1.25em}
 #pause nav kbd:last-child{right:0}
-#pause .pTab{flex:1;background:transparent;color:#a8bed0;font:1.62em/1 var(--title);letter-spacing:.025em;height:2.07em;gap:.46em;border:0;box-shadow:none}
+#pause .pTab{${tabInk}}
 #pause .pTab+.pTab:before{content:'';position:absolute;left:0;height:44%;width:1px;background:var(--line)}
 #pause .pTab .pSymbol{height:.95em}
 #pause .pTab[aria-selected=true]{color:var(--gold);background:linear-gradient(0deg,#463628,#222328 90%);box-shadow:inset 0 -3px var(--gold)}

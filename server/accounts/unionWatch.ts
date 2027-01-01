@@ -221,8 +221,11 @@ export function saveRegister(
     ...pagesFor(database, world, stamp),
     database
       .prepare(
-        `UPDATE command_vessels SET body=json_set(body,'$.crew.credits',json_extract(entry.value,'$[1]'),
- '$.crew.unionKit',json(json_extract(entry.value,'$[2]'))) FROM json_each(?2) AS entry
+        `UPDATE command_vessels SET body=CASE
+ WHEN json_type(body,'$.crew.unionKit') IS NULL AND json_extract(entry.value,'$[2]') IS NULL
+ THEN json_set(body,'$.crew.credits',json_extract(entry.value,'$[1]'))
+ ELSE json_set(body,'$.crew.credits',json_extract(entry.value,'$[1]'),
+ '$.crew.unionKit',json(json_extract(entry.value,'$[2]'))) END FROM json_each(?2) AS entry
  WHERE pilot=json_extract(entry.value,'$[0]') AND ${committed} AND CASE WHEN json_valid(body) THEN
  (json_extract(body,'$.crew.credits') IS NOT json_extract(entry.value,'$[1]')
  OR json_extract(body,'$.crew.unionKit') IS NOT json_extract(entry.value,'$[2]')) ELSE 0 END`,

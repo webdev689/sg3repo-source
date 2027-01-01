@@ -64,4 +64,11 @@ for (const plan of roomPlans)
     run({ ...order, cost: 0, donating: 0 });
     assert.equal(ship.props.length, fresh.pieces);
     assert.equal(ada.spent, fresh.cost);
+    assert.equal(house.log[0]!.text, 'Ada installed ' + plan + '.');
+    run({ type: 'undo' });
+    house.stock.sofa = house.stock.sofa! - 1;
+    const one = quote();
+    assert.equal(one.donating, 1);
+    run({ ...order, cost: one.cost, donating: 1 });
+    assert.match(house.log[0]!.text, /donated 1 piece\.$/);
   });

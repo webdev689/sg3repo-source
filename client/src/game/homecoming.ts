@@ -14,7 +14,7 @@ import { CourtRack, courtSamples } from './courtSamples.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { gestureStamp, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
+import { gestureStamp, street, directory, actionPrompt, conversationPrompt, promptBounds } from './courtHud.ts';
 import { cityGuide, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { courtSeat, courtUse, residentInReach } from './courtUse.ts';
@@ -194,7 +194,7 @@ export async function createHomecoming(
     const start = t < HOME_TIMING.control;
     const transfer = start && frame.departure === undefined ? landingSignal(t) : -1;
     const awake = !start && frame.departure === undefined;
-    if (t >= HOME_TIMING.skip && room.draw(target, ctx, frame, view)) return;
+    if (t >= HOME_TIMING.skip && room.draw(target, ctx, frame, view, signal, art)) return;
     if (frame.pulse) city.pulse = scene.city.pulse = frame.pulse;
     else {
       delete city.pulse;
@@ -408,27 +408,8 @@ export async function createHomecoming(
         motion.draw(ctx, 'speak', null);
         motion.draw(ctx, 'caption', () => drawCaption(ctx, space, caption), 5);
       } else if (action && hud) {
-        const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
-        const bounds = promptBounds(hud, w);
-        const scale = (w * hud.view.ratio) / hud.view.width;
         motion.draw(ctx, 'caption', null);
-        motion.draw(
-          ctx,
-          'speak',
-          () => {
-            ctx.save();
-            ctx.scale(scale, scale);
-            drawPrompt(ctx, key + '   ' + action.name, {
-              left: bounds.x / scale,
-              right: (bounds.x + bounds.w) / scale,
-              center: (bounds.x + bounds.w * 0.5) / scale,
-              top: bounds.y / scale,
-              touch: frame.touch,
-            });
-            ctx.restore();
-          },
-          4,
-        );
+        motion.draw(ctx, 'speak', () => actionPrompt(ctx, w, hud, mode, action.name), 4);
       } else if (near && hud) {
         motion.draw(ctx, 'caption', null);
         motion.draw(ctx, 'speak', () => conversationPrompt(ctx, w, hud, mode, art, near, signal), 4);

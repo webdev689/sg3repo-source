@@ -1,7 +1,7 @@
 import { fittings, stock, validPlacement } from '../../../shared/union/catalog.ts';
 import type { Prop } from '../../../shared/union/types.ts';
 import type { UnionDraft } from '../platform/union.ts';
-import { text, type Desk } from './unionDesk.ts';
+import { text, reading, type Desk } from './unionDesk.ts';
 import { art } from './unionArt.ts';
 
 export function adjust(desk: Desk, across: number, along: number) {
@@ -44,7 +44,7 @@ export function arrange(desk: Desk, draft: UnionDraft, close: () => void) {
             desk.placing = here.kind;
             desk.turn = here.turn;
           },
-          { css: 'primary' },
+          { css: 'uhPrimary' },
         )
       : origin
         ? desk.action(
@@ -52,17 +52,17 @@ export function arrange(desk: Desk, draft: UnionDraft, close: () => void) {
             { type: 'move', id, x, z, turn },
             undefined,
             !valid || (origin.x === x && origin.z === z && origin.turn === turn),
-            'primary',
+            'uhPrimary',
           )
         : held
-          ? desk.action('Place', { type: 'place', kind, x, z, turn }, undefined, !valid, 'primary')
+          ? desk.action('Place', { type: 'place', kind, x, z, turn }, undefined, !valid, 'uhPrimary')
           : personal
             ? desk.action(
                 'Donate ' + kind,
                 { type: 'donate', kind },
                 'Give one ' + kind + ' to the Union permanently?',
                 false,
-                'primary',
+                'uhPrimary',
               )
             : desk.counter
               ? desk.button(
@@ -71,23 +71,23 @@ export function arrange(desk: Desk, draft: UnionDraft, close: () => void) {
                     desk.slot = kind;
                     desk.select('Market');
                   },
-                  { css: 'primary' },
+                  { css: 'uhPrimary' },
                 )
               : '';
   return `<div class="uhArrange">
- <div class="uhTray"><div><small>${status} · ${x}, ${z} · ${turn * 90}°</small><b>${named(kind)}</b></div>${desk.button('Floor plan', () => (desk.arranging = false))}${desk.button('Done', close, { css: 'primary' })}</div>
+ <div class="uhTray"><div><small>${status} · ${reading(x + ', ' + z + ' · ' + turn * 90 + '°')}</small><b class="uhItem">${named(kind)}</b></div>${desk.button('Floor plan', () => (desk.arranging = false))}${desk.button('Done', close, { css: 'uhPrimary' })}</div>
  <div class="uhPad">${nudge('Toward window', '↑', 0, -1)}${nudge('Move left', '←', -1, 0)}${nudge('Move right', '→', 1, 0)}${nudge('Toward airlock', '↓', 0, 1)}</div>
  <div class="uhTools">${controls}${desk.button('Rotate', () => (desk.turn = (turn + 1) % 4))}${origin ? desk.action('Store', { type: 'store', id }) : ''}${desk.action('Undo', { type: 'undo' })}</div>
  <div class="uhTray uhRack" data-scroll="props">${fittings
    .map((prop) =>
      desk.button(
-       art(prop, house.sigil) + '<span>' + prop + ' × ' + (house.stock[prop] ?? 0) + '</span>',
+       art(prop, house.sigil) + '<span>' + prop + ' × ' + reading(house.stock[prop] ?? 0) + '</span>',
        () => {
          desk.moving = 0;
          desk.placing = prop;
          desk.turn = 0;
        },
-       { label: 'Preview ' + prop, selected: prop === kind && !id },
+       { label: 'Preview ' + prop + ' · ' + (house.stock[prop] ?? 0) + ' in stores', selected: prop === kind && !id },
      ),
    )
    .join('')}</div>
@@ -97,14 +97,15 @@ export const arrangeStyle = `
 #stage:has(#unionHall[data-fitting]) #panel{visibility:hidden}
 #unionHall[data-fitting]::backdrop{background:transparent}
 #unionHall[data-fitting] .uhContent{background:transparent;clip-path:none}
-#unionHall[data-fitting]{width:100vw;height:100dvh;max-height:100dvh}
-#unionHall .uhArrange{position:absolute;pointer-events:none;
- inset:max(2.5%,env(safe-area-inset-top)) max(2.5%,env(safe-area-inset-right)) max(2.5%,env(safe-area-inset-bottom)) max(2.5%,env(safe-area-inset-left))}
+#unionHall[data-fitting]{width:100vw;height:100dvh}
+#unionHall .uhArrange{position:absolute;inset:2.5%;pointer-events:none}
 #unionHall .uhArrange :is(button,.uhTray){pointer-events:auto}
 #unionHall .uhTray,#unionHall .uhTools,#unionHall .uhPad{display:flex;align-items:center;gap:.44em;position:absolute;max-width:100%}
 #unionHall .uhTray,#unionHall .uhArrange output:not(:empty){background:#06111de8;padding:.58em .8em;border-left:2px solid var(--gold);color:var(--ice)}
 #unionHall .uhTray:first-child{left:0;top:0}
 #unionHall .uhTray:first-child div{padding-right:1em}
+#unionHall .uhTray:first-child button{flex:none;width:auto;white-space:nowrap}
+#unionHall .uhTools button{width:auto}
 #unionHall .uhPad{bottom:6.6em;left:0;display:grid;grid-template-columns:repeat(3,3.3em)}
 #unionHall .uhPad button{padding:0;font-size:1.22em;min-height:max(38px,2.32em)}
 #unionHall .uhPad button:first-child{grid-column:2}
@@ -115,7 +116,13 @@ export const arrangeStyle = `
 #unionHall .uhRack{bottom:0;left:50%;transform:translateX(-50%);overflow:auto;width:max-content;touch-action:pan-x}
 #unionHall .uhRack button{flex:none;flex-direction:column;min-width:6.4em;padding:.35em;gap:.1em}
 #unionHall .uhRack svg{width:2.6em;height:2.6em}
-#unionHall .uhRack span{font-size:.83em;text-transform:capitalize}
-#unionHall .uhArrange output{position:absolute;right:0;top:0}
-@media(max-width:760px){#unionHall .uhArrange output{top:5.8em;left:0;right:auto}#unionHall .uhTray:first-child{width:100%}#unionHall .uhTray:first-child div{flex:1}#unionHall .uhTray:first-child button{padding:.45em}}
+#unionHall .uhRack button>span{font-size:.83em;text-transform:capitalize}
+#unionHall .uhArrange output{position:absolute;right:0;top:0;max-width:35vw;overflow-wrap:anywhere}
+@media(max-width:760px),(max-height:410px){#unionHall .uhArrange output{top:4.55em;left:0;right:auto;max-width:27vw}#unionHall .uhTray:first-child{width:100%}#unionHall .uhTray:first-child div{flex:1}#unionHall .uhTray:first-child button{padding:.45em}}
+@media(max-height:370px){#unionHall .uhArrange output{font-size:.88em;top:5.25em;max-width:35vw;padding:.3em .45em}
+#unionHall .uhArrange output:not(:empty){padding:.3em .45em}
+#unionHall .uhPad,#unionHall .uhTools{bottom:6em}
+#unionHall .uhTools{display:grid;grid-template-columns:repeat(2,auto)}
+#unionHall .uhTools button{padding-inline:.55em}
+#unionHall .uhPad button{min-height:34px}}
 `;

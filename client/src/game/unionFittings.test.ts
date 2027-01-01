@@ -5,6 +5,7 @@ import { fittings, validPlacement } from '../../../shared/union/catalog.ts';
 import type { Frigate, Placement } from '../../../shared/union/types.ts';
 import { seatedAt } from '../gpu/courtAnnex.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
+import { diff, dot } from '../gpu/raumPath.ts';
 import type { City } from '../gpu/raumData.ts';
 import { buildUnionDeck, deckStations, type UnionDeck } from '../gpu/unionDeck.ts';
 import { clear } from './courtGuide.ts';
@@ -79,6 +80,29 @@ test('Any single furnishing filling every tile leaves all four stations and the 
     for (let n = 0; n < 320; n++) {
       const pos = dutyAt(0, n * 0.5);
       assert.ok(clear(deck.city.blocks, pos.x, pos.z), kind);
+    }
+  }
+});
+
+test('a turned banner shows its sigil and every preview fits between the title and tray', () => {
+  const ship: Frigate = { foundry: 'Jovian', level: 1, paint: 0, light: 0, planet: 'raum', props: [] };
+  const room = buildUnionDeck(site, ship, sigil);
+  const preview = new FittingPreview();
+  for (const kind of fittings) {
+    for (let turn = 0; turn < 4; turn++) {
+      const { camera, vertices } = preview.compose(room, ship, sigil, { kind, id: 0, x: -6, z: 4, turn });
+      if (kind === 'banner') assert.ok(Math.abs(camera.front[turn % 2 ? 0 : 2]) > 0.4);
+      let top = 1,
+        bottom = 0;
+      for (let i = 0; i < vertices.length; i += 12) {
+        const offset = diff([vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], camera.eye);
+        const depth = dot(offset, camera.front);
+        assert.ok(depth > 0);
+        const y = 0.5 - dot(offset, camera.up) / (2 * depth * Math.tan(camera.fov / 2));
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      assert.ok(top >= 0.19 && bottom <= 0.75, [kind, turn, top, bottom].join(' '));
     }
   }
 });

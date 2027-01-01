@@ -18,13 +18,14 @@ export type Tab =
   | 'Archive'
   | 'Invites';
 export const metric = (n: number) => n.toLocaleString('en-US');
+export const reading = (value: string | number) => `<span class="uhNumber">${value}</span>`;
 export const heading = (title: string, detail = '') =>
   `<div class="uhHeading"><h2>${title}</h2><i></i><small>${detail}</small></div>`;
-export const info = (title: string, detail: string) =>
-  `<div class="uhInfo"><small>${title}</small><strong>${detail}</strong></div>`;
+export const info = (title: string, detail: string, numeric = true) =>
+  `<div class="uhInfo"><small>${title}</small><strong${numeric ? ' class="uhNumber"' : ''}>${detail}</strong></div>`;
 export const placeName = (name: string) => text(name ? name.charAt(0).toUpperCase() + name.slice(1) : 'None');
-export const progress = (n: number, goal: number) =>
-  `<progress value="${Math.min(n, goal)}" max="${goal}">${n} / ${goal}</progress>`;
+export const progress = (n: number, goal: number, label: string) =>
+  `<progress aria-label="${text(label)}" value="${Math.min(n, goal)}" max="${goal}">${n} / ${goal}</progress>`;
 interface Options {
   label?: string;
   disabled?: boolean;
@@ -196,7 +197,7 @@ export class Desk {
     const pages = Math.ceil(entries.length / limit);
     this.page = Math.max(0, Math.min(this.page, pages - 1));
     const first = this.page * limit;
-    return `${pages > 1 ? `<div class="uhActions">${this.button('Previous', () => this.page--, { disabled: this.page === 0 })}<small>Page ${this.page + 1} / ${pages} · ${entries.length} results</small>${this.button('Next', () => this.page++, { disabled: this.page === pages - 1 })}</div>` : ''}${entries
+    return `${pages > 1 ? `<div class="uhActions">${this.button('Previous', () => this.page--, { disabled: this.page === 0 })}<small>Page ${reading(this.page + 1 + ' / ' + pages)} · ${reading(entries.length)} results</small>${this.button('Next', () => this.page++, { disabled: this.page === pages - 1 })}</div>` : ''}${entries
       .slice(first, first + limit)
       .map(draw)
       .join('')}`;

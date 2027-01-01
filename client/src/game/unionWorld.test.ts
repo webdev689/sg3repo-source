@@ -21,6 +21,7 @@ import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { courtWalk } from './courtWalk.ts';
 import type { CommanderView } from './commanderView.ts';
 import { deckStation, dutyAt, UnionRoom } from './unionRoom.ts';
+import type { Signal } from '../mission/arms/painter.ts';
 import { fittings, validPlacement } from '../../../shared/union/catalog.ts';
 import type { Frigate, Formation } from '../../../shared/union/types.ts';
 import { unionFlight } from './unionOrbit.ts';
@@ -383,7 +384,7 @@ test('each read of the register keeps the escorts already drawn, until someone a
   const view = { third: false, court: () => ({ cam, yaw: 0 }) } as unknown as CommanderView;
   const pen = { save() {}, restore() {} } as unknown as OffscreenCanvasRenderingContext2D;
   const look = () => {
-    room.draw({ width: 1280, height: 720 } as GPUTexture, pen, frame, view);
+    room.draw({ width: 1280, height: 720 } as GPUTexture, pen, frame, view, {} as Signal, []);
     return wings.at(-1);
   };
   const first = look();

@@ -90,7 +90,12 @@ test('a dawn pledge survives a late private load, catch-up and the next committe
       .bind('p' + index)
       .first<{ body: string }>();
     if (index === 2 || index === 3) assert.equal(saved!.body, originals[index]);
-    else assert.equal((JSON.parse(saved!.body) as Vessel).crew.credits, records[index]!.bank);
+    else {
+      const { crew } = JSON.parse(saved!.body) as Vessel;
+      assert.equal(crew.credits, records[index]!.bank);
+      if (index === 0) assert.deepEqual(crew.unionKit?.equipped, ['insignia']);
+      else assert.equal(Object.hasOwn(crew, 'unionKit'), false);
+    }
   }
   const next = await watchRegister(database, records, 26, now);
   assert.equal(next.state.unions['COLD']!.fund, total);
@@ -117,6 +122,7 @@ test('charter and pledge charge an existing cold ship and a retained ship identi
   await embark(database, cold, [0]);
   assert.equal(fresh.bank, 2200 - 500 - world.state.count['pledged']!);
   assert.equal(cold[0]!.hold!.crew.credits, retained[0]!.hold!.crew.credits);
+  for (const fleet of [cold, retained]) assert.equal(Object.hasOwn(fleet[0]!.hold!.crew, 'unionKit'), false);
 });
 
 test('receipts straddling UTC midnight wait for dawn, preserve retirements and close yesterday exactly once', async () => {
