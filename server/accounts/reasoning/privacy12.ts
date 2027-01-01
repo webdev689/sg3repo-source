@@ -53,7 +53,9 @@ const credentials =
   /\b(?:(?:access|entry|door|locker|security|login|backup|recovery|authentication|one[ -]?time|verification|bank|keypad|unlock|wallet|personal|alarm|garage)[ -]?(?:code|pass|pin|password|key)|pass[ -]?(?:phrase|word|code)|private key|secret key|recovery phrase|security answer|security question|account id|api key|access token|auth token|identity card|passport number)\b/i;
 const confidentiality =
   /\b(?:(?:a|the|my|your|our|his|her|their|this|that) (?:personal|private|secret|confidential) (?:word|phrase|code|call ?sign|route|detail|information|vocabulary|nickname|language|message|address|name|key|note|password|number|identity|meaning|data|history|alias)s?|(?:keep|mark) (?:it|this|that|the following) (?:a secret|private|confidential)|(?:do not|don't|never) (?:tell|show|repeat|share|reveal|announce|send|pass|disclose) (?:anyone|anybody|others|this|that|it|my|the crew)|(?:my|his|her|their|(?:speaker|member|player|user|someone else|person|passenger|caller)'s) (?:private |secret |personal )?(?:pin|callsign|call sign|real name|full name|identity|address|date of birth))\b/i;
+const identifiers =
+  /\b(?:(?:my|your|our|his|her|their) (?:old |former |new |current |previous )?(?:call ?sign|hiding place)|(?:my|your|his|her|their) (?:older |younger |little |big )?(?:brother|sister|mother|father|son|daughter|mom|dad|grandmother|grandfather|uncle|aunt|nephew|niece|wife|husband|partner|cousin)(?:'s (?:real |full )?name| (?:is|was) (?:named|called))|between (?:you and me|us)|just between (?:us|ourselves))\b/i;
 export function protectedInput(line: string) {
   const words = line.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
-  return credentials.test(words) || confidentiality.test(words) || personal.test(words);
+  return credentials.test(words) || confidentiality.test(words) || personal.test(words) || identifiers.test(words);
 }

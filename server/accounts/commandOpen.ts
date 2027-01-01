@@ -1,3 +1,5 @@
+import { relations18 } from './reasoning/relations18.ts';
+import { dispatch18 } from './reasoning/dispatch18.ts';
 import { contextual18, return18 } from './reasoning/return18.ts';
 import { everyday18, uncertainty18 } from './reasoning/everyday18.ts';
 import { protectedInput } from './reasoning/privacy12.ts';
@@ -33,7 +35,7 @@ import {
 // language notebook, never a source of flight receipts, orders or online identity.
 import { imagineKnown, type Idea } from './commandOpenIdeas.ts';
 import { normalize, people, privateData, distress, CARE } from './commandCasualRead.ts';
-import { clears, forgetOne } from './commandForget.ts';
+import { clears, forgetOne, forgets } from './commandForget.ts';
 import { formsIn, heardForms, inForm, validForms } from './commandForms.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { POPULATION, identity, nameOf } from './commandPopulation.ts';
@@ -334,7 +336,7 @@ export function converse(state: Notebook, id: number, day: number, line: string,
   if (!raw) return clarify();
   if (distress.test(normalize(raw))) return { text: CARE, kind: 'private' };
   const thought = respond(state, id, day, raw, mode);
-  if (!mode || thought.kind === 'private') return thought;
+  if (!mode || thought.kind === 'private' || thought.kind === 'withheld') return thought;
   const { forms = [], ...notes } = state;
   const heard = !['private', 'forgot', 'forget', 'retire'].includes(thought.kind) ? raw : '';
   const kept = heardForms(forms, heard, JSON.stringify(notes));
@@ -353,6 +355,35 @@ function shape(book: Notebook, forms: string[]) {
 }
 function respond(state: Notebook, id: number, day: number, raw: string, mode: number): Thought {
   let normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+  // Resolve a deletion even when its rider ("don't share it") is itself
+  // private. The request is never interpreted as a fresh learning example.
+  const deletion = normal.split(/(?<=[.!?])\s+|[,;]\s+(?=(?:please )?(?:don't|do not|never|keep)\b)/)[0]!;
+  if (
+    deletion !== normal &&
+    !clears(normal) &&
+    forgets(deletion) &&
+    /^(?:please )?(?:never|don't|do not|keep|please keep)\b/.test(normal.slice(deletion.length).replace(/^[\s,;]+/, ''))
+  )
+    normal = deletion;
+  // Explicit revocation also applies between the issue of a one-shot
+  // permission and the caller's delivery attempt. Never record the line.
+  if (
+    !clears(normal) &&
+    (offered12(state) || pending17(state)) &&
+    /\b(?:(?:don't|do not|never|stop) (?:tell|show|repeat|share|sharing|pass|passing|send|sending|relay|teach)|keep (?:it|this|that|[^.!?]{1,42}) (?:private|confidential|between us)|cancel (?:it|that|the message))\b/.test(
+      normal,
+    )
+  ) {
+    if (mode !== 0) {
+      if (state.memory12) state.memory12.offer = -1;
+      if (state.culture) state.culture.offer = -1;
+      state.domain = 'none';
+    }
+    return {
+      kind: 'withheld',
+      text: 'I’ve cancelled the pending handoff. Any earlier deliveries stay with their recipients.',
+    };
+  }
   if (!clears(normal) && (privateData.test(normal) || protectedInput(normal)))
     return { text: 'Keep personal details off the radio. I can’t share private information.', kind: 'private' };
   const book = mode === 0 ? notebook() : state;
@@ -381,7 +412,8 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
   if (mode === 4) {
     const turns = book.turns;
     book.turns = Math.min(turns + 1, 10000000);
-    const reference = return18(book, normal) ?? contextual18(book, normal);
+    const reference =
+      dispatch18(book, normal) ?? relations18(book, normal) ?? return18(book, normal) ?? contextual18(book, normal);
     if (typeof reference === 'string') normal = reference;
     const practice =
       (typeof reference === 'object' ? reference : undefined) ??

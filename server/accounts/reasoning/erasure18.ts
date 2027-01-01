@@ -27,6 +27,11 @@ export function eraseMeaning(book: Notebook, term: string) {
   book.words = book.words.filter(([name, value]) => !match(name, value));
   eraseSpeech(book, match);
   remove12(book, (name, relation, value) => relation === 'means' && match(name, value));
+  remove12(
+    book,
+    (name, relation, value) =>
+      (relation === 'glossary' || relation === 'message') && name.startsWith('word for ') && key === literal(value),
+  );
   book.facts.facts = book.facts.facts.filter(
     ([name, relation, value]) =>
       literal(name) !== key ||
@@ -91,7 +96,8 @@ export function eraseAdditional(book: Notebook, names: Set<string>) {
 export function eraseNickname(book: Notebook, term: string) {
   const names = new Set<string>();
   for (const [subject, relation, value] of book.memory12?.rows ?? []) {
-    if (subject === term && relation === 'name') names.add(value);
+    if ((subject === term && relation === 'name') || (subject === term + ' name' && relation === 'message'))
+      names.add(value);
   }
   const social = book.social;
   social.facts = social.facts.filter(([kind, key, value]) => {
@@ -101,7 +107,9 @@ export function eraseNickname(book: Notebook, term: string) {
   });
   if (!names.size) return false;
   const remove = (item: string, relation: string, value: string) =>
-    (item === term && relation === 'name') || (value === term && relation === 'kind' && names.has(item));
+    (item === term && relation === 'name') ||
+    (item === term + ' name' && relation === 'message' && names.has(value)) ||
+    (names.has(item) && (relation === 'kind' || relation === 'means') && literal(value) === term);
   remove12(book, remove);
   book.facts.facts = book.facts.facts.filter(([item, rel, value]) => !remove(item, rel, value));
   const orphan = (word: string) => [...names].some((name) => hit(word, name));

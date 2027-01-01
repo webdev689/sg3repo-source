@@ -55,11 +55,15 @@ function phrase(term: unknown, size: number) {
     !refusalForLine(foldedLine(term))
   );
 }
+// A navigational noun is safe as a complete label. "Stop" still cannot
+// appear as a command in a payload or as part of a longer label.
+export const memoSubject = (value: string) =>
+  /^(?:next|first|last|final|planned) stop$/.test(value) || singleValue(value);
 const safe = (subject: string, relation: string, object: string) =>
   phrase(subject, 48) &&
   phrase(relation, 32) &&
   phrase(object, 84) &&
-  (relation !== 'message' || (singleValue(subject) && singleValue(object)));
+  (relation !== 'message' || (memoSubject(subject) && singleValue(object)));
 const maximum = 72;
 const capacity = 6800;
 export function validMemory12(value: unknown, pilot: number, day: number, turns: number): value is Memory12 {
@@ -205,7 +209,13 @@ export function learn12(book: Page12, claims: Claim[], source = -1, when = book.
         discard(memory, memory.rows.indexOf(row));
         continue;
       }
-      if (same || (previous.has(row) && !negative && (correction || changing.has(relation)))) row[4] |= 2;
+      if (
+        same ||
+        (previous.has(row) &&
+          !negative &&
+          (correction || changing.has(relation) || (relation === 'is' && subject.startsWith('favorite '))))
+      )
+        row[4] |= 2;
     }
     memory.rows.unshift([subject, relation, object, when, flag, source]);
     memory.offer = relation === 'message' && source < 0 && !flag ? book.turns : -1;
@@ -262,7 +272,14 @@ export function remove12(book: Page12, match: (subject: string, relation: string
   return removed;
 }
 export function forget12(book: Page12, subject: string) {
-  return remove12(book, (name, _relation, value) => name === subject || value === subject);
+  return remove12(
+    book,
+    (name, relation, value) =>
+      name === subject ||
+      value === subject ||
+      relation === 'keeps ' + subject ||
+      (name === 'word for ' + subject && (relation === 'glossary' || relation === 'message')),
+  );
 }
 
 // Share only an explicitly labeled message, once per requested delivery. A

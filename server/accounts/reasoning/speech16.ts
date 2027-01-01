@@ -1,3 +1,5 @@
+import { demonstration, practiceQuery, practiceReadings } from './speech16Transfer.ts';
+import { attributeGuess } from './dialect18Properties.ts';
 import { placeholders, languageRequest } from './speech16Requests.ts';
 import { privateTerm } from './privacy12.ts';
 // Local language lessons. No delivery, world update or gameplay path accepts a
@@ -209,8 +211,11 @@ function forget(book: Page, query: string): Thought | undefined {
   const rules = patterns(book.speech.rows);
   const selected =
     nextTo(book) && /^(?:that|it|that example|that phrase|that lesson|that pattern)$/.test(key)
-      ? rules.filter((rule) => rule === priorRule(book, rules))
-      : rules.filter((rule) => identifies(rule, key));
+      ? rules.filter(
+          (rule) =>
+            rule.evidence.length === 1 && book.speech!.last.some((i) => book.speech!.rows[i] === rule.evidence[0]),
+        )
+      : rules.filter((rule) => identifies(rule, key) || (rule.evidence.length === 1 && rule.right.join(' ') === key));
   if (!all && !selected.length) return;
   const remove = new Set(selected.flatMap((rule) => rule.evidence));
   const rows = all ? [] : book.speech.rows.filter((row) => !remove.has(row));
@@ -245,8 +250,24 @@ function respond(
   if (short) return short;
   const lookup = languageRequest(query);
   if (!question && !lookup) {
-    const learned = teach(book, query, day);
+    const demo = demonstration(query);
+    if (demo === false) return clarify('I need a direct example without personal details or orders.');
+    const learned = teach(book, demo ?? query, day);
     if (learned) return learned;
+  }
+  const guess = attributeGuess(book, query);
+  if (guess) return guess;
+  // An attempted exercise must not become a new world fact on a miss.
+  const drill = practiceQuery(query);
+  if (drill && (book.speech || !lookup)) {
+    if (!safe(drill.value)) return decline();
+    if (book.speech && phrase(drill.value)) {
+      const options = practiceReadings(book.speech.rows, drill.value, drill.back);
+      const result = render(book, options, drill.back);
+      if (result && result.answer && drill.short) result.text = result.answer;
+      if (result) return result;
+    }
+    if (!lookup) return clarify('I need another example before I can try that.');
   }
   const use =
     /^(?:(?:can|could|would) you )?(?:use|try|put) (.+?) (?:in|inside) (?:a |an |one )?(?:new |original |different )?(?:sentence|example|phrase|line)$/.exec(
@@ -276,6 +297,12 @@ function respond(
         : undefined
       : rules.find((rule) => identifies(rule, key));
     if (match) return { kind: 'source', text: explain(match) };
+    if (nextTo(book) && book.speech?.last.length === 2 && /^(?:that|it|this|that pattern)?$/.test(key)) {
+      const examples = book.speech.last
+        .map((i) => book.speech!.rows[i]!)
+        .map(([a, b]) => '“' + a + '” for “' + b + '”');
+      return { kind: 'source', text: 'I used two examples you gave me, ' + list(examples) + '.' };
+    }
     return;
   }
   if (use) {

@@ -1,3 +1,4 @@
+import { crewCue } from './reasoning/dispatch18.ts';
 import { mechanismLine } from './commandMechanism.ts';
 // Account-private Company. These notes follow a specific player and a specific
 // pilot across watches. The public career never sees this state.
@@ -34,7 +35,7 @@ export function privateChoice(line: string, previous: Thread | undefined, topic:
   if (topic === 'trials') return false;
 
   // A valid, explicit handoff can include field vocabulary such as "wingmate".
-  if (messageFor(line)) return true;
+  if (messageFor(line) || crewCue(line)) return true;
   if (
     /^(?:(?:a |leave a )?(?:message|memo|note) for (?:the )?(?:next |other )?(?:crew|team|pilot|commander|wingmate|squad)\b|(?:who|what|where|did|was|is|someone) .{0,85}\b(?:message|memo|crew note)\b)/.test(
       line,

@@ -1,10 +1,11 @@
 // A custom word can have different senses in different places. Extract the
 // context before the pair, so it never turns into an argument of the word.
 import type { Notebook, Thought } from '../commandOpen.ts';
-import { learn12, type Fact } from './memory12.ts';
+import { learn12, remove12, type Fact } from './memory12.ts';
 import { noun12, phrase12 } from './learn12Lexicon.ts';
-import { privateTerm, authority, forbidden } from './privacy12.ts';
+import { privateTerm, authority, forbidden, singleValue } from './privacy12.ts';
 import { hit, trim, unique } from './schema.ts';
+import { spokenLesson } from './idioms18.ts';
 
 export const local = 'means at ';
 export function keyOf(words: string) {
@@ -29,7 +30,7 @@ export function setting(query: string) {
   const body = head?.[3] ?? query;
   const spot = match?.[2] ?? '';
   const where =
-    /^(?:here|there|time of day|words|fresh words|plain english|other words|local jargon|english|notes|language|dialect|slang|lingo|jargon|record|example|instance)$/.test(
+    /^(?:here|there|time of day|(?:your own |plain |ordinary |simple |fresh |different |other )?(?:words|terms)|plain english|local jargon|english|notes|language|dialect|slang|lingo|jargon|record|example|instance)$/.test(
       spot,
     )
       ? ''
@@ -100,6 +101,7 @@ export function scopedLesson(
   )
     return;
   if (/^(?:we|i) (?:call|name|nickname) (?:my|our) /.test(body)) return;
+  const spoken = spokenLesson(body, where);
   const named = namePair.exec(body);
   const social =
     /^(?:the |an? |our )?([a-z-]+(?: [a-z-]+)?) (?:uses?|used) (?:the )?(?:word |phrase |term )(.+?) (?:for|to mean) (.+)$/.exec(
@@ -107,9 +109,9 @@ export function scopedLesson(
     );
   const quote = /^(?:the |an? )([a-z-]+(?: [a-z-]+)?) who says (.+?) means (.+)$/.exec(body);
   const group = quote ?? social;
-  const place = group?.[1] ?? where;
-  const pair = place && !named && !group ? idiom.exec(body) : undefined;
-  if (!pair && !named && !group) return;
+  const place = spoken?.place ?? group?.[1] ?? where;
+  const pair = place && !named && !group && !spoken ? idiom.exec(body) : undefined;
+  if (!spoken && !pair && !named && !group) return;
   if (
     pair &&
     !/\b(?:means|stands for|translates to|shorthand|slang|way of saying)\b/.test(body) &&
@@ -117,10 +119,15 @@ export function scopedLesson(
     !/\b[a-z-]+s are [a-z-]+s$/.test(body)
   )
     return;
-  if (named && !place && (!named[1]!.includes(' ') || /^(?:it|that|this|them|him|her|this one)$/.test(named[1]!)))
+  if (
+    !spoken &&
+    named &&
+    !place &&
+    (!named[1]!.includes(' ') || /^(?:it|that|this|them|him|her|this one)$/.test(named[1]!))
+  )
     return;
-  const name = (group?.[2] ?? named?.[2] ?? pair![1]!).replace(/^["']|["']$/g, '').trim();
-  const value = (group?.[3] ?? named?.[1] ?? pair![2]!)
+  const name = (spoken?.name ?? group?.[2] ?? named?.[2] ?? pair![1]!).replace(/^["']|["']$/g, '').trim();
+  const value = (spoken?.value ?? group?.[3] ?? named?.[1] ?? pair![2]!)
     .replace(/^["']|["']$/g, '')
     .replace(/^there (?:are|is) /, '')
     .trim();
@@ -128,8 +135,25 @@ export function scopedLesson(
     return { kind: 'private', text: 'Could we use an impersonal example without game commands?' };
   const relation = place ? local + place : 'means';
   const subject = book.memory12?.rows.find((row) => row[1] === relation && keyOf(row[0]) === keyOf(name))?.[0] ?? name;
-  if (!learn12(book, [{ subject, relation, object: value, correction: corrected }]))
-    return { kind: 'uncertain', text: 'Can you give me a shorter example?' };
+  const claims = [{ subject, relation, object: value, correction: corrected }];
+  // This index marks the player's designated group vocabulary. It never
+  // constitutes permission to send. Personal words and quotes are excluded.
+  const label = 'word for ' + value;
+  const collective =
+    !place &&
+    /^our word for [a-z-]+(?: [a-z-]+){0,3} is [a-z-]+(?: [a-z-]+){0,3}$/.test(query) &&
+    label.length <= 48 &&
+    singleValue(value) &&
+    singleValue(subject);
+  if (collective) claims.push({ subject: label, relation: 'glossary', object: subject, correction: true });
+  const previous = collective
+    ? book.memory12?.rows.find((row) => row[1] === 'glossary' && row[0] === label && row[4] === 0)?.[2]
+    : undefined;
+  if (!learn12(book, claims)) return { kind: 'uncertain', text: 'Can you give me a shorter example?' };
+  if (previous && previous !== subject)
+    remove12(book, (term, kind, meaning) => term === previous && kind === 'means' && meaning === value);
+  if (corrected && !place)
+    remove12(book, (word, kind, term) => kind === 'glossary' && term === subject && word !== label);
   return {
     kind: 'idiom',
     text: gloss(place, name, value),

@@ -569,3 +569,19 @@ Players can also define a category by a distinguishing property and teach an ord
 with a more specific exception. The answer is a description of the taught rule. Questions about
 an imagined instance do not write facts. The audit was informed by a scored experiment.
 Retesting these questions measures repair on known examples. Keep the original results.
+
+### R18.1 conversation audit
+
+Explicit permission can select a single firsthand travel detail, crew role, named craft
+or group glossary entry for the existing one-hop memo. A recipient hears who reported
+it and cannot authorize a further hop from that report. A same-day readback of the same
+pending memo preserves a single delivery. Delivery, cancellation or a change of topic
+ends the offer. The service can deliver immediately, so cancellation never recalls an
+already received copy. A local expression alone confers no permission to send it.
+
+The interpreter tracks dated private relationships and keeps fictional aliases in the
+play frame. Two different demonstrations can support a shared word, spelling change or
+word-order rule. Conflicting analyses require clarification. Corrections supersede
+earlier values. Named erasure removes dependent indexes in the addressed notebook.
+Player chat history, other recipients and authoritative career events remain separate.
+Experience reports and vocabulary do not authorize gameplay actions.

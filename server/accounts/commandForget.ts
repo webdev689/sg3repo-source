@@ -12,7 +12,7 @@ const all =
 const one =
   /^(?:(?:forget|erase|remove|unlearn|delete|stop mentioning|stop talking about|don't mention) (?:everything about |about )?(?:what i(?:'ve)? told you about )?(.+)|drop (it|that|this|the (?:subject|topic)))$/;
 const elsewhere =
-  /^(?:the |all |our |this )*(?:rules|reports|dependencies|causal (?:notes|links)|story|stories|game|role-?play|plan|drill)\b/;
+  /^(?:the |all |our |this )*(?:rules|reports|dependencies|causal (?:notes|links)|story|stories|game|play|role-?play|plan|drill)\b/;
 const current = /^(?:it|that|this|that one|the (?:subject|topic))$/;
 const plain = (line: string) =>
   normalize(line.toLowerCase().replace(/[’‘]/g, "'"))
@@ -23,16 +23,25 @@ const plain = (line: string) =>
 /** Whether a line asks for the whole notebook to be cleared; its last sentence says so. */
 export const clears = (line: string) => all.test(plain(line.split(/(?<=[.!?])\s+/).at(-1)!));
 
+// Restrict removal to the noun in the actual instruction. A following
+// sentence such as "keep the blue one" must never become part of that noun.
+function request(line: string) {
+  const clause = line.split(/(?<=[.!?])\s+|[,;]\s*(?=(?:but )?(?:keep|leave|save|don't|do not)\b)/i)[0]!;
+  return plain(clause).replace(/ (?:from (?:your |the )?(?:notes|notebook|memory)|but keep .+)$/, '');
+}
+
 /** Whether a line names something to forget, rather than waving the last remark away. */
 export function forgets(line: string) {
-  const named = one.exec(plain(line))?.[1];
+  const named = one.exec(request(line))?.[1];
   return !!named && !current.test(named) && !elsewhere.test(named);
 }
 
 /** Drops one named subject from every store, or answers that there was no note of it. */
 export function forgetOne(book: Notebook, line: string): Thought | undefined {
-  const ask = one.exec(plain(line));
-  const named = ask?.[1] ?? ask?.[2];
+  const ask = one.exec(request(line));
+  const named = (ask?.[1] ?? ask?.[2])
+    ?.replace(/^(?:the |my |our )?(.+?)'s (?:nick)?name$/, 'name of $1')
+    .replace(/^(?:what i use for (?:good )?luck|what (?:i said )?brings me (?:good )?luck)$/, 'lucky charm');
   // "Don't mention it" is good manners. A story, a plan or a rule is ended by its own part of the conversation.
   if (!named || /^don't mention it$/.test(plain(line)) || elsewhere.test(named)) return;
   // A dedicated handler owns a simulation, a language pattern or a scoped
@@ -49,7 +58,7 @@ export function forgetOne(book: Notebook, line: string): Thought | undefined {
     return;
   const nickname = /^(?:name|nickname) of (?:the |my |our |an? )?(.+)$/.exec(target);
   const mail = /^(?:message|memo|note)s? (?:about|on|regarding|concerning) (.+)$/.exec(target);
-  if (line.includes('?') && !/^(?:can|could|would) you /.test(line)) return;
+  if (line.split(/(?<=[.!?])\s+/)[0]!.includes('?') && !/^(?:can|could|would) you /.test(line)) return;
   if (book.culture) {
     book.culture.offer = -1;
     delete book.culture.heard;

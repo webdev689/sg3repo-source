@@ -109,7 +109,7 @@ export function uncertainty18(line: string, reply: Thought): Thought {
     reply.source !== undefined
   )
     return reply;
-  const query = trim(line);
+  const query = trim(line.split(/(?<=[.!?])\s+/).at(-1)!);
   if (
     /\b(?:what (?:does|did) .+ mean|what is the meaning of|what's the meaning of|define|translate)\b/.test(query) &&
     !/(?:don't know|don’t know|uncertain|which meaning|two meanings|which place|depends|which one|more than one)/.test(
@@ -123,6 +123,13 @@ export function uncertainty18(line: string, reply: Thought): Thought {
     ) &&
     !/(?:think about|tell you|teach|taught|say|call it|mean|feel|name it|do next)/.test(query)
   )
-    return { kind: 'uncertain', text: 'I don’t know. I’d just be guessing.' };
+    return {
+      kind: 'uncertain',
+      text: /^(?:what (?:exact )?time|when|which day)/.test(query)
+        ? 'I don’t know when. Did you mention it to someone else?'
+        : /^(?:which|who)/.test(query)
+          ? 'I don’t know. What’s the last thing you remember?'
+          : 'I don’t know. I don’t have a note on that.',
+    };
   return reply;
 }

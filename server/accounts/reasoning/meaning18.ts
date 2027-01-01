@@ -4,12 +4,13 @@
 import type { Notebook, Thought } from '../commandOpen.ts';
 import { facts12, learn12, point12, forget18, type Fact } from './memory12.ts';
 import { authority, forbidden, privateTerm } from './privacy12.ts';
+import { dialectContext, expressionUse, forgetByMeaning } from './idioms18.ts';
 import { eraseMeaning } from './erasure18.ts';
 import { trim, hit, list, unique } from './schema.ts';
 import { gloss, keyOf, roleName, local, valid, setting, scene, scopedLesson } from './scope18.ts';
 
 const reversePattern =
-  /\b(?:slang|phrase|saying|term|expression|code|word|nickname|name|way of saying|short) (?:for |to |means? )|\bhow (?:would|do|did|should|can) .*say\b|\bwhat (?:do|did|would|should) (?:they|we|i|you) call\b|\b(?:saying|word|phrase) that tells us to\b|^what means\b/;
+  /\b(?:slang|phrase|saying|term|expression|code|word|nickname|name|way of saying|short) (?:for |to |means? )|\bhow (?:would|do|did|should|can) .*say\b|\bwhat (?:do|did|would|should) (?:they|we|i|you|(?:my|our|the|your) [a-z-]+(?: [a-z-]+)?) call\b|\b(?:saying|word|phrase) that tells us to\b|^what means\b/;
 const requested =
   /^(?:how|what|which|where|can|could|do|did|would|when|who|give me|explain|define|translate|interpret|decode|if|suppose|of the saying|forget)\b/;
 const askAbout =
@@ -76,8 +77,21 @@ function situated(book: Notebook, query: string, all: Fact[], requestedHere: boo
 export function meaning18(book: Notebook, line: string): Thought | undefined {
   const query = trim(line).replace(/^(?:(?:hey|ok|okay|so|well|please|wait|yo|tell me|remind me)[, ]+)+/, '');
   const corrected = /^(?:actually|no|correction|update|now)[,: ]+/.test(query);
-  const main = query.replace(/^(?:actually|no|correction|update|now)[,: ]+/, '');
+  const main = dialectContext(query.replace(/^(?:actually|no|correction|update|now)[,: ]+/, ''));
   const question = line.includes('?');
+  if (
+    (!question || /^(?:can|could|would) you /.test(main)) &&
+    /\b(?:forget|erase|remove|unlearn|delete|stop mentioning)\b/.test(main)
+  ) {
+    const dropped = forgetByMeaning(book, main, setting(main).where);
+    if (dropped) return dropped;
+  }
+  if (
+    !question &&
+    /^(?:in|among) (?:my|our) family, /.test(main) &&
+    /\b(?:called|named|known as|nicknamed|name is|means)\b/.test(main)
+  )
+    return { kind: 'private', text: 'Can you use an example that leaves personal details out?' };
   if (!question && !forbidden.test(main)) {
     const change = establish(book, query);
     if (change) return change;
@@ -89,17 +103,31 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   }
   const hasLocal = book.memory12?.rows.some((row) => row[1].startsWith(local));
   const reverse = reversePattern.test(main);
-  if (!hasLocal && !reverse && !askAbout.test(main)) return;
+  const { reference, report } = expressionUse(main, question);
+  if (!hasLocal && !reverse && !reference && !report && !askAbout.test(main)) return;
   if (!hasLocal && !book.memory12?.rows.some((row) => row[1] === 'means')) return;
   const all = facts12(book).filter((row) => !row.retired && !row.negative && row.source === undefined);
   const asks = question || requested.test(main);
-  const { body, where, outside, reply } = situated(book, main, all, asks);
+  // In 'if I ask for <word>, what goes in ...?' the destination
+  // belongs to the action. An explicit outside restriction still wins.
+  const lineForPlace =
+    reference &&
+    /^(?:if |when )?(?:i|we|you|they) ask for .+, (?:what|which|how) /.test(main) &&
+    !main.includes('outside ')
+      ? main.split(',')[0]!
+      : main;
+  const { body, where, outside, reply } = situated(book, lineForPlace, all, asks);
   if (reply) return reply;
   if (!question && !outside) {
     const removed = erase(book, body, where, all);
     if (removed) return removed;
   }
-  if (!asks && !requested.test(body) && !all.some((row) => row.subject === body && row.relation.startsWith(local)))
+  if (
+    !asks &&
+    !report &&
+    !requested.test(body) &&
+    !all.some((row) => row.subject === body && row.relation.startsWith(local))
+  )
     return;
   if (
     privateTerm(body) ||
@@ -113,23 +141,30 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
     /\b(?:not|never|no longer|previous|earlier|originally|used to|first|before|didn't)\b/.test(body)
   )
     return;
-  if (
-    !reverse &&
-    !askAbout.test(body) &&
-    /\b(?:find|where|location|price|how many|owner|cost|invented|owns|bought|yesterday|previously|pay|before|sold|when did|date|made of)\b/.test(
-      body,
-    )
-  )
-    return;
-  const quoted = body.match(/"([^"]+)"/)?.[1];
+  const quoted = body.match(/"([^"]+)"/)?.[1] ?? body.match(/(?:^| )'([^']+)'(?:[ .,!?:]|$)/)?.[1];
   const plain = body.replace(/^(?:outside(?: of)?|during|while|at|in|on|within|around|among) [^,]+, /, '');
   const matches = (term: string) =>
     quoted
       ? keyOf(quoted) === keyOf(term)
       : hit(plain, term) || hit(plain, keyOf(term)) || hit(plain, keyOf(term) + 's');
-  const choicesFor = (row: Fact) => matches(reverse ? row.object : row.subject);
+  const pointer = book.memory12;
+  const implicit =
+    !quoted &&
+    reference &&
+    !reverse &&
+    book.domain === 'none' &&
+    pointer &&
+    pointer.last >= 0 &&
+    pointer.rows[pointer.last]?.[1].startsWith('means') &&
+    pointer.rows[pointer.last]?.[0] === pointer.focus &&
+    book.day - pointer.since <= 1 &&
+    /\b(?:warning|warned|actually doing|really doing|that mean|they saying|he saying|she saying)\b/.test(body) &&
+    !all.some((row) => row.relation.startsWith('means') && matches(row.subject))
+      ? pointer.focus
+      : '';
+  const choicesFor = (row: Fact) => (implicit ? row.subject === implicit : matches(reverse ? row.object : row.subject));
   const known = all.filter((row) => row.relation.startsWith(local) && choicesFor(row));
-  if (!known.length && !reverse && !askAbout.test(body)) return;
+  if (!known.length && !reverse && !reference && !report && !askAbout.test(body)) return;
   const general = all.filter((row) => row.relation === 'means' && choicesFor(row));
   if (known.length) {
     for (const [subject, object, day] of book.speech?.rows ?? []) {
@@ -137,6 +172,22 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
       if (!/\b(?:x|y)\b/.test(subject + ' ' + object) && choicesFor(fact)) general.push(fact);
     }
   }
+  // Look for physical-property questions outside the expression itself. A
+  // learned imperative may contain a verb like 'find' or 'pay'. Its presence
+  // inside a label does not turn a request for translation into a location.
+  if (!reverse && !askAbout.test(body)) {
+    const context = [...known, ...general].reduce(
+      (text, row) => (row.subject.includes(' ') || quoted ? text.replace(row.subject, '') : text),
+      body,
+    );
+    if (
+      /\b(?:find|where|location|price|how many|owner|cost|invented|owns|bought|yesterday|previously|pay|before|sold|when did|date|made of)\b/.test(
+        context,
+      )
+    )
+      return;
+  }
+  if (report && !quoted && ![...known, ...general].some((row) => row.subject.includes(' '))) return;
   const located = where ? known.filter((row) => keyOf(row.relation.slice(local.length)) === keyOf(where)) : known;
   const candidates = outside ? general : where && located.length ? located : where ? general : [...known, ...general];
   if (!candidates.length) {
@@ -167,6 +218,29 @@ export function meaning18(book: Notebook, line: string): Thought | undefined {
   );
   const place = item.relation.slice(local.length);
   const meaning = gloss(place, name, value);
+  if (reference && !reverse && !/\b(?:verb|noun|object|action)\b/.test(body)) {
+    return {
+      kind: 'translation',
+      answer: value,
+      subject: name,
+      text: /\b(?:just|only)\b/.test(main)
+        ? value[0]!.toUpperCase() + value.slice(1) + '.'
+        : 'I’d take “' + name + '” to mean “' + value + '”.',
+    };
+  }
+  const job = /^([a-z-]+) (the|an?) ([a-z][a-z -]*)$/.exec(value);
+  if (
+    job &&
+    !reverse &&
+    /\b(?:plain|other|fresh|your own|different|simple) words\b|\b(?:paraphrase|rephrase|reword)\b/.test(body)
+  ) {
+    return {
+      kind: 'translation',
+      answer: value,
+      subject: name,
+      text: 'What they want you to ' + job[1] + ' is ' + job[2] + ' ' + job[3] + '.',
+    };
+  }
   const action = /^([a-z-]+) (?:the |a |an )?([a-z][a-z -]*)$/.exec(value);
   if (
     action &&
