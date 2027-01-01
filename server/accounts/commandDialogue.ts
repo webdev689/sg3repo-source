@@ -104,7 +104,10 @@ const promises: Record<Plan['condition'], RegExp> = {
 function negotiated(plan: Plan, line: string) {
   if (cancel.test(line) || reject.test(line)) return 'declined';
   if (/\b(but|maybe|unless|not|no|can't|won't|never|if|don't)\b/.test(line) || line.includes('?')) return undefined;
-  if (plan.state === 'asked' && (accept.test(line) || promises[plan.condition].test(line))) return 'agreed';
+  // A quoted promise or one qualified with a different difficulty isn't consent to this offer.
+  const commitment = line.replace(/^(?:yes|sure|ok|okay)[, ]+/, '').replace(/[.! ]+$/, '');
+  if (plan.state === 'asked' && (accept.test(line) || promises[plan.condition].exec(commitment)?.[0] === commitment))
+    return 'agreed';
   return undefined;
 }
 
@@ -147,6 +150,8 @@ export function converse(
     return say('mood', answerTo(person, now, 'mood', channel));
   if (plan && (planning || cancel.test(line))) {
     const state = negotiated(plan, line);
+    if (state === 'declined' && plan.state === 'asked' && bond?.promise && !bond.outcome && !line.includes('our plan'))
+      return say('recap', recap(bond.promise), { plan: bond.promise });
     if (state === 'declined')
       return say('cancel', pick('All right. We’ll leave it there.', 'Off the table. No pressure.'), {
         plan: { ...plan, state },

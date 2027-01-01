@@ -49,5 +49,8 @@ END;
 CREATE TRIGGER check_agreement AFTER INSERT ON command_actions BEGIN
   UPDATE command_contacts SET flown_at=NEW.at,flown_level=json_extract(NEW.episode,'$.level')
     WHERE account_id=NEW.account_id AND pilot=NEW.pilot AND bond!='blocked' AND agreement IS NOT NULL
-      AND NEW.at>agreed_at AND NEW.at<=agreed_at+604800000 AND (flown_at IS NULL OR NEW.at<flown_at);
+      -- An agreement made in the field applies to the next launch. Old rooms supplied only the end time.
+      AND coalesce(json_extract(NEW.episode,'$.began'), NEW.at) > agreed_at
+      AND coalesce(json_extract(NEW.episode,'$.began'), NEW.at) <= agreed_at+604800000
+      AND (flown_at IS NULL OR NEW.at<flown_at);
 END;

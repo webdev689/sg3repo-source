@@ -39,6 +39,15 @@ interface Duty {
 }
 
 const defaults: Preferences = { fill: 0, radio: 1, invites: 1, regiment: '', asked: 0 };
+// Resolve these replies from the current agreement. A saved sentence can contradict a later
+// cancellation, a settled mission or the expiry of the plan.
+const planReply = '@agreement';
+function lastReply(tie: Tie | undefined, now: number) {
+  if (!tie || tie.muted || tie.bond === 'blocked' || (tie.invited && tie.invited <= now)) return '';
+  if (tie.line !== planReply) return tie.line;
+  const plan = tie.feeling?.promise;
+  return plan ? describePlan(plan) + '. ' + (tie.feeling?.outcome ?? 'Still up for it?') : '';
+}
 const lease = 15 * MINUTE;
 const slots = JSON.stringify(Array.from({ length: SLOTS }, (_unused, index) => savedGame(index)));
 
@@ -181,6 +190,8 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
       const best = options.reduce((a, b) => (interest(a) > interest(b) ? a : b));
       options.splice(options.indexOf(best), 1);
       used.add(best.role);
+      // The next choice should see wingmates picked in this pass as well as existing reservations.
+      keep.push(best.id);
       edits.push(reserve(database, own, best.id, now, true, free));
     }
   }
@@ -226,7 +237,7 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
   const plan = tie.feeling?.promise;
   const line = friend
     ? plan && !tie.feeling?.outcome
-      ? describePlan(plan) + '. Still up for it?'
+      ? planReply
       : ask[0]!
     : (tie.feeling?.episodes[0] ?? tie.memory) + ' ' + ask[1]!;
   const result = await database.batch([
@@ -235,6 +246,7 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
       .prepare(
         `UPDATE command_contacts SET line = ?3, bond = ?4, invited = ?5, cooldown = ?6
        WHERE account_id = ?1 AND pilot = ?2 AND muted = 0 AND bond = ?7
+         AND cooldown <= ?9
          AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND invites = 1 AND asked = ?8)`,
       )
       .bind(
@@ -246,6 +258,7 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
         now + 24 * HOUR,
         tie.bond,
         preferences.asked,
+        now,
       ),
     database
       .prepare('UPDATE command_preferences SET asked = ?2 WHERE account_id = ?1 AND asked = ?3 AND changes() = 1')
@@ -316,7 +329,7 @@ export async function watch(database: Db, own: string, now: number, named = true
       shared: tie?.bond === 'blocked' ? 0 : (tie?.history ?? 0),
       memory: tie?.bond === 'blocked' ? '' : (tie?.memory ?? ''),
       ...(tie?.feeling && { connection: tie.feeling }),
-      line: muted || tie?.bond === 'blocked' ? '' : (tie?.line ?? ''),
+      line: lastReply(tie, now),
       auxiliary: !!tie?.auxiliary,
       muted,
     };
@@ -378,7 +391,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
       edits.push(
         database
           .prepare(
-            "UPDATE command_contacts SET invited = 0, bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1 AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND invites = 0)",
+            "UPDATE command_contacts SET invited = 0, line = '', bond = CASE WHEN bond = 'request' THEN 'none' ELSE bond END WHERE account_id = ?1 AND (invited > 0 OR bond = 'request') AND EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND invites = 0)",
           )
           .bind(own),
       );
@@ -432,14 +445,14 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
           edits.push(release(), set('agreement=NULL, agreed_at=0, flown_at=NULL, flown_level=NULL'));
         break;
       case 'mute':
-        edits.push(set('muted = 1 - muted, invited = 0'));
+        edits.push(set("muted = 1 - muted, invited = 0, line = ''"));
         break;
       case 'pass':
-        edits.push(set('invited = 0, cooldown = ?3', now + 24 * HOUR));
+        edits.push(set("invited = 0, line = '', cooldown = ?3", now + 24 * HOUR));
         break;
       case 'dismiss':
         if (leader !== own) return 'Only the leader can dismiss a crew.';
-        edits.push(release(), set('invited = 0, cooldown = ?3', now + HOUR));
+        edits.push(release(), set("invited = 0, line = '', cooldown = ?3", now + HOUR));
         break;
       case 'invite': {
         if (view.here.deployed !== null) return 'Wait until your squad is back on deck.';
@@ -489,11 +502,8 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
           const feeling = tie?.feeling;
           const plan = feeling?.promise;
           const memory = reminisce(feeling, tie?.line ?? '', tie?.memory ?? '');
-          const reply =
-            person.online && verb === 'plan' && plan
-              ? describePlan(plan) + '. ' + (feeling.outcome ?? 'Still up for it?')
-              : speak(person, verb, now, memory);
-          edits.push(set('line = ?3', reply));
+          const reply = person.online && verb === 'plan' && plan ? planReply : speak(person, verb, now, memory);
+          edits.push(set('line = ?3, invited = CASE WHEN invited <= ?4 THEN 0 ELSE invited END', reply, now));
         }
         break;
       default:

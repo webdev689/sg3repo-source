@@ -7,6 +7,7 @@ import { PLANETS } from '../../shared/war/galaxy.ts';
 import { begin } from '../../shared/war/war.ts';
 import { muster, standDown } from './commandFlights.ts';
 import { accounts } from './accountsForTests.ts';
+import type { Db, Statement } from './database.ts';
 import { POPULATION, advance, locations, pilot, population, startWatch } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
@@ -62,6 +63,84 @@ test('competing hourly workers advance once and leave faction tallies, ballots a
   assert.equal(await rows('earnings'), 0);
   assert.equal(await rows('accounts'), 0);
   assert.deepEqual(await theWar(database, now), map);
+});
+
+test('adjacent cold watches cannot overwrite the first archive with a fresh population', async () => {
+  const sequential = accounts().deps.database;
+  await population(sequential, now);
+  const expected = await population(sequential, now + HOUR);
+  const concurrent = accounts().deps.database;
+  const [, latest] = await Promise.all([population(concurrent, now), population(concurrent, now + HOUR)]);
+  assert.ok(JSON.stringify(latest) === JSON.stringify(expected));
+  assert.equal(await population(concurrent, now), latest);
+});
+
+test('verified challenges grant the same progression as autonomous flights, including Easy and legacy reports', async () => {
+  const { database } = accounts().deps;
+  await database
+    .prepare(`INSERT INTO command_flights(receipt,owner,pilots,until) VALUES('private','guest','["p0","p1","p2"]',?1)`)
+    .bind(now + 4 * HOUR)
+    .run();
+  const before = await population(database, now);
+  for (const [index, level] of [0, 4, null].entries()) {
+    const result =
+      level === null
+        ? null
+        : JSON.stringify({ status: 'standing', aid: false, rescued: false, lastStand: false, level });
+    await database
+      .prepare("INSERT INTO command_sorties(receipt,pilot,at,won,result) VALUES('real',?1,?2,1,?3)")
+      .bind('p' + index, now, result)
+      .run();
+  }
+  const after = await population(database, now + HOUR);
+  assert.deepEqual(
+    after.slice(0, 3).map((record, index) => record.xp - before[index]!.xp),
+    [145, 393, 207],
+  );
+});
+
+test('long queues are processed through a fixed cut and mid-watch arrivals wait for the next checkpoint', async () => {
+  const { database } = accounts().deps;
+  await database
+    .prepare(`INSERT INTO command_flights(receipt,owner,pilots,until) VALUES('private','guest','["p0","p1"]',?1)`)
+    .bind(now + 4 * HOUR)
+    .run();
+  const before = await population(database, now);
+  const steps = 'WITH RECURSIVE steps(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM steps WHERE n < 520)';
+  await database
+    .prepare(steps + " INSERT INTO command_sorties(receipt,pilot,at,won) SELECT 'run-' || n,'p0',?1,1 FROM steps")
+    .bind(now)
+    .run();
+  await database
+    .prepare(steps + " INSERT INTO command_conversations(pilot,peer,topic,at) SELECT 'p0','p1','trust',?1 FROM steps")
+    .bind(now)
+    .run();
+  const worker: Db = {
+    prepare: (sql) => database.prepare(sql),
+    async batch<Row>(statements: Statement[]) {
+      const batch = await database.batch<Row>(statements);
+      await database
+        .prepare("INSERT INTO command_sorties(receipt,pilot,at,won) VALUES('late','p0',?1,1)")
+        .bind(now)
+        .run();
+      await database
+        .prepare("INSERT INTO command_conversations(pilot,peer,topic,at) VALUES('p0','p1','truce',?1)")
+        .bind(now)
+        .run();
+      return batch;
+    },
+  };
+  const cursor = () =>
+    database
+      .prepare('SELECT last_seq,last_talk FROM command_population')
+      .first<{ last_seq: number; last_talk: number }>();
+  const first = await population(worker, now + HOUR);
+  assert.equal(first[0]!.sorties, before[0]!.sorties + 520);
+  assert.equal((await cursor())!.last_talk, 520);
+  const next = await population(database, now + 2 * HOUR);
+  assert.equal(next[0]!.sorties, before[0]!.sorties + 521);
+  assert.equal((await cursor())!.last_talk, 521);
+  assert.match(pilot(0, next[0]!, now + 2 * HOUR).mind!.memory!, /differences/);
 });
 
 test('receipt replay and a rejected pay cannot mint memories, a real rescue survives a new watch', async () => {

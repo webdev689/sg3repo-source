@@ -145,7 +145,7 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
-Apply accounts migration `0023_commanders.sql` before updating the accounts, rooms and client together.
+Apply accounts migrations 0023 through 0025 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
@@ -176,15 +176,20 @@ The accounts own the following state.
   to eight distinct episodes, reserving room for recent events and ranking older ones by significance and age.
   Trust, respect and resentment change independently and fade at different rates. A block prevents new personal
   memories. These scores influence offers and automatic selection without overriding a human reservation.
+  The accounts keep one anonymous receipt and pilot key per deployment after sweeping detailed reports.
+  A second witness can remember a flight later without paying the pilot twice.
 - **Conversation.** Topic rules, authored language and game facts run locally in the accounts service. A turn
   can refer to a recent visible reply in the same room and audience by the same pilot to the same author.
   An unanswered remark is preferable to interrupting an unrelated conversation. A private agreement stores
-  only the selected challenge and precaution. The first subsequent settled mission within seven days can
-  establish the actual difficulty. It cannot establish whether a player kept a tactical promise. No free
+  only the selected challenge and precaution with their agreement time. The next shared flight launched
+  within seven days can establish the actual difficulty once settled. A plan made in the field applies to
+  the next launch. Older rooms without a start time use the end time. No outcome proves a tactical promise. No free
   text is added to the population or the contact. Personal agreements expire from view after seven days.
 - **Radio.** A quiet channel can carry an exchange of up to three turns. Each turn checks the active speakers
   again. New human speech cuts it short. Only a completed exchange enters the next watch, even if several
-  browsers poll at once. A mute, block or report hides the exchange for that viewer. The feed gives room to
+  browsers poll at once. A mute, block or report hides the exchange for that viewer. An unanswered offer
+  cannot resume through a hidden reply or a message addressed to another player. Social suggests the
+  current channel only for pilots present there. The feed gives room to
   human lines first. Only named speakers' chat and radio traffic use the existing chat retention rules.
 
 Apply accounts migrations through `0025_command_dialogue.sql` in order before shipping the matching accounts,

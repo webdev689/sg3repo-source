@@ -9,6 +9,7 @@ import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
 import { connection, impression, pilotResult } from './commandMemory.ts';
 import { pay } from './earnings.ts';
+import { population } from './commandPopulation.ts';
 import { sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
@@ -296,4 +297,98 @@ test('all 500 commanders remember their own deployments across the account, with
   const other = await read(visitor);
   assert.ok(other.contacts.length > 0);
   assert.ok(other.contacts.every((pilot) => !pilot.connection && !pilot.shared && !pilot.memory));
+});
+
+test('only the winning settlement can append its roster even when concurrent debriefs have identical bodies', async () => {
+  const { player, rows } = fleet();
+  const ada = await player('Ada');
+  const settled = await Promise.all(
+    ['p7', 'p8'].map((pilot) => ada.settle('same', [ours, mate], {}, { relief: [pilot] })),
+  );
+  assert.deepEqual(settled, [true, true]);
+  assert.equal(await rows('command_actions'), 1);
+  assert.equal(await rows('command_contacts'), 1);
+  assert.equal(await rows('command_sorties'), 1);
+});
+
+test('a guest with no local soldier or more pilots than foreign soldiers cannot earn private history', async () => {
+  const { player, rows } = fleet();
+  const ada = await player('Ada');
+  assert.equal(await ada.settle('borrowed', [trooper('other-0'), mate]), false);
+  assert.equal(await rows('earnings'), 0);
+  await ada.settle('invented', [ours, mate], {}, { relief: ['p7', 'p8'], reliefPads: [1, 2] });
+  await ada.settle('alone', [ours]);
+  for (const table of ['command_actions', 'command_contacts', 'command_sorties']) assert.equal(await rows(table), 0);
+});
+
+test('a primary followed by a wipe pays the objective but is no victory in the pilot’s career', async () => {
+  const { player, database } = fleet();
+  const ada = await player('Ada');
+  const lost = [trooper('local', { status: 'left' }), trooper('other-1', { status: 'left' })];
+  assert.ok(await ada.settle('wipe', lost));
+  assert.ok(await ada.settle('rescue', [ours, trooper('other-1', { status: 'carried' })]));
+  assert.ok(await ada.settle('unfinished', [ours, mate], { primary: false }));
+  for (const table of ['command_actions', 'command_sorties']) {
+    const { results } = await database.prepare('SELECT receipt, won FROM ' + table + ' ORDER BY receipt').all();
+    assert.deepEqual(results, [
+      { receipt: 'rescue', won: 1 },
+      { receipt: 'unfinished', won: 0 },
+      { receipt: 'wipe', won: 0 },
+    ]);
+  }
+});
+
+test('a second human paid after public history was swept gets a memory without advancing the same pilot twice', async () => {
+  const { player, database, rows } = fleet();
+  const ada = await player('Ada');
+  const ben = await player('Ben');
+  const late = now + 10 * day;
+  await database
+    .prepare("INSERT INTO command_duty VALUES ('p7', ?1, 0, ?2, ?3)")
+    .bind(ada.id, now, late + day)
+    .run();
+  const before = (await population(database, now))[7]!.sorties;
+  assert.ok(await ada.settle('shared', [ours, mate]));
+  assert.equal((await population(database, late))[7]!.sorties, before + 1);
+  await sweep(database, late);
+  assert.equal(await rows('command_actions'), 0);
+  assert.equal(await rows('command_sorties'), 0);
+  assert.ok(await ben.settle('shared', [ours, mate]));
+  assert.equal((await ben.read())?.history, 1);
+  assert.equal(await rows('command_sorties'), 0);
+  assert.equal((await population(database, late + HOUR))[7]!.sorties, before + 1);
+});
+
+test('an agreement during a mission applies to the next launch, even if that trip lands just after the deadline', async () => {
+  const { player, database } = fleet();
+  const ada = await player('Ada');
+  const agreed = now + HOUR;
+  const promise = JSON.stringify({ state: 'agreed', difficulty: 'Grim', condition: 'cover' });
+  await database
+    .prepare("INSERT INTO command_contacts(account_id,pilot,agreement,agreed_at) VALUES (?1,'p7',?2,?3)")
+    .bind(ada.id, promise, agreed)
+    .run();
+  const outcome = () =>
+    database
+      .prepare("SELECT flown_at,flown_level FROM command_contacts WHERE account_id = ?1 AND pilot='p7'")
+      .bind(ada.id)
+      .first();
+  assert.ok(
+    await ada.settle('in-progress', [ours, mate], { at: agreed + 1, level: 2 }, { began: now, until: agreed + 1 }),
+  );
+  assert.deepEqual(await outcome(), { flown_at: null, flown_level: null });
+  const deadline = agreed + 7 * day;
+  assert.ok(
+    await ada.settle(
+      'next',
+      [ours, mate],
+      { at: deadline + 1, level: 4 },
+      { began: deadline - 1, until: deadline + 1 },
+    ),
+  );
+  assert.deepEqual(await outcome(), { flown_at: deadline + 1, flown_level: 4 });
+  const row = await database
+    .prepare("SELECT result FROM command_sorties WHERE receipt='next'")
+    .first<{ result: string }>();
+  assert.ok(!row!.result.includes('began'), 'a private agreement time never enters a public career');
 });

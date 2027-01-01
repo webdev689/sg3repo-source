@@ -166,6 +166,19 @@ test('exchange and sortie cursors survive concurrent workers, delay, older rows 
   assert.equal(last[0]!.temper!.peers[0]!.trust, 62);
 });
 
+test('pilots with no surviving wing bond can choose a trusted ally, even if a foreign friend is closer', () => {
+  const records = startWatch();
+  for (let hour = 1; hour <= 9; hour++) {
+    if (hour < 6) heardRadio(records, 0, 2, 'trust', hour);
+    heardRadio(records, 0, 4, 'trust', hour);
+  }
+  advance(records, 10, begin(1).fronts, new Set(['p0', 'p2', 'p4']));
+  assert.equal(records[0]!.partner, 2);
+  assert.equal(records[2]!.partner, 0);
+  assert.ok(records[0]!.trust > 0);
+  assert.notEqual(records[4]!.partner, 0);
+});
+
 test('a radio truce repairs a dispute, stale chatter fades, long absence retires weak ties', () => {
   const records = startWatch();
   const record = records[7]!;

@@ -14,13 +14,13 @@ export interface Audience {
   room: string;
   audience: string | null;
   prompt?: string | null;
+  thread?: string | null;
 }
 
 export interface Transmission extends Omit<ChatLine, 'source'> {
   pilot: string;
   source: string | null;
   context?: string | null;
-  sameAuthor?: number;
   peer?: string | null;
   exchange_id?: string | null;
   phase?: number | null;
@@ -29,28 +29,44 @@ export interface Transmission extends Omit<ChatLine, 'source'> {
 const quiet = 115000;
 const wait = 4200;
 const listening = `NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?1 AND radio = 0)`;
+// The exchange expires as a whole. Sweeping a reported turn must never unhide a later turn.
+const openExchange = (pair: string) => `EXISTS (SELECT 1 FROM command_radio AS opening
+      WHERE opening.id = ${pair} AND opening.sent_at > ?2 - 900000)
+    AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
+      WHERE hidden.reporter = ?1 AND turn.exchange_id = ${pair})`;
 const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
     AND (muted = 1 OR bond = 'blocked'))
-    AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
-      WHERE hidden.reporter = ?1 AND turn.exchange_id = voice.exchange_id)`;
+    AND (voice.exchange_id IS NULL OR (${openExchange('voice.exchange_id')}))`;
 
 // Only the newest human message can invite a reply. Never wake a full roster for a sender
 // who opted out, a private line from an older audience or a message that was already answered.
 export function radioStatus(member: string) {
-  return `SELECT here.*, ${listening} AS enabled,
-    (SELECT CASE WHEN line.allow_radio = 1 AND line.audience IS here.audience
+  // Anchor an unqualified follow-up to the author's most recent reply, before the reader's
+  // filters. A hidden reply cannot revive an older offer. Speaking to a person ends the thread.
+  return `SELECT here.*, ${listening} AS enabled, line.id AS prompt,
+    CASE WHEN line.id IS NOT NULL THEN (
+      SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM command_reports
+          WHERE reporter = line.author_id AND line_id = prior.id)
+        AND NOT EXISTS (SELECT 1 FROM chat_lines AS interruption WHERE interruption.room = here.room
+          AND interruption.author_id = line.author_id AND interruption.sent_at >= prior.sent_at
+          AND (interruption.allow_radio = 0 OR interruption.audience IS NOT here.audience))
+        THEN prior.id END
+      FROM command_radio AS prior JOIN chat_lines AS original ON original.id = prior.source
+      WHERE prior.room = here.room AND prior.audience IS here.audience AND original.author_id = line.author_id
+        AND prior.sent_at BETWEEN line.sent_at - 120000 AND line.sent_at
+      ORDER BY prior.sent_at DESC LIMIT 1
+    ) END AS thread
+    FROM (${member}) AS here LEFT JOIN chat_lines AS line ON line.id = (
+      SELECT id FROM chat_lines WHERE room = here.room AND sent_at >= ?2 - 28000
+        ORDER BY sent_at DESC, rowid DESC LIMIT 1)
+      AND line.allow_radio = 1 AND line.audience IS here.audience
       AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = line.author_id AND radio = 0)
-      AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = line.id)
-      THEN line.id END
-     FROM chat_lines AS line WHERE line.room = here.room AND line.sent_at >= ?2 - 28000
-     ORDER BY line.sent_at DESC, line.rowid DESC LIMIT 1) AS prompt FROM (${member}) AS here`;
+      AND NOT EXISTS (SELECT 1 FROM command_radio WHERE source = line.id)`;
 }
 
 export function radioHistory(member: string) {
   return `SELECT voice.id, voice.callsign AS name, voice.pilot, voice.words AS text, voice.sent_at AS at, voice.source,
-      voice.context, voice.peer, voice.phase, voice.exchange_id,
-      (SELECT author_id FROM chat_lines WHERE id = voice.source) =
-      (SELECT author_id FROM chat_lines WHERE room = here.room ORDER BY sent_at DESC, rowid DESC LIMIT 1) AS sameAuthor
+      voice.context, voice.peer, voice.phase, voice.exchange_id
     FROM (${member}) AS here JOIN command_radio AS voice ON voice.room = here.room AND voice.audience IS here.audience
     WHERE voice.sent_at > ?2 - 900000 AND voice.sent_at <= ?2 AND ${listening} AND ${audible}
     AND NOT EXISTS (SELECT 1 FROM command_reports WHERE reporter = ?1 AND line_id = voice.id)
@@ -145,15 +161,7 @@ export async function radio(
   // Drop it on audience change, a hidden source, a different addressee or a long pause.
   const prior =
     answer &&
-    heard.find(
-      (row) =>
-        row.sameAuthor &&
-        row.source &&
-        row.context &&
-        row.at <= answer.at &&
-        answer.at - row.at <= 120000 &&
-        (!target || row.name.toLowerCase() === target),
-    );
+    heard.find((row) => row.id === place.thread && row.context && (!target || row.name.toLowerCase() === target));
   if (answer && !target && !prior && !recognizes(line)) return previous;
   const roster = await watch(database, account, now, false);
   const group =
@@ -188,8 +196,12 @@ export async function radio(
       : undefined;
     const turn = converse(speaker, now, prompt, channel, thread, bond);
     if (!turn && !target) return previous;
-    reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
-    context = turn ? JSON.stringify(turn.thread) : null;
+    if (personal && turn?.thread.topic === 'cancel' && !direct && !priorPilot && eligible.length > 1) {
+      reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
+    } else {
+      reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
+      context = turn ? JSON.stringify(turn.thread) : null;
+    }
   } else if (follow && last?.exchange_id && last.context) {
     const next = eligible.find((row) => row.id === last.peer);
     peer = eligible.find((row) => row.id === last.pilot);
@@ -236,14 +248,16 @@ export async function radio(
          AND (muted = 1 OR bond = 'blocked'))
        AND (${present}) AND (?14 IS NULL OR (${present.replaceAll('?7', '?14')}))
        AND (?10 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM chat_lines WHERE room=?4 AND sent_at > ?2 - ${quiet}))
-       AND (?16 IS NULL OR ?16 = 0 OR EXISTS (SELECT 1 FROM command_radio AS preceding
+       AND (?16 IS NULL OR ?16 = 0 OR (${openExchange('?15')} AND EXISTS (SELECT 1 FROM command_radio AS preceding
          WHERE preceding.exchange_id = ?15 AND preceding.phase = ?16 - 1 AND preceding.peer = ?7
            AND preceding.pilot = ?14 AND preceding.id = (SELECT id FROM command_radio WHERE room = ?4
-             ORDER BY sent_at DESC LIMIT 1)))
+             ORDER BY sent_at DESC LIMIT 1))))
        AND (?10 IS NULL OR EXISTS (SELECT 1 FROM chat_lines AS original
          WHERE original.id = ?10 AND original.room = ?4 AND original.audience IS ?5 AND original.allow_radio = 1
            AND original.id = (SELECT id FROM chat_lines WHERE room = ?4 ORDER BY sent_at DESC, rowid DESC LIMIT 1)
            AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id = original.author_id AND radio = 0)
+           AND (?17 IS NULL OR NOT EXISTS (SELECT 1 FROM command_reports
+             WHERE reporter IN (?1, original.author_id) AND line_id = ?17))
            AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = original.author_id
              AND pilot = ?7 AND (muted = 1 OR bond = 'blocked'))))
        AND NOT EXISTS (SELECT 1 FROM command_radio WHERE room = ?4 AND sent_at > ?2 - ?12)
@@ -267,6 +281,7 @@ export async function radio(
       peer?.id ?? null,
       pair,
       phase,
+      prior?.pilot === speaker.id ? prior.id : null,
     )
     .run();
   if (!saved.meta.changes) return previous;

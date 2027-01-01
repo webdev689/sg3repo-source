@@ -18,7 +18,7 @@ import {
   type Temper,
   trait,
 } from './commandTemper.ts';
-import type { Db } from './database.ts';
+import type { Db, Statement } from './database.ts';
 import { HOUR } from './limits.ts';
 
 export { POPULATION, roll };
@@ -174,7 +174,7 @@ function develop(record: RecordOfService, success: boolean, level: number, injur
 // serving elsewhere gives no combat bonus, shared memory or new trust to their regular wingmate.
 function available(index: number, record: RecordOfService, hour: number, leave: Set<string>) {
   nextWatch(index, record, hour);
-  agePeers(record, hour);
+  agePeers(record, hour, (id) => foundryOf(index) === foundryOf(id));
   record.front = '';
   if (record.patrol) record.order = 'On station';
   else if (leave.has('p' + index)) record.order = 'On attachment';
@@ -235,7 +235,11 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     const candidate = person.flight?.id ?? record.partner;
     const mate = records[candidate]!;
     const other = mate.temper!;
-    const pairing = ready.has(candidate) && foundryOf(index) === foundryOf(candidate);
+    const pairing =
+      ready.has(candidate) &&
+      foundryOf(index) === foundryOf(candidate) &&
+      person.goal !== 'Regroup' &&
+      other.goal !== 'Regroup';
     const planned = pairing && person.flight?.id === candidate && other.flight?.id === index;
     if (!planned && roll(seedOf(index) + hour * 43) % 100 >= pace(index, person)) continue;
     const willing =
@@ -244,8 +248,6 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
       mate.partner === index &&
       !person.peers.some((peer) => peer.id === candidate && peer.resentment >= 32) &&
       !other.peers.some((peer) => peer.id === index && peer.resentment >= 32) &&
-      person.goal !== 'Regroup' &&
-      other.goal !== 'Regroup' &&
       roll(hour * 313 + index) % 100 < 10 + record.trust * 3 + other.loyalty / 4;
     const together = planned || (pairing && willing);
     const target = posting(index, hour, fronts, records[slotOf(index) * 4]!.front, person);
@@ -303,11 +305,43 @@ interface Archive {
   body: string;
 }
 
+interface Report {
+  seq: number;
+  pilot: string;
+  won: number;
+  result: string | null;
+}
+
+interface Exchange {
+  seq: number;
+  pilot: string;
+  peer: string;
+  topic: string;
+  at: number;
+}
+
+// A backlog can outgrow a single D1 response. Page it up to the same snapshot for both
+// queues so new activity cannot extend a watch while it is being processed.
+async function replay<Item extends { seq: number }>(
+  query: Statement,
+  cursor: number,
+  through: number,
+  apply: (item: Item) => void,
+) {
+  while (cursor < through) {
+    const { results } = await query.bind(cursor, through, 256).all<Item>();
+    if (!results.length) break;
+    for (const item of results) apply(item);
+    cursor = results.at(-1)!.seq;
+  }
+  return cursor;
+}
+
 // A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
 export async function population(database: Db, now: number) {
   const hour = Math.floor(now / HOUR);
-  if (cache?.database === database && cache.hour === hour) return cache.records;
+  if (cache?.database === database && cache.hour >= hour) return cache.records;
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await database
       .prepare('SELECT hour, body, last_seq, last_talk FROM command_population WHERE id = 1')
@@ -316,15 +350,11 @@ export async function population(database: Db, now: number) {
     if (row) records.forEach((record, index) => disposition(index, record));
     if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;
-      const [map, attached, reports, exchanges] = await database.batch<{
+      const [map, attached, queued] = await database.batch<{
         body: string;
         pilot: string;
-        won: number;
-        result: string | null;
-        seq: number;
-        peer: string;
-        topic: string;
-        at: number;
+        reports: number;
+        talks: number;
       }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
         database
@@ -333,12 +363,8 @@ export async function population(database: Db, now: number) {
           SELECT value AS pilot FROM command_flights, json_each(command_flights.pilots) WHERE until > ?1`,
           )
           .bind(now),
-        database
-          .prepare('SELECT seq, pilot, won, result FROM command_sorties WHERE seq > ?1 ORDER BY seq')
-          .bind(row?.last_seq ?? 0),
-        database
-          .prepare('SELECT seq, pilot, peer, topic, at FROM command_conversations WHERE seq > ?1 ORDER BY seq')
-          .bind(row?.last_talk ?? 0),
+        database.prepare(`SELECT coalesce((SELECT max(seq) FROM command_sorties), 0) AS reports,
+          coalesce((SELECT max(seq) FROM command_conversations), 0) AS talks`),
       ]);
       const war = map?.results[0]?.body;
       const fronts = war ? (JSON.parse(war) as War).fronts : begin(hour).fronts;
@@ -348,34 +374,47 @@ export async function population(database: Db, now: number) {
       for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++) advance(records, tick, fronts, leave);
       // Apply each confirmed result and completed exchange once, after catch-up. Never replay
       // a conversation from an incomplete room transcript or give it credit in an earlier watch.
-      for (const report of reports?.results ?? []) {
-        if (!validPilot(report.pilot)) continue;
-        const record = records[Number(report.pilot.slice(1))]!;
-        develop(record, !!report.won, 1);
-        const result = pilotResult(report.result);
-        if (result) returned(record.temper!, result);
-      }
-      for (const { pilot, peer, topic, at } of exchanges?.results ?? []) {
-        if (validPilot(pilot) && validPilot(peer) && pilot !== peer)
-          heardRadio(records, Number(pilot.slice(1)), Number(peer.slice(1)), topic, Math.floor(at / HOUR));
-      }
+      const pending = queued!.results[0]!;
+      const lastSeq = await replay<Report>(
+        database.prepare(
+          'SELECT seq, pilot, won, result FROM command_sorties WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
+        ),
+        row?.last_seq ?? 0,
+        pending.reports,
+        (report) => {
+          if (!validPilot(report.pilot)) return;
+          const record = records[Number(report.pilot.slice(1))]!;
+          const result = pilotResult(report.result);
+          develop(record, !!report.won, result?.level ?? 1);
+          if (result) returned(record.temper!, result);
+        },
+      );
+      const lastTalk = await replay<Exchange>(
+        database.prepare(
+          'SELECT seq, pilot, peer, topic, at FROM command_conversations WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
+        ),
+        row?.last_talk ?? 0,
+        pending.talks,
+        ({ pilot, peer, topic, at }) => {
+          if (validPilot(pilot) && validPilot(peer) && pilot !== peer)
+            heardRadio(records, Number(pilot.slice(1)), Number(peer.slice(1)), topic, Math.floor(at / HOUR));
+        },
+      );
       advance(records, hour, fronts, leave);
+      // A new archive may only insert. Matching the artificial previous hour on conflict
+      // would overwrite a real checkpoint if two cold requests straddled the hour.
       const write = await database
         .prepare(
           `INSERT INTO command_population (id, hour, body, last_seq, last_talk) VALUES (1, ?1, ?2, ?4, ?5)
          ON CONFLICT (id) DO UPDATE SET hour = ?1, body = ?2, last_seq = ?4, last_talk = ?5 WHERE hour = ?3`,
         )
-        .bind(
-          hour,
-          JSON.stringify(records),
-          previous,
-          reports?.results.at(-1)?.seq ?? row?.last_seq ?? 0,
-          exchanges?.results.at(-1)?.seq ?? row?.last_talk ?? 0,
-        )
+        .bind(hour, JSON.stringify(records), row?.hour ?? null, lastSeq, lastTalk)
         .run();
       if (!write.meta.changes) continue;
     }
-    cache = { database, hour, records };
+    const savedHour = Math.max(row?.hour ?? hour, hour);
+    if (cache?.database === database && cache.hour > savedHour) return cache.records;
+    cache = { database, hour: savedHour, records };
     return records;
   }
   throw Error('Population changed during the watch.');

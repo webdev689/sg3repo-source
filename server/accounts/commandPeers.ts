@@ -77,7 +77,7 @@ function recall(person: Temper, event: Story) {
   if (person.stories.length > 5) person.stories.pop();
 }
 
-export function agePeers(record: RecordOfService, hour: number) {
+export function agePeers(record: RecordOfService, hour: number, canFlyWith?: (id: number) => boolean) {
   const person = record.temper!;
   if (person.landmark && hour - person.landmark.at > 24 * 180) delete person.landmark;
   if (person.flight && hour > person.flight.until) delete person.flight;
@@ -96,7 +96,19 @@ export function agePeers(record: RecordOfService, hour: number) {
     }
     person.peers = person.peers.filter((peer) => hour - peer.at <= 24 * 60 || peer.at < 0);
   }
-  prefer(record, record.partner);
+  // A retired or displaced bond can leave a pilot waiting for someone outside the
+  // crew they remember. Consider their closest eligible friend when choosing a wing.
+  const friend = closestFriend(person, canFlyWith);
+  prefer(record, friend?.id ?? record.partner);
+}
+
+function closestFriend(person: Temper, eligible?: (id: number) => boolean) {
+  let friend: Bond | undefined;
+  for (const peer of person.peers) {
+    if (peer.resentment >= 20 || peer.trust < 63 || peer.affinity < 58 || (eligible && !eligible(peer.id))) continue;
+    if (!friend || regard(peer) > regard(friend)) friend = peer;
+  }
+  return friend;
 }
 
 function adjust(peer: Bond, trust: number, respect: number, resentment: number, affinity: number) {
@@ -316,11 +328,9 @@ function describe(story: Story, nameOf: (id: number) => string) {
 export function outlook(person: Temper, nameOf: (id: number) => string, hour: number): PilotMind {
   const { warmth, loyalty, nerve, goal, reputation, heard, stories } = person;
   const mind: PilotMind = { mood: feeling(person), goal, warmth, loyalty, nerve, reputation };
-  let friend: Bond | undefined;
+  const friend = closestFriend(person);
   let rival: Bond | undefined;
   for (const peer of person.peers) {
-    if (peer.trust >= 63 && peer.affinity >= 58 && peer.resentment < 20 && (!friend || regard(peer) > regard(friend)))
-      friend = peer;
     if (peer.resentment >= 32 && (!rival || rival.resentment < peer.resentment)) rival = peer;
   }
   if (friend) mind.friend = nameOf(friend.id);

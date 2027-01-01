@@ -99,6 +99,23 @@ test('the local roster follows actual capacity and departures without hiding con
   assert.match(groupList(back, 'game'), /Lowell/);
 });
 
+test('chat suggestions follow the actual channel, transfers and the current account', () => {
+  const data = service({ bond: 'friend' });
+  const card = (change: Partial<typeof data>) => playerDetails({ ...data, ...change }, 'ai:p15', true, null, '');
+  assert.match(card({}), /In Sol Court chat/);
+  assert.doesNotMatch(card({ localPilots: [] }), /chat, try/);
+  assert.doesNotMatch(card({ place: 'orbit' }), /chat, try/);
+  assert.doesNotMatch(card({ account: 'guest' }), /together|Held the hill|AI radio|data-watch|chat, try/);
+  const watch = { ...data.watch!, court: [], orbit: [pilot] };
+  assert.match(card({ place: 'orbit', watch }), /In Orbit chat/);
+  const ready = { ...watch, orbit: [], party: [pilot] };
+  assert.match(card({ place: 'mission', watch: ready }), /In Company chat/);
+  const relieved = { ...data, place: 'mission' as const, watch: { ...ready, deployed: [] } };
+  assert.doesNotMatch(card(relieved), /chat, try/);
+  assert.doesNotMatch(groupList(relieved, 'game'), /Lowell/);
+  assert.match(groupList({ ...relieved, watch: { ...ready, party: [], deployed: [pilot] } }, 'game'), /Lowell/);
+});
+
 test('blocks, guests and changes of leader revoke stale commands, while auxiliaries stay in their AI Union', () => {
   const data = service({ bond: 'blocked' });
   assert.equal(watchRequests(data), 0);

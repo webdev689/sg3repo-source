@@ -14,10 +14,17 @@ export function comradeReport(
   said: unknown,
   body: string,
   pads?: unknown,
+  began?: number,
 ) {
   if (!Array.isArray(said)) return;
   const pilots = [...new Set(said.filter(validPilot))].slice(0, 3);
-  if (!pilots.length) return;
+  // A borrowed body carries no private career. Only a human with a soldier of their own
+  // can be a witness, and the room cannot have sent more pilots than foreign pads.
+  const foreign = sortie.team.filter((one, pad) => one.id === 'other-' + pad);
+  if (!pilots.length || pilots.length > foreign.length || !sortie.team.some((one) => !one.id.startsWith('other-')))
+    return;
+  // Match the crew's debrief. Completing the primary objective still pays something after a wipe.
+  const won = sortie.primary && sortie.team.some(({ status }) => status === 'standing');
   // Earlier rooms sent the roster alone. Never match a pilot to a soldier by array order or by name.
   const marked =
     Array.isArray(pads) &&
@@ -27,13 +34,14 @@ export function comradeReport(
     pads.every((pad) => typeof pad === 'number' && Number.isInteger(pad) && sortie.team[pad]?.id === 'other-' + pad);
   const notes = pilots.map((pilot, index) => ({
     pilot,
+    ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
     ...impression(sortie, marked ? sortie.team[Number(pads[index])] : undefined),
   }));
   return database
     .prepare(
       `INSERT OR IGNORE INTO command_actions (account_id, game, receipt, pilot, at, won, memory, episode)
      SELECT ?1, ?2, ?3, json_extract(value, '$.pilot'), ?4, ?5, json_extract(value, '$.text'), value FROM json_each(?6)
-     WHERE EXISTS (SELECT 1 FROM earnings WHERE account_id = ?1 AND game = ?2 AND body = ?7)`,
+     WHERE changes() = 1 AND EXISTS (SELECT 1 FROM earnings WHERE account_id = ?1 AND game = ?2 AND body = ?7)`,
     )
-    .bind(account, game, sortie.id, sortie.at, Number(sortie.primary), JSON.stringify(notes), body);
+    .bind(account, game, sortie.id, sortie.at, Number(won), JSON.stringify(notes), body);
 }

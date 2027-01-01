@@ -5,6 +5,7 @@ import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
 import { fabric } from './commanderBanner.ts';
+import { channelNames } from './chatBook.ts';
 import { plainText as text } from './starfarerCard.ts';
 
 export function contactById(data: SocialView, id: string): Contact | undefined {
@@ -94,7 +95,7 @@ export function watchOrder(data: SocialView, id: string, verb: string) {
 function present(data: SocialView, watch: Watch) {
   const people = data.game.filter((member) => member.vessel === undefined).length;
   const ships = new Set(data.game.flatMap((member) => (member.vessel ? [member.vessel] : []))).size + 1;
-  const squad = watch.party.slice(0, Math.max(0, 4 - people));
+  const squad = (watch.deployed ?? watch.party).slice(0, Math.max(0, 4 - people));
   const here =
     data.place === 'space'
       ? watch.court.slice(0, Math.max(0, COURT_PLACES - people))
@@ -191,10 +192,22 @@ function historyOf(row: Contact, connected: boolean) {
   return section('Disposition', profile) + section('Between you', shared);
 }
 
+function channelFor(data: SocialView, row: Contact) {
+  const watch = data.watch!;
+  if (!watch.radio || !row.online || row.muted || row.bond === 'blocked') return;
+  const present = (pilot: Pilot) => pilot.id === row.id;
+  if ((watch.deployed ?? watch.party).some(present)) return channelNames.company;
+  if (data.localPilots && !data.localPilots.includes(row.id)) return;
+  if (data.place === 'space' && watch.court.some(present)) return channelNames.court;
+  if (data.place === 'orbit' && watch.orbit.some(present)) return channelNames.orbit;
+  return undefined;
+}
+
 export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
   const watch = data.watch!;
   const call = banner(row, row.role + ' · ' + row.trait);
-  const controls = connected
+  const signedIn = connected && data.account === 'named';
+  const controls = signedIn
     ? options(watch, row)
         .map((item) => button(item, busy))
         .join('')
@@ -203,24 +216,21 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     FACTION_NAMES[row.pledge] + ' · Level ' + row.level,
     row.vessel + ' · ' + row.planet,
     row.wing + ' · ' + row.union,
-    row.sorties + ' sorties · ' + row.wins + ' wins · ' + row.shared + ' together',
-    row.assigned ? 'Assigned to your squad' : row.listing,
+    row.sorties + ' sorties · ' + row.wins + ' wins' + (signedIn ? ' · ' + row.shared + ' together' : ''),
+    signedIn && row.assigned ? 'Assigned to your squad' : row.listing,
   ];
   const report = service
     .filter(Boolean)
     .map((line) => `<span>${text(line)}</span>`)
     .join('');
-  const local = [...watch.court, ...watch.orbit, ...(watch.deployed ?? watch.party)].some((p) => p.id === row.id);
-  const hint =
-    watch.radio && row.online && !row.muted && row.bond !== 'blocked' && local
-      ? 'In chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”'
-      : '';
-  const notice = connected ? message || hint : 'Name your account in Settings to interact.';
+  const channel = channelFor(data, row);
+  const hint = channel ? 'In ' + channel + ' chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”' : '';
+  const notice = signedIn ? message || hint : 'Name your account in Settings to interact.';
   const radio =
-    connected && row.line && !row.muted
+    signedIn && row.line && !row.muted
       ? `<div class="soRecord"><b>AI radio</b><span>${text(row.line)}</span></div>`
       : '';
-  const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}${historyOf(row, connected)}`;
+  const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}${historyOf(row, signedIn)}`;
   return `<div class="soBanner soHero">${call}</div>
     ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : profile}
     <p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>

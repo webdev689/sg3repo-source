@@ -309,11 +309,39 @@ test('declines persist across reads and opting out clears pending requests', asy
   assert.equal(contact(await ben.read(), id).invited, true);
   await ben.order('pass', id);
   assert.equal(contact(await ben.read(), id).invited, false);
+  assert.equal(contact(await ben.read(), id).line, '');
   assert.equal(contact(await ben.read(), id).bond, 'friend');
   await cal.served(id);
   assert.equal(contact(await cal.read(), id).bond, 'request');
   await cal.order('invites');
   assert.equal(contact(await cal.read(), id).bond, 'none');
+  assert.equal(contact(await cal.read(), id).line, '');
+});
+
+test('Social follows the current private plan, including settlement, cancellation and invitation expiry', async () => {
+  const { player, database, clock } = world();
+  const ada = await player('Ada');
+  const id = (await ada.read()).court[0]!.id;
+  await ada.order('friend', id);
+  await ada.served(id);
+  assert.ok(contact(await ada.read(), id).invited);
+  clock.now += 11 * MINUTE;
+  assert.equal(contact(await ada.read(), id).line, '');
+  const write = (change: string) =>
+    database
+      .prepare('UPDATE command_contacts SET ' + change + ' WHERE account_id=?1 AND pilot=?2')
+      .bind(ada.account, id)
+      .run();
+  await database
+    .prepare('UPDATE command_contacts SET agreement=?3, agreed_at=?4 WHERE account_id=?1 AND pilot=?2')
+    .bind(ada.account, id, JSON.stringify({ difficulty: 'Grim', condition: 'cover', state: 'agreed' }), clock.now)
+    .run();
+  await ada.order('invite', id);
+  assert.match(contact(await ada.order('plan', id), id).line, /Grim.*Still up/);
+  await write('flown_at=agreed_at+1000, flown_level=4');
+  assert.match(contact(await ada.read(), id).line, /flew Grim together/);
+  await write('agreement=NULL, flown_at=NULL, flown_level=NULL');
+  assert.equal(contact(await ada.read(), id).line, '');
 });
 
 test('account deletion releases the crew and private relationships while keeping the population', async () => {

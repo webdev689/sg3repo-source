@@ -62,6 +62,9 @@ test('an offered plan can be questioned, negotiated, recalled and cancelled with
     'I can bring a medic if you have space',
     'yes?',
     'yes but no medic',
+    'I can bring a medic on Normal',
+    'I wish I could say I can bring a medic',
+    'I can bring a medic another day',
     "don't cancel",
     'maybe later',
   ]) {

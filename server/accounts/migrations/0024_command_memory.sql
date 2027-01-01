@@ -9,13 +9,24 @@ ALTER TABLE command_sorties ADD COLUMN result TEXT;
 UPDATE command_contacts SET episodes = json_array(json_object('at',seen,'text',memory,'weight',35))
   WHERE history > 0 AND memory != '' AND bond != 'blocked';
 
+-- A second witness can settle after the detailed queue has been consumed and swept.
+-- Keep only the anonymous receipt and pilot as the permanent idempotency key.
+CREATE TABLE command_debriefs (
+  receipt TEXT NOT NULL,
+  pilot TEXT NOT NULL,
+  PRIMARY KEY (receipt, pilot)
+) WITHOUT ROWID;
+INSERT INTO command_debriefs (receipt, pilot) SELECT receipt, pilot FROM command_sorties;
+
 DROP TRIGGER record_comrade;
 CREATE TRIGGER record_comrade AFTER INSERT ON command_actions BEGIN
   -- All witnesses supply the same room observations. Only the pilot's own anonymous result
   -- can reach the public watch, once per deployment. Older rooms have no pad information.
+  INSERT INTO command_debriefs (receipt, pilot)
+    VALUES (NEW.receipt, NEW.pilot) ON CONFLICT (receipt, pilot) DO NOTHING;
   INSERT INTO command_sorties (receipt, pilot, at, won, result)
-    VALUES (NEW.receipt, NEW.pilot, NEW.at, NEW.won, json_extract(NEW.episode,'$.result'))
-    ON CONFLICT (receipt, pilot) DO NOTHING;
+    SELECT NEW.receipt, NEW.pilot, NEW.at, NEW.won, json_extract(NEW.episode,'$.result')
+    WHERE changes() = 1;
   INSERT INTO command_contacts (account_id, pilot)
     VALUES (NEW.account_id, NEW.pilot) ON CONFLICT (account_id, pilot) DO NOTHING;
 

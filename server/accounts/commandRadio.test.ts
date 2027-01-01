@@ -514,6 +514,14 @@ test('a local exchange alternates identified pilots, affects one watch once and 
   });
   assert.equal(report.status, 200);
   assert.ok(!(await ada.read('court')).lines.some((line) => line.id === row.pair));
+  // The reported middle turn expires before the last. Housekeeping must not make the last turn reappear.
+  clock.now = visible.lines.at(-2)!.at + 900001;
+  await database
+    .prepare('UPDATE places SET until = ?1')
+    .bind(clock.now + 120000)
+    .run();
+  await sweep(database, clock.now);
+  assert.ok(!(await ada.read('court')).lines.some((line) => line.id === visible.lines.at(-1)!.id));
   clock.now += 3600000;
   await sweep(database, clock.now);
   assert.equal(await rows('command_radio'), 0);
@@ -535,4 +543,76 @@ test('human speech interrupts an ambient exchange with no fabricated relationshi
   assert.equal(heard.length, first.length);
   assert.ok(heard.some((line) => line.id === row.pair));
   assert.equal(await rows('command_conversations'), 0);
+});
+
+test('a poller cannot revive another author’s reported offer or a conversation redirected to a person', async () => {
+  const { ada, ben, clock, ask } = await lobby();
+  const pilot = (await ada.order('invites:')).court[0]!;
+  const say = async (text: string) => {
+    clock.now += 100;
+    const sent = await ada.send('court', text);
+    clock.now += 7400;
+    const lines = (await ben.read('court')).lines;
+    return lines.find((line) => line.source === sent.lines.at(-1)!.id);
+  };
+  const offer = await say('@' + pilot.name + ' try Grim?');
+  assert.ok(offer);
+  const report = await ask('POST', '/v1/chat/report', {
+    token: ada.token,
+    body: { channel: 'court', scope: (await ada.read('court')).scope, id: offer.id },
+  });
+  assert.equal(report.status, 200);
+  assert.equal(await say('yes'), undefined);
+  assert.ok(await say('@' + pilot.name + ' try Normal?'));
+  assert.equal(await say('@Ben want to fly?'), undefined);
+  assert.equal(await say('I agree'), undefined);
+});
+
+test('declining an alternative leaves a previously accepted private agreement intact', async () => {
+  const { ada, clock, database } = await lobby();
+  const pilot = (await ada.order('fill:')).party[0]!;
+  const say = async (text: string) => {
+    clock.now += 100;
+    const prompt = (await ada.send('company', text)).lines.at(-1)!;
+    clock.now += 7400;
+    const reply = (await ada.read('company')).lines.find((line) => line.source === prompt.id);
+    assert.equal(reply?.pilot, pilot.id);
+    return reply!.text;
+  };
+  await say('@' + pilot.name + ' try Grim?');
+  await say('yes');
+  const agreement = () =>
+    database
+      .prepare('SELECT agreement, agreed_at FROM command_contacts WHERE account_id=?1 AND pilot=?2')
+      .bind(ada.id, pilot.id)
+      .first<{ agreement: string | null; agreed_at: number }>();
+  const before = await agreement();
+  assert.ok(before);
+  await say('How about Normal instead?');
+  await say('no thanks');
+  assert.deepEqual(await agreement(), before);
+  assert.match(await say('What did we agree on?'), /Grim/);
+  await say('cancel our plan');
+  assert.equal((await agreement())?.agreement, null);
+});
+
+test('a cancellation without an addressee or recent conversation never picks a private agreement at random', async () => {
+  const { ada, database, clock } = await lobby();
+  const deck = await ada.order('fill:');
+  const plan = JSON.stringify({ difficulty: 'Grim', condition: 'group', state: 'agreed' });
+  await database
+    .prepare(
+      `INSERT INTO command_contacts(account_id, pilot, agreement, agreed_at)
+      SELECT owner,pilot,?2,?3 FROM command_duty WHERE owner=?1`,
+    )
+    .bind(ada.id, plan, clock.now)
+    .run();
+  await ada.send('company', 'cancel our plan');
+  clock.now += 8000;
+  await ada.read('company');
+  const remaining = await database
+    .prepare('SELECT pilot FROM command_contacts WHERE account_id=?1 AND agreement=?2')
+    .bind(ada.id, plan)
+    .all();
+  assert.equal(remaining.results.length, deck.party.length);
 });
