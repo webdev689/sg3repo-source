@@ -40,6 +40,7 @@ import {
 import { imagineKnown, type Idea } from './commandOpenIdeas.ts';
 import { normalize, people, privateData, distress, CARE } from './commandCasualRead.ts';
 import { clears, forgetOne, forgets } from './commandForget.ts';
+import { asksIfReal, HONEST, introduce } from './commandHonesty.ts';
 import { formsIn, heardForms, inForm, validForms } from './commandForms.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { POPULATION, identity, nameOf } from './commandPopulation.ts';
@@ -268,7 +269,7 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
   }
   const words = normalize(line);
   if (
-    /^(?:who (?:are you|am i talking to)|what(?:'s| is) your (?:name|callsign|role)|tell me about yourself|are you (?:human|real|an? (?:ai|bot|player|human)))$/.test(
+    /^(?:who (?:are you|am i talking to)|what(?:'s| is) your (?:name|callsign|role)|tell me about yourself)$/.test(
       words,
     )
   ) {
@@ -277,14 +278,7 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
     conceptForget(book.facts);
     return {
       kind: 'identity',
-      text:
-        'I’m ' +
-        pilot.name +
-        ', an AI commander. ' +
-        pilot.pledge +
-        ', ' +
-        pilot.role.toLowerCase() +
-        '. Who’s asking?',
+      text: introduce(pilot) + ' Who’s asking?',
     };
   }
   const personal = idiom(book, line);
@@ -399,6 +393,7 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
   touch(book, id, day);
   if (!clears(normal) && people.test(normal))
     return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
+  if (!clears(normal) && asksIfReal(normal)) return { text: HONEST, kind: 'identity' };
   const focus = book.briefing;
   delete book.briefing;
   if (clears(normal)) {

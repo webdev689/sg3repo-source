@@ -7,6 +7,7 @@ import { asksToStay, weighReturn, type Exit } from './commandDeliberation.ts';
 import { refer, reflection, startsReflection } from './commandInference.ts';
 import { instruction } from './commandInstruction.ts';
 import { beginsInstruction } from './commandGrammar.ts';
+import { introduce } from './commandHonesty.ts';
 import { answerTo, intent } from './commandVoice.ts';
 import { ambition, chooseLine, confidence, detail, offer, proposed, reasonFor, recap, settle } from './commandTalk.ts';
 import { asksForCrew, cooperation, openCrew } from './commandCooperation.ts';
@@ -100,11 +101,13 @@ const difficulty = (words: string) => {
 
 function subject(words: string) {
   const basic = intent(words);
+  if (basic === 'identity') return basic;
   if (
-    basic === 'identity' ||
-    /^(?:hey[ ,]+)?(?:who (?:are|r) (?:you|u)|who(?:'s| is) (?:this|there)|introduce yourself)[?! .]*$/.test(words)
+    /^(?:(?:hey|hi|hello|yo|so|and)[ ,.!]+)*(?:who (?:are|r) (?:you|u)|who(?:'s| is) (?:this|there)|who am i (?:talking|speaking) (?:to|with)|what(?:'s| is|s) (?:your|ur) (?:name|call ?sign)|introduce yourself)[?! .]*$/.test(
+      words,
+    )
   )
-    return 'identity';
+    return 'name';
   const extra = subjects.find(([, expression]) => expression.test(words))?.[0];
   if (extra) return extra;
   if (basic === 'remember' || basic === 'wait' || basic === 'bye') return basic;
@@ -168,12 +171,13 @@ export function converse(
   const bond = channel === 'company' ? connection : undefined;
   const depth = Math.min(99, (previous?.depth ?? 0) + 1);
   const kind = subject(line);
-  if (kind !== 'identity') {
+  const self = kind === 'identity' || kind === 'name';
+  if (!self) {
     const lesson = instruction(person, line, previous, !!bond, depth);
     if (lesson) return lesson;
   }
   const focus = previous?.topic === 'mission' ? previous.briefing : undefined;
-  const question = ask ?? missionAsk(line, !!focus, person.name);
+  const question = self ? undefined : (ask ?? missionAsk(line, !!focus, person.name));
   const agreement = bond?.outcome ? undefined : bond?.promise;
   // An explicit agreement is still handled by the existing negotiation and recall path.
   const recapPlan = (previous?.plan || agreement) && /\b(?:the plan|our plan|next run)\b/.test(line);
@@ -197,12 +201,11 @@ export function converse(
       },
     };
   }
-  const thought =
-    kind === 'identity'
-      ? undefined
-      : (weighReturn(person, line, previous, bond, depth) ??
-        flightDetails(line, previous, now, bond, depth) ??
-        reflection(person, now, line, previous, bond, depth));
+  const thought = self
+    ? undefined
+    : (weighReturn(person, line, previous, bond, depth) ??
+      flightDetails(line, previous, now, bond, depth) ??
+      reflection(person, now, line, previous, bond, depth));
   const reply: { text: string; thread: Thread } | undefined =
     thought ?? respond(person, now, line, channel, depth, kind, previous, bond);
   if (reply && bond && reply.thread.subject === undefined) {
@@ -245,6 +248,7 @@ function respond(
   const plan = closed ? undefined : (previous?.plan ?? bond?.promise);
   const planning = previous?.topic === 'plan' || previous?.topic === 'reason' || previous?.topic === 'recap';
   if (kind === 'identity') return say(kind, answerTo(person, now, kind, channel));
+  if (kind === 'name') return say('identity', introduce(person));
   if (previous?.topic === 'mood' || previous?.topic === 'hail') {
     if (/^(?:i'm |im |doing |pretty )?(?:good|fine|great|well|not bad|alright)(?:,? thanks)?[.! ]*$/.test(line)) {
       return say(

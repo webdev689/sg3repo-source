@@ -663,3 +663,25 @@ test('shared Company checks the author’s mission room even when a different pl
   assert.doesNotMatch(outer.text, /locked in/);
   assert.equal(calls.length, 1);
 });
+
+test('in private too, asked for a human or whether they are one, they say they are an AI before anything else', async () => {
+  const { ada, clock } = await lobby();
+  const pilot = (await ada.order('fill:')).party[0]!;
+  const reply = async (words: string) => {
+    clock.now += 31000;
+    const asked = (await ada.send('company', '@' + pilot.name + ' ' + words)).lines.at(-1)!;
+    clock.now += 8200;
+    return (await ada.read('company')).lines.find((line) => line.source === asked.id)!.text;
+  };
+  for (const words of [
+    'I need a human medic',
+    'bring a real person',
+    'are you a robot or a human',
+    'how do you know you are not a bot?',
+    'why should I trust a bot?',
+  ])
+    assert.match(await reply(words), /AI commander/, words);
+  const name = await reply('what’s your name?');
+  assert.ok(name.includes(pilot.name) && name.includes(pilot.wing), name);
+  assert.doesNotMatch(name, /\bAI\b/);
+});

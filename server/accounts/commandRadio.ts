@@ -17,6 +17,7 @@ import {
 import { missionView, type ReadMission } from './commandMissionView.ts';
 import { missionAsk, squadAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
+import { asksIfReal } from './commandHonesty.ts';
 import { recordLesson } from './commandLessons.ts';
 import type { Pilot } from '../../shared/commanders.ts';
 import { checkIn, converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
@@ -284,10 +285,12 @@ export async function radio(
         }
       : undefined;
     const discussing = thread?.topic === 'mission';
-    const query = missionAsk(prompt, discussing, speaker.name) ?? about;
+    // Whether they are a bot comes before all else they could take the line for.
+    const honest = asksIfReal(prompt);
+    const query = honest ? undefined : (missionAsk(prompt, discussing, speaker.name) ?? about);
     // A crew check during a briefing is a follow-up, not an invitation.
     const invitation =
-      personal && !(discussing && query?.topic === 'team') && !clears(prompt)
+      personal && !honest && !(discussing && query?.topic === 'team') && !clears(prompt)
         ? await recruit(database, account, now, speaker, roster, prompt, thread)
         : undefined;
     join = invitation?.join;
@@ -307,7 +310,7 @@ export async function radio(
       : undefined;
     const standard =
       invitation ??
-      (personal && !question ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
+      (personal && !question && !honest ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
       converse(speaker, now, prompt, channel, thread, bond, view, question);
     const recallTrip =
       question &&
@@ -316,7 +319,8 @@ export async function radio(
       !view?.deployed &&
       thread?.topic !== 'mission' &&
       tripQuestion(prompt, speaker.name);
-    if (personal && !invitation && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
+    const known = standard?.thread.topic === 'identity';
+    if (personal && !invitation && !known && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
       letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
     const turn = letter ?? standard;
