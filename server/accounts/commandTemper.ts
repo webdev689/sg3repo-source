@@ -105,7 +105,7 @@ function chooseGoal(index: number, record: RecordOfService, person: Temper, hour
 
 export function nextWatch(index: number, record: RecordOfService, hour: number) {
   const person = disposition(index, record);
-  const rest = record.order === 'Off duty' || record.order === 'Refitting';
+  const rest = record.order === 'Off duty' || record.order === 'Refitting' || record.order === 'Standing by';
   const field = person.field;
   if (field && field.hour < hour) {
     // Time away eases fear faster than accumulated skill or a bond with a soldier.

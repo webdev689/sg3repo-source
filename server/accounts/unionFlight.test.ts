@@ -84,3 +84,10 @@ test('an outage that passes costs the crew no Union credit', async () => {
   assert.equal(await credits(), 90);
   assert.deepEqual(await events(), [2]);
 });
+
+test('a commander who came with a later intake earns their Union the credit too', async () => {
+  const { database, lead, paid, events } = await crewed();
+  const body = JSON.stringify({ ...JSON.parse(paid), relief: ['p1204', 'p1500'] });
+  assert.equal(await pay(database, lead.id, game, body), true);
+  assert.deepEqual(await events(), [3]);
+});

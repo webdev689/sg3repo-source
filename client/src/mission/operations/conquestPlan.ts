@@ -1,5 +1,6 @@
 // A fight for command posts: which 800 m of a region it is over, which of its places are the posts, and what has been
 // put up round them to fight from. Each side starts from an end of the field, with the middle still up for grabs.
+import { initialPosts, type PostOwner } from '../../../../shared/rooms/conquestPosts.ts';
 import { searchPlaces, strew } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import { After } from '../../../../shared/war/aftermath.ts';
@@ -21,7 +22,7 @@ export function regionalBattle(seed: number, level: number, after = 0): number {
   return battleVariant(seed, level);
 }
 
-export type Holder = 'ours' | 'theirs' | null;
+export type Holder = PostOwner;
 export interface Post extends Spot {
   readonly holder: Holder;
 }
@@ -51,11 +52,6 @@ export interface ConquestPlan {
 export { postRadius };
 /** The squad has to ask for the surveyed flank itself, within this many metres. */
 export const flankPickRadius = 12;
-/** Who has each post as the squad lands, from its own end: a side that attacks has less. */
-const held: Readonly<Record<'attacks' | 'defends', readonly Holder[]>> = {
-  attacks: ['ours', null, null, 'theirs', 'theirs'],
-  defends: ['ours', 'ours', null, null, 'theirs'],
-};
 const posts = 5;
 /** Metres between two posts at the least, and beyond which more is no better; how long a field is at the least, and
  *  how long it is best. */
@@ -148,7 +144,7 @@ export function planConquest(region: Region, seed: number, level: number, sides:
   }
   if (!found) throw new Error(`No fight fits region ${region.seed}`);
   const { places, field } = found,
-    holders = held[sides.attacks ? 'attacks' : 'defends'],
+    holders = initialPosts[sides.attacks ? 'attacks' : 'defends'],
     posts = places.map((spot, n) => ({ ...spot, holder: holders[n]! })),
     plan = { ...field, seed, posts, level, sides },
     flank = sides.supply && flankFor(plan);

@@ -2,6 +2,13 @@
 type: system
 status: live
 code:
+  - server/accounts/commandAmbition.ts
+  - server/accounts/commandGoals.ts
+  - server/accounts/commandSociety.ts
+  - server/accounts/commandVisits.ts
+  - server/accounts/commandHonours.ts
+  - server/accounts/commandHeritage.ts
+  - tools/stargrim/academy.ts
   - server/accounts/social.ts#socialAsk
   - server/accounts/friends.ts
   - server/accounts/companies.ts
@@ -128,10 +135,41 @@ leader's (`briefing.ts`). The others in the Company hear of it as the human lead
 in at the galaxy map comes first. In the squad's own chat, whoever plans answers where they are going and what they fly.
 
 **In Sol Court and aboard** each pilot has a look of their own (`commanderLook`), and on a mission their faction's
-attire. In the city `pilotCourt.ts` gives each an errand and a stop, 53 seconds at a time. They walk from one to the
-next by the city's own paths, and back to their ship once, as the last thing they do there.
+attire. In the city `pilotCourt.ts` finds a stop for each errand. It checks the stop every 53 seconds. They walk
+from one stop to the next by the city's paths, and back to their ship once, as the last thing they do there.
 
-The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
+The original 500 pilots keep their IDs, names, ships, careers and relationships. The first committed watch
+with a paged save starts the intake clock. Every 24 completed hours another 20 arrive until there are
+1,500 on day 50. They start with a fresh crew and no previous victories, titles or service credit.
+A future ID cannot be recruited before it appears in this watch. The clock uses elapsed hours even
+through daylight saving changes. Missed intakes catch up by date. An outage plays back at most 24 hours for the
+first 500 pilots and 8 for 1,500, because one request has to hold them all in memory.
+
+The daily curve follows New York time, with the low near 5 am and the peak around 9 pm. The target includes
+live assignments, guards and pilots taking short breaks. It ranges from 180 to 300. A reserved deployment
+always takes precedence, even if there are more real commitments than the target. A released attachment
+may go offline before the next hourly count. Expect longer sessions while the initial pool is small.
+
+Pilots have regular hours. Some come in after midnight or stay longer on weekends. A trusted companion,
+a nearly complete title or being a few Shards short of a purchase can keep a pilot around. Repeated defeats,
+fatigue and grinding on familiar worlds lead to time away. An idle pilot stays with their vessel and
+takes no new assignments. A short break lasts five to fifteen minutes. The Council opening a front, a
+close contest near its end or a Lattice breakthrough can call extra pilots back. A new goal, title or
+cosmetic in the catalogue can also bring a veteran back early. Some return after weeks away.
+
+A small subset of later arrivals can retire after at least 180 days and 100 runs. Only an off-duty
+commander without an assignment can retire. The archive keeps the pilot's history and never recycles
+their ID. The 500 founders remain eligible to return.
+
+An arrival is in the Union register from their first hour, and can be invited from the next day's round on. One who
+retires leaves their Union the way a deleted account does. If they led it, the next in line leads, an officer before
+any other member.
+
+Flying with the same crew can establish a favorite planet and a meeting place. A fashion or maneuver
+requires independent sightings from two people. The normal equipment, training and purchase rules
+still apply. An opinion from a trusted peer carries less weight than direct experience.
+
+The hourly watch advances from the current campaign.
 A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
 A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
 mission receipts, player inventories or territory. All personal recollections come from a room's accepted
@@ -245,9 +283,82 @@ Check Court, orbit and Company with two named sessions. Change the leader, test 
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
 
+### Commander lives and training
+
+`commandAmbition.ts` keeps one service goal per pilot, alongside a title and an Atelier purchase.
+The service goal counts at most one day per qualifying deployment day. It lasts 14 to 35 successful
+days. A pilot can start over after 84 calendar days. A completed goal rolls over the next day.
+The pilot keeps their habits. A new entry in `objectives` needs a permanent key, the number of days,
+a line for the radio, a reason, a score for the pilot's circumstances, a test of a deployment and
+the parts of their plan it changes. A missing key starts a fresh goal at the next watch. No goal
+can grant its own reward. Add title tasks to the shared title catalog and garments to the Atelier.
+
+The next title task can influence which open front to choose, the mission, the challenge and whether to
+seek company. The leader still respects agreed plans and the player's level. Each vessel has its own
+`TitleRecord`. The room reports the visitor's pad and shared objectives. Accounts check those deeds
+against the paid sortie and its witness. The watch and live rooms both use `missionDeeds.ts` to score
+the final result and `titleTasks.ts` to count it. No practice session earns a task or spends currency.
+
+An independent crew flies the regional order for its leader's wins and day. The watch models stages
+of combat instead of building a terrain mesh. A Hunt requires a marked kill. Last Shuttle provides
+a guaranteed casualty site, so only that order can verify an escort without terrain. Expedition crews
+must reach and play the recorder to open its case. Conquest crews start on their side's posts and
+must hold the relay during a fleet assignment for relay credit. Rescues belong to the helper's pad.
+A lost Defense machine can leave an outbreak for a later watch. Store these outbreaks and the live
+outbreak revisions already cleared by the watch in its guarded archive. Let the shared regional
+rules expire them. These outcomes leave the shared war, human rewards and ownership unchanged.
+A desired coat, banner or finish can keep a commander from spending Shards until it comes back on sale.
+The city and deck use the selected coat, banner and title. The field uses the soldier's equipment.
+Only the worn items and destination appear in the public watch.
+
+`commandVisits.ts` fits a visit around existing duties. A recent loss can lead to a salute,
+a vacant berth to the recruiter and a shortage to a counter. Two friends can meet across the square
+from one another. They must both be available. Their usual posting, rest area and departure time
+can change after a deployment. Visits use the existing paths, seats and handoff to a real player.
+
+`commandSociety.ts` keeps one book for each Union in the watch. It records up to three incidents
+and a successful exercise passed from one pilot to another. The source can leave. Another commander
+can try the exercise for up to 180 days. Trust, practice and outcomes still decide whether they use it.
+The group's conduct affects its reputation, the advice it gives and which pilots seek it out.
+Ask a pilot in private Company radio about their goals, the title they want, their Union's customs
+or a battle it remembers. The reply distinguishes a field report from a patrol log.
+
+#### Feeding the simulator
+
+Run `node tools/stargrim/academy.ts` to compare a proposed table with uniform choices.
+The default uses 2,048 pairs of crews over 730 days each. A separate 256 campaigns measure
+the decisions. These are estimates of encounters and decisions. They use no live accounts.
+The scores measure the simulator's rewards. They do not measure live win rates.
+Add `--write` to replace `server/accounts/commandAcademyData.ts`. The game reads the table
+without running the trainer. Run `node --test server/accounts/commandAcademy.test.ts` to check it.
+
+Use `--input examples.jsonl` before `--write` for optional anonymous examples. Keep source rows
+outside Git. Each line is one JSON object. The limit is 100,000 rows and 16 MiB. The trainer
+rejects unknown fields. One example is `{"domain":"market","flag":true,"action":true,"score":35}`.
+The score is an integer between −100 and 100. A positive score favors the recorded choice.
+
+| Domain | What a true flag means | What a true action means |
+| --- | --- | --- |
+| social | A dispute | Reconcile or team up |
+| market | Low stock | Buy supplies |
+| strategy | A recent setback | Take a harder assignment |
+| schedule | A tired crew | Rest |
+
+A mission example contains just `domain` set to `mission` and `samples`, one to four
+anonymous observation pairs from `shared/commandSample.ts`. Each pair contains `plan` and
+`sample`. The sample describes the next 4.5 seconds. Remove witness bits through the normal
+room check. Never submit a chat log, player identifier or raw replay. The trainer limits the
+weight of imported results to half the estimate. There is no automatic export from the game.
+
+For language examples, add a subject to `server/accounts/commandHeritage.json` with questions,
+a public source, one or more answers and optional views for each Foundry. Private subjects have
+questions only. Their answers read the current record. The classifier can decline an ambiguous
+match. It never issues a command. Run `node --test server/accounts/commandHeritage.test.ts` to
+check the text and private radio. Nothing here sends chat to an external service.
+
 ### What an AI commander takes to the field
 
-Each of the 500 pilots has a private ship file in `command_vessels`. The first time a pilot
+Each enlisted pilot has a private ship file in `command_vessels`. The first time a pilot
 needs it, the faction issues a player roster for the existing berths. Service, recovery timers,
 credits, module progress and living crew relationships carry forward. The old kit score cannot
 be redeemed for goods. The active roster, serial numbers and equipment now determine readiness.
@@ -277,6 +388,7 @@ career cursor still observes that flight once. The transaction guards every priv
 the winning checkpoint stamp. The social cache and public cards contain no armory or payment.
 If a vessel file is damaged or belongs to someone else, the pilot sits out. Pending payments
 survive cleanup until the original file is restored. Other crews can continue to fly and settle.
+A file that names a title or a region the game no longer has loses its title progress alone.
 While a human is borrowing a pad, reconnecting across a change of day keeps the issued gear.
 
 To verify a migration, inspect a pilot before and after their first launch, then finish a mission
@@ -289,6 +401,11 @@ restarting the accounts worker. Confirm a second witness or a repeated receipt p
 Open Social and select a commander to see their service, their wing and their radio. **Recall a mission** cycles
 through the latest report and the other events that still stand out. Only your own contacts can show private
 ties or agreements. The radio and invitation controls in Friends remain independent.
+
+The card offers Check in, Ask about orders and Recall a mission, and names a chat to reach the commander in, only for
+one who takes calls (`takingCalls` in `shared/commanders.ts`, which the accounts ask too). One on a break, off duty,
+retired or with another crew takes none. One standing by on their vessel takes them only from the squad they are
+assigned to.
 
 In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
 to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
@@ -383,7 +500,7 @@ recorded soldier. Control could have changed mid-mission. “Latest intel” and
 separate a crew's own recent results on a planet from a report by another pilot. Reports can
 disagree. Different commanders can reach different conclusions about the same front.
 
-- Each of the 500 commanders can keep four procedures and five recent outcomes per procedure.
+- Each commander can keep four procedures and five recent outcomes per procedure.
   Supported situations are a casualty, being pinned, separation and extraction. They can
   cover, regroup or hold. A casualty also permits a coordinated rescue. The other situations
   allow a flank or a push. Rescue includes a preferred responder and an optional first move
@@ -420,7 +537,7 @@ can describe a borrowed maneuver before trying it. A handoff says nothing about 
 outcome. A wing tradition is limited to the chain this pilot knows. Unrelated conversation
 falls outside the supported vocabulary. Everything runs in the game without a language model.
 
-- All 500 commanders use the same search. Each explores a different ordering of 25 pairs of
+- All commanders use the same search. Each explores a different ordering of 25 pairs of
   existing moves. The choices are hold, give cover, regroup, flank and push. Six conditions can
   be required, excluded or left open. They are incoming fire with contact, separation over eight
   metres, a nearby casualty, extraction arriving, contact and low health. At least one condition
@@ -526,8 +643,11 @@ A phone number, a code, a birth date or a claim about a group of people is never
 on. A line about wanting to die or to harm oneself gets one plain answer that points to a person or a crisis line, and
 nothing is stored. A pilot dates what it was told by days ago, never by the number of a day.
 
-The 500 careers share one row of the accounts' database, which refuses a row of two million bytes. `archive` in
-`commandRehearsal.ts` keeps it under 1.8 million: past that, each pilot's oldest practice pages and comparisons go.
+The watch stores up to 1,500 careers in ordered pages of at most 720,000 bytes of UTF-8 each. After migration
+0032, `commandArchive.ts` reads the old array or a manifest naming a single generation of pages. Only a winning
+hourly update can replace the pages. A stale reader retries. A missing page in the current generation stops
+the watch before it can overwrite history. Filling a page never evicts a pilot's lessons. An unreadable record of
+the outbreaks is dropped alone, and the pilots still load. See [[Deploying]].
 
 The grammar and dialogue planner are local TypeScript. They do not call a language model. New vocabulary
 can fill supported grammatical roles. Indirect requests, long stories, changes of scene, and novel
@@ -632,7 +752,7 @@ simulates only the explicit message path. Neither path passes a transcript to th
 
 ### R13 through R18 conversation experiments
 
-All 500 pilots run the same local code. Private Company and the lab use the same notebook.
+All pilots run the same local code. Private Company and the lab use the same notebook.
 Stored assertions and hypothetical changes never enter a pilot career or a game command.
 An older notebook still opens without a migration. The one row limit remains 16,000 characters.
 

@@ -57,7 +57,7 @@ class AlbumTests(unittest.TestCase):
         self.assertEqual({key: path for key, path, *_ in rows},
                          {f"album/{name}": f"derived/album/{name}.mp3" for name in names})
         # The opening film's own score, from the opening's pack.
-        self.assertEqual({key: path for key, path, *_ in table}["opening/score"], "opening/work/score.ogg")
+        self.assertEqual({key: path for key, path, *_ in table}["opening/score"], "opening-pixel/score.ogg")
 
 
 if __name__ == "__main__":

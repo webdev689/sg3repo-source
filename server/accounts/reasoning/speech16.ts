@@ -8,7 +8,7 @@ import type { Notebook, Thought } from '../commandOpen.ts';
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 import { sensitive } from '../commandCasualRead.ts';
 import { cleanLine } from '../../../shared/chat.ts';
-import { POPULATION } from '../../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../../shared/commanders.ts';
 import { hypothetical } from './learn12Lexicon.ts';
 import { ago, trim, unique, list } from './schema.ts';
 import { askInDialect, example, generate } from './speech16English.ts';
@@ -424,7 +424,7 @@ export function speech16(
   if (
     typeof line !== 'string' ||
     !cleanLine(line) ||
-    !dayOf(id, POPULATION - 1) ||
+    !dayOf(id, PILOT_LIMIT - 1) ||
     book.pilot !== id ||
     !dayOf(day, 10000000) ||
     day < book.day

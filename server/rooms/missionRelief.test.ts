@@ -37,7 +37,8 @@ test('the room issues a persistent soldier for each AI and filters duplicates an
   const sent = openingRecruit('Ash', { seed: medic.seed, points: 43 });
   assert.deepEqual([team[0]!.name, team[0]!.call], [sent.name, sent.call], 'a starfarer goes down as themself');
   assert.equal(team[0]!.relief?.name, 'Ash');
-  assert.deepEqual(reliefOf([{ ...medic, id: 'p500' }]), []);
+  assert.equal(reliefOf([{ ...medic, id: 'p1499' }])[0]?.relief?.id, 'p1499');
+  assert.deepEqual(reliefOf([{ ...medic, id: 'p1500' }]), []);
   for (const kit of [0, 1, 2, 3, 4]) {
     const gun = reliefOf([{ ...medic, kit, level: 20 }])[0]!.gun!;
     assert.equal(gun.perks?.length, kit, 'the pilot brings the same grade as their service record');

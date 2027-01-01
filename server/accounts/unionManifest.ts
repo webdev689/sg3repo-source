@@ -38,7 +38,9 @@ export async function manifest(database: Db, view: UnionView, records: RecordOfS
   function dress(person: Person) {
     if (person.ai) {
       const index = Number(person.id.slice(1));
-      const record = records[index]!;
+      // They can join the register after this page read the watch.
+      const record = records[index];
+      if (!record) return;
       const points = record.modules;
       person.modules = Math.floor((points + 2) / 3) + 4 * Math.floor((points + 1) / 3) + 16 * Math.floor(points / 3);
       person.vessel = vesselName(index);

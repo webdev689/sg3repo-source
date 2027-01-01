@@ -1,6 +1,6 @@
 // Compact, recent tendencies. A witnessed loadout cannot select an item the
 // crew doesn't own. A transfer never counts as another independent observation.
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 
 export type PatternBook = [
@@ -18,7 +18,7 @@ export interface Habits {
 }
 const inside = (n: number, end: number) => Number.isSafeInteger(n) && n >= 0 && n <= end;
 const current = (stamp: number, hour: number) => inside(stamp, hour) && hour - stamp <= 168;
-const teacher = (id: number) => inside(id, POPULATION - 1);
+const teacher = (id: number) => inside(id, PILOT_LIMIT - 1);
 function read(record: RecordOfService, hour: number) {
   const book = record.patterns;
   if (!Array.isArray(book) || !inside(book[0], hour) || !Array.isArray(book[1]) || book[1].length > 9) return;

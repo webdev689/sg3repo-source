@@ -140,6 +140,17 @@ impl Land {
         y > self.height(x, z) + STEP && self.stairs().next().is_some()
     }
 
+    /// Whether somebody who walks can step from one place to another. They do not walk off a floor above the ground,
+    /// nor up over the side of a flight: that is climbed from its foot, by a guide.
+    pub(crate) fn steps(&self, from: Point, [x, y, z]: Point) -> bool {
+        let ground = self.height(x, z) + STEP;
+        if y <= ground {
+            return from[1] <= ground || from[1] - y <= STEP;
+        }
+        let lifts = |part: Part| part.flight() && part.support(x, z, RADIUS) >= y - 1e-6;
+        from[1] - y <= STEP && (self.upstairs(from) || !self.field.band(x, z, RADIUS, f64::NEG_INFINITY, y).any(lifts))
+    }
+
     fn stairwell(&self, at: Point) -> Option<Flight> {
         let high = self.upstairs(at);
         if !high && at[1] <= self.height(at[0], at[2]) + 1e-6 {

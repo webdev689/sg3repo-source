@@ -1,5 +1,4 @@
-//! Where a squadmate means to go this tick: by the player who leads them, where their order holds them, to somebody
-//! who is down, or to the way out.
+//! Recruits form up on their commander. Visiting crews cover the mission, help casualties and extract.
 
 use super::super::{MOST, Order, Squad, apart};
 use super::RUNS;
@@ -76,50 +75,79 @@ impl Squad {
         nearest.map_or(me, |mate| (mate.slot, mate.at()))
     }
 
-    /// Which of those the player leads one is, from 0.
+    /// Visiting crews do not take up positions in the player's formation.
     pub(super) fn place_of(&self, run: &Run, at: usize) -> usize {
-        self.mates[..at].iter().filter(|mate| self.leads(run.seat, mate)).count()
+        let visiting = self.mates[at].soldier.role.is_some();
+        self.mates[..at]
+            .iter()
+            .filter(|mate| mate.soldier.role.is_some() == visiting && self.leads(run.seat, mate))
+            .count()
     }
 
-    /// A visiting soldier can break formation to support a nearby objective while the leader stays in reach.
-    /// The ordinary navigation, firing and dodge rules still decide how to reach the site.
-    fn support_goal(&self, run: &Run, at: usize, leader: [f64; 2]) -> Option<Goal> {
+    /// Choose from the live mission markers, independently of which player happens to step
+    /// this pad. Interactions such as calling the transmitter remain with the players.
+    fn mission_goal(&self, run: &Run, at: usize, role: Role) -> Option<Goal> {
         let mate = &self.mates[at];
-        let role = mate.soldier.role?;
         let work = run.operation.as_deref()?;
-        if work.exit().phase != Exit::Locked || run.player.motion.low || self.down.is_some() || mate.focus.is_some() {
-            return None;
-        }
-        let reach = match role {
-            Role::Medic => return None,
-            Role::Scout => 32.,
-            Role::Gunner => 24.,
-            Role::Engineer => 19.,
+        let exit = work.exit();
+        let here = mate.at();
+        let centre = if exit.phase != Exit::Locked {
+            [exit.x, exit.z]
+        } else {
+            match work {
+                Operation::Conquest(battle) => battle.relief_post(here, f64::INFINITY)?,
+                Operation::Hold(hold) => hold.core(),
+                Operation::Sortie(sortie) => sortie.squad_objective(here)?,
+                Operation::Expedition(site) => site.squad_objective()?,
+            }
+        };
+        // Spread around the marker rather than walking into a machine or blocking its controls.
+        // Keep everyone within the objective radius, including in a narrow expedition room.
+        let radius = match role {
+            Role::Medic | Role::Engineer => 2.5,
+            Role::Scout => 4.5,
+            Role::Gunner => 3.5,
         };
         let reach = if mate.soldier.has(Mark::T2) {
-            reach + 6.
+            1.2
         } else if mate.soldier.has(Mark::T1) {
-            reach * 0.65
+            0.65
         } else {
-            reach
+            1.
         };
-        let reach = reach * mate.soldier.tactics.map_or(1., Tactics::reach);
-        let centre = match work {
-            Operation::Conquest(battle) => battle.relief_post(leader, reach)?,
-            Operation::Hold(hold) if role == Role::Engineer && hold.assault() => hold.core(),
-            _ => return None,
-        };
-        if apart(leader, centre) > reach {
-            return None;
-        }
+        let limit = if matches!(work, Operation::Expedition(_)) { 3. } else { 5. };
+        // A defensive pilot's short offset can fall inside a solid machine. Try the outer
+        // positions first and keep the closer options for cramped, open-floor markers.
+        let out = (radius * reach * mate.soldier.tactics.map_or(1., Tactics::reach)).clamp(3., limit);
         let land = run.land.as_deref()?;
-        let turn = f64::from(mate.slot) * 2.1;
-        let point @ [x, z] = [centre[0] + 4. * libm::sin(turn), centre[1] + 4. * libm::cos(turn)];
-        if land.past(x, z).is_some() || !land.free(x, z, ROOM) || run.hulled(point, land.height(x, z)) {
-            return None;
-        }
-        let hurry = apart(mate.at(), point) > RUNS;
-        Some(Goal { pad: None, at: point, slack: 1.8, hurry, bent: false, feet: None })
+        let file = f64::from(mate.slot) * 2.1;
+        let turn = mate.soldier.tactics.map_or(file, |plan| plan.formation(file, out).0);
+        let quarter = core::f64::consts::FRAC_PI_2;
+        let point = [
+            (turn, out),
+            (turn + quarter, out),
+            (turn - quarter, out),
+            (turn + 2. * quarter, out),
+            (turn, 1.5),
+            (turn, 0.),
+        ]
+        .into_iter()
+        .map(|(bearing, distance)| {
+            [centre[0] + distance * libm::sin(bearing), centre[1] + distance * libm::cos(bearing)]
+        })
+        .map(|spot| match work {
+            Operation::Hold(hold) => hold.aside(centre, spot).unwrap_or(spot),
+            _ => spot,
+        })
+        .find(|&point @ [x, z]| {
+            land.past(x, z).is_none()
+                && land.reaches(x, z)
+                && land.free(x, z, ROOM)
+                && !run.hulled(point, land.height(x, z))
+        })?;
+        // Sprint on a clear approach. Once a target is in sight, advance with the weapon up.
+        let hurry = apart(here, point) > RUNS && mate.mind.target.is_none();
+        Some(Goal { pad: None, at: point, slack: 1.2, hurry, bent: false, feet: None })
     }
 
     /// What their order, their errand and the way out make of this tick.
@@ -133,9 +161,12 @@ impl Squad {
         };
         let called = exit.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
         if self.carries(slot) {
-            // To the way out once it is called. Until then they stay by the player with whoever they carry.
-            return match called {
+            // Visiting crews can carry to the transmitter as soon as it opens.
+            let visiting = self.mates[at].soldier.role.is_some();
+            let ready = exit.filter(|exit| visiting && exit.phase == Exit::Ready);
+            return match called.or(ready) {
                 Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true, feet: None },
+                None if visiting => self.mates[at].stay(),
                 None => {
                     let (pad, at) = self.leader(run, at);
                     Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true, feet: None }
@@ -174,10 +205,8 @@ impl Squad {
                 if let Some(goal) = self.drill_goal(run, at, pad, me, gap) {
                     return goal;
                 }
-                if self.mates[at].order == Order::Follow
-                    && let Some(goal) = self.support_goal(run, at, me)
-                {
-                    return goal;
+                if let Some(role) = self.mates[at].soldier.role {
+                    return self.mission_goal(run, at, role).unwrap_or_else(|| self.mates[at].stay());
                 }
                 self.mates[at].order = Order::Follow;
                 let place = self.place_of(run, at);

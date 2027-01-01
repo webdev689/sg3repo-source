@@ -1,9 +1,5 @@
 import type { ExpeditionState } from '../../rules/operation.ts';
-// Preserve the original charts and reserve every sixth trio for standard recovery.
-const contracts = [1, 3, 4, 2, 2, 1, 5, 5, 6, 6, 8, 7, 7, 7, 8, 0, 0, 0];
-export function contractOf(seed: number): number {
-  return seed < 109 ? 0 : contracts[(seed - 109) % contracts.length]!;
-}
+export { contractOf } from '../../../../shared/rooms/missionSeed.ts';
 export { contractAction, contractNames } from '../../platform/expeditionNames.ts';
 export function contractHint(c: NonNullable<ExpeditionState['contract']>, pinned?: string) {
   if (c.loss > 0) return 'Close the air valves at the relay or freight.';

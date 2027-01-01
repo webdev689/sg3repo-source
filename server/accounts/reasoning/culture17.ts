@@ -1,7 +1,7 @@
 // A private group can discuss a coined label. The unit of evidence is a
 // commander's own check, never the number of times their view was relayed.
 import type { Notebook, Thought } from '../commandOpen.ts';
-import { POPULATION } from '../../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../../shared/commanders.ts';
 import {
   definition,
   validPattern,
@@ -29,7 +29,7 @@ export interface Culture {
 }
 const alive = 30,
   limit = 14;
-const pilot = (n: number) => Number.isInteger(n) && n >= 0 && n < POPULATION;
+const pilot = (n: number) => Number.isInteger(n) && n >= 0 && n < PILOT_LIMIT;
 const within = (n: number, high: number) => Number.isInteger(n) && n >= 0 && n <= high;
 export function validCulture(value: unknown, day: number, owner: number, turns: number): value is Culture {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;

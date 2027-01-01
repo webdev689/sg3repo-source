@@ -80,7 +80,7 @@ test('only claims creative turns, ignores sensitive and unrelated input, enforce
     {},
     { ...copy, day: -1 },
     { ...copy, ban: ['my number'] },
-    { ...copy, owner: 500 },
+    { ...copy, owner: 1500 },
     { ...copy, active: 1 },
     { ...copy, extra: 1 },
     { ...copy, prop: '<script>' },

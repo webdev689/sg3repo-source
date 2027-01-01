@@ -5,6 +5,8 @@ code:
   - .github/workflows/deploy.yml
   - client/src/net/address.ts#DEPLOYED
   - server/accounts/wrangler.jsonc
+  - server/accounts/migrations/0032_command_pages.sql
+  - server/accounts/commandArchive.ts
   - server/rooms/wrangler.jsonc
   - server/rooms/build.ts
   - server/art/wrangler.jsonc
@@ -107,6 +109,19 @@ seconds apart (`tools/deploy/retry.sh`), as a moment's trouble at Cloudflare is 
 One deploy runs at a time, and none is stopped halfway. The desktop app's release holds no lock: the next deploy
 never waits on its installers. A room keeps nothing, so a deploy of the rooms empties every one and its players join
 again.
+
+## Commander checkpoints
+
+Step 6 applies `0032_command_pages.sql` before the accounts Worker changes. It adds an empty table and leaves the
+existing population and private vessels intact. A worker reading the current hour can still use the old array.
+The first new hourly write establishes a founding hour and replaces the array with a short manifest. That write,
+its ordered pages, both cursors and the private vessels share one transaction. A launch may advance the write
+stamp without changing which pages belong to the hour.
+
+To check the change on a local copy, run `node --test server/accounts/commandArchive.test.ts` and reload the watch
+from a second worker. Check that the manifest's count matches the restored pilots and that only one page generation
+remains. The offline simulation's full JSON export can exceed the size of a D1 row. Once a manifest exists, keep
+the page reader in any rollback build. Older array-only workers cannot read it.
 
 ## Getting the players' saves back
 

@@ -100,9 +100,13 @@ function callsign(
   ctx.restore();
 }
 
-/** Whether a soldier takes the player's orders: one of their own crew whom nobody plays. */
-export const obeys = (company: Party['company'], mate: Mate) =>
-  !commander(mate) && (!company || company.owners[mate.slot] === company.seat);
+/** A visitor can deploy on our pad without a commander seat. Only our own recruits take orders. */
+export function obeys(company: Party['company'], mate: Mate) {
+  if (commander(mate)) return false;
+  if (!company) return true;
+  const { slot } = mate;
+  return company.owners[slot] === company.seat && !company.relief?.includes(slot) && !company.airRoster?.[slot];
+}
 
 /** With no revive left and their own soldier down, whom the player can go on as. */
 export function successors(squad: SquadState | undefined) {
@@ -218,6 +222,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   ctx.imageSmoothingEnabled = false;
   const { said } = squad;
   const led = commands(run);
+  const mixed = led && open && squad.mates.some((mate) => !obeys(run.company, mate));
   const { left, tab, height, half } = at;
   fieldMotion.draw(ctx, 'squad', () => {
     squad.mates.forEach((mate, i) => {
@@ -263,7 +268,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
       box(left + 6, tab + 1, 25, 1, squadTint);
       mask(left + 7, mid - 3, emblem, squadTint);
       if (open && squad.pointed !== null) callsign(run, squad.pointed, left + 21, mid - 3, C.ice, text, true);
-      else text(open ? 'TO ALL' : 'SQUAD', left + 21, mid - 3, C.ice);
+      else text(mixed ? 'MY CREW' : open ? 'TO ALL' : 'SQUAD', left + 21, mid - 3, C.ice);
       if (touch) mask(left + half - 17, mid - 1, chevron(open), squadTint);
       else keycap(pen, mode === 'pad' ? '↓' : fieldKeys(prefs).orders, left + half - 19, mid - 5, squadTint);
     }
@@ -284,8 +289,8 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         if (!touch) keycap(pen, key, x + 4, line - 5, able ? C.ice : C.blue, cap);
         let title: string = act === 'revive' ? aidOrder(squad.charges) : name;
         if (touch && act === 'holdPosition') title = 'HOLD HERE';
-        if (squad.pointed !== null && act === 'moveHold') title = 'MOVE ALL';
-        if (squad.pointed !== null && act === 'focusFire') title = 'ALL FOCUS';
+        if (squad.pointed !== null && act === 'moveHold') title = mixed ? 'MOVE CREW' : 'MOVE ALL';
+        if (squad.pointed !== null && act === 'focusFire') title = mixed ? 'CREW FOCUS' : 'ALL FOCUS';
         text(title, x + (touch ? 6 : cap + 8), line - 3, able ? C.ice : C.blue);
       }),
     );

@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PASSWORD } from './accountsForTests.ts';
 import { COMPANY_MOST } from './companies.ts';
-import { MINUTE } from './limits.ts';
+import { introduce, startWatch } from './commandPopulation.ts';
+import { answerTo } from './commandVoice.ts';
+import { watch, watchAction } from './commandWatch.ts';
+import { HOUR, MINUTE } from './limits.ts';
 import { stay } from './places.ts';
 import { accepted, contact, ids, snapshot, world } from './watchForTests.ts';
 
@@ -405,4 +408,98 @@ test('on a migrated account Social cannot bypass the Unionmaster to create or le
   assert.equal((await ada.tryOrder('leave')).status, 409);
   assert.equal((await ada.read()).union, '');
   assert.equal(await rows('union_handles'), 0);
+});
+
+test('breaks, stale assignments and retirements cannot take calls or honour old invites', async () => {
+  const { player, database, clock, rows } = world();
+  const ada = await player('Ada');
+  const h = Math.floor(clock.now / HOUR);
+  const fleet = startWatch();
+  for (const record of fleet) record.order = 'Off duty';
+  fleet[0]!.order = 'Taking a break';
+  fleet[1]!.order = 'Standing by';
+  fleet[2]!.order = 'On attachment';
+  fleet[3]!.retired = h;
+  fleet[3]!.order = 'Retired';
+  await database
+    .prepare('INSERT INTO command_population(id,hour,body) VALUES (1,?1,?2)')
+    .bind(h, JSON.stringify(fleet))
+    .run();
+  for (const id of ['p0', 'p1', 'p2', 'p3', 'p4', 'p500', 'p01']) await ada.served(id);
+  await database
+    .prepare("UPDATE command_contacts SET bond='friend', line='Room for one?', invited=?1")
+    .bind(clock.now + MINUTE)
+    .run();
+  const duty = (id: string) =>
+    database
+      .prepare('INSERT INTO command_duty(pilot,owner,automatic,since,until) VALUES (?1,?2,0,?3,?4)')
+      .bind(id, ada.account, clock.now, clock.now + HOUR)
+      .run();
+  await duty('p500');
+  const view = await ada.fill(true);
+  assert.deepEqual(view.party, []);
+  assert.ok(ids(view.orbit).includes('p0'));
+  assert.deepEqual(view.court, []);
+  assert.equal(await rows('command_duty'), 0);
+  for (const id of ['p500', 'p01']) {
+    assert.ok(!ids(view.contacts).includes(id));
+    assert.equal((await ada.tryOrder('invite', id)).status, 409);
+  }
+  for (const id of ['p0', 'p1', 'p2', 'p3', 'p4']) {
+    const person = contact(view, id);
+    assert.equal(person.online, id === 'p0' || id === 'p1');
+    assert.equal(person.available, false);
+    assert.equal(person.invited, false);
+    assert.equal(person.line, '');
+    assert.equal(answerTo(person, clock.now, 'union', 'court'), '');
+    for (const verb of ['invite', 'answer', 'hail', 'recall', 'plan']) {
+      assert.ok(await watchAction(database, ada.account, verb + ':' + id, clock.now));
+    }
+  }
+  assert.equal(contact(view, 'p2').task, 'Off duty');
+  assert.ok(answerTo(contact(view, 'p1'), clock.now, 'hail', 'company'));
+  await duty('p2');
+  const attached = await ada.read();
+  assert.deepEqual(ids(attached.party), ['p2']);
+  assert.equal(contact(attached, 'p2').online, true);
+  await ada.order('hail', 'p2');
+  const free = await ada.order('dismiss', 'p2');
+  assert.equal(contact(free, 'p2').online, false);
+  await database
+    .prepare("INSERT INTO command_flights(receipt,owner,pilots,until) VALUES ('sortie',?1,?2,?3)")
+    .bind(ada.account, JSON.stringify(['p2', 'p500', 'p01']), clock.now + HOUR)
+    .run();
+  const field = await ada.read();
+  assert.deepEqual(ids(field.deployed!), ['p2']);
+  assert.equal(contact(field, 'p2').task, 'In the field');
+  assert.equal(contact(field, 'p2').online, true);
+  await ada.order('hail', 'p2');
+});
+
+test('the last enlisted pilot can be hired and same-minute views keep separate minds', async () => {
+  const { player, database, clock } = world();
+  const ada = await player('Ada');
+  const ben = await player('Ben');
+  const h = Math.floor(clock.now / HOUR);
+  const fleet = startWatch();
+  introduce(fleet, h - 50 * 24, h);
+  for (const record of fleet) record.order = 'Off duty';
+  fleet[1499]!.order = 'Refitting';
+  await database
+    .prepare('INSERT INTO command_population(id,hour,body) VALUES (1,?1,?2)')
+    .bind(h, JSON.stringify(fleet))
+    .run();
+  await ada.served('p1499');
+  await ben.served('p1499');
+  const first = contact(await watch(database, ada.account, clock.now, false), 'p1499');
+  assert.ok(first.mind);
+  const goal = first.mind.goal;
+  first.mind.goal = 'Only Ada saw this.';
+  const other = contact(await watch(database, ben.account, clock.now, false), 'p1499');
+  assert.equal(other.mind?.goal, goal);
+  const joined = await ada.order('invite', 'p1499');
+  assert.deepEqual(ids(joined.party), ['p1499']);
+  assert.equal(joined.party[0]!.mind, undefined);
+  assert.equal(contact(await ben.read(), 'p1499').available, false);
+  assert.equal((await ben.tryOrder('friend', 'p1500')).status, 409);
 });

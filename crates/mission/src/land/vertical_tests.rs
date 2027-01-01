@@ -517,3 +517,26 @@ fn the_stairs_to_a_soldier_are_looked_for_again_once_they_have_moved_or_the_hous
     assert!(land.chart(0, at(2.9)));
     assert_ne!(land.feet[0], moved);
 }
+
+#[test]
+fn a_walker_takes_a_raised_lane_from_its_foot_and_never_a_flight_from_its_side() {
+    // A flight and a lane side by side, each half a metre up where the step is taken.
+    let solids = [(7, [0., 0., 0.], [2.4, 3.2, 5.6], 0.), (10, [8., 0., 0.], [4., 0.5, 12.], 0.)];
+    let land = Land::read(&ground::bytes(&Ground {
+        west: -20,
+        north: -20,
+        side: 41,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 19.), (90., 19.), (180., 19.), (270., 19.)],
+        solids: &solids,
+    }))
+    .expect("a flight and a lane");
+    let (low, flight) = (0.3, land.floor_at(1.3, 2., 0.3, RADIUS));
+    assert!(flight > super::STEP, "the side is higher here than a step from the ground: {flight}");
+    assert!(!land.steps([1.5, low, 2.], [1.3, flight, 2.]));
+    assert!(land.steps([1.3, flight, 2.], [1.3, flight - 0.1, 1.8]), "whoever is up there can go on down");
+    let lane = land.floor_at(8., 0., low, RADIUS);
+    assert_eq!(lane, 0.5);
+    assert!(land.steps([8., low, 7.], [8., lane, 5.9]));
+}

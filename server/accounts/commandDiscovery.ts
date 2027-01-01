@@ -1,7 +1,7 @@
 import { refineOrders } from './commandCauseFlight.ts';
 // A compact archive per commander. Only the most recent six outcomes per rule
 // contribute. No input string, account ID, position or mission ID is stored.
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import {
   conditionMask,
   conditionValue,
@@ -37,7 +37,7 @@ export interface Discovery {
   alternative?: number;
 }
 const validHour = (n: number) => Number.isSafeInteger(n) && n >= 0;
-const pilot = (id: number) => Number.isInteger(id) && id >= 0 && id < POPULATION;
+const pilot = (id: number) => Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 const scoreOf = (n: number) => (n & 255) - 100;
 const kind = (n: number) => sources[(n >>> 8) & 3]!;
 const scene = (n: number) => n >>> 10;

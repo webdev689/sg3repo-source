@@ -2,6 +2,8 @@
 // mission ownership or the presence messages sent by this page.
 import { unionLink } from '../net/unionLink.ts';
 import type { UnionView } from '../../../shared/union/types.ts';
+import { titleOf } from '../../../shared/crew/titles.ts';
+import { style } from '../../../shared/crew/look.ts';
 import type { Pilot, Watch } from '../../../shared/commanders.ts';
 import { commanderLook, factions } from '../../../shared/crew/portrait.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
@@ -57,13 +59,19 @@ export function assignedPilots(people: readonly Pick<Visitor, 'id'>[]): string[]
   return people.flatMap(({ id }) => (id.startsWith('ai:') ? [id.slice(3)] : []));
 }
 
-export function visiting(pilot: Pilot): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account'> {
+export function visiting(
+  pilot: Pilot,
+): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account' | 'title' | 'glyph'> {
+  const look = commanderLook(pilot.seed);
+  const title = titleOf(pilot.title);
   return {
     id: 'ai:' + pilot.id,
     account: null,
     name: pilot.name,
     level: pilot.level,
-    look: commanderLook(pilot.seed),
+    look: pilot.outfit === undefined ? look : style({ ...look, outfit: pilot.outfit }),
+    ...(title && { title: title.name }),
+    ...(pilot.glyph && { glyph: pilot.glyph }),
   };
 }
 

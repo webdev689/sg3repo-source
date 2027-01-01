@@ -21,6 +21,7 @@
     "tools/crawl/shaders.ts",
     "tools/crawl/*.test.ts",
     "tools/deploy",
+    "tools/stargrim/academy.ts",
     "tools/patch-notes",
     "tools/site",
     "tools/freesound",

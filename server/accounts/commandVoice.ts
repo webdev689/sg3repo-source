@@ -1,6 +1,6 @@
 // Short responses draw only from the public situation or the player's own private service record.
 // No name, sentence, coordinate or order entered by a player is ever repeated by another speaker.
-import type { Pilot } from '../../shared/commanders.ts';
+import { takingCalls, type Pilot } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { banter, banterPrompts, isBanter, serviceLine } from './commandBanter.ts';
 import { asksIfReal } from './commandHonesty.ts';
@@ -37,8 +37,8 @@ function choose(person: Pilot, now: number, phrases: readonly string[]) {
   return phrases[roll(person.seed + Math.floor(now / 11000)) % phrases.length]!;
 }
 
-export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: number, memory: string) {
-  if (!person.online) return 'Off duty. Leave it with the Relay.';
+export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: number, memory: string, attached = false) {
+  if (!takingCalls(person, attached)) return '';
   if (verb === 'hail') {
     if (person.mind?.mood === 'Shaken') return choose(person, now, ['Hey. Give me a minute.', 'Still here. You good?']);
     if (person.mind?.mood === 'Elated') return choose(person, now, ['Hey, good to see you.', 'o7. One more?']);
@@ -84,6 +84,7 @@ export const intent = (words: string) =>
   asksIfReal(words) ? 'identity' : prompts.find(([, matches]) => matches.test(words.toLowerCase()))?.[0];
 
 export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof intent>, channel: ChatChannel) {
+  if (!takingCalls(person, channel === 'company')) return '';
   const pick = (options: readonly string[]) => choose(person, now, options);
   if (isBanter(kind)) return banter(person, now, kind);
   switch (kind) {
@@ -144,17 +145,18 @@ export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof int
         ...advice[person.role],
       ]);
     case 'place':
-      return speak(person, 'plan', now, '');
+      return speak(person, 'plan', now, '', channel === 'company');
     case 'bye':
       return pick(['later', 'fly safe', 'catch you next time', 'o7', 'see you']);
     case 'hail':
-      return speak(person, 'hail', now, '');
+      return speak(person, 'hail', now, '', channel === 'company');
     case undefined:
       return pick(['Come again?', 'Didn’t catch that.', 'Try a ping?', 'What’s up?']);
   }
 }
 
 export function aside(person: Pilot, channel: ChatChannel, now: number) {
+  if (!takingCalls(person, channel === 'company')) return '';
   const pick = (options: readonly string[]) => choose(person, now, options);
   if (channel === 'company') return pick(advice[person.role]);
   if (person.listing) return speak(person, 'plan', now, '');

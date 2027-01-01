@@ -1,5 +1,5 @@
 // Assign tasks only after the region has proved it has the necessary places and a walk between them.
-import { After } from '../../../../shared/war/aftermath.ts';
+import { operationOrder } from '../../../../shared/rooms/missionSeed.ts';
 import { distance, type XZ } from './land.ts';
 import { digBunker } from './bunker.ts';
 import { campRadius, type Camp, type Job, type Refusal, type SortiePlan, type Spot } from './sortiePlan.ts';
@@ -28,9 +28,7 @@ export function padRefusal({ ground, jobs, camps }: SortiePlan, id: number, top:
 }
 
 export function assign(plan: SortiePlan, seed: number, drill?: number): SortiePlan {
-  const intel = ((plan.field.after ?? 0) & After.intel) !== 0;
-  // A raw named survey remains the classic drill. Daily orders and numbered practice rotate together.
-  const order = intel ? 7 : (drill ?? (seed === plan.region.seed ? 0 : seed % 8));
+  const order = operationOrder(seed, plan.region.seed, plan.field.after ?? 0, drill);
   if (!order && seed === plan.region.seed) return plan;
   // An optional powered shelter must not take the second colony away from a purge order.
   const keepBoth = order === 1 && plan.camps.filter((c) => c.nests.length > 0).length === 2;

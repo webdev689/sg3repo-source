@@ -170,6 +170,11 @@ impl Run {
         }
     }
 
+    /// Whether a barricade or a closed crossing leaves no room to stand at a point.
+    pub(crate) fn on_works(&self, at: Point, feet: f64) -> bool {
+        matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.on_works(self, at, feet))
+    }
+
     pub(crate) fn crosses_works(&self, here: Point, to: Point, feet: f64) -> bool {
         matches!(self.operation.as_deref(),Some(Operation::Conquest(fight)) if !fight.field_clear(self,here,to,feet))
     }

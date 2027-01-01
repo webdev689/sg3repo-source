@@ -3,6 +3,7 @@ import { destinations } from '../../shared/union/catalog.ts';
 // original saves. The crew's first verified payment carries one shared receipt.
 import type { Deeds } from '../../shared/crew/titleTasks.ts';
 import type { Sortie } from '../../shared/crew/sortie.ts';
+import { validPilot } from '../../shared/commanders.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
 import { DAY } from './unionStore.ts';
@@ -34,13 +35,7 @@ export function unionFlight(
     return [{ account, game: savedGame(place), alias, seed }];
   });
   if (!present.some((row) => row.account === account && row.game === game)) return;
-  const pilots = Array.isArray(relief)
-    ? relief
-        .filter(
-          (value: unknown) => typeof value === 'string' && /^p\d{1,3}$/.test(value) && Number(value.slice(1)) < 500,
-        )
-        .slice(0, 4)
-    : [];
+  const pilots = Array.isArray(relief) ? relief.filter(validPilot).slice(0, 4) : [];
   if (present.length + pilots.length > 4) return;
   const mission = {
     key: 'live-' + sortie.id,

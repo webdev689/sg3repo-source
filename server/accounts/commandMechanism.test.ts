@@ -329,7 +329,7 @@ test('deserialization rejects malformed, oversized, duplicate and private record
     { rows: new Array(1) },
     { rows: [['pump', 'need', [], 8]] },
     { pilot: -1 },
-    { pilot: 500 },
+    { pilot: 1500 },
     { day: 7 },
     { day: Infinity },
     { transcript: 'ignored' },

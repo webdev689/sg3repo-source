@@ -237,3 +237,16 @@ fn company_replays_match_and_controlled_soldiers_never_claim_a_lesson() {
     }
     assert_eq!(run.fingerprint(), replay.fingerprint());
 }
+
+#[test]
+fn a_learned_regroup_cannot_keep_a_visitor_in_the_players_formation() {
+    let mut run = field_with(&[], 1);
+    run.player.x = -20.;
+    run.player.z = 150.;
+    train(&mut run, rule(Signal::Separated, Response::Regroup));
+    step(&mut run, 60);
+    assert!(applied(&run));
+    assert!(first(&run).body.x < -3., "respond to the separation");
+    step(&mut run, 600);
+    assert!(first(&run).body.x > 0., "resume the objective across the field");
+}

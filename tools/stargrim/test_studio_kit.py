@@ -198,7 +198,7 @@ class StudioTests(unittest.TestCase):
 
     def test_the_kit_stages_all_but_the_v3_mix_and_the_opening_score(self):
         table = [*self.files, ("audio-v3/index", "derived/score/index.json", "0" * 64, 1),
-                 ("opening/score", "opening/work/score.ogg", "0" * 64, 1)]
+                 ("opening/score", "opening-pixel/score.ogg", "0" * 64, 1)]
         self.assertEqual(studio_kit.held(table), self.files)
 
     def test_a_pack_newer_than_the_kit_is_never_looked_for_in_it(self):
@@ -233,6 +233,36 @@ class StudioTests(unittest.TestCase):
 
 
 class RelayPackTests(unittest.TestCase):
+    def test_the_pixel_opening_stages_either_missing_file_from_one_pinned_pack(self):
+        key = "opening-pixel"
+        table = art.table(art.TABLE.read_text(encoding="utf-8"))
+        rows = [row for row in table if row[0] in {"opening/film", "opening/score"}]
+        self.assertEqual({name: path for name, path, *_ in rows}, {
+            "opening/film": "opening-pixel/film.webm", "opening/score": "opening-pixel/score.ogg"})
+        self.assertFalse(studio_kit.held(rows))
+        pack = art.intake.read_rows("packs.tsv", "key")[key]
+        volume = art.intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        for field in ("file", "bytes", "sha256"):
+            self.assertEqual(pack[field], volume[field])
+        url, count = art.intake.SPLIT[pack["file"]]
+        self.assertRegex(url, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/opening-pixel/$")
+        self.assertGreater(count, 0)
+        with tempfile.TemporaryDirectory() as folder:
+            cache = Path(folder)
+            archive = cache / pack["file"]
+            with ZipFile(archive, "w") as bundle:
+                for name, path, *_ in rows:
+                    bundle.writestr(Path(path).name, name.encode())
+            for index, selection in enumerate([rows, rows[:1], rows[1:]]):
+                subset = [(name, path, sha(name.encode()), len(name)) for name, path, *_ in selection]
+                target = cache / str(index)
+                with patch.object(art.intake, "locate", return_value={key: archive}) as locate:
+                    art.stage_files(subset, cache, target)
+                self.assertEqual(set(locate.call_args.args[2]), {key})
+                self.assertEqual(art.check(subset, target), [])
+                self.assertEqual({f.relative_to(target).as_posix() for f in target.rglob("*") if f.is_file()},
+                                 {row[1] for row in subset})
+
     def test_ordnance_previews_stage_only_the_requested_films_from_their_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8"))
                 if row[0].startswith("ordnance/film/")]
@@ -268,7 +298,6 @@ class RelayPackTests(unittest.TestCase):
             "field": {"master"},
             "rack": {"motion"},
             "travel": {"motion", "master"},
-            "opening": {"opening"},
         }
         rows = art.table(art.TABLE.read_text(encoding="utf-8"))
         for recipe, packs in expected.items():
