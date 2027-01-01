@@ -3,6 +3,7 @@ import { issue } from './commandLaunch.ts';
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
 import {
+  takingCalls,
   describePlan,
   type Connection,
   type Contact,
@@ -19,7 +20,7 @@ import { currentFlight } from './commandFlights.ts';
 import { companyOf } from './companies.ts';
 import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
 import { validPilot } from './commandRecords.ts';
-import { roster, takingCalls, volunteer } from './commandRoster.ts';
+import { roster, volunteer } from './commandRoster.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
 import type { Foundry } from '../../shared/armory.ts';

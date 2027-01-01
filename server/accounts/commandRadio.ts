@@ -1,11 +1,10 @@
-import { takingCalls } from './commandRoster.ts';
 import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
 import { AI_TAG, CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
-import { type Drill, validDrill } from '../../shared/commanders.ts';
+import { takingCalls, type Drill, type Pilot, validDrill } from '../../shared/commanders.ts';
 import { clears } from './commandForget.ts';
 import { CARE, distress } from './commandCasualRead.ts';
 import {
@@ -21,7 +20,6 @@ import { missionAsk, squadAsk } from './commandMissionAsk.ts';
 import { inquire } from './commandInquiry.ts';
 import { asksIfReal } from './commandHonesty.ts';
 import { recordLesson } from './commandLessons.ts';
-import type { Pilot } from '../../shared/commanders.ts';
 import { checkIn, converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
 import { answerTo, aside, intent } from './commandVoice.ts';
 import { openRisk } from './commandInitiative.ts';

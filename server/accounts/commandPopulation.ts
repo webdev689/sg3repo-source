@@ -356,6 +356,9 @@ async function watchHour(
   choices(records, hour, map, plan, world);
 }
 
+/** Hours an outage plays back: 24 for the first pilots, fewer as the watch grows, for the memory one request has. */
+export const replayed = (pilots: number) => Math.floor((24 * POPULATION) / pilots);
+
 // A cold worker reads one generation of the checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
 export async function population(database: Db, requested: number, opening = false) {
@@ -410,10 +413,9 @@ export async function population(database: Db, requested: number, opening = fals
       const watchAt = (tick: number) => missionWatch(campaignAt(source, tick, founded), incidents);
       const leave = new Set(attached?.results.map(({ pilot }) => pilot));
 
+      const from = Math.max(previous + 1, hour + 1 - replayed(records.length));
       const pending = queued!.results[0]!;
-      const world = pending.enabled
-        ? await unions.watchRegister(database, records, Math.max(previous + 1, hour - 23), now)
-        : undefined;
+      const world = pending.enabled ? await unions.watchRegister(database, records, from, now) : undefined;
       const previousSeq = row?.last_seq ?? 0;
       const { arrivals: receipts, lastSeq } = await pendingReceipts(
         database,
@@ -426,7 +428,7 @@ export async function population(database: Db, requested: number, opening = fals
       // Nobody can have flown a background run with a weapon still at the front.
       const lastTalk = await readDiscussions(database, records, row?.last_talk ?? 0, pending.talks, now);
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
-      for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++) {
+      for (let tick = from; tick < hour; tick++) {
         introduce(records, founded, tick);
         await watchHour(database, records, tick, watchAt(tick), waiting, world);
       }
@@ -448,7 +450,7 @@ export async function population(database: Db, requested: number, opening = fals
       else choices(records, hour, current, schedule(records, hour, leave, current.war.fronts));
       // The first board also needs a recruiting round. Do it after this
       // watch's flights so a new charter earns no retroactive mission credit.
-      if (world && !world.revision && Math.floor(Math.max(previous + 1, hour - 23) / 24) === Math.floor(hour / 24))
+      if (world && !world.revision && Math.floor(from / 24) === Math.floor(hour / 24))
         await unions.watchDawn(database, world, records, hour, true);
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.

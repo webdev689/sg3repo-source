@@ -1,10 +1,9 @@
 // Short responses draw only from the public situation or the player's own private service record.
 // No name, sentence, coordinate or order entered by a player is ever repeated by another speaker.
-import type { Pilot } from '../../shared/commanders.ts';
+import { takingCalls, type Pilot } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { banter, banterPrompts, isBanter, serviceLine } from './commandBanter.ts';
 import { asksIfReal } from './commandHonesty.ts';
-import { takingCalls } from './commandRoster.ts';
 import { roll } from './commandPopulation.ts';
 
 const advice = {

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { POPULATION } from '../../shared/commanders.ts';
+import type { UnionView } from '../../shared/union/types.ts';
 import { readArchive } from './commandArchive.ts';
-import { population } from './commandPopulation.ts';
+import { population, startWatch } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 import { sqliteForTests } from './sqliteForTests.ts';
+import { manifest } from './unionManifest.ts';
 import { snapshot } from './unionStore.ts';
 import { currentWatch } from './unionWatch.ts';
 
@@ -66,4 +69,12 @@ test('opening the register on a campaign under way keeps the station its pilots 
   const row = (await currentWatch(database))!;
   assert.equal(row.opening, 0);
   assert.deepEqual((await readArchive(database, row))!.incidents, lost);
+});
+
+test('a pilot who joined the register after the page read the watch is left as the register has them', async () => {
+  const late = { id: 'p' + POPULATION, name: 'Late', ai: true };
+  const view = { formations: [], union: { roster: [{ id: 'p0', ai: true }, late] } } as unknown as UnionView;
+  await manifest(sqliteForTests(), view, startWatch());
+  assert.ok(view.union!.roster[0]!.vessel);
+  assert.deepEqual(view.union!.roster[1], { id: 'p' + POPULATION, name: 'Late', ai: true });
 });

@@ -75,6 +75,7 @@ test('a question about which Union a pilot is in gets an answer, and one in none
 
 test('no sentence of the history a pilot tells is longer than one breath', () => {
   for (const [topic, { answers = [], views = {} }] of Object.entries<{
+    questions?: string[];
     answers?: string[];
     views?: Record<string, string>;
   }>(examples))

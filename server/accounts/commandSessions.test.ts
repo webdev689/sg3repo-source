@@ -2,7 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PILOT_LIMIT, POPULATION } from '../../shared/commanders.ts';
 import { begin } from '../../shared/war/war.ts';
-import { advance, introduce, pilot, population, startWatch, locations } from './commandPopulation.ts';
+import {
+  advance,
+  introduce,
+  locations,
+  nameOf,
+  pilot,
+  population,
+  replayed,
+  startWatch,
+  vesselName,
+} from './commandPopulation.ts';
 import { attendance, rhythm } from './commandSessions.ts';
 import { packArchive } from './commandArchive.ts';
 import { sqliteForTests } from './sqliteForTests.ts';
@@ -39,6 +49,15 @@ test('twenty new pilots per completed day, without overwriting a founder or gran
           row.crew.every(([due, points]) => !due && !points),
       ),
   );
+});
+
+test('an outage plays fewer hours back as the watch grows, for the memory one request has', () => {
+  assert.deepEqual([POPULATION, 1000, PILOT_LIMIT].map(replayed), [24, 12, 8]);
+});
+
+test('no commander or ship is named after a symbol of hate', () => {
+  for (let index = 0; index < PILOT_LIMIT; index++)
+    assert.doesNotMatch(nameOf(index) + '|' + vesselName(index), /black ?sun/i);
 });
 
 test('the Eastern curve covers early mornings, evenings, both clock changes and real attachments', () => {

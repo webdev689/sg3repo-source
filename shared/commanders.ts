@@ -187,6 +187,16 @@ export interface Pilot {
   listing: string;
 }
 
+// An occupied pad can say "Standing by" on the deck. The same label on an
+// unassigned vessel is a pilot who is taking time off between patrols.
+export function takingCalls(person: Pilot, attached = false) {
+  return (
+    person.online &&
+    !['Taking a break', 'On attachment', 'Attached to another crew', 'Retired', 'Off duty'].includes(person.task) &&
+    (attached || person.task !== 'Standing by')
+  );
+}
+
 export interface Contact extends Pilot {
   /** These two are for the services alone, as `mind` is. */
   reference?: Connection['reference'];

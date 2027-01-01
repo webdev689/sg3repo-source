@@ -142,7 +142,8 @@ The original 500 pilots keep their IDs, names, ships, careers and relationships.
 with a paged save starts the intake clock. Every 24 completed hours another 20 arrive until there are
 1,500 on day 50. They start with a fresh crew and no previous victories, titles or service credit.
 A future ID cannot be recruited before it appears in this watch. The clock uses elapsed hours even
-through daylight saving changes. Missed intakes catch up by date, with at most 24 watches of simulated play.
+through daylight saving changes. Missed intakes catch up by date. An outage plays back at most 24 hours for the
+first 500 pilots and 8 for 1,500, because one request has to hold them all in memory.
 
 The daily curve follows New York time, with the low near 5 am and the peak around 9 pm. The target includes
 live assignments, guards and pilots taking short breaks. It ranges from 180 to 300. A reserved deployment
@@ -161,7 +162,8 @@ commander without an assignment can retire. The archive keeps the pilot's histor
 their ID. The 500 founders remain eligible to return.
 
 An arrival is in the Union register from their first hour, and can be invited from the next day's round on. One who
-retires leaves their Union the way a deleted account does, and an officer takes their place.
+retires leaves their Union the way a deleted account does. If they led it, the next in line leads, an officer before
+any other member.
 
 Flying with the same crew can establish a favorite planet and a meeting place. A fashion or maneuver
 requires independent sightings from two people. The normal equipment, training and purchase rules
@@ -386,6 +388,7 @@ career cursor still observes that flight once. The transaction guards every priv
 the winning checkpoint stamp. The social cache and public cards contain no armory or payment.
 If a vessel file is damaged or belongs to someone else, the pilot sits out. Pending payments
 survive cleanup until the original file is restored. Other crews can continue to fly and settle.
+A file that names a title or a region the game no longer has loses its title progress alone.
 While a human is borrowing a pad, reconnecting across a change of day keeps the issued gear.
 
 To verify a migration, inspect a pilot before and after their first launch, then finish a mission
@@ -398,6 +401,11 @@ restarting the accounts worker. Confirm a second witness or a repeated receipt p
 Open Social and select a commander to see their service, their wing and their radio. **Recall a mission** cycles
 through the latest report and the other events that still stand out. Only your own contacts can show private
 ties or agreements. The radio and invitation controls in Friends remain independent.
+
+The card offers Check in, Ask about orders and Recall a mission, and names a chat to reach the commander in, only for
+one who takes calls (`takingCalls` in `shared/commanders.ts`, which the accounts ask too). One on a break, off duty,
+retired or with another crew takes none. One standing by on their vessel takes them only from the squad they are
+assigned to.
 
 In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
 to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
@@ -638,7 +646,8 @@ nothing is stored. A pilot dates what it was told by days ago, never by the numb
 The watch stores up to 1,500 careers in ordered pages of at most 720,000 bytes of UTF-8 each. After migration
 0032, `commandArchive.ts` reads the old array or a manifest naming a single generation of pages. Only a winning
 hourly update can replace the pages. A stale reader retries. A missing page in the current generation stops
-the watch before it can overwrite history. Filling a page never evicts a pilot's lessons. See [[Deploying]].
+the watch before it can overwrite history. Filling a page never evicts a pilot's lessons. An unreadable record of
+the outbreaks is dropped alone, and the pilots still load. See [[Deploying]].
 
 The grammar and dialogue planner are local TypeScript. They do not call a language model. New vocabulary
 can fill supported grammatical roles. Indirect requests, long stories, changes of scene, and novel

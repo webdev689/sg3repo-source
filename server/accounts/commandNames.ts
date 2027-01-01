@@ -24,7 +24,7 @@ const family =
     ' ',
   );
 const signals =
-  'Quiet Cobalt Night Slate Ember Lucky Storm Heavy Rebel Solar Faded Gray Hollow Polar Black Lunar Blind White Royal Broken Gold Sharp Copper Amber Clear'.split(
+  'Quiet Cobalt Night Slate Ember Lucky Storm Heavy Rebel Solar Faded Gray Hollow Polar Brass Lunar Blind White Royal Broken Gold Sharp Copper Amber Clear'.split(
     ' ',
   );
 // Shuffle only inside this intake. Never change the modulus when a new intake is added.
@@ -87,7 +87,7 @@ const last = [
   'Rock',
   'Swan',
   'Comet',
-  'Sun',
+  'Moon',
   'Fleet',
   'Scout',
   'Bird',
