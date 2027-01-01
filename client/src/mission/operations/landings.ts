@@ -1,5 +1,6 @@
 // Where on a planet a mission goes down. The galaxy map names every place there is to land (`cairn/stone-choir`), and a
 // place is always the same ground: its name stands for one seed and one landform.
+import { landingSeed } from '../../../../shared/rooms/missionSeed.ts';
 import { hasGround } from '../../../../shared/war/galaxy.ts';
 import type { Shape } from './geography.ts';
 import { provinces, type Province, type Terrain } from './provinces.ts';
@@ -25,9 +26,8 @@ export interface Landing {
 export function landing(at: string): Landing | undefined {
   const province = hasGround(at) && provinces.find(({ id }) => at.startsWith(`${id}/`));
   if (!province) return undefined;
-  let mark = 0x811c9dc5;
-  for (const letter of at) mark = Math.imul(mark ^ letter.charCodeAt(0), 0x01000193);
+  const seed = landingSeed(at);
   // The last bits of the mark change with every letter, so the landform takes the first ones.
   const shapes = landforms[province.terrain];
-  return { province, seed: mark >>> 1, shape: shapes[(mark >>> 24) % shapes.length]! };
+  return { province, seed, shape: shapes[(seed >>> 23) % shapes.length]! };
 }

@@ -1,5 +1,5 @@
-// Only a settled pilot payment advances tasks. A room verifies the special jobs, while
-// a background flight can only attest to its own simulated combat and extraction.
+// Only a settled payment advances tasks. Both the room and the watch derive deeds
+// from their own final mission results before the private pad is checked.
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { objectives } from '../../shared/crew/commandPayment.ts';
 import type { Sortie } from '../../shared/crew/sortie.ts';
