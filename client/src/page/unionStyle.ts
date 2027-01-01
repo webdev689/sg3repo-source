@@ -146,7 +146,8 @@ export const unionStyle = `
 #unionHall .uhLoading button{margin:.5em}
 ${marketStyle.replaceAll('#envoy', '#unionHall')}
 @media(max-width:1000px),(max-height:560px){
- #unionHall{width:100vw;height:100dvh}
+ #unionHall{width:100vw;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
  #unionHall header{gap:.8em;padding:.6em 1.4em}
  #unionHall header h1{font-size:1.8em}
  #unionHall header svg{width:2.9em}

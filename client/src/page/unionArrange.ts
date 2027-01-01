@@ -98,7 +98,8 @@ export const arrangeStyle = `
 #unionHall[data-fitting]::backdrop{background:transparent}
 #unionHall[data-fitting] .uhContent{background:transparent;clip-path:none}
 #unionHall[data-fitting]{width:100vw;height:100dvh;max-height:100dvh}
-#unionHall .uhArrange{position:absolute;inset:2.5%;pointer-events:none}
+#unionHall .uhArrange{position:absolute;pointer-events:none;
+ inset:max(2.5%,env(safe-area-inset-top)) max(2.5%,env(safe-area-inset-right)) max(2.5%,env(safe-area-inset-bottom)) max(2.5%,env(safe-area-inset-left))}
 #unionHall .uhArrange :is(button,.uhTray){pointer-events:auto}
 #unionHall .uhTray,#unionHall .uhTools,#unionHall .uhPad{display:flex;align-items:center;gap:.44em;position:absolute;max-width:100%}
 #unionHall .uhTray,#unionHall .uhArrange output:not(:empty){background:#06111de8;padding:.58em .8em;border-left:2px solid var(--gold);color:var(--ice)}

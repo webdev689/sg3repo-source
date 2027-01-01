@@ -11,6 +11,8 @@ import { soloRoster } from '../platform/social.ts';
 import { Menus } from './menu.ts';
 import { PadEdges } from './menuKeys.ts';
 import { unionScreen } from './unionScreen.ts';
+import { arrangeStyle } from './unionArrange.ts';
+import { unionStyle } from './unionStyle.ts';
 
 test('the pause card and wardrobe use the live suffix and protect anonymous aliases', () => {
   const page = openPage();
@@ -283,5 +285,13 @@ test('social and chat use authenticated account tags without assigning a coincid
     assert.doesNotMatch(pilot, /\[AI\]/);
   } finally {
     updateUnionTags([]);
+  }
+});
+
+test('on a phone the hall and its tools in the 3D view keep clear of the notch and the home bar', () => {
+  const phone = unionStyle.slice(unionStyle.indexOf('@media(max-width:1000px)'));
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    assert.match(phone, new RegExp(`#unionHall\\{[^}]*padding:[^}]*env\\(safe-area-inset-${side}\\)`));
+    assert.match(arrangeStyle, new RegExp(`\\.uhArrange\\{[^}]*inset:[^}]*env\\(safe-area-inset-${side}\\)`));
   }
 });
