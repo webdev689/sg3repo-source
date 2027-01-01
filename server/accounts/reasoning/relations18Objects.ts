@@ -160,7 +160,9 @@ export function objects18(book: Notebook, line: string, asking: boolean): Though
       );
     if (name) {
       const subject = name[1]!.endsWith(' one') && focus ? name[1]!.slice(0, -3) + head(focus) : name[1]!;
-      if (subject.endsWith(' one')) return;
+      // A second article starts the expression in "call the boat the
+      // arrow". Leave these two noun phrases to the dialect parser.
+      if (subject.endsWith(' one') || /\b(?:the|an?)$/.test(subject)) return;
       return write(
         book,
         line,

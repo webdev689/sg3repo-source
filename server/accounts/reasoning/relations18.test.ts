@@ -209,3 +209,11 @@ test('ending a roleplay pauses it and retains the character for a later return',
   assert.match(trial.book.extra11!.play.actor, /pirate/);
   assert.equal(trial.book.extra11!.play.active, false);
 });
+
+test('a second article introduces a nickname, not a longer object descriptor', () => {
+  const trial = conversation();
+  trial.say('I call the south tower the candle.');
+  trial.say('A comet is a traveler.');
+  assert.match(trial.say('What was my nickname for the south tower again?').text, /candle/i);
+  assert.doesNotMatch(JSON.stringify(trial.book), /south tower the"/i);
+});
