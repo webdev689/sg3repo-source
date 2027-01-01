@@ -3,8 +3,7 @@
 import { unionLink } from '../net/unionLink.ts';
 import type { UnionView } from '../../../shared/union/types.ts';
 import type { Pilot, Watch } from '../../../shared/commanders.ts';
-import { commanderLook } from '../../../shared/crew/commanderLook.ts';
-import { factions } from '../../../shared/crew/portrait.ts';
+import { commanderLook, factions } from '../../../shared/crew/portrait.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Visitor } from '../net/courtLink.ts';

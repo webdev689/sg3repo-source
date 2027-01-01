@@ -94,10 +94,15 @@ function rooms(down: readonly string[] = [], slot = 0) {
   const counted = { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: true })) };
   const requests = { war: 0, roster: 0 };
   const checks: [string, number][] = [];
+  const tagChecks: { account: string; slot: number }[][] = [];
   const accounts = {
     redeem: (ticket: string, room: string) => {
       redeemed.push(room);
       return Promise.resolve({ account: ticket, slot });
+    },
+    unionTags: (people: { account: string; slot: number }[]) => {
+      tagChecks.push(people);
+      return Promise.resolve(people.map((person) => ({ ...person, tag: 'NOVA' })));
     },
     glyphs: (account: string, which: number) => {
       checks.push([account, which]);
@@ -160,6 +165,7 @@ function rooms(down: readonly string[] = [], slot = 0) {
     requests,
     redeemed,
     checks,
+    tagChecks,
     said,
     gone,
     loaded,
@@ -300,17 +306,20 @@ test("a player's own room steps a run, redeems its own tickets, and takes no wal
 test('each kind of place opens its own door, asks the accounts only what it needs and counts its joins as it should', async () => {
   const places = [
     { room: runRoom(UUID), tickHz: 60, asks: [], shared: false },
-    { room: COURT, tickHz: 10, asks: ['stay'], shared: true },
-    { room: soloRoom(UUID), tickHz: 60, asks: ['crew', 'relief', 'war'], shared: false },
-    { room: vesselRoom(UUID), tickHz: 10, asks: ['aboard'], shared: true },
-    { room: missionRoom(UUID), tickHz: 60, asks: ['aboard', 'crew', 'relief', 'war'], shared: true },
+    { room: COURT, tickHz: 10, asks: ['stay', 'unionTags'], shared: true },
+    { room: soloRoom(UUID), tickHz: 60, asks: ['crew', 'relief', 'unionTags', 'war'], shared: false },
+    { room: vesselRoom(UUID), tickHz: 10, asks: ['aboard', 'unionTags'], shared: true },
+    { room: missionRoom(UUID), tickHz: 60, asks: ['aboard', 'crew', 'relief', 'unionTags', 'war'], shared: true },
   ];
   for (const { room, tickHz, asks, shared } of places) {
-    const { join, asked, keys } = rooms();
+    const { join, asked, keys, tagChecks } = rooms([], 2);
     const page = await join(room, '203.0.113.9', '', UUID);
     for (let turn = 0; turn < 40; turn++) await settled();
     assert.equal(page.welcome().tickHz, tickHz, room);
     assert.deepEqual([...asked].sort(), ['loadSave', 'redeem', ...asks].sort(), room);
+    // A private run has no badges. The other rooms request only the
+    // redeemed account and slot, once, without forwarding network data.
+    assert.deepEqual(tagChecks, room === runRoom(UUID) ? [] : [[{ account: UUID, slot: 2 }]], room);
     // The places players share are counted apart from their own.
     assert.deepEqual([...keys], [shared ? `${COURT} 203.0.113.9` : '203.0.113.9'], room);
     page.leaves();

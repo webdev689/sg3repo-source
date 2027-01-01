@@ -5,9 +5,14 @@ CREATE TABLE union_clock (
  revision INTEGER NOT NULL DEFAULT 0,
  stamp TEXT NOT NULL DEFAULT '',
  roll TEXT,
+ first_watch INTEGER,
  enabled INTEGER NOT NULL DEFAULT 1
 );
 INSERT INTO union_clock(id) VALUES (1);
+CREATE TRIGGER first_watch_complete AFTER INSERT ON command_population
+BEGIN
+ UPDATE union_clock SET first_watch=NULL WHERE id=1;
+END;
 CREATE TABLE union_pages (page INTEGER PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE union_handles (
  account_id TEXT NOT NULL,
