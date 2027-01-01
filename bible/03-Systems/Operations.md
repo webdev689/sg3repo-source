@@ -973,7 +973,8 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **Husks and skitterlings** go for the machine by a way worked out once from everywhere on the ground (`land/way.rs`),
   and for the shut gate they meet (`foes/siege.rs`). One turns on a soldier it sees within 20 m or is shot by.
 - **A squadmate opens a shut gate** only to reach somebody who is down, on Regroup, or as the way out closes. Told to
-  follow, they wait on the player's side of it.
+  follow, they wait on the player's side of it. As the way out closes, whoever still walks opens it: a crowd slides
+  about at a gate and never stands still.
 - `holdWorld.ts` draws the machine, the bars and the way out; `holdHud.ts` has its strips, pins and prompts. The
   machine's faces show its health, and a gate's lamps turn red whenever the compass marks that gate.
 
@@ -989,9 +990,10 @@ each called five seconds ahead. They make for a machine that must stand for five
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
 - **Visiting commanders** send their own soldiers. They cover active work or an available site, guard the core in
   Defense, move to open or threatened posts in Conquest and cover the current task in Expeditions. They still fight,
-  use their training and help casualties. A separation drill ends after one manoeuvre. When the transmitter opens
-  they move to it. The player still handles site interactions and calls extraction. A spare pad gives no authority to
-  issue orders, assign a driver or make them board the player's vehicle.
+  use their training and help casualties, each other too, with or without their own commander on the mission. A
+  separation drill ends after one manoeuvre. When the transmitter opens they move to it. The player still handles site
+  interactions and calls extraction. A spare pad gives no authority to issue orders, assign a driver or make them board
+  the player's vehicle.
 - **Squad orders** use the Squad tab, T and a number, or D-pad down and a face button. Tap T or D-pad down
   to refill from the Ordnance Pack. A commander orders only their own recruits. The first four commands keep
   their original shortcuts. On a controller, hold D-pad down and then RB for the next four: RB on its own throws a
@@ -1018,7 +1020,8 @@ each called five seconds ahead. They make for a machine that must stand for five
   down. Neither lifting nor setting down spends a charge. A carrier walks and cannot call in ordnance. Firing
   releases the casualty. A soldier carried into the extraction circle can get out with the carrier.
   A wall, barrier or vehicle blocks contact. Soldiers keep walking around it even at arm's length.
-  Recruits take the stairs between floors. They can still reach up from beside a prop they cannot climb.
+  Recruits take the stairs between floors, from the foot and never over the side. They can still reach up from beside
+  a prop they cannot climb.
   A quick tap to set someone down survives between ticks. Holding Use after the tap cannot spend a revive.
 - **Last Stand** becomes available when no active commander remains standing and no revives remain.
   Until then a fallen commander can still see who is carrying them. The player takes over a standing recruit with that

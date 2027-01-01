@@ -225,11 +225,11 @@ impl Mate {
 
 impl Squad {
     /// Where squadmates stand stopped on their way to somebody who is down, to the player who called them back, or out
-    /// once the way out `closes`.
+    /// once the way out `closes`. A crowd slides about at a gate and never stands, so then it is whoever walks.
     pub(crate) fn stopped(&self, closes: bool) -> impl Iterator<Item = [f64; 2]> {
-        let goes = move |mate: &&Mate| closes || mate.errand.is_some() || mate.order == Order::Regroup;
-        let stands = |mate: &&Mate| mate.up() && !self.played(mate) && mate.mind.stuck > STOPPED;
-        self.mates.iter().filter(goes).filter(stands).map(Mate::at)
+        let late = |mate: &Mate| mate.mind.stuck > STOPPED && (mate.errand.is_some() || mate.order == Order::Regroup);
+        let stands = move |mate: &&Mate| closes && mate.mind.moving || late(mate);
+        self.mates.iter().filter(|mate| mate.up() && !self.played(mate)).filter(stands).map(Mate::at)
     }
 
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
@@ -532,7 +532,7 @@ impl Squad {
             let y = land.floor_at(x, z, feet, RADIUS);
             land.clear_at(x, z, y, RADIUS)
                 && land.joins(here, [x, z])
-                && (feet <= land.height(x, z) + crate::land::STEP || feet - y <= crate::land::STEP)
+                && land.steps([here[0], feet, here[1]], [x, y, z])
                 && (squeezes || !hulled([x, z]))
                 && !run.crosses_works(here, [x, z], feet)
         };

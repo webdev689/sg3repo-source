@@ -594,3 +594,5 @@ impl Run {
 mod escort_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod visitor_tests;

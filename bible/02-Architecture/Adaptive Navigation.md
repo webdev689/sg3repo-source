@@ -82,6 +82,8 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
   down for whatever goes for the machine of a hold. A fall takes the way away. A floor's stairs are those that the place
   on it sees, else the nearest from whose head the floor runs on to there. An upper floor's own walls are gone round in
   half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
+  A squadmate who walks never steps up over the side of a flight from the ground beside it (`Land::steps`), but takes
+  a raised lane or a bridge as any ground.
 - **For a crew's vehicle** (`land/hull.rs`, `conquest/armour/route.rs`): a road for feet leads through gaps no hull
   fits. So each place a crew can be sent to has two roads of its own, for the Panther's and the Mastiff's width and for
   the Meerkat's, worked out once at the landing. Ground a hull only just fits, or a steep bank, counts four times its
