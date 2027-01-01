@@ -85,12 +85,18 @@ export function policy(record: RecordOfService, hour: number) {
     recent = event.at;
     site = event.site;
   }
-  const cautious = result < 0 || fear >= 65 || person.goal === 'Regroup';
+  // An active flight may see a new result every few hours. Let it dictate the next
+  // watch, then retain the memory of the site while personal goals take over again.
+  const linger = result < 0 ? 100 - person.nerve + fear : person.drive;
+  const reacting = hour - recent <= 1 + Math.floor(linger / 40);
+  const setback = result < 0 && reacting;
+  const pressing = result > 0 && reacting;
+  const cautious = setback || fear >= 65 || person.goal === 'Regroup';
   const shortage = person.goal === 'Upgrade kit' && (record.kit < 4 || record.modules < 9);
-  const reserve = (cautious ? 320 : result > 0 ? 80 : 150) + (dispute ? 60 : 0) + Math.floor(fear / 2);
+  const reserve = (cautious ? 320 : pressing ? 80 : 150) + (dispute ? 60 : 0) + Math.floor(fear / 2);
   const [strategy, rationale] = cautious
-    ? ['Cover the retreat', result < 0 ? 'Our last joint drop went badly.' : 'I want a clear route back.']
-    : result > 0
+    ? ['Cover the retreat', setback ? 'Our last joint drop went badly.' : 'I want a clear route back.']
+    : pressing
       ? ['Press the advantage', 'Our last joint drop worked out.']
       : person.goal === 'Train the crew'
         ? ['Train the crew', 'My recruits need time in the field.']
@@ -99,7 +105,7 @@ export function policy(record: RecordOfService, hour: number) {
           : person.goal === 'Hold the line'
             ? ['Hold the line', 'Our own fronts come first.']
             : ['Scout the route', dispute ? 'We disagreed about the route.' : 'I want a look at the approach.'];
-  const danger = cautious ? -1 : result > 0 && !dispute ? 1 : 0;
+  const danger = cautious ? -1 : pressing && !dispute ? 1 : 0;
   return {
     strategy,
     rationale,
@@ -109,7 +115,7 @@ export function policy(record: RecordOfService, hour: number) {
     result,
     tempo: danger * 8 - (dispute ? 5 : 0),
     defensive: cautious || person.goal === 'Hold the line',
-    stock: cautious ? 3 : result > 0 ? 1 : 2,
+    stock: cautious ? 3 : pressing ? 1 : 2,
   };
 }
 

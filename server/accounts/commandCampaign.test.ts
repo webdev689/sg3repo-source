@@ -299,3 +299,20 @@ test('legacy pilots gain an empty ledger and history only from subsequent events
   assert.equal(ledger(person).leader, undefined);
   assert.equal(person.bank, before);
 });
+
+test('the initial reaction fades by temperament while the location still matters to all 500 commanders', () => {
+  const reactions = new Set<string>();
+  for (const [index, person] of startWatch().entries()) {
+    person.temper!.goal = 'Train the crew';
+    ledger(person).last = [42, 'tern/cold-harbor', index % 2 === 0, index ^ 1, 2, 2];
+    const immediate = policy(person, 43);
+    assert.equal(immediate.strategy, index % 2 === 0 ? 'Press the advantage' : 'Cover the retreat');
+    reactions.add(policy(person, 44).strategy);
+    const later = policy(person, 50);
+    assert.equal(later.strategy, 'Train the crew');
+    assert.equal(later.tempo, 0);
+    assert.equal(siteWeight(later, 'tern/cold-harbor'), index % 2 === 0 ? 36 : -36);
+    assert.equal(siteWeight(policy(person, 115), 'tern/cold-harbor'), 0);
+  }
+  assert.deepEqual(reactions, new Set(['Press the advantage', 'Cover the retreat', 'Train the crew']));
+});

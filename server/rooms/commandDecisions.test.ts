@@ -43,15 +43,20 @@ async function launch(team: Assigned) {
   assert.deepEqual(visitor.relief?.tactics, ordersAtLaunch);
   assert.equal(manifest.soldiers[0]?.tactics, undefined);
   lead.lands();
-  room.pass(2);
-  assert.ok(lead.state().t > 0);
-  assert.equal(lead.state().squad.mates.length, 1);
+  const movement = Array.from({ length: 4 }, () => {
+    room.pass(0.5, () => ({ x: 1 }));
+    const state = lead.state();
+    assert.ok(state.t > 0);
+    assert.equal(state.squad.mates.length, 1);
+    return { leader: [state.p.x, state.p.z], ally: state.squad.mates[0]!.p.x };
+  });
+  assert.equal(room.restarts.count, 0);
   room.over.how = room.over.done = true;
   room.pass(0.5);
   assert.deepEqual(room.paid[0]!.relief, [commander]);
   assert.deepEqual(room.paid[0]!.reliefPads, [1]);
   delete manifest.soldiers[1]!.tactics;
-  return { manifest, ordersAtLaunch };
+  return { manifest, ordersAtLaunch, movement, seed: start.seed };
 }
 
 async function history(helped: boolean) {
@@ -135,6 +140,17 @@ test('a rescue or missed extraction changes the very next launch and the followi
     assert.equal(b.style, 'Guard');
     assert.ok(a.caution < b.caution && a.resolve > b.resolve && a.rescue > b.rescue);
     assert.deepEqual(helped[key].manifest, missed[key].manifest);
+    assert.equal(helped[key].seed, missed[key].seed);
+    const left = helped[key].movement;
+    const right = missed[key].movement;
+    assert.deepEqual(
+      left.map(({ leader }) => leader),
+      right.map(({ leader }) => leader),
+    );
+    assert.ok(
+      left.some(({ ally }, index) => Math.abs(ally - right[index]!.ally) > 0.1),
+      JSON.stringify({ left, right }),
+    );
   }
   assert.equal(helped.next[0]!.mind!.field!.style, 'Support');
   assert.equal(missed.next[0]!.mind!.field!.style, 'Guard');
