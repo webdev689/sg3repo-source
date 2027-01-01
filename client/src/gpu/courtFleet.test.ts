@@ -37,6 +37,28 @@ test('Kestrel 07 keeps its own mesh and lights while relief borrows the unmarked
   assert.equal(relief.keelScale, transferUnit / 19.5);
 });
 
+test('the market tug clears the buildings without flattening its route or moving other flights', () => {
+  const tug = part('High market / Pier tug');
+  tug.track = [
+    [22.4, 2.938, 0, 0],
+    [22.8, 2.8, 2.45, 0.31],
+    [22.6, 3, -2.45, -0.31],
+  ];
+  const dart = part('Flight / Dart 16');
+  dart.track = [[23, 27, 1, 0]];
+  const original = structuredClone(tug.track);
+  const city = { parts: [part(shipName), tug, dart], movers: [], glows: [] } as unknown as City;
+  fitFleet(city, new Float32Array(27 * 12), []);
+  for (const [index, [x, y, z, yaw]] of tug.track.entries()) {
+    const source = original[index]!;
+    assert.deepEqual([x, z, yaw], [source[0], source[2], source[3]]);
+    assert.ok(y + tug.min[1] > 30 && y + tug.max[1] < 39);
+    assert.ok(Math.abs(y - source[1] - (tug.track[0]![1] - original[0]![1])) < 1e-9);
+  }
+  assert.deepEqual(dart.track, [[23, 27, 1, 0]]);
+  assert.equal(city.glows.filter((light) => light[4] === tug.id).length, 2);
+});
+
 test('Kestrel exhaust and wing lights follow the bank while relief still uses the Keel drives', () => {
   for (const kind of ['kestrel', 'keel'] as const) {
     const t = kind === 'kestrel' ? 32 : 70;
