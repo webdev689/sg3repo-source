@@ -17,6 +17,7 @@ code:
   - server/site/film.ts
   - server/site/_headers
   - tools/site/pictures.ts
+  - tools/site/shrikes.ts
   - eslint.config.js
 ---
 # The Website
@@ -48,8 +49,12 @@ gameplay, its universe, its factions and its media, and says where its developme
   names and lines with the game. The rolls and recordings stay in the game. The four mission types under the
   atlas give examples of how a mission can change the next one in the region.
 - **Latest updates** reads the first three entries of the launcher's deployed feed, including merged patch notes.
-  Each opens its own entry in the launcher. Missing data leaves the archive link available. Reading on the
+  Each opens its own entry and, when paired, its field guide. The same response supplies the guide introductions
+  and first tips under Your first drop. The links and short local instructions work if that request fails. The
   website leaves the launcher's unread count alone.
+- **The Lattice field guide** adds the three Shrikes to the website pack during staging. The picture step calls
+  the game's own `paintShrike` and `latticeLook`. The guide shows one sample of each strain. It uses a target
+  ten metres away for the attack. The other sheets stay in the original pack.
 - **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
   builds `film/planets.json` with `atlas.mjs.in`. It takes climate from the landing province. The game owns the front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,

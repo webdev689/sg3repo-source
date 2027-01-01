@@ -1525,6 +1525,16 @@ figcaption span + span {
 .questions summary {
   font-size: 1.225rem;
 }
+#field-guides {
+  scroll-margin-top: 1.5rem;
+}
+#field-guides p + p {
+  margin-top: 0.8em;
+}
+.chapters details > .timeLink {
+  width: fit-content;
+  margin: -12px 0 16px;
+}
 .questions details a {
   color: var(--gold);
   text-decoration: underline;
@@ -3449,6 +3459,9 @@ input[type='range'] {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+  #species button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .hero .actions .btn {
     font-size: 0.77rem;
     padding-inline: 6px;
@@ -4088,7 +4101,8 @@ input[type='range'] {
   margin: 12px 0;
 }
 #updates .timeLink {
-  margin-bottom: 18px;
+  display: inline-flex;
+  margin: 0 24px 18px 0;
 }
 #updates li,
 .synopsis,

@@ -376,15 +376,35 @@ for (const id of ['trailer', ...filmTable.keys()]) if (id !== featured) $('#film
 window.addEventListener('hashchange', openLinkedFilm);
 openLinkedFilm();
 
+// Keep the page useful with an older or missing feed. Only read the guide linked by each chapter.
+function showGuidePreviews(guides) {
+  for (const panel of $$('#handbook [data-guide-preview]')) {
+    const link = panel.querySelector('a');
+    const guide = guides.get(link.hash.slice('#guide/'.length));
+    if (!guide || typeof guide.lead !== 'string' || !guide.lead.trim()) continue;
+    const first = guide.sections?.[0]?.[1];
+    panel.querySelector('p').textContent =
+      typeof first === 'string' && first.trim() ? guide.lead + ' ' + first : guide.lead;
+  }
+}
 // Render the same deployed notes as the launcher. Treat the feed as text, even for merged PR titles.
 async function loadUpdates() {
   try {
-    const response = await fetch('launcher/dispatch.json');
+    const response = await fetch('launcher/dispatch.json', { cache: 'no-store' });
     if (!response.ok) return;
-    const { notes } = await response.json();
+    const { notes, stories } = await response.json();
+    const guides = new Map();
+    if (Array.isArray(stories)) {
+      for (const story of stories) {
+        if (typeof story?.id === 'string' && /^[a-z0-9-]+$/.test(story.id) && typeof story.title === 'string')
+          guides.set(story.id, story);
+      }
+      showGuidePreviews(guides);
+    }
     if (!Array.isArray(notes)) return;
     const rows = document.createDocumentFragment();
-    for (const note of notes.slice(0, 3)) {
+    for (const note of notes) {
+      if (rows.childElementCount === 3) break;
       if (![note?.title, note?.lead, note?.date, note?.category].every((v) => typeof v === 'string' && v.trim()))
         continue;
       const row = document.createElement('details');
@@ -427,6 +447,14 @@ async function loadUpdates() {
         link.className = 'timeLink';
         link.href = '/launcher/#note/' + note.id;
         link.textContent = 'Open in launcher →';
+        row.append(link);
+      }
+      const guide = guides.get(note.guideId);
+      if (guide?.title.trim()) {
+        const link = document.createElement('a');
+        link.className = 'timeLink';
+        link.href = '/launcher/#guide/' + guide.id;
+        link.textContent = 'Field guide · ' + guide.title + ' →';
         row.append(link);
       }
       if (row.childElementCount === 1) {

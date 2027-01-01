@@ -66,7 +66,8 @@ test('launcher labels match the rendered game controls across presets, equipment
   };
   const runs = [
     deployedAt('operation', { tool: true, squad: true, canOrder: true, brought: [4, 12, 13] }),
-    deployedAt('operation'),
+    deployedAt('operation', { online: true }),
+    pausedAt('chase'),
     pausedAt('hub', { context: 'city' }),
     pausedAt('hub', { context: 'vessel' }),
   ];
@@ -100,7 +101,17 @@ test('launcher labels match the rendered game controls across presets, equipment
           'Aim mission call': 'Aim the call',
         };
         assert.ok(rows.filter((row) => row.length > 1).length >= 50);
-        for (const action of ['Move & hold / Focus fire', 'Support / Carry order'])
+        for (const action of [
+          'Move & hold / Focus fire',
+          'Support / Carry order',
+          'Text chat',
+          'Vehicle camera',
+          'Search',
+          'Pack what fits',
+          'Inspect after search',
+          'Turn turret',
+          'Steady gun',
+        ])
           assert.ok(rows.some(([label]) => label === action));
         assert.equal(rows.filter(([label]) => label === 'Carry / Set down').length, 2);
         for (const touch of [false, true]) {
