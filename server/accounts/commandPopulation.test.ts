@@ -169,6 +169,29 @@ test('an intervening room result rejects the entire stale watch and the retry pa
   assert.deepEqual(await database.prepare('SELECT id FROM war_receipts').all(), { results: [{ id: live.id }] });
 });
 
+test('missions that keep coming home cannot stop the hour for the commanders', async () => {
+  const database = sqliteForTests();
+  const next = now + HOUR;
+  const before = await population(database, now);
+  const { region, opened } = (await theWar(database, now)).fronts.find((front) => front.attacker === 'Lattice')!;
+  let landed = 0;
+  const busy: Db = {
+    prepare: (sql) => database.prepare(sql),
+    async batch<Row>(statements: Statement[]) {
+      if (statements.some((item) => 'sql' in item && String(item.sql).includes('INSERT INTO command_population')))
+        await count(database, { id: 'home-' + landed++, region, opened, level: 0, out: true, pledges: [] }, next);
+      return database.batch<Row>(statements);
+    },
+  };
+  const after = await population(busy, next);
+  assert.notDeepEqual(after, before);
+  const saved = await database.prepare('SELECT hour FROM command_population').first<{ hour: number }>();
+  assert.equal(saved?.hour, next / HOUR);
+  // What the players did stands, and the hour's own flights are left out of a map they never saw.
+  const war = await theWar(database, next);
+  assert.equal(war.counted.length, landed);
+});
+
 test('adjacent cold watches cannot overwrite the first archive with a fresh population', async () => {
   const sequential = accounts().deps.database;
   await population(sequential, now);

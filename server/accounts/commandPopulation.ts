@@ -487,9 +487,10 @@ export async function population(database: Db, requested: number, opening = fals
         );
       }
       // Only the current watch can influence a front. A delayed job never
-      // replays past victories against today's map.
-      const supported = current.close();
-      if (!source || (source.hour <= hour && source !== supported)) {
+      // replays past victories against today's map. Where missions or Union orders
+      // won every other try, the last one saves the hour and leaves the map alone.
+      const supported = attempt < 3 && current.close();
+      if (supported && (!source || (source.hour <= hour && source !== supported))) {
         saves.push(
           database
             .prepare(
@@ -505,7 +506,7 @@ export async function population(database: Db, requested: number, opening = fals
       const checkpoint = database
         .prepare(
           `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR (revision=?9 AND coalesce((SELECT max(seq) FROM union_events),0)=?10)))
-          AND (SELECT version FROM war WHERE id=1) IS ?11
+          AND (?12 OR (SELECT version FROM war WHERE id=1) IS ?11)
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
@@ -521,6 +522,7 @@ export async function population(database: Db, requested: number, opening = fals
           world?.revision ?? null,
           world?.frontier ?? null,
           version,
+          Number(!supported),
         );
       const [write] = await database.batch([checkpoint, ...packed.writes, ...saves]);
       if (!write!.meta.changes || hour < target) continue;

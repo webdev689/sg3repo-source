@@ -198,7 +198,8 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 - **One versioned row** holds the shared campaign. The first request after an hour advances it.
   `commandPopulation.ts` checks the war version and the population hour and stamp in the same transaction.
   The winning stamp guards the archive pages, vessel changes, receipt cursors and campaign write.
-  If a live result changes the version first, the watch rereads the map and retries. An overlapping watch
+  If a live result changes the version first, the watch rereads the map and retries. When results land through
+  three tries, the fourth saves the hour and adds no support. An overlapping watch
   cannot pay twice. Only the current hour contributes support. Catch-up never applies old wins to a new front.
 - **Private receipts** keep the original answer by mission ID beyond the recent history. Accounts save the
   result, the campaign change and any votes together. The hourly sweep reviews up to 4,096 due receipts.
