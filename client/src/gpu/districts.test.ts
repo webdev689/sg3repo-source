@@ -108,6 +108,15 @@ test('a crossing wall is trimmed even with no interior vertex, preserving the pl
   assert.equal(sides.size, 2);
 });
 
+test('the plants leave with the planters that Union Avenue cuts away', () => {
+  const city = court();
+  const plant = (x: number, y: number, z: number): City['flora'][number] => [x, y, z, 1, 1, 'fern.0'];
+  const kept = [plant(3, 7.7, 20), plant(30, 7.7, 46)];
+  city.flora.push(kept[0]!, plant(3, 7.7, 46), kept[1]!);
+  cutDistrictPaths(city, new Float32Array());
+  assert.deepEqual(city.flora, kept);
+});
+
 test('train clears the north walking lanes and the courier keeps its plumes during relocation', () => {
   const city = court();
   const shape = (name: string, y: number, z: number): City['movers'][number] => ({

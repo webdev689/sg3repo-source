@@ -149,11 +149,9 @@ export function cutDistrictPaths(city: City, vertices: Float32Array): void {
     part.count = (write - start) / stride;
   }
 
-  // Remove only the beacons attached to the old walls, leaving moving lights intact.
-  city.glows = city.glows.filter(
-    ([[x, y, z], , , , id]) =>
-      id !== null ||
-      y <= 0 ||
-      !cuts.some(({ left, right, start, end }) => x > left && x < right && z > start && z < end),
-  );
+  // Remove only the beacons and plants attached to the old walls, leaving moving lights intact.
+  const severed = (x: number, y: number, z: number) =>
+    y > 0 && cuts.some(({ left, right, start, end }) => x > left && x < right && z > start && z < end);
+  city.glows = city.glows.filter(([[x, y, z], , , , id]) => id !== null || !severed(x, y, z));
+  city.flora = city.flora.filter(([x, y, z]) => !severed(x, y, z));
 }
