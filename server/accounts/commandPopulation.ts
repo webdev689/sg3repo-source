@@ -1,4 +1,4 @@
-import { unionMate, assignment, watchDawn, flight, watchRegister, saveRegister } from './unionWatch.ts';
+import { unionMate, assignment, firstWatch, watchDawn, flight, watchRegister, saveRegister } from './unionWatch.ts';
 import type { Snapshot } from './unionStore.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
@@ -377,13 +377,16 @@ interface Archive {
 
 // A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
-export async function population(database: Db, now: number) {
-  const hour = Math.floor(now / HOUR);
-  if (cache?.database === database && cache.hour >= hour) return cache.records;
+export async function population(database: Db, requested: number) {
+  const target = Math.floor(requested / HOUR);
+  if (cache?.database === database && cache.hour >= target) return cache.records;
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await database
       .prepare('SELECT hour, body, last_seq, last_talk, stamp FROM command_population WHERE id = 1')
       .first<Archive>();
+    const now = row ? requested : await firstWatch(database, requested);
+    if (now === undefined) continue;
+    const hour = Math.floor(now / HOUR);
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
     if (row)
       records.forEach((record, index) => {
@@ -510,7 +513,7 @@ export async function population(database: Db, now: number) {
           world?.revision ?? null,
         );
       const [write] = await database.batch([checkpoint, ...saves]);
-      if (!write!.meta.changes) continue;
+      if (!write!.meta.changes || hour < target) continue;
     }
     const savedHour = Math.max(row?.hour ?? hour, hour);
     if (cache?.database === database && cache.hour > savedHour) return cache.records;

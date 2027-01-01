@@ -1,6 +1,7 @@
 // Sol Court v2 stores a city sprite seed. Use its actual atlas index for both
 // the original field body and the HUD animated service portrait.
-import { attireFrom, type Config, type Look, style } from './look.ts';
+import { attireFrom, type Config, type Field, type Look, options, style } from './look.ts';
+import { roll } from './recruitIdentity.ts';
 
 const faces = [9, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 30, 31, 32, 34, 35];
 const uniforms = [4, 36, 40, 44];
@@ -51,4 +52,16 @@ export function starfarerLook(seed: number, faction: string): Config {
 export function fieldLook(seed: number, faction: string): Look {
   const look = starfarerLook(seed, faction);
   return style({ ...look, outfit: attireFrom + factions.findIndex((name) => name === faction) });
+}
+
+// What a commander has to wear: the officer's coat each of them is issued, and the ones Sol Court's shops sell.
+const coats = [0, 0, 0, 0, 0, 0, 1, 2, 5, 6, 7, 8];
+
+/** The look an AI commander made for themselves, each choice their own, as a player makes one at the registry. */
+export function commanderLook(seed: number): Look {
+  const pick = (field: Field, choices: number) => Math.floor(roll(seed >>> 0, 'commander', field) * choices);
+  const [face, skin, hair, beard, color] = (['face', 'skin', 'hair', 'beard', 'color'] as const).map((field) =>
+    pick(field, options[field].length),
+  );
+  return style({ face, skin, hair, beard, color, headset: 0, outfit: coats[pick('outfit', coats.length)] });
 }

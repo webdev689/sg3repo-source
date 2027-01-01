@@ -9,6 +9,21 @@ import { embark } from './commandStores.ts';
 import { clearWatch, stageWatch } from './commandVessel.ts';
 import { uniform } from '../../shared/union/uniform.ts';
 
+// Fix the first turn before the size of the launch party can reorder two cold
+// workers. Either worker can finish the reserved turn, even after a crash.
+// A null result means the archive appeared while this worker was starting.
+export async function firstWatch(database: Db, requested: number) {
+  const row = await database
+    .prepare(
+      `UPDATE union_clock SET first_watch=coalesce(first_watch,?1)
+       WHERE id=1 AND NOT EXISTS(SELECT 1 FROM command_population WHERE id=1)
+       RETURNING first_watch`,
+    )
+    .bind(requested)
+    .first<{ first_watch: number }>();
+  return row?.first_watch;
+}
+
 export function enroll(state: Registry, records: RecordOfService[]) {
   records.forEach((record, index) => {
     const { name, pledge } = identity(index);
