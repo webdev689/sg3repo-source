@@ -102,3 +102,9 @@ test('bad saved values never throw in the notebook validator', () => {
   ])
     assert.equal(validNotebook(altered), false);
 });
+test('a color or a material is asked for after a remark about the thing', () => {
+  const { say } = dialog();
+  say('The kite is red.');
+  for (const ask of ['color', 'colour', 'shade'])
+    assert.match(say('I found my kite again. What ' + ask + ' is it?').text, /red/i, ask);
+});

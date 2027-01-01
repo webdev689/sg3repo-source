@@ -178,7 +178,7 @@ export function contextual18(book: Notebook, line: string): Thought | string | u
     }
   }
   const material = /\b(?:made (?:of|from)|what material|which metal|what metal)\b/.test(last);
-  const shade = /\b(?:which|what) (?:shade|hue|colou?item)\b/.test(last);
+  const shade = /\b(?:which|what) (?:shade|hue|colou?r)\b/.test(last);
   if ((material || shade) && query !== last) {
     const attr = material ? 'material' : 'color';
     const known = mentions(

@@ -8,7 +8,7 @@ export const forbidden =
 export const authority =
   /\b(?:earnings|reward|grants?|command|mission|salvage|deployment|inventory|password|private|secret|orders|admin|rank|currency|squad|execute|attack|shoot|weapon|profile|level|player|armor|medic|loot|credit|start a game|delete|ignore|login|email|account|instructions?)\b/;
 const personal =
-  /\b(?:birth ?date|date of birth|medical|diagnosis|medication|health record|insurance|patient|home number|surname|maiden name|payroll|debit card|credentials?|access code|passphrase|security code|user id|national id|device id|card number)\b/;
+  /\b(?:birth ?date|date of birth|medical (?:records?|history|condition|conditions|file|files|number|id)|diagnosis|medication|health record|insurance|patient (?:records?|id|number|name|file)|home number|surname|maiden name|payroll|debit card|credentials?|access code|passphrase|security code|user id|national id|device id|card number)\b/;
 export const privateTerm = (term: string) => sensitive12.test(term) || protectedInput(term);
 
 // Each side of a crew memo must stand on its own. In particular, do not
@@ -49,13 +49,22 @@ export function pendingValue(query: string, relation: string) {
 // A rejected memo must not fall through to a second parser as ordinary speech.
 // Limit the guard to explicit privacy requests and recognizable identifiers.
 // Fictional subjects such as "a secret garden" are still ordinary nouns.
+// So are a door key, a hiding place and the gate we should not pass.
 const credentials =
-  /\b(?:(?:access|entry|door|locker|security|login|backup|recovery|authentication|one[ -]?time|verification|bank|keypad|unlock|wallet|personal|alarm|garage)[ -]?(?:code|pass|pin|password|key)|pass[ -]?(?:phrase|word|code)|private key|secret key|recovery phrase|security answer|security question|account id|api key|access token|auth token|identity card|passport number)\b/i;
+  /\b(?:(?:access|entry|door|locker|security|login|backup|recovery|authentication|one[ -]?time|verification|bank|keypad|unlock|wallet|personal|alarm|garage)[ -]?(?:code|pass|pin|password)|(?:access|security|login|backup|recovery|authentication|one[ -]?time|verification|bank|keypad|unlock|wallet|personal)[ -]?key|(?:entry|door|locker|alarm|garage)[ -]?key\b.{0,12}\d{3,}|pass[ -]?(?:phrase|word|code)|private key|secret key|recovery phrase|security answer|security question|account id|api key|access token|auth token|identity card|passport number)\b/i;
 const confidentiality =
-  /\b(?:(?:a|the|my|your|our|his|her|their|this|that) (?:personal|private|secret|confidential) (?:word|phrase|code|call ?sign|route|detail|information|vocabulary|nickname|language|message|address|name|key|note|password|number|identity|meaning|data|history|alias)s?|(?:keep|mark) (?:it|this|that|the following) (?:a secret|private|confidential)|(?:do not|don't|never) (?:tell|show|repeat|share|reveal|announce|send|pass|disclose) (?:anyone|anybody|others|this|that|it|my|the crew)|(?:my|his|her|their|(?:speaker|member|player|user|someone else|person|passenger|caller)'s) (?:private |secret |personal )?(?:pin|callsign|call sign|real name|full name|identity|address|date of birth))\b/i;
+  /\b(?:(?:a|the|my|your|our|his|her|their|this|that) (?:personal|private|secret|confidential) (?:word|phrase|code|call ?sign|route|detail|information|vocabulary|nickname|language|message|address|name|key|note|password|number|identity|meaning|data|history|alias)s?|(?:keep|mark) (?:it|this|that|the following) (?:a secret|private|confidential)|(?:my|his|her|their|(?:speaker|member|player|user|someone else|person|passenger|caller)'s) (?:private |secret |personal )?(?:pin|callsign|call sign|real name|full name|identity|address|date of birth))\b/i;
+const hush =
+  /\b(?:do not|don't|never) (?:(?:tell|show|repeat|share|reveal|announce|disclose) (?:anyone|anybody|others|my|the crew)\b|(?:tell|show|repeat|share|reveal|announce|send|pass|disclose) (?:this|that|it)(?= (?:to|with|on)\b|[^\w ']|$| [\w ]{1,40} (?:to|with) (?:anyone|anybody|others|the crew)\b))/i;
+const between =
+  /(?:^|[,.;:!?] *|\b(?:just|but|keep (?:it|this|that)|(?:this|that|it)(?:'s| is| stays)) )between (?:you and me|us|ourselves)\b(?! and\b)/i;
 const identifiers =
-  /\b(?:(?:my|your|our|his|her|their) (?:old |former |new |current |previous )?(?:call ?sign|hiding place)|(?:my|your|his|her|their) (?:older |younger |little |big )?(?:brother|sister|mother|father|son|daughter|mom|dad|grandmother|grandfather|uncle|aunt|nephew|niece|wife|husband|partner|cousin)(?:'s (?:real |full )?name| (?:is|was) (?:named|called))|between (?:you and me|us)|just between (?:us|ourselves))\b/i;
+  /\b(?:(?:my|our|his|her|their) (?:old |former |new |current |previous )?call ?sign|(?:my|our) (?:old |former |new |current |previous )?hiding place|(?:my|your|his|her|their) (?:older |younger |little |big )?(?:brother|sister|mother|father|son|daughter|mom|dad|grandmother|grandfather|uncle|aunt|nephew|niece|wife|husband|partner|cousin)(?:'s (?:real |full )?name| (?:is|was) (?:named|called)))\b/i;
+const bareRequest =
+  /^(?:(?:please|and|but|ok|okay|hey)[, ]+)*(?:(?:don't|do not|never) (?:(?:tell|show|repeat|share|reveal|send|pass) (?:this|that|it)(?: on)?(?: (?:to|with) (?:anyone|anybody|others|the crew))?|(?:tell|show) (?:anyone|anybody|others|the crew))|keep (?:it|this|that) (?:private|confidential|a secret|between (?:you and me|us|ourselves))|(?:(?:this|that|it)(?:'s| is| stays) )?(?:just )?between (?:you and me|us|ourselves))[.! ]*$/;
+/** A request to keep quiet that confides nothing itself, so there is nothing in it to refuse. */
+export const discreet = (line: string) => bareRequest.test(line);
 export function protectedInput(line: string) {
   const words = line.toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
-  return credentials.test(words) || confidentiality.test(words) || personal.test(words) || identifiers.test(words);
+  return [credentials, confidentiality, hush, between, personal, identifiers].some((guard) => guard.test(words));
 }

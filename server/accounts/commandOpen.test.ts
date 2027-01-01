@@ -93,6 +93,25 @@ test('the real private Company persists one turn on competing polls, teaches the
   assert.equal(await one.memory(227), undefined);
   assert.ok(await one.memory(226));
 });
+// Written by the game before its privacy rules tightened. Two of its three notes are refused now.
+const earlier =
+  '{"version":1,"pilot":227,"day":20999,"turns":3,"asked":-1,"domain":"none","words":[],"facts":{"facts":[["locker code","is","thunder",false,20999,[]]]},"social":{"owner":227,"day":20999,"count":1,"last":"learn","point":"ramen","aside":"","topics":["ramen"],"facts":[["favorite","food","ramen",20999]],"joke":-1,"part":-1,"ask":-1,"reason":6,"angle":0,"loop":0},"memory12":{"pilot":227,"rows":[["cargo","message","rope and wax",20999,0,-1],["locker code","is","thunder",20999,0,-1],["favorite food","is","ramen",20999,0,-1]],"focus":"cargo","since":20999,"last":0,"offer":3},"forms":["the cargo","the locker code"]}';
+test('a notebook saved before a rule tightened loses only the notes the rule refuses', async () => {
+  const { user, database, clock } = await channel();
+  const one = await user('Ilse');
+  await one.join(227);
+  await database
+    .prepare("INSERT INTO command_notebooks(account_id,pilot,revision,updated,body) VALUES(?1,'p227','before',?2,?3)")
+    .bind(one.id, clock.now, earlier)
+    .run();
+  assert.match((await one.say('@Voss what is my favorite food?')).text, /ramen/i);
+  const book = await one.memory(227);
+  assert.deepEqual(
+    book?.memory12?.rows.map(([subject]) => subject),
+    ['favorite food'],
+  );
+  assert.equal(book?.social.facts.length, 1);
+});
 test('private nicknames stay with the owner, survive reattachment and never reach a new owner or grant orders', async () => {
   const { user, clock, rows, database } = await channel();
   const a = await user('Dara'),

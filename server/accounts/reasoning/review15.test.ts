@@ -65,7 +65,7 @@ test('previous answers about features stay historical while the current proof ch
   const { say } = session();
   say('The brass kite is blue.');
   say('What color is the brass kite?');
-  assert.match(say('Are you sure?').text, /day 1.*blue/);
+  assert.match(say('Are you sure?').text, /told me 2 days ago.*the brass kite’s color is blue/);
   say('Now the brass kite is green.');
   assert.match(say('What changed?').text, /blue.*green/);
   assert.match(say('What color was the brass kite originally?').text, /blue/);
@@ -119,4 +119,27 @@ test('do not bet when a class already supplies evidence', () => {
     run.say(line);
   assert.notEqual(run.say('Predict whether sloop can sing.').kind, 'forecast');
   assert.equal(run.book.review?.bets.length ?? 0, 0);
+});
+test('a source is dated in days a player can count, and a changed mind is told in whole sentences', () => {
+  const book = notebook();
+  const say = (line: string, day: number) => converse(book, 227, day, line).text;
+  say('A heron can swim.', 21000);
+  say('Can a heron swim?', 21003);
+  assert.equal(
+    say('Are you sure?', 21003),
+    'You told me 3 days ago that a heron can swim. I haven’t independently checked it.',
+  );
+  assert.equal(
+    say('A heron can’t swim.', 21003),
+    'I thought a heron could swim. The latest evidence says a heron can’t swim.',
+  );
+  say('The kite is red.', 21003);
+  say('What color is the kite?', 21003);
+  assert.equal(
+    say('The kite is blue.', 21003),
+    'I thought the kite’s color was red. The latest evidence says the kite’s color is blue.',
+  );
+  say('Biscuit is brown.', 21003);
+  say('What color is Biscuit?', 21003);
+  assert.match(say('Are you sure?', 21003), /told me today that Biscuit’s color is brown/);
 });

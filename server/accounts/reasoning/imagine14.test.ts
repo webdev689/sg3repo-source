@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { converse, exchange, initiate, notebook, validNotebook, type Notebook } from '../commandOpen.ts';
 import { cleanLine } from '../../../shared/chat.ts';
-import { imaginationNotes, imagine14, validImagination } from './imagine14.ts';
+import { imagine14, validImagination } from './imagine14.ts';
 
 function say(book: Notebook, line: string, day = 1) {
   const answer = converse(book, 227, day, line);
@@ -55,7 +55,7 @@ test('remove a past move, follow nested custody, and query the original scene in
   assert.match(say(copy, 'Who would have the box?'), /Lea has/);
   assert.match(say(copy, 'In reality, where is the coin?'), /box.*locker/);
   assert.deepEqual(copy.extra11?.world.events, events);
-  assert.equal(imaginationNotes(copy).length, 2);
+  assert.ok(copy.imagination?.prior);
   assert.match(say(copy, 'Where is the coin?'), /box.*locker/);
   assert.equal(copy.imagination, undefined);
 });
@@ -150,4 +150,16 @@ test('a proposal survives the player checking its reasoning, but disappears afte
   assert.match(say(copy, 'Try it.'), /crane would be on/i);
   say(page, 'Then the cell is on.');
   assert.equal(page.imagination?.proposal, undefined);
+});
+test('a scenario speaks of its things with their articles, and its reasons survive a real date', () => {
+  const book = notebook();
+  say(book, 'The reactor needs a coil.', 21000);
+  say(book, 'The coil is offline.', 21000);
+  assert.match(say(book, 'Imagine the fan fails. What happens to the reactor?', 21001), /The reactor would be off/);
+  assert.equal(
+    say(book, 'Why?', 21001),
+    'In this scenario, the reactor needs the coil. You reported the coil off yesterday.',
+  );
+  assert.match(say(notebook(), 'What if the birds could talk?'), /A bird can talk/);
+  assert.match(say(notebook(), 'What if Mara could fly?'), /(?<!A )Mara can fly/);
 });

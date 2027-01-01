@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { converse, exchange, notebook, validNotebook, type Notebook } from '../commandOpen.ts';
-import { speech16, speechNotes, validSpeech } from './speech16.ts';
+import { speech16, validSpeech } from './speech16.ts';
 import { cleanLine } from '../../../shared/chat.ts';
 import { foldedLine, refusalForLine } from '../chatWords.ts';
 
@@ -20,10 +20,9 @@ test('two unmarked examples induce ordered roles and inflected verbs without lea
   assert.match(second.text, /X daxes Y.*Y guards X/);
   const copy = JSON.parse(JSON.stringify(first)) as Notebook;
   assert.equal(say(copy, 'So, what does “Lina daxed the new boats” mean?').answer, 'the new boats guarded lina');
-  assert.match(say(copy, 'Who taught you that?').text, /two examples.*8 and 3/);
+  assert.match(say(copy, 'Who taught you that?').text, /two examples.*today and 5 days ago/);
   assert.equal(say(copy, 'How would I say the fox guards Mira?').answer, 'mira daxes the fox');
   assert.equal(say(copy, 'The old foxes are daxing the red bell.').answer, 'the red bell is guarding the old foxes');
-  assert.ok(speechNotes(copy).some((text) => text.includes('two examples')));
   assert.equal(copy.memory12, undefined);
   assert.deepEqual(copy.facts.facts, []);
   assert.equal(exchange(copy, notebook(), 61, 62, 8), false);

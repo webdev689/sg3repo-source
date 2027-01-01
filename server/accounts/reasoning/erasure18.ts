@@ -8,7 +8,7 @@ import { play } from './playFrame.ts';
 
 const literal = (value: string) => bare(value.trim().replace(/^["']|["']$/g, ''));
 
-function eraseSpeech(book: Notebook, match: (left: string, right: string) => boolean) {
+export function eraseSpeech(book: Notebook, match: (left: string, right: string) => boolean) {
   const language = book.speech;
   if (!language) return;
   const rows = language.rows.filter(([left, right]) => !match(left, right));
@@ -49,7 +49,7 @@ export function eraseMeaning(book: Notebook, term: string) {
   return values.size > 0;
 }
 
-function eraseReview(book: Notebook, names: Set<string>) {
+export function eraseReview(book: Notebook, names: Set<string>) {
   const review = book.review;
   if (!review) return;
   const affected = (row: (typeof review.bets)[number]) => [row[0], row[2], row[5]].some((label) => names.has(label));
@@ -66,10 +66,10 @@ function eraseReview(book: Notebook, names: Set<string>) {
 export function eraseAdditional(book: Notebook, names: Set<string>) {
   const matches = (word: string) => names.has(literal(word));
   const about = (word: string) => matches(word) || [...names].some((name) => hit(word, name));
-  const reviewRows = () => JSON.stringify([book.review, book.speech, book.discovery, book.culture, book.extra11?.play]);
-  const before = reviewRows();
+  // What the last question was about is no note. A prediction is one.
+  const notes = () => JSON.stringify([book.review?.bets, book.discovery, book.culture, book.extra11?.play]);
+  const before = notes();
   eraseReview(book, names);
-  eraseSpeech(book, (left, right) => matches(left) || matches(right));
   const frame = book.extra11?.play;
   if (
     frame &&
@@ -88,7 +88,7 @@ export function eraseAdditional(book: Notebook, names: Set<string>) {
     });
     if (!group.pages.length) delete book.culture;
   }
-  return before !== reviewRows();
+  return before !== notes();
 }
 
 // A nickname is indexed in both directions. Do not remove another quality

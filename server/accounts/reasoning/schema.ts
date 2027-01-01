@@ -21,6 +21,8 @@ export const lower = (phraseText: string) => phraseText.trim().toLowerCase().rep
 export const trim = (phraseText: string) => lower(phraseText).replace(/^[\s,.!?]+|[\s,.!?]+$/g, '');
 export const bare = (phraseText: string) => trim(phraseText).replace(/^(?:the|an?|some|either|both) /, '');
 export const cap = (phraseText: string) => phraseText.charAt(0).toUpperCase() + phraseText.slice(1);
+/** "the swamp" stays as it is inside a sentence. "kell" is a name. */
+export const spot = (place: string) => (/^(?:the|an?|our|my) /.test(place) ? place : cap(place));
 export const list = (items: string[], end = 'and') =>
   items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' ' + end + ' ' + items.at(-1)!;
 /** How long ago a note was made, in the words a pilot says it. */

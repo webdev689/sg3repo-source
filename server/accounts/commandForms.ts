@@ -53,6 +53,6 @@ export function inForm(forms: readonly string[], text: string): string {
     });
   }
   for (const name of forms.filter((word) => /[A-Z]/.test(word)))
-    text = text.replace(new RegExp(`\\b(?:an? )?${name.toLowerCase()}\\b`, 'g'), name);
+    text = text.replace(new RegExp(`\\b(?:an? |[Tt]he )?${name.toLowerCase()}\\b`, 'g'), name);
   return text;
 }

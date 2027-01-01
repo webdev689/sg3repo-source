@@ -39,7 +39,7 @@ type Ask = Extract<Turn, { kind: 'ask' }>;
 type Edit = Extract<Turn, { kind: 'edit' }>;
 const missing = 'I need the link between those first.';
 const clarify = 'Give me one cause and one effect at a time.';
-const named = (word: string) =>
+export const named = (word: string) =>
   word.length === 1
     ? word.toUpperCase()
     : /^(?:flooding|smoke|fuel|sunlight|rain|oxygen|air|evacuation|darkness|fire|heat|ice|wind|damage|fog|power|steam|noise|water|snow|dust|coolant|sand|light|electricity)$/.test(
@@ -47,7 +47,7 @@ const named = (word: string) =>
         )
       ? word
       : 'the ' + word;
-const changed = (name: string, up: boolean) => named(name) + (up ? ' on' : ' off');
+export const changed = (name: string, up: boolean) => named(name) + (up ? ' on' : ' off');
 const list = (words: string[], join = 'and') =>
   words.length < 3 ? words.join(' ' + join + ' ') : words.slice(0, -1).join(', ') + ' ' + join + ' ' + words.at(-1)!;
 const linked = (book: Mechanism, node: string) => book.rows.filter(([effect, kind]) => effect === node && rule(kind));

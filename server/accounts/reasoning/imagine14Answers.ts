@@ -1,14 +1,15 @@
 import { assess, connected, proof, rule, report, type Answer, type Row } from '../commandMechanismGraph.ts';
 import { parse } from '../commandMechanismLanguage.ts';
+import { changed, named } from '../commandMechanism.ts';
 import { naturalForm } from '../commandMechanismForms.ts';
 import { worldTurn } from './world.ts';
 import { answer12 } from './ask12.ts';
-import { cap, list, mentions, unique } from './schema.ts';
+import { ago, cap, list, mentions, unique } from './schema.ts';
 import { describe, describePin, type Model, type Focus, type Step } from './imagine14Model.ts';
 
 export const unsure = 'I can’t establish that from these assumptions.';
 const state = (name: string, value: Answer | undefined) =>
-  name +
+  named(name) +
   {
     yes: ' would be on',
     no: ' would be off',
@@ -31,17 +32,17 @@ function result(view: Model, node: string) {
       ...trace.evidence.flatMap(([name, , inputs]) => (missing(name) ? inputs : [])),
     ]).filter(missing);
     const conflict = unresolved.find((name) => values.get(name) === 'conflict');
-    if (conflict) return 'The reports conflict on ' + conflict + '. I can’t settle ' + node + '.';
+    if (conflict) return 'The reports conflict on ' + named(conflict) + '. I can’t settle ' + named(node) + '.';
     const open = unresolved.find((name) => !graph.rows.some(([effect, kind]) => name === effect && rule(kind)));
-    if (open && open !== node) return 'I can’t tell yet about ' + node + '. Is ' + open + ' active?';
+    if (open && open !== node) return 'I can’t tell yet about ' + named(node) + '. Is ' + named(open) + ' active?';
     if (graph.rows.some(([effect, kind]) => effect === node && kind === 'cause'))
-      return 'I can’t tell whether ' + node + ' follows. Missing one trigger doesn’t rule out another.';
-    if (open) return 'I have no independent reading for ' + node + '.';
-    return 'I can’t establish ' + node + ' from that chain. I need an independent reading.';
+      return 'I can’t tell whether ' + named(node) + ' follows. Missing one trigger doesn’t rule out another.';
+    if (open) return 'I have no independent reading for ' + named(node) + '.';
+    return 'I can’t establish ' + named(node) + ' from that chain. I need an independent reading.';
   }
   const event = graph.rows.some(([effect, kind]) => effect === node && (kind === 'cause' || kind === 'block'));
   const target = event
-    ? node + (trace.answer === 'yes' ? ' would follow' : ' would be blocked')
+    ? named(node) + (trace.answer === 'yes' ? ' would follow' : ' would be blocked')
     : state(node, trace.answer);
   const path = unique(
     trace.evidence.flatMap(([name, kind]) =>
@@ -52,8 +53,8 @@ function result(view: Model, node: string) {
   return cap(state(path[0]!, trace.answer)) + ', so ' + target + '.';
 }
 function ruleText([name, kind, inputs]: Row) {
-  if (kind === 'need') return name + ' needs ' + list(inputs, 'or');
-  return list(inputs) + (kind === 'block' ? ' blocks ' : ' triggers ') + name;
+  if (kind === 'need') return named(name) + ' needs ' + list(inputs.map(named), 'or');
+  return list(inputs.map(named)) + (kind === 'block' ? ' blocks ' : ' triggers ') + named(name);
 }
 function reasoning(view: Model, node: string) {
   const { graph, pins } = view;
@@ -66,7 +67,7 @@ function reasoning(view: Model, node: string) {
     ? 'We assumed ' + list(trace.assumptions.slice(0, 3).map(describePin)) + '.'
     : '';
   const reading = given
-    ? 'You reported ' + given[0] + (given[1] === 'up' ? ' on' : ' off') + ' on day ' + given[3] + '.'
+    ? 'You reported ' + changed(given[0], given[1] === 'up') + ' ' + ago(graph.day, given[3]) + '.'
     : '';
   const links = support
     .slice(0, 3)
