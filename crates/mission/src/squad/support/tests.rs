@@ -451,3 +451,20 @@ fn the_fletcher_holds_its_bomb_if_a_friendly_enters_before_release() {
     assert!(run.host.iter().all(|foe| foe.hp == foe.full));
     assert!(run.squad.as_ref().unwrap().radio.reserve[0].is_some());
 }
+
+#[test]
+fn a_commanders_spotter_reserve_is_only_for_their_recruits() {
+    let mut run = deployed();
+    group(&mut run);
+    let squad = run.squad.as_mut().expect("squad");
+    squad.hot = run.t + 1.;
+    for mate in &mut squad.mates {
+        mate.soldier.role = Some(crate::soldier::Role::Scout);
+    }
+    run.squad_support();
+    run.command(Command::RequestSupport);
+    assert!(pending(&run).is_none());
+    run.squad.as_mut().expect("squad").mates[1].soldier.role = None;
+    run.command(Command::RequestSupport);
+    assert_eq!(pending(&run).expect("own spotter").slot, 2);
+}

@@ -1,6 +1,6 @@
 //! Orders are derived from the chart. Only the authoritative room advances them.
 //! A site action carries its own id so a held key cannot pay for a different task.
-use super::{Exit, Expedition, Point, REACH, Run, Use, Writer, encounters::Beat};
+use super::{Exit, Expedition, Job, Point, REACH, Run, Use, Writer, encounters::Beat};
 use crate::maths::{hypot, max, min};
 
 const OUTBREAK_GAPS: [f64; 5] = [52., 46., 40., 35., 30.];
@@ -52,6 +52,25 @@ fn distance(a: Point, b: Point) -> f64 {
 }
 
 impl Expedition {
+    /// Cover the active station or moving freight. On an older circuit the relay needs a
+    /// defender throughout its charge, even when the breaker can be worked in parallel.
+    pub(crate) fn squad_objective(&self) -> Option<Point> {
+        let route = &self.incident;
+        if route.contract.kind != 0 {
+            return self.tasks().into_iter().flatten().next().map(|(_, point)| point);
+        }
+        if self.charge.is_some() {
+            return Some(self.relay);
+        }
+        if !route.isolated && matches!(route.job, Job::Cold | Job::Split) {
+            return route.panel;
+        }
+        if !route.copied && (route.intake || self.shortcut) {
+            return Some(self.roll);
+        }
+        Some(self.relay)
+    }
+
     // A shared list drives prompts, the wrist and objective projection. Side tasks
     // are only available after entry. No required point uses a guessed offset.
     fn tasks(&self) -> [Option<Task>; 3] {

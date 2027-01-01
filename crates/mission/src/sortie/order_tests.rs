@@ -59,6 +59,22 @@ fn work(sortie: &mut Sortie, run: &mut Run, index: usize) {
 }
 
 #[test]
+fn squad_covers_active_work_before_a_nearer_open_job_and_ignores_locked_sites() {
+    field(Order::Battery, 1, 0, |sortie, run| {
+        let here = [1., 0.];
+        assert_eq!(sortie.squad_objective(here), Some([24., 0.]));
+        work(sortie, run, 0);
+        assert_eq!(sortie.squad_objective(here), Some(sortie.jobs[0].to));
+        run.reset_player(10., 1.);
+        sortie.put_down(run);
+        assert_eq!(sortie.jobs[0].cell, [1., 10.]);
+        assert_eq!(sortie.squad_objective(here), Some(sortie.jobs[0].cell));
+        work(sortie, run, 1);
+        assert_eq!(sortie.squad_objective(here), Some(sortie.jobs[0].cell));
+    });
+}
+
+#[test]
 fn staged_orders_reject_an_unknown_kind_or_the_wrong_tools() {
     let mut chart = chart(Order::Hunt, 0, 1);
     // The word after the marker selects the order. None of these takes three stations.
@@ -132,6 +148,7 @@ fn a_hunt_requires_the_marked_kill_and_can_recover_a_disappearing_target() {
             let target = sortie.detail.target.expect("lured");
             let foe = run.host.iter().find(|enemy| enemy.id == target).expect("marked");
             assert_eq!(foe.kind, if level < 2 { Kind::Husk } else { Kind::Bulwark });
+            assert_eq!(sortie.squad_objective([0.; 2]), Some([foe.x, foe.z]));
             let other = run.spawn(foe.kind, -30., 22., 0.);
             run.host[other].hp = 0.;
             sortie.assignment(run);
@@ -179,9 +196,12 @@ fn the_buried_camp_and_the_surface_camp_are_separate_orders() {
     field(Order::Roots, 1, 0, |sortie, run| {
         assert_eq!(sortie.detail.entry, Some([34., 14.]));
         assert_eq!(sortie.jobs[1].task, Task::Nest);
+        assert_eq!(sortie.squad_objective([34., -10.]), sortie.detail.entry);
+        assert_eq!(sortie.squad_objective([34., 14.]), Some([34., 31.]));
         sortie.camps[1].cleared = Some(0.);
         sortie.tick(run, 0.01);
         assert_eq!(sortie.jobs[1].state, State::Done);
+        assert_eq!(sortie.squad_objective([34., 14.]), Some([-34., 31.]));
         work(sortie, run, 2);
         assert_eq!(sortie.exit.phase, Exit::Locked);
         sortie.camps[0].cleared = Some(0.);
@@ -218,6 +238,7 @@ fn waiting_elsewhere_cannot_skip_an_escort_but_a_stranded_team_has_a_way_out() {
         sortie.t = 180.;
         sortie.assignment(run);
         assert!(!sortie.detail.fallback);
+        assert_eq!(sortie.squad_objective([x, z]), Some([x, z]));
         run.reset_player(z, x);
         run.player.motion.height = 6.;
         sortie.assignment(run);
@@ -233,6 +254,7 @@ fn waiting_elsewhere_cannot_skip_an_escort_but_a_stranded_team_has_a_way_out() {
         sortie.assignment(run);
         assert!(sortie.detail.fallback);
         assert_eq!(sortie.jobs[0].state, State::Open);
+        assert_eq!(sortie.squad_objective([-24., 0.]), Some([-24., 0.]));
         assert_eq!(sortie.exit.phase, Exit::Locked);
         work(sortie, run, 0);
         assert_eq!(sortie.jobs[0].state, State::Done);

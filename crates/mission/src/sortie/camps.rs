@@ -143,6 +143,14 @@ impl Camp {
         self.nests.iter().filter(|nest| nest.left > 0.).count() as u32
     }
 
+    pub(super) fn nearest_nest(&self, from: [f64; 2]) -> Option<[f64; 2]> {
+        self.nests
+            .iter()
+            .filter(|nest| nest.left > 0.)
+            .map(|nest| [nest.x, nest.z])
+            .min_by(|&a, &b| apart(a, from).total_cmp(&apart(b, from)))
+    }
+
     /// Puts a post's guards over the place of a job, as many as it takes.
     pub(super) const fn garrison(&mut self, job: usize, guards: u32) {
         (self.holds, self.guards) = (Some(job), guards);

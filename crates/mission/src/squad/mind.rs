@@ -379,7 +379,7 @@ impl Squad {
         if !above && !land.upstairs(to) && mate.mind.guide == Guide::EMPTY {
             return false;
         }
-        let low = run.player.motion.low && !laden && target.is_none();
+        let low = mate.soldier.role.is_none() && run.player.motion.low && !laden && target.is_none();
         let gap = hypot(&[tx - x, tz - z, to[1] - feet]);
         let pace = if laden {
             mate.soldier.carrying(LADEN)
@@ -448,6 +448,8 @@ impl Squad {
         let Some(land) = run.land.as_deref() else { return };
         let here = self.mates[at].at();
         let gap = apart(here, goal.at);
+        let visiting = self.mates[at].soldier.role.is_some();
+        let stoop = !visiting && run.player.motion.low && foe.is_none();
         let step = self.bounds(run, at, goal, foe, look, laden);
         let mind = &mut self.mates[at].mind;
         // In a fight they stand and shoot while they are near enough to where they belong.
@@ -483,9 +485,9 @@ impl Squad {
                 self.mates[at].soldier.carrying(LADEN)
             } else if hurry {
                 RUN
-            } else if run.player.motion.low && foe.is_none() {
+            } else if stoop {
                 STOOPED
-            } else if goal.bent {
+            } else if visiting || goal.bent {
                 WALK
             } else {
                 // They keep up with the player, and get ahead again from behind.
@@ -496,7 +498,7 @@ impl Squad {
             pace = WALK;
         }
         let low = step.is_some_and(|step| step.why == Purpose::Cover && pace == 0.)
-            || run.player.motion.low && foe.is_none() && self.mates[at].order == Order::Follow && !laden;
+            || stoop && self.mates[at].order == Order::Follow && !laden;
         let mate = &mut self.mates[at];
         mate.sprint = pace == RUN;
         let span = apart(here, toward);
@@ -571,8 +573,13 @@ impl Squad {
 
     /// They turn to the enemy, or the way they go, or stand looking out from the squad.
     fn face(&mut self, run: &Run, at: usize, foe: Option<[f64; 2]>, speed: f64, dt: f64) {
-        let (place, pad) = (self.place_of(run, at), self.leader(run, at).0);
-        let guard = self.heading[pad as usize] + [0.9, -0.9, core::f64::consts::PI][place.min(2)];
+        let guard = if self.mates[at].soldier.role.is_some() {
+            // Keep watching their own approach when the player changes direction.
+            self.mates[at].body.yaw
+        } else {
+            let (place, pad) = (self.place_of(run, at), self.leader(run, at).0);
+            self.heading[pad as usize] + [0.9, -0.9, core::f64::consts::PI][place.min(2)]
+        };
         let mate = &mut self.mates[at];
         let me = &mut mate.body;
         let toward = |[x, z]: [f64; 2]| libm::atan2(x - me.x, me.z - z);

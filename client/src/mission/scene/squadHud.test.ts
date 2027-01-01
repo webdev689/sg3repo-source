@@ -293,7 +293,36 @@ test('the squad list marks every commander’s rank, an assigned AI’s too, and
   assert.deepEqual(bars, [2]);
   assert.deepEqual(
     run.squad!.mates.map((mate) => obeys(run.company, mate)),
-    [false, true, true],
-    'an assigned commander still takes orders',
+    [false, false, true],
+    'only the recruit takes orders',
   );
+  assert.deepEqual(
+    run.squad!.mates.map((mate) => squadStatus(run, mate)),
+    ['10 M', '20 M', 'FOLLOW'],
+  );
+  assert.ok(commands(run));
+  let letters = '';
+  const glyphs = new Proxy(
+    {},
+    {
+      get: (_, key: string) => {
+        letters += key;
+      },
+    },
+  );
+  drawSquad({ glyphs }, run, 'touch', true);
+  assert.match(letters, /MY CREW/);
+  letters = '';
+  Object.assign(run.squad!, { pointed: 3 });
+  drawSquad({ glyphs }, run, 'touch', true);
+  assert.match(letters, /TO PAD 4.*MOVE CREW.*CREW FOCUS/);
+  Object.assign(run.squad!, { pointed: null });
+  Object.assign(run.squad!.mates[2]!, { fall: fall('down', null) });
+  assert.ok(!commands(run), 'the two commanders still standing cannot be ordered');
+  assert.equal(revivePanel(run)?.charges, 2);
+  for (const touch of [true, false]) {
+    const layout = squadLayout(edges, touch, 3);
+    for (const y of [layout.tab, layout.list])
+      assert.equal(squadHit(run, edges, layout.left + 4, y + 4, touch, true), null);
+  }
 });

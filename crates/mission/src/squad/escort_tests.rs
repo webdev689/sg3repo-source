@@ -184,3 +184,15 @@ fn a_driver_told_to_move_and_hold_goes_there_and_one_told_to_hold_stays_by_the_h
     let gap = run.vehicles[0].gap(x, z);
     assert!(gap > 0. && gap < 3., "{gap}");
 }
+
+#[test]
+fn a_visiting_driver_neither_accepts_the_wheel_nor_follows_the_player_aboard() {
+    let mut run = crew(Arms::Roof, 1);
+    run.squad.as_mut().expect("team").mates[0].soldier.role = Some(crate::soldier::Role::Engineer);
+    run.squad_command(Command::Regroup);
+    assert!(!assigned(&run));
+    run.take_gun(CAR);
+    assert!(run.lift_for(0).is_none());
+    run.squad.as_mut().expect("team").mates[0].soldier.role = None;
+    assert!(run.lift_for(0).is_some());
+}

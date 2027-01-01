@@ -70,9 +70,13 @@ export const callOf = ({ squad, members, company }: Party, slot: number) => {
   return member ? memberIdentity(member).call : 'Pad ' + (slot + 1);
 };
 
-/** Whether a soldier takes the player's orders: one of their own crew whom nobody plays. */
-export const obeys = (company: Party['company'], mate: Mate) =>
-  !commander(mate) && (!company || company.owners[mate.slot] === company.seat);
+/** A visitor can deploy on our pad without a commander seat. Only our own recruits take orders. */
+export function obeys(company: Party['company'], mate: Mate) {
+  if (commander(mate)) return false;
+  if (!company) return true;
+  const { slot } = mate;
+  return company.owners[slot] === company.seat && !company.relief?.includes(slot) && !company.airRoster?.[slot];
+}
 
 /** With no revive left and their own soldier down, whom the player can go on as. */
 export function successors(squad: SquadState | undefined) {
@@ -188,6 +192,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   ctx.imageSmoothingEnabled = false;
   const { said } = squad;
   const led = commands(run);
+  const mixed = led && open && squad.mates.some((mate) => !obeys(run.company, mate));
   const { left, tab, height, half } = at;
   fieldMotion.draw(ctx, 'squad', () => {
     squad.mates.forEach((mate, i) => {
@@ -229,7 +234,8 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
     text('REVIVES', beside + 17, mid - 3, C.cloud);
     text(String(squad.charges), beside + half - 7, mid - 3, squad.charges ? C.ice : C.warn, 1, 1);
     if (led) {
-      const whom = squad.pointed === null ? 'TO ALL' : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
+      const group = mixed ? 'MY CREW' : 'TO ALL';
+      const whom = squad.pointed === null ? group : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
       bevel(left, tab, half, height, 4, C.ink, open ? '#112733f5' : C.glass, true);
       box(left + 6, tab + 1, 25, 1, squadTint);
       mask(left + 7, mid - 3, emblem, squadTint);
@@ -254,8 +260,8 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         if (!touch) keycap(pen, key, x + 4, line - 5, able ? C.ice : C.blue, cap);
         let title: string = act === 'revive' ? aidOrder(squad.charges) : name;
         if (touch && act === 'holdPosition') title = 'HOLD HERE';
-        if (squad.pointed !== null && act === 'moveHold') title = 'MOVE ALL';
-        if (squad.pointed !== null && act === 'focusFire') title = 'ALL FOCUS';
+        if (squad.pointed !== null && act === 'moveHold') title = mixed ? 'MOVE CREW' : 'MOVE ALL';
+        if (squad.pointed !== null && act === 'focusFire') title = mixed ? 'CREW FOCUS' : 'ALL FOCUS';
         text(title, x + (touch ? 6 : cap + 8), line - 3, able ? C.ice : C.blue);
       }),
     );
