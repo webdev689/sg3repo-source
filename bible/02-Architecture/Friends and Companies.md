@@ -153,6 +153,7 @@ The server derives the actor, crew, money, invitations, rank and time. The curre
 seat at checkout and unused receipt must agree at commit. Pages, order receipts and the Credit debit
 follow a single winning transaction stamp. A concurrent writer must reread. Crew settlement queues a
 private event with the verified flight receipt and eligible seats. The receipt survives draining the queue.
+If that event cannot go in with the pay, the pay goes in without it and the event is tried once more alone.
 Only the eligible commanders receive task progress. Union XP belongs to the shared charter.
 
 Both leaders use `shared/union/registry.ts`. The hourly campaign settles the active pilots and advances
@@ -167,8 +168,13 @@ Writs stay with the individual who earned them. Players and pilots can volunteer
 belongs to the Union even after its donor leaves. Rearrangement, storing, lighting and paint are free.
 The map and the counter remain accessible from the central aisle. A position lease expires after 100
 seconds. Changing the register forces a full membership read before a walking update is accepted.
+With no Union screen open, a page names the revision it has. The answer is then short: that nothing has
+changed and, aboard, who stands where. The whole register is over 100 KB, so only a change is worth it.
 A guest can board only under an alliance. Frigate travel moves the shared ship and the formation around
 it. Disembarking returns the commander to the entry location.
+
+A coat, a tag and a hull's mark are drawn on a commander only where the callsign and the tag their account
+vouches for agree. Two registered commanders with one callsign get no tag from the callsign alone.
 
 Gear entitlements stay with the commander. The second hull insignia and the uniform use the current
 charter's mark. An individual Starfarer's selection overrides the crew default. Axis Reforging uses the

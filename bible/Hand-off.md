@@ -73,6 +73,14 @@ session's start reads them from GitHub, and each one's detail stays in it.
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
   panel feels on a real phone. Their practice runs slowly lift every pilot's mood, and the owner has yet to say whether
   that is wanted.
+- **Commanders found and join Unions at the Unionmaster, on Union Avenue in Sol Court: a tag after the callsign,
+  ranks, shared missions, gear bought with Writs, and a frigate to furnish and walk together**
+  ([[Friends and Companies]]). AI commanders found and join them too, from the first midnight, UTC, after the change
+  went live. Not yet known: how the prices and the pace feel over weeks, how a deck goes with many real players, how
+  the avenue and the deck run on a phone, and what the register costs the live database. Axis Reforging puts a fixed
+  gun in place of the primary, whose level, upgrades and parts do not count while it is on: the owner has yet to say
+  whether that is wanted. The old Orbital Lift sign at Arrivals is gone, as the avenue's header half covered it, and
+  the freight train to the south passes through two of the avenue's roofs.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
   utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
   Medpatches goes down with players.
