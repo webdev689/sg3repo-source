@@ -123,14 +123,12 @@ function members(raw: readonly SocialPlayer[], group: SocialGroup, self: string)
       location: online ? label(item.location) : '',
     });
   }
-  // First who waits for an answer, then the Company, friends, and those who are neither.
-  const rank = ({ asking, inviting, company, friend }: SocialPlayer) =>
-    inviting ? 0 : asking ? 1 : company ? 2 : friend === false ? 4 : 3;
-  return [...players.values()].sort((a, b) =>
-    group === 'game'
-      ? Number(b.id === self) - Number(a.id === self)
-      : rank(a) - rank(b) || Number(b.online) - Number(a.online),
-  );
+  // Keep You pinned and preserve room order within each part of Game. Elsewhere requests follow the Company.
+  const rank = ({ id, asking, inviting, company, friend }: SocialPlayer) => {
+    if (group === 'game') return id === self ? -1 : company ? 0 : 1;
+    return company ? 0 : inviting ? 1 : asking ? 2 : friend === false ? 4 : 3;
+  };
+  return [...players.values()].sort((a, b) => rank(a) - rank(b) || Number(b.online) - Number(a.online));
 }
 
 export function socialView(source: SocialSnapshot): SocialView {

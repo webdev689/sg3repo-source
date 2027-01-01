@@ -69,6 +69,11 @@ export const socialStyle = `
 #pause .soHero .soPresence{order:-1;margin-right:.39em}
 #pause .soHero .soIdentity strong{font-size:1.64em;overflow-wrap:anywhere;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #pause .soHero .soIdentity small{font-size:.96em;color:var(--gold)}
+#pause .soBanner.soCompany{--company:#8bf3a5;border-color:var(--company);filter:none}
+#pause .soCompany.soOffline .pFabric{filter:grayscale(1)}
+#pause .soCompany .soIdentity strong{color:var(--company)}
+#pause .soCompany .soMe{flex:none;color:var(--company);border-color:currentColor;background:#082516e6}
+#pause .soCompany:not(.soOffline) .soPresence{background:var(--company)}
 #pause .soWhere{margin-top:-.68em;background:#091423;box-shadow:var(--socket);border-top:none}
 #pause .soButtons{display:grid;gap:.46em}
 #pause .soButtons button{display:flex;align-items:center;gap:.9em;padding:.84em 1.1em;min-height:max(42px,3.6em);background:var(--plate);border-color:#607b8c;box-shadow:var(--raised);justify-content:flex-start}

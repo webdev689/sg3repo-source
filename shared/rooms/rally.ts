@@ -221,6 +221,8 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Sol Court badges by the same seat, null while a reserve has no player. */
+  readonly badges?: readonly ({ readonly level: number; readonly title?: string } | null)[];
   /** Seats from here on may be borrowed, with no inventory or career credit. */
   readonly reserveFrom?: number;
 }

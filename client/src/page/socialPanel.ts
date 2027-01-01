@@ -116,18 +116,20 @@ export function groupHeading(data: SocialView, key: SocialGroup, finder = false)
 }
 
 /** What stands between the player and `person`, where that says more than where they are. */
-const tieOf = (person: SocialPlayer, place: string) =>
-  person.inviting
+function tieOf(person: SocialPlayer, place: string) {
+  const tie = person.inviting
     ? 'Invites you to their Company'
     : person.asking
       ? 'Wants to be friends'
       : person.blocked
         ? 'Blocked'
-        : person.company
-          ? `Company · ${place}`
-          : person.friend === false && person.requested
-            ? 'Request sent'
-            : '';
+        : person.friend === false && person.requested
+          ? 'Request sent'
+          : '';
+  return person.company ? `Company · ${tie || place}` : tie;
+}
+
+const companyClass = (person: SocialPlayer) => (person.company ? ' soCompany' : '');
 
 function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
   const own = person.id === data.selfId;
@@ -163,10 +165,12 @@ export function groupList(data: SocialView, key: SocialGroup, draft = newNotice(
       const own = person.id === data.selfId;
       const contents = banner(person, data, key === 'game');
       const waits = person.asking || person.inviting ? ' soWaits' : '';
-      const cls = 'soBanner' + (waits || (person.online ? '' : ' soOffline'));
+      const away = !person.online && (!waits || person.company) ? ' soOffline' : '';
+      const cls = 'soBanner' + companyClass(person) + waits + away;
+      const badge = key === 'game' && person.company ? '<b class="soMe">Company</b>' : '';
       return own
         ? `<div class="${cls} soOwn" data-self>${contents}</div>`
-        : `<button type="button" class="${cls}" data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}</button>`;
+        : `<button type="button" class="${cls}" data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}${badge}</button>`;
     })
     .join('');
   return accounts + extra;
@@ -214,7 +218,7 @@ export function playerDetails(
         `<button data-social-action="${action}" type="button"${busy ? ' disabled' : ''}><b>${busy === action ? 'Working…' : actionWords(person, action)[0]}</b></button>`,
     )
     .join('');
-  return `<div class="soBanner soHero${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
+  return `<div class="soBanner soHero${companyClass(person)}${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
  <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>
  ${(data.place === 'space' || (data.place === 'orbit' && data.departures)) && data.account === 'named' && data.game.includes(person) && person.service && '@' + person.service.name === id && !person.blocked ? publicCard(person.service) : ''}
  <div class="soButtons">${buttons}</div>

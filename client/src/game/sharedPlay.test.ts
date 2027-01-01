@@ -30,6 +30,7 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     reserveFrom: 1,
     soldiers: [],
     names: ['Harrow', 'AI Ash'],
+    badges: [{ level: 3 }, null],
     planned: { level: 2 },
   } as unknown as Start;
   const link = { lands() {}, tick() {}, rally: null as Rally | null };
@@ -40,14 +41,28 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     squad: { me: 0, mates: [{ slot: 1, seat: 1 }] },
   } as unknown as Parameters<typeof callOf>[0];
   const news = (receipt: string, pilot: string) =>
-    ({ start: { ...start, receipt, names: ['Harrow', pilot] } }) as unknown as Rally;
+    ({
+      start: {
+        ...start,
+        receipt,
+        names: ['Harrow', pilot],
+        badges: [{ level: 3 }, pilot === 'AI Ash' ? null : { level: 41, title: 'Signal Keeper' }],
+      },
+    }) as unknown as Rally;
+  const badge = () => play.company!.badges?.[1];
+  const occupied = { level: 41, title: 'Signal Keeper' };
   assert.equal(callOf(run, 1), 'AI Ash');
+  assert.equal(badge(), null);
   link.rally = news('one', 'Quill');
+  assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = null;
   assert.equal(callOf(run, 1), 'Quill');
-  link.rally = news('other', 'River');
+  assert.deepEqual(badge(), occupied);
+  link.rally = news('other', 'AI Ash');
+  assert.deepEqual(badge(), occupied);
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = news('one', 'AI Ash');
   assert.equal(callOf(run, 1), 'AI Ash');
+  assert.equal(badge(), null);
 });
