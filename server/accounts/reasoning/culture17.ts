@@ -170,19 +170,6 @@ export function cultureReport(book: Notebook) {
     local: members(samples(book), entry.key).length,
   }));
 }
-export function cultureNotes(book: Notebook) {
-  return cultureReport(book).map(
-    (group) =>
-      (group.word ?? 'Inactive') +
-      ' · ' +
-      group.origins +
-      ' sources · ' +
-      group.local +
-      ' local matches · ' +
-      group.withdrawn +
-      ' withdrawn',
-  );
-}
 function blank(id: number): Culture {
   return { pilot: id, pages: [], offer: -1, sent: false };
 }

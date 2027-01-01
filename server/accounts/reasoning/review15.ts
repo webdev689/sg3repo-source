@@ -1,8 +1,8 @@
 // A conclusion is a query to re-evaluate, never a second source. Calibration
 // counts only predictions made BEFORE a new observation, at most once each.
 import type { Notebook, Thought } from '../commandOpen.ts';
-import { cap, trim, mentions, hit } from './schema.ts';
-import { singular } from '../commandConceptGrammar.ts';
+import { ago, trim, mentions, hit } from './schema.ts';
+import { article, singular } from '../commandConceptGrammar.ts';
 import { samples, trait, type Samples } from './discover13.ts';
 import { facts12 } from './memory12.ts';
 import { type Review, type Check, type Change, validCheck, resolve, open } from './review15State.ts';
@@ -19,9 +19,9 @@ function readable(note: Check) {
         : relation === 'kind'
           ? (yes ? 'is a kind of ' : 'isn’t a kind of ') + value
           : (yes ? 'is ' : 'isn’t ') + value;
-  return (/^(?:kind|is|can|has)$/.test(relation) ? name : name + '’s ' + relation) + ' ' + words;
+  return (/^(?:kind|is|can|has)$/.test(relation) ? article(name) : 'the ' + name + '’s ' + relation) + ' ' + words;
 }
-function confidence(review: Review, note: Check) {
+function confidence(review: Review, note: Check, today: number) {
   const [, , , , reason, via, day] = note;
   if (review.challenged) return 'You challenged that answer. I’d want a fresh observation before relying on it.';
   if (reason === 'missing') return 'I can’t back that up. I’m missing evidence about ' + note[0] + '.';
@@ -30,7 +30,7 @@ function confidence(review: Review, note: Check) {
   if (reason === 'estimate') return 'It’s a guess. I’m using “' + trait(via) + '” as a clue. ' + scoreLine(review);
   if (reason === 'chain')
     return 'I inferred it through ' + via + '. I’d check ' + note[0] + ' directly in case it’s an exception.';
-  return 'You told me on day ' + day + ' that ' + readable(note) + '. I haven’t independently checked it.';
+  return 'You told me ' + ago(today, day) + ' that ' + readable(note) + '. I haven’t independently checked it.';
 }
 function scoreLine(review: Review) {
   const [hits, total] = review.score;
@@ -183,7 +183,7 @@ export function review15(book: Notebook, line: string): Thought | undefined {
     )
   ) {
     review.focus = book.turns;
-    return { kind: 'confidence', text: confidence(review, last) };
+    return { kind: 'confidence', text: confidence(review, last, book.day) };
   }
   return;
 }
@@ -290,18 +290,10 @@ export function observe15(book: Notebook, line: string, result: Thought): Though
   if (note) {
     remember(open(book), note);
     open(book).focus = book.turns;
-    if (note[4] === 'conflict') return { kind: 'uncertain', subject: note[0], text: confidence(open(book), note) };
+    if (note[4] === 'conflict')
+      return { kind: 'uncertain', subject: note[0], text: confidence(open(book), note, book.day) };
     if (book.review?.challenged)
       return { ...result, text: 'You disputed that earlier. Can we check whether ' + readable(note) + '?' };
   }
   return result;
-}
-export function reviewNotes(book: Notebook): string[] {
-  const review = book.review;
-  if (!review) return [];
-  return [
-    ...(review.last ? [cap(readable(review.last)) + ' · ' + review.last[4]] : []),
-    ...(review.changed ? [explain(review.changed)] : []),
-    ...(review.score[1] ? [scoreLine(review)] : []),
-  ];
 }

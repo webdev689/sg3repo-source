@@ -57,6 +57,60 @@ test('forgetting one subject drops it from every kind of note and leaves the res
     assert.match(hear(book, 'what do i like?'), /pizza/i, ask);
   }
 });
+test('forgetting reaches a note however it was phrased, and every copy of it', () => {
+  for (const [told, ask, gone] of [
+    ['in the harbor, a gull means a smuggler.', 'forget gull', /gull|smuggler/],
+    ['around here, a gull is a smuggler.', 'forget the smuggler', /gull|smuggler/],
+    ['in our dialect, hoist the kettle means boil the water.', 'forget the kettle', /kettle|water/],
+    ['we bought rope for the sled.', 'forget the rope', /rope|sled/],
+    ['a beacon with a red light is a trap.', 'forget the beacon', /beacon|trap/],
+    ['i call my small boat wren.', 'forget my boat', /boat|wren/],
+    ['our meeting spot is the north gate.', 'forget the north gate', /north gate/],
+    ['my favorite color is green.', 'forget my color', /green/],
+    ['my favorite song is lowtide.', 'forget the song', /lowtide/],
+    ['the crate holds powder.', 'forget the powder', /powder/],
+    ['the locker costs nine marks.', 'forget the marks', /marks/],
+    ['my dog is called biscuit.', 'forget that my dog is called biscuit', /biscuit/],
+    ['my dog is called biscuit.', 'forget what my dog is called', /biscuit/],
+    ['my dog is called biscuit.', 'forget what i said about my dog', /biscuit/],
+    ['mara goes by sparrow.', 'forget the nickname sparrow', /sparrow/],
+    ['i love ramen.', 'forget that i love ramen', /ramen/],
+    ['the pump needs a battery.', 'forget that the pump needs a battery', /battery/],
+    ['i have three rifles.', 'forget how many rifles i have', /rifle/],
+    ['the engine is blue.', 'forget what i just said', /blue/],
+  ] as const) {
+    const { book, last } = talk('i love pizza', told, ask);
+    assert.match(last, /drop it/i, ask);
+    assert.doesNotMatch(JSON.stringify({ ...book, forms: [] }), gone, told + ' / ' + ask);
+    assert.match(hear(book, 'what do i like?'), /pizza/i, ask);
+  }
+});
+test('asked to keep a note quiet, a pilot promises nothing it cannot keep, and what it offers works', () => {
+  const { book, last } = talk('the engine is blue.', "don't repeat that.");
+  assert.match(last, /wingmate.*may still hear.*forget that/i);
+  assert.match(hear(book, 'forget that'), /drop it/i);
+  assert.doesNotMatch(JSON.stringify(book), /blue/);
+});
+test('a name that is only part of another is left alone when the thing itself has a note', () => {
+  const { book } = talk('the lantern is red.', 'the lantern shelf is blue.', 'forget the lantern');
+  assert.match(hear(book, 'what color is the lantern shelf?'), /blue/i);
+  assert.doesNotMatch(hear(book, 'what color is the lantern?'), /red/i);
+  const room = talk('the engine room is cold.', 'forget the engine');
+  assert.match(room.last, /no note/i);
+  assert.match(JSON.stringify(room.book), /cold/);
+});
+test('a pilot never claims to have dropped a note it did not have', () => {
+  for (const lines of [
+    ['can a zorb fly?', 'forget the zorb'],
+    ['what color is the kite?', 'forget the kite'],
+    ['what does the winch need?', 'forget the winch'],
+    ['forget that'],
+    ['hello', 'forget it'],
+  ])
+    assert.doesNotMatch(talk(...lines).last, /drop it/i, lines.join(' / '));
+  // It knows the dog, and cannot tell what was meant. It may not say that it has no note.
+  assert.match(talk('my dog is called biscuit.', 'forget what my dog eats').last, /name/i);
+});
 test('a pilot drops nothing the player did not name, and says when it had no note', () => {
   for (const line of ["don't mention it", 'drop on mars?', 'forget my vacation']) {
     const { book, last } = talk('i have a cat named tom', 'i love mars', line);
@@ -101,11 +155,47 @@ test('a pilot neither learns nor repeats a claim about a group of people', () =>
     assert.doesNotMatch(talk(line).last, /one at a time/, line);
 });
 test('numbers and slashes in ordinary talk are no personal details, and real ones still are', () => {
-  for (const line of ['i got 1500 kills', 'i have 2000 hours in this', 'you and/or me', 'it came out in 2019'])
-    assert.doesNotMatch(talk(line).last, /personal details/i, line);
+  for (const line of [
+    'i got 1500 kills',
+    'i have 2000 hours in this',
+    'you and/or me',
+    'it came out in 2019',
+    'where is the door key?',
+    'the garage key is in the drawer',
+    'the locker key is silver',
+    "don't repeat that",
+    'just between us',
+    'never tell anyone.',
+    'the enemy is between us',
+    "there's a wall between us and the gate",
+    "don't pass this gate",
+    "don't send that drone yet",
+    "don't repeat that mistake",
+    "what's your callsign?",
+    'the bugs left their hiding place',
+    'be patient',
+    'where is the medical bay?',
+    'we need medical supplies',
+  ])
+    assert.doesNotMatch(talk(line).last, /personal details|private information/i, line);
   for (const line of [
     'my pin is 4821',
     'the door code is 4821',
+    'the door key is 4821',
+    'the locker code is thunder',
+    'the alarm pass is maple',
+    'my password is hunter',
+    'the security key is winter',
+    'my api key is sunrise',
+    'my address is 12 oak street',
+    'my phone number is 555 0199',
+    'my medical history is long',
+    'her patient id is willow',
+    'my callsign is dahlia',
+    "don't tell anyone i took the gold",
+    'keep this between us, i took the gold',
+    'between you and me, i took the gold',
+    "don't share this word with anyone",
     'call 555 0199 22',
     'https://x.test/a',
     'i was born in 1999',

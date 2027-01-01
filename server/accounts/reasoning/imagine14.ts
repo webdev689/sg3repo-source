@@ -5,7 +5,9 @@ import { assess, isPilot, isDay } from '../commandMechanismGraph.ts';
 import { parse } from '../commandMechanismLanguage.ts';
 import { naturalForm } from '../commandMechanismForms.ts';
 import { cleanLine } from '../../../shared/chat.ts';
-import { trim, list } from './schema.ts';
+import { cap, trim, list } from './schema.ts';
+import { article } from '../commandConceptGrammar.ts';
+import { named } from '../commandMechanism.ts';
 import {
   model,
   change,
@@ -60,15 +62,6 @@ function describeBranch(steps: Step[]) {
   const text = parts.join(', then ');
   return text.length <= 185 ? text : 'the last two changes were ' + parts.slice(-2).join(', then ');
 }
-export function imaginationNotes(book: Notebook): string[] {
-  const state = book.imagination;
-  if (!state || !validImagination(state, book.day)) return [];
-  return [state.steps, state.prior].flatMap((steps, index) => {
-    if (!steps) return [];
-    const text = (index ? 'Earlier scenario · ' : 'Imagined only · ') + describeBranch(steps) + '.';
-    return safe(text) ? [text] : [];
-  });
-}
 function sequence(text: string) {
   // Split the question only once. An embedded “would” in “where would”
   // belongs to the question, and “can” can itself introduce an assumption.
@@ -100,13 +93,13 @@ function resolve(view: Model, state: Imagination, query: string, latest?: Step) 
     if (assess(view.graph, view.pins).get(target) === (want ? 'yes' : 'no'))
       return 'That already follows in this version. ' + answer(view, state.focus).text;
     const plan = proposal(view, target, want);
-    if (!plan) return 'I can’t find a change to the known inputs that would establish that for ' + target + '.';
+    if (!plan) return 'I can’t find a change to the known inputs that would establish that for ' + named(target) + '.';
     state.proposal = plan;
     return (
       'I tested ' +
       list(plan.map(describePin)) +
       '. That would leave ' +
-      target +
+      named(target) +
       (want ? ' on' : ' off') +
       '. Want to try that version?'
     );
@@ -296,5 +289,14 @@ export function imagine14(book: Notebook, id: number, day: number, line: string)
   }
   if (!focus) return stalled();
   const state: Imagination = { day, steps, focus, ...(previous && { prior: branches }) };
-  return check(state, resolve(view, state, query, latest));
+  const text = resolve(view, state, query, latest);
+  // The model keeps a bare name. Say "a bird" or "the bird" again if the player did, and "Mara" as she is.
+  const name = state.focus[1];
+  const said = new RegExp('\\b(?:(the|an?|any|every|all) ' + name + '|' + name + 'e?s)\\b').exec(raw);
+  return check(
+    state,
+    said
+      ? text.replace('. ' + cap(name) + ' ', '. ' + (said[1] === 'the' ? 'The ' + name : cap(article(name))) + ' ')
+      : text,
+  );
 }

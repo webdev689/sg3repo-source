@@ -112,6 +112,15 @@ export function validMemory12(value: unknown, pilot: number, day: number, turns:
     return false;
   return JSON.stringify(value).length <= capacity;
 }
+/** A save from before a rule tightened loses the notes the rule refuses, and keeps the rest of the book. */
+export function mend12(value: unknown) {
+  const memory = value as Memory12 | undefined;
+  if (!Array.isArray(memory?.rows)) return;
+  memory.rows = memory.rows.filter((row) => Array.isArray(row) && safe(row[0], row[1], row[2]));
+  memory.focus = '';
+  memory.last = memory.offer = -1;
+  delete memory.pending;
+}
 function open(book: Page12) {
   return (book.memory12 ??= {
     pilot: book.pilot,
@@ -271,17 +280,6 @@ export function remove12(book: Page12, match: (subject: string, relation: string
   fit12(book);
   return removed;
 }
-export function forget12(book: Page12, subject: string) {
-  return remove12(
-    book,
-    (name, relation, value) =>
-      name === subject ||
-      value === subject ||
-      relation === 'keeps ' + subject ||
-      (name === 'word for ' + subject && (relation === 'glossary' || relation === 'message')),
-  );
-}
-
 // Share only an explicitly labeled message, once per requested delivery. A
 // recipient cannot forward it. Earlier private facts never substitute for it.
 export function offered12(book: Page12) {

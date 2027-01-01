@@ -3,7 +3,7 @@
 import type { Notebook, Thought } from '../commandOpen.ts';
 import { age, good, save } from '../commandCasualMemory.ts';
 import { article } from '../commandConceptGrammar.ts';
-import { bare, cap, hit } from './schema.ts';
+import { bare, cap, hit, spot } from './schema.ts';
 import { facts12, focus12, learn12, type Claim } from './memory12.ts';
 import { placed12 } from './spatial12.ts';
 import { singleValue, forbidden } from './privacy12.ts';
@@ -188,7 +188,7 @@ export function describe18(book: Notebook, line: string): Thought | undefined {
     /^the ([a-z-]+ (?:way|path|route|road|trail)) (?:goes|takes (?:us|me)|leads|passes|runs) (?:through|via|past) (.+)$/.exec(
       end,
     );
-  if (way) return assert(way[1]!, 'via', bare(way[2]!), 'The ' + way[1] + ' goes through ' + cap(way[2]!) + '.');
+  if (way) return assert(way[1]!, 'via', bare(way[2]!), 'The ' + way[1] + ' goes through ' + spot(way[2]!) + '.');
   const select =
     /^(?:let's (?:go with|pick|take)|we'll take|i choose|we choose) the ([a-z-]+?)(?:er)? (?:one|way|path|route|road|trail)$/.exec(
       end,
@@ -248,10 +248,10 @@ export function describe18(book: Notebook, line: string): Thought | undefined {
       posting[1] + ' ' + posting[2],
       'location',
       bare(posting[3]!),
-      'What do you remember of ' + cap(posting[3]!) + '?',
+      'What do you remember of ' + spot(posting[3]!) + '?',
     );
   const later = /^(?:i was|we were) (?:stationed|posted) (?:at|on|in) (.+)$/.exec(end);
-  if (later) return assert('posting', 'location', bare(later[1]!), 'What was ' + cap(later[1]!) + ' like?');
+  if (later) return assert('posting', 'location', bare(later[1]!), 'What was ' + spot(later[1]!) + ' like?');
 
   const own =
     /^([a-z-]+) (?:keeps|stores|leaves|puts) (?:his|her|their) ([a-z-]+) (?:in|on|at|inside) (?:the )?(.+)$/.exec(end);
@@ -292,7 +292,7 @@ export function describe18(book: Notebook, line: string): Thought | undefined {
       end,
     );
   if (docking)
-    return assert(docking[1] ?? 'ship', 'location', bare(docking[2]!), 'You’re at ' + cap(docking[2]!) + ' now.');
+    return assert(docking[1] ?? 'ship', 'location', bare(docking[2]!), 'You’re at ' + spot(docking[2]!) + ' now.');
   const moved = /^(?:the|my|our) ([a-z-]+(?: [a-z-]+)?)'s (?:on|in|at|under|inside|behind|by) (?:the )?(.+)$/.exec(end);
   if (moved)
     return assert(moved[1]!, 'location', bare(moved[2]!), 'Got it. I’ve updated the location of the ' + moved[1] + '.');

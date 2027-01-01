@@ -145,7 +145,7 @@ test('the Company handler refuses private memo delivery, preserves independent c
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   for (const pilot of ['p227', 'p226']) {
     await database
-      .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+      .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
       .bind(pilot, id, clock.now - 1, clock.now + HOUR)
       .run();
   }

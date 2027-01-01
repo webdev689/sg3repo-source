@@ -261,3 +261,41 @@ test('a fictional container move follows its contents, and a missing origin is n
   assert.doesNotMatch(unknown.text, /drawer|desk|satchel/i);
   assert.deepEqual(trial.book.extra11?.world.events, before);
 });
+
+test('a place keeps its article in the middle of a sentence and its capital when it is a name', () => {
+  for (const [line, want] of [
+    ['I was stationed at the old mill.', 'What was the old mill like?'],
+    ['I was stationed at Kell.', 'What was Kell like?'],
+    ['We are docked at the long pier.', 'You’re at the long pier now.'],
+    ['My first posting was at the old fort.', 'What do you remember of the old fort?'],
+    ['The long way goes through the swamp.', 'The long way goes through the swamp.'],
+    ['The north path goes through Kell.', 'The north path goes through Kell.'],
+  ] as const)
+    assert.equal(conversation().say(line).text, want);
+  const trial = conversation();
+  trial.say('We are docked at the long pier.');
+  assert.equal(trial.say('Where are we docked?').text, 'You said “Long pier”.');
+});
+test('a note is told in words, never by the name it is filed under', () => {
+  for (const [line, ask, want] of [
+    ['A beacon with a red light is a trap.', 'Tell me about trap.', 'For trap, you gave “red light”.'],
+    ['Around here, a gull is a smuggler.', 'Tell me about gull.', 'Gull means a smuggler around here.'],
+    [
+      'In the harbor, a gull means a smuggler.',
+      'Tell me about a gull.',
+      /^A gull means a smuggler\. You tied that to “harbor”\.$/,
+    ],
+    ['Today only, Ben wears green.', 'Tell me about Ben.', 'For Ben, you gave “green”.'],
+    ['Mara keeps her flute in the attic.', 'Tell me about Mara.', 'For Mara, you gave “attic”.'],
+    ['If the kettle whistles, report to the cook.', 'Tell me about kettle.', 'For kettle, you gave “cook”.'],
+    ['The north path goes through Kell.', 'Tell me about the north path.', /“kell”|through Kell/i],
+    ['We have three lanterns.', 'Tell me about lanterns.', /three/],
+  ] as const) {
+    const trial = conversation();
+    trial.say(line);
+    const { text } = trial.say(ask);
+    if (typeof want === 'string') assert.equal(text.toLowerCase(), want.toLowerCase(), ask);
+    else assert.match(text, want, ask);
+    assert.doesNotMatch(text, /vias|counts|\(/, ask);
+  }
+});

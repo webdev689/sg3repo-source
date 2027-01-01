@@ -25,6 +25,7 @@ import {
   type Row,
 } from '../commandMechanismGraph.ts';
 import { bare, list, unique } from './schema.ts';
+import { changed } from '../commandMechanism.ts';
 
 type Event = World['events'][number];
 export type Step =
@@ -118,7 +119,7 @@ export function validImagination(value: unknown, day: number): value is Imaginat
 export function overlay(original: Pin[], changes: Pin[]): Pin[] {
   return [...original.filter(([name]) => !changes.some(([other]) => name === other)), ...changes];
 }
-export const describePin = ([name, up]: Pin) => name + (up ? ' on' : ' off');
+export const describePin = ([name, up]: Pin) => changed(name, up);
 export function describe(step: Step) {
   switch (step[0]) {
     case 'set':

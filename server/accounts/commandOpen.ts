@@ -6,21 +6,13 @@ import { relations18 } from './reasoning/relations18.ts';
 import { dispatch18 } from './reasoning/dispatch18.ts';
 import { contextual18, return18 } from './reasoning/return18.ts';
 import { everyday18, uncertainty18 } from './reasoning/everyday18.ts';
-import { protectedInput } from './reasoning/privacy12.ts';
+import { discreet, protectedInput } from './reasoning/privacy12.ts';
 import { practice18 } from './reasoning/practice18.ts';
 import { meaning18 } from './reasoning/meaning18.ts';
-import {
-  type Culture,
-  validCulture,
-  culture17,
-  prompt17,
-  pass17,
-  pending17,
-  cultureNotes,
-} from './reasoning/culture17.ts';
-import { type Speech, validSpeech, speech16, speechNotes } from './reasoning/speech16.ts';
-import { type Review, validReview, review15, observe15, reviewNotes } from './reasoning/review15.ts';
-import { type Imagination, validImagination, imagine14, imaginationNotes } from './reasoning/imagine14.ts';
+import { type Culture, validCulture, culture17, prompt17, pass17, pending17 } from './reasoning/culture17.ts';
+import { type Speech, validSpeech, speech16 } from './reasoning/speech16.ts';
+import { type Review, validReview, review15, observe15 } from './reasoning/review15.ts';
+import { type Imagination, validImagination, imagine14 } from './reasoning/imagine14.ts';
 import { type Discovery, validDiscovery, discover13, propose } from './reasoning/discover13.ts';
 import { validMemory12, type Memory12, facts12, fit12, learn12, offered12, pass12 } from './reasoning/memory12.ts';
 import { special12, enrich12, follow12 } from './reasoning/continuity12.ts';
@@ -101,13 +93,6 @@ export const notebook = (): Notebook => ({
   social: casual(),
 });
 const term = /^[a-z][a-z' -]{0,37}$/;
-export const newNotes = (book: Notebook) => [
-  ...imaginationNotes(book),
-  ...cultureNotes(book),
-  ...speechNotes(book),
-  ...reviewNotes(book),
-  ...(book.discovery ? ['Working name · ' + book.discovery[0] + ' · ' + book.discovery[1].join(' + ')] : []),
-];
 export function validNotebook(value: unknown): value is Notebook {
   // Dated saves cross version boundaries. A nested malformed value must never
   // prevent the caller from rejecting the row and opening a clean notebook.
@@ -392,6 +377,12 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
       text: 'I’ve canceled the pending handoff. Any earlier deliveries stay with their recipients.',
     };
   }
+  // No promise to keep it: a wingmate in the chat learns what the player teaches.
+  if (discreet(normal))
+    return {
+      text: 'A wingmate with us may still hear what you’ve taught me. Say “forget that” and I’ll drop it.',
+      kind: 'private',
+    };
   if (!clears(normal) && (privateData.test(normal) || protectedInput(normal)))
     return { text: 'Keep personal details off the radio. I can’t share private information.', kind: 'private' };
   const book = mode === 0 ? notebook() : state;

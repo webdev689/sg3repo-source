@@ -18,8 +18,8 @@ import {
 } from './commandOpen.ts';
 import { clears, forgets } from './commandForget.ts';
 import { preferCasual } from './commandCasual.ts';
-import { protectedInput } from './reasoning/privacy12.ts';
-import { messageFor } from './reasoning/memory12.ts';
+import { discreet, protectedInput } from './reasoning/privacy12.ts';
+import { mend12, messageFor } from './reasoning/memory12.ts';
 import { HOUR } from './limits.ts';
 
 const DAY = HOUR * 24;
@@ -30,7 +30,7 @@ const field =
 const promptOnly =
   /^(?:yes|no|no thanks|deal|i agree|accept|decline|cancel|i promise|i will|agreed|sure|do it|nevermind|never mind)[ .?!]*$/;
 export function privateChoice(line: string, previous: Thread | undefined, topic: string | undefined) {
-  if (clears(line) || forgets(line) || protectedInput(line)) return true;
+  if (clears(line) || forgets(line) || discreet(line) || protectedInput(line)) return true;
   if (previous?.draft || previous?.invite || previous?.plan?.state === 'asked') return false;
   if (previous?.topic !== 'open' && promptOnly.test(line)) return false;
   if (topic === 'trials' || topic === 'mission') return false;
@@ -128,6 +128,7 @@ async function read(database: Db, account: string, pilot: string, now: number): 
     } catch {
       return { pilot, revision, book: notebook() };
     }
+    if (!validNotebook(body)) mend12((body as Partial<Notebook> | null)?.memory12);
     if (validNotebook(body) && body.pilot === Number(pilot.slice(1))) return { pilot, revision, book: body };
   }
   return { pilot, revision, book: notebook() };

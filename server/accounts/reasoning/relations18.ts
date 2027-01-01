@@ -91,7 +91,7 @@ function phrase(row: Fact) {
     return subject === 'crew'
       ? 'You said there were ' + object + ' of you.'
       : 'You counted ' + object + ' ' + subject + '.';
-  if (relation === 'location') return 'You said ' + cap(object) + '.';
+  if (relation === 'location') return 'You said “' + cap(object) + '”.';
   if (subject.startsWith('favorite ')) return 'You said your ' + subject + ' was ' + object + '.';
   if (subject === 'purchase') return 'You bought ' + object + '.';
   if (relation === 'carried') return 'You carried ' + object + ' that day.';

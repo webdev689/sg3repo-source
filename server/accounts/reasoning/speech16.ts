@@ -10,7 +10,7 @@ import { sensitive } from '../commandCasualRead.ts';
 import { cleanLine } from '../../../shared/chat.ts';
 import { POPULATION } from '../../../shared/commanders.ts';
 import { hypothetical } from './learn12Lexicon.ts';
-import { trim, unique, list } from './schema.ts';
+import { ago, trim, unique, list } from './schema.ts';
 import { askInDialect, example, generate } from './speech16English.ts';
 import {
   expand,
@@ -84,9 +84,9 @@ export function validSpeech(value: unknown, day: number): value is Speech {
   return unique(last).length === last.length && JSON.stringify(value).length <= limit;
 }
 const description = (rule: Pattern) => '“' + show(rule.left) + '” means “' + show(rule.right) + '”';
-const explain = (rule: Pattern) => {
+const explain = (rule: Pattern, today: number) => {
   const dates = unique(rule.evidence.map((row) => row[2]).filter((value) => value >= 0));
-  const when = dates.length ? ' on ' + (dates.length === 1 ? 'day ' : 'days ') + list(dates.map(String)) : '';
+  const when = dates.length ? ' ' + list(dates.map((day) => ago(today, day))) : '';
   return (
     (rule.evidence.length === 1 ? 'You taught me that' : 'I got that from two examples you gave me') +
     when +
@@ -95,16 +95,6 @@ const explain = (rule: Pattern) => {
     '.'
   );
 };
-export function speechNotes(book: Page): string[] {
-  if (!book.speech) return [];
-  const rules = patterns(book.speech.rows);
-  const derived = rules.filter((rule) => rule.evidence.length > 1);
-  return [...derived, ...rules.filter((rule) => rule.evidence.length === 1)]
-    .slice(0, 5)
-    .map(
-      (rule) => description(rule) + (rule.evidence.length > 1 ? ' · two examples' : ' · day ' + rule.evidence[0]![2]),
-    );
-}
 function remember(book: Page, rule: Pattern) {
   if (!book.speech || rule.evidence.some((row) => row[2] < 0)) return;
   book.speech.last = rule.evidence.map((row) => book.speech!.rows.indexOf(row)).filter((index) => index >= 0);
@@ -320,7 +310,7 @@ function respond(
         ? priorRule(book, rules)
         : undefined
       : rules.find((rule) => identifies(rule, key));
-    if (match) return { kind: 'source', text: explain(match) };
+    if (match) return { kind: 'source', text: explain(match, book.day) };
     if (nextTo(book) && book.speech?.last.length === 2 && /^(?:that|it|this|that pattern)?$/.test(key)) {
       const examples = book.speech.last
         .map((i) => book.speech!.rows[i]!)
