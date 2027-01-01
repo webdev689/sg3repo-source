@@ -86,8 +86,8 @@ function rooms(down: readonly string[] = [], slot = 0) {
   const said = new Map<number, readonly string[]>();
   const [gone, loaded] = [[] as string[], [] as boolean[]];
   /** What the accounts do not answer. */
-  const silent = new Set<'aboard' | 'war'>();
-  const unless = <T>(asked: 'aboard' | 'war', answer: T) =>
+  const silent = new Set<'aboard' | 'war' | 'unionTags'>();
+  const unless = <T>(asked: 'aboard' | 'war' | 'unionTags', answer: T) =>
     silent.has(asked) ? Promise.reject(new Error('down')) : Promise.resolve(answer);
   /** What the rooms asked of the accounts, by name, and the keys their joins were counted by. */
   const [asked, keys] = [new Set<string>(), new Set<string>()];
@@ -117,6 +117,11 @@ function rooms(down: readonly string[] = [], slot = 0) {
     },
     crew: () => Promise.resolve(null),
     relief: () => Promise.resolve([]),
+    unionTags: (people: readonly { account: string; slot: number }[]) =>
+      unless(
+        'unionTags',
+        people.map((one) => ({ ...one, tag: 'GLAS' })),
+      ),
     aboard: () => {
       requests.roster++;
       return unless('aboard', { gone: [...gone], vessel: null, leader: 'ada' });
@@ -295,6 +300,23 @@ test("a player's own room steps a run, redeems its own tickets, and takes no wal
   assert.deepEqual([own.welcome().tickHz, city.welcome().tickHz], [60, 10]);
   for (const page of [own, city]) page.says(walkBytes());
   assert.deepEqual([own.closed, city.closed], [CLOSES.notAMessage, null]);
+});
+
+test('a Union tag stays on its commander in the city while the accounts cannot say the tags', async () => {
+  const { join, silent, said } = rooms();
+  const page = await join(COURT, '203.0.113.9', '', 'ada');
+  page.says(walkBytes());
+  const seen = async () => {
+    const from = page.received.length;
+    while (page.received.length < from + 3) await settled();
+    return new TextDecoder().decode(page.received.at(-1)).includes(' [GLAS]');
+  };
+  assert.equal(await seen(), true);
+  silent.add('unionTags');
+  const other = await join(COURT, '203.0.113.8', '', 'ben');
+  while (said.get(1)?.length !== 2) await settled();
+  assert.equal(await seen(), true, 'after a telling of who is here that heard no tags');
+  for (const each of [page, other]) each.leaves();
 });
 
 test('each kind of place opens its own door, asks the accounts only what it needs and counts its joins as it should', async () => {

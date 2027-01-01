@@ -77,14 +77,10 @@ export class RoomObject extends DurableObject<Env> {
         return [];
       }
     };
-    // One bounded read per attendance list. An unavailable roster must never
-    // strand a player at the Court entrance, on the deck, or at launch.
+    // One bounded read per attendance list. An unavailable roster must never strand a player at the Court entrance, on
+    // the deck, or at launch: whoever arrives goes without a tag, and those already there keep theirs.
     const colours = (people: Pick<Present, 'account' | 'slot'>[]) =>
-      accountReply(
-        () => accounts.unionTags(people.map(({ account, slot }) => ({ account, slot }))),
-        undefined,
-        2000,
-      ).catch(() => []);
+      accountReply(() => accounts.unionTags(people.map(({ account, slot }) => ({ account, slot }))), undefined, 2000);
     const tags = new Map<string, string>();
     const tagOf = (account: string) => tags.get(account);
     const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
@@ -92,7 +88,7 @@ export class RoomObject extends DurableObject<Env> {
         load(whose, played),
         accounts.crew(whose.account, whose.slot),
         assigned(whose.account),
-        colours([whose]),
+        colours([whose]).catch(() => []),
       ]);
       const tag = badges[0]?.tag;
       return JSON.stringify({
