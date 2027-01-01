@@ -3,8 +3,10 @@ import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
 import { issue, uniform } from '../../../shared/union/uniform.ts';
 import { Desk } from './unionDesk.ts';
-import { equipment } from './unionMarket.ts';
-import { members, recruit } from './unionSocial.ts';
+import { arrange, draftAt } from './unionArrange.ts';
+import { chart, frigate } from './unionFrigate.ts';
+import { equipment, market } from './unionMarket.ts';
+import { archive, charter, directory, invitations, members, recruit } from './unionSocial.ts';
 
 test('a former member can change personal gear and crew without reopening Union services', () => {
   const state = createRegistry(0);
@@ -99,4 +101,65 @@ test('officers find commanders by name and invite the selected identity with the
   assert.match(roster, /Voss <em>\[FIRE\]/);
   assert.match(roster, /Raven <em>\[FIRE\]/);
   assert.doesNotMatch(roster, /\b(?:AI|Player|Human|Bot)\b/i);
+});
+
+test('one of a thing is said as one, and a world goes by its name', () => {
+  const state = createRegistry(0);
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 499, ai: false });
+  const guest = register(state, { id: 'guest', name: 'Arden', foundry: 'Dorset', credits: 0, ai: false });
+  const desk = new Desk();
+  desk.place = 'vendor';
+  desk.view = view(state, pilot.id);
+  assert.match(charter(desk), /Earn 1 more Credit to apply/);
+  pilot.credits = 9000;
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
+  act(state, guest.id, { type: 'request', tag: 'FIRE' });
+  pilot.writs = pilot.earned = 23;
+  pilot.owned.sofa = 1;
+  act(state, pilot.id, { type: 'pledge', credits: 5999 });
+  desk.pledge = '1';
+  const shown = () => {
+    desk.keys = [];
+    desk.view = view(state, pilot.id);
+  };
+  shown();
+  assert.match(archive(desk), /1 day</);
+  assert.match(invitations(desk), /1 Union ·/);
+  assert.match(members(desk), /Recruit · 1 application</);
+  assert.match(market(desk), /Earn 1 more Writ from/);
+  assert.match(equipment(desk), /1 type</);
+  assert.match(frigate(desk), /> ?1 Credit still needed|\. 1 Credit still needed/);
+  const pledge = [...frigate(desk).matchAll(/data-act="(\d+)"[^>]*>([^<]*)</g)].findLast(
+    (match) => match[2] === 'Pledge',
+  )!;
+  desk.keys[Number(pledge[1])]!();
+  assert.equal(desk.confirm?.message, 'Give 1 Credit to this project permanently?');
+  desk.view = view(state, guest.id);
+  assert.match(directory(desk), /1 Union</);
+  act(state, pilot.id, { type: 'pledge', credits: 1 });
+  act(state, pilot.id, { type: 'frigate' });
+  act(state, pilot.id, { type: 'board' });
+  shown();
+  desk.planet = 'tern';
+  const page = chart(desk);
+  assert.match(page, /aria-label="Inspect Tern"/);
+  for (const [name, message] of [
+    ['Travel', 'Take the frigate and everyone aboard to Tern?'],
+    ['Make home', 'Set Tern as the home port?'],
+    ['Call rally', 'Call Union members and allies to Tern for three days?'],
+  ]) {
+    const press = [...page.matchAll(/data-act="(\d+)"[^>]*>([^<]*)</g)].find((match) => match[2] === name);
+    desk.keys[Number(press![1])]!();
+    assert.equal(desk.confirm?.message, message);
+  }
+  act(state, pilot.id, { type: 'donate', kind: 'sofa' });
+  act(state, pilot.id, { type: 'place', kind: 'sofa', x: 1, z: 1, turn: 0 });
+  shown();
+  desk.select('Build');
+  Object.assign(desk, { arranging: true, placing: 'bench', x: 1, z: 1 });
+  assert.match(
+    arrange(desk, draftAt(desk)!, () => {}),
+    /Occupied by Deep sofa/,
+  );
 });

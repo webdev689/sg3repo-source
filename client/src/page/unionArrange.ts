@@ -1,4 +1,5 @@
 import { fittings, stock, validPlacement } from '../../../shared/union/catalog.ts';
+import type { Prop } from '../../../shared/union/types.ts';
 import type { UnionDraft } from '../platform/union.ts';
 import { text, type Desk } from './unionDesk.ts';
 import { art } from './unionArt.ts';
@@ -22,11 +23,11 @@ export function arrange(desk: Desk, draft: UnionDraft, close: () => void) {
   const valid = validPlacement(ship, x, z, turn, id);
   const held = house.stock[kind] ?? 0,
     personal = desk.view.me.owned[kind] ?? 0;
-  const name = stock(desk.view.day).find((offer) => offer.item === kind)!.name;
+  const named = (prop: Prop) => stock(desk.view.day).find((offer) => offer.item === prop)!.name;
   const nudge = (label: string, glyph: string, across: number, along: number) =>
     desk.button(glyph, () => adjust(desk, across, along), { label });
   const status = !valid
-    ? 'Occupied by ' + here?.kind
+    ? 'Occupied by ' + named(here!.kind)
     : origin
       ? 'Move fitting'
       : held
@@ -74,7 +75,7 @@ export function arrange(desk: Desk, draft: UnionDraft, close: () => void) {
                 )
               : '';
   return `<div class="uhArrange">
- <div class="uhTray"><div><small>${status} · ${x}, ${z} · ${turn * 90}°</small><b>${name}</b></div>${desk.button('Floor plan', () => (desk.arranging = false))}${desk.button('Done', close, { css: 'primary' })}</div>
+ <div class="uhTray"><div><small>${status} · ${x}, ${z} · ${turn * 90}°</small><b>${named(kind)}</b></div>${desk.button('Floor plan', () => (desk.arranging = false))}${desk.button('Done', close, { css: 'primary' })}</div>
  <div class="uhPad">${nudge('Toward window', '↑', 0, -1)}${nudge('Move left', '←', -1, 0)}${nudge('Move right', '→', 1, 0)}${nudge('Toward airlock', '↓', 0, 1)}</div>
  <div class="uhTools">${controls}${desk.button('Rotate', () => (desk.turn = (turn + 1) % 4))}${origin ? desk.action('Store', { type: 'store', id }) : ''}${desk.action('Undo', { type: 'undo' })}</div>
  <div class="uhTray uhRack" data-scroll="props">${fittings

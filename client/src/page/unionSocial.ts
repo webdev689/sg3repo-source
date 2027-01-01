@@ -2,6 +2,7 @@ import { bases, capacity, charterCost, marks, tasks } from '../../../shared/unio
 import { chartLabel } from '../platform/skyCatalog.ts';
 import { badge } from './unionArt.ts';
 import { marketMark } from './marketArt.ts';
+import { plural } from './quantity.ts';
 import { type Desk, text, metric, heading, info, progress, placeName } from './unionDesk.ts';
 
 export function charter(desk: Desk) {
@@ -18,7 +19,7 @@ export function charter(desk: Desk) {
     : !approved
       ? `<p>The charter fee is charged once, upon approval. Then reserve your Union name and four-letter tag together.</p>
  <p>Your Union will commission a ${me.foundry} frigate. Invite other commanders to help fund it.</p>
- ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${charterCost - me.credits} more Credits to apply.</p>` : ''}`
+ ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${plural(charterCost - me.credits, 'more Credit')} to apply.</p>` : ''}`
       : `${union ? '' : `<div class="uhNames"><label>Union name<input data-model="name" aria-label="Union name" value="${text(desk.name)}" maxlength="28" autocomplete="off" placeholder="3–28 characters"></label><label>Tag<input data-model="tag" value="${text(tag)}" maxlength="4" aria-label="Tag" autocapitalize="characters" placeholder="ABCD"></label></div>`}
  <fieldset><legend>Ground · ${bases[sigil.base]}</legend><div class="uhSwatches">${bases.map((base, index) => desk.button(badge({ ...sigil, base: index }), () => (sigil.base = index), { label: base, selected: index === sigil.base })).join('')}</div></fieldset>
  <fieldset><legend>Device · ${marks[sigil.mark]}</legend><div class="uhSwatches">${marks.map((mark, index) => desk.button(badge({ ...sigil, mark: index }), () => (sigil.mark = index), { label: mark, selected: index === sigil.mark })).join('')}</div></fieldset>
@@ -67,7 +68,7 @@ export function orders(desk: Desk) {
 
 export function archive(desk: Desk) {
   const own = desk.view.union!;
-  return `${heading('Union archive', text(own.tag))}<div class="uhStats">${info('Founder', desk.who(own.founder))}${info('Age', 1 + desk.view.day - own.born + ' days')}${info('Sorties', metric(own.missions))}${info('Defeats', metric(own.defeats))}${info('Rescues', metric(own.rescues))}</div>
+  return `${heading('Union archive', text(own.tag))}<div class="uhStats">${info('Founder', desk.who(own.founder))}${info('Age', plural(1 + desk.view.day - own.born, 'day'))}${info('Sorties', metric(own.missions))}${info('Defeats', metric(own.defeats))}${info('Rescues', metric(own.rescues))}</div>
  <p>Line of command · ${own.commanders.map((id) => desk.who(id)).join(' → ')}</p>
  <div class="uhActions">${['Recent activity', 'Milestones']
    .map((name, i) =>
@@ -89,7 +90,7 @@ export function invitations(desk: Desk) {
   const invited = me.invites[0];
   const first = directory.find((row) => row.tag === invited?.tag);
   return `<div class="uhPair"><div class="uhField"><div class="uhFlag">${first ? badge(first.sigil) : marketMark(me.foundry)}</div>
- <h2>${desk.counter ? 'Unionmaster' : 'Union hall'}</h2><small>${directory.length} Unions · ${text(me.foundry)} commander</small>
+ <h2>${desk.counter ? 'Unionmaster' : 'Union hall'}</h2><small>${plural(directory.length, 'Union')} · ${text(me.foundry)} commander</small>
  <p>${me.tag ? 'Accepting an invitation transfers you to that Union. Shared fittings and funds stay behind.' : 'Join a crew or start your own. Earn personal Writs together and build a home in orbit.'}</p>
  <div class="uhActions">${desk.link('Directory', 'Browse Unions')}${me.tag ? desk.link('Members', 'Roster') : desk.link('Charter', me.approved ? 'Finish charter' : 'Found a Union')}</div></div>
  <section>${heading('Invitations', me.invites.length + ' / 4')}
@@ -120,7 +121,7 @@ export function directory(desk: Desk) {
     .sort(
       (a, b) => Number(union?.requests.includes(b.tag) ?? false) - Number(union?.requests.includes(a.tag) ?? false),
     );
-  return `${heading('Union directory', choices.length + ' Unions')}<div class="uhActions">${desk.search('a Union, culture or planet')}${union ? info('Allies', union.allies.length + '') + info('Rivals', union.rivals.length + '') : ''}</div>
+  return `${heading('Union directory', plural(choices.length, 'Union'))}<div class="uhActions">${desk.search('a Union, culture or planet')}${union ? info('Allies', union.allies.length + '') + info('Rivals', union.rivals.length + '') : ''}</div>
  ${desk.list(
    choices,
    (row) => {
@@ -164,7 +165,7 @@ export function directory(desk: Desk) {
 export function members(desk: Desk) {
   const { me, union } = desk.view;
   const own = union!;
-  return `${heading('Members', own.size + ' / ' + capacity)}<div class="uhActions">${desk.search('a member')}${desk.foreman ? desk.link('Recruit', 'Recruit · ' + own.applications.length + ' applications') : ''}
+  return `${heading('Members', own.size + ' / ' + capacity)}<div class="uhActions">${desk.search('a member')}${desk.foreman ? desk.link('Recruit', 'Recruit · ' + plural(own.applications.length, 'application')) : ''}
  ${desk.action('Leave Union', { type: 'leave' }, own.size === 1 ? 'Dissolve this Union and permanently lose all shared funds, fittings and the frigate?' : 'Leave the Union? Gifts stay aboard. If you lead, command will pass to a successor.', false, 'danger')}</div>
  ${desk.list(
    own.roster.filter((person) => person.name.toLowerCase().includes(desk.query.toLowerCase())),

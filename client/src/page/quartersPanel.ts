@@ -9,6 +9,7 @@ import { CARE, drills } from '../../../shared/crew/training.ts';
 import { homecomings } from '../platform/outcome.ts';
 import { missionResultStyle } from './commanderLook.ts';
 import { deskTime, rail, tick } from './envoyPanel.ts';
+import { plural } from './quantity.ts';
 import { plainText as text } from './starfarerService.ts';
 
 type Report = NonNullable<Quarters['report']>;
@@ -16,7 +17,6 @@ type Settled = Report['results'][number];
 
 const cross = '<i class="sfCross" aria-hidden="true"></i>';
 const minutes = (span: number) => Math.round(span / 60_000);
-const plural = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`;
 /** What a drill or an effect does, as the ID card says it: of the limb it came with. */
 const source = (id: string, limb?: string) => {
   const drill = drills.find((name) => name === id);

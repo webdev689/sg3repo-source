@@ -13,6 +13,9 @@ export function creditValue(amount: number) {
   return full(amount) + (amount === 1 ? ' Credit' : ' Credits');
 }
 
+/** `count` of a `thing` whose plural only takes an s. */
+export const plural = (count: number, thing: string) => `${full(count)} ${thing}${count === 1 ? '' : 's'}`;
+
 export function pawnQuote(price: number, units: number) {
   return 'Vendor · ' + creditValue(price * units) + (units > 1 ? ' for ×' + full(units) : '');
 }
