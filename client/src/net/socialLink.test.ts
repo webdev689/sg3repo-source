@@ -60,21 +60,22 @@ test('friends are read each half minute the page is shown, and at once as it is 
   assert.equal(clock.waiting, 1);
 });
 
+const watch = {
+  now: 1,
+  planet: 'Raum',
+  court: [],
+  orbit: [],
+  party: [],
+  contacts: [],
+  fill: true,
+  radio: true,
+  invites: true,
+  leader: true,
+  union: '',
+  note: '',
+};
+
 test('incomplete AI data leaves the human roster intact and cannot attach a made-up pilot to a party', () => {
-  const watch = {
-    now: 1,
-    planet: 'Raum',
-    court: [],
-    orbit: [],
-    party: [],
-    contacts: [],
-    fill: true,
-    radio: true,
-    invites: true,
-    leader: true,
-    union: '',
-    note: '',
-  };
   const snapshot = { username: 'Sol', asking: ['Rey'] };
   assert.deepEqual(tiesOf({ ...snapshot, watch }).watch, watch);
   for (const problem of [{ fill: 1 }, { contacts: [{}] }, { party: [{ id: 'p7' }] }, { orbit: null }]) {
@@ -105,6 +106,58 @@ test('an ask answered after a read made later is still told: how things stand is
   asks[2]!.answer({ username: 'Rey', asked: ['Sol'] });
   assert.equal(await done, null);
   assert.deepEqual(link.ties?.asked, ['Sol']);
+});
+
+for (const first of ['leave', 'poll']) {
+  test(`a poll overlapping Leave cannot restore the Company or auto-fill when ${first} answers first`, async () => {
+    const { asks, link, clock } = asking();
+    const before = { username: 'Rey', company: { leader: 'Rey', members: [] }, watch: { ...watch, hosted: true } };
+    const after = { username: 'Rey', company: null, watch: { ...watch, hosted: false, fill: false } };
+    link.read();
+    asks[0]!.answer(before);
+    await settled();
+    const done = link.ask('leave');
+    clock.advance(READ_MS);
+    assert.deepEqual(
+      asks.map(({ ask }) => ask),
+      [null, 'leave ', null],
+    );
+    if (first === 'poll') {
+      asks[2]!.answer(before);
+      await settled();
+    }
+    asks[1]!.answer(after);
+    await settled();
+    assert.deepEqual(link.ties, tiesOf(after));
+    if (first === 'leave') {
+      asks[2]!.answer(before);
+      await settled();
+    }
+    assert.deepEqual(link.ties, tiesOf(after));
+    assert.equal(asks.length, 4);
+    asks[3]!.fail();
+    assert.equal(await done, null);
+    assert.deepEqual(link.ties, tiesOf(after));
+  });
+}
+
+test('inspecting during Leave refreshes the selected record without restoring old crewmates', async () => {
+  const { asks, link } = asking();
+  const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };
+  const inspected = { name: 'Jax', faction: 'Jovian Syndicate', missions: 7, wins: 4, kills: 25, rescues: 3 };
+  link.watchCourt(true, true, true);
+  const left = link.ask('leave');
+  const card = link.ask('inspect', 'Jax');
+  asks[0]!.answer({ username: 'Rey', company: null });
+  await settled();
+  assert.equal(asks[2]!.ask, 'court Jax');
+  const reply = { username: 'Rey', board, inspected };
+  asks[1]!.answer({ ...reply, company: { leader: 'Jax', members: [{ name: 'Jax', online: true }] } });
+  await card;
+  assert.equal(link.ties?.company, null);
+  asks[2]!.answer(reply);
+  assert.equal(await left, null);
+  assert.deepEqual(link.ties, tiesOf(reply));
 });
 
 test('an answer that comes after a newer one is no news, and a refusal changes nothing', async () => {

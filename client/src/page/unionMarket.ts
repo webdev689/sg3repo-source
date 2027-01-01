@@ -20,6 +20,9 @@ function kindOf(item: Item) {
 }
 /** Every good, with the guns that are not on sale today, and the order they lie in. */
 const goods = new Map([0, 1, 2].flatMap((day) => stock(day)).map((offer) => [offer.item, offer]));
+export function gearLabel(item: Gear) {
+  return goods.get(item)?.name ?? 'Unknown';
+}
 const order: Item[] = [...gear, ...fittings];
 const alone = '<p>Your equipment stays with you. Join a Union to display its sigil and donate props.</p>';
 /** A good's name before its price or count: a dot divides the two, so its own dot goes. */

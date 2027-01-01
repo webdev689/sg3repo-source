@@ -82,6 +82,10 @@ export const socialStyle = `
 #pause .soButtons button{display:flex;align-items:center;gap:.9em;padding:.84em 1.1em;min-height:max(42px,3.6em);background:var(--plate);border-color:#607b8c;box-shadow:var(--raised);justify-content:flex-start}
 #pause .soButtons button b{font:1.08em Space;letter-spacing:.012em;text-transform:none}
 #pause .soButtons button .pSymbol{height:1.26em;color:var(--ice)}
+#pause .soButtons [data-profile] svg{width:1.45em;flex:none;color:var(--ice)}
+#pause .soButtons [data-profile][aria-expanded=true] i:last-child{transform:rotate(-135deg)}
+#pause .soButtons [data-social-action=leave]{color:var(--gold);border-color:#ac754c}
+#pause #soBody .soRecord span{overflow-wrap:anywhere}
 #pause .soButtons button i:last-child{margin-left:auto;width:.55em;aspect-ratio:1;border:solid var(--ice);border-width:2px 2px 0 0;transform:rotate(45deg)}
 #pause .soButtons button:disabled{opacity:1;background:#091420ba;border-color:#35485a;box-shadow:var(--socket);color:#9aaec1}
 #pause .soButtons button:disabled .pSymbol{color:#7e94a7}

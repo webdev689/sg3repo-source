@@ -29,9 +29,9 @@ export async function hostRelief(database: Db, own: string, now: number): Promis
   return created?.meta.changes ? null : 'Host before launch, with a squadmate and no other Company.';
 }
 
-export async function closeHost(database: Db, own: string, now = Date.now()): Promise<string | null> {
+export function closeHostEdits(database: Db, own: string, now: number) {
   // Remove the member first so captain_leaves can still see the leader and withdraw their notices and invites.
-  const [closed] = await database.batch([
+  return [
     database
       .prepare(
         `DELETE FROM company_members WHERE account_id = ?1
@@ -49,6 +49,10 @@ export async function closeHost(database: Db, own: string, now = Date.now()): Pr
            AND NOT EXISTS (SELECT 1 FROM company_members WHERE company_id = companies.id)`,
       )
       .bind(own),
-  ]);
+  ];
+}
+
+export async function closeHost(database: Db, own: string, now = Date.now()): Promise<string | null> {
+  const [closed] = await database.batch(closeHostEdits(database, own, now));
   return closed?.meta.changes ? null : 'Only the host can close an empty Company between missions.';
 }

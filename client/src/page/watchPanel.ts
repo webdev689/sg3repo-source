@@ -175,7 +175,15 @@ function channelFor(data: SocialView, row: Contact) {
   return undefined;
 }
 
-export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
+export function watchDetails(
+  data: SocialView,
+  row: Contact,
+  connected: boolean,
+  busy: boolean,
+  message: string,
+  control: string,
+  inspecting: boolean,
+) {
   const watch = data.watch!;
   const call = banner(row, row.role + ' · ' + row.trait);
   const signedIn = connected && data.account === 'named';
@@ -217,7 +225,12 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     signedIn && row.line && !row.muted ? `<div class="soRecord"><b>Radio</b><span>${text(row.line)}</span></div>` : '';
   const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}`;
   return `<div class="soBanner soHero">${call}</div>
-    ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : profile}
-    <p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>
-    <div class="soMore">${controls}</div>`;
+    ${control}
+    ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : inspecting ? profile : radio}
+    ${
+      inspecting
+        ? ''
+        : `<p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>
+    <div class="soMore">${controls}</div>`
+    }`;
 }

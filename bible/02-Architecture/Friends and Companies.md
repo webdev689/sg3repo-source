@@ -12,7 +12,7 @@ code:
   - client/src/page/solRelay.ts
   - server/accounts/departures.ts#departures
   - client/src/page/departureBoard.ts#departureBoard
-  - client/src/page/menuForms.ts#wireSocial
+  - client/src/page/socialControls.ts#wireSocial
   - server/rooms/attendance.ts
   - client/src/net/socialLink.ts#SocialLink
   - client/src/game/friendsDesk.ts#FriendsDesk
@@ -30,13 +30,19 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   the player's friends, Company, those who asked them and those they block. Company members appear first in green,
   below You in Game. Invitations and friend requests follow them in Friends. The tab keeps its gold mark while
   anyone waits for an answer.
+- **Select your own card** and choose Leave Company to leave the party and switch off Auto-fill. This keeps Union
+  membership and friends. A deployed squad stays together until its return.
+- **Select another card** and choose Inspect. Nearby accounts can share a service record in the same Sol Court or
+  orbit. Commanders from the watch show their contact record. A block or departure clears the shared service record.
+  The Union hall's Members list also shows a member's public rank, vessel and equipment.
 - **In Sol Court and on missions**, Company members have green names and level squares. Both views check the same
   public usernames as Social whenever the roster changes. Two commanders can share a callsign, and an AI commander
   has no username, so neither is ever green for the other. Earned titles keep their ribbon colours.
 - **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
-  members board the leader's vessel ([[The Shared Vessel]]).
+  members board the leader's vessel ([[The Shared Vessel]]). A fresh sign-in or the first personal run ticket on a
+  restored session releases previous AI visitors and flight plans. A socket reconnect keeps the current crew.
 - **Join game** on a friend's card goes to their city: from the bridge at Raum the commander goes down to it, and from
   another copy they move across. A full one is said to be full.
 - **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that

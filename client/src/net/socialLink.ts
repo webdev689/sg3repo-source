@@ -151,7 +151,7 @@ export class SocialLink {
   }
 
   /** Only while browsing a city menu or recruiting in this Court. */
-  watchCourt(open: boolean, browsing = true) {
+  watchCourt(open: boolean, browsing = true, readingRecord = false) {
     const now = this.clock.now();
     if (this.watchingAs !== this.accounts.revision) {
       this.watchingAs = this.accounts.revision;
@@ -170,12 +170,15 @@ export class SocialLink {
     if (this.watching && now < this.refreshAt) return;
     this.watching = true;
     this.refreshAt = now + BOARD_MS;
-    if (!this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
+    // Opening a service record already sends a read for this copy.
+    if (!readingRecord && !this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
   }
 
-  /** The newest ask made, and the newest answered: an older answer that comes after is no news. */
   private made = 0;
-  private heard = 0;
+  /** A successful change supersedes every read already sent, even a poll started
+   * after the change was requested. Other changes still have their own order. */
+  private readThrough = 0;
+  private changedThrough = 0;
 
   constructor(accounts: SocialLink['accounts'], clock: Clock) {
     [this.accounts, this.clock] = [accounts, clock];
@@ -236,8 +239,11 @@ export class SocialLink {
     const answer = await this.accounts.social(request, true);
     if (revision !== this.accounts.revision) return 'Account changed. Try again.';
     if (typeof answer === 'string') return answer;
-    if (mine > this.heard) {
-      [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
+    const change = ask !== undefined;
+    if (mine > (change ? this.changedThrough : this.readThrough)) {
+      if (change) this.changedThrough = mine;
+      this.readThrough = change ? this.made : mine;
+      [this.last, this.revision] = [tiesOf(answer), revision];
       if (this.last.board) {
         if (visit === this.visit && this.watching && this.last.username) {
           const { board, username } = this.last;
@@ -253,10 +259,9 @@ export class SocialLink {
           this.last.blocked.includes(this.selected))
       )
         this.last = { ...this.last, inspected: null };
-      if (ask !== undefined && this.watching) await this.ask().catch(() => undefined);
     }
-    // A read made after this ask was answered before it, and may not have what it did.
-    else if (ask !== undefined) await this.ask().catch(() => undefined);
+    // Refresh the board or any overlapping request from the committed roster.
+    if (change && (this.watching || mine < this.made)) await this.ask().catch(() => undefined);
     return null;
   }
 }

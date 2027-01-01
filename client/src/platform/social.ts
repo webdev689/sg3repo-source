@@ -170,14 +170,46 @@ export const playerById = (data: SocialView, id: string) =>
 const friendOf = (data: SocialView, id: string) =>
   data.friends.some((member) => member.id === id && member.friend !== false);
 
+/** Company seating is independent of Union affiliation. Neither a nearby
+ * commander nor an offer to fly counts as an attached pilot. */
+export function companySeat(data: SocialView) {
+  return (
+    data.account === 'named' &&
+    !!(
+      data.leads ||
+      data.friends.some((member) => member.company) ||
+      data.game.some((member) => member.company) ||
+      data.watch?.hosted ||
+      data.watch?.party.length
+    )
+  );
+}
+export function canInspect(data: SocialSnapshot, id: string) {
+  const rows = [...data.game, ...data.friends, ...(data.union ?? [])].filter((member) => member.id === id);
+  return !!id && id !== data.selfId && rows.length > 0 && !rows.some((member) => member.blocked || member.guest);
+}
+export function canReadService(data: SocialSnapshot, id: string) {
+  return (
+    data.account === 'named' &&
+    data.place !== 'mission' &&
+    id.startsWith('@') &&
+    canInspect(data, id) &&
+    data.game.some((member) => member.id === id && member.online)
+  );
+}
+
 /** What else may be asked of a player, past the three every player's details show: only what applies to them. */
 export function socialMore(data: SocialView, id: string): SocialAction[] {
   const player = playerById(data, id);
-  if (!player || id === data.selfId || data.account !== 'named' || player.guest) return [];
+  if (!player || data.account !== 'named' || player.guest) return [];
+  if (id === data.selfId) {
+    if (!companySeat(data)) return [];
+    if (data.watch?.deployed && !data.friends.some((member) => member.company)) return [];
+    return ['leave'];
+  }
   const { inviting, company, asking, requested, blocked } = player;
   return [
     ...(inviting ? (['decline'] as const) : []),
-    ...(company ? (['leave'] as const) : []),
     ...(company && data.leads ? (['lead', 'remove'] as const) : []),
     ...(asking || requested || friendOf(data, id) ? (['unfriend'] as const) : []),
     blocked ? 'unblock' : 'block',

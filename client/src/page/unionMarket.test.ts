@@ -199,6 +199,20 @@ test('officers find commanders by name and invite the selected identity with the
   const roster = members(desk);
   assert.match(roster, /Voss <em>\[FIRE\]/);
   assert.match(roster, /Raven <em>\[FIRE\]/);
+  assert.doesNotMatch(roster, /Transfer command|Remove<|uhMember/);
+  press(desk, members, 'Inspect Raven', 'uhInspect');
+  const record = desk.view.union!.roster.find((person) => person.id === raven.id)!;
+  Object.assign(record, { vessel: 'Iron <Vow>', level: 21, equipped: ['outfit', 'surge'] });
+  desk.view.union!.roster.reverse();
+  assert.match(
+    members(desk),
+    /Raven.*?uhMember.*?21.*?Iron &lt;Vow&gt;.*?Union Outfit · Deep Reach · Surge.*?Transfer command/s,
+  );
+  assert.doesNotMatch(members(desk), /<Vow>/);
+  assert.equal(desk.inspectedMember, raven.id);
+  desk.view.union!.roster = desk.view.union!.roster.filter((person) => person.id !== raven.id);
+  assert.doesNotMatch(members(desk), /Transfer command|uhMember/);
+  assert.equal(desk.inspectedMember, '');
   assert.doesNotMatch(roster, /\b(?:AI|Player|Human|Bot)\b/i);
 });
 

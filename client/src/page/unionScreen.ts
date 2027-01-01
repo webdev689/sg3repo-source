@@ -11,7 +11,7 @@ import { nearest } from './briefingFocus.ts';
 import { Desk, type Tab, text, metric } from './unionDesk.ts';
 import { printHull, badge } from './unionArt.ts';
 import { charter, orders, directory, archive, invitations, members, recruit } from './unionSocial.ts';
-import { drawStarfarer } from './starfarerArt.ts';
+import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { fetchCatalog } from './fieldArmory.ts';
 import { mountedPicture } from './fittedArt.ts';
 import { dressFor, uniform } from '../../../shared/union/uniform.ts';
@@ -235,6 +235,12 @@ export function unionScreen(
       patch(content, fresh, patching);
     } else content.innerHTML = output;
     if (desk.view && (desk.tab === 'Equipment' || desk.tab === 'Market')) fitGear(content, desk, coat);
+    const face = content.querySelector<HTMLCanvasElement>('[data-member-face]');
+    if (face && desk.view?.union) {
+      const person = desk.view.union.roster.find((row) => row.id === desk.inspectedMember);
+      const sigil = person?.equipped?.includes('outfit') ? desk.view.union.sigil : undefined;
+      if (person?.look) void drawCommanderFace(face, person.look, sigil).catch(() => face.setAttribute('hidden', ''));
+    }
     const canvas = content.querySelector<HTMLCanvasElement>('[data-paint]');
     if (model && canvas && model.foundry === desk.view?.union?.foundry)
       printHull(canvas, model, Number(canvas.dataset.paint));

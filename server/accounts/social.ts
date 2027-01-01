@@ -166,8 +166,10 @@ export async function socialAsk(asked: Asked, session: Session): Promise<Respons
   } else if (ask === 'post') {
     const why = await post(database, own, body?.['name'], asked.now);
     if (why) return refused(409, why);
-  } else if (ask === 'leave') await leave(database, own);
-  else {
+  } else if (ask === 'leave') {
+    const why = await leave(database, own, asked.now);
+    if (why) return refused(409, why);
+  } else {
     const act = typeof ask === 'string' && Object.hasOwn(ASKS, ask) ? ASKS[ask] : undefined;
     if (!act) return refused(400, 'Say what to ask.');
     const them = await accountNamed(database, body?.['name']);

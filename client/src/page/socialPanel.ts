@@ -7,8 +7,11 @@ import { ribbon, type TitleList } from './titleBand.ts';
 import { fabric, presence, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
 import { crest } from './menuText.ts';
 import { line, symbol } from './pauseInventory.ts';
-import { inspectionTitle, plainText as text } from './starfarerCard.ts';
+import { idIcon, inspectionTitle, plainText as text } from './starfarerCard.ts';
 import {
+  canInspect,
+  canReadService,
+  companySeat,
   socialActions,
   socialGroups,
   socialMore,
@@ -55,7 +58,7 @@ const actions: Readonly<Record<SocialAction, readonly [label: string, done: stri
   post: ['Post', 'Updated.'],
   interest: ['Interested', 'Interest sent.'],
   retract: ['Withdraw interest', 'Interest withdrawn.'],
-  inspect: ['View service', ''],
+  inspect: ['Inspect', ''],
   request: ['Add friend', 'Friend request sent.'],
   invite: ['Invite to Company', 'Company invitation sent.'],
   join: ['Join game', ''],
@@ -175,9 +178,8 @@ export function groupList(data: SocialView, key: SocialGroup, draft = newNotice(
       const away = !person.online && (!waits || person.company) ? ' soOffline' : '';
       const cls = 'soBanner' + companyClass(person) + waits + away;
       const badge = key === 'game' && person.company ? '<b class="soMe">Company</b>' : '';
-      return own
-        ? `<div class="${cls} soOwn" data-self>${contents}</div>`
-        : `<button type="button" class="${cls}" data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}${badge}</button>`;
+      if (own && !companySeat(data)) return `<div class="${cls} soOwn" data-self>${contents}</div>`;
+      return `<button type="button" class="${cls}${own ? ' soOwn' : ''}"${own ? ' data-self' : ''} data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}${badge}</button>`;
     })
     .join('');
   return accounts + extra;
@@ -190,6 +192,32 @@ const noFriends = (data: SocialView) =>
       ? 'Add a friend by username, or select a player banner.'
       : 'Select a player banner to add a friend.';
 
+// Inspect changes only the contents of the existing dialog. Human service
+// records use the nearby account lookup. A contact stays on the local watch.
+function profileButton(open: boolean, busy: boolean) {
+  return `<div class="soButtons"><button type="button" data-profile aria-expanded="${open}"${busy ? ' disabled' : ''}>${idIcon}<b>${open ? 'Back to actions' : actions.inspect[0]}</b><i></i></button></div>`;
+}
+function companyControls(data: SocialView, active: boolean, busy: boolean, message: string) {
+  if (!active || !socialMore(data, data.selfId).includes('leave')) {
+    const reason = !active
+      ? 'Connection unavailable.'
+      : companySeat(data)
+        ? 'Wait until your squad is back on deck.'
+        : 'You are no longer in a Company.';
+    return `<p class="soStatus" role="status">${text(message || reason)}</p>`;
+  }
+  const party = data.watch?.party ?? [];
+  const mates = data.friends.filter((member) => member.company).map((member) => member.name);
+  const names = [...mates, ...party.map((member) => member.name)];
+  const lead = party.find((member) => member.id === data.watch?.lead?.by);
+  const role = lead ? 'Led by ' + lead.name : data.leads || !mates.length ? 'Company leader' : 'Company member';
+  const note = data.watch?.fill ? ' Auto-fill will switch off.' : '';
+  return `<div class="soRecord"><b>${text(role)}</b>${names.length ? '<span>' + text(names.join(' · ')) + '</span>' : ''}
+  <span>Union membership stays unchanged.${note}</span></div>
+  <div class="soButtons"><button data-social-action="leave" type="button"${busy ? ' disabled' : ''}><b>${busy ? 'Leaving…' : actions.leave[0]}</b><i></i></button></div>
+  ${message ? '<p class="soStatus" role="status">' + text(message) + '</p>' : ''}`;
+}
+
 export function playerDetails(
   data: SocialView,
   id: string,
@@ -197,9 +225,14 @@ export function playerDetails(
   busy: SocialAction | null,
   message: string,
   joining = false,
+  inspecting = false,
 ) {
   const contact = contactById(data, id);
-  if (contact) return watchDetails(data, contact, connected, busy !== null, message);
+  if (contact) {
+    const open = inspecting && contact.bond !== 'blocked';
+    const control = contact.bond === 'blocked' ? '' : profileButton(open, busy !== null);
+    return watchDetails(data, contact, connected, busy !== null, message, control, open);
+  }
   const person = playerById(data, id);
   if (!person) return '<p class="soStatus" role="status">This player is no longer available.</p>';
   const reasons = socialOptions(data, id, connected);
@@ -212,6 +245,31 @@ export function playerDetails(
         ? '<span aria-label="In menu">...</span>'
         : `<span>Level ${person.level}</span>`
       : '';
+  const header = `<div class="soBanner soHero${companyClass(person)}${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
+  <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>`;
+  if (id === data.selfId) return header + companyControls(data, connected, !!busy, message);
+  const control = canInspect(data, id) ? profileButton(inspecting, !!busy) : '';
+  if (inspecting && control) {
+    const here = connected && canReadService(data, id);
+    const record = here && person.service && '@' + person.service.name === id ? publicCard(person.service) : '';
+    const details = [
+      id.startsWith('@') ? id : '',
+      person.vessel,
+      person.company ? 'Company member' : '',
+      data.friends.some((member) => member.id === id && member.friend !== false) ? 'Friend' : '',
+    ].filter(Boolean);
+    const caption = here
+      ? message || 'No public record available.'
+      : data.account !== 'named'
+        ? 'Name your account in Settings to view service records.'
+        : 'Service records are available in the same Sol Court or orbit.';
+    return (
+      header +
+      control +
+      (details.length ? `<div class="soRecord"><span>${text(details.join(' · '))}</span></div>` : '') +
+      (record || `<p class="soStatus" role="status">${text(caption)}</p>`)
+    );
+  }
   const buttons = socialActions
     .map((key) => {
       const action = key === 'invite' && person.inviting ? 'accept' : key;
@@ -225,9 +283,7 @@ export function playerDetails(
         `<button data-social-action="${action}" type="button"${busy ? ' disabled' : ''}><b>${busy === action ? 'Working…' : actionWords(person, action)[0]}</b></button>`,
     )
     .join('');
-  return `<div class="soBanner soHero${companyClass(person)}${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
- <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>
- ${(data.place === 'space' || (data.place === 'orbit' && data.departures)) && data.account === 'named' && data.game.includes(person) && person.service && '@' + person.service.name === id && !person.blocked ? publicCard(person.service) : ''}
+  return `${header}${control}
  <div class="soButtons">${buttons}</div>
  ${more ? `<div class="soMore">${more}</div>` : ''}
  ${message ? `<p class="soStatus" role="status">${text(message)}</p>` : ''}`;
