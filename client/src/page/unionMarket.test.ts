@@ -20,8 +20,12 @@ test('the archive, charter, market and inventory agree on single counts and curr
   pilot.writs = pilot.earned = 9;
   act(state, pilot.id, { type: 'purchase', item: 'banner' });
   desk.view = view(state, pilot.id);
+  desk.view.union!.applications.push(visitor.id);
+  assert.match(members(desk), />1 application</);
+  desk.view.union!.applications.pop();
+  assert.match(market(desk), /aria-label="Union banner · 6 Writs"[^>]*data-stock="6 W"/);
   assert.match(archive(desk), /1 day<.*pledged 1 Credit toward/s);
-  assert.match(invitations(desk), />1 Union ·/);
+  assert.match(invitations(desk), /class="uhNumber">1 Union<\/span> ·/);
   assert.match(equipment(desk), />1 type</);
   desk.slot = 'lamp';
   assert.match(market(desk), /Earn 1 more Writ from/);
@@ -62,7 +66,7 @@ test('a former member can change personal gear and crew without reopening Union 
   function press(row: string, label: string) {
     desk.keys = [];
     const html = equipment(desk);
-    const section = html.split(/<div class="uhRow">|<article>/).find((entry) => entry.includes(row));
+    const section = html.split(/<div class="uhRow"[^>]*>|<article[^>]*>/).find((entry) => entry.includes(row));
     assert.ok(section);
     const target = [...section.matchAll(/data-act="(\d+)"[^>]*>([^<]*)<\/button>/g)].find(
       (match) => match[2] === label,

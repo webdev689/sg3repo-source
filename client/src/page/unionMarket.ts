@@ -3,7 +3,7 @@ import type { Gear, Item, Prop } from '../../../shared/union/types.ts';
 import { options } from '../../../shared/crew/look.ts';
 import { readings } from './unionGear.ts';
 import { art, badge } from './unionArt.ts';
-import { type Desk, heading, text, metric, info, placeName, quantity } from './unionDesk.ts';
+import { type Desk, heading, text, metric, reading, info, placeName, quantity } from './unionDesk.ts';
 
 const armor = (item: Item): item is Gear => gear.includes(item as Gear);
 const gun = (item: Item) => guns.includes(item as Gear);
@@ -24,7 +24,7 @@ function use(desk: Desk, item: Item) {
         { type: 'equip', item },
         undefined,
         false,
-        worn ? '' : 'primary',
+        worn ? '' : 'uhPrimary',
       ) + (crew && desk.counter && desk.tab === 'Market' ? desk.link('Equipment', 'Dress crew') : '')
     );
   }
@@ -50,28 +50,28 @@ export function market(desk: Desk) {
   const owned = armor(item) && have;
   const color = gun(item) ? 'Axis reforged' : armor(item) ? 'Union regalia' : 'Frigate prop';
   return `<div class="uhPair uhMarket"><section>
- ${heading('Unionmaster', offers.length + ' offers')}
+ ${heading('Unionmaster', reading(offers.length) + ' offers')}
  <div class="uhInventory">${offers
    .map((row) => {
      const count = me.owned[row.item] ?? 0;
      return desk.button(fitting(desk, row.item) + '<b>' + text(row.name) + '</b>', () => (desk.slot = row.item), {
        css: 'mkTile',
        selected: row.item === item,
-       label: row.name,
+       label: row.name + ' · ' + (count && armor(row.item) ? 'Owned' : row.cost + ' Writs'),
        note: count && armor(row.item) ? 'Owned' : row.cost + ' W',
      });
    })
    .join('')}</div></section>
- <section><div class="mkProduct"><div class="uhBay">${fitting(desk, item)}</div>
+ <section data-scope="item-${item}"><div class="mkProduct"><div class="uhBay">${fitting(desk, item)}</div>
  <div class="mkLine"><h3>${text(name)}</h3><span class="mkPrice">${cost} Writs</span></div></div>
- <small>${color} · ${have} owned</small><p>${text(detail)}${gun(item) ? ' ' + axis : ''}</p>
+ <small>${color} · ${reading(have)} owned</small><p>${text(detail)}${gun(item) ? ' ' + axis : ''}</p>
  ${armor(item) && gun(item) ? readings(item, me.foundry) : ''}
  ${item === 'starfarer' && !desk.crew.length ? '<p>Recruit a Starfarer to preview this uniform.</p>' : ''}
  <div class="uhActions">
- ${owned ? '' : desk.action('Buy · ' + cost + ' Writs', { type: 'purchase', item }, 'Buy ' + name + ' for ' + cost + ' personal Writs?', cost > me.writs, 'primary')}
+ ${owned ? '' : desk.action('Buy · ' + reading(cost + ' Writs'), { type: 'purchase', item }, 'Buy ' + name + ' for ' + cost + ' personal Writs?', cost > me.writs, 'uhPrimary')}
  ${have ? use(desk, item) : ''}</div>
  ${cost > me.writs && !owned ? `<p>Earn ${quantity(cost - me.writs, 'more Writ')} from daily tasks.</p>` : ''}
- <p>Deep Reach selection changes daily at 00:00 UTC. Gear stays yours. Donated props stay aboard.</p>
+ <p>Deep Reach selection changes daily at ${reading('00:00 UTC')}. Gear stays yours. Donated props stay aboard.</p>
  </section></div>`;
 }
 
@@ -83,7 +83,7 @@ function wardrobe(desk: Desk) {
     .map(({ name, serial }) => {
       const selection = me.dress?.[serial] ?? { outfit: me.equipped.includes('starfarer'), headgear: 0 };
       const { outfit, headgear } = selection;
-      return `<article class="uhWardrobe"><canvas data-recruit="${serial}" width="52" height="67" aria-label="${text(name)}"></canvas><div><div class="uhActions"><b>${text(name)}</b>
+      return `<article class="uhWardrobe" data-scope="wardrobe-${serial}"><canvas data-recruit="${serial}" width="52" height="67" aria-label="${text(name)}"></canvas><div><div class="uhActions"><b>${text(name)}</b>
  ${desk.action(outfit ? 'Restore outfit' : 'Wear Union outfit', { type: 'dress', serial, outfit: !outfit, headgear })}</div>
  <div class="uhActions"><small>Headgear</small>${[
    'Original',
@@ -108,8 +108,8 @@ export function equipment(desk: Desk) {
   const items = [...stock(0), ...stock(1), ...stock(2)];
   function line(item: Prop | Gear) {
     const offer = items.find((row) => row.item === item)!;
-    return `<div class="uhRow">${fitting(desk, item)}<div><b>${text(offer.name)}${armor(item) && me.equipped.includes(item) ? ' · Equipped' : ''}</b>
- <small>${armor(item) ? text(offer.detail) : me.owned[item] + ' × ' + placeName(item)}</small></div>
+    return `<div class="uhRow" data-scope="item-${item}">${fitting(desk, item)}<div><b class="uhItem">${text(offer.name)}${armor(item) && me.equipped.includes(item) ? ' · Equipped' : ''}</b>
+ <small>${armor(item) ? text(offer.detail) : reading(me.owned[item]!) + ' × ' + placeName(item)}</small></div>
  <div class="uhActions">${use(desk, item)}</div></div>`;
   }
   return `<div class="uhPair"><section>${heading('Your inventory', 'Personal')}
@@ -117,7 +117,7 @@ export function equipment(desk: Desk) {
  ${union ? '' : '<p>Your equipment stays with you. Join a Union to display its sigil and donate props.</p>'}
  ${owned.map(line).join('') || '<p>No gear in storage.</p>'}
  ${owned.some(gun) ? `<p>${axis}</p>` : ''}
- ${heading('Props', quantity(furniture.length, 'type'))}${furniture.map(line).join('') || '<p>Your hold is empty.</p>'}
+ ${heading('Props', reading(quantity(furniture.length, 'type')))}${furniture.map(line).join('') || '<p>Your hold is empty.</p>'}
  ${union && desk.counter ? desk.link('Market', 'Shop at the Unionmaster') : ''}</section>
- <section>${heading('Starfarer wardrobe', quantity(desk.crew.length, 'Starfarer'))}${wardrobe(desk)}</section></div>`;
+ <section>${heading('Starfarer wardrobe', reading(quantity(desk.crew.length, 'Starfarer')))}${wardrobe(desk)}</section></div>`;
 }

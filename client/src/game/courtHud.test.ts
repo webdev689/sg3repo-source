@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { conversationPrompt, directory, street } from './courtHud.ts';
+import { test, type TestContext } from 'node:test';
+import { UnionHud } from './unionRoom.ts';
+import { conversationPrompt, directory, promptBounds, street } from './courtHud.ts';
 import { cityGuide, wardAt } from './courtGuide.ts';
-import { destinations, memorialTarget, routeOrder } from './courtDirectory.ts';
+import { destinations, memorialTarget, routeOrder, unionTarget } from './courtDirectory.ts';
 import { courtCaption } from './courtCaption.ts';
 import { gestureBoxes, HomeInput } from './homeInput.ts';
 import { kit } from '../platform/kitSurface.ts';
@@ -10,7 +11,7 @@ import { factions } from '../../../shared/crew/portrait.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 
-test('a stop carries its directory art through the compass, turn cue and speaking prompt', (t) => {
+function recording(t: TestContext) {
   const images: OffscreenCanvas[] = [];
   const labels: string[] = [];
   // Capture the callsign and Signal reads separately so a menu font can't pass for the field font.
@@ -26,9 +27,17 @@ test('a stop carries its directory art through the compass, turn cue and speakin
       },
     ),
   };
+  const opacity: number[] = [];
+  const fonts: string[] = [];
+  const stack: number[] = [];
   const ink = {
-    save() {},
-    restore() {},
+    globalAlpha: 1,
+    save() {
+      stack.push(ink.globalAlpha);
+    },
+    restore() {
+      ink.globalAlpha = stack.pop()!;
+    },
     beginPath() {},
     closePath() {},
     moveTo() {},
@@ -40,7 +49,11 @@ test('a stop carries its directory art through the compass, turn cue and speakin
     fillRect() {},
     createLinearGradient: () => ({ addColorStop() {} }),
     measureText: (text: string) => ({ width: text.length * 5 }),
-    fillText: (text: string) => labels.push(text),
+    fillText: (text: string) => {
+      labels.push(text);
+      opacity.push(ink.globalAlpha);
+      fonts.push(ink.font);
+    },
     drawImage: (image: OffscreenCanvas) => images.push(image),
   } as unknown as Ink;
   const saved = globalThis.OffscreenCanvas;
@@ -55,6 +68,11 @@ test('a stop carries its directory art through the compass, turn cue and speakin
     };
   } as unknown as typeof OffscreenCanvas;
 
+  return { images, labels, opacity, fonts, glyphs, signal, ink };
+}
+
+test('a stop carries its directory art through the compass, turn cue and speaking prompt', (t) => {
+  const { images, labels, glyphs, signal, ink } = recording(t);
   const view = { width: 1280, height: 720, ratio: 1 };
   const mode = { touch: false, padMode: false };
   const art: ImageBitmap[] = [];
@@ -96,6 +114,54 @@ test('a stop carries its directory art through the compass, turn cue and speakin
   assert.ok(labels.includes('ORIN VALE'));
   assert.equal(images.at(-1), hallArt);
   assert.ok(glyphs.join('').includes(destinations[hall]!.role.toUpperCase()));
+});
+
+test('the Union deck uses the ship location rail, full tag, refreshed sigil and Court speech strip', (t) => {
+  const { images, labels, opacity, fonts, glyphs, signal, ink } = recording(t);
+  const house = {
+    name: 'The Last Watch Beyond Europa',
+    tag: 'WAVE',
+    sigil: { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 },
+    ship: { foundry: 'Jovian' as const, planet: 'raum', level: 1, paint: 0, light: 1, props: [] },
+  };
+  const vendor = { id: 'ship-steward', name: 'Steward Pell', role: 'Unionmaster', outfit: 24, lines: [], track: [] };
+  const art: ImageBitmap[] = [];
+  const hud = new UnionHud();
+  const view = { width: 1280, height: 720, ratio: 1 };
+  const city = { view, target: -1, cursor: -1 };
+  const frame = { city, touch: false, padMode: false, time: 5, steady: true, use: false };
+  const avoid = hud.draw(ink, view.width, view.height, frame, house, signal, art, 'Unionmaster', vendor);
+  assert.match(labels[0]!, /^THE LAST.+… \[WAVE\]$/);
+  assert.equal(opacity[0], 1);
+  assert.equal(fonts[0], '11.5px Space, sans-serif');
+  assert.ok(labels.includes('STEWARD PELL'));
+  assert.ok(glyphs.join('').includes('RAUM / UNION DECK'));
+  assert.ok(glyphs.join('').includes('UNIONMASTER'));
+  assert.ok(glyphs.join('').includes('SPEAK'));
+  assert.equal(avoid.length, 2);
+  assert.deepEqual(avoid[1], promptBounds(city, view.width));
+  const [badge, speaker] = images;
+  assert.ok(badge && speaker);
+  images.length = 0;
+  directory(ink, view.width, view.height, { ...city, cursor: unionTarget }, frame, art);
+  assert.equal(images[1 + routeOrder.indexOf(unionTarget)], speaker);
+  images.length = 0;
+  hud.draw(ink, view.width, view.height, { ...frame, padMode: true }, { ...house }, signal, art, 'Sit');
+  assert.equal(images[0], badge);
+  assert.deepEqual(labels.slice(-2), ['A', 'Sit']);
+  images.length = glyphs.length = labels.length = 0;
+  house.sigil.metal++;
+  hud.draw(ink, view.width, view.height, { ...frame, touch: true }, house, signal, art, 'Unionmaster', vendor);
+  assert.notEqual(images[0], badge);
+  assert.ok(glyphs.join('').includes('TAP'));
+  hud.clear();
+  city.view = { width: 632, height: 400, ratio: 2 };
+  labels.length = opacity.length = 0;
+  const boxes = hud.draw(ink, 632, 400, { ...frame, steady: false }, house, signal, art);
+  assert.match(labels[0]!, /… \[WAVE\]$/);
+  assert.ok(opacity[0] > 0 && opacity[0] < 1);
+  assert.equal(boxes.length, 1);
+  assert.ok(boxes[0]!.x + boxes[0]!.w < 632);
 });
 
 test('nearby voices use compact captions across walking layouts', () => {

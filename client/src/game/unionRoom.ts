@@ -10,13 +10,20 @@ import type { raumDraw } from '../gpu/raumDraw.ts';
 import type { UnionPosition } from '../platform/union.ts';
 import { unionLink, type DeckRecall } from '../net/unionLink.ts';
 import { UNION_PLACES } from '../mission/keel/neighbours.ts';
-import { drawPrompt } from '../mission/scene/prompt.ts';
+import { C, type Signal } from '../mission/arms/painter.ts';
+import { fitName } from '../mission/commanderLabels.ts';
+import { gearPlate } from '../mission/scene/gear.ts';
+import { fontFamily } from '../platform/fonts.ts';
+import { UiMotion } from '../platform/uiMotion.ts';
+import { sigilKey } from '../platform/unionSigil.ts';
+import { unionSuffix } from '../platform/unionTags.ts';
+import { patch } from '../platform/unionWear.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import type { CommanderView } from './commanderView.ts';
-import { promptBounds } from './courtHud.ts';
-import { label } from './courtControls.ts';
-import { courtStrip } from './courtDirectory.ts';
+import { actionPrompt, conversationPrompt, locationLabel, promptBounds } from './courtHud.ts';
+import { hubParts } from './courtControls.ts';
+import { courtStrip, unionTarget } from './courtDirectory.ts';
 import { cityGuide, clear } from './courtGuide.ts';
 import { courtSeat } from './courtUse.ts';
 import { courtWalk } from './courtWalk.ts';
@@ -105,48 +112,86 @@ export function dutyAt(index: number, time: number) {
   };
 }
 
-function deckHud(ctx: Ink, w: number, frame: HomeFrame, house: Union, action?: string) {
-  const hud = frame.city;
-  if (!hud) return;
-  const { plate, width, scale } = courtStrip(hud.view);
-  const ratio = w / width;
-  ctx.save();
-  ctx.scale(ratio, ratio);
-  const { x, y, h } = plate;
-  ctx.fillStyle = '#101924e6';
-  ctx.fillRect(x, y, plate.w, h);
-  ctx.fillStyle = '#e2ad61';
-  ctx.fillRect(x, y, 2 * scale, h);
-  label(
-    ctx,
-    house.name + ' [' + house.tag + ']',
-    x + 7 * scale,
-    y + h * 0.33,
-    11 * scale,
-    '#ffdda2',
-    plate.w - 11 * scale,
-  );
-  label(
-    ctx,
-    house.ship!.planet.toUpperCase() + '  /  UNION DECK',
-    x + 7 * scale,
-    y + h * 0.69,
-    9 * scale,
-    '#bde7e8',
-    plate.w - 11 * scale,
-  );
-  if (action) {
-    const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
-    const b = promptBounds(hud, w);
-    drawPrompt(ctx, key + '   ' + action, {
-      left: b.x / ratio,
-      right: (b.x + b.w) / ratio,
-      center: (b.x + b.w / 2) / ratio,
-      top: b.y / ratio,
-      touch: frame.touch,
-    });
+type Art = readonly (ImageBitmap | null)[];
+type DeckFrame = Pick<HomeFrame, 'city' | 'touch' | 'padMode' | 'use' | 'steady' | 'time'>;
+type House = Pick<Union, 'name' | 'tag' | 'sigil' | 'ship'>;
+
+/** The vessel's location rail with its Union in the hull socket. A roster refresh
+ * should not remeasure the name or repaint the insignia on every frame. */
+export class UnionHud {
+  private readonly motion = new UiMotion();
+  private card: { key: string; name: string; badge: OffscreenCanvas } | undefined;
+  private width = 0;
+  private height = 0;
+  clear() {
+    this.motion.clear();
+    this.card = undefined;
   }
-  ctx.restore();
+  private identity(ctx: Ink, house: House, panel: number) {
+    const { sigil, name, tag } = house;
+    const key = [name, tag, sigilKey(sigil), panel].join('|');
+    if (this.card?.key === key) return this.card;
+    const badge = new OffscreenCanvas(26, 26);
+    patch(badge.getContext('2d')!, sigil, 0, 0, 26);
+    ctx.save();
+    const line = fitName(ctx, name.toUpperCase(), '11.5px ' + fontFamily.Space, panel - 53, unionSuffix(name, tag));
+    ctx.restore();
+    this.card = { key, name: line.text, badge };
+    return this.card;
+  }
+  draw(
+    ctx: Ink,
+    w: number,
+    h: number,
+    frame: DeckFrame,
+    house: House,
+    signal: Signal,
+    art: Art,
+    action?: string,
+    vendor?: UnionDeck['vendor'],
+  ) {
+    const hud = frame.city;
+    if (!hud || !house.ship) return [];
+    const { plate, width, scale } = courtStrip(hud.view);
+    const ratio = w / width;
+    const panel = Math.max(121, Math.min(171, Math.floor(plate.w / scale) + 8));
+    const top = plate.y + plate.h / 2 - 18 * scale;
+    const card = this.identity(ctx, house, panel);
+    const planet = house.ship.planet.toUpperCase();
+    const detail = planet + ' / UNION DECK';
+    const avoid = [{ x: plate.x * ratio, y: top * ratio, w: panel * scale * ratio, h: 37 * scale * ratio }];
+    const { motion } = this;
+    if (w !== this.width || h !== this.height) {
+      this.width = w;
+      this.height = h;
+      motion.clear();
+    }
+    motion.begin(frame.time, frame.steady);
+    const part = hubParts(ctx, ratio, motion);
+    part('section', -5, () => {
+      ctx.translate(plate.x, top);
+      ctx.scale(scale, scale);
+      const location = detail.length * 6 <= panel - 51 ? detail : planet + ' / DECK';
+      const pen = locationLabel(ctx, signal, panel, card.name, location, C.gold);
+      gearPlate(pen, 0, 0, 36, 36, C.gold);
+      ctx.drawImage(card.badge, 5, 5);
+    });
+    if (frame.use || !action) motion.forget('speak');
+    if (action) {
+      avoid.push(promptBounds(hud, w));
+      motion.draw(
+        ctx,
+        'speak',
+        () => {
+          if (vendor) conversationPrompt(ctx, w, hud, frame, art, vendor, signal, unionTarget);
+          else actionPrompt(ctx, w, hud, frame, action);
+        },
+        4,
+      );
+    }
+    motion.end();
+    return avoid;
+  }
 }
 
 export class UnionRoom {
@@ -157,6 +202,7 @@ export class UnionRoom {
   private preview = new FittingPreview();
   private actors = new CourtActors(false);
   private plates = new CommanderPlates();
+  private hud = new UnionHud();
   private deck: UnionDeck | undefined;
   private player = entrance();
   private seated: Seat | undefined;
@@ -170,6 +216,7 @@ export class UnionRoom {
     this.scene = scene;
   }
   reset() {
+    this.hud.clear();
     this.preview.clear();
     this.wing = undefined;
     this.watch = -1;
@@ -250,7 +297,7 @@ export class UnionRoom {
     if (clear(deck.city.blocks, point.x, point.z)) Object.assign(this.player, point);
     this.seated = undefined;
   }
-  draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, view: CommanderView) {
+  draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, view: CommanderView, signal: Signal, art: Art) {
     const snapshot = unionLink.current(),
       house = aboard(snapshot);
     if (!house || !snapshot) {
@@ -321,6 +368,17 @@ export class UnionRoom {
     }
     this.scene.draw(target, t, cam, -1, steady, '', 0.67, cast, 0, [staff], deck, this.wing);
     const action = station?.name ?? seat?.name;
+    const avoid = this.hud.draw(
+      ctx,
+      w,
+      h,
+      frame,
+      house,
+      signal,
+      art,
+      action,
+      station?.place === 'vendor' ? deck.vendor : undefined,
+    );
     this.plates.draw(
       ctx,
       w,
@@ -334,10 +392,9 @@ export class UnionRoom {
         ...(frame.safe && { safe: frame.safe }),
         touch: frame.touch,
         steady,
-        avoid: action && frame.city ? [promptBounds(frame.city, w)] : [],
+        avoid,
       },
     );
-    deckHud(ctx, w, frame, house, action);
     return true;
   }
 }

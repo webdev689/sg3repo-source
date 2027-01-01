@@ -66,7 +66,7 @@ interface Line {
 }
 
 /** Keep names at reading size, even where long names and a three-digit level share a phone screen. */
-function fit(ctx: Ink, value: string, font: string, limit: number, suffix = ''): Line {
+export function fitName(ctx: Ink, value: string, font: string, limit: number, suffix = ''): Line {
   ctx.font = font;
   let text = value + suffix;
   let width = ctx.measureText(text).width;
@@ -104,14 +104,14 @@ function label(ctx: Ink, person: CommanderLabel, size: number, limit: number): L
   const space = limit - side - 17;
   const clean = commanderName(person.name);
   if (!clean) return;
-  const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space, suffix(person));
+  const name = fitName(ctx, clean, size + 'px Barlow, sans-serif', space, suffix(person));
   // Earned titles use the same condensed face and authored case as Commander ID.
   // Vessel names share the tab but keep their instrument lettering.
   const award = person.title !== undefined;
   const titleSize = award ? Math.max(12, Math.round(size * 0.84)) : Math.max(9, Math.round(size * 0.63));
   const caption = commanderName(person.title ?? person.vessel);
   const face = award ? 'px Barlow, sans-serif' : 'px DM, monospace';
-  const title = caption ? fit(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
+  const title = caption ? fitName(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
   const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
   return { name, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };

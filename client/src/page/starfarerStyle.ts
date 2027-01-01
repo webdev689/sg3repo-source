@@ -1,6 +1,9 @@
 // Shared by the campaign pause panel and the isolated crew deployment.
 import { starfarerSurface } from './starfarerSurface.ts';
 
+export const inspectionCloseInk = `min-height:2.45em;padding:0 .8em;gap:.75em;font:.96em/1 var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--text);border-color:#486078`;
+export const inspectionCrossInk = `width:1em;aspect-ratio:1;background:linear-gradient(45deg,transparent 43%,currentColor 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,currentColor 43% 57%,transparent 57%)`;
+
 export const starfarerStyle = `
 #pause .sfProfile :is(.pDock,.pHead){cursor:pointer}
 #pause .sfBody{position:absolute;bottom:14%;height:79%;max-width:85%;object-fit:contain;object-position:bottom;filter:drop-shadow(.13em .2em 0 #03091188)}
@@ -17,8 +20,8 @@ export const starfarerStyle = `
 #pause .sfTop{display:flex;align-items:center;justify-content:space-between;background:var(--plate);border-bottom:1px solid #64798a;box-shadow:var(--raised);padding:0 1.32em;position:sticky;top:0;z-index:2;min-height:4em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#fundTitle,#evTitle,#tiTitle,#soTitle,#foTitle){display:flex;align-items:center;gap:.54em;font-size:2.04em;letter-spacing:.04em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#fundTitle,#evTitle,#tiTitle,#soTitle,#foTitle) .sfIdIcon{color:var(--gold);width:1.03em}
-#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose){min-height:2.45em;padding:0 .8em;gap:.75em;font:.96em/1 var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--text);border-color:#486078}
-#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose) i{width:1em;aspect-ratio:1;background:linear-gradient(45deg,transparent 43%,currentColor 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,currentColor 43% 57%,transparent 57%)}
+#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose){${inspectionCloseInk}}
+#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose) i{${inspectionCrossInk}}
 #pause .sfSpread{display:grid;grid-template-columns:42% 1fr;background:linear-gradient(115deg,#273747,#0a121b 40%);padding:.66em;gap:.66em}
 #pause .sfPaper{display:flex;flex-direction:column;gap:.8em;color:#192735;padding:1.1em 1.32em 1.1em 1.85em;position:relative;isolation:isolate;overflow:hidden}
 #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#fundCard,#evCard,#tiCard,#soCard) .sfPaper small{color:#425360;font-size:.81em}

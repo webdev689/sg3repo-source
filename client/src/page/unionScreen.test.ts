@@ -126,6 +126,10 @@ test('room plans show the exact prop quote, respond to a concurrent purchase and
   hall.show({ kind: 'union', place: 'layout', revision: 4, view: view(state, actor.id), done: 'furnish' });
   assert.equal(actor.writs, 35);
   assert.doesNotMatch(page.body.textContent, /Empty deck/);
+  const firstTile = page.find('.uhDeck button');
+  firstTile.focus();
+  page.press('Tab');
+  assert.equal(page.activeElement, button('Arrange in 3D'));
   button('Arrange in 3D').click();
   assert.ok(page.activeElement.closest('.uhTray'));
   assert.ok(page.find('#unionHall').hasAttribute('data-fitting'));
@@ -138,6 +142,7 @@ test('room plans show the exact prop quote, respond to a concurrent purchase and
   assert.equal(choices.at(-1)?.draft?.turn, 1);
   page.press('Escape');
   assert.equal(page.find('#unionHall').hasAttribute('data-fitting'), false);
+  assert.equal(page.activeElement, button('Arrange in 3D'));
   assert.equal(choices.at(-1)?.action, 'preview');
   assert.equal(choices.at(-1)?.draft, undefined);
   hall.dispose();
@@ -338,4 +343,80 @@ test('the charter edits published designs by layer and keeps the draft across ta
   assert.match(page.body.textContent, /6M2-D134/);
   assert.equal(state.unions['LUNA']!.sigil.mark, 11);
   hall.dispose();
+});
+
+test('focus follows a commander through roster changes, confirmation, refresh and dismissal', () => {
+  const page = openPage();
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: class Input extends Piece {} });
+  page.body.innerHTML = '<button id="opener">Union services</button>';
+  const opener = page.find('#opener');
+  opener.focus();
+  const state = createRegistry(1);
+  for (const id of ['captain', 'first', 'second']) {
+    register(state, { id, ai: false, name: id === 'captain' ? 'Holder' : 'Echo', foundry: 'Crimson', credits: 850 });
+    if (id === 'captain') {
+      act(state, id, { type: 'apply' });
+      act(state, id, { type: 'found', tag: 'LUNA', name: 'Luna Watch', sigil: { base: 1, mark: 1, tint: 1 } });
+    } else {
+      act(state, 'captain', { type: 'invite', id });
+      act(state, id, { type: 'accept', tag: 'LUNA' });
+    }
+  }
+  const choices: UnionChoice[] = [];
+  const hall = unionScreen(
+    (choice) => choices.push(choice),
+    () => {},
+    () => {},
+  );
+  const show = (revision: number) =>
+    hall.show({ kind: 'union', place: 'social', revision, view: view(state, 'captain') });
+  const remove = () => page.find('[data-scope="member-second"] .danger');
+  show(1);
+  assert.ok(hall.openTab('Members'));
+  assert.match(page.find('[data-scope="member-second"]').getAttribute('aria-label') ?? '', /Echo/);
+  page.press('PageDown');
+  assert.equal(page.find('.uhPage').scrollTop, 72);
+  remove().focus();
+  act(state, 'first', { type: 'leave' });
+  show(2);
+  assert.equal(page.activeElement, remove());
+  remove().click();
+  assert.equal(page.activeElement, page.find('.uhCancel'));
+  page.press('Tab');
+  assert.equal(page.activeElement.textContent, 'Confirm');
+  show(2);
+  assert.equal(page.activeElement.textContent, 'Confirm');
+  page.press('Tab');
+  assert.equal(page.activeElement, page.find('.uhCancel'));
+  page.press('Escape');
+  assert.equal(page.activeElement, remove());
+  assert.equal(page.find('.uhPage').scrollTop, 72);
+  const tap = (button: number) => {
+    hall.pad(null);
+    hall.pad({
+      standard: true,
+      axes: [],
+      buttons: [],
+      pressed: Array.from({ length: 16 }, (_unused, index) => index === button),
+    });
+  };
+  tap(7);
+  assert.equal(page.find('.uhPage').scrollTop, 144);
+  assert.ok(page.find('#unionHall').hasAttribute('data-pad'));
+  tap(0);
+  assert.equal(page.activeElement, page.find('.uhCancel'));
+  tap(1);
+  assert.equal(page.activeElement, remove());
+  remove().click();
+  page.find('.uhCurtain').click();
+  assert.equal(page.activeElement, remove());
+  remove().click();
+  show(3);
+  assert.equal(page.activeElement, remove());
+  assert.equal(choices.length, 0);
+  page.press('i');
+  assert.equal(choices.at(-1)?.action, 'close');
+  assert.equal(page.find('#unionHall').hasAttribute('data-pad'), false);
+  hall.dispose();
+  assert.equal(page.activeElement, opener);
 });

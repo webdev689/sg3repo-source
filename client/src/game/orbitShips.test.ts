@@ -346,10 +346,10 @@ test('a solo bridge without a Company sees the local Union frigate, escorts and 
     assert.equal(seen[1]?.vessel, 'Beetle');
     assert.deepEqual(seen[1]?.unionSigil, sigil);
     assert.deepEqual(
-      orbit.names([0, 1.6, 0]).map(({ name, tag }) => [name, tag]),
+      orbit.names([0, 1.6, 0]).map(({ name, tag, vessel }) => [name, tag, vessel]),
       [
-        ['Fireflies', 'HOME'],
-        ['Ada', 'HOME'],
+        ['Fireflies', 'HOME', 'Jovian frigate'],
+        ['Ada', 'HOME', 'Beetle'],
       ],
     );
     orbit.frame(berth, true, false, null, { planet: 'tern' });

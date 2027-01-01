@@ -2,7 +2,9 @@ import type { UnionChoice, UnionSaid, HullPortrait } from '../platform/union.ts'
 import { updateUnionTags } from '../platform/unionTags.ts';
 import type { Pad } from '../platform/input.ts';
 import type { PanelCue } from './panelSound.ts';
-import { arrive } from './pageMotion.ts';
+import { arrive, fadingControl, removeAfterClose } from './pageMotion.ts';
+import { dismissInspection, REACHED, restoreInspection, showInspection } from './inspect.ts';
+import { closeCaption } from './starfarerCard.ts';
 import { marketMark } from './marketArt.ts';
 import { Desk, type Tab, text, metric } from './unionDesk.ts';
 import { printHull, badge } from './unionArt.ts';
@@ -82,7 +84,7 @@ const notices: Record<NonNullable<UnionSaid['done']>, string> = {
 function body(desk: Desk, close: () => void, retry: () => void) {
   const { view } = desk;
   desk.keys = [];
-  const exit = desk.button('Close', close, { css: 'uhQuit' });
+  const exit = desk.button(closeCaption, close, { css: 'uhQuit', label: 'Close Union services' });
   if (!view)
     return `<section class="uhLoading" role="status"><h2>Unionmaster</h2><p>${text(desk.notice || 'Checking Union records…')}</p>${desk.failed ? desk.button('Retry', retry) : ''}${exit}</section>`;
   const { union, me } = view;
@@ -107,18 +109,18 @@ function body(desk: Desk, close: () => void, retry: () => void) {
  <header>${union ? badge(union.sigil) : marketMark(me.foundry)}
  <div class="uhTitle"><small>${location}</small><h1>${title}</h1></div>
  <div class="uhAccount"><small>${me.rank === 'Member' && !union ? 'Commander' : me.rank}</small><b>${desk.who(me.id)}</b></div>
- <div><small>Credits</small><b>${metric(me.credits)}</b></div>
- <div><small>Writs</small><em>${metric(me.writs)}</em></div>${exit}</header>
+ <div class="uhBalance"><small>Credits</small><b>${metric(me.credits)}</b></div>
+ <div class="uhBalance"><small>Writs</small><em>${metric(me.writs)}</em></div>${exit}</header>
  <nav data-scroll="nav" aria-label="Union services">${nav}</nav>
  <div class="uhPage" data-scroll="page">${sheets[desk.tab](desk)}</div>
  <footer><span role="status" class="${desk.failed ? 'uhAlert' : ''}">${text(status) || 'Union registry · ' + location}</span>
  ${desk.failed ? desk.button('Refresh', retry) : ''}${me.aboard && desk.place !== 'equipment' ? desk.action('Disembark', { type: 'exit' }) : ''}</footer></div>
  ${
    confirm
-     ? `<div class="uhCurtain"><section role="alertdialog" aria-labelledby="uhPrompt"><small>Unionmaster</small>
- <h2 id="uhPrompt">${text(confirm.message)}</h2><div class="uhActions">
+     ? `<div class="uhCurtain"><section role="alertdialog" aria-modal="true" aria-labelledby="uhPrompt"><h2>Unionmaster</h2>
+ <p id="uhPrompt">${text(confirm.message)}</p><div class="uhActions">
  ${desk.button('Cancel', () => (desk.confirm = undefined), { css: 'uhCancel' })}
- ${desk.button('Confirm', () => desk.send(confirm.action), { css: 'primary' })}</div></section></div>`
+ ${desk.button('Confirm', () => desk.send(confirm.action), { css: 'uhPrimary' })}</div></section></div>`
      : ''
  }`;
 }
@@ -140,6 +142,26 @@ function patch(section: HTMLElement, fresh: HTMLElement, field: HTMLInputElement
   while (matching.nextSibling) keep.after(matching.parentNode!.lastChild!);
 }
 
+// Row order changes with every arrival. Never bind keyboard focus to the ordinal
+// of a command, especially a dismissal or transfer with the same label on each row.
+const stops = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>(REACHED + ',input:enabled')].filter(
+    (item) => item.offsetWidth && !fadingControl(item),
+  );
+function focusKey(item: Element | null) {
+  if (!(item instanceof HTMLElement) || !item.matches('button,input')) return '';
+  const scope = item.closest<HTMLElement>('[data-scope]')?.dataset.scope ?? (item.closest('nav') ? 'tabs' : '');
+  const name = item.dataset.model ?? item.getAttribute('aria-label') ?? item.textContent ?? '';
+  return scope + ':' + name.split(' · ')[0];
+}
+function readPage(root: HTMLElement, direction: number) {
+  const active = document.activeElement?.closest<HTMLElement>('.uhLayers,.uhSystems');
+  const pane =
+    root.querySelector<HTMLElement>('.uhCurtain') ??
+    (active && active.scrollHeight > active.clientHeight ? active : root.querySelector<HTMLElement>('.uhPage'));
+  if (pane) pane.scrollTop += direction * pane.clientHeight * 0.72;
+}
+
 export function unionScreen(
   choose: (choice: UnionChoice) => void,
   sound: (cue: PanelCue) => void,
@@ -155,7 +177,10 @@ export function unionScreen(
   let lastDraft: string | undefined;
   let page: Tab | undefined;
   let wasPrompt = false;
-  let previous: HTMLElement | null = null;
+  let previous: HTMLButtonElement | null = null;
+  let promptOpener = '',
+    deckOpener = '';
+  const scroll = new Map<string, [number, number]>();
   let buttons: readonly boolean[] = [];
   let stick = 0;
   let revision: number | undefined;
@@ -178,18 +203,14 @@ export function unionScreen(
       render();
     } else close();
   }
-  function render(typing = false) {
+  function render(typing = false, trigger?: HTMLElement) {
     const content = root?.querySelector<HTMLElement>('.uhContent');
     if (!content) return;
-    const current = document.activeElement;
+    const current = trigger ?? document.activeElement;
     const editing = current instanceof HTMLInputElement && content.contains(current) ? current : null;
-    const active = current instanceof HTMLElement ? current.dataset.act : undefined;
-    const label = current?.getAttribute('aria-label');
-    const scroll = Array.from(content.querySelectorAll<HTMLElement>('[data-scroll]'), (element) => ({
-      name: element.dataset.scroll,
-      left: element.scrollLeft,
-      top: element.scrollTop,
-    }));
+    const key = focusKey(current);
+    for (const element of content.querySelectorAll<HTMLElement>('[data-scroll]'))
+      scroll.set(element.dataset.scroll!, [element.scrollLeft, element.scrollTop]);
     const output = body(desk, close, retry);
     const draft = draftAt(desk);
     const next = JSON.stringify(draft);
@@ -197,49 +218,53 @@ export function unionScreen(
       lastDraft = next;
       choose({ kind: 'union', action: 'preview', ...(draft && { draft }) });
     }
-    const changing = fitting !== (!!draft && !desk.confirm);
-    fitting = !!draft && !desk.confirm;
-    if (fitting) root!.setAttribute('data-fitting', '');
-    else if (root!.hasAttribute?.('data-fitting')) root!.removeAttribute('data-fitting');
+    const changing = fitting !== !!draft;
+    fitting = !!draft;
+    root!.toggleAttribute('data-fitting', fitting && !desk.confirm);
     const changed = page !== desk.tab;
-    if (typing && editing && !changed && !changing) {
+    if (changed) for (const name of scroll.keys()) if (name !== 'nav') scroll.delete(name);
+    if (changing && fitting) deckOpener = key;
+    if (desk.confirm && !wasPrompt) promptOpener = key;
+    const patching = typing && !changed && !changing && !desk.confirm && editing;
+    if (patching) {
       const fresh = document.createElement('div');
       fresh.innerHTML = output;
-      patch(content, fresh, editing);
+      patch(content, fresh, patching);
     } else content.innerHTML = output;
     if (desk.view && (desk.tab === 'Equipment' || desk.tab === 'Market')) fitGear(content, desk, coat);
     const canvas = content.querySelector<HTMLCanvasElement>('[data-paint]');
     if (model && canvas && model.foundry === desk.view?.union?.foundry)
       printHull(canvas, model, Number(canvas.dataset.paint));
     const button = (selector: string) => content.querySelector<HTMLElement>(selector);
-    for (const pos of scroll) {
-      const scroller = button(`[data-scroll="${pos.name}"]`);
-      if (scroller && (!changed || pos.name === 'nav')) scroller.scrollTo(pos.left, pos.top);
+    for (const element of content.querySelectorAll<HTMLElement>('[data-scroll]')) {
+      const saved = scroll.get(element.dataset.scroll!);
+      if (saved) [element.scrollLeft, element.scrollTop] = saved;
     }
-    if (!typing || !editing || changed || changing) {
-      const same =
-        label && !changed && !changing && !desk.confirm
-          ? [...content.querySelectorAll<HTMLElement>('button[aria-label]:enabled')].find(
-              (item) => item.getAttribute('aria-label') === label,
-            )
-          : undefined;
+    for (const group of content.querySelectorAll<HTMLElement>('[data-scope]')) {
+      const subject = group.querySelector('b,h3') ?? group.children[0];
+      if (!subject?.textContent) continue;
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', subject.textContent);
+    }
+    if (!patching) {
+      const wanted = changed ? '' : wasPrompt && !desk.confirm ? promptOpener : changing && !fitting ? deckOpener : key;
+      const same = wanted && stops(content).find((item) => focusKey(item) === wanted);
       const target = desk.confirm
-        ? button('.uhCancel')
-        : fitting
-          ? (!changing && button(`[data-act="${active}"]:enabled`)) || button('.uhTray button')
-          : changed || changing || wasPrompt
-            ? button('nav [aria-pressed=true]')
-            : (same ??
-              button(`[data-act="${active}"]:enabled`) ??
-              button('nav [aria-pressed=true]') ??
-              button('.uhQuit'));
+        ? (wasPrompt && same) || button('.uhCancel')
+        : same || (fitting ? button('.uhTray button') : (button('nav [aria-pressed=true]') ?? button('.uhQuit')));
       target?.focus({ preventScroll: true });
-      if (changed) target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (changed || changing || wasPrompt !== !!desk.confirm)
+        target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    if (page && changed && !desk.confirm) {
+      const next = button('.uhPage');
+      if (next) arrive(next, true);
     }
     wasPrompt = !!desk.confirm;
     page = desk.tab;
   }
   function enter() {
+    document.getElementById('unionHall')?.remove();
     root = document.createElement('dialog');
     root.id = 'unionHall';
     root.setAttribute('aria-label', 'Union services');
@@ -249,9 +274,10 @@ export function unionScreen(
     content.className = 'uhContent';
     root.append(style, content);
     (document.getElementById('stage') ?? document.body).append(root);
-    previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previous = document.activeElement instanceof HTMLButtonElement ? document.activeElement : null;
     listeners = new AbortController();
     const options = { signal: listeners.signal };
+    root.addEventListener('pointerdown', () => root?.removeAttribute('data-pad'), options);
     root.addEventListener(
       'cancel',
       (event) => {
@@ -264,7 +290,22 @@ export function unionScreen(
       'keydown',
       (event) => {
         event.stopPropagation();
-        if (
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        root!.removeAttribute('data-pad');
+        const { key } = event;
+        const field = event.target instanceof HTMLInputElement;
+        if (key === 'Escape' || (!field && (dismissInspection(key) || key === 'Backspace'))) {
+          event.preventDefault();
+          if (!event.repeat) back();
+        } else if (key === 'Tab') {
+          event.preventDefault();
+          traverse(root!, event.shiftKey ? -1 : 1, false, true);
+        } else if (field) return;
+        else if (key === 'PageDown' || key === 'PageUp') {
+          event.preventDefault();
+          readPage(root!, key === 'PageDown' ? 1 : -1);
+        } else if (event.repeat && (key === 'Enter' || key === ' ')) event.preventDefault();
+        else if (
           desk.arranging &&
           !desk.confirm &&
           ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyR', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
@@ -281,10 +322,7 @@ export function unionScreen(
               Number(k === 'KeyS' || k === 'ArrowDown') - Number(k === 'KeyW' || k === 'ArrowUp'),
             );
           render();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          back();
-        } else if (!(event.target instanceof HTMLInputElement) && event.key.startsWith('Arrow')) {
+        } else if (key.startsWith('Arrow')) {
           event.preventDefault();
           const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
           traverse(root!, direction, event.key === 'ArrowUp' || event.key === 'ArrowDown');
@@ -297,26 +335,10 @@ export function unionScreen(
       (event) => {
         const target = event.target;
         if (!(target instanceof HTMLInputElement) || (event instanceof InputEvent && event.isComposing)) return;
-        switch (target.dataset.model ?? '') {
-          case 'query':
-            desk.query = target.value;
-            desk.page = 0;
-            break;
-          case 'name':
-            desk.name = target.value;
-            break;
-          case 'code':
-            desk.code = target.value;
-            break;
-          case 'tag':
-            desk.tag = target.value;
-            break;
-          case 'pledge':
-            desk.pledge = target.value;
-            break;
-          default:
-            return;
-        }
+        const key = target.dataset.model;
+        if (key !== 'query' && key !== 'name' && key !== 'code' && key !== 'tag' && key !== 'pledge') return;
+        desk[key] = target.value;
+        if (key === 'query') desk.page = 0;
         render(true);
       },
       options,
@@ -324,24 +346,37 @@ export function unionScreen(
     root.addEventListener(
       'click',
       (event) => {
-        const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-act]');
-        if (!button || button.disabled) return;
+        if (!(event.target instanceof Element)) return;
+        if (event.target.matches('.uhCurtain')) return back();
+        if (event.target === root) {
+          const box = event.target.getBoundingClientRect();
+          if (
+            event.clientX < box.left ||
+            event.clientX > box.right ||
+            event.clientY < box.top ||
+            event.clientY > box.bottom
+          )
+            back();
+          return;
+        }
+        const button = event.target.closest<HTMLButtonElement>('button[data-act]');
+        if (!button || button.disabled || fadingControl(button)) return;
         const invoke = desk.keys[Number(button.dataset.act)];
         if (invoke) {
           const tile = button.closest('.uhMarket .mkTile');
           sound('menu.move');
           invoke();
-          render();
-          if (tile && window.matchMedia('(max-width:690px)').matches)
+          render(false, button);
+          if (tile && event.detail && window.matchMedia('(max-width:690px)').matches)
             root?.querySelector('.mkProduct')?.scrollIntoView({ block: 'start' });
         }
       },
       options,
     );
-    root.showModal();
+    showInspection(root);
     focus(true);
     sound('menu.open');
-    arrive(content);
+    arrive(content, true);
   }
   function show(said: UnionSaid) {
     if (said.tags) updateUnionTags(said.tags);
@@ -352,12 +387,15 @@ export function unionScreen(
       if (root) {
         listeners?.abort();
         listeners = undefined;
+        root.removeAttribute('data-fitting');
         root.close();
-        root.remove();
+        removeAfterClose(root);
+        scroll.clear();
+        promptOpener = deckOpener = '';
         root = undefined;
         page = undefined;
         lastDraft = undefined;
-        previous?.focus({ preventScroll: true });
+        restoreInspection(previous);
         previous = null;
         desk = new Desk();
         buttons = [];
@@ -457,11 +495,15 @@ export function unionScreen(
           Math.max(Math.abs(x), Math.abs(y)) < 0.55 ? 0 : Math.abs(x) > Math.abs(y) ? Math.sign(x) : Math.sign(y) * 2;
         const direction = tilt === stick ? 0 : tilt;
         stick = tilt;
+        if (direction || held.some((down, index) => down && !buttons[index])) root.setAttribute('data-pad', '');
         if (tap(1) || tap(9)) back();
-        else if (tap(0) && document.activeElement instanceof HTMLElement) document.activeElement.click();
-        else if (tap(12) || tap(14)) traverse(root, -1, !!tap(12));
+        else if (tap(6) || tap(7)) readPage(root, tap(6) ? -1 : 1);
+        else if (tap(0)) {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && root.contains(active) && !fadingControl(active)) active.click();
+        } else if (tap(12) || tap(14)) traverse(root, -1, !!tap(12));
         else if (tap(13) || tap(15)) traverse(root, 1, !!tap(13));
-        else if (fitting && (direction || tap(2))) {
+        else if (fitting && !desk.confirm && (direction || tap(2))) {
           if (tap(2)) desk.turn = (desk.turn + 1) % 4;
           else adjust(desk, Math.abs(direction) === 1 ? direction : 0, Math.abs(direction) === 2 ? direction / 2 : 0);
           render();
@@ -479,26 +521,26 @@ export function unionScreen(
 
 // A deck has 13 columns including an inaccessible centre aisle. The vendor
 // inventory and destination list instead use the columns which fit the screen.
-function traverse(root: HTMLElement, step: number, vertical: boolean) {
-  const nodes = [...root.querySelectorAll<HTMLElement>('button:enabled,input')].filter(
-    (element) => !element.closest('[inert]'),
-  );
+function traverse(root: HTMLElement, step: number, vertical: boolean, tab = false) {
+  const nodes = stops(root);
   if (!nodes.length) return;
   const current = document.activeElement as HTMLElement;
   const index = nodes.indexOf(current);
-  let next = index + step;
-  const grid = vertical && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices');
-  if (vertical && step > 0 && current?.closest('nav')) {
+  let next = index < 0 ? (step < 0 ? nodes.length - 1 : 0) : index + step;
+  const grid = (tab || vertical) && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices');
+  if (tab && grid) {
+    while (nodes[next] && grid.contains(nodes[next]!)) next += step;
+  } else if (vertical && step > 0 && current?.closest('nav')) {
     const content = root.querySelector<HTMLElement>('.uhPage button:enabled,.uhPage input');
     if (content) next = nodes.indexOf(content);
   } else if (grid) {
     const columns = grid.matches('.uhDeck') ? 12 : getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    const stops = grid.querySelectorAll('button:enabled');
-    const first = nodes.indexOf(stops[0] as HTMLElement);
-    const end = first + stops.length;
+    const cells = nodes.filter((node) => grid.contains(node));
+    const first = nodes.indexOf(cells[0]!);
+    const end = first + cells.length;
     const offset = index + step * columns;
     // On a partly filled last row, choose its final tile before leaving the grid.
-    const last = first + Math.floor((stops.length - 1) / columns) * columns;
+    const last = first + Math.floor((cells.length - 1) / columns) * columns;
     next = Math.max(first - 1, Math.min(offset, index < last ? end - 1 : end));
   }
   const target = nodes[(next + nodes.length) % nodes.length];

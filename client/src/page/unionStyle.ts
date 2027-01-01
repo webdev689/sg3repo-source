@@ -1,6 +1,8 @@
 import { artAt } from '../platform/art.ts';
 import { panelInk } from './panelInk.ts';
-import { surfaceInk } from './starfarerSurface.ts';
+import { focusInk, tabInk } from './pauseStyle.ts';
+import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
+import { inspectionActionInk, selectedTabInk, weaponBayInk, surfaceInk } from './starfarerSurface.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { marketStyle } from './marketStyle.ts';
 
@@ -8,22 +10,30 @@ import { marketStyle } from './marketStyle.ts';
 export const unionStyle = `
 #unionHall{
  ${panelInk}${surfaceInk}
- color:var(--text);background:transparent;position:fixed;inset:0;overflow:hidden;
- margin:auto;padding:0;width:min(96vw,93em);height:min(94dvh,57em);max-height:100dvh;max-width:100vw;border:0;
- font:clamp(12px,min(1.25vw,1.82dvh),32px)/1.34 var(--label);text-align:left;
+ color:var(--text);background:transparent;position:fixed;overflow:hidden;
+ inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ margin:auto;padding:0;width:min(96vw,93em);height:min(94dvh,57em);border:0;
+ max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+ font:clamp(12px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);text-align:left;
  touch-action:manipulation;letter-spacing:0;pointer-events:auto;user-select:none;-webkit-user-select:none;cursor:default;
 }
 #unionHall::backdrop{background:#020611c7}
 #unionHall,#unionHall *{box-sizing:border-box}
-#unionHall *{min-width:0;scrollbar-width:thin;scrollbar-color:#64798e var(--hard)}
+#unionHall *{min-width:0;scrollbar-width:thin;scrollbar-color:#526c84 var(--hard)}
 #unionHall .uhContent{height:100%;padding:.17em;background:var(--rail);clip-path:var(--cut)}
 #unionHall .uhFrame,#unionHall .uhLoading{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;
  clip-path:var(--cut);background:var(--grain),radial-gradient(ellipse at 14% -8%,#243c54,transparent 65%),linear-gradient(126deg,#0d1827,#060f1a 75%,#182838)}
 #unionHall :is(h1,h2,h3,small,b,em,p,strong,fieldset,legend){margin:0;font-style:normal;font-weight:400}
-#unionHall :is(h1,h2,h3){font:2.1em/1.04 var(--title);letter-spacing:.024em;text-transform:uppercase;overflow-wrap:anywhere}
-#unionHall h3{font-size:1.55em}
-#unionHall p{font-size:1.03em;color:var(--muted);margin:.75em 0;line-height:1.45}
-#unionHall small{display:block;color:var(--muted);font:.84em/1.35 var(--reading);text-transform:uppercase;letter-spacing:.035em}
+#unionHall :is(h1,h2,h3){font:2em/1.05 var(--title);letter-spacing:${kit.headingTrack}em;text-transform:uppercase;overflow-wrap:anywhere}
+#unionHall h3{font-size:1.62em}
+#unionHall p{font:1.04em/1.42 var(--label);color:var(--muted);margin:.75em 0}
+#unionHall small{display:block;color:var(--muted);font:.9em/1.3 var(--label);text-transform:uppercase;letter-spacing:.055em}
+#unionHall :is(.uhNumber,[data-model=pledge],[data-model=code]){font-family:var(--reading);letter-spacing:0}
+#unionHall .uhItem{font:1.36em/1.05 var(--title);text-transform:uppercase;letter-spacing:${kit.headingTrack}em}
+#unionHall .uhBalance{flex:none}
+#unionHall button.uhQuit{${inspectionCloseInk};flex:none;min-height:max(36px,2.45em)}
+#unionHall .uhQuit i{${inspectionCrossInk}}
 #unionHall b{font-size:1.08em;overflow-wrap:anywhere}
 #unionHall em{color:var(--ice)}
 #unionHall :is(button,input){
@@ -31,13 +41,13 @@ export const unionStyle = `
  display:inline-flex;align-items:center;justify-content:center;gap:.44em;min-height:max(36px,2.68em);padding:.45em 1em;position:relative;
  font:1em/1.15 var(--label);letter-spacing:.012em;text-transform:none;appearance:none;text-shadow:none;touch-action:manipulation;cursor:pointer}
 #unionHall input{display:block;background:var(--hard);box-shadow:var(--socket);font-size:max(16px,1em);flex:1;cursor:text;user-select:text;-webkit-user-select:text}
-#unionHall input::placeholder{color:var(--muted)}
+#unionHall input::placeholder{color:var(--muted);font:1em/1.2 var(--label);letter-spacing:0}
 #unionHall button:disabled{opacity:.45;cursor:default}
-#unionHall button.primary{background:linear-gradient(${kit.action.join(',')});color:${kit.actionText};border-color:${kit.actionEdge.join(' ')}}
-#unionHall .danger,#unionHall .uhAlert{color:#ffb4a6}
-#unionHall button:enabled:hover{border-color:var(--gold);filter:brightness(1.15)}
-#unionHall :is(button,input):focus-visible{outline:2px solid #fff1bd;outline-offset:-3px}
-#unionHall button:enabled:active{filter:brightness(1.35)}
+#unionHall button.uhPrimary{${inspectionActionInk};font:1.06em/1.12 var(--label);gap:.56em;text-transform:uppercase}
+#unionHall button.danger{background:linear-gradient(#492b2d,#251c23);color:#ffc4ae}
+#unionHall .uhAlert{color:#ffc4ae}
+@media(hover:hover){#unionHall button:enabled:hover{border-color:var(--gold);filter:brightness(1.17)}}
+#unionHall button:enabled:active{filter:brightness(1.35);box-shadow:var(--socket);transform:translateY(1px)}
 #unionHall :is(header,nav,footer,.uhActions,.uhHeading,.uhStats,.uhRow,.uhRecord,.uhSwatches){display:flex;align-items:center;gap:.65em}
 #unionHall .uhFrame>header{padding:1em 1.75em;background:var(--grain),linear-gradient(115deg,${kit.header.join(',')});gap:1.6em;box-shadow:inset 0 1px #c6e6ff44}
 #unionHall header svg{width:3.6em;flex:none;filter:drop-shadow(0 .18em .16em #020710)}
@@ -46,26 +56,28 @@ export const unionStyle = `
 #unionHall header h1{font-size:2.32em}
 #unionHall header .uhAccount{max-width:28%}
 #unionHall header small{margin-bottom:.16em}
-#unionHall header>div:not(.uhTitle,.uhAccount) :is(b,em){font:1.22em var(--reading)}
-#unionHall header>div:not(.uhAccount) b{color:var(--gold)}
+#unionHall header .uhBalance :is(b,em){font:1.22em var(--reading)}
+#unionHall header .uhBalance b{color:var(--gold)}
 #unionHall nav{gap:0;overflow:auto;background:linear-gradient(${kit.nav.join(',')});border-block:1px solid #030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
-#unionHall nav button{flex:1 0 auto;border:none;border-right:1px solid #314555;box-shadow:none;background:transparent;min-height:max(39px,3.26em)}
-#unionHall button[aria-pressed=true]{background:linear-gradient(${kit.tab.join(',')});color:${kit.tabText};box-shadow:inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e}
+#unionHall nav button{${tabInk};flex:1 0 auto;min-height:39px;padding:0 .56em}
+#unionHall nav button+button:before{content:'';position:absolute;left:0;height:44%;width:1px;background:var(--line)}
+#unionHall button[aria-pressed=true]{${selectedTabInk}}
 #unionHall footer{padding:.35em 1.6em;background:#04101cc2;border-top:1px solid var(--line);min-height:3.05em;justify-content:space-between}
-#unionHall footer span{color:var(--ice)}
+#unionHall footer span:not(.uhAlert){color:var(--ice)}
+#unionHall footer span{overflow-wrap:anywhere;max-height:3.6em;overflow:auto}
 #unionHall footer button{min-height:max(34px,2.3em)}
 #unionHall .uhPage{padding:1.3em 1.65em 1.7em;overflow:auto;overscroll-behavior:contain}
 #unionHall .uhPair{display:grid;grid-template-columns:1fr 1.22fr;gap:2em;min-height:100%}
 #unionHall .uhHeading{margin:.55em 0 .8em}
 #unionHall .uhHeading:not(:first-child){margin-top:1.3em}
 #unionHall .uhHeading:before{content:'';height:1.3em;width:.26em;background:linear-gradient(${kit.slash.join(',')});transform:skewX(-11deg)}
-#unionHall .uhHeading h2{font-size:1.76em}
+#unionHall .uhHeading h2{font-size:1.62em}
 #unionHall .uhHeading i{height:2px;flex:1;background:var(--rail)}
 #unionHall .uhActions{margin:.75em 0;flex-wrap:wrap}
 #unionHall .uhActions input{min-width:6em}
 #unionHall .uhStats{align-items:stretch;flex-wrap:wrap;margin:.75em 0}
 #unionHall .uhInfo{flex:1 1 auto;padding:.62em .83em;border-left:2px solid #607b94;background:#07111cba;box-shadow:var(--socket)}
-#unionHall .uhInfo strong{font:1.13em var(--reading);display:block;margin-top:.25em}
+#unionHall .uhInfo strong{font-size:1.13em;display:block;margin-top:.25em;overflow-wrap:anywhere}
 #unionHall :is(article,.uhRow,.uhRecord,.uhTask){background:var(--plate);border:1px solid;border-color:var(--edge);box-shadow:var(--raised);margin:.5em 0;padding:.85em 1.1em}
 #unionHall .uhRow{gap:1em;padding:.65em .95em}
 #unionHall .uhRow>div:first-of-type{flex:1}
@@ -77,6 +89,10 @@ export const unionStyle = `
 #unionHall .uhRecord span{overflow-wrap:anywhere}
 #unionHall .uhTask{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.38em 1em}
 #unionHall .uhTask em{text-align:right}
+#unionHall .uhTask small{text-align:right}
+#unionHall .uhRow small,#unionHall .uhRecord small{overflow-wrap:anywhere}
+#unionHall .uhRow>button{flex:none}
+#unionHall .uhRow .uhActions:empty{display:none}
 #unionHall progress{display:block;border:0;width:100%;height:.5em;appearance:none;background:var(--hard)}
 #unionHall progress::-webkit-progress-bar{background:var(--hard)}
 #unionHall progress::-webkit-progress-value{background:var(--ice)}
@@ -115,10 +131,8 @@ export const unionStyle = `
 #unionHall .uhWardrobe canvas{width:100%;height:auto}
 #unionHall .uhRow :is(canvas,.mkGun){width:4em;height:5.3em;flex:none}
 #unionHall .uhWeapon .sfMeters{display:grid;grid-template-columns:1fr 1fr;gap:.7em 1.1em;margin:.8em 0}
-#unionHall .uhWeapon .sfReading{display:grid;gap:.25em .5em;grid-template-columns:auto 1fr;align-items:center}
-#unionHall .uhWeapon .sfReading b{text-align:right}
-#unionHall .uhWeapon .sfReading i{grid-column:1/-1;background:var(--hard);height:.32em}
-#unionHall .uhWeapon .sfReading em{display:block;height:100%;background:var(--ice)}
+#unionHall .uhMarket .uhBay:has(.mkGun){${weaponBayInk}}
+#unionHall .uhWeapon .sfReading small{overflow-wrap:anywhere}
 #unionHall .uhBuilder .uhInventory{--stock:6.1em;grid-template-columns:repeat(5,1fr)}
 #unionHall .uhBuilder .uhInventory button b{font-size:.86em}
 #unionHall .uhDeck{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;padding:1em .45em;border-top:4px solid var(--light)}
@@ -139,12 +153,21 @@ export const unionStyle = `
 #unionHall .uhSystems{display:grid;grid-template-columns:repeat(4,1fr);gap:.35em;max-height:max(11em,24dvh);overflow:auto;padding-right:.35em}
 #unionHall .uhSystems button{padding:.5em;justify-content:start}
 #unionHall .uhSystems button i{height:1em;width:1em}
-#unionHall .uhCurtain{position:absolute;inset:0;background:#030a16cd;display:grid;place-items:center}
+#unionHall .uhCurtain{position:absolute;inset:0;background:#030a16cd;display:grid;place-items:center;padding:.6em;overflow:auto;overscroll-behavior:contain;z-index:4}
 #unionHall .uhCurtain section,#unionHall .uhLoading{padding:2em;background:var(--plate);border:1px solid var(--line);max-width:34em;clip-path:var(--cut)}
-#unionHall .uhCurtain h2{font-size:1.85em;margin:.5em 0 1em}
+#unionHall .uhCurtain section{padding:1.5em 2em;max-width:min(100%,39em);background:var(--grain),linear-gradient(126deg,#1b3043,#0a1420);box-shadow:var(--raised);border-color:var(--edge)}
+#unionHall .uhCurtain h2{color:var(--gold)}
+#unionHall .uhCurtain p{font:1.06em/1.46 var(--label);color:#c5d8e4;overflow-wrap:anywhere}
+#unionHall .uhCurtain .uhActions{gap:.8em;margin:1.2em 0 0;padding-top:1em;border-top:1px solid var(--line)}
+#unionHall .uhCurtain button{flex:1;min-height:max(42px,2.86em)}
 #unionHall .uhLoading{display:block;margin:auto;text-align:center;max-width:none;padding-top:20dvh}
 #unionHall .uhLoading button{margin:.5em}
 ${marketStyle.replaceAll('#envoy', '#unionHall')}
+#unionHall .mkTile[data-stock]:not([data-stock="Owned"]):after{font-family:var(--reading)}
+#unionHall :is(button,input):focus-visible,#unionHall[data-pad] :is(button,input):focus{${focusInk}}
+#unionHall .uhChoices button[aria-pressed=true]:after,#unionHall .uhSwatches button[aria-pressed=true]:after{
+ content:'';position:absolute;right:.17em;top:.17em;width:.58em;height:.58em;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}
+#unionHall .uhPage :is(.uhLayers,.uhSystems,.uhInventory,.uhDeck) button{scroll-margin:.34em}
 @media(max-width:1000px),(max-height:560px){
  #unionHall{width:100vw;height:100dvh}
  #unionHall .uhFrame>header{gap:.88em;padding:.6em 1.4em}
@@ -155,7 +178,7 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall .uhInventory{grid-template-columns:repeat(3,1fr)}
  #unionHall .uhSystems{grid-template-columns:repeat(3,1fr)}
  #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(3,1fr)}
- #unionHall nav button{padding-inline:.72em}
+ #unionHall nav button{font-size:1.36em;letter-spacing:.01em;min-height:39px;padding-inline:.62em}
  #unionHall .uhField h2{font-size:2em}
  #unionHall .uhDeck button{min-height:24px}
  #unionHall .uhField{align-self:start;padding:.85em}
@@ -189,7 +212,7 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
 #unionHall .uhEditor .uhFlag{width:min(68%,27dvh);min-height:0;margin:0 0 .6em}
 #unionHall .uhEditor .uhFlag svg{height:100%;min-height:0}
 #unionHall .uhEditor h2{font-size:2.3em;margin:0;max-width:100%;line-height:1.02}
-#unionHall .uhEditor small em{font-size:1.2em;letter-spacing:.1em;user-select:text;-webkit-user-select:text}
+#unionHall .uhEditor small em{font:1.2em var(--reading);letter-spacing:.1em;user-select:text;-webkit-user-select:text}
 #unionHall .uhSamples{display:flex;width:100%;justify-content:center;gap:.65em;margin:.65em 0}
 #unionHall .uhSamples>div{display:grid;grid-template-rows:3.8em auto;justify-items:center;align-items:center;flex-basis:7em;padding:.35em .1em .55em;background:#030d196b;border:1px solid #8eabbd45}
 #unionHall .uhSamples>div>svg{height:2.5em}
@@ -199,16 +222,16 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
 #unionHall .uhAssembly{display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;gap:.76em}
 #unionHall :is(.uhModes,.uhEdits){display:flex;gap:.5em}
 #unionHall :is(.uhModes,.uhEdits) button{flex:1;padding:.25em}
-#unionHall .uhEdits button.primary{flex:2.4}
+#unionHall .uhEdits button.uhPrimary{flex:2.4}
 #unionHall .uhLayers{overflow-y:auto;overscroll-behavior:contain;padding-right:.45em}
 #unionHall .uhLayers fieldset{margin:0 0 .55em}
 #unionHall .uhLayers legend{line-height:1.4}
-#unionHall .uhLayers legend em{font:1em var(--reading);margin-left:.3em}
+#unionHall .uhLayers legend em{font:1em var(--label);margin-left:.3em}
 #unionHall .uhLayers :is(.uhNames,.uhActions) input{padding:.34em .65em;min-height:max(36px,2.35em)}
 #unionHall .uhLayers .uhNames{margin:0 0 .62em}
 #unionHall .uhChoices{display:grid;grid-template-columns:repeat(var(--across),1fr);gap:.4em}
 #unionHall .uhChoices button{height:max(40px,4.25em);padding:.52em .15em;background:#0a1726;border:1px solid #394f69;box-shadow:var(--socket)}
-#unionHall .uhChoices button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 -3px var(--gold);background:#392f24}
+#unionHall .uhChoices button[aria-pressed=true]{border-color:var(--gold);${selectedTabInk}}
 #unionHall .uhChoices button svg{height:100%;width:100%;filter:drop-shadow(0 .14em .08em #02081599)}
 #unionHall .uhDyes .uhChoices button{height:max(36px,3.45em)}
 #unionHall .uhChoices button i{width:77%;height:86%;box-shadow:inset 0 .1em .1em #fffa,inset 0 -.16em .18em #0006}
@@ -224,7 +247,7 @@ ${marketStyle.replaceAll('#envoy', '#unionHall')}
  #unionHall .uhSamples>div{grid-template-rows:2.8em auto;padding:0 .08em .2em}
  #unionHall .uhSamples>div>svg{height:2em}
  #unionHall .uhSamples>div>.uhArt{height:2.8em}
- #unionHall .uhSamples small{font-size:.75em}
+ #unionHall .uhSamples small{font-size:max(10px,.8em);letter-spacing:.01em}
  #unionHall .uhAssembly{gap:.45em}
  #unionHall .uhChoices{gap:.28em}
  #unionHall .uhChoices button{padding:.33em .2em;height:max(36px,3.5em)}

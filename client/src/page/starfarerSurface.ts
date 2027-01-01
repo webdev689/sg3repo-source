@@ -9,6 +9,25 @@ export const surfaceInk = `
  --rail:linear-gradient(90deg,${kit.rail[0]},${kit.rail[1]} 55%,${kit.rail[2]});
  --grain:repeating-linear-gradient(0deg,${kit.grain} 0 1px,transparent 1px 3px);
 `;
+export const inspectionActionInk = `
+ border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});
+ color:${kit.actionText};text-shadow:0 1px 1px #021016
+`;
+export const selectedTabInk = `
+ background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(${kit.tab[0]},${kit.tab[1]});
+ color:${kit.tabText};text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e
+`;
+export const weaponBayInk = `
+ --grid:${kit.grid};
+ background:linear-gradient(90deg,#06111dcc,transparent 18% 82%,#06111db5),
+  linear-gradient(#04102299,transparent 29% 62%,#07121ecc 83%),
+  repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 1.48em),
+  repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 1.48em),
+  linear-gradient(115deg,transparent 14%,#b7d9ff0a 14.2%,#c7eaff03 34%,transparent 34.2% 36%,#addefd07 36.2%,transparent 43%),
+  radial-gradient(ellipse at 49% 38%,${kit.rack[0]},${kit.rack[1]} 46%,${kit.rack[2]} 81%);
+ box-shadow:inset 0 0 0 .18em #030c16bb,inset 0 0 1.2em #020a14,0 .18em .48em #0009
+`;
+
 export const starfarerSurface = `
 #pause {
  ${surfaceInk}
@@ -16,10 +35,7 @@ export const starfarerSurface = `
 #pause:is(:has(#pauseView3),.fo,.cmScreen):before{background:radial-gradient(ellipse at 12% 0,#213344,transparent 60%),linear-gradient(135deg,#0c1825,#07101b 70%,#122335)}
 #pause:is(:has(#pauseView3),.fo,.cmScreen) header{background:var(--grain),linear-gradient(115deg,${kit.header[0]},${kit.header[1]} 45%,${kit.header[2]});box-shadow:inset 0 1px #c6e6ff44}
 #pause:is(:has(#pauseView3),.fo) nav{background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-color:#030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
-#pause:is(:has(#pauseView3),.fo) :is(.pTab[aria-current],.pTab[aria-selected=true]){
- background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(${kit.tab[0]},${kit.tab[1]});
- color:${kit.tabText};text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e
-}
+#pause:is(:has(#pauseView3),.fo) :is(.pTab[aria-current],.pTab[aria-selected=true]){${selectedTabInk}}
 #pause :is(#pauseView0,#pauseView1){background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
 #pause :is(#pauseView0,#pauseView1,.foBody) .pLine h3{display:flex;align-items:center;gap:.4em;text-shadow:0 2px 1px #020a13}
 #pause :is(#pauseView0,#pauseView1,.foBody) .pLine h3:before{
@@ -52,10 +68,7 @@ export const starfarerSurface = `
 #pause .sfCondition{background:linear-gradient(100deg,#153034,#0b1724 78%);box-shadow:inset 0 2px 4px #02071075;border-color:#070f19}
 #pause .sfCondition.damaged{background:linear-gradient(100deg,#412a2c,#0c1824 80%)}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction),#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose,#cmBack,#cmRetry,#cmDelete){box-shadow:var(--raised);border-color:var(--edge);background:var(--plate)}
-#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){
- border-color:${kit.actionEdge.join(' ')};background:linear-gradient(116deg,#32827833,transparent 80%),linear-gradient(${kit.action[0]},${kit.action[1]});
- color:${kit.actionText};text-shadow:0 1px 1px #021016
-}
+#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){${inspectionActionInk}}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction):active,#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#fundClose,#evClose,#tiClose,#soClose,#foClose,#cmBack,#cmRetry,#cmDelete):active{box-shadow:var(--socket);transform:translateY(1px)}
 #pause #pauseView0 .pGrid span.pSlot{background:#091422;box-shadow:var(--socket)}
 #pause #pauseView0 .pInspect{background:linear-gradient(108deg,${kit.socket[0]},${kit.socket[1]});box-shadow:var(--socket)}
@@ -76,16 +89,7 @@ export const starfarerSurface = `
 #pause #pauseView0 .pTool b{padding:.12em .23em;background:#091624ad;color:var(--gold)}
 
 /* The illuminated bay sits behind the weapon and its four live readouts. */
-#pause :is(.sfWeapon,.foBay){
- --grid:${kit.grid};
- background:linear-gradient(90deg,#06111dcc,transparent 18% 82%,#06111db5),
-  linear-gradient(#04102299,transparent 29% 62%,#07121ecc 83%),
-  repeating-linear-gradient(0deg,var(--grid) 0 1px,transparent 1px 1.48em),
-  repeating-linear-gradient(90deg,var(--grid) 0 1px,transparent 1px 1.48em),
-  linear-gradient(115deg,transparent 14%,#b7d9ff0a 14.2%,#c7eaff03 34%,transparent 34.2% 36%,#addefd07 36.2%,transparent 43%),
-  radial-gradient(ellipse at 49% 38%,${kit.rack[0]},${kit.rack[1]} 46%,${kit.rack[2]} 81%);
- box-shadow:inset 0 0 0 .18em #030c16bb,inset 0 0 1.2em #020a14,0 .18em .48em #0009
-}
+#pause :is(.sfWeapon,.foBay){${weaponBayInk}}
 #pause .sfWeapon h2{text-shadow:0 .07em .1em #040c16;z-index:1}
 #pause .sfRack{position:relative;min-height:0}
 #pause .sfRack:before{
