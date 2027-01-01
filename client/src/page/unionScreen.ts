@@ -18,7 +18,7 @@ import { dressFor, uniform } from '../../../shared/union/uniform.ts';
 import type { Gear } from '../../../shared/union/types.ts';
 import { reforge } from './unionGear.ts';
 import { market, equipment } from './unionMarket.ts';
-import { frigate, chart, builder } from './unionFrigate.ts';
+import { frigate, builder } from './unionFrigate.ts';
 import { arrange, arrangeStyle, draftAt, adjust } from './unionArrange.ts';
 import { unionStyle } from './unionStyle.ts';
 
@@ -31,14 +31,12 @@ const sheets: Record<Tab, (desk: Desk) => string> = {
   Recruit: recruit,
   Archive: archive,
   Frigate: frigate,
-  Chart: chart,
   Build: builder,
   Market: market,
   Equipment: equipment,
 };
 const firstTab = {
   layout: 'Build',
-  map: 'Chart',
   exit: 'Frigate',
   social: 'Orders',
   vendor: 'Market',
@@ -157,7 +155,7 @@ function focusKey(item: Element | null) {
   return scope + ':' + name.split(' · ')[0];
 }
 function readPage(root: HTMLElement, direction: number) {
-  const active = document.activeElement?.closest<HTMLElement>('.uhLayers,.uhSystems,.fxGrid,.cgScroll,.fxWardrobe');
+  const active = document.activeElement?.closest<HTMLElement>('.uhLayers,.fxGrid,.cgScroll,.fxWardrobe');
   const pane =
     root.querySelector<HTMLElement>('.uhCurtain') ??
     (active && active.scrollHeight > active.clientHeight
@@ -535,8 +533,7 @@ function traverse(root: HTMLElement, step: number, vertical: boolean, tab = fals
   const current = document.activeElement as HTMLElement;
   const index = nodes.indexOf(current);
   let next = index < 0 ? (step < 0 ? nodes.length - 1 : 0) : index + step;
-  const grid =
-    (tab || vertical) && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices,.fxTypes,.fxGrid,.cgGrid');
+  const grid = (tab || vertical) && current?.closest('.uhDeck,.uhInventory,.uhChoices,.fxTypes,.fxGrid,.cgGrid');
   if (tab && grid) {
     while (nodes[next] && grid.contains(nodes[next]!)) next += step;
   } else if (vertical && step > 0 && current?.closest('nav')) {

@@ -1,14 +1,6 @@
-import {
-  frigateCost,
-  upgradeCost,
-  fittings,
-  tints,
-  validPlacement,
-  destinations,
-} from '../../../shared/union/catalog.ts';
+import { frigateCost, upgradeCost, fittings, tints, validPlacement } from '../../../shared/union/catalog.ts';
 import { roomPlans, roomQuote, layoutOf } from '../../../shared/union/plans.ts';
-import { PLANETS } from '../../../shared/war/galaxy.ts';
-import { SKY_WORLDS, chartLabel, skyWorld } from '../platform/skyCatalog.ts';
+import { chartLabel } from '../platform/skyCatalog.ts';
 import { type Desk, reading, heading, metric, text, info, placeName, progress } from './unionDesk.ts';
 import { plural } from './quantity.ts';
 import { art } from './unionArt.ts';
@@ -60,9 +52,9 @@ export function frigate(desk: Desk) {
  ${
    ship
      ? `<div class="uhStats">${info('Tier', String(ship.level))}${info('Aboard', String(crew.length))}${info('Fittings', String(ship.props.length))}</div>
- <div class="uhActions">${atHome ? desk.link('Chart', 'Galactic map') + desk.link('Build', 'Furnish') : board}
- </div>`
-     : '<p>A shared home with its own Unionmaster, chart and observation deck.</p>'
+ <div class="uhActions">${atHome ? desk.link('Build', 'Furnish') : board}
+ </div>${atHome ? '<p>Officers set the course at the galaxy map, on the starboard side.</p>' : ''}`
+     : '<p>A shared home with its own Unionmaster, galaxy map and observation deck.</p>'
  }
  ${visiting ? `<p>Visiting ${text(visiting.name)} [${text(visiting.tag)}]</p>` : ''}</section>
  <section>${project(desk)}
@@ -90,89 +82,6 @@ export function frigate(desk: Desk) {
      : ''
  }
  </section></div>`;
-}
-
-const atmospheres = {
-  frost: '#96d8f2',
-  spore: '#9eca88',
-  cinder: '#f88955',
-  desert: '#dfa96b',
-  gas: '#e9cd8d',
-  crystal: '#c6a5ff',
-  ocean: '#5c94e4',
-  storm: '#9686be',
-};
-// The Conquest atlas has six 512×256 surfaces per row, then two rows
-// of emission masks and a half-row of weather. Crop the near hemisphere.
-function globe(id: string) {
-  const world = PLANETS.get(id);
-  const shade = world ? atmospheres[world.terrain] : '#7bc7a0';
-  const index = SKY_WORLDS.findIndex((row) => row.id === id);
-  const x = ((2 * (index % 6) + 0.5) * 100) / 11;
-  const y = (Math.floor(index / 6) * 100) / 7.5;
-  return `<i style="--sky:${shade};--tile:${x}% ${y}%" aria-hidden="true"></i>`;
-}
-export function chart(desk: Desk) {
-  const { formations, union } = desk.view;
-  const own = union!;
-  const ship = own.ship!;
-  const planet = desk.planet || ship.planet;
-  const system = skyWorld(planet)?.system;
-  const worlds = SKY_WORLDS.filter((row) => row.system === system && destinations.includes(row.id));
-  const extent = Math.max(...worlds.map((row) => row.orbit), 1);
-  const radius = (orbit: number) => (orbit / extent) * 39;
-  // Keep the chart's actual stellar radii. Spread only labels which would otherwise
-  // obscure one another at the chosen reference epoch, in ten-degree increments.
-  const occupied: { x: number; y: number }[] = [];
-  function position(orbit: number, phase: number) {
-    let candidate = { x: 50, y: 50 };
-    for (let step = 0; step < 36; step++) {
-      const angle = ((phase + Math.ceil(step / 2) * (step % 2 ? 10 : -10)) * Math.PI) / 180;
-      candidate = { x: 50 + Math.cos(angle) * radius(orbit), y: 50 + Math.sin(angle) * radius(orbit) };
-      if (occupied.every((other) => Math.abs(candidate.x - other.x) > 27 || Math.abs(candidate.y - other.y) > 24))
-        break;
-    }
-    occupied.push(candidate);
-    return candidate;
-  }
-  const ships = formations.filter((row) => row.planet === planet);
-  return `<div class="uhPair"><section class="uhField">
- <small>Frigate chart · ${text(chartLabel(planet))}</small>
- <div class="uhGalaxy">
- <svg viewBox="0 0 100 100" aria-hidden="true">${worlds.map((world) => `<circle fill="none" stroke="#96b2c570" stroke-width=".23" cx="50" cy="50" r="${radius(world.orbit)}"/>`).join('')}</svg>
- ${worlds
-   .map(({ id, orbit, phase }) => {
-     const { x, y } = position(orbit, phase);
-     return `<div style="left:${x}%;top:${y}%">${desk.button(`${globe(id)}<small>${placeName(id)}</small>`, () => (desk.planet = id), { selected: id === planet, label: 'Inspect ' + placeName(id) })}</div>`;
-   })
-   .join('')}</div>
- <small>Current orbit · ${text(chartLabel(ship.planet))}</small></section>
- <section>${heading('Plot course', reading(destinations.length) + ' worlds')}
- <div class="uhActions">${desk.search('a world or system')}${desk.button('Locate ship', () => {
-   desk.planet = ship.planet;
-   desk.query = '';
- })}</div>
- <div class="uhSystems" data-scroll="worlds">${
-   destinations
-     .filter((id) => chartLabel(id).toLowerCase().includes(desk.query.toLowerCase()))
-     .map((id) =>
-       desk.button(`${globe(id)}${placeName(id)}`, () => (desk.planet = id), {
-         hint: chartLabel(id),
-         selected: id === planet,
-       }),
-     )
-     .join('') || '<p>No matches.</p>'
- }</div>
- ${heading(placeName(planet), placeName(PLANETS.get(planet)?.terrain ?? 'Sol Court'))}
- <div class="uhStats">${info('Home port', placeName(own.home), false)}${info('Rally', placeName(own.goal), false)}${info('Frigates', String(ships.length))}</div>
- ${
-   desk.foreman
-     ? `<div class="uhActions">${desk.action('Travel', { type: 'jump', planet }, 'Take the frigate and everyone aboard to ' + placeName(planet) + '?', ship.planet === planet, 'uhPrimary')}
- ${desk.action('Make home', { type: 'home', planet }, 'Set ' + placeName(planet) + ' as the home port?', own.home === planet)}
- ${desk.action('Call rally', { type: 'rally', planet }, 'Call Union members and allies to ' + placeName(planet) + ' for three days?')}</div>`
-     : '<p>Ask your leader or an officer to set a course.</p>'
- }
- ${ships.map((row) => `<div class="uhRecord"><b>${text(row.name)} <em>[${text(row.tag)}]</em></b><small>${reading(row.aboard.length)} aboard</small></div>`).join('')}</section></div>`;
 }
 
 function roomChooser(desk: Desk) {

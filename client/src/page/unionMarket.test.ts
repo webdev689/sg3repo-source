@@ -5,7 +5,7 @@ import { issue, uniform } from '../../../shared/union/uniform.ts';
 import { nearest } from './briefingFocus.ts';
 import { Desk } from './unionDesk.ts';
 import { arrange, draftAt } from './unionArrange.ts';
-import { builder, chart, frigate } from './unionFrigate.ts';
+import { builder, frigate } from './unionFrigate.ts';
 import { equipment, market } from './unionMarket.ts';
 import { archive, charter, directory, invitations, members, recruit } from './unionSocial.ts';
 
@@ -69,7 +69,7 @@ test('the Unionmaster keeps the faction counter: a rack by kind, one card, and t
   assert.match(html, /class="fxTrade">\s*<section class="fxStock".*<section class="fxFocus".*<section class="fxHold"/s);
   assert.deepEqual(
     [...html.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>(All|Regalia|Arms|Props)</g)].map(
-      ([, pressed, name]) => name + pressed,
+      ([, pressed, name]) => name! + pressed!,
     ),
     ['Alltrue', 'Regaliafalse', 'Armsfalse', 'Propsfalse'],
   );
@@ -232,18 +232,7 @@ test('one Credit or Union is said as one, and a world goes by its name', () => {
   act(state, pilot.id, { type: 'frigate' });
   act(state, pilot.id, { type: 'board' });
   shown();
-  desk.planet = 'tern';
-  const page = chart(desk);
-  assert.match(page, /aria-label="Inspect Tern"/);
-  for (const [name, message] of [
-    ['Travel', 'Take the frigate and everyone aboard to Tern?'],
-    ['Make home', 'Set Tern as the home port?'],
-    ['Call rally', 'Call Union members and allies to Tern for three days?'],
-  ]) {
-    const press = [...page.matchAll(/data-act="(\d+)"[^>]*>([^<]*)</g)].find((match) => match[2] === name);
-    desk.keys[Number(press![1])]!();
-    assert.equal(desk.confirm?.message, message);
-  }
+  assert.match(frigate(desk), /galaxy map, on the starboard side/);
   act(state, pilot.id, { type: 'donate', kind: 'sofa' });
   act(state, pilot.id, { type: 'place', kind: 'sofa', x: 1, z: 1, turn: 0 });
   shown();

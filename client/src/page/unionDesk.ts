@@ -13,7 +13,6 @@ export type Tab =
   | 'Market'
   | 'Equipment'
   | 'Frigate'
-  | 'Chart'
   | 'Build'
   | 'Archive'
   | 'Invites';
@@ -98,7 +97,6 @@ export class Desk {
   log = false;
   paint = 0;
   light = 0;
-  planet = '';
   spatial = true;
   plan: RoomPlan | undefined;
   arranging = false;
@@ -141,7 +139,7 @@ export class Desk {
       ...(this.foreman ? ['Recruit' as const] : []),
       'Directory',
       'Frigate',
-      ...(union.ship && this.aboard ? ['Chart' as const, 'Build' as const] : []),
+      ...(union.ship && this.aboard ? ['Build' as const] : []),
       ...(this.counter ? ['Market' as const] : []),
       'Equipment',
       'Archive',
@@ -164,7 +162,6 @@ export class Desk {
       this.light = ship.light;
     }
     this.followCharter();
-    this.planet = ship?.planet ?? this.view.union?.home ?? 'raum';
   }
   button(content: string, fire: () => void, options: Options = {}) {
     const { label, disabled, selected, css, note, hint, more } = options;

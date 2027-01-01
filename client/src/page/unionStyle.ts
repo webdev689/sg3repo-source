@@ -1,4 +1,3 @@
-import { artAt } from '../platform/art.ts';
 import { panelInk } from './panelInk.ts';
 import { focusInk, tabInk } from './pauseStyle.ts';
 import { inspectionCloseInk, inspectionCrossInk } from './starfarerStyle.ts';
@@ -138,17 +137,6 @@ export const unionStyle = `
 #unionHall .uhDeck .uhOrigin{opacity:.44}
 #unionHall .uhDeck span,#unionHall .uhDeck svg{width:100%;display:block}
 #unionHall .uhAisle{height:100%;background:repeating-linear-gradient(-45deg,#667f851f 0 2px,transparent 2px 6px)}
-#unionHall .uhGalaxy{position:relative;width:min(100%,53dvh);aspect-ratio:1;background:radial-gradient(circle closest-side,#ffefba 0 4%,#ffc55a6e 6%,transparent 21%)}
-#unionHall .uhGalaxy>svg{width:100%}
-#unionHall .uhGalaxy div{position:absolute;transform:translate(-50%,-50%)}
-#unionHall .uhGalaxy button{background:transparent;box-shadow:none;border:0;padding:.42em;flex-direction:column}
-#unionHall .uhGalaxy button small{font-size:.8em;text-shadow:1px 1px 2px #03070e;background:#081324d9;padding:.16em .43em}
-#unionHall :is(.uhSystems,.uhGalaxy) button i{width:2em;height:2em;display:block;flex:none;background:radial-gradient(circle at 32% 26%,#fff4,transparent 30%,#030e22bb 75%),url("${artAt('mission/keel/worlds')}") var(--tile)/1200% 850% no-repeat,var(--sky);border-radius:100%;box-shadow:0 0 .7em var(--sky)}
-#unionHall .uhGalaxy button[aria-pressed=true] i{outline:1px solid var(--gold);outline-offset:.28em}
-#unionHall .uhGalaxy button[aria-pressed=true] small{color:var(--gold)}
-#unionHall .uhSystems{display:grid;grid-template-columns:repeat(4,1fr);gap:.35em;max-height:max(11em,24dvh);overflow:auto;padding-right:.35em}
-#unionHall .uhSystems button{padding:.5em;justify-content:start}
-#unionHall .uhSystems button i{height:1em;width:1em}
 #unionHall .uhCurtain{position:absolute;inset:0;background:#030a16cd;display:grid;place-items:center;padding:.6em;overflow:auto;overscroll-behavior:contain;z-index:4}
 #unionHall .uhCurtain section,#unionHall .uhLoading{padding:2em;background:var(--plate);border:1px solid var(--line);max-width:34em;clip-path:var(--cut)}
 #unionHall .uhCurtain section{padding:1.5em 2em;max-width:min(100%,39em);background:var(--grain),linear-gradient(126deg,#1b3043,#0a1420);box-shadow:var(--raised);border-color:var(--edge)}
@@ -215,7 +203,7 @@ ${here(counterActions + marketStyle + exchangeStyle)}
 #unionHall :is(button,input):focus-visible,#unionHall[data-pad] :is(button,input):focus{${focusInk}}
 #unionHall .uhChoices button[aria-pressed=true]:after,#unionHall .uhSwatches button[aria-pressed=true]:after{
  content:'';position:absolute;right:.17em;top:.17em;width:.58em;height:.58em;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}
-#unionHall .uhPage :is(.uhLayers,.uhSystems,.uhInventory,.uhDeck) button{scroll-margin:.34em}
+#unionHall .uhPage :is(.uhLayers,.uhInventory,.uhDeck) button{scroll-margin:.34em}
 @media(max-width:1000px),(max-height:560px){
  #unionHall{width:100vw;height:100dvh}
  #unionHall .uhFrame>header{gap:.88em;padding:.6em 1.4em}
@@ -223,7 +211,6 @@ ${here(counterActions + marketStyle + exchangeStyle)}
  #unionHall header svg{width:2.9em}
  #unionHall .uhPage{padding:.72em 1.3em .95em}
  #unionHall .uhPair{gap:1.1em}
- #unionHall .uhSystems{grid-template-columns:repeat(3,1fr)}
  #unionHall .uhInventory{grid-template-columns:repeat(3,1fr)}
  #unionHall nav button{font-size:1.36em;letter-spacing:.01em;min-height:39px;padding-inline:.62em}
  #unionHall .uhField h2{font-size:2em}
@@ -232,10 +219,6 @@ ${here(counterActions + marketStyle + exchangeStyle)}
  #unionHall .uhField .uhStats{margin-top:.55em}
  #unionHall .uhField .uhActions{margin:.6em 0}
  #unionHall .uhFlag{width:min(42%,20dvh);margin:0 0 .6em}
- #unionHall .uhGalaxy{width:min(100%,max(214px,50dvh))}
- #unionHall .uhGalaxy button small{font-size:max(10px,.72em)}
- #unionHall .uhGalaxy button{gap:.25em}
- #unionHall .uhGalaxy button i{width:1.62em;height:1.62em}
  #unionHall .uhBuilder>section{align-self:start}
  #unionHall .uhBuilder>section:first-child{align-self:start}
 }

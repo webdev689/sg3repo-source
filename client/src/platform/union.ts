@@ -1,6 +1,6 @@
 import type { UnionAction, UnionView, Prop, Sigil } from '../../../shared/union/types.ts';
 
-export type UnionPlace = 'vendor' | 'map' | 'layout' | 'exit' | 'social' | 'equipment';
+export type UnionPlace = 'vendor' | 'layout' | 'exit' | 'social' | 'equipment';
 export interface UnionDraft {
   kind: Prop;
   id: number;
