@@ -63,7 +63,10 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
 7. **The accounts**, on their `workers.dev` address, with `PAGES` set to the game's pages, `https://stargrim.com` and
    `https://stargrim.pages.dev`, and `COMMIT` to the commit deployed ([[Accounts]]). The Discord app's keys go in with
    them where the repository has them, the secret one before the deploy, as a key put after it makes a version without
-   the commit. The rooms' address, on the same `workers.dev` subdomain, is named from theirs.
+   the commit. The rooms' address, on the same `workers.dev` subdomain, is named from theirs. They also read a room
+   (`MISSION_ROOMS`), and until step 9 puts up rooms that can answer, AI commanders in chat only recommend missions.
+   That binding names the rooms' Worker, which a new Cloudflare account does not have yet: there, expect to deploy the
+   accounts once without it. Not tried.
 8. **The page**, built with the rooms' and the accounts' addresses written into `DEPLOYED` in its own copy of
    `address.ts`, so it plays online there ([[The Connection]]), and the art's into `ART_AT` in its own copy of `art.ts`.
    It is built under `/play/` beside what step 5 staged. Its scripts and WebAssembly are put in the art's bucket under

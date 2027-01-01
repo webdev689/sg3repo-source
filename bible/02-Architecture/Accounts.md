@@ -56,7 +56,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 ## How it works
 
 - **Its own Worker over D1** (`server/accounts/`), apart from the rooms, so a rooms deploy signs no one out. The page
-  reaches its web API; the rooms reach its `ForRooms` entrypoint through their service binding.
+  reaches its web API; the rooms reach its `ForRooms` entrypoint through their service binding. It reads one thing of
+  a room, a player's mission, through `MISSION_ROOMS`, and answers without it where the rooms are down or older.
 - **The routes are one table** (`routes.ts`): each declares its method, path, who may ask, which of Cloudflare's
   counts it meets first, its limits in the order they count, and its answer. `api.ts` holds each route to its entry,
   so no answer repeats a check, and a test walks the table.
@@ -180,8 +181,8 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Migrations** (`server/accounts/migrations/`) only ever move forward, and each is written so the code before it
   and after it both run on it, whichever deploys first.
 - **Tests** run every rule on `node:sqlite` in memory, made by the real migrations, behind the same slice of D1 the
-  Worker uses (`database.ts`). `npm run accounts` serves it on the loopback address with a local D1
-  ([[Building and Testing]]).
+  Worker uses (`database.ts`). It refuses a SELECT joined of more than 5, as D1 does.
+  `npm run accounts` serves it on the loopback address with a local D1 ([[Building and Testing]]).
 
 ## Developer deliveries
 

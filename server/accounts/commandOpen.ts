@@ -1,3 +1,27 @@
+import { exerciseMission } from './commandExercise.ts';
+import { validFocus, type MissionFocus } from './commandMission.ts';
+import { practiceQuery } from './reasoning/speech16Transfer.ts';
+import { trim } from './reasoning/schema.ts';
+import { relations18 } from './reasoning/relations18.ts';
+import { dispatch18 } from './reasoning/dispatch18.ts';
+import { contextual18, return18 } from './reasoning/return18.ts';
+import { everyday18, uncertainty18 } from './reasoning/everyday18.ts';
+import { protectedInput } from './reasoning/privacy12.ts';
+import { practice18 } from './reasoning/practice18.ts';
+import { meaning18 } from './reasoning/meaning18.ts';
+import {
+  type Culture,
+  validCulture,
+  culture17,
+  prompt17,
+  pass17,
+  pending17,
+  cultureNotes,
+} from './reasoning/culture17.ts';
+import { type Speech, validSpeech, speech16, speechNotes } from './reasoning/speech16.ts';
+import { type Review, validReview, review15, observe15, reviewNotes } from './reasoning/review15.ts';
+import { type Imagination, validImagination, imagine14, imaginationNotes } from './reasoning/imagine14.ts';
+import { type Discovery, validDiscovery, discover13, propose } from './reasoning/discover13.ts';
 import { validMemory12, type Memory12, facts12, fit12, learn12, offered12, pass12 } from './reasoning/memory12.ts';
 import { special12, enrich12, follow12 } from './reasoning/continuity12.ts';
 import { validDetails, type Details } from './reasoning/details.ts';
@@ -14,8 +38,9 @@ import {
 // Shared between the game, the offline radio and the blind study. This is a private
 // language notebook, never a source of flight receipts, orders or online identity.
 import { imagineKnown, type Idea } from './commandOpenIdeas.ts';
-import { normalize, people, privateData } from './commandCasualRead.ts';
-import { clears, forgetOne } from './commandForget.ts';
+import { normalize, people, privateData, distress, CARE } from './commandCasualRead.ts';
+import { clears, forgetOne, forgets } from './commandForget.ts';
+import { asksIfReal, HONEST, introduce } from './commandHonesty.ts';
 import { formsIn, heardForms, inForm, validForms } from './commandForms.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { POPULATION, identity, nameOf } from './commandPopulation.ts';
@@ -46,9 +71,15 @@ export interface Notebook {
   turns: number;
   asked: number;
   domain: 'none' | 'casual' | 'concept' | 'mechanism';
+  briefing?: MissionFocus;
   mechanisms?: Mechanism;
   extra11?: Extra;
   memory12?: Memory12;
+  discovery?: Discovery;
+  culture?: Culture;
+  speech?: Speech;
+  review?: Review;
+  imagination?: Imagination;
   details?: Details;
   words: [string, string][];
   /** How the player writes a name or a thing (commandForms.ts). */
@@ -71,7 +102,23 @@ export const notebook = (): Notebook => ({
   social: casual(),
 });
 const term = /^[a-z][a-z' -]{0,37}$/;
+export const newNotes = (book: Notebook) => [
+  ...imaginationNotes(book),
+  ...cultureNotes(book),
+  ...speechNotes(book),
+  ...reviewNotes(book),
+  ...(book.discovery ? ['Working name · ' + book.discovery[0] + ' · ' + book.discovery[1].join(' + ')] : []),
+];
 export function validNotebook(value: unknown): value is Notebook {
+  // Dated saves cross version boundaries. A nested malformed value must never
+  // prevent the caller from rejecting the row and opening a clean notebook.
+  try {
+    return checkedNotebook(value);
+  } catch {
+    return false;
+  }
+}
+function checkedNotebook(value: unknown): value is Notebook {
   if (!value || typeof value !== 'object') return false;
   const row = value as Notebook;
   return (
@@ -89,13 +136,20 @@ export function validNotebook(value: unknown): value is Notebook {
         'idea',
         'facts',
         'social',
+        'briefing',
         'mechanisms',
         'extra11',
         'memory12',
+        'discovery',
+        'culture',
+        'speech',
+        'review',
+        'imagination',
         'details',
       ].includes(k),
     ) &&
     (row.pilot === -1 || pilotId(row.pilot)) &&
+    (row.briefing === undefined || (pilotId(row.pilot) && validFocus(row.briefing))) &&
     dayId(row.day) &&
     (row.asked === -1 || (dayId(row.asked) && row.asked <= row.day)) &&
     dayId(row.turns) &&
@@ -119,20 +173,29 @@ export function validNotebook(value: unknown): value is Notebook {
     row.social.day <= row.day &&
     validConcepts(row.facts) &&
     compatible(row) &&
-    (row.memory12 === undefined ||
-      (validMemory12(row.memory12, row.pilot, row.day, row.turns) && JSON.stringify(row).length <= 16000)) &&
+    (row.imagination === undefined || (pilotId(row.pilot) && validImagination(row.imagination, row.day))) &&
+    (row.review === undefined || (pilotId(row.pilot) && validReview(row.review, row.day, row.turns))) &&
+    (row.speech === undefined ||
+      (pilotId(row.pilot) && validSpeech(row.speech, row.day) && row.speech.turn <= row.turns)) &&
+    (row.culture === undefined || (pilotId(row.pilot) && validCulture(row.culture, row.day, row.pilot, row.turns))) &&
+    (row.discovery === undefined || (pilotId(row.pilot) && validDiscovery(row.discovery, row.day))) &&
+    (row.memory12 === undefined || validMemory12(row.memory12, row.pilot, row.day, row.turns)) &&
     (row.details === undefined || validDetails(row.details, row.day)) &&
-    row.facts.facts.every((note) => note[4] <= row.day && !note[5].includes(row.pilot))
+    row.facts.facts.every((note) => note[4] <= row.day && !note[5].includes(row.pilot)) &&
+    JSON.stringify(row).length <= 16000
   );
 }
 function validPair(book: Notebook, id: number, day: number) {
   return pilotId(id) && dayId(day) && day >= book.day && (book.pilot === -1 || book.pilot === id);
 }
 function touch(book: Notebook, id: number, day: number) {
+  if (day !== book.day) delete book.briefing;
   if (day - book.day > 2) {
+    if (book.review) delete book.review.focus;
     switchTopic(book);
     book.domain = 'none';
     delete book.idea;
+    delete book.imagination;
     conceptForget(book.facts);
   }
   book.day = day;
@@ -206,7 +269,7 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
   }
   const words = normalize(line);
   if (
-    /^(?:who (?:are you|am i talking to)|what(?:'s| is) your (?:name|callsign|role)|tell me about yourself|are you (?:human|real|an? (?:ai|bot|player|human)))$/.test(
+    /^(?:who (?:are you|am i talking to)|what(?:'s| is) your (?:name|callsign|role)|tell me about yourself)$/.test(
       words,
     )
   ) {
@@ -215,14 +278,7 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
     conceptForget(book.facts);
     return {
       kind: 'identity',
-      text:
-        'I’m ' +
-        pilot.name +
-        ', an AI commander. ' +
-        pilot.pledge +
-        ', ' +
-        pilot.role.toLowerCase() +
-        '. Who’s asking?',
+      text: introduce(pilot) + ' Who’s asking?',
     };
   }
   const personal = idiom(book, line);
@@ -275,18 +331,23 @@ function think(book: Notebook, id: number, day: number, line: string, mode: numb
   return reply;
 }
 
-export function converse(state: Notebook, id: number, day: number, line: string, mode = 4): Thought {
+export function converse(state: Notebook, id: number, day: number, line: string, mode = 4, exercise = true): Thought {
   if (!validPair(state, id, day) || typeof line !== 'string' || !Number.isInteger(mode) || mode < 0 || mode > 4)
     return clarify();
   const raw = cleanLine(line);
   if (!raw) return clarify();
-  const thought = respond(state, id, day, raw, mode);
-  if (!mode) return thought;
+  if (distress.test(normalize(raw))) return { text: CARE, kind: 'private' };
+  const thought = respond(state, id, day, raw, mode, exercise);
+  if (!mode || ['private', 'withheld', 'mission'].includes(thought.kind)) return thought;
   const { forms = [], ...notes } = state;
-  const heard = !['private', 'forgot', 'forget'].includes(thought.kind) ? line : '';
+  const heard = !['private', 'forgot', 'forget', 'retire'].includes(thought.kind) ? raw : '';
   const kept = heardForms(forms, heard, JSON.stringify(notes));
   shape(state, kept);
-  const text = inForm(kept, thought.text);
+  const spoken =
+    heard && /^(?:translate|translation|speech|interpret)/.test(thought.kind)
+      ? heardForms(kept, heard, thought.text.toLowerCase())
+      : kept;
+  const text = inForm(spoken, thought.text);
   return cleanLine(text) ? { ...thought, text } : thought;
 }
 /** The forms give way before any note does, at the 16,000 characters the database holds. */
@@ -294,30 +355,101 @@ function shape(book: Notebook, forms: string[]) {
   book.forms = forms;
   if (!forms.length || JSON.stringify(book).length > 16000) delete book.forms;
 }
-function respond(state: Notebook, id: number, day: number, raw: string, mode: number): Thought {
-  const normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
-  if (privateData.test(normal))
-    return { text: 'Keep personal details off the radio. We can talk without them.', kind: 'private' };
+function respond(state: Notebook, id: number, day: number, raw: string, mode: number, exercise: boolean): Thought {
+  let normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
+  // Resolve a deletion even when its rider ("don't share it") is itself
+  // private. The request is never interpreted as a fresh learning example.
+  const deletion = normal.split(/(?<=[.!?])\s+|[,;]\s+(?=(?:please )?(?:don't|do not|never|keep)\b)/)[0]!;
+  if (
+    deletion !== normal &&
+    !clears(normal) &&
+    forgets(deletion) &&
+    /^(?:please )?(?:never|don't|do not|keep|please keep)\b/.test(normal.slice(deletion.length).replace(/^[\s,;]+/, ''))
+  )
+    normal = deletion;
+  // Explicit revocation also applies between the issue of a one-shot
+  // permission and the caller's delivery attempt. Never record the line.
+  if (
+    !clears(normal) &&
+    (offered12(state) || pending17(state)) &&
+    /\b(?:(?:don't|do not|never|stop) (?:tell|show|repeat|share|sharing|pass|passing|send|sending|relay|teach)|keep (?:it|this|that|[^.!?]{1,42}) (?:private|confidential|between us)|cancel (?:it|that|the message))\b/.test(
+      normal,
+    )
+  ) {
+    if (mode !== 0) {
+      if (state.memory12) state.memory12.offer = -1;
+      if (state.culture) state.culture.offer = -1;
+      state.domain = 'none';
+    }
+    return {
+      kind: 'withheld',
+      text: 'I’ve canceled the pending handoff. Any earlier deliveries stay with their recipients.',
+    };
+  }
+  if (!clears(normal) && (privateData.test(normal) || protectedInput(normal)))
+    return { text: 'Keep personal details off the radio. I can’t share private information.', kind: 'private' };
   const book = mode === 0 ? notebook() : state;
+  if (book.culture) book.culture.offer = -1;
   touch(book, id, day);
-  if (people.test(normal)) return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
+  if (!clears(normal) && people.test(normal))
+    return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
+  if (!clears(normal) && asksIfReal(normal)) return { text: HONEST, kind: 'identity' };
+  const focus = book.briefing;
+  delete book.briefing;
   if (clears(normal)) {
     delete book.idea;
     delete book.forms;
     delete book.mechanisms;
     delete book.extra11;
     delete book.memory12;
+    delete book.culture;
+    delete book.speech;
+    delete book.review;
+    delete book.imagination;
+    delete book.discovery;
     delete book.details;
     Object.assign(book, notebook(), { pilot: id, day });
     return { kind: 'forgot', text: 'I cleared my notes from our chats.' };
   }
   const dropped = forgetOne(book, normal);
   if (dropped) return dropped;
+  const mission = exercise && mode === 4 && exerciseMission(book, normal, focus);
+  if (mission) return mission;
   // A labeled delivery is a single operation even with a two-sentence header.
   if (mode === 4) {
+    // A polite uncertainty tag is not a hypothetical or a second question.
+    if (/^(?:where|who|what|when|which|how|do|did)\b/.test(normal)) {
+      normal = normal
+        .replace(/,? if you (?:still )?(?:know|remember|recall)(?: (?:it|that))?[?.!]*$/, '?')
+        .replace(/^do you (?:still )?(?:know|remember|recall) (where|what|which|who|when) /, '$1 ')
+        .replace(/^where (?:i|we) (?:keep|kept|stored|left|put) /, 'where is ')
+        .replace(/^what(?:'s| is) the title of /, 'what is the name of ');
+    }
     const turns = book.turns;
     book.turns = Math.min(turns + 1, 10000000);
-    const direct = special12(book, normal);
+    const reference =
+      dispatch18(book, normal) ?? relations18(book, normal) ?? return18(book, normal) ?? contextual18(book, normal);
+    if (typeof reference === 'string') normal = reference;
+    const practice =
+      (typeof reference === 'object' ? reference : undefined) ??
+      everyday18(normal, id, turns) ??
+      practice18(book, normal);
+    const imagined =
+      practice || (book.speech && practiceQuery(trim(normal))) ? undefined : imagine14(book, id, day, normal);
+    if (imagined) {
+      if (JSON.stringify(book).length > 16000) fit12(book);
+      return cleanLine(imagined.text) ? imagined : clarify();
+    }
+    delete book.imagination;
+    const shared = practice ?? culture17(book, normal) ?? meaning18(book, normal);
+    const spoken =
+      shared ??
+      speech16(book, id, day, normal, (canonical: string) => {
+        const copy = structuredClone(book);
+        delete copy.speech;
+        return converse(copy, id, day, canonical, 4, exercise);
+      });
+    const direct = spoken ?? review15(book, normal) ?? discover13(book, normal) ?? special12(book, normal);
     if (direct) {
       switchTopic(book);
       book.domain = 'none';
@@ -354,21 +486,24 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
       result = think(book, id, day, words, mode);
     }
     if (mode === 4) {
-      result = enrich12(book, part, result);
+      result = observe15(book, part, enrich12(book, part, result));
+      if (/^forget\b/.test(part)) delete book.discovery;
       fit12(book);
     }
     fitBook(book);
   }
   if (!result.text || !cleanLine(result.text)) return clarify();
-  return result;
+  return mode === 4 ? uncertainty18(normal, result) : result;
 }
 
 export function initiate(state: Notebook, id: number, day: number, mode = 4): string | undefined {
   const opening = open(state, id, day, mode);
+  if (opening) delete state.briefing;
   return opening && inForm(state.forms ?? [], opening);
 }
 function open(state: Notebook, id: number, day: number, mode: number): string | undefined {
   if (mode !== 4 || !validPair(state, id, day) || state.asked >= day) return;
+  if (state.imagination && day - state.imagination.day <= 2) return;
   const pending = follow12(state, day);
   if (pending) return pending;
   if (state.extra11 && state.extra11.active !== 'off') return firstMove(state, id, day);
@@ -384,6 +519,13 @@ function open(state: Notebook, id: number, day: number, mode: number): string | 
       fitBook(state);
       return missing;
     }
+  }
+  const insight = prompt17(state, day) ?? propose(state, day);
+  if (insight) {
+    state.day = state.asked = day;
+    fit12(state);
+    fitBook(state);
+    return insight;
   }
   const social = { ...state.social };
   const personal = state.domain === 'casual' && state.turns > 0 && state.turns % 2 === 1;
@@ -410,13 +552,22 @@ export function exchange(from: Notebook, to: Notebook, fromId: number, toId: num
     (mode !== 3 && mode !== 4) ||
     from === to ||
     fromId === toId ||
+    !validNotebook(from) ||
+    !validNotebook(to) ||
+    from.pilot !== fromId ||
     !validPair(from, fromId, day) ||
     !validPair(to, toId, day)
   )
     return false;
-  if (mode === 4 && offered12(from)) {
+  // An explicit offer cannot fall back to a different class of knowledge,
+  // even if an older caller invokes exchange with a reduced mode.
+  if (mode !== 4 && (pending17(from) || offered12(from))) return false;
+  if (mode === 4 && pending17(from)) {
+    if (!pass17(from, to, toId, day)) return false;
+  } else if (mode === 4 && offered12(from)) {
     if (!pass12(from, to, toId, day)) return false;
-  } else if (mode === 4 && from.memory12?.rows[0]?.[1] === 'message' && from.domain !== 'concept') return false;
+  } else if ((from.memory12?.rows[0]?.[1] === 'message' || from.culture?.sent) && from.domain !== 'concept')
+    return false;
   else if (!conceptShare(from.facts, to.facts, fromId, toId, day)) return false;
   touch(to, toId, day);
   fit12(to);

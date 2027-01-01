@@ -32,7 +32,8 @@ export async function recruit(
       (person) =>
         !roster.contacts.some((contact) => contact.id === person.id && (contact.muted || contact.bond === 'blocked')),
     );
-    return reply('You and ' + crew.map((person) => person.name + ' (' + person.role + ')').join(', ') + '.');
+    const list = reply('You and ' + crew.map((person) => person.name + ' (' + person.role + ')').join(', ') + '.');
+    return { ...list, thread: { ...list.thread, roster: crew.map((person) => person.id) } };
   }
   if (roster.deployed || !roster.leader) return reply('We can sort out the roster back at the pads.');
   if (roster.party.length >= 3) return reply('All four pads are taken. You can change the roster in Social.');

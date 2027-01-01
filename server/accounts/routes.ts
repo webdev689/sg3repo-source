@@ -15,6 +15,7 @@ import {
   soloRoom,
   vesselRoom,
 } from '../../shared/rooms/roomNames.ts';
+import type { ReadMission } from './commandMissionView.ts';
 import { chat, reportChat } from './chat.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import { companyOf, leave } from './companies.ts';
@@ -38,6 +39,7 @@ import { council, war } from './war.ts';
  *  (`pageAllowed`), the commit the deploy came from, which the health answer names so the deploy can tell its own code
  *  answers, and the Discord app, null where its keys are not set. */
 export interface Deps {
+  readonly readMission?: ReadMission;
   readonly database: Db;
   readonly now: () => number;
   readonly signIns: Counter;

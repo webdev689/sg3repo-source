@@ -3,6 +3,7 @@
 import type { Pilot } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { banter, banterPrompts, isBanter, serviceLine } from './commandBanter.ts';
+import { asksIfReal } from './commandHonesty.ts';
 import { roll } from './commandPopulation.ts';
 
 const advice = {
@@ -60,7 +61,6 @@ export function speak(person: Pilot, verb: 'hail' | 'plan' | 'recall', now: numb
 }
 
 const prompts = [
-  ['identity', /\b(bots?|ai|a\.i|human|real (player|person)|are (you|u) real|is this a player)\b/],
   ['remember', /\b(remember|recall|last time|know me|last (mission|run|drop|sortie)|flown together|met before)\b/],
   ['alloy', /\balloy\b/],
   ['gear', /\b(shop|vendor|buy|storage|stash|inventory|sell|market|gear)\b/],
@@ -80,7 +80,8 @@ const prompts = [
   ['hail', /\b(hi|hey|hello|sup|yo|o7|howdy|anyone here|anybody here|anyone on)\b/],
 ] as const;
 
-export const intent = (words: string) => prompts.find(([, matches]) => matches.test(words.toLowerCase()))?.[0];
+export const intent = (words: string) =>
+  asksIfReal(words) ? 'identity' : prompts.find(([, matches]) => matches.test(words.toLowerCase()))?.[0];
 
 export function answerTo(person: Pilot, now: number, kind: ReturnType<typeof intent>, channel: ChatChannel) {
   const pick = (options: readonly string[]) => choose(person, now, options);
