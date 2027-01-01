@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { latticeLook } from '../../client/src/mission/hostiles/appearance.ts';
+import { w, h } from '../../client/src/mission/hostiles/shrikeInk.ts';
+import { paintShrike } from '../../client/src/mission/hostiles/shrikeRig.ts';
 import { BOX, type PressFiles, THUMBNAILS } from './pictures.ts';
 
 const SITE = fileURLToPath(new URL('../../site/', import.meta.url));
@@ -23,6 +26,8 @@ const painted = (width: number, height: number) =>
 /** The website's own list in a folder of its own, with a picture for each one it names. */
 async function staged(): Promise<string> {
   const site = mkdtempSync(join(tmpdir(), 'website-'));
+  mkdirSync(join(site, 'sprites'));
+  writeFileSync(join(site, 'sprites/anim.json'), '{"husk":{"n":4}}');
   copyFileSync(join(SITE, 'files.json'), join(site, 'files.json'));
   const shown = new Set(rowsOf(filesAt(site)).map((row) => row[3]));
   for (const path of shown) {
@@ -32,6 +37,62 @@ async function staged(): Promise<string> {
   }
   return site;
 }
+
+test('the staged field guide retains the existing sheets and shows the three Shrike strains from the game', async () => {
+  const site = await staged();
+  try {
+    const result = run(site);
+    assert.equal(result.status, 0, result.stderr);
+    const atlas = JSON.parse(readFileSync(join(site, 'sprites/anim.json'), 'utf8')) as {
+      husk: { n: number };
+      shrike: {
+        forms: string[];
+        cols: number;
+        anims: Record<string, { base: number; count: number; duration: number }>;
+      };
+    };
+    assert.deepEqual(atlas.husk, { n: 4 });
+    const { forms, cols, anims } = atlas.shrike;
+    assert.deepEqual(forms, ['Needle', 'Fan', 'Thorn']);
+    const room = readFileSync(new URL('../../crates/mission/src/shrike.rs', import.meta.url), 'utf8');
+    const strains = Array.from(room.matchAll(/windup: ([\d.]+), speed: ([\d.]+)/g));
+    assert.equal(strains.length, forms.length);
+    const sheet = join(site, 'sprites/shrike.png');
+    for (const [morph, strain] of strains.entries()) {
+      const take = (key: string) => anims[morph + '_' + key + '_0']!;
+      assert.equal(take('windup').duration, Number(strain[1]));
+      assert.equal(take('attack').duration, 10 / Number(strain[2]));
+      for (const [key, clip] of [
+        ['idle', 'idle'],
+        ['walk', 'fly'],
+        ['windup', 'charge'],
+        ['attack', 'fire'],
+      ] as const) {
+        const { base, count } = take(key);
+        const cell = base + count - 1;
+        const image = await sharp(sheet)
+          .extract({ left: (cell % cols) * w, top: Math.floor(cell / cols) * h, width: w, height: h })
+          .raw()
+          .toBuffer();
+        const actual = new Uint32Array(w * h);
+        const phase = clip === 'idle' || clip === 'fly' ? (count - 1) / count : 1;
+        paintShrike(
+          actual,
+          latticeLook(1847, 'shrike', morph),
+          morph,
+          clip,
+          phase,
+          clip === 'fly' ? 1 : 0,
+          clip === 'charge',
+        );
+        assert.deepEqual(image, Buffer.from(actual.buffer));
+      }
+    }
+    assert.match(readFileSync(join(SITE, 'universe.js'), 'utf8'), /'shrike',\s*'Shrike'/);
+  } finally {
+    rmSync(site, { recursive: true, force: true });
+  }
+});
 
 test('the press library shows a small picture for each file, and what it saves stays as it was', async () => {
   const site = await staged();

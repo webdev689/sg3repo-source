@@ -9,7 +9,7 @@ const pages = {
 // Keep the order, ranges and labels of the in-game settings in menuPauseText.ts.
 const gameGroups = {
   Audio: [
-    ['volume', 'Master volume', 'All game audio and videos. Press U in the game to mute.', 0, 100, 1],
+    ['volume', 'Master volume', 'All game audio. Press U in the game to mute.', 0, 100, 1],
     ['music', 'Music', 'Mission score, arrival and Sol Court.', 0, 100, 1],
     ['effects', 'Sound effects', 'Weapons, movement and impacts.', 0, 100, 1],
     ['speech', 'Speech', 'Radio calls and conversations.', 0, 100, 1],
@@ -65,6 +65,7 @@ const launcherFields = [
 function controlRows(prefs) {
   const { keyPreset, ordnanceMode } = prefs;
   const keys = launcherKeys(prefs);
+  const inventory = keyPreset === 'classic' ? keys.inventory : 'Tab / ' + keys.inventory;
   const move = [keys.forward, keys.left, keys.back, keys.right];
   const look = [keys.lookUp, keys.lookLeft, keys.lookDown, keys.lookRight];
   const walk = move.join(move.some((key) => key.length > 1) ? ' ' : '');
@@ -76,11 +77,13 @@ function controlRows(prefs) {
     ['Look', `Mouse / ${turn}`, 'Right stick', 'Drag right'],
     ['Pause / Resume', 'P / Esc', 'Start', 'Pause / Resume'],
     ['Mute / Unmute', 'U', 'Settings', 'Settings'],
+    ['Text chat', 'Y or /', 'View + Start', 'Chat'],
     ['In the field'],
     ['Jump / Climb', keys.jump, 'LB', 'Jump / Climb'],
     ['Crouch / Slide', keys.crouch, 'R3', 'Low / Slide'],
     ['Boost pack', `${keys.jump} in air`, 'LB in air', 'Boost in air'],
     ['Interact', keys.interact, 'A', 'Use'],
+    ['Vehicle camera', 'V', 'D-pad right', 'View'],
     ['Use utility', keys.utility, 'D-pad left', 'Utility'],
     ['Codex', keys.codex, 'View', 'Codex'],
     ['Track task', track, 'D-pad up / down', 'Tap pin or task'],
@@ -119,10 +122,19 @@ function controlRows(prefs) {
     ['Cancel orders', `Release held ${keys.orders}`, 'Release held ↓', 'Tap Squad again'],
     ['Revive a squadmate', `Hold ${keys.interact}`, 'Hold A', 'Hold USE'],
     ['Carry / Set down', `Right click + ${keys.interact} / ${keys.interact}`, 'LT + A / A', 'Carry / Use'],
-    ['Starfarer', keyPreset === 'classic' ? keys.inventory : 'Tab / ' + keys.inventory, 'Start', 'Pause (II)'],
+    ['Field loot'],
+    ['Search', `Hold ${keys.interact}`, 'Hold A', 'Hold Use'],
+    ['Pack what fits', `Keep holding ${keys.interact}`, 'Keep holding A', 'Keep holding Use'],
+    ['Inspect after search', inventory, 'Start', 'Pause (II)'],
+    ['Starfarer', inventory, 'Start', 'Pause (II)'],
     ['Intro rescue'],
     ['Carry / Set down', keys.interact, 'A', 'Use'],
     ['Revive', `Hold ${keys.interact}`, 'Hold A', 'Hold USE'],
+    ['Panther turret'],
+    ['Turn turret', 'Mouse / arrows', 'Right stick', 'Drag'],
+    ['Fire', 'Hold left click or J', 'Hold RT', 'Hold Fire'],
+    ['Steady gun', 'Hold right click or K', 'Hold LT', 'Hold Aim'],
+    ['Vehicle camera', 'V', 'D-pad right', 'View'],
     ['Sol Court'],
     ['Commander camera', 'V', 'R3', 'View'],
     ['Interact', 'E / Enter', 'A', 'Tap'],
@@ -279,7 +291,7 @@ function controlsView() {
     '</tbody></table><p class="hint">Available controls depend on your location and equipment. ' +
     (device === 1
       ? 'Edit on-foot controls in the game under Settings → Key bindings.'
-      : 'Open Settings in the game for the current list.') +
+      : 'Open Settings → Key bindings in the game for the current list.') +
     '</p>';
   $('#binding-group').onchange = (event) => {
     bindingGroup = event.target.value;
@@ -356,7 +368,11 @@ function changeSettings(page) {
       gameGroup = label;
       content.scrollTop = 0;
       $$('[data-group]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.group === label));
-      $('#game-options').innerHTML = gameGroups[gameGroup].map(settingRow).join('');
+      $('#game-options').innerHTML =
+        gameGroups[gameGroup].map(settingRow).join('') +
+        (label === 'Gameplay'
+          ? '<p class="hint">In Sol Court or aboard your vessel, open Settings → Gameplay to pause, resume or replay First Watch.</p>'
+          : '');
       setValues();
     };
     $$('[data-group]').forEach((b) => (b.onclick = () => displayGroup(b.dataset.group)));

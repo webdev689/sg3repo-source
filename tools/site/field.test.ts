@@ -110,3 +110,33 @@ test('Beyond Sol leads both players with the original R4 timing and its own artw
   assert.match(read('index.html'), /data-film="beyond-sol"/);
   assert.equal(films.find((item) => item.id === 'ship')?.src, '/film/ship-r1.mp4');
 });
+
+test('first-drop previews use the linked guide and keep local help when a guide is missing', () => {
+  const html = read('index.html');
+  const links = Array.from(html.matchAll(/<details data-guide-preview>([\s\S]*?)<\/details>/g), ([, body]) => {
+    const hash = /href="\/launcher\/(#guide\/[a-z0-9-]+)"/.exec(body ?? '')?.[1];
+    assert.ok(hash);
+    const fallback = /<p>([\s\S]+?)<\/p>/.exec(body ?? '')?.[1]?.trim();
+    assert.ok(fallback);
+    const copy = { textContent: fallback };
+    return { hash, fallback, copy, querySelector: (key: string) => (key === 'a' ? { hash } : copy) };
+  });
+  assert.ok(links.length > 0);
+  const script = read('media.js');
+  const code = script.slice(script.indexOf('function showGuidePreviews'), script.indexOf('async function loadUpdates'));
+  const { stories } = JSON.parse(read('launcher/dispatch.json')) as {
+    stories: { id: string; lead: string; sections: [string, string][] }[];
+  };
+  const guides = new Map(stories.map((item) => [item.id, item]));
+  const preview = (source: typeof guides) => {
+    runInNewContext(code + '\nshowGuidePreviews(source)', { source, $$: () => links });
+  };
+  preview(new Map());
+  for (const link of links) assert.equal(link.copy.textContent, link.fallback);
+  preview(guides);
+  for (const link of links) {
+    const guide = guides.get(link.hash.slice('#guide/'.length));
+    assert.ok(guide);
+    assert.equal(link.copy.textContent, guide.lead + ' ' + guide.sections[0]![1]);
+  }
+});
