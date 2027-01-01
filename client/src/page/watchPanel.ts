@@ -5,7 +5,7 @@ import { type Contact, type Lead, type Pilot, type Watch } from '../../../shared
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
-import { fabric } from './commanderBanner.ts';
+import { fabric, presence } from './commanderBanner.ts';
 import { channelNames } from './chatBook.ts';
 import { plainText as text } from './starfarerCard.ts';
 
@@ -20,7 +20,7 @@ export const watchRequests = (data: SocialView) =>
 
 function banner(row: Pilot, detail: string) {
   const image = fabric(Math.abs(row.seed) % presets.length);
-  return `${image}<span class="soIdentity"><strong>${text(row.name)}</strong><small>${text(detail)}</small></span>`;
+  return `${image}<span class="soIdentity"><strong>${text(row.name)}</strong><small>${text(detail)}</small></span>${presence(row.online)}`;
 }
 
 function roster(row: Contact, detail: string) {
@@ -59,7 +59,7 @@ function settings(data: Watch, leads?: boolean): Option[] {
 
 /** Global commands have no target. Every other command needs the current contact and the latest permission. */
 function options(data: Watch, row: Contact): Option[] {
-  if (row.bond === 'blocked') return [['unblock', 'Unblock commander']];
+  if (row.bond === 'blocked') return [['unblock', 'Unblock']];
   const choices: Option[] = [];
   if (data.leader) {
     if (row.assigned) choices.push(['dismiss', 'Dismiss from squad']);
@@ -81,7 +81,7 @@ function options(data: Watch, row: Contact): Option[] {
   if (data.union && row.bond === 'friend')
     choices.push(['auxiliary', row.auxiliary ? 'Release auxiliary' : 'Add Union auxiliary']);
   if (row.bond === 'friend') choices.push(['remove', 'Remove friend']);
-  choices.push(['mute', row.muted ? 'Unmute' : 'Mute'], ['block', 'Block commander']);
+  choices.push(['mute', row.muted ? 'Unmute' : 'Mute'], ['block', 'Block']);
   return choices;
 }
 
@@ -156,11 +156,11 @@ export function watchList(data: SocialView, key: SocialGroup) {
   const offers = postings.map((row) => roster(row, row.wing + ' · ' + row.listing));
   const units = active.filter((row) => row.union === watch.union || row.auxiliary);
   const union = watch.union
-    ? heading(watch.union + ' · Union') +
+    ? heading(watch.union) +
       units.map((row) => roster(row, row.auxiliary ? 'Auxiliary' : relation(row, watch.lead))).join('')
     : `${heading('Unions')}<div class="soBoard"><p>${named ? 'Select a commander to join their Union.' : 'Name your account in Settings to join.'}</p></div>`;
   const empty = '<div class="soBoard"><p>No wings recruiting.</p></div>';
-  return heading('Departures') + (offers.join('') || empty) + union;
+  return heading('Wings recruiting') + (offers.join('') || empty) + union;
 }
 
 function channelFor(data: SocialView, row: Contact) {

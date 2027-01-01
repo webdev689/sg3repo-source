@@ -283,6 +283,10 @@ test('a player and a commander of one name are muted, blocked and answered apart
   assert.deepEqual(book.room.feed?.lines, [one, own]);
   book.moderate(own.id, 'block');
   assert.equal(asks.at(-1)?.pilot, 'p3', 'a commander who has the name of the player is not the player');
+  const ask = asks.at(-1)!.ask;
+  book.heard({ kind: 'chatAnswer', ask, answer: true });
+  assert.equal(book.visible(own), false, 'a block takes at once the one it was for');
+  assert.equal(book.visible({ ...one, name: court.self }), true, 'and not the player of the same name');
 });
 
 test('radio opt-out prunes delayed AI lines while preserving human messages and the current draft', () => {

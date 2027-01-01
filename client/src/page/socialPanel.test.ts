@@ -178,7 +178,7 @@ test('one who waits for an answer can be answered though they are offline', () =
   const card = playerDetails(roster, '@Cal', true, null, '');
   assert.match(card, /data-social-action="request" type="button">[\s\S]*Accept friend request/);
   assert.match(card, /data-social-action="accept" type="button">[\s\S]*Join their Company/);
-  assert.match(card, /Decline invitation[\s\S]*Decline friend request[\s\S]*Block player/);
+  assert.match(card, /Decline invitation[\s\S]*Decline friend request[\s\S]*>Block</);
   const guest = socialView({ ...home, account: 'named', game: [...home.game, { ...online, guest: true }] });
   assert.equal(socialOptions(guest, '1', true).request, 'No account yet');
 });

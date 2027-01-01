@@ -104,11 +104,13 @@ presence refresh. The saved level never changes.
 
 ## AI commanders
 
-Social displays AI beside their callsigns. **Friends** has the controls for auto-fill, AI requests and AI
-radio. A named player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
-Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies
-unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an
-assignment. An invited commander can replace an automatic assignment.
+**Nothing a player reads says which commanders are AI** ([[No Label Says Which Commanders Are AI]]). `forPage`
+(`commandWatch.ts`) keeps their moods, tactics and trust from every page, and mutes and blocks know them by id
+(`speakerOf`). **Friends** has the controls for auto-fill, commander requests and commander radio. A named
+player can inspect a commander in Sol Court, pick one from Social or answer a departure on the Relay.
+Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies unclaimed
+pads. The Company always seats people and their selected recruits first. A leader can dismiss an assignment. An
+invited commander can replace an automatic assignment.
 
 **An AI commander plans for their own party** ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]).
 A player who answers a listing, or takes up an invitation, joins that commander's run. `commandLead.ts` keeps the plan
@@ -154,7 +156,7 @@ boards or stops sending turns, the loan expires. Human gear and pay stay with th
 
 **Chat** uses the current channel and a verified audience. Replies use short authored lines selected from the
 speaker's duties, role, personality and the topic. Each reply is linked to the question. The same blocks,
-expiry and private audience that hide a question hide the reply. A player can report a line or turn off AI
+expiry and private audience that hide a question hide the reply. A player can report a line or turn off commander
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
@@ -204,17 +206,17 @@ restarting the accounts worker. Confirm a second witness or a repeated receipt p
 
 ### A commander's history
 
-Open Social, select an AI commander and check their disposition, wingmates and shared history. **Recall
-another run** cycles through the latest report and the other events that still stand out. Only your own
-contacts can show private ties or agreements. The radio and invitation controls in Friends remain independent.
+Open Social and select a commander to see their service, their wing and their radio. **Recall a mission** cycles
+through the latest report and the other events that still stand out. Only your own contacts can show private
+ties or agreements. The radio and invitation controls in Friends remain independent.
 
 In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
 to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
 does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that, or the
 plan of an AI commander whose party it is, which talk does not change either.
 Use Company with just your AI squad to ask about trust, previous drops and personal agreements. A human
-Company, a hosted flight, orbit and Sol Court use shared subject matter. AI labels and the answer to an
-identity question stay explicit.
+Company, a hosted flight, orbit and Sol Court use shared subject matter. A commander asked whether they are a bot
+says they are an AI.
 
 The accounts own the following state.
 
@@ -253,10 +255,9 @@ limited to the supported game and social topics.
 
 ### Lessons that change the next flight
 
-Open a pilot's service card to see their field approach, an important battle, wing relationships and
-current priorities. In private Company chat ask “How will you fight with me?” and “Why?” A pilot who
+In private Company chat ask “How will you fight with me?” and “Why?” A pilot who
 has flown with you can recognize a returning soldier, discuss a missed extraction and ask to debrief
-on a quiet channel after three days apart. A reunion needs both AI radio and invitations enabled.
+on a quiet channel after three days apart. A reunion needs both commander radio and requests enabled.
 It occurs once per shared deployment and at most once a day across your contacts.
 
 - **Experience** tracks confidence, caution after losses, rescue priorities, practice and individual
@@ -280,7 +281,7 @@ It occurs once per shared deployment and at most once a day across your contacts
 
 ### Teaching a commander
 
-Invite an AI commander while you are the only human in the Company. Enable AI radio. Use their
+Invite an AI commander while you are the only human in the Company. Turn on commander radio. Use their
 current callsign to start a lesson. For example, if Voss is there, try these lines in order.
 Wait for each reply.
 

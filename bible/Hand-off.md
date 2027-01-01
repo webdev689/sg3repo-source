@@ -67,7 +67,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Court and orbit, buy and lose their own gear, learn from the field, and talk in chat by the game's own rules, with no
   language model** ([[Friends and Companies]], [[The Shared Mission]]). Each looks like the commander they made, and
   plans the mission for a player who answers their listing
-  ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]). Not yet known: how they talk, plan and fight
+  ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]), and nothing a player reads says which
+  commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how they talk, plan and fight
   over weeks of play, what they cost the live database with many players on, and how their panel feels on a real phone.
   Their practice runs slowly lift every pilot's mood, and the owner has yet to say whether that is wanted.
 - **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty

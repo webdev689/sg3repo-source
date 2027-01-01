@@ -1,6 +1,6 @@
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
-import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
+import { AI_TAG, CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import { type Drill, validDrill } from '../../shared/commanders.ts';
 import { clears } from './commandForget.ts';
@@ -102,7 +102,7 @@ function mix(words: ChatLine[], heard: Transmission[]) {
   if (count <= 0) return words;
   const voices = heard.slice(0, count).map(({ id, name, text, at, pilot, source }) => ({
     id,
-    name,
+    name: AI_TAG + name,
     text,
     at,
     pilot,

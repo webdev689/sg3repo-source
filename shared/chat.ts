@@ -27,7 +27,8 @@ export interface ChatFeed {
 }
 
 /** Who spoke, as mutes and blocks know them. No username has a colon, so an AI commander's id never is one. */
-export const speakerOf = ({ name, pilot }: Pick<ChatLine, 'name' | 'pilot'>) => (pilot ? 'ai:' + pilot : name);
+export const speakerOf = ({ name, pilot }: { name: string; pilot?: string | undefined }) =>
+  pilot ? 'ai:' + pilot : name;
 
 /** One visible line at both ends, following No Shores' rules on spacing, joiners and stacked marks.
  *  Refuse overlong text and broken pairs, so no message is silently cut short. */
@@ -45,6 +46,10 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** shortcut: a page opened before the label went reads no AI commander's line without it. Drop it from both ends once
+ *  no such page is left open. */
+export const AI_TAG = '[AI] ';
+
 const username = (name: unknown): name is string => typeof name === 'string' && /^[a-z][a-z0-9_]{2,19}$/i.test(name);
 
 /** Read plain text only, dropping any unexpected fields at the thread boundary. */
@@ -59,11 +64,12 @@ export function readChatFeed(value: unknown): ChatFeed | null {
   const human = new Set<string>();
   for (const row of lines) {
     if (!record(row)) return null;
-    const { id, name, text, at } = row;
+    const { id, text, at } = row;
     if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return null;
     const pilot = row['pilot'];
     const source = row['source'];
-    if (seen.has(id) || typeof name !== 'string') return null;
+    if (seen.has(id) || typeof row['name'] !== 'string') return null;
+    const name = pilot === undefined ? row['name'] : row['name'].replace(AI_TAG, '');
     if (pilot === undefined) {
       if (!username(name) || source !== undefined) return null;
       human.add(id);

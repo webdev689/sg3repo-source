@@ -72,6 +72,10 @@ test('a delayed Court answer is shared once and follows the source line, room, m
   assert.match(reply.text, /deposit/i);
   assert.ok(reply.pilot);
   assert.equal(reply.source, sent.lines[0]!.id);
+  assert.equal(
+    readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, name: '[AI] ' + reply.name }] })?.lines.at(-1)?.name,
+    reply.name,
+  );
   assert.equal(readChatFeed({ ...feed, lines: [reply] }), null);
   assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p500' }] }), null);
   assert.equal(readChatFeed({ ...feed, lines: [...sent.lines, { ...reply, pilot: 'p09' }] }), null);

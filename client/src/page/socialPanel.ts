@@ -3,7 +3,7 @@ import { contactById, watchDetails, watchList } from './watchPanel.ts';
 import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
 import { titleOf } from '../../../shared/crew/titles.ts';
 import { ribbon, type TitleList } from './titleBand.ts';
-import { fabric, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
+import { fabric, presence, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
 import { crest } from './menuText.ts';
 import { line, symbol } from './pauseInventory.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
@@ -64,8 +64,8 @@ const actions: Readonly<Record<SocialAction, readonly [label: string, done: stri
   leave: ['Leave Company', 'You left the Company.'],
   remove: ['Remove from Company', 'Removed from your Company.'],
   lead: ['Make them leader', 'They lead the Company now.'],
-  block: ['Block player', 'Blocked.'],
-  unblock: ['Unblock player', 'Unblocked.'],
+  block: ['Block', 'Blocked.'],
+  unblock: ['Unblock', 'Unblocked.'],
 };
 const icons = { request: 10, invite: 1, accept: 1, join: 12 };
 
@@ -103,9 +103,13 @@ export function groupHeading(data: SocialView, key: SocialGroup, finder = false)
       data.place === 'orbit' ? '<span>Orbit</span>' : '<span>Sol Court</span>',
     );
   const players = data[key];
-  const counted = players?.filter((member) => member.friend !== false);
-  const total = counted?.length ?? 0;
-  const online = counted?.filter((member) => member.online).length ?? 0;
+  const met = key === 'friends' && data.account === 'named' ? data.watch?.contacts : undefined;
+  const counted = [
+    ...(players?.filter((member) => member.friend !== false) ?? []),
+    ...(met?.filter((row) => row.bond === 'friend') ?? []),
+  ];
+  const total = counted.length;
+  const online = counted.filter((member) => member.online).length;
   const count =
     key === 'game' ? `${total} ${total === 1 ? 'player' : 'players'}` : players ? `${online} / ${total} online` : '';
   const heading =
@@ -138,7 +142,7 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
     : person.location || (data.game.some((member) => member.id === person.id) ? data.location : 'Online');
   const sub = showTitle ? role || person.vessel : tieOf(person, location) || location;
   return `${fabric(glyph)}<span class="soIdentity"><strong>${text(person.name)}</strong>${sub ? `<small${showTitle ? ribbon(role) : ''}>${text(sub)}</small>` : ''}</span>
- ${own ? '<b class="soMe">You</b>' : knownAway(person) || person.online ? `<i class="soPresence" role="img" aria-label="${person.online ? 'Online' : 'Offline'}"></i>` : ''}`;
+ ${own ? '<b class="soMe">You</b>' : knownAway(person) || person.online ? presence(person.online) : ''}`;
 }
 
 /** Offline, as the accounts say only of friends and the Company: whether anyone else plays is not told. */

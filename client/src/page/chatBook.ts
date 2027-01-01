@@ -182,7 +182,11 @@ export class ChatBook {
       if (sent.text || sent.localAir !== undefined || sent.block || sent.id) this.rooms[channel].message = answer;
       else this.rooms[channel].readError = answer;
     } else if (answer === true) {
-      if (sent.block && this.state) this.state = { ...this.state, blocked: [...this.state.blocked, sent.block] };
+      if (sent.block && this.state)
+        this.state = {
+          ...this.state,
+          blocked: [...this.state.blocked, speakerOf({ name: sent.block, pilot: sent.pilot })],
+        };
       if (sent.id && room.feed)
         room.feed = { ...room.feed, lines: room.feed.lines.filter((line) => line.id !== sent.id) };
       room.message = sent.block ? 'Blocked. Manage blocks in Social.' : 'Message reported.';
@@ -202,7 +206,8 @@ export class ChatBook {
       if (previous && channel !== this.channel) {
         const seen = new Set(previous.lines.map((line) => line.id));
         for (const line of answer.lines)
-          if (!seen.has(line.id) && line.name !== answer.self && this.visible(line, room)) room.unseen.add(line.id);
+          if (!seen.has(line.id) && speakerOf(line) !== answer.self && this.visible(line, room))
+            room.unseen.add(line.id);
       }
       room.readError = '';
       if (sent.text) {

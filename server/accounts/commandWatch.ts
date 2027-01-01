@@ -384,6 +384,8 @@ export function forPage(view: Watch): Watch {
     ...(view.deployed && { deployed: view.deployed.map(plain) }),
     contacts: view.contacts.map(({ connection, reference: _reference, ...row }) => ({
       ...plain(row),
+      // shortcut: a page opened before this field went drops every contact without it. Drop it once none is left open.
+      memory: '',
       ...(connection?.promise && { agreed: true }),
     })),
   };

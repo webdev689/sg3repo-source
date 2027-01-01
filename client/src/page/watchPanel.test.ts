@@ -58,11 +58,23 @@ function service(change: Partial<Contact> = {}, prefs: Partial<Watch> = {}) {
   });
 }
 
+test('a commander who is a friend is counted with the friends', () => {
+  const data = service();
+  assert.match(groupHeading(data, 'friends'), /0 \/ 0 online/);
+  const [row, ...others] = data.watch!.contacts;
+  const met = {
+    ...data,
+    watch: { ...data.watch!, contacts: [{ ...row!, bond: 'friend' as const, online: true }, ...others] },
+  };
+  assert.match(groupHeading(met, 'friends'), /1 \/ 1 online/);
+  assert.match(groupHeading(met, 'game'), /1 player/);
+});
+
 test('AI inspection and offers never claim human counts, memberships or action buttons', () => {
   const data = service();
   assert.match(groupHeading(data, 'game'), /1 player/);
-  assert.match(groupList(data, 'game'), /Commanders · 1<.*data-player="ai:p15".*Lowell/s);
-  assert.match(groupList(data, 'union'), /Post for 10 minutes.*>Departures<.*Defense · Normal/s);
+  assert.match(groupList(data, 'game'), /Commanders · 1<.*data-player="ai:p15".*Lowell.*aria-label="O(?:n|ff)line"/s);
+  assert.match(groupList(data, 'union'), /Post for 10 minutes.*>Wings recruiting<.*Defense · Normal/s);
   assert.equal(watchRequests(data), 1);
   const card = playerDetails(data, 'ai:p15', true, null, '');
   assert.match(card, /134 sorties · 83 wins · 3 together/);
@@ -126,7 +138,7 @@ test('blocks, guests and changes of leader revoke stale commands, while auxiliar
   assert.equal(watchOrder(data, 'ai:p15', 'hail'), undefined);
   assert.equal(watchOrder({ ...service(), account: 'guest' }, 'ai:p15', 'hail'), undefined);
   const other = service({ muted: true, bond: 'friend', auxiliary: true }, { leader: false, union: 'Salt Company' });
-  assert.match(groupList(other, 'union'), /Salt Company · Union.*Auxiliary/s);
+  assert.match(groupList(other, 'union'), /<b>Salt Company<\/b>.*Auxiliary/s);
   assert.equal(watchOrder(other, '', 'leave'), 'leave:');
   assert.equal(watchOrder(other, '', 'fill'), undefined);
   assert.equal(watchOrder(other, 'ai:p15', 'invite'), undefined);
