@@ -6,6 +6,7 @@ import { plot } from './conquestHud.ts';
 import { overlay, zoomStep } from './conquestMotion.ts';
 import { chooseProposal, councilKey, inspectProposal, launched } from './conquestBallot.ts';
 import { reportRow } from './conquestLog.ts';
+import { unionKey, unionOrder } from './conquestUnion.ts';
 import { groundSite, passage, refusal, type ChartState, type World } from './conquestTypes.ts';
 import { type Fight, fightsOf } from './conquestWar.ts';
 import type { ChartEvent } from './conquestPointer.ts';
@@ -13,7 +14,9 @@ import type { ChartEvent } from './conquestPointer.ts';
 export { initial, select } from './conquestJourney.ts';
 
 const PAGE = 230;
-const tool: Partial<Record<ChartState['modal'], string>> = { worlds: 'index', war: 'war', guide: 'legend' };
+const tool: Partial<Record<ChartState['modal'], string>> = {
+  ...{ worlds: 'index', war: 'war', guide: 'legend', union: 'union' },
+};
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 type Drag = {
   x: number;
@@ -31,7 +34,7 @@ function order(state: ChartState) {
   return [level, world.id, berth?.id, site, guest, modal, !!details, !!tools, !!state.cinematic, proposal].join('/');
 }
 function commits(id: string) {
-  return id === 'ping' || id === 'warp' || id === 'land' || id.startsWith('dir-back-');
+  return id === 'ping' || id === 'warp' || id === 'land' || id.startsWith('dir-back-') || id.startsWith('dir-union-');
 }
 
 export class Navigation {
@@ -89,6 +92,7 @@ export class Navigation {
     this.state.tools = this.state.details = false;
     if (modal && !this.state.modal) this.savedScroll = this.state.scroll;
     delete this.state.proposal;
+    delete this.state.asking;
     if (modal === 'council') inspectProposal(this.state);
     Object.assign(this.state, {
       modal,
@@ -150,6 +154,7 @@ export class Navigation {
       }
       return;
     }
+    if (state.modal === 'union') return unionOrder(state, id);
     if (state.modal !== 'worlds') return;
     if (id === 'dir-find') {
       state.searchKeys = !state.searchKeys;
@@ -294,6 +299,7 @@ export class Navigation {
     }
     if (id === 'council' && state.theater) this.open('council');
     if (id === 'war' && state.theater) this.open('war');
+    if (id === 'union' && state.union) this.open('union');
     if (id === 'index') this.open('worlds');
     if (id === 'legend') this.open('guide');
     if (id === 'overlay') state.borders = !state.borders;
@@ -352,6 +358,7 @@ export class Navigation {
     if (lower === 'i') return this.activate('details');
     if (lower === 'm') return this.activate('index');
     if (lower === '?') return this.activate('legend');
+    if (lower === 'u') return this.activate('union');
     if (state.theater) {
       if (lower === 'f' && state.modal !== 'war') return this.activate('war');
       if (lower === 'c') return this.activate('council');
@@ -361,6 +368,7 @@ export class Navigation {
       this.report(key, fightsOf(state.theater));
       return;
     }
+    if (state.modal === 'union') return unionKey(state, key);
     if (state.modal) return;
     if (key === ' ') return this.activate('position');
     if (lower === 'q' || lower === 'e') {

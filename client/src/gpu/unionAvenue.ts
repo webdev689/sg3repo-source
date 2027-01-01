@@ -224,7 +224,7 @@ function paving(mesh: DistrictMesh) {
 
 export function buildAvenue(city: City, letter: Signs, install: Install) {
   // Deck labels occupy three of the existing atlas's 32 shared rows.
-  for (const name of ['AIRLOCK', 'GALACTIC MAP', 'FURNISH']) letter(name);
+  for (const name of ['AIRLOCK', 'GALAXY MAP', 'FURNISH']) letter(name);
   const mesh = new DistrictMesh(city, 'north', letter);
   // Return the original doorway edges to the lintel, framing the view
   // from the landing pad to the lit footpath beyond the old Arrivals doors.

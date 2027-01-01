@@ -15,13 +15,14 @@ import type { CommanderView } from './commanderView.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
+import type { TableFrame } from './frigateChart.ts';
 import { WalkingKeys, walks } from './walkingKeys.ts';
 import { belowTracker } from './watchTracker.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
-export interface HomeFrame {
+export interface HomeFrame extends TableFrame {
   readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;

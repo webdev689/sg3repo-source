@@ -30,6 +30,13 @@ type Accounts = Pick<AccountLink, 'unions' | 'revision'>;
 const kitOf = ({ me, union }: UnionView) => JSON.stringify(uniform(me, union?.sigil));
 const disconnected = 'Reconnect to the accounts service to reach the Unionmaster.';
 
+/** What an order comes to that is given with no page open, at a frigate's galaxy map. */
+const charted: Partial<Record<UnionAction['type'], string>> = {
+  jump: 'Frigate in orbit.',
+  home: 'Home port set.',
+  rally: 'Rally sent.',
+};
+
 /** What an order rests on, but for the wallet, which the register checks itself. The register has one revision for
  *  everyone in the game, so a page is told only the one at which this last changed: news of other Unions then neither
  *  closes a question nor turns its answer back. */
@@ -180,6 +187,15 @@ export class UnionLink {
     this.place = null;
     this.menus({ kind: 'union', place: null });
   }
+  /** Sends an order: a page's, or the one given at a frigate's galaxy map with no page open. */
+  order(action: UnionAction, shown = this.since) {
+    if (!this.view || this.slot === null || this.pending) return;
+    const revision = shown === this.since ? this.revision : shown;
+    this.pending = { slot: this.slot, action, revision, nonce: crypto.randomUUID() };
+  }
+  get ordering() {
+    return !!this.pending;
+  }
   take(choices: readonly Choice[], slot: number | null, now: number, docked = false): readonly Choice[] {
     if (this.slot !== slot || this.account !== (this.accounts?.revision ?? -1)) this.reset(slot);
     this.docked = docked;
@@ -201,15 +217,7 @@ export class UnionLink {
         }
         this.retry = true;
         this.due = 0;
-      } else if (this.place && this.view && slot !== null && !this.pending) {
-        const shown = choice.revision ?? this.since;
-        this.pending = {
-          slot,
-          action,
-          revision: shown === this.since ? this.revision : shown,
-          nonce: crypto.randomUUID(),
-        };
-      }
+      } else if (this.place) this.order(action, choice.revision);
     }
     if (this.accounts && slot !== null && !this.busy) {
       const here = this.view?.me.aboard ? this.here : undefined;
@@ -330,7 +338,8 @@ export class UnionLink {
           ...(type && { done: type }),
           ...(refused && { refused }),
         });
-      if (!this.place && refused) this.menus({ kind: 'news', text: refused });
+      const news = refused ?? (type && charted[type]);
+      if (!this.place && news) this.menus({ kind: 'news', text: news });
     } catch (error) {
       if (!valid()) return;
       if (type === 'exit' && this.view?.me.aboard) {

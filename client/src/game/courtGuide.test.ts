@@ -132,7 +132,7 @@ if (stage)
       return [0, 0, 1, 1];
     });
     assert.ok(signs.has('TRADE / RECRUITS') && signs.size <= 32, 'direction signs fit the city atlas');
-    for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'GALACTIC MAP', 'FURNISH'])
+    for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'GALAXY MAP', 'FURNISH'])
       assert.ok(signs.has(name), 'city atlas includes ' + name);
     assert.ok(!city.parts.some((part) => part.id.includes('Atelier')));
     assert.ok(!city.people.some((person) => person.id.startsWith('vendor-')));

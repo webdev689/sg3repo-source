@@ -6,6 +6,7 @@ import type { CourtReports } from './courtReports.ts';
 import type { DeckCompany } from './deckCompany.ts';
 import type { FriendsDesk } from './friendsDesk.ts';
 import type { Shell } from './shell.ts';
+import { berthed } from './unionTravel.ts';
 
 export function gameMenu(
   said: MenuSaid,
@@ -25,7 +26,7 @@ export function gameMenu(
     return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
   platform.menus(
     said.kind === 'menu' && menu?.kind === 'paused' && friends
-      ? { ...said, menu: friends.opens(company?.over(menu) ?? menu) }
+      ? { ...said, menu: friends.opens(berthed(company?.over(menu) ?? menu)) }
       : said,
   );
   // Alone, the form promises that the browser keeps the campaign, so it says where the browser will not.

@@ -5,9 +5,10 @@ import type { Frigate, Sigil } from '../../../shared/union/types.ts';
 import { PLANETS, type Terrain } from '../../../shared/war/galaxy.ts';
 import { courtLights } from './courtLamps.ts';
 import { courtSight } from './courtSight.ts';
-import { DistrictMesh } from './districtMesh.ts';
+import { DistrictMesh, rgb } from './districtMesh.ts';
 import type { City, Person } from './raumData.ts';
 import type { V } from './raumPath.ts';
+import { FRIGATE_TABLE } from '../platform/vessel.ts';
 import { contact, fern, lantern, library } from './unionJoinery.ts';
 import { furnish, hanging, type UnionSeat } from './unionProps.ts';
 
@@ -31,7 +32,7 @@ const terrain: Record<Terrain, V> = {
 };
 export const deckStations = [
   { place: 'vendor', name: 'Unionmaster', x: -14.8, z: 0 },
-  { place: 'map', name: 'Galactic map', x: 14.15, z: 0 },
+  { place: 'map', name: 'Galaxy map', ...FRIGATE_TABLE },
   { place: 'layout', name: 'Furnish deck', x: 4, z: 11.5 },
   { place: 'exit', name: 'Disembark', x: 0, z: 12 },
 ] as const;
@@ -299,37 +300,28 @@ function stern(mesh: DistrictMesh, sigil: Sigil, light: string, paint: string) {
 function stations(mesh: DistrictMesh, ship: Frigate, sigil: Sigil, light: string, paint: string) {
   counter(mesh, sigil, paint);
   stern(mesh, sigil, light, paint);
-  // Starboard chart table with a miniature orrery. Each upgrade adds a brass orbit.
-  // Keep every orbit below the use ray at 1.75 metres.
-  mesh.block(14.15, 0, 1.72, 1.72);
-  const tier = (bottom: number, top: number, radius: number, color: string, mat = 6) =>
-    mesh.tube([14.15, bottom, 0], [14.15, top, 0], radius, color, mat, 16);
-  tier(0.025, 0.93, 0.68, metal);
-  tier(0.062, 0.17, 0.782, dark);
-  tier(0.18, 0.214, 0.72, cold, 11);
-  tier(0.762, 0.869, 0.707, brass);
-  tier(0.93, 1.04, 0.91, brass);
-  tier(1.04, 1.07, 0.84, '#28546a', 11);
-  tier(1.07, 1.08, 0.733, '#193845', 11);
-  mesh.lamp(14.15, 1.74, 0, 5.78, cold, 1.04);
+  // The vessel's galaxy map table stands here, drawn by `unionCabin.ts`. Its glass lights the deck round it.
+  mesh.block(FRIGATE_TABLE.x, FRIGATE_TABLE.z, 1.99, 2.94);
+  mesh.lamp(FRIGATE_TABLE.x, 1.74, FRIGATE_TABLE.z, 5.78, cold, 1.04);
   mesh.box(15.112, 2.78, 0, 0.172, 0.831, 4.398, dark);
-  mesh.radialFace([15, 2.78, 0], Math.PI / 2, 4.1, 0.52, 'GALACTIC MAP', cold);
-  for (let i = 0; i < 16; i++) {
-    const yaw = (i * Math.PI) / 8;
-    mesh.box(14.15 + 0.781 * Math.sin(yaw), 1.08, 0.781 * Math.cos(yaw), 0.038, 0.018, 0.086, cold, 11, yaw);
-  }
+  mesh.radialFace([15, 2.78, 0], Math.PI / 2, 4.1, 0.52, 'GALAXY MAP', cold);
+  // The orrery over its sign. Each upgrade adds a brass orbit.
+  const [front, middle] = [14.97, 3.83];
   for (let level = 0; level < ship.level; level++) {
     const radius = 0.34 + level * 0.17;
     const point = (i: number): V => [
-      14.15 + Math.cos((i * Math.PI) / 10) * radius,
-      1.418 + Math.sin((i * Math.PI) / 10 + level * 0.85) * radius * 0.341,
-      radius * Math.sin((i * Math.PI) / 10),
+      front,
+      middle + Math.sin((i * Math.PI) / 10 + level * 0.85) * radius * 0.341,
+      radius * Math.cos((i * Math.PI) / 10),
     ];
     for (let i = 0; i < 20; i++) mesh.beam(point(i), point(i + 1), 0.013, level ? brass : cold, 11);
     mesh.box(...point(level * 7 + 1), 0.092, 0.092, 0.092, light, 11);
   }
-  for (let i = -3; i <= 3; i++)
-    tier(1.398 + i * 0.04, 1.438 + i * 0.04, Math.sqrt(0.0225 - i * i * 0.0016), i % 2 ? warm : '#ffb34f', 11);
+  for (let i = -3; i <= 3; i++) {
+    const y = middle + i * 0.04;
+    const radius = Math.sqrt(0.0225 - i * i * 0.0016);
+    mesh.tube([front, y - 0.02, 0], [front, y + 0.02, 0], radius, i % 2 ? warm : '#ffb34f', 11, 16);
+  }
 }
 
 export function buildUnionDeck(source: City, ship: Frigate, sigil: Sigil) {
@@ -375,6 +367,6 @@ export function buildUnionDeck(source: City, ship: Frigate, sigil: Sigil) {
   const planet = PLANETS.get(ship.planet);
   const tint = planet ? terrain[planet.terrain] : [1, 1, 1];
   const sky = [...tint, -2 - destinations.indexOf(ship.planet)];
-  return { city, vertices, sight, seats, sky, vendor, lights: courtLights(city.lights) };
+  return { city, vertices, sight, seats, sky, vendor, trim: rgb(paint), lights: courtLights(city.lights) };
 }
 export type UnionDeck = ReturnType<typeof buildUnionDeck>;

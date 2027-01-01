@@ -31,8 +31,9 @@ export function resourceGuide(
   // The Court and vessel have their own controls. Only mining and the Codex use field bindings.
   const land = run.touch ? 'Sol Court' : run.pad ? 'Y' : 'N';
   const talk = run.touch ? 'tap the prompt' : run.pad ? 'press A' : 'press E';
-  const entry =
-    location === 'city'
+  const entry = run.frigate
+    ? 'Leave the frigate by its airlock to reach Sol Court.'
+    : location === 'city'
       ? 'You’re in Sol Court.'
       : `From the vessel in orbit around Raum, hold <b>${land}</b> to land in Sol Court.`;
   const crew = view.profile?.pledge

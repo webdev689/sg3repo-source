@@ -276,6 +276,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly fieldTeam?: string;
   readonly anonymous?: boolean;
   readonly vesselName?: string;
+  /** The Union frigate underfoot, which the city's menus otherwise take for Sol Court. */
+  readonly frigate?: { readonly name: string; readonly planet: string };
   /** The commander's own saved appearance, separate from the member in the field. */
   readonly commanderLook?: Look;
   /** Campaign allegiance can be verified without access to a local crew. */

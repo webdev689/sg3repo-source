@@ -1,3 +1,4 @@
+import { unionCabin } from './unionCabin.ts';
 import type { UnionDeck } from './unionDeck.ts';
 import { engraveRow, nameRows } from './courtMonument.ts';
 import { courtLights } from './courtLamps.ts';
@@ -361,22 +362,13 @@ export async function raumDraw(
   }
   let detail: GPUBuffer | undefined;
   let uploaded: Float32Array | undefined;
-  let cabin: { deck: UnionDeck; mesh: GPUBuffer } | undefined;
-  function loadCabin(deck?: UnionDeck) {
-    if (cabin?.deck === deck) return;
-    cabin?.mesh.destroy();
-    cabin = undefined;
-    if (!deck) return;
-    const mesh = pack(deck.vertices.byteLength, buffersFlag.vertex);
-    device.queue.writeBuffer(mesh, 0, deck.vertices);
-    cabin = { deck, mesh };
-  }
+  const cabin = unionCabin(device, format, depth);
   /** Lets go of the screen-sized targets, about 36 bytes a pixel, once the court is left: the next frame fits them
    *  again. The scene itself is kept, so a return is instant. */
   function release() {
     detail?.destroy();
     detail = uploaded = undefined;
-    loadCabin();
+    cabin.load();
     targets?.samples.destroy();
     targets?.scene.destroy();
     targets?.z.destroy();
@@ -410,11 +402,12 @@ export async function raumDraw(
     crowd?: readonly ResidentFrame[],
     deck?: UnionDeck,
     extra?: Float32Array,
+    lift?: number,
   ) {
     const aspect = target.width / target.height,
       tan = courtTan(cam, aspect);
     const buffers = fit(target.width, target.height);
-    loadCabin(deck);
+    cabin.load(deck);
     const clouded = t > CLOUDS[0] && t < CLOUDS[1];
     poses.clear();
     draws.length = 0;
@@ -505,7 +498,7 @@ export async function raumDraw(
     });
     pass.setPipeline(opaque);
     pass.setBindGroup(0, surfaces[0]!);
-    pass.setVertexBuffer(0, cabin?.mesh ?? mesh);
+    pass.setVertexBuffer(0, cabin.mesh ?? mesh);
     if (deck) pass.draw(deck.vertices.length / 12);
     for (const i of draws) {
       const part = city.parts[i]!;
@@ -534,6 +527,8 @@ export async function raumDraw(
     pass.setPipeline(sky);
     pass.setBindGroup(0, background);
     pass.draw(3);
+    cabin.draw(pass, cam, aspect, tan, steady ? 0 : t, lift);
+    pass.setVertexBuffer(0, flat);
     if (batch.shadow > batch.solid) {
       pass.setPipeline(alpha);
       pass.setBindGroup(0, surfaces[1]!);

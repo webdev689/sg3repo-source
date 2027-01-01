@@ -7,7 +7,7 @@ function cross(a: V, b: V): V {
 function unit(a: V): V {
   return scaled(a, 1 / Math.hypot(...a));
 }
-function rgb(hex: string): V {
+export function rgb(hex: string): V {
   const tint = parseInt(hex.slice(1), 16);
   return [((tint >> 16) & 255) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255];
 }

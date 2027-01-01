@@ -229,6 +229,6 @@ test('all active districts, the Union counter and frigate signs fit the shared l
     signs.add(label);
     return [0, 0, 1, 1];
   });
-  for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'FURNISH', 'GALACTIC MAP']) assert.ok(signs.has(name));
+  for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'FURNISH', 'GALAXY MAP']) assert.ok(signs.has(name));
   assert.ok(signs.size <= 32, 'The reserved atlas area has eight rows of four signs.');
 });

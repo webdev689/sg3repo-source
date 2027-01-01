@@ -87,7 +87,7 @@ function bearing(ui: Paint, state: ChartState, width: number, height: number, pa
   ][level]!;
   const sub = ['GALAXY MAP', 'SECTOR', sector.name.toUpperCase(), system.name.toUpperCase() + ' SYSTEM'][level]!;
   const font = small ? 20 : round(clamp(width * 0.024, 24, 44));
-  const tools = width - pad - (width >= 930 ? 292 : width > 590 ? 190 : 132);
+  const tools = width - pad - (width >= 930 ? 292 : width > 590 ? 190 : 132) - (state.union ? unionKey(width) : 0);
   const right = watchCaption(
     ui,
     state,
@@ -117,6 +117,9 @@ function bearing(ui: Paint, state: ChartState, width: number, height: number, pa
   if (state.hover === (layerSwitch ? 'layer-cycle' : 'level-0')) ui.rect(edge, y + font * 0.94, min(span, 128), 1, ice);
 }
 
+/** The width of the key a Union's frigate has beside the others. */
+const unionKey = (width: number) => (width >= 930 ? 90 : 44);
+
 function instruments(ui: Paint, state: ChartState, width: number, height: number, pad: number) {
   const wide = width >= 930;
   const y = max(2, pad - 4);
@@ -131,6 +134,7 @@ function instruments(ui: Paint, state: ChartState, width: number, height: number
     const count = fightsOf(state.theater).length;
     tool('war', width > 590 ? 'WAR  ' + count : '', 'war', width > 590 ? 99 : 44, count ? '#ffa993' : text);
   }
+  if (state.union) tool('union', wide ? 'UNION' : '', 'team', unionKey(width));
   const fleet = localFleet(state);
   if (!state.tools) {
     const incoming = state.signals?.incoming(state.data);
@@ -377,7 +381,7 @@ function foot(ui: Paint, state: ChartState, width: number, height: number, pad: 
   const w = min(width - 2 * (corner + inset + 2), clamp(width * 0.245, 218, 362));
   const x = (width - w) * 0.5;
   const top = state.level === 0;
-  const back = top ? 'BRIDGE' : 'BACK';
+  const back = top ? (state.union ? 'DECK' : 'BRIDGE') : 'BACK';
   key(ui, state, top ? 'bridge' : 'up', inset, y, corner - side, corner >= 130 ? back : '', 'back', text, h);
   if (state.at) key(ui, state, 'position', inset + corner - side, y, side, '', 'ship', ice, h);
   const right = width - inset;

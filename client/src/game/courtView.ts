@@ -12,6 +12,7 @@ import { UiMotion } from '../platform/uiMotion.ts';
 import type { Platform } from '../platform/platform.ts';
 import { HOME_TIMING, type HomeInput, type HomeFrame } from './homeInput.ts';
 import type { CourtPresence } from './homecoming.ts';
+import type { Behind, FrigateChart } from './frigateChart.ts';
 
 // Receipt and clock updates can be delivered together in either order.
 // Keep the last time correction without dropping a settled purchase.
@@ -40,20 +41,23 @@ export class CourtView {
   readonly controlsMotion = new UiMotion();
   private readonly platform: Platform;
   private readonly war: WarLink | null;
+  private readonly map: FrigateChart;
   private visitId = 0;
   private draft: typeof unionLink.draft;
   private layout: object | undefined;
   private archive: CourtArchive | undefined;
   private report: Reported | null = null;
   private cached: CourtPulse | undefined;
-  constructor(platform: Platform, war: WarLink | null) {
+  constructor(platform: Platform, war: WarLink | null, map: FrigateChart) {
     this.platform = platform;
+    this.map = map;
     this.war = war;
   }
   subscribe(alias = '', localCrew = false) {
     this.archive = undefined;
     this.report = null;
     this.cached = undefined;
+    this.map.walked = undefined;
     this.controlsMotion.clear();
     this.platform.menus({ kind: 'courtRecords', alias, localCrew, visit: ++this.visitId });
   }
@@ -130,19 +134,25 @@ export class CourtView {
         const { view } = this.platform;
         const { city } = frame;
         const still = { dt: 0, turn: 0, tilt: 0, x: 0, z: 0, use: false, back: false, nextLine: false };
-        scene.draw(
-          target,
-          ctx,
-          {
-            ...frame,
-            ...(held && { ...still, ...(city && { city: { ...city, view } }) }),
-            safe: input.insets(view, target.width),
-            ...(registry && { registry }),
-          },
-          signal,
-        );
+        const shown: HomeFrame = {
+          ...frame,
+          ...(held && { ...still, ...(city && { city: { ...city, view } }) }),
+          safe: input.insets(view, target.width),
+          ...(registry && { registry }),
+        };
+        const { touch, padMode = false } = frame;
+        let last = frame.time;
+        // The same deck behind its galaxy map: the crew go on, and nobody steps or looks.
+        const behind = (layer: GPUTexture, time: number, chart: Behind) => {
+          const dt = Math.min(0.1, time - last);
+          last = time;
+          scene.draw(layer, ctx, { ...shown, ...still, dt, time, chart }, signal);
+        };
+        const walked: HomeFrame['walked'] = (seen) => (this.map.walked = { ...seen, touch, padMode, behind });
+        scene.draw(target, ctx, { ...shown, walked }, signal);
         if (frame.time >= HOME_TIMING.control && showControls()) {
           input.paint(ctx, view, target.width, free && scene.canBoard(), signal, this.controlsMotion);
+          if (this.map.aboard) this.map.cue(ctx, this.controlsMotion);
           if (city && scene.canBoard())
             trackWatch(watch, this.controlsMotion, ctx, view, target.width, frame.touch, !!frame.padMode, city);
         }

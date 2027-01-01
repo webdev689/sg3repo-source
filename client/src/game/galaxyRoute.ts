@@ -8,6 +8,7 @@ import { type Aboard, Keel, type Camera, type Registry } from '../mission/keel/k
 import type { Camera as Viewpoint } from '../mission/render/g.ts';
 import { EYE_FOV } from '../mission/render/geometry.ts';
 import type { Screen } from '../mission/scene/screen.ts';
+import type { ChartDeck } from './frigateChart.ts';
 import { clamp, ease } from '../mission/scene/shared.ts';
 import { C, type Signal } from '../mission/arms/painter.ts';
 import { fetchArt } from '../platform/fetchArt.ts';
@@ -34,7 +35,7 @@ export type ConsoleView = Pick<
   Conquest,
   'open' | 'step' | 'draw' | 'glass' | 'landing' | 'settle' | 'asked' | 'course' | 'tell'
 > &
-  Partial<Pick<Conquest, 'signalState'>>;
+  Partial<Pick<Conquest, 'signalState' | 'union'>>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -113,6 +114,9 @@ export class GalaxyRoute {
   deckEvents: readonly InputEvent[] = [];
   /** The planet the vessel underfoot is at, and whether it is another's, whom it then waits on to go elsewhere. */
   berth = { planet: 'Raum', guest: false };
+  /** The Union frigate the commander is aboard, whose table then opens the map in the bridge's place. */
+  deck: () => ChartDeck | undefined = () => undefined;
+  private frigate: ChartDeck | undefined;
   /** The same as the open chart has it. */
   private charted = this.berth;
   private readonly signals: ChartSignals;
@@ -142,6 +146,10 @@ export class GalaxyRoute {
     this.berth = { planet, guest: guest || follows };
   }
 
+  private get here() {
+    return this.frigate?.berth ?? this.berth;
+  }
+
   get shipIcon() {
     return this.chart?.ship;
   }
@@ -159,7 +167,7 @@ export class GalaxyRoute {
   /** Back to the deck, with everything decided, or for whatever `words` say. */
   shut(shell: Shell, words: string) {
     if (this.desired) this.change(shell, false, words);
-    else shell.handBack();
+    else this.handBack(shell);
   }
 
   get active() {
@@ -181,8 +189,9 @@ export class GalaxyRoute {
     steady: boolean,
   ) {
     if (!this.active) return;
-    this.channel = channel;
-    this.signals.update(now, channel?.rally, ships, steady);
+    // What the vessel sees out of its windows is not what a frigate does.
+    this.channel = this.frigate ? null : channel;
+    this.signals.update(now, this.channel?.rally, this.frigate ? new Map() : ships, steady);
   }
 
   /** What the war is, each frame on deck, or null where none is heard, and the mission chosen by whoever leads the
@@ -258,16 +267,23 @@ export class GalaxyRoute {
     this.deckEvents = [];
   }
 
+  /** A frigate's deck is a walk of its own, which the shell knows nothing of. */
+  private handBack(shell: Shell) {
+    if (this.frigate) shell.handBack(true);
+    else shell.handBack();
+  }
+
   lens(eye: Viewpoint): Camera {
     return (this.camera = { ...eye, fov: eye.fov ?? EYE_FOV });
   }
 
   private canUse(shell: Shell) {
-    return !this.hidden && deckFree(shell);
+    return !this.hidden && (this.frigate ? this.frigate.free(shell) : deckFree(shell));
   }
 
   // The rendered look can lead the next fixed step by one input sample.
   private atConsole(shell: Shell) {
+    if (this.frigate) return this.frigate.near();
     const facing = shell.facing();
     return !!shell.run && !!facing && atTable(shell.run.p, facing);
   }
@@ -284,18 +300,22 @@ export class GalaxyRoute {
     shell.bindings = this.platform.pad?.pressed ?? [];
     const course = opening ? undefined : this.chart?.map.course;
     if (opening) this.locate();
-    else shell.handBack();
+    else this.handBack(shell);
     // Keep the ship in the old orbit until the chart is physically back
     // inside the table. Only the room moving us starts the jump outside.
     this.outgoing = course ? { destination: course, valid: !this.charted.guest && !this.underway } : undefined;
     shell.choose({ kind: 'click' });
+    const { frigate } = this;
+    const deck = frigate
+      ? frigate.name + '. Union deck.'
+      : vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.';
     this.platform.menus({
       kind: 'announce',
       text: opening
-        ? 'Galaxy map. B returns to the bridge.'
+        ? `Galaxy map. B returns to the ${frigate ? 'deck' : 'bridge'}.`
         : course
           ? `Warp to ${course}.`
-          : (words ?? vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.'),
+          : (words ?? deck),
     });
   }
 
@@ -310,12 +330,18 @@ export class GalaxyRoute {
     this.signals.reset();
     const view = this.chart?.map.signalState;
     if (view) view.signals = this.signals;
-    this.charted = this.berth;
-    this.chart!.map.open(this.berth.planet, this.berth.guest);
+    this.charted = this.here;
+    this.chart!.map.union?.(this.frigate?.orders);
+    this.chart!.map.open(this.charted.planet, this.charted.guest);
   }
 
   /** Offer the frame to the console after the Sol Court hold. A consumed frame has neutral controls. */
   step(shell: Shell, screen: Screen, now: number, events: readonly InputEvent[], menuChoice = false): boolean {
+    const host = this.deck();
+    if (host !== this.frigate) {
+      if (this.active) this.stop();
+      this.frigate = host;
+    }
     this.deckEvents = events;
     const dt = this.last === null ? 0 : clamp((now - this.last) / 1000, 0, 0.14);
     this.last = now;
@@ -349,13 +375,15 @@ export class GalaxyRoute {
       if (this.underway || !this.atConsole(shell) || menuChoice || cancel) {
         this.queued = false;
         this.tap.clear();
+        if (host) shell.bindings = pressed;
         return false;
       }
+      const eye = host ? host.eye : this.camera;
       const { next, open } = this.tap.read(
         events,
         this.size,
         screen,
-        (x, y) => !!this.camera && hitsGlass(this.camera, screen, x, y),
+        (x, y) => !!eye && hitsGlass(eye, screen, x, y),
         shell.locked,
       );
       this.deckEvents = next;
@@ -369,7 +397,10 @@ export class GalaxyRoute {
         this.queued = true;
         if (!this.chart && !this.pending) this.warm();
       }
-      if (!this.queued || !this.chart) return false;
+      if (!this.queued || !this.chart) {
+        if (host) shell.bindings = pressed;
+        return false;
+      }
       this.change(shell, true);
     }
     for (const event of events)
@@ -378,13 +409,16 @@ export class GalaxyRoute {
         // One granted late is let go while the chart is up. The way out of it has asked for its own.
         if (event.held && this.desired) shell.release();
       }
-    const { planet, guest } = this.berth;
+    const { planet, guest } = this.here;
     if (this.outgoing && (this.underway || guest || planet !== this.charted.planet)) this.outgoing.valid = false;
     if (wasActive && this.desired && this.underway) this.change(shell, false, 'Under way.');
     if (wasActive && this.desired && (planet !== this.charted.planet || guest !== this.charted.guest)) {
       // Whoever leads went elsewhere, or the player is aboard another vessel than they were.
       this.locate();
-      this.platform.menus({ kind: 'announce', text: `Galaxy map. Your vessel is at ${planet}.` });
+      this.platform.menus({
+        kind: 'announce',
+        text: `Galaxy map. Your ${host ? 'frigate' : 'vessel'} is at ${planet}.`,
+      });
     }
     if (wasActive && this.desired) {
       if (this.full) {
@@ -421,8 +455,12 @@ export class GalaxyRoute {
       this.outgoing = undefined;
       if (valid && !this.underway && !guest && planet === this.charted.planet && planet !== warp) {
         // The mission locked in here goes with the order, never with one that was cancelled on the way out.
-        this.settle();
-        shell.act({ warp });
+        // It is the vessel's: one a frigate takes keeps it.
+        if (host) host.warp(warp);
+        else {
+          this.settle();
+          shell.act({ warp });
+        }
       } else this.missed();
     }
     if (!this.active || (this.full && !wasFull)) this.chart!.focus.release();
@@ -432,13 +470,15 @@ export class GalaxyRoute {
 
   glass(shell: Shell, now: number) {
     const run = shell.run;
-    if (!run || this.hidden || !vesselAccess(run)) return;
+    const { frigate } = this;
+    if (!run || this.hidden || (!frigate && !vesselAccess(run))) return;
     if (!this.chart) {
       if (!this.failed && !this.pending) this.warm();
       return;
     }
     // Wake the centre aperture before the first projected pixel leaves the glass.
-    this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady, this.progress >= 0.32);
+    this.chart.map.union?.(frigate?.orders);
+    this.chart.map.glass(this.chart.glass, this.here.planet, now, shell.prefs.steady, this.progress >= 0.32);
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
@@ -460,8 +500,9 @@ export class GalaxyRoute {
     motion?: UiMotion,
   ) {
     const run = shell.run;
+    const { frigate } = this;
     if (!this.active || !this.chart || !run) return false;
-    if (vesselAccess(run) !== 'command' || run.dead || shell.paused || shell.route) {
+    if (frigate ? !frigate.free(shell) : vesselAccess(run) !== 'command' || run.dead || shell.paused || shell.route) {
       this.stop();
       return false;
     }
@@ -469,10 +510,13 @@ export class GalaxyRoute {
     const ctx = layers.ctx;
     ctx.clearRect(0, 0, screen.width, screen.height);
     const { steady } = shell.prefs;
-    const eye = this.camera ?? { ...run.p, fov: EYE_FOV };
+    const eye = (frigate ? frigate.eye : this.camera) ?? { ...run.p, fov: EYE_FOV };
     const lens = chartLens(eye, this.progress, screen);
     this.registry = registry;
-    const planet = registry?.planet ?? this.berth.planet;
+    const planet = frigate?.berth.planet ?? registry?.planet ?? this.berth.planet;
+    const time = frigate ? frigate.time : run.t;
+    const lift = this.outgoing ? -this.progress : this.progress;
+    const readings = 1 - ease(this.progress / 0.28);
     const previous = this.backdrop;
     // At rest only the crew and windows move behind the chart. Refresh them at
     // 15 Hz, keeping the controls and projection at the game's full cadence.
@@ -482,20 +526,12 @@ export class GalaxyRoute {
       previous.texture !== layers.bridge ||
       previous.planet !== planet ||
       previous.steady !== steady ||
-      run.t < previous.time ||
-      run.t - previous.time >= 1 / 15
+      time < previous.time ||
+      time - previous.time >= 1 / 15
     ) {
-      Keel.show(
-        lens,
-        steady ? 0 : run.t,
-        layers.bridge,
-        planet,
-        registry ?? run.profile,
-        aboard,
-        0,
-        this.outgoing ? -this.progress : this.progress,
-      );
-      if (this.full) this.backdrop = { texture: layers.bridge, time: run.t, planet, steady };
+      if (frigate) frigate.behind(layers.bridge, lens, lift, readings);
+      else Keel.show(lens, steady ? 0 : time, layers.bridge, planet, registry ?? run.profile, aboard, 0, lift);
+      if (this.full) this.backdrop = { texture: layers.bridge, time, planet, steady };
     }
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     if (this.full) {
@@ -507,9 +543,9 @@ export class GalaxyRoute {
     const pane = chartPane(lens, this.projection.pane, this.progress);
     if (pane && this.outgoing) gatherChart(pane, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps(), this.projection.moving);
-    if (foreground && this.progress < 0.28) {
+    if (foreground && !frigate && readings > 0) {
       ctx.save();
-      ctx.globalAlpha = 1 - ease(this.progress / 0.28);
+      ctx.globalAlpha = readings;
       foreground();
       ctx.restore();
     }

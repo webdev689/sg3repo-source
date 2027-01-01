@@ -1,7 +1,7 @@
 import type { View } from '../platform/messages.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
-import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
+import type { Campaign, ChartState, Landing, Topology, UnionOrders } from './conquestTypes.ts';
 import { ChartPaint, type Atlas } from './conquestPaint.ts';
 import { ChartFlight, screenBounds } from './conquestFlight.ts';
 import { ChartMotion, overlay } from './conquestMotion.ts';
@@ -72,6 +72,13 @@ export class Conquest {
     return plan;
   }
 
+  /** Whose map it is: a Union's frigate with its orders, or none for the vessel's. */
+  union(orders?: UnionOrders) {
+    const { state } = this.navigation;
+    if (orders) state.union = orders;
+    else delete state.union;
+  }
+
   /** The planet the chart was closed to warp to. */
   get course() {
     return this.navigation.state.course;
@@ -106,7 +113,8 @@ export class Conquest {
     const { state } = this.navigation;
     const id = planet.trim().toLowerCase();
     state.at = state.data.worlds.find((body) => body.id === id) ?? null;
-    if (!state.at?.regions.some((region) => region.id === state.landing?.at)) delete state.landing;
+    // The mission locked in is the vessel's, wherever a frigate takes the commander.
+    if (!state.union && !state.at?.regions.some((region) => region.id === state.landing?.at)) delete state.landing;
   }
 
   open(planet: string, guest = false) {

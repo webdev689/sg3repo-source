@@ -12,7 +12,8 @@ import { Passage, TRANSFER } from '../gpu/passage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
-import { courtAccess } from './vesselAccess.ts';
+import { courtAccess, courtFree } from './vesselAccess.ts';
+import { FrigateChart } from './frigateChart.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
 import { directoryAnnouncement } from './courtDirectory.ts';
@@ -35,6 +36,8 @@ export class HomeRoute {
   private readonly input = new HomeInput(this.hear);
   private readonly speech: CourtSpeech;
   private readonly view: CourtView;
+  /** The galaxy map aboard a Union's frigate. */
+  readonly map = new FrigateChart(this);
   private scene: Arrival | null = null;
   private pending = false;
   private source: 'meeting' | 'orbit' | null = null;
@@ -43,7 +46,7 @@ export class HomeRoute {
   private started = false;
   private fromVessel = false;
   private onShip = false;
-  private time = 0;
+  time = 0;
   private frame: HomeFrame | null = null;
   private error: unknown = null;
   private hidden = false;
@@ -104,7 +107,7 @@ export class HomeRoute {
     war: WarLink | null = null,
     reports?: CourtReports,
   ) {
-    this.view = new CourtView(platform, war);
+    this.view = new CourtView(platform, war, this.map);
     this.watch = watch;
     [this.platform, this.vessel] = [platform, vessel];
     this.speech = new CourtSpeech((command) => platform.sound.score(command), reports);
@@ -257,6 +260,14 @@ export class HomeRoute {
     shell.handBack();
   }
 
+  private busy(shell: Shell) {
+    return unionLink.active || !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
+  }
+  /** Whether the commander has the walk, with nothing else over it. */
+  walks(shell: Shell) {
+    return this.free && !this.crossing && !this.hidden && this.time >= HOME_TIMING.control && !this.busy(shell);
+  }
+
   /** An uncapped flight clock keeps music in sync under load. Input caps movement independently. */
   step(shell: Shell, elapsed: number, events: readonly InputEvent[], choices: readonly Choice[] = []): void {
     if (!this.source) return;
@@ -297,7 +308,7 @@ export class HomeRoute {
       this.input.reset(shell.touchMode, this.platform.pad);
       this.speech.stop();
     }
-    this.blocked = unionLink.active || !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
+    this.blocked = this.busy(shell) || this.map.open;
     if (!aboard)
       this.scene?.presence?.frame(
         this.blocked || !!this.watch?.modal,
@@ -305,6 +316,7 @@ export class HomeRoute {
         shell.run?.profile.title ?? noTitle,
       );
     if (this.blocked) {
+      if (this.map.open) this.time += elapsed;
       this.input.waits(events, this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;
     }
@@ -321,11 +333,8 @@ export class HomeRoute {
       const buttons = this.platform.pad?.pressed ?? [];
       const cancel = [1, 9].some((i) => buttons[i] && !shell.bindings[i]);
       shell.bindings = buttons;
-      if (
-        cancel ||
-        events.some((event) => event.kind === 'key' && event.down && !event.repeat && event.key === 'Escape')
-      )
-        return this.stop(shell);
+      const left = events.some((next) => next.kind === 'key' && next.down && !next.repeat && next.key === 'Escape');
+      if (cancel || left) return this.stop(shell);
     }
     this.clock += elapsed;
     const inTransit = this.crossing;
@@ -377,16 +386,7 @@ export class HomeRoute {
     if (this.queuedSkip) skip();
     this.queuedSkip = false;
     const profile = shell.profile;
-    // The meeting pauses the whole first visit. Only a menu or a later visit's pause blocks a fresh hold.
-    const run = shell.run;
-    this.free =
-      !inTransit &&
-      run?.step === this.source &&
-      run.profile.cleared &&
-      !run.profile.practice &&
-      !run.dead &&
-      (stageOf(run.step).screen === 'hub' ||
-        (run.paused && debriefed(run) && stageOf(run.profile.save).screen === 'hub'));
+    this.free = !inTransit && courtFree(shell.run, this.source);
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
     let openPause = false;

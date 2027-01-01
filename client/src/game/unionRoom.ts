@@ -63,7 +63,7 @@ export function deckStation(player: UnionPosition, deck: UnionDeck, guest = fals
   let best = 3.3,
     near: Station | undefined;
   for (const station of deckStations) {
-    if (guest && (station.place === 'map' || station.place === 'layout')) continue;
+    if (guest && station.place === 'layout') continue;
     const x = station.x - player.x,
       z = station.z - player.z;
     const distance = Math.hypot(x, z);
@@ -192,6 +192,16 @@ export class UnionHud {
     motion.end();
     return avoid;
   }
+}
+
+/** The map's lens over the deck while it is up. The commander's own figure goes once the lens is past its shoulder, as
+ *  on the vessel's bridge. */
+function behindChart({ cam, figure }: ReturnType<CommanderView['court']>, chart: HomeFrame['chart']) {
+  if (!chart || !figure) return { cam: chart?.cam ?? cam, figure };
+  const [x, , z] = chart.cam.eye;
+  const [front, , side] = chart.cam.front;
+  const ahead = (figure.x - x) * front + (figure.z - z) * side;
+  return { cam: chart.cam, figure: ahead < 1.07 ? undefined : figure };
 }
 
 export class UnionRoom {
@@ -329,15 +339,19 @@ export class UnionRoom {
     const station = !this.seated ? deckStation(player, deck, house.tag !== snapshot.me.tag) : undefined;
     const seat = station ? undefined : courtSeat(player, this.seated, others, self, deck.sight, deck.seats);
     if (frame.use && !unionLink.active) {
-      if (station) unionLink.open(station.place);
-      else if (seat?.kind === 'seat' && clear(deck.city.blocks, seat.seat.x, seat.seat.z)) {
+      // The galaxy map's own route opens its table.
+      if (station) {
+        if (station.place !== 'map') unionLink.open(station.place);
+      } else if (seat?.kind === 'seat' && clear(deck.city.blocks, seat.seat.x, seat.seat.z)) {
         this.seated = seat.seat;
         Object.assign(player, this.seated, { pitch: 0, bob: 0 });
         this.gesture = undefined;
       } else if (seat?.kind === 'stand' && this.seated) this.stand(this.seated, deck);
     }
     const walking = view.court(player, frame, this.seated, this.gesture, this.began, deck.city, deck.sight, w / h);
-    const { cam, figure } = walking;
+    const { chart } = frame;
+    const { cam, figure } = behindChart(walking, chart);
+    if (!chart) frame.walked?.({ player: { ...player }, cam, seated: !!this.seated });
     unionLink.stand(
       { x: player.x, z: player.z, yaw: walking.yaw },
       {
@@ -366,8 +380,12 @@ export class UnionRoom {
       this.wing = escorts(deck.city, snapshot, house, t * 1000, steady);
       this.watch = watch;
     }
-    this.scene.draw(target, t, cam, -1, steady, '', 0.67, cast, 0, [staff], deck, this.wing);
-    const action = station?.name ?? seat?.name;
+    this.scene.draw(target, t, cam, -1, steady, '', 0.67, cast, 0, [staff], deck, this.wing, chart?.lift);
+    const atMap = station?.place === 'map';
+    const action = atMap ? undefined : (station?.name ?? seat?.name);
+    if (chart && chart.readings <= 0) return true;
+    ctx.save();
+    ctx.globalAlpha = chart?.readings ?? 1;
     const avoid = this.hud.draw(
       ctx,
       w,
@@ -379,6 +397,9 @@ export class UnionRoom {
       action,
       station?.place === 'vendor' ? deck.vendor : undefined,
     );
+    ctx.restore();
+    if (chart) return true;
+    if (atMap && frame.city) avoid.push(promptBounds(frame.city, w));
     this.plates.draw(
       ctx,
       w,

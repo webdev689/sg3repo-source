@@ -8,6 +8,7 @@ import { columnLight, kit, metal, heading as section } from './conquestSurface.t
 import { axisOver, clashColor, clashMark, emblem } from './conquestFronts.ts';
 import { layout } from './conquestBars.ts';
 import { drawReport } from './conquestLog.ts';
+import { drawUnion } from './conquestUnion.ts';
 import { type Clash, standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
 
@@ -15,6 +16,7 @@ const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
   if (!modal || modal === 'fleets' || modal === 'council' || (modal === 'war' && !state.theater)) return 0;
+  if (modal === 'union' && !state.union) return 0;
   const { brief } = layout(width, height);
   const typing = modal === 'worlds' && state.searchKeys;
   const { h, y } = brief;
@@ -32,7 +34,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const keys = typing ? Math.min(184, Math.floor(h * 0.42), h - head - 49) : 0;
   const bottom = y + h - keys;
   const { factions, worlds } = data;
-  const titles = { worlds: 'Planets', guide: 'Map key', war: 'War report' };
+  const titles = { worlds: 'Planets', guide: 'Map key', war: 'War report', union: 'Union' };
   const close = 'dir-close';
   const size = short || w < 305 ? 12 : 14;
   function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
@@ -73,7 +75,8 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
   const aside = right - 86;
   const mark = short || narrow ? 17 : 22;
   const start = left + mark + 11;
-  ui.image({ worlds: 'icon-field', guide: 'icon-log', war: 'icon-war' }[modal], left + mark / 2, mid, mark, mark, gold);
+  const icon = { worlds: 'icon-field', guide: 'icon-log', war: 'icon-war', union: 'icon-team' }[modal];
+  ui.image(icon, left + mark / 2, mid, mark, mark, gold);
   ui.text(title, start, mid, font, pale, 'display', 'left', aside - start - 8);
   const end = start + ui.width(title, font, 'display') + 12;
   const badge = data.sectors.indexOf(state.sector);
@@ -215,6 +218,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     }
   }
   if (modal === 'war') cursor = drawReport(ui, state, first, { left, top, bottom, span, size });
+  if (modal === 'union') cursor = drawUnion(ui, state, first, { bottom, left, span, size, heading, paragraph, button });
   if (modal === 'guide') {
     const told = !!state.theater;
     const say = (line: string, inset = 0) => paragraph(line, left + inset, cursor, span - inset);
@@ -309,6 +313,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ['I', 'Planet intel'],
       ['G', 'Whole galaxy'],
       ...(told ? [['F', 'War report'] as const, ['C', 'War Council'] as const, ['L', 'Faction fleets'] as const] : []),
+      ...(state.union ? [['U', 'Union orders'] as const] : []),
       ['?', 'Map key'],
       ['Space', 'View current orbit'],
       ['H', 'Hide controls. Tap to restore.'],
@@ -317,7 +322,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
         : []),
       ['Enter', 'Open'],
       ['Esc', 'Back'],
-      ['B', 'Bridge'],
+      ['B', state.union ? 'Deck' : 'Bridge'],
     ];
     for (const [key, does] of state.touched ? [] : keys) {
       ui.text(key, left, cursor + size / 2, size, gold, 'mono');

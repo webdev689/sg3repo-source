@@ -162,10 +162,8 @@ test('A fully furnished deck keeps its stations and crew lanes open, with proper
     const player = { x, z, yaw: Math.atan2(station.x - x, z - station.z) };
     assert.ok(paths(player).length, station.place);
     assert.equal(deckStation(player, deck)?.place, station.place);
-    assert.equal(
-      deckStation(player, deck, true)?.place,
-      station.place === 'vendor' || station.place === 'exit' ? station.place : undefined,
-    );
+    // A guest reads the map too. Only the fittings are the Union's own.
+    assert.equal(deckStation(player, deck, true)?.place, station.place === 'layout' ? undefined : station.place);
     player.yaw += Math.PI;
     assert.equal(deckStation(player, deck), undefined);
   }

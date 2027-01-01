@@ -59,6 +59,18 @@ export interface Landing {
   readonly world: string;
   readonly site: string;
 }
+/** What a Union's frigate has to order from its map, and who may. Planets are by id. */
+export interface UnionOrders {
+  readonly name: string;
+  readonly tag: string;
+  readonly home: string;
+  readonly rally: string;
+  readonly officer: boolean;
+  readonly ships: readonly { name: string; tag: string; planet: string; crew: number }[];
+  /** Whether an order is still on its way. */
+  sending(): boolean;
+  send(order: { type: 'home' | 'rally'; planet: string }): void;
+}
 export interface ChartState {
   data: Campaign;
   map: Topology;
@@ -68,6 +80,12 @@ export interface ChartState {
   at: World | null;
   /** The player is aboard a vessel not their own, which only its commander takes elsewhere. */
   guest?: boolean;
+  /** The map is a Union frigate's, whose orders these are. */
+  union?: UnionOrders;
+  /** The Union order asked about, and of which planet: a second press gives it. */
+  asking?: string;
+  /** The order just chosen or asked of is brought into view when next drawn. */
+  follow?: boolean;
   framing?: Framing;
   cinematic?: boolean;
   steady?: boolean;
@@ -102,7 +120,7 @@ export interface ChartState {
   lon: number;
   lat: number;
   borders: boolean;
-  modal: '' | 'worlds' | 'guide' | 'war' | 'council' | 'fleets';
+  modal: '' | 'worlds' | 'guide' | 'war' | 'council' | 'fleets' | 'union';
   /** The proposal under inspection, scoped to its faction and round. Never a landing site. */
   proposal?: string;
   scroll: number;
@@ -218,6 +236,7 @@ export function groundSite({ world, site }: ChartState) {
  *  war is told to go by. */
 export function refusal(state: ChartState): string | undefined {
   const site = groundSite(state);
+  if (site && state.union) return 'Plan missions on your vessel';
   if (site && state.guest && state.chosen?.at !== site.at) return 'Only your leader chooses';
   return site && state.theater ? barred(state.theater, site.at) : undefined;
 }

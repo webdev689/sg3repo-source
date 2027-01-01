@@ -63,6 +63,15 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
       ['Steady gun', 'Hold right click or K', 'Hold LT', 'Hold Aim'],
       camera,
     ]);
+  } else if (run.frigate) {
+    group('Union frigate', [
+      ...move,
+      ['Commander camera', 'V', 'R3', 'View'],
+      ['Interact', 'E / Enter', 'A', 'Tap'],
+      ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+      ['Union hall', 'Tab', 'View', 'Tap Union'],
+      ['Sol Court, by the airlock', 'E', 'A', 'Tap'],
+    ]);
   } else if (context === 'city') {
     group('Sol Court', [
       ...move,
@@ -403,7 +412,7 @@ export function pausedCard(
     .join('');
   const location =
     context === 'city'
-      ? 'Sol Court'
+      ? plain(run.frigate?.name ?? 'Sol Court')
       : run.drill
         ? 'Throw drill'
         : run.practice
@@ -417,6 +426,6 @@ export function pausedCard(
   const next = run.pad ? 'RB' : 'E';
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
- ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone, run.returnIn)}
+ ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : (run.frigate?.planet ?? 'Raum') + ' <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone, run.returnIn)}
  <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command, run, prefs) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary, run.secondary) : ''}</div>`;
 }

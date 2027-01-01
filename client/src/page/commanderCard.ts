@@ -119,7 +119,11 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
 function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank?: CommandBank) {
   const context = pauseContext(run);
   const location =
-    context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
+    context === 'city'
+      ? (run.frigate?.name ?? 'Sol Court')
+      : context === 'vessel'
+        ? (run.vesselName ?? DEFAULT_VESSEL)
+        : 'Raum';
   const checkpoint = recordActions[run.save] ?? location;
   return `${line('Campaign record', (bank ? balances(null, bank, crewSaid) : '') + (profile ? resourceButton : ''))}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}

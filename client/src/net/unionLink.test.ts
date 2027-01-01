@@ -580,3 +580,57 @@ test('A passive read refreshes an issued kit once for an officer’s new sigil a
   assert.deepEqual(refreshes, [2, 2]);
   link.take([], null, now);
 });
+
+test("an order from the frigate's galaxy map goes with no page open, and its end is told once as news", async () => {
+  const state = fixture();
+  act(state, 'one', { type: 'pledge', credits: 6000 });
+  act(state, 'one', { type: 'frigate' });
+  const asked: UnionRequest[] = [];
+  const messages: MenuSaid[] = [];
+  const link = new UnionLink();
+  let revision = 1;
+  const accounts = {
+    revision: 0,
+    unions(request: UnionRequest): Promise<UnionAnswer> {
+      let refused: string | null = null;
+      if (request.action) {
+        asked.push(request);
+        if (request.action.type === 'rally') refused = 'That rally is already flying.';
+        else {
+          act(state, 'one', request.action);
+          revision++;
+        }
+      }
+      return Promise.resolve({ view: view(state, 'one'), refused, revision, positions: {} });
+    },
+  };
+  link.connect(
+    accounts,
+    (said) => messages.push(said),
+    () => undefined,
+  );
+  const settle = async (now: number) => {
+    link.take([], 1, now);
+    await new Promise((done) => setTimeout(done));
+  };
+  link.order({ type: 'home', planet: 'tern' });
+  assert.equal(link.ordering, false, 'nothing is sent before the first read');
+  await settle(0);
+  link.order({ type: 'home', planet: 'tern' });
+  link.order({ type: 'rally', planet: 'tern' });
+  assert.equal(link.ordering, true);
+  await settle(10);
+  assert.equal(link.ordering, false);
+  link.order({ type: 'rally', planet: 'tern' });
+  await settle(20);
+  await settle(30);
+  assert.deepEqual(
+    asked.map(({ action }) => action?.type),
+    ['home', 'rally'],
+  );
+  assert.deepEqual(
+    messages.flatMap((said) => (said.kind === 'news' ? said.text : [])),
+    ['Home port set.', 'That rally is already flying.'],
+  );
+  assert.equal(link.current()?.union?.home, 'tern');
+});

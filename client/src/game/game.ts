@@ -53,6 +53,7 @@ import { pilotTraffic } from './pilotTraffic.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
+import { joinMap, stepVisit } from './frigateChart.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { CourtReports } from './courtReports.ts';
 import { menuPictures } from './menuPictures.ts';
@@ -257,6 +258,7 @@ export async function runGame(
     },
   });
   galaxy.plans = (from, site) => missions.briefing.open(from, site);
+  joinMap(home, galaxy, shell, () => screen);
   if (bound) await missions.route.prepare();
   /** Steps the run a tick with `held` and what the shell asks of it: whether it has yet to catch up with a mission. */
   const tick = (held: MissionInput): boolean => {
@@ -378,7 +380,7 @@ export async function runGame(
         const crossing = missions.route.state === 'crossing';
         if (visiting || crossing || !docked || missions.briefing.active || warp.active || transfer >= 0)
           range.leave(shell);
-        if (visiting) home.step(shell, elapsed, events, choices);
+        if (visiting) navigating = stepVisit(home, galaxy, shell, screen, { now, elapsed }, events, choices);
         else if (crossing) shell.hearLock(events);
         else if (range.holds(shell, screen, seconds, events, choices)) navigating = true;
         else if ([crewConsole, missions.briefing].some((panel) => panel.active && panel.holds(shell, choices))) {
@@ -404,8 +406,9 @@ export async function runGame(
         const deck = home.active ? null : commandDeck(shell.run);
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
-        const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
-        if (deck) galaxy.tell(theater, missions.call);
+        const charted = deck ?? (home.map.aboard ? shell.run : null);
+        const theater = charted ? theaterOf(war, charted.profile.pledge, votes) : null;
+        if (charted) galaxy.tell(theater, missions.call);
         const own = shell.commanders.crewSlot;
         if (own !== null && (deck || home.showsHome)) mail(own, shell.run?.profile, votes);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
@@ -414,7 +417,7 @@ export async function runGame(
           platform.sound.score({ kind: 'home', action: 'transmit' });
         if (deck)
           watch.aboard(shell, galaxy, warp.berth, crewConsole.active, missions.called, missions.briefing.active);
-        Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
+        Keel.warp(warp.streaks, warp.window(deck && theater), warp.skyTime(hour));
         if (friends && shell.run) {
           const free =
             !hall.active && !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
@@ -492,25 +495,23 @@ export async function runGame(
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
         const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
         if (range.active && shell.paused && !painting && !resized) {
-          layers.draw(showing, stamps, -1, shell.prefs.steady);
-          return;
+          return layers.draw(showing, stamps, -1, shell.prefs.steady);
         }
         if (range.draw(world, layers.ctx, screen, shell, profile?.intro?.interior)) {
           deckMotion.clear();
           showing = { screenHidden: false, bridgeHidden: true };
-          layers.draw(showing, stamps, -1, shell.prefs.steady);
           resized = false;
-          return;
+          return layers.draw(showing, stamps, -1, shell.prefs.steady);
         }
         const shot = home.commander.bridge(shell, life.gaps, aboard);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
-        if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
+        const onDeck = home.map.open || (!home.showsHome && !!run && stageOf(run.step).screen === 'hub');
+        if (resized || !onDeck) deckMotion.clear();
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
-        if (!home.active) {
+        if (!home.active || home.map.aboard) {
           galaxy.glass(shell, last ?? 0);
-          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion);
-          if (chart) {
+          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion)) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;

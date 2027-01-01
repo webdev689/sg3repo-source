@@ -57,14 +57,33 @@ export function orbitalView(planet: string) {
   return values;
 }
 
-async function mesh(device: GPUDevice) {
+/** A corner of the bridge's mesh. */
+export const BRIDGE_MESH: GPUVertexBufferLayout = {
+  arrayStride: stride,
+  attributes: [
+    { shaderLocation: 0, offset: 0, format: 'float32x3' },
+    { shaderLocation: 1, offset: 12, format: 'float32x3' },
+    { shaderLocation: 2, offset: 24, format: 'float32x2' },
+    { shaderLocation: 3, offset: 32, format: 'float32x4' },
+  ],
+};
+/** Where the shader's `BridgeView` has what is drawn on the glass, the strike and the deck's paint, and its length. */
+const strikeAt = 28 + bodies * 8;
+export const BRIDGE_DATA = { chart: 20, strike: strikeAt, paint: strikeAt + 24, floats: strikeAt + 28 } as const;
+
+export async function bridgeCorners() {
   const bytes = await (await fetchArt('mission/keel/bridge')).arrayBuffer();
   if (bytes.byteLength !== ART['mission/keel/bridge'][2] || bytes.byteLength % (3 * stride))
     throw new Error('Incomplete Iron Vow bridge');
-  const buffer = device.createBuffer({ size: bytes.byteLength, usage: BUFFER_USAGE.vertex, mappedAtCreation: true });
-  new Uint8Array(buffer.getMappedRange()).set(new Uint8Array(bytes));
+  return new Float32Array(bytes);
+}
+
+async function mesh(device: GPUDevice) {
+  const corners = await bridgeCorners();
+  const buffer = device.createBuffer({ size: corners.byteLength, usage: BUFFER_USAGE.vertex, mappedAtCreation: true });
+  new Float32Array(buffer.getMappedRange()).set(corners);
   buffer.unmap();
-  return { buffer, corners: new Float32Array(bytes) };
+  return { buffer, corners };
 }
 
 /** Each triangle's box on a sheet `size` pixels to a side. */
@@ -72,6 +91,10 @@ function* boxes(corners: Float32Array, size: number): Generator<Box> {
   const floats = stride / 4;
   for (let i = 0; i < corners.length; i += 3 * floats) yield boxOf(corners, i, floats, 6, size, size);
 }
+
+/** The tiles of the steel's sheet that a part of the bridge's mesh reads. */
+export const sheetSlots = (device: GPUDevice, sheet: GPUTexture, corners: Float32Array) =>
+  slotsOf(device, sheet.width, sheet.height, joined(boxes(corners, sheet.width)));
 
 interface Pane {
   x: number;
@@ -104,15 +127,6 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
   const module = device.createShaderModule({ code: BRIDGE_SHADER });
   const targets = [{ format }, { format }];
   const depth = { format: 'depth24plus' as const };
-  const vertices: GPUVertexBufferLayout = {
-    arrayStride: stride,
-    attributes: [
-      { shaderLocation: 0, offset: 0, format: 'float32x3' },
-      { shaderLocation: 1, offset: 12, format: 'float32x3' },
-      { shaderLocation: 2, offset: 24, format: 'float32x2' },
-      { shaderLocation: 3, offset: 32, format: 'float32x4' },
-    ],
-  };
   const needle = async (glow: boolean) => {
     const add: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one' };
     const pipeline = await device.createRenderPipelineAsync({
@@ -148,7 +162,7 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
   const [room, sky, { buffer: geometry, corners }, steel, worlds, body, light, shafts] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
-      vertex: { module, entryPoint: 'place', buffers: [vertices] },
+      vertex: { module, entryPoint: 'place', buffers: [BRIDGE_MESH] },
       fragment: { module, entryPoint: 'steel', targets },
       depthStencil: { ...depth, depthWriteEnabled: true, depthCompare: 'less' },
       multisample: { count: SAMPLES },
@@ -179,13 +193,13 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       multisample: { count: SAMPLES },
     }),
   ]);
-  const offset = 28 + bodies * 8;
-  const data = new Float32Array(offset + 24 + 4);
+  const { strike: offset, paint: painted } = BRIDGE_DATA;
+  const data = new Float32Array(BRIDGE_DATA.floats);
   const uniform = device.createBuffer({
     size: data.byteLength,
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
   });
-  const slots = slotsOf(device, steel.width, steel.height, joined(boxes(corners, steel.width))).createView();
+  const slots = sheetSlots(device, steel, corners).createView();
   const linear = device.createSampler({ minFilter: 'linear', magFilter: 'linear', mipmapFilter: 'linear' });
   // The ground lies almost edge on: its maps are read along that longer side.
   const grain = device.createSampler({
@@ -249,7 +263,10 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     const source = projected ?? chart;
     if (!roomGroup || source !== bound) {
       bound = source;
-      data.set(projected ? [0, 0, projected.width, projected.height] : [pane.x, pane.y, pane.w, pane.h], 20);
+      data.set(
+        projected ? [0, 0, projected.width, projected.height] : [pane.x, pane.y, pane.w, pane.h],
+        BRIDGE_DATA.chart,
+      );
       roomGroup = device.createBindGroup({
         layout: room.getBindGroupLayout(0),
         entries: [
@@ -286,8 +303,8 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       data.set([strike.scale, strike.width, strike.flash, strike.force], offset);
       strike.hits.forEach((hit, i) => data.set(hit, offset + 4 + i * 4));
     }
-    data.set(paint, offset + 24);
-    data[offset + 27] = streaks;
+    data.set(paint, painted);
+    data[painted + 3] = streaks;
     device.queue.writeBuffer(uniform, 0, data);
     if (!outside) {
       pass.setPipeline(room);
