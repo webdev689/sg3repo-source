@@ -80,7 +80,8 @@ function charter(leader: number, hour: number): Council {
     target: '',
     opened: 0,
     until: 0,
-    review: hour + (roll(seedOf(leader)) % 18),
+    // Never in its first hour: one played again after a lost checkpoint must send out nobody new.
+    review: hour + Math.max(1, roll(seedOf(leader)) % 18),
     dissent: 0,
   };
 }
