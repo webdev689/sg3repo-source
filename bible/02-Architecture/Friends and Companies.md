@@ -386,6 +386,11 @@ arrival their first Union. Only an ordinary member can transfer, never to a Unio
 and the last two places of each Union stay open. The chair passes to an officer. A Union with a player in
 the chair elects nobody here and gets no rival, rally or recruiting drive. Nobody transfers out of it here.
 
+A rivalry declared in the Union hall comes before the board's own choice of the week, and an ally is never
+its rival. While a rally stands in the hall, the board picks a front on that planet or none. A pilot's answer
+on the radio reads the register at that moment, so it names the leader, the rival and the Union that a
+player's Union screen shows. `commandRegister.test.ts` compares the two.
+
 A Union can challenge another of similar standing and rally at an eligible front for six to ten hours.
 An order ends if that front closes. Loyalty, fatigue and dissent affect who answers. Two or more
 members who fly there in the same hour count as one coordinated effort, even in separate squads.

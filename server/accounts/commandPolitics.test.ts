@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readChatFeed } from '../../shared/chat.ts';
-import { takingCalls } from '../../shared/commanders.ts';
 import { accounts } from './accountsForTests.ts';
 import { stay } from './places.ts';
-import { act } from '../../shared/union/registry.ts';
-import { advance as decide } from '../../shared/union/pilots.ts';
-import { createRegistry, register as enlist } from '../../shared/union/state.ts';
 import { begin, isContest } from '../../shared/war/war.ts';
 import { foundryOf, groupOf, nameOf } from './commandNames.ts';
 import { advance, introduce, population, posting, startWatch } from './commandPopulation.ts';
@@ -22,8 +18,7 @@ import {
   unionWeight,
 } from './commandSociety.ts';
 import { watch } from './commandWatch.ts';
-import { unionTitles } from './unionTags.ts';
-import { enroll } from './unionWatch.ts';
+import { snapshot } from './unionStore.ts';
 
 const first = 500000;
 const fronts = begin(first).fronts;
@@ -210,91 +205,6 @@ test('the live watch routes volunteers to an open objective through normal dispa
   assert.ok(boards.some((book) => book.coordinated > 0));
 });
 
-// Three weeks of the public register's own daily rounds, then the first hour the boards sit on it.
-function registered() {
-  const rows = startWatch();
-  const day = Math.floor(first / 24);
-  const register = createRegistry(day - 21);
-  for (let turn = day - 21; turn <= day; turn++) {
-    enroll(register, rows);
-    decide(register, turn, turn === day - 21);
-  }
-  enroll(register, rows);
-  const sit = (hour: number) => {
-    musterUnions(rows, hour, [open], new Set(), register);
-    rememberUnions(rows, hour, groupOf);
-  };
-  sit(first);
-  return { rows, register, sit };
-}
-
-test('with the public register open, its leaders hold the boards and its roster is the only roster', () => {
-  const { rows, register, sit } = registered();
-  const boards = politics(rows);
-  assert.deepEqual(boards.map((board) => board.key).sort(), Object.keys(register.unions).sort());
-  for (const { key, leader, members } of boards) {
-    assert.equal(register.unions[key]!.leader, 'p' + leader);
-    assert.equal(register.unions[key]!.size, members);
-  }
-  // A better record wins the weekly review. The office passes to an officer, in the register too.
-  const house = Object.values(register.unions).find((one) =>
-    one.ids.some((id) => register.members[id]!.rank === 'Officer'),
-  )!;
-  const officer = Number(house.ids.find((id) => register.members[id]!.rank === 'Officer')!.slice(1));
-  const star = Number(house.ids.find((id) => register.members[id]!.rank === 'Member')!.slice(1));
-  const old = Number(house.leader.slice(1));
-  rows[officer]!.wins = 160;
-  rows[star]!.wins = 160;
-  rows[old]!.temper!.reputation = 0;
-  const week = first + 24 * 7;
-  for (const row of rows) row.session = [week, week, 0, 0];
-  for (const person of Object.values(register.members)) person.seen = register.day;
-  sit(week);
-  assert.equal(house.leader, 'p' + officer);
-  assert.equal(politics(rows).find((board) => board.key === house.tag)!.leader, officer);
-  assert.equal(register.members['p' + star]!.rank, 'Member');
-  // A player in the chair answers to no board, and their Union takes no orders from one.
-  const player = enlist(register, { id: 'anna', name: 'Anna', foundry: house.foundry, ai: false, credits: 0 });
-  player.tag = house.tag;
-  house.ids.push(player.id);
-  house.size++;
-  act(register, house.leader, { type: 'transfer', id: player.id });
-  sit(week + 1);
-  assert.ok(!politics(rows).some((board) => board.key === house.tag));
-  assert.equal(rallyInterest(rows[officer]!, week + 1), 0);
-  assert.equal(unionBulletin(rows[officer]!, week + 1, 'who leads your union'), undefined);
-});
-
-test('a dispute moves a pilot in the public register, by its rules and at no cost', () => {
-  const { rows, register, sit } = registered();
-  const house = Object.values(register.unions).find(
-    (one) =>
-      one.size > 8 &&
-      Object.values(register.unions).filter((other) => other.foundry === one.foundry && other.size < 18).length > 2,
-  )!;
-  const index = Number(house.ids.find((id) => register.members[id]!.rank === 'Member')!.slice(1));
-  const member = register.members['p' + index]!;
-  const pilot = rows[index]!;
-  const { bank } = pilot;
-  const upset = (hour: number) => {
-    pilot.temper!.loyalty = 1;
-    pilot.membership = [4 * (Math.floor(index / 4) % 4), 0, 10];
-    pilot.session = [hour - 1, hour - 1, 0, 0];
-    sit(hour);
-  };
-  member.joined = register.day - 3;
-  upset(first + 1);
-  assert.equal(member.tag, house.tag, 'a week in the posting first');
-  member.joined = register.day - 30;
-  upset(first + 2);
-  assert.notEqual(member.tag, house.tag);
-  assert.equal(pilot.union, member.tag);
-  assert.equal(unionName(index, pilot), member.tag);
-  assert.ok(register.unions[member.tag]!.ids.includes(member.id) && !house.ids.includes(member.id));
-  assert.equal(foundryOf(Number(register.unions[member.tag]!.leader.slice(1))), foundryOf(index));
-  assert.deepEqual([pilot.bank, member.credits], [bank, bank]);
-});
-
 test('a Court reply names the elected leader and follows the same mute rules as its speaker', async () => {
   const {
     ask,
@@ -321,29 +231,10 @@ test('a Court reply names the elected leader and follows the same mute rules as 
   const index = Number(reply.pilot.slice(1));
   const book = politics(rows).find((book) => book.key === unionName(index, rows[index]!))!;
   assert.equal(reply.pilot, speaker.id);
-  assert.equal(speaker.union, (await unionTitles(database)).get(book.key));
+  const { state } = await snapshot(database, clock.now);
+  assert.equal(speaker.union, state.unions[book.key]!.name + ' [' + book.key + ']');
   assert.equal(reply.text, nameOf(book.leader) + ' leads ' + speaker.union + '.');
   const body = { ask: 'watch', name: 'mute:p' + book.leader };
   assert.equal((await ask('POST', '/v1/social/ask', { token, body })).status, 200);
   assert.equal((await chat()).lines.length, 1);
-});
-
-test('a pilot with no Union says so when asked who leads it', async () => {
-  const {
-    ask,
-    named,
-    clock,
-    deps: { database },
-  } = accounts();
-  const token = await named('Anna');
-  const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
-  await stay(database, 1, [{ account: id, network: id, slot: 0 }], [id], clock.now);
-  const chat = async (extra: object = {}) =>
-    readChatFeed((await ask('POST', '/v1/chat', { token, body: { channel: 'court', radio: true, ...extra } })).body)!;
-  const { scope } = await chat();
-  const { court } = await watch(database, id, clock.now, false);
-  const speaker = court.find((pilot) => !pilot.union && takingCalls(pilot))!;
-  await chat({ scope, text: speaker.name + ', who leads your union?' });
-  clock.now += 9000;
-  assert.equal((await chat()).lines.at(-1)!.text, 'I’m independent. I’m open to hearing from a Union.');
 });

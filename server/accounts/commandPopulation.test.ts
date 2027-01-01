@@ -192,6 +192,37 @@ test('missions that keep coming home cannot stop the hour for the commanders', a
   assert.equal(war.counted.length, landed);
 });
 
+test('a war result and a Union order each refuse a stale hour alone, and only the war gives way in the end', async () => {
+  const database = sqliteForTests();
+  await population(database, now);
+  const race = async (change: string, next: number, every = false) => {
+    const saved: number[] = [];
+    const raced: Db = {
+      prepare: (sql) => database.prepare(sql),
+      async batch<Row>(statements: Statement[]) {
+        const saving = statements.some(
+          (one) => 'sql' in one && String(one.sql).includes('INSERT INTO command_population'),
+        );
+        if (saving && (every || !saved.length)) await database.prepare(change).run();
+        const done = await database.batch<Row>(statements);
+        if (saving) saved.push(done[0]!.meta.changes);
+        return done;
+      },
+    };
+    await population(raced, next).catch((error: Error) => assert.match(error.message, /Population changed/));
+    return saved;
+  };
+  const war = 'UPDATE war SET version=version+1';
+  const register = 'UPDATE union_clock SET revision=revision+1';
+  const mission = `INSERT INTO union_events(body) VALUES('{"retired":"nobody"}')`;
+  for (const [index, change] of [war, register, mission].entries())
+    assert.deepEqual(await race(change, now + (index + 1) * HOUR), [0, 1], change);
+  assert.deepEqual(await race(war, now + 4 * HOUR, true), [0, 0, 0, 1]);
+  assert.deepEqual(await race(register, now + 5 * HOUR, true), [0, 0, 0, 0]);
+  const last = await database.prepare('SELECT hour FROM command_population').first<{ hour: number }>();
+  assert.equal(last?.hour, now / HOUR + 4);
+});
+
 test('adjacent cold watches cannot overwrite the first archive with a fresh population', async () => {
   const sequential = accounts().deps.database;
   await population(sequential, now);

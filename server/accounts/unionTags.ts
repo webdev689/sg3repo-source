@@ -41,14 +41,6 @@ export async function unionTags(database: Db, people: readonly Pick<Present, 'ac
   return results;
 }
 
-/** Every Union with a member, its public name by its tag. */
-export async function unionTitles(database: Db) {
-  const { results } = await database
-    .prepare(`SELECT DISTINCT value AS title FROM union_clock,json_each(json_remove(roll,'$._aboard'))`)
-    .all<{ title: string }>();
-  return new Map(results.map(({ title }) => [title.slice(-5, -1), title]));
-}
-
 // Read the roster from the same database batch as the active slot and Company.
 export function publicMembership(database: Db, own: string, now: number) {
   return database

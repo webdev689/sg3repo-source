@@ -1,10 +1,19 @@
 // A Union's book belongs to its whole roster. Keep one copy in the watch, not
 // 25 copies or a second transaction. Lookups belong to this particular snapshot.
 import { describeSteps, matchesPlan, validPlan } from '../../shared/commandPlan.ts';
+import { planetName } from '../../shared/union/catalog.ts';
 import type { Registry } from '../../shared/union/state.ts';
 import type { Front } from '../../shared/war/war.ts';
 import { groupOf as originalRoster, nameOf } from './commandNames.ts';
-import { type Council, debriefUnion, deliberate, soundBoard, unionName, willingness } from './commandPolitics.ts';
+import {
+  type Council,
+  debriefUnion,
+  deliberate,
+  rivalOf,
+  soundBoard,
+  unionName,
+  willingness,
+} from './commandPolitics.ts';
 export { type UnionSeat, unionName } from './commandPolitics.ts';
 import { location } from './commandEncounter.ts';
 import { familiarRoute } from './commandTrends.ts';
@@ -405,31 +414,33 @@ const asks = {
 /** Whether a line about a Union asks for what its board knows. */
 export const asksBoard = (prompt: string) => Object.values(asks).some((ask) => ask.test(prompt));
 
-/** What a pilot says of their Union's leader, rival, orders or recruiting. `titles` is each Union's name by its tag. */
+/** What a pilot says of their Union. Where the public register is open, its leader, rival and rally are said. */
 export function unionBulletin(
   row: RecordOfService,
   hour: number,
   prompt: string,
-  titles?: ReadonlyMap<string, string>,
+  register?: Registry,
 ): { text: string; citation?: string } | undefined {
   const book = membership.get(row);
   const board = book?.council;
   if (!book || !board || board.watch !== hour || !soundBoard(board)) return;
-  const called = (key: string) => titles?.get(key) ?? key;
+  const house = register?.unions[book.key];
+  if (register && (!house || !register.members[house.leader]?.ai)) return;
+  const called = (tag: string) => (register ? register.unions[tag]!.name + ' [' + tag + ']' : tag);
   const key = called(book.key);
-  if (asks.leader.test(prompt))
-    return { text: nameOf(board.leader) + ' leads ' + key + '.', citation: 'p' + board.leader };
-  if (asks.rival.test(prompt))
+  const leader = house ? Number(house.leader.slice(1)) : board.leader;
+  if (asks.leader.test(prompt)) return { text: nameOf(leader) + ' leads ' + key + '.', citation: 'p' + leader };
+  if (asks.rival.test(prompt)) {
+    const rival = rivalOf(board, book.key, register);
     return {
-      text: board.rival
-        ? key + ' is out to beat ' + called(board.rival) + ' this week.'
-        : 'We haven’t picked a rival yet.',
+      text: rival ? key + ' is out to beat ' + called(rival) + ' this week.' : 'We haven’t picked a rival yet.',
     };
+  }
   if (asks.orders.test(prompt)) {
-    const place = location(board.target);
-    return {
-      text: place && board.until > hour ? key + ' is rallying at ' + place + '.' : 'No Union orders right now.',
-    };
+    const goal = house?.goal;
+    const ours = board.until > hour && (!goal || board.target.startsWith(goal + '/'));
+    const place = ours ? location(board.target) : goal && planetName(goal);
+    return { text: place ? key + ' is rallying at ' + place + '.' : 'No Union orders right now.' };
   }
   if (asks.recruiting.test(prompt))
     return {

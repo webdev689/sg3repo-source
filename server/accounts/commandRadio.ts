@@ -1,6 +1,6 @@
 import { asksForWar, warRecap } from './commandSupport.ts';
 import { asksBoard, unionBulletin } from './commandSociety.ts';
-import { unionTitles } from './unionTags.ts';
+import { snapshot } from './unionStore.ts';
 import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
@@ -157,6 +157,15 @@ export function radioTarget(line: string) {
   const lastName = /,\s*(\w+)[!.?]*$/.exec(line)?.[1];
   const target = mentions.size ? [...mentions][0] : [first, lastName].find((word) => word && pilotNames.has(word));
   return target && !pilotNames.has(target) ? null : target;
+}
+
+// The register may have moved a pilot since the watch. They then have no news of the Union they left.
+async function boardNews(database: Db, now: number, index: number, prompt: string) {
+  const record = (await population(database, now))[index]!;
+  const hour = Math.floor(now / HOUR);
+  const { revision, state } = await snapshot(database, now);
+  if (!revision) return unionBulletin(record, hour, prompt);
+  return state.members['p' + index]?.tag === record.union ? unionBulletin(record, hour, prompt, state) : undefined;
 }
 
 export async function radio(
@@ -316,7 +325,6 @@ export async function radio(
     // A public Union question can contain words like “leads” that otherwise
     // sound like a discussion of personal tactics. Keep the cited pilot in
     // the cursor so the normal write and read guards both recheck mutes.
-    // Without a board, in a player's Union or in none, they still say who they fly with.
     const bulletin =
       !question &&
       !honest &&
@@ -325,12 +333,10 @@ export async function radio(
       !clears(prompt) &&
       intent(prompt) === 'union' &&
       asksBoard(prompt)
-        ? (unionBulletin(
-            (await population(database, now))[index]!,
-            Math.floor(now / HOUR),
-            prompt,
-            await unionTitles(database),
-          ) ?? { text: answerTo(speaker, now, 'union', channel), citation: undefined })
+        ? ((await boardNews(database, now, index, prompt)) ?? {
+            text: answerTo(speaker, now, 'union', channel),
+            citation: undefined,
+          })
         : undefined;
     const subject =
       personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread, speaker.union) : undefined;

@@ -146,17 +146,32 @@ function elect(records: RecordOfService[], ids: number[], book: UnionBook, hour:
   return board;
 }
 
+/** The Union to beat. A rivalry the public register declares comes first, and no ally is one. */
+export function rivalOf(board: Council, key: string, register?: Registry) {
+  const house = register?.unions[key];
+  if (!house) return board.rival;
+  if (house.rivals.length) return house.rivals.includes(board.rival) ? board.rival : house.rivals[0]!;
+  return register.unions[board.rival] && !house.allies.includes(board.rival) ? board.rival : '';
+}
+
 // Challenge a close competitor. Both can fly for the same cause, but
 // neither can grant the other extra rewards, votes or influence.
-function challenge(books: UnionBook[], own: UnionBook, hour: number) {
+function challenge(books: UnionBook[], own: UnionBook, hour: number, register?: Registry) {
   const board = own.council!;
-  const rivalry = books.some((other) => other.key === board.rival);
-  if (!board.prestige || (rivalry && hour % week !== 0)) return;
+  const house = register?.unions[own.key];
+  board.rival = rivalOf(board, own.key, register);
+  if (!board.prestige || (board.rival && hour % week !== 0)) return;
   const candidates = books.filter(
-    (other) => other !== own && other.council!.prestige && foundryOf(other.council!.leader) === foundryOf(board.leader),
+    (other) =>
+      other !== own &&
+      other.council!.prestige &&
+      foundryOf(other.council!.leader) === foundryOf(board.leader) &&
+      (house?.rivals.length ? house.rivals.includes(other.key) : !house?.allies.includes(other.key)),
   );
   const distance = (book: UnionBook) => Math.abs(book.council!.prestige - board.prestige);
-  board.rival = candidates.length ? candidates.reduce((a, b) => (distance(a) <= distance(b) ? a : b)).key : '';
+  board.rival = candidates.length
+    ? candidates.reduce((a, b) => (distance(a) <= distance(b) ? a : b)).key
+    : (house?.rivals[0] ?? '');
 }
 
 function eligible(front: Front, hour: number, id: number) {
@@ -169,19 +184,22 @@ function eligible(front: Front, hour: number, id: number) {
   );
 }
 
+// A rally called in the public register names the planet. The board picks the front there.
 function assignment(
   book: UnionBook,
   records: RecordOfService[],
   fronts: readonly Front[],
   hour: number,
   rival?: Council,
+  goal?: string,
 ) {
   const board = book.council!;
   const leader = records[board.leader]!;
   const current = fronts.find((front) => front.region === board.target && front.opened === board.opened);
-  if (board.until <= hour || !current || !eligible(current, hour, board.leader)) board.target = '';
+  const called = (front: Front) => !goal || front.region.startsWith(goal + '/');
+  if (board.until <= hour || !current || !called(current) || !eligible(current, hour, board.leader)) board.target = '';
   if (board.review > hour || board.target || hour - (leader.session?.[1] ?? hour) > day) return;
-  const choices = fronts.filter((front) => eligible(front, hour, board.leader));
+  const choices = fronts.filter((front) => called(front) && eligible(front, hour, board.leader));
   if (!choices.length) return;
   const compare = (front: Front) => {
     const defending = front.defender === foundryOf(board.leader);
@@ -312,8 +330,8 @@ export function deliberate(
   if (!books.length) return false;
   const rivals = new Map(books.map((book) => [book.key, book.council!]));
   for (const book of books) {
-    challenge(books, book, hour);
-    assignment(book, records, fronts, hour, rivals.get(book.council!.rival));
+    challenge(books, book, hour, register);
+    assignment(book, records, fronts, hour, rivals.get(book.council!.rival), register?.unions[book.key]?.goal);
   }
   recruit(records, rolls, hour, leave, register);
   return true;
