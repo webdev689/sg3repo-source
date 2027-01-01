@@ -56,14 +56,14 @@ const openExchange = (pair: string) => `EXISTS (SELECT 1 FROM command_radio AS o
       WHERE opening.id = ${pair} AND opening.sent_at > ?2 - 900000)
     AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
       WHERE hidden.reporter = ?1 AND turn.exchange_id = ${pair})`;
-// Include everyone named in the reply at write and read time. One list keeps
-// SQLite looking up (account_id, pilot) instead of scanning every contact.
+// Include everyone named in the reply at write and read time. One list keeps SQLite looking up (account_id, pilot)
+// instead of scanning every contact. It is one term for all but the roster, as D1 refuses more than 5 joined.
 const audiblePilots = (context: string, seats: string) => `NOT EXISTS (
     SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (
-      VALUES ${seats}, (json_extract(${context},'$.invite')), (json_extract(${context},'$.citation'))
+      SELECT value FROM json_each(json_array(${seats}, json_extract(${context},'$.invite'), json_extract(${context},'$.citation')))
       UNION ALL SELECT value FROM json_each(${context},'$.roster')
     ) AND (muted = 1 OR bond = 'blocked'))`;
-const audible = `${audiblePilots('voice.context', '(voice.pilot), (voice.peer)')}
+const audible = `${audiblePilots('voice.context', 'voice.pilot, voice.peer')}
     AND (voice.exchange_id IS NULL OR (${openExchange('voice.exchange_id')}))`;
 
 // Only the newest human message can invite a reply. Never wake a full roster for a sender
@@ -385,7 +385,7 @@ export async function radio(
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11, ?13, ?14, ?15, ?16 FROM (${member})
      WHERE room = ?4 AND audience IS ?5 AND ${listening}
        ${letter ? unchangedNotes : ''}
-       AND ${audiblePilots('?13', '(?7), (?14), (?18)')}
+       AND ${audiblePilots('?13', '?7, ?14, ?18')}
        AND (coalesce(json_extract(?13,'$.initiative'),0)=0 OR
          (json_extract(?4,'$[0]')='attachment' AND json_extract(?4,'$[1]')=?1 AND ?5 IS NULL
           AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id=?1 AND invites=0)

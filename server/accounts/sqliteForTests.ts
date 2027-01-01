@@ -62,6 +62,23 @@ class Prepared implements Statement {
   }
 }
 
+/** D1 refuses a compound SELECT of more than 5 terms, where SQLite takes 500. Each row of a VALUES joined to another
+ *  SELECT is a term. */
+const TERMS_MOST = 5;
+function refuseAsD1(sql: string): string {
+  const scopes = [{ joins: 0, rows: 0, values: false }];
+  for (const [token] of sql.matchAll(/'(?:[^']|'')*'|--.*|\b(?:UNION|INTERSECT|EXCEPT|VALUES)\b|[(),]/gi)) {
+    const scope = scopes.at(-1)!;
+    if (token === '(') scopes.push({ joins: 0, rows: 0, values: false });
+    else if (token === ')') scopes.pop();
+    else if (token === ',') scope.rows += Number(scope.values);
+    else if (/^VALUES$/i.test(token)) scope.values = true;
+    else if (/^[a-z]/i.test(token)) [scope.joins, scope.values] = [scope.joins + 1, false];
+    if (scope.joins && scope.joins + scope.rows >= TERMS_MOST) throw new Error('too many terms in compound SELECT');
+  }
+  return sql;
+}
+
 /** What `work` returns, or its throw, as a promise. */
 const later = <T>(work: () => T): Promise<T> => new Promise((resolve) => resolve(work()));
 
@@ -94,5 +111,5 @@ export function sqliteForTests(through?: string): Db & { readonly trips: string[
         throw error;
       }
     });
-  return { prepare: (sql) => new Prepared(sqlite, trips, sql), batch, trips };
+  return { prepare: (sql) => new Prepared(sqlite, trips, refuseAsD1(sql)), batch, trips };
 }
