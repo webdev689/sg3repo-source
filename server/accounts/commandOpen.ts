@@ -383,7 +383,7 @@ function respond(state: Notebook, id: number, day: number, raw: string, mode: nu
     }
     return {
       kind: 'withheld',
-      text: 'I’ve cancelled the pending handoff. Any earlier deliveries stay with their recipients.',
+      text: 'I’ve canceled the pending handoff. Any earlier deliveries stay with their recipients.',
     };
   }
   if (!clears(normal) && (privateData.test(normal) || protectedInput(normal)))
