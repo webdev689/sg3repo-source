@@ -1,7 +1,7 @@
 // Used by both the Union roster and the Social dialog, including the relay terminal.
 export const inspectionStyle = `
 :is(#pause,#unionHall) .soShowcase{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:.45em;min-width:0}
-:is(#pause,#unionHall) .soAllegiance{grid-column:1/-1;display:flex;align-items:center;gap:.75em;padding:.34em .95em;min-height:3.35em;background:linear-gradient(115deg,#233549,#101d2c);box-shadow:var(--raised);border:1px solid var(--edge)}
+:is(#pause,#unionHall) .soAllegiance{grid-column:1/-1;display:flex;align-items:center;gap:.75em;padding:.34em .95em;min-height:3.35em;background:linear-gradient(115deg,#233549,#101d2c);box-shadow:var(--raised);border:1px solid;border-color:var(--edge)}
 :is(#pause,#unionHall) .soAllegiance svg.uhBadge{width:2.65em;flex:none}
 :is(#pause,#unionHall) .soAllegiance span{margin-left:auto;color:var(--ice);font:1em Space}
 :is(#pause,#unionHall) .soShowcase small{font:.81em var(--small);letter-spacing:.095em;color:var(--muted);text-transform:uppercase;margin:0}

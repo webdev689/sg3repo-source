@@ -5,6 +5,7 @@ import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
 import { socialView, soloRoster } from '../platform/social.ts';
 import type { Choice } from '../platform/messages.ts';
 import { SocialDesk } from './socialDesk.ts';
+import { inspectionStyle } from './inspectionStyle.ts';
 import { inspected, showcase } from './inspectionView.ts';
 import { playerDetails } from './socialPanel.ts';
 
@@ -83,4 +84,8 @@ test('the page closes transferred bitmaps even for cancelled, duplicate and out-
   }
   assert.deepEqual(ids, [2]);
   assert.deepEqual(close, [2, 1, 2, 5]);
+});
+
+test('the Union plate has the kit edge, whose four colours a one-colour border would drop', () => {
+  assert.match(inspectionStyle, /soAllegiance\{[^}]*border:1px solid;border-color:var\(--edge\)/);
 });
