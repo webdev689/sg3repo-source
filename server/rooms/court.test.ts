@@ -27,7 +27,12 @@ function court(files: Record<string, unknown> = {}, door = openCourtDoor()) {
 
 test('commanders in the city see each other by the name and Foundry their files keep, where their pages walk them', async () => {
   const { host, clock } = court({
-    one: { alias: 'Kestrel', pledge: 'Jovian', haul: { bank: { credits: 435 } }, wardrobe: { outfit: 1 << 1 } },
+    one: {
+      alias: 'Kestrel',
+      pledge: 'Jovian',
+      haul: { bank: { credits: 435 } },
+      wardrobe: { outfit: 1 << 1, headset: 1 << 1 },
+    },
     two: { alias: 'Harrow', pledge: null },
   });
   const [first, second] = [await joined(host, 'a', 'one'), await joined(host, 'b', 'two')];
@@ -78,8 +83,8 @@ test('the court and vessel show only this visitor’s issued uniform or bought o
   for (const places of [COURT_PLACES, 4]) {
     const { host, clock } = court(
       {
-        one: { save: 'orbit', intro: {}, wardrobe: { outfit: (1 << 5) | (1 << 8) } },
-        two: { wardrobe: { outfit: 1 << 3 } },
+        one: { save: 'orbit', intro: {}, wardrobe: { outfit: (1 << 5) | (1 << 8), headset: 1 << 1 } },
+        two: { wardrobe: { outfit: 1 << 3, headset: 1 << 1 } },
       },
       openCourtDoor(places),
     );
@@ -102,6 +107,28 @@ test('the court and vessel show only this visitor’s issued uniform or bought o
           [a, b].map((id) => [...look.slice(0, 6), id]),
         );
       }
+    }
+  }
+});
+
+test('the court and vessel show headwear only on whoever bought it', async () => {
+  for (const places of [COURT_PLACES, 4]) {
+    const { host, clock } = court({ one: { wardrobe: { headset: 1 << 2 } }, two: {} }, openCourtDoor(places));
+    const first = await joined(host, 'a', 'one');
+    const second = await joined(host, 'b', 'two');
+    for (const [choice, a, b] of [
+      [0, 0, 0],
+      [2, 2, 0],
+      [3, 0, 0],
+      [31, 0, 0],
+    ] as const) {
+      for (const page of [first, second]) host.message(page, walkBytes({ look: [1, 0, 2, 0, 3, choice, 4] }));
+      clock.advance(TICK_MS);
+      assert.deepEqual(
+        second.people().map((person) => person.look[5]),
+        [a, b],
+        `headwear ${choice} in a room of ${places}`,
+      );
     }
   }
 });
