@@ -199,7 +199,7 @@ export class Loans {
     this.issued.set(seat, {
       owner: seatsOf([each], began)[0]!,
       name: each.name,
-      badge: badgeOf(each.file),
+      badge: badgeOf(each.file, each.username),
       seen: flight.clock,
       received: flight.door.received(seat),
       away: false,

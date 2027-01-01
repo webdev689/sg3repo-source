@@ -1,5 +1,6 @@
 import { loadPanther } from '../mission/field/pantherRig.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
+import type { CompanyMembers } from '../platform/social.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { envoyIndex } from '../platform/envoys.ts';
@@ -106,6 +107,7 @@ export async function createHomecoming(
   presence?: CourtPresence,
   stamps?: Stamps,
   traffic?: Traffic,
+  members?: () => CompanyMembers,
 ) {
   const actors = new CourtActors();
   const camera = new CommanderView();
@@ -367,6 +369,7 @@ export async function createHomecoming(
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
         if (voicePlate) avoid.push(voicePlate);
         plates.draw(ctx, w, h, cam, scene.sight, visible, selfId, t, {
+          companyMembers: members?.(),
           touch,
           steady,
           avoid,

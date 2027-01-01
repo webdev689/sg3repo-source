@@ -15,7 +15,7 @@ import { pairedAction, reviveSeconds } from '../recovery.ts';
 import type { Run } from '../run.ts';
 import { stance } from '../squad.ts';
 import { shotClearance } from './cameraClearance.ts';
-import { ctx, edge, g, near, prefs, touchMode } from './frame.ts';
+import { companyMembers, ctx, edge, g, near, prefs, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { relief } from './level.ts';
 import { chevron } from './quickOrbitals.ts';
@@ -358,6 +358,7 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     { x: center - 10, y: 206 + edge.y, w: 20, h: 20 },
   );
   plates.draw(ctx, edge.w, edge.h, people, run.t, {
+    companyMembers,
     safe: [edge.t, edge.w - 768 - edge.r, edge.h - 432 - edge.b, edge.l],
     avoid,
     steady: prefs.steady,

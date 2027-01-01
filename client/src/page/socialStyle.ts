@@ -1,3 +1,5 @@
+import { kit } from '../platform/kitSurface.ts';
+
 // The same glyph, sky, type, title bar and raised controls as Commander.
 export const socialStyle = `
 #pause .pHerald .pLocation{max-width:24%;overflow:hidden;white-space:nowrap}
@@ -69,7 +71,7 @@ export const socialStyle = `
 #pause .soHero .soPresence{order:-1;margin-right:.39em}
 #pause .soHero .soIdentity strong{font-size:1.64em;overflow-wrap:anywhere;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 #pause .soHero .soIdentity small{font-size:.96em;color:var(--gold)}
-#pause .soBanner.soCompany{--company:#8bf3a5;border-color:var(--company);filter:none}
+#pause .soBanner.soCompany{--company:${kit.company};border-color:var(--company);filter:none}
 #pause .soCompany.soOffline .pFabric{filter:grayscale(1)}
 #pause .soCompany .soIdentity strong{color:var(--company)}
 #pause .soCompany .soMe{flex:none;color:var(--company);border-color:currentColor;background:#082516e6}

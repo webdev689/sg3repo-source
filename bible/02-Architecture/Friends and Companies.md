@@ -30,6 +30,9 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   the player's friends, Company, those who asked them and those they block. Company members appear first in green,
   below You in Game. Invitations and friend requests follow them in Friends. The tab keeps its gold mark while
   anyone waits for an answer.
+- **In Sol Court and on missions**, Company members have green names and level squares. Both views check the same
+  public usernames as Social whenever the roster changes. Two commanders can share a callsign. Earned titles keep
+  their ribbon colours.
 - **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its

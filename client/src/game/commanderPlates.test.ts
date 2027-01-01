@@ -6,6 +6,8 @@ import { basis, project } from '../mission/render/geometry.ts';
 import { drawMates } from '../mission/scene/squadHud.ts';
 import { setFrame, type Frame } from '../mission/scene/frame.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
+import { kit } from '../platform/kitSurface.ts';
+import type { CompanyMembers } from '../platform/social.ts';
 import type { Run } from '../mission/run.ts';
 import { CommanderPlates, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
@@ -15,7 +17,7 @@ const view = lens([0, 1.65, 0], 0, 0, 0, Math.PI / 2);
 
 function capture() {
   const measurements = new Map<string, string>();
-  const text: { word: string; font: string; x: number; y: number; alpha: number }[] = [];
+  const text: { word: string; font: string; x: number; y: number; alpha: number; ink: string }[] = [];
   const boxes: { x: number; y: number; w: number; h: number; ink: string }[] = [];
   const strips: { left: number; right: number; top: number; bottom: number }[] = [];
   const noop = () => undefined;
@@ -46,7 +48,7 @@ function capture() {
       boxes.push({ x, y, w, h, ink: this.fillStyle });
     },
     fillText(word: string, x: number, y: number) {
-      text.push({ word, font: this.font, x, y, alpha: this.globalAlpha });
+      text.push({ word, font: this.font, x, y, alpha: this.globalAlpha, ink: this.fillStyle });
     },
     measureText(word: string) {
       measurements.set(word, this.font);
@@ -355,7 +357,10 @@ test('the top of a name or title fades before hitting the safe area, without cha
   }
 });
 
-function fieldTags(mates: object[], options: { wall?: boolean; riding?: boolean; reserve?: boolean } = {}) {
+function fieldTags(
+  mates: object[],
+  options: { wall?: boolean; riding?: boolean; reserve?: boolean; companyMembers?: CompanyMembers } = {},
+) {
   const { wall, riding, reserve } = options;
   const { ctx, result } = capture();
   const marked: number[] = [];
@@ -371,8 +376,8 @@ function fieldTags(mates: object[], options: { wall?: boolean; riding?: boolean;
       names: ['Self', 'Rey', 'Tor', reserve ? 'AI Ash' : 'Ada'],
       badges: [
         { level: 3 },
-        { level: 100, title: 'Signal Keeper' },
-        { level: 18 },
+        { level: 100, title: 'Signal Keeper', account: 'Birch' },
+        { level: 18, account: 'Rey' },
         reserve ? null : { level: 29, title: 'Pathfinder' },
       ],
     },
@@ -384,6 +389,7 @@ function fieldTags(mates: object[], options: { wall?: boolean; riding?: boolean;
   setFrame({
     run,
     ctx,
+    companyMembers: options.companyMembers,
     screen: REF_SCREEN,
     prefs: { steady: true },
     g: { cam, project: (x: number, y: number, z: number) => project(cam, basis(cam), x, y, z) },
@@ -394,15 +400,54 @@ function fieldTags(mates: object[], options: { wall?: boolean; riding?: boolean;
 }
 
 test('the field paints the same title, callsign and level as Sol Court for the current seat, even on another pad', () => {
-  const court = render([{ ...rey, y: 2.06, squad: true, level: 100, title: 'Signal Keeper' }]);
-  const field = fieldTags([{ seat: 1 }]);
+  const hud = { companyMembers: [{ name: 'Birch' }] };
+  const court = render([{ ...rey, y: 2.06, account: 'Birch', level: 100, title: 'Signal Keeper' }], { hud });
+  const field = fieldTags([{ seat: 1 }], hud);
   assert.deepEqual(field.text, court.text);
   assert.deepEqual(field.boxes, court.boxes);
   assert.deepEqual(field.strips, court.strips);
+  assert.equal(field.text[1]!.ink, kit.company);
+  assert.equal(field.boxes[1]!.ink, kit.company);
+  assert.equal(field.text[0]!.ink, '#84e2d2', 'earned title keeps its own ribbon');
   assert.deepEqual(fieldTags([{ seat: 2 }]).words, ['Tor', '18']);
   assert.deepEqual(fieldTags([{}]).words, ['Pad 2']);
   assert.deepEqual(fieldTags([{ seat: 3 }], { reserve: true }).words, ['AI Ash']);
   assert.deepEqual(fieldTags([{ seat: 0 }, { seat: 1, out: true }]).words, []);
+});
+
+test('Sol Court follows membership on the same cached plate, including paused players and duplicate callsigns', () => {
+  const plates = new CommanderPlates();
+  const person = { ...rey, account: 'Birch' };
+  const hud = { companyMembers: [{ name: 'Birch' }] };
+  const before = render([person], { plates });
+  const joined = render([{ ...person, busy: true }], { plates, hud, time: 1.01 });
+  assert.equal(joined.text[0]!.ink, kit.company);
+  assert.equal(joined.boxes[0]!.ink, kit.company);
+  assert.deepEqual(joined.words, ['Rey']);
+  const left = render([person], { plates, hud: { companyMembers: [] }, time: 1.02 });
+  assert.deepEqual(left.text, before.text);
+  assert.deepEqual(left.boxes, before.boxes);
+  for (const account of ['Other', null]) {
+    const stranger = render([{ ...person, name: 'Birch', account }], { plates, hud, time: 1.03 });
+    assert.equal(stranger.text[0]!.ink, '#fff5df');
+    assert.equal(stranger.boxes[0]!.ink, '#efbd80');
+  }
+});
+
+test('a player leaving the Company stays on the mission without green, even in a shared vehicle', () => {
+  const riders = [
+    { seat: 1, aboard: 7 },
+    { seat: 2, aboard: 7 },
+  ];
+  const sample = (companyMembers: CompanyMembers) => {
+    const { text } = fieldTags(riders, { companyMembers });
+    return ['Rey', 'Tor'].map((name) => text.find(({ word }) => word === name)?.ink);
+  };
+  assert.deepEqual(sample([{ name: 'Birch' }]), [kit.company, '#fff5df']);
+  assert.deepEqual(sample([{ name: 'Rey' }]), ['#fff5df', kit.company]);
+  assert.deepEqual(sample(undefined), ['#fff5df', '#fff5df']);
+  const reserve = fieldTags([{ seat: 3 }], { reserve: true, companyMembers: [{ name: 'AI Ash' }] });
+  assert.notEqual(reserve.text[0]!.ink, kit.company);
 });
 
 test('a wall removes the plate immediately but keeps rescue signals, and vehicle occupants stack outside our ride', () => {

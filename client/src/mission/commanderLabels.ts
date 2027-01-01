@@ -1,4 +1,6 @@
 import { UiMotion } from '../platform/uiMotion.ts';
+import { kit } from '../platform/kitSurface.ts';
+import { inCompany, type CompanyMembers } from '../platform/social.ts';
 import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { titles } from '../../../shared/crew/titles.ts';
 
@@ -7,6 +9,8 @@ type Ink = OffscreenCanvasRenderingContext2D;
 /** Public commander identity, independent of the camera or the soldier they control. */
 export interface CommanderLabel {
   readonly id: string;
+  /** Public username, separate from the callsign and the room's transient ID. */
+  readonly account?: string | null;
   readonly name: string;
   readonly level: number;
   readonly busy?: boolean;
@@ -31,6 +35,7 @@ const NEUTRAL = '#efbd80';
 
 /** Insets are top, right, bottom, left. All distances are in the same units as the HUD canvas. */
 export interface PlateHud {
+  readonly companyMembers?: CompanyMembers;
   readonly safe?: readonly number[];
   readonly avoid?: readonly { x: number; y: number; w: number; h: number }[];
   readonly textScale?: number;
@@ -118,9 +123,10 @@ interface Spot extends Label {
 }
 
 /** The bottom corner is cut into the dark field. The title sits on a shorter tab over the name. */
-function paint(ctx: Ink, spot: Spot) {
+function paint(ctx: Ink, spot: Spot, members: CompanyMembers) {
   const { person, name, title, side, width, height, left } = spot;
-  const accent = person.squad ? squadTint : NEUTRAL;
+  const member = inCompany(members, person.account);
+  const accent = member ? kit.company : person.squad ? squadTint : NEUTRAL;
   const bottom = spot.bottom - spot.lift;
   const top = bottom - side;
   const right = left + width;
@@ -158,7 +164,7 @@ function paint(ctx: Ink, spot: Spot) {
     ctx.fillText(title.text, words, (tab + top) / 2 + 0.5);
   }
   ctx.font = name.font;
-  ctx.fillStyle = '#fff5df';
+  ctx.fillStyle = member ? kit.company : '#fff5df';
   ctx.fillText(name.text, words, middle);
   ctx.fillStyle = accent;
   ctx.fillRect(left + 1, top + 1, side - 2, side - 2);
@@ -337,7 +343,7 @@ export class CommanderLabels {
         bottom: base,
         height: spot.height,
       });
-      paint(ctx, spot);
+      paint(ctx, spot, hud.companyMembers);
       next.set(id, spot.lift);
     }
     this.order.clear();

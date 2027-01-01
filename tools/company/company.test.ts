@@ -124,7 +124,10 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
   assert.deepEqual(play.company, {
     seat: 1,
     names: ['Harrow', 'Quill'],
-    badges: [{ level: 1 }, { level: 1 }],
+    badges: [
+      { level: 1, account: 'ada' },
+      { level: 1, account: 'ben' },
+    ],
     owners: [0, 1],
     level: 1,
   });

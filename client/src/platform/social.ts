@@ -14,6 +14,13 @@ export type SocialAction =
   | ('block' | 'unblock');
 export type SocialPlace = 'mission' | 'space' | 'orbit';
 export type SocialGroup = 'game' | 'friends' | 'union';
+
+/** The current account roster excludes the viewer. Callsigns can repeat or change with a commander slot. */
+export type CompanyMembers = readonly { readonly name: string }[] | undefined;
+export function inCompany(members: CompanyMembers, account: string | null | undefined): boolean {
+  return !!account && !!members?.some((member) => member.name === account);
+}
+
 export interface SocialPlayer {
   readonly service?: PublicService;
   readonly id: string;

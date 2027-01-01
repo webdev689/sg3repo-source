@@ -11,8 +11,8 @@ export function earnedTitle(choice: unknown, earned: unknown): number {
   return typeof choice === 'number' && Array.isArray(earned) && earned.includes(choice) ? choice : noTitle;
 }
 
-/** Only the equipped, earned title goes on the wire. Keep the rest of the record private. */
-export function badgeOf(file: Record<string, unknown>) {
+/** Match Social with the public username from sign-in. Never expose an internal account ID or the whole file. */
+export function badgeOf(file: Record<string, unknown>, username: string | null | undefined) {
   const title = titleOf(earnedTitle(file.title, file.titles));
-  return { level: levelOf(file.haul), ...(title && { title: title.name }) };
+  return { level: levelOf(file.haul), ...(title && { title: title.name }), ...(username && { account: username }) };
 }

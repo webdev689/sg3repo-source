@@ -40,7 +40,8 @@ and every page plays the same. A player in no Company has a room of their own fo
   and then there is a count of three that anyone can call off. A mission changed after that closes the pads and asks
   everyone again.
 - **On the mission** other players wear the Sol Court nameplate with their commander level and equipped, earned title.
-  The room sends the badge with the name by seat. It follows control in Last Stand and clears when an AI takes a
+  The room sends the badge and public username by seat. Social colours the name and level square green while that
+  account belongs to your Company. The badge follows control in Last Stand and clears when an AI takes a
   borrowed seat back. Unpiloted soldiers keep their callsigns. The squad rows show names, health, distance and
   who is away. Each gives orders to their own crew alone. Whoever is down is revived or
   carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
