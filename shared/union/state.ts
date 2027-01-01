@@ -133,7 +133,3 @@ export function scoreLevel(house: House) {
   ) as Culture[];
   if (first && house.scores[first] > 0) house.culture = first;
 }
-export function changeScore(house: House, type: Culture, points: number) {
-  house.scores[type] += points;
-  scoreLevel(house);
-}

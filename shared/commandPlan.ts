@@ -1,14 +1,6 @@
 // A maneuver is a conjunction of observable conditions followed by two actions.
 // The frozen room accepts the same eighteen bits as the mission. No actor IDs travel.
 export const moves = ['hold position', 'give cover', 'regroup', 'flank', 'push forward'] as const;
-const signals = [
-  ['under fire', 'out of fire'],
-  ['split up', 'together'],
-  ['someone down', 'everyone up'],
-  ['extracting', 'before evac'],
-  ['enemy in sight', 'no target'],
-  ['hurt badly', 'still fit'],
-] as const;
 export const conditionMask = (plan: number) => plan & 63;
 export const conditionValue = (plan: number) => (plan >>> 6) & 63;
 export function steps(plan: number): [number, number] {
@@ -46,10 +38,4 @@ export function matchesPlan(plan: number, context: number) {
 export function describeSteps(plan: number) {
   const [first, second] = steps(plan);
   return first === second ? moves[first - 1] + ' throughout' : moves[first - 1] + ', then ' + moves[second - 1];
-}
-export function describeConditions(plan: number) {
-  const { mask, value } = decodePlan(plan);
-  return signals
-    .flatMap(([yes, negative], i) => (mask & (1 << i) ? [value & (1 << i) ? yes : negative] : []))
-    .join(', ');
 }
