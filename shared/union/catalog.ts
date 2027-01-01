@@ -7,6 +7,8 @@ export const frigateCost = 6000;
 export const capacity = 24;
 export const upgradeCost = (level: number) => [0, 2400, 4800][level] ?? 0;
 export const destinations = ['raum', ...Array.from(PLANETS.keys()).filter((planet) => planet !== 'raum')];
+/** A planet as a player reads it. */
+export const planetName = (planet: string) => planet.charAt(0).toUpperCase() + planet.slice(1);
 export const marks = ['Star', 'Cross', 'Wings', 'Orbit', 'Bolt', 'Spire', 'Sun', 'Crown'];
 export const bases = ['Shield', 'Roundel', 'Diamond', 'Banner'];
 export const tints = ['#d2594f', '#6f9fc9', '#efb958', '#66ad8e', '#b893c8', '#c3cbd3', '#e5906d', '#77c2cc'];

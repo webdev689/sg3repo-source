@@ -1,6 +1,6 @@
 // Only the authenticated handle and an untrusted action enter here. No client-supplied
 // rewards, mission outcomes, role, day, or balance. Validate before changing state.
-import { capacity, charterCost, destinations, slot } from './catalog.ts';
+import { capacity, charterCost, destinations, planetName, slot } from './catalog.ts';
 import { badge, found, houseOf, invitation, join, leave, officer, transfer } from './crew.ts';
 import { activeInvite, canReach, check, has, remember, tally, type House, type Registry } from './state.ts';
 import { buy, commission, equip, furnish, give, pledge, refit } from './yard.ts';
@@ -150,7 +150,11 @@ function perform(state: Registry, member: Member, action: UnionAction): number {
       else if (action.type === 'remove') leave(state, house, target);
       else {
         target.rank = action.type === 'promote' ? 'Officer' : 'Member';
-        remember(state, house, member.name + ' appointed ' + target.name + ' as ' + target.rank + '.');
+        const order =
+          target.rank === 'Officer'
+            ? ' appointed ' + target.name + ' as Officer.'
+            : ' returned ' + target.name + ' to member rank.';
+        remember(state, house, member.name + order);
       }
       break;
     }
@@ -192,19 +196,19 @@ function perform(state: Registry, member: Member, action: UnionAction): number {
       check(destinations.includes(action.planet), 'Pick a travel destination.');
       if (action.type === 'home') {
         house.home = action.planet;
-        remember(state, house, member.name + ' named ' + action.planet + ' home port.', true);
+        remember(state, house, member.name + ' named ' + planetName(action.planet) + ' home port.', true);
       } else if (action.type === 'rally') {
         house.goal = action.planet;
         house.until = state.day + 3;
-        remember(state, house, member.name + ' called a rally on ' + house.goal + '.');
+        remember(state, house, member.name + ' called a rally on ' + planetName(house.goal) + '.');
         for (const tag of house.allies)
-          remember(state, state.unions[tag]!, house.name + ' requested assistance on ' + house.goal + '.');
+          remember(state, state.unions[tag]!, house.name + ' requested assistance on ' + planetName(house.goal) + '.');
       } else {
         check(house.ship && member.aboard === member.tag, 'Use the map aboard your frigate.');
         check(house.planet !== action.planet, 'Already in orbit.');
         house.ship.planet = action.planet;
         house.planet = action.planet;
-        remember(state, house, member.name + ' charted a course to ' + house.planet + '.');
+        remember(state, house, member.name + ' charted a course to ' + planetName(house.planet) + '.');
       }
       break;
     }

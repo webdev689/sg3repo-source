@@ -1,7 +1,7 @@
 import { returnWatch } from './drill.ts';
 // Internal settlement only. Store permanent idempotence keys in the same server
 // transaction as the mission payout. This ring handles immediate retries in memory.
-import { destinations, tasks } from './catalog.ts';
+import { destinations, planetName, tasks } from './catalog.ts';
 import { canReach, check, has, remember, scoreLevel, tally, type House, type Registry } from './state.ts';
 import type { Member, UnionMission } from './types.ts';
 
@@ -60,11 +60,19 @@ function commend(state: Registry, house: House, crew: Member[], mission: UnionMi
   const old = house.culture;
   scoreLevel(house);
   if (old !== house.culture)
-    remember(state, house, house.culture + ' now lead the watch after operations at ' + planet + '.');
+    remember(
+      state,
+      house,
+      house.culture +
+        (house.culture.endsWith('s') ? ' now lead' : ' now leads') +
+        ' the watch after operations at ' +
+        planetName(planet) +
+        '.',
+    );
   const summary =
     crew.map((member) => member.name).join(', ') +
     (won ? ' won on ' : ' fell back from ') +
-    planet +
+    planetName(planet) +
     (saved ? ' with ' + saved + ' rescued.' : '.');
   remember(state, house, summary, first || firstRescue || house.missions % 500 === 0);
   tally(state, 'jointMissions');
@@ -109,7 +117,7 @@ export function report(state: Registry, mission: UnionMission): boolean {
         const score = (house.partners[partner] ?? 0) + (won ? 1 : -1) + (rescues ? 1 : 0);
         house.partners[partner] = Math.max(-40, Math.min(60, score));
         if (house.allies.includes(partner) && house.goal === planet) {
-          remember(state, house, partner + ' answered the call over ' + planet + '.', !house.aid);
+          remember(state, house, partner + ' answered the call over ' + planetName(planet) + '.', !house.aid);
           house.aid = partner;
           tally(state, 'aid');
         }

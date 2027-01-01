@@ -61,8 +61,10 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
   if (asked['position'] !== undefined && !point) return refused(400, 'Invalid deck position.');
   const database = deps.database;
   const game = savedGame(slot);
-  if (point && !action && Number.isSafeInteger(revision)) {
-    const quick = await move(database, account, game, now, point, revision as number);
+  if (!action && Number.isSafeInteger(revision)) {
+    const quick = point
+      ? await move(database, account, game, now, point, revision as number)
+      : await idle(database, account, game, now, revision as number);
     if (quick) return quick;
   }
   const enabled = await database.prepare('SELECT enabled FROM union_clock WHERE id=1').first<{ enabled: number }>();
@@ -251,6 +253,18 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
     });
   }
   return refused(409, 'The register is busy. Please reopen it.');
+}
+
+// A page with no deck or hall open asks all session long. Only a change is worth the whole register.
+async function idle(database: Db, account: string, game: string, now: number, revision: number) {
+  const same = await database
+    .prepare(
+      `SELECT 1 FROM union_handles JOIN union_clock ON revision=?4 WHERE account_id=?1 AND game=?2
+ AND NOT EXISTS(SELECT 1 FROM union_positions WHERE union_positions.actor=union_handles.actor AND until>?3)`,
+    )
+    .bind(account, game, now, revision)
+    .first();
+  return same ? json({ revision, pulse: true, positions: {} }) : undefined;
 }
 
 // At walking speed only read the other passengers on this deck. A changed

@@ -1,6 +1,7 @@
 // The return watch is a routing practice, never a combat buff or a claim that
 // the learner rescued anyone. A returning crew marks a dangerous port for relief.
 // New observers can teach only after seeing a successful return themselves.
+import { planetName } from './catalog.ts';
 import { remember, tally, type House, type Registry } from './state.ts';
 import type { Member, UnionMission } from './types.ts';
 
@@ -24,7 +25,7 @@ export function returnWatch(state: Registry, house: House, crew: Member[], missi
         remember(
           state,
           house,
-          veteran.name + ' taught ' + member.name + ' to mark a return route over ' + mission.planet + '.',
+          veteran.name + ' taught ' + member.name + ' to mark a return route over ' + planetName(mission.planet) + '.',
         );
       }
     } else if (lesson && observed) {

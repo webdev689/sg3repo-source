@@ -19,6 +19,7 @@ function establish(state: Registry, member: Member) {
   for (let turn = 0; turn < 64; turn++) {
     const prefix = first[Math.floor(roll(member.id, 'head', turn) * first.length)]!;
     const suffix = last[Math.floor(roll(member.id, 'tail', turn) * last.length)]!;
+    if (prefix === suffix) continue;
     const tag = (prefix.slice(0, 2) + suffix.slice(0, 2)).toUpperCase(),
       name = prefix + ' ' + suffix;
     const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');

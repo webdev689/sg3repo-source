@@ -1,6 +1,17 @@
 // Store, move, place and undo are exact inverses on the shared stock and the deck.
 // Each item first crosses the boundary from a personal purchase to a permanent gift.
-import { fittings, frigateCost, gear, guns, slot, stock, tints, upgradeCost, validPlacement } from './catalog.ts';
+import {
+  fittings,
+  frigateCost,
+  gear,
+  guns,
+  planetName,
+  slot,
+  stock,
+  tints,
+  upgradeCost,
+  validPlacement,
+} from './catalog.ts';
 import { check, remember, tally, type House, type Registry } from './state.ts';
 import { officer } from './crew.ts';
 import { layoutOf, roomQuote } from './plans.ts';
@@ -50,7 +61,11 @@ export function pledge(state: Registry, house: House, member: Member, credits: n
   remember(
     state,
     house,
-    member.name + ' pledged ' + credits + ' Credits toward the ' + (house.ship ? 'refit.' : 'frigate.'),
+    member.name +
+      ' pledged ' +
+      credits +
+      (credits === 1 ? ' Credit toward the ' : ' Credits toward the ') +
+      (house.ship ? 'refit.' : 'frigate.'),
   );
   return credits;
 }
@@ -77,7 +92,7 @@ export function commission(state: Registry, house: House, member: Member, upgrad
     remember(
       state,
       house,
-      member.name + ' commissioned a ' + house.foundry + ' frigate above ' + house.planet + '.',
+      member.name + ' commissioned a ' + house.foundry + ' frigate above ' + planetName(house.planet) + '.',
       true,
     );
     tally(state, 'ships');
@@ -174,5 +189,9 @@ export function furnish(
   }
   house.edits.push({ by: member.id, before: null, after: null, plan: ship.props.map((piece) => piece.id) });
   if (house.edits.length > 24) house.edits.shift();
-  remember(state, house, member.name + ' installed ' + plan + ' and donated ' + donating + ' pieces.');
+  remember(
+    state,
+    house,
+    member.name + ' installed ' + plan + ' and donated ' + donating + (donating === 1 ? ' piece.' : ' pieces.'),
+  );
 }

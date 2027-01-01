@@ -2,7 +2,7 @@ import { forget } from './drill.ts';
 // One decision round per UTC day. Income and service receipts only enter through
 // enrollment and report(). Delegates use the same command boundary as players.
 import { roll } from '../crew/recruitIdentity.ts';
-import { destinations, tints } from './catalog.ts';
+import { destinations, planetName, tints } from './catalog.ts';
 import { heir, transfer } from './crew.ts';
 import { decorate, outfit } from './decor.ts';
 import { recruiting } from './recruit.ts';
@@ -67,7 +67,7 @@ function course(state: Registry, house: House) {
   const planet = help?.goal || house.goal || (house.culture === 'Explorers' || !front ? port : front);
   if (house.planet !== planet && (help || house.goal || roll(state.day, id, 'jump') < 0.25)) {
     act(state, id, { type: 'jump', planet });
-    if (help) remember(state, house, 'Diverted to assist ' + help.name + ' at ' + planet + '.');
+    if (help) remember(state, house, 'Diverted to assist ' + help.name + ' at ' + planetName(planet) + '.');
   }
 }
 function deploy(state: Registry, house: House) {

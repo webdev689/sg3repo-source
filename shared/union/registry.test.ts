@@ -330,3 +330,31 @@ test('a human captain controls their layout and AI never restores a deliberately
   assert.equal(house.ship!.light, 3);
   assert.ok(house.ship!.props.every((prop) => prop.x !== piece.x || prop.z !== piece.z));
 });
+
+test('the log and the invitations name planets, ranks and duties as a player reads them', () => {
+  const state = createRegistry(1);
+  for (const [id, name] of [
+    ['one', 'Ada'],
+    ['two', 'Beck'],
+    ['three', 'Cole'],
+  ] as const)
+    register(state, { id, name, foundry: 'Jovian', ai: false, credits: 9000 });
+  act(state, 'one', { type: 'apply' });
+  act(state, 'one', { type: 'found', name: 'Glass Harbor', tag: 'GLAS', sigil: { base: 0, mark: 1, tint: 2 } });
+  act(state, 'one', { type: 'invite', id: 'two' });
+  assert.match(state.members['two']!.invites[0]!.reason, /recruiting for exploration duty out of Raum/);
+  act(state, 'two', { type: 'accept', tag: 'GLAS' });
+  act(state, 'one', { type: 'promote', id: 'two' });
+  act(state, 'one', { type: 'demote', id: 'two' });
+  act(state, 'one', { type: 'home', planet: 'juniper' });
+  report(state, { key: 'log', members: ['one', 'two'], planet: 'juniper', won: true, hard: true });
+  const log = state.unions['GLAS']!.log.map(({ text }) => text);
+  for (const line of [
+    'Ada appointed Beck as Officer.',
+    'Ada returned Beck to member rank.',
+    'Ada named Juniper home port.',
+    'Ada, Beck won on Juniper.',
+    'Vanguard now leads the watch after operations at Juniper.',
+  ])
+    assert.ok(log.includes(line), line + ' is not in ' + log.join(' '));
+});

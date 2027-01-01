@@ -103,6 +103,19 @@ test('account, counter, command replay and concurrency share one wallet', async 
   assert.equal(await made.rows('union_commands'), 0);
   assert.equal((await snapshot(database, now)).state.members[initial.view.me.id], undefined);
 });
+test('an idle page with the current register gets a short answer, and the whole of it once anything changes', async () => {
+  const { visitor } = world();
+  const [a, b] = [await visitor('Mariner', 9), await visitor('Tideway', 11)];
+  await a.ask();
+  await b.ask();
+  const { revision } = await a.ask();
+  const idle = await a.ask({ revision });
+  assert.deepEqual(idle, { pulse: true, revision, positions: {} });
+  // Without a register of one's own, or after anybody's change, the page is sent everything.
+  const stranger = await visitor('Newcomer', 12);
+  assert.ok((await stranger.ask({ revision })).view.me);
+  assert.equal((await a.ask({ revision })).view.people.length, 503);
+});
 test('two authenticated commanders, shared mission, personal Writs, ship, cabin, transfer and deletion', async () => {
   const { visitor, database, made } = world();
   const a = await visitor('Mariner', 9),

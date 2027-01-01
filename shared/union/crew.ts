@@ -1,5 +1,5 @@
 // A charter belongs to the Union. An officer inherits the chair, never a founder's wallet.
-import { capacity, validSigil } from './catalog.ts';
+import { capacity, planetName, validSigil } from './catalog.ts';
 import { activeInvite, canReach, check, has, remember, tally, type Registry, type House } from './state.ts';
 import type { Member, Sigil } from './types.ts';
 
@@ -86,6 +86,13 @@ export function found(state: Registry, member: Member, name: string, tag: string
   remember(state, house, member.name + ' founded ' + name + '.', true);
   tally(state, 'founded');
 }
+const duties: Record<House['culture'], string> = {
+  Rescue: 'rescue',
+  Vanguard: 'vanguard',
+  Mentors: 'training',
+  Salvage: 'salvage',
+  Explorers: 'exploration',
+};
 export function invitation(state: Registry, house: House, sender: Member, target: Member) {
   officer(sender);
   check(
@@ -106,7 +113,7 @@ export function invitation(state: Registry, house: House, sender: Member, target
       ? 'We saw people brought home on ' + witness[2] + ' of our runs together. Want to keep flying with us?'
       : witness
         ? 'We flew together ' + witness[1] + ' time' + (witness[1] === 1 ? '' : 's') + '. There’s room on our watch.'
-        : 'We’re recruiting for ' + house.culture.toLowerCase() + ' duty out of ' + house.home + '. Interested?';
+        : 'We’re recruiting for ' + duties[house.culture] + ' duty out of ' + planetName(house.home) + '. Interested?';
   target.invites = [...offers, { tag: house.tag, from: sender.id, day: state.day, reason }];
   tally(state, 'invites');
   if (sender.ai) tally(state, target.ai ? 'aiToAi' : 'aiToPlayer');
