@@ -24,7 +24,7 @@ import { commander, defaults, options, style } from './look.ts';
 
 // The militia and officer's uniforms are issued. The old Envoy save slot is an alias, not a second garment.
 const issued = [defaults.outfit, commander.outfit];
-const outfits = options.outfit.flatMap((name, id) =>
+export const outfits = options.outfit.flatMap((name, id) =>
   issued.includes(id) || style({ outfit: id }).outfit !== id ? [] : [{ id, name }],
 );
 

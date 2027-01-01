@@ -1,3 +1,4 @@
+import type { Deeds } from '../../shared/crew/titleTasks.ts';
 import type { Sortie } from '../../shared/crew/sortie.ts';
 import type { Db } from './database.ts';
 import { validPilot } from '../../shared/commanders.ts';
@@ -18,7 +19,7 @@ export function comradeReport(
   pads?: unknown,
   began?: number,
   payments?: unknown,
-  shared?: { alloy: unknown; shards: unknown },
+  shared?: { alloy: unknown; shards: unknown; deeds?: Deeds | null },
 ) {
   if (!Array.isArray(said)) return;
   const pilots = [...new Set(said.filter(validPilot))].slice(0, 3);
@@ -44,7 +45,7 @@ export function comradeReport(
     const note = impression(sortie, visitor);
     const payment =
       marked && visitor && payments !== undefined
-        ? returnedPay(pilot, Number(pads[index]), sortie, payments)
+        ? returnedPay(pilot, Number(pads[index]), sortie, payments, shared?.deeds)
         : undefined;
     if (
       payments !== undefined &&

@@ -1,3 +1,5 @@
+import { inclination } from './commandAcademy.ts';
+import { custom, sameUnion } from './commandSociety.ts';
 import { readProcedure, study, teachPeer } from './commandLearning.ts';
 import type { PilotMind } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
@@ -220,7 +222,9 @@ function talk(records: RecordOfService[], index: number, other: number, hour: nu
   const conflict = Math.abs(first.nerve - second.nerve) + Math.abs(first.drive - second.drive) / 2;
   const assist = Math.min(first.spirit, second.spirit) < 38 && first.warmth + second.warmth > 85;
   let kind: Kind;
-  if (tension >= 25 && chance < (first.warmth + second.warmth) / 3) {
+  const reconcile =
+    inclination('social', true) + (custom(sender) === 'peace' ? 5 : 0) + (custom(receiver) === 'peace' ? 5 : 0);
+  if (tension >= 25 && chance < (first.warmth + second.warmth) / 3 + reconcile) {
     kind = 'reconciled';
     for (const peer of [left, right]) adjust(peer, 8, 5, -32, 9);
     for (const person of [first, second]) {
@@ -253,7 +257,9 @@ function talk(records: RecordOfService[], index: number, other: number, hour: nu
     !second.flight &&
     first.goal !== 'Regroup' &&
     second.goal !== 'Regroup' &&
-    (first.goal === 'Find a wingmate' || second.goal === 'Find a wingmate' || chance >= 62)
+    (first.goal === 'Find a wingmate' ||
+      second.goal === 'Find a wingmate' ||
+      chance >= 62 - inclination('social', false))
   ) {
     kind = 'agreed';
     first.flight = { id: other, until: hour + 12 };
@@ -298,7 +304,34 @@ export function confer(records: RecordOfService[], roster: number[], hour: numbe
         [net[i], net[j]] = [net[j]!, net[i]!];
       }
     }
-    for (let i = 1; i < net.length; i += 2) talk(records, net[i - 1]!, net[i]!, hour);
+    // Once every four watches seek out somebody we know. Pair only willing
+    // speakers in the same channel. Mentors, friends and a dispute to mend
+    // can draw somebody from outside the usual four-person wing.
+    for (let i = 1; i < net.length; i += 2) {
+      const id = net[i - 1]!;
+      if (hour % 4 === 2) {
+        const row = records[id]!;
+        const person = row.temper!;
+        let best = 0;
+        let chosen = i;
+        for (let j = i; j < net.length; j++) {
+          const other = net[j]!;
+          const peer = person.peers.find((candidate) => candidate.id === other);
+          const mentor = row.campaign?.mentor === other || row.campaign?.protege === other;
+          const truce = peer && peer.resentment >= 25 && person.warmth >= 48;
+          const score =
+            (sameUnion(row, records[other]!) ? 4 : 0) +
+            (mentor ? 8 : 0) +
+            (truce ? 16 : peer ? (regard(peer) - 150) / 10 : 0);
+          if (score > best) {
+            best = score;
+            chosen = j;
+          }
+        }
+        [net[i], net[chosen]] = [net[chosen]!, net[i]!];
+      }
+      talk(records, id, net[i]!, hour);
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import { validHonours } from './commandHonours.ts';
 import { reportedRoster } from '../../shared/crew/recruitSave.ts';
 import { crewLabel } from '../../shared/crew/starfarer.ts';
 import { LEVEL_ALLOY } from '../../shared/modulePrices.ts';
@@ -21,7 +22,7 @@ function readVessel(body: string, index: number) {
   } catch {
     return;
   }
-  if (!hold?.crew) return;
+  if (!hold?.crew || (hold.titles !== undefined && !validHonours(hold.titles))) return;
   const { name, pledge } = identity(index);
   const { alloy, day, through, modules, intake } = hold;
   if (

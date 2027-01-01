@@ -1,20 +1,28 @@
 import * as unions from './unionWatch.ts';
 import type { Snapshot } from './unionStore.ts';
+import type { Honours } from './commandHonours.ts';
+import { kindsOf } from '../../shared/war/cause.ts';
+import { objectives } from '../../shared/crew/commandPayment.ts';
+import { type Wishlist, regalia, soughtKind, challengeFloor, jointTask } from './commandGoals.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
 import { archive, learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
 import type { PatternBook } from './commandHabits.ts';
 import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
-import { challenges, onCourt, type Pilot, POPULATION } from '../../shared/commanders.ts';
+import { challenges, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
 export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
+import { motivation, type Ambition, reviewAmbition, routinePace, rememberDeployment } from './commandAmbition.ts';
+import { type UnionBook, linkUnions, rememberUnions } from './commandSociety.ts';
+import { posted, scheduleFarewell } from './commandVisits.ts';
+export { locations } from './commandVisits.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
 import { begin, type Front, type War } from '../../shared/war/war.ts';
-import { campaign, type CampaignBook, policy, siteWeight } from './commandCampaign.ts';
+import { campaign, type CampaignBook, policy } from './commandCampaign.ts';
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
-import { doctrine, familiarity, fieldReport, fieldRun } from './commandExperience.ts';
+import { doctrine, fieldReport, fieldRun } from './commandExperience.ts';
 import { pilotResult } from './commandMemory.ts';
 import { agePeers, confer, debrief, outlook, rivals } from './commandPeers.ts';
 import {
@@ -37,7 +45,8 @@ import { addCurrency } from '../../shared/loot.ts';
 import { embark, unload } from './commandStores.ts';
 import { type Vessel, prepare, project, settle } from './commandVessel.ts';
 import { pilotSpoils } from './commandSpoils.ts';
-import { belief, reflect, study, type School } from './commandLearning.ts';
+import { posting } from './commandPosting.ts';
+import { reflect, study, type School } from './commandLearning.ts';
 import { brief, practiceRun, readDiscussions } from './commandLessons.ts';
 import { applyReceipt, pendingReceipts } from './commandReturns.ts';
 export { POPULATION, roll };
@@ -46,6 +55,13 @@ const stops = ['raum', ...PLANETS.keys()];
 
 export interface RecordOfService extends MindRecord {
   causes?: CauseBook;
+  society?: UnionBook;
+  /** Their Union's tag as the register last had it, empty for none. */
+  union?: string;
+  honours?: Honours;
+  wishes?: Wishlist;
+  pursuit?: Ambition;
+  farewell?: [loss: number, visit: number];
   patterns?: PatternBook;
   research?: Notebook;
   school?: School;
@@ -95,50 +111,16 @@ const station = (index: number) => stops[index % stops.length]!;
 const awake = (index: number, hour: number) =>
   (hour + roll(slotOf(index) + 7) + (index % 4)) % 24 < 12 + (seedOf(index) % 7);
 
-export function posting(
-  index: number,
-  hour: number,
-  fronts: readonly Front[],
-  lastSite: string,
-  record: RecordOfService,
-  rally?: string,
-) {
-  const person = record.temper!;
-  const plan = policy(record, hour);
-  const report = belief(record, hour);
-  const last = record.campaign?.last;
-  const pledge = foundryOf(index);
-  const wing = slotOf(index);
-  let target: Front | undefined;
-  let best = -Infinity;
-  for (const [site, front] of fronts.entries()) {
-    const { attacker, defender, bar, region } = front;
-    if (attacker && attacker !== 'Lattice' && attacker !== pledge && defender !== pledge) continue;
-    const urgency = defender === pledge ? bar : 1 - bar;
-    const defense = plan.defensive && defender === pledge ? 20 : 0;
-    const priority =
-      (rally && region.startsWith(rally + '/') ? 48 : 0) +
-      defense +
-      (front.council ? 14 : 0) +
-      (lastSite === region ? 16 : 0) +
-      urgency * 28;
-    const history = familiarity(person, region) + siteWeight(plan, region);
-    const continuity = last && last[2] && hour - last[0] <= 24 && last[1] === region ? 17 : 0;
-    const choice =
-      priority +
-      history +
-      continuity +
-      (report && region.startsWith(report.site + '/') ? report.weight : 0) +
-      (roll(wing * 31 + Math.floor(hour / 3) * 73 + site * 281) % 75);
-    if (choice > best) [best, target] = [choice, front];
-  }
-  return target;
-}
-
 export function grade(index: number, record: RecordOfService, hour: number) {
   const ceiling = hardestAt(careerOf(record.xp).level);
   const danger = risk(disposition(index, record)) + policy(record, hour).danger;
-  return Math.max(0, Math.min(ceiling, 1 + danger + Math.floor(record.kit / 2) - Number(record.losses > 0)));
+  return Math.max(
+    0,
+    Math.min(
+      ceiling,
+      Math.max(challengeFloor(record), 1 + danger + Math.floor(record.kit / 2) - Number(record.losses > 0)),
+    ),
+  );
 }
 
 function develop(record: RecordOfService, success: boolean, level: number, pay: number, injury = false) {
@@ -155,6 +137,7 @@ function develop(record: RecordOfService, success: boolean, level: number, pay: 
 function available(index: number, record: RecordOfService, hour: number, leave: Set<string>) {
   nextWatch(index, record, hour);
   agePeers(record, hour, (id) => foundryOf(index) === foundryOf(id));
+  reviewAmbition(index, record, hour);
   record.front = '';
   if (record.patrol) record.order = 'On station';
   else if (leave.has('p' + index)) record.order = 'On attachment';
@@ -189,8 +172,10 @@ function dispatch(
     unions.assignment(world, index),
   );
   if (!target) return;
-  const contest = target.attacker && target.attacker !== 'Lattice';
-  const order = contest ? 'Conquest' : ['Defense', 'Operation', 'Expedition'][roll(slotOf(index) + hour) % 3]!;
+  const choices = kindsOf(target);
+  const choice = roll(slotOf(index) + hour);
+  const preferred = choice % 5 < 3 ? soughtKind(records[index]!, choices) : undefined;
+  const order = objectives[preferred ?? choices[choice % choices.length]!];
   const level = Math.min(...group.map((id) => grade(id, records[id]!, hour)));
   const flights = group.flatMap((id) => {
     const record = records[id]!;
@@ -225,6 +210,7 @@ function dispatch(
   );
   for (const [pad, { record, id, member, trial }] of flights.entries()) {
     const payment = payments[pad]!;
+    const junior = member.points < 10;
     const result = settle(record, payment);
     if (!result) throw Error('The background mission has no matching crew.');
     rehearseFlight(id, record, hour, flights[pad]!.issued, level, group, won, result);
@@ -232,6 +218,15 @@ function dispatch(
     if (trial) reflect(id, record, hour, { drill: trial.drill, won, injury: result.injury, simulated: true });
     fieldRun(id, record, hour, level, won, member.serial, result.injury, result.dead, member.call);
     develop(record, won, level, payment.sortie.credits, result.injury);
+    rememberDeployment(
+      record,
+      hour,
+      target.region,
+      won,
+      !result.injury && !result.dead && payment.sortie.team[pad]?.status !== 'left',
+      junior,
+      flights.length > 1,
+    );
     const slot = record.crew.find((entry) => entry[2] === member.serial);
     if (slot) {
       const before = slot[1];
@@ -283,14 +278,16 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
     const planned = pairing && person.flight?.id === candidate && other.flight?.id === index;
     if (
       !planned &&
-      roll(seedOf(index) + hour * 43) % 100 >= Math.max(2, pace(index, person) + policy(record, hour).tempo)
+      roll(seedOf(index) + hour * 43) % 100 >=
+        Math.max(2, pace(index, person) + policy(record, hour).tempo + routinePace(record, hour))
     )
       continue;
     const willing =
       !person.flight &&
       !other.flight &&
       mate.partner === index &&
-      roll(hour * 313 + index) % 100 < 10 + record.trust * 3 + other.loyalty / 4;
+      roll(hour * 313 + index) % 100 <
+        10 + record.trust * 3 + other.loyalty / 4 + (motivation(record).partner ?? 0) + (jointTask(record) ? 12 : 0);
     const together = planned || (pairing && (union !== undefined || willing));
     launch(together ? [index, candidate] : [index]);
   }
@@ -300,6 +297,7 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
 function schedule(records: RecordOfService[], hour: number, leave: Set<string>, world?: Snapshot) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
+  linkUnions(records, groupOf);
   const roster = [...records.keys()].filter((index) => awake(index, hour) && !leave.has('p' + index));
   const base = roll(hour + 107) % Math.max(1, roster.length);
   for (const record of records) record.patrol = '';
@@ -323,6 +321,8 @@ function choices(
 ) {
   for (const group of plan.groups) dispatch(records, hour, fronts, group, world);
   confer(records, plan.roster, hour, foundryOf);
+  rememberUnions(records, hour, groupOf);
+  for (const record of records) scheduleFarewell(record, hour);
   return records;
 }
 
@@ -378,6 +378,7 @@ export async function population(database: Db, requested: number, opening = fals
     if (now === undefined) continue;
     const hour = Math.floor(now / HOUR);
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
+    linkUnions(records, groupOf);
     if (row)
       records.forEach((record, index) => {
         // Only the private table may supply equipment, even on a resumed watch.
@@ -464,6 +465,19 @@ export async function population(database: Db, requested: number, opening = fals
           fieldReport(index, record, Math.floor(report.at / HOUR), !!report.won, result, hour, actual?.soldier);
         }
         if (record.hold) project(record);
+        if (actual?.soldier && result && report.at <= now) {
+          const soldier = actual.soldier;
+          const junior = record.crew.some(([, points, serial]) => serial === soldier.serial && points < 10);
+          rememberDeployment(
+            record,
+            Math.floor(report.at / HOUR),
+            result.region,
+            !!report.won,
+            !soldier.injury && !soldier.dead && result.status !== 'left',
+            junior,
+            true,
+          );
+        }
       }
       // Empty installations can start directly. If only the public checkpoint is
       // missing, hydrate the surviving vessels before any first-watch purchase.
@@ -516,6 +530,8 @@ export async function population(database: Db, requested: number, opening = fals
     }
     const savedHour = Math.max(row?.hour ?? hour, hour);
     if (cache?.database === database && cache.hour > savedHour) return cache.records;
+    // The turn may have opened the register, or moved someone to another Union.
+    linkUnions(records, groupOf);
     cache = { database, hour: savedHour, records };
     return records;
   }
@@ -541,56 +557,37 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
   const open = online && record.front && roll(wing + Math.floor(now / 600000)) % 4 === index % 4;
   const points = record.modules;
   const modules = Math.floor((points + 2) / 3) + 4 * Math.floor((points + 1) / 3) + 16 * Math.floor(points / 3);
-  return {
-    id: 'p' + index,
-    seed,
-    name,
-    level,
-    pledge: foundryOf(index),
-    vessel: vesselName(index),
-    role: identity(index).role,
-    trait: trait(index, disposition(index, record)),
-    mind: {
-      ...outlook(record.temper!, nameOf, hour),
-      field,
-      campaign: campaign(index, record, hour, nameOf),
+  return posted(
+    {
+      ...regalia(record),
+      id: 'p' + index,
+      seed,
+      name,
+      level,
+      pledge: foundryOf(index),
+      vessel: vesselName(index),
+      role: identity(index).role,
+      trait: trait(index, disposition(index, record)),
+      mind: {
+        ...outlook(record.temper!, nameOf, hour),
+        field,
+        campaign: campaign(index, record, hour, nameOf),
+      },
+      union: groupOf(index),
+      task: record.order,
+      planet: port[0]!.toUpperCase() + port.slice(1),
+      online,
+      sorties: record.sorties,
+      wins: record.wins,
+      modules,
+      kit: record.kit,
+      wing: callsigns[wing % callsigns.length]! + ' ' + (Math.floor(wing / callsigns.length) + 1),
+      listing: open ? record.order + ' · ' + challenges[grade(index, record, hour)]! : '',
     },
-    union: groupOf(index),
-    task: record.order,
-    planet: port[0]!.toUpperCase() + port.slice(1),
-    online,
-    sorties: record.sorties,
-    wins: record.wins,
-    modules,
-    kit: record.kit,
-    wing: callsigns[wing % callsigns.length]! + ' ' + (Math.floor(wing / callsigns.length) + 1),
-    listing: open ? record.order + ' · ' + challenges[grade(index, record, hour)]! : '',
-  };
+    record,
+  );
 }
 
 export function aboard(shipmate: Pilot, now: number, planet: string): Pilot {
   return { ...shipmate, online: true, task: deck[cycle(shipmate.seed, now) % deck.length]!, planet, listing: '' };
-}
-
-export function locations(people: Pilot[], planet: string, now: number, courtCopy: number, orbitCopy: number) {
-  const court: Pilot[] = [];
-  const orbit: Pilot[] = [];
-  const port = planet.toLowerCase();
-  for (const person of people) {
-    if (!person.online) continue;
-    const shift = cycle(person.seed, now);
-    const visit = roll(person.seed + Math.floor(shift / 6));
-    if (person.task !== 'On station' && visit % 11 === 0) {
-      // They go back to their ship once, at the end of the visit.
-      const errands = onCourt.length - 1;
-      const task = onCourt[shift % 6 === 5 ? errands : roll(person.seed + shift) % errands]!;
-      court.push({ ...person, task, planet: 'Raum', listing: '' });
-    } else if (person.planet.toLowerCase() === port) {
-      orbit.push({ ...person, planet });
-    }
-  }
-  const batch = (copy: number, size: number) => Math.max(0, copy - 1) * size;
-  const offset = batch(courtCopy, 14);
-  const berth = batch(orbitCopy + 1, 36);
-  return { court: court.slice(offset, offset + 14), orbit: orbit.slice(berth, berth + 36) };
 }

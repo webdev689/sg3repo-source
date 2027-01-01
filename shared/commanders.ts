@@ -169,6 +169,12 @@ export interface Pilot {
   trait: 'Careful' | 'Bold' | 'Loyal' | 'Restless' | 'Quiet';
   union: string;
   task: string;
+  /** Physical meeting or seating position for the current errand only. */
+  courtStop?: number;
+  /** Equipped items only. The collection and the progress towards them stay with the vessel. */
+  title?: number;
+  outfit?: number;
+  glyph?: number;
   planet: string;
   online: boolean;
   sorties: number;

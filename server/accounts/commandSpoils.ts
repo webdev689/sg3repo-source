@@ -1,5 +1,6 @@
 // A watch supplies an outcome, not a room replay. Simulate the search and extraction decisions here.
 // Rolls, item grades, pack moves, payout, ownership and medical consequences stay with the player rules.
+import type { Deeds } from '../../shared/crew/titleTasks.ts';
 import { type CargoGrid, type CargoItem, moveCargo, transferFit } from '../../shared/cargo.ts';
 import { objectives, type PilotResult, type PilotPayment, pilotPayment } from '../../shared/crew/commandPayment.ts';
 import { flightCargo } from '../../shared/crew/flightCargo.ts';
@@ -121,7 +122,7 @@ function field(
 }
 
 /** One independent commander per pad. Re-running the same watch yields the same signed-off result. */
-export function pilotSpoils(issued: readonly Mustered[], mission: Watch): PilotPayment[] {
+export function pilotSpoils(issued: readonly Mustered[], mission: Watch): (PilotPayment & { deeds: Deeds })[] {
   const { hour, region, order, level, won } = mission;
   const kind = kinds.find((key) => objectives[key] === order);
   if (!kind || !issued.length || issued.length > PADS || issued.some((one) => one.unfit || !one.pack || !one.gun))
@@ -141,5 +142,22 @@ export function pilotSpoils(issued: readonly Mustered[], mission: Watch): PilotP
   const action = field(issued, seed, mission);
   const result = { won, ...action, ...search(issued, action.team, seed, mission) };
   const flight = { planned, team, result, ended: true };
-  return team.map(({ seat }) => pilotPayment(flight, { seat, there: true }, receipt));
+  const home = result.team.every((member) => member.status !== 'left');
+  return team.map(({ seat }) => {
+    const own = result.team[seat]!;
+    return {
+      ...pilotPayment(flight, { seat, there: true }, receipt),
+      deeds: {
+        kind,
+        level,
+        region,
+        won,
+        home,
+        jobs: [],
+        kills: own.kills,
+        rescues: own.rescued.length,
+        stands: Number(own.lastStand && own.status !== 'left'),
+      },
+    };
+  });
 }

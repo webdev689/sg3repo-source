@@ -1,5 +1,6 @@
 // Every fact here belongs to a simulated pilot or their soldier. Live missions arrive
 // anonymously, through the same once-only queue as the career, after the room settles.
+import { unionReport } from './commandSociety.ts';
 import type { FieldDoctrine } from '../../shared/commanders.ts';
 import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
 import { recruitCalls } from '../../shared/crew/recruitIdentity.ts';
@@ -15,6 +16,9 @@ export function fieldWon(flags: number) {
 }
 const wounded = 2;
 const replaced = 4;
+export function fieldLoss(flags: number) {
+  return !!(flags & replaced);
+}
 const left = 8;
 const aided = 16;
 const rescued = 32;
@@ -95,6 +99,7 @@ function observe(
   order: Assignment | undefined,
   call?: string,
   watch = hour,
+  live = false,
 ) {
   if (!Number.isSafeInteger(hour) || hour < 0 || hour > watch) return;
   const person = disposition(index, record);
@@ -149,6 +154,25 @@ function observe(
     const entry: Battle = [hour, region, order, serial, flags, importance];
     if (call) entry[6] = call;
     remember(mind, entry);
+    const deed =
+      flags & replaced
+        ? 'loss'
+        : flags & left
+          ? 'stranded'
+          : flags & aided
+            ? 'rescue'
+            : flags & carried
+              ? 'carried'
+              : flags & stood
+                ? 'stand'
+                : casualty
+                  ? 'injury'
+                  : !success
+                    ? 'defeat'
+                    : flags & hard
+                      ? 'hard'
+                      : 'win';
+    unionReport(record, [hour, region, deed, importance, live]);
   }
 }
 
@@ -196,6 +220,7 @@ export function fieldReport(
     assignment(result.order),
     soldier?.call,
     watch,
+    true,
   );
 }
 

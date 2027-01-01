@@ -1,5 +1,7 @@
 // These receipts only enter through the accounts worker's room binding. Require an exact pad,
 // end time and receipt. A pilot never needs another account's name or private equipment.
+import type { Deeds } from '../../shared/crew/titleTasks.ts';
+import { confirmed, sharedEvidence } from './commandHonours.ts';
 import { observations, type Observation } from '../../shared/commandSample.ts';
 import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import type { PilotPayment } from '../../shared/crew/commandPayment.ts';
@@ -18,7 +20,8 @@ export function returnedPay(
   pad: number,
   flight: Sortie,
   list: unknown,
-): (PilotPayment & { drill?: Drill; samples?: Observation[]; regrouped?: boolean }) | null {
+  witness?: Deeds | null,
+): (PilotPayment & { deeds?: Deeds; drill?: Drill; samples?: Observation[]; regrouped?: boolean }) | null {
   if (!Array.isArray(list) || list.length > 3) return null;
   const rows = (list as Record<string, unknown>[]).filter((one) => one?.pilot === pilot || one?.pad === pad);
   if (rows.length !== 1 || rows[0]!.pilot !== pilot || rows[0]!.pad !== pad) return null;
@@ -72,12 +75,14 @@ export function returnedPay(
       return null;
   }
   const { drill } = rows[0]!;
+  const deeds = sharedEvidence(sortie, rows[0]!.deeds, witness);
   const regrouped = rows[0]!.regrouped;
   const samples = observations(rows[0]!.samples);
   return {
     alloy,
     shards,
     sortie,
+    ...(deeds && { deeds }),
     ...(samples && { samples }),
     ...(validDrill(drill) && {
       drill,
@@ -129,7 +134,8 @@ export function applyReceipt(record: RecordOfService, report: Manifest) {
     crew.soldiers.find((person) => person.id === pack.id) ?? crew.memorial.find((person) => person.id === pack.id);
   if (!member) return null;
   if (hold.through < report.seq) {
-    if (!('serial' in member) || !settle(record, { sortie, alloy, shards })) return null;
+    const deeds = confirmed(sortie, payment.deeds);
+    if (!('serial' in member) || !settle(record, { sortie, alloy, shards, ...(deeds && { deeds }) })) return null;
     hold.through = report.seq;
   }
   const result = crew.reports.find((row) => row.id === report.receipt)?.results.find((row) => row.id === pack.id);

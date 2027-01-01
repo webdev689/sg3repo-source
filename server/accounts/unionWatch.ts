@@ -87,6 +87,7 @@ export async function watchRegister(database: Db, records: RecordOfService[], ho
   }
   enroll(world.state, records);
   settleEvents(world);
+  records.forEach((record, i) => (record.union = world.state.members['p' + i]!.tag));
   return world;
 }
 
@@ -114,6 +115,7 @@ function applyDawn(world: Snapshot, records: RecordOfService[]) {
   const { state } = world;
   records.forEach((record, i) => {
     const member = state.members['p' + i]!;
+    record.union = member.tag;
     if (world.damaged?.has(member.id)) return;
     fitCrew(
       state,
