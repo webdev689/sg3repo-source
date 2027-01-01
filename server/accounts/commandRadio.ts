@@ -243,7 +243,9 @@ export async function radio(
     if (!personal && !target) return previous;
     reply = CARE;
   } else if (answer) {
-    const prompt = direct ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
+    const named = new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*', 'i');
+    const spoken = direct ? answer.text.replace(named, ' ').trim() : answer.text;
+    const prompt = spoken.toLowerCase();
     const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
 
     const card = roster.contacts.find((contact) => contact.id === speaker.id);
@@ -265,7 +267,7 @@ export async function radio(
       (personal ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
       converse(speaker, now, prompt, channel, thread, bond);
     if (personal && !invitation && privateChoice(prompt, thread, standard?.thread.topic)) {
-      letter = await privateLetter(database, account, now, speaker, eligible, prompt);
+      letter = await privateLetter(database, account, now, speaker, eligible, spoken);
     }
     const turn = letter ?? standard;
     if (personal && turn?.thread.topic === 'learned' && 'learn' in turn.thread && validDrill(turn.thread.learn))

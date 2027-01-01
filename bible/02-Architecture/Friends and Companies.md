@@ -423,6 +423,7 @@ expressions stay in the original notebook. A privately defined noun can help the
 but its definition stays private. The text filter is heuristic. Do not put sensitive information in chat.
 “Forget our chats” clears the addressed notebook. It leaves earlier copies with other pilots and does
 not erase chat history. The sweep removes inactive notebooks after 180 days. Account deletion cascades.
+A pilot says a name and a thing as the player wrote them: “The dock inspector is Nora”, never “a nora”.
 “Forget the dock inspector” drops that subject alone from every part of the notebook, and the pilot says so when it
 holds nothing on it. Only `commandForget.ts` decides what a request to forget means.
 

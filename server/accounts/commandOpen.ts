@@ -16,6 +16,7 @@ import {
 import { imagineKnown, type Idea } from './commandOpenIdeas.ts';
 import { normalize, people, privateData } from './commandCasualRead.ts';
 import { clears, forgetOne } from './commandForget.ts';
+import { formsIn, heardForms, inForm, validForms } from './commandForms.ts';
 import { cleanLine } from '../../shared/chat.ts';
 import { POPULATION, identity, nameOf } from './commandPopulation.ts';
 import { casual, casualAsk, casualTurn, preferCasual, validCasual, type Casual } from './commandCasual.ts';
@@ -50,6 +51,8 @@ export interface Notebook {
   memory12?: Memory12;
   details?: Details;
   words: [string, string][];
+  /** How the player writes a name or a thing (commandForms.ts). */
+  forms?: string[];
   idea?: Idea;
   facts: Concepts;
   social: Casual;
@@ -82,6 +85,7 @@ export function validNotebook(value: unknown): value is Notebook {
         'asked',
         'domain',
         'words',
+        'forms',
         'idea',
         'facts',
         'social',
@@ -105,6 +109,7 @@ export function validNotebook(value: unknown): value is Notebook {
       (pair) =>
         Array.isArray(pair) && pair.length === 2 && pair.every((part) => typeof part === 'string' && term.test(part)),
     ) &&
+    (row.forms === undefined || validForms(row.forms)) &&
     (row.idea === undefined ||
       (Array.isArray(row.idea) &&
         row.idea.length === 2 &&
@@ -275,6 +280,21 @@ export function converse(state: Notebook, id: number, day: number, line: string,
     return clarify();
   const raw = cleanLine(line);
   if (!raw) return clarify();
+  const thought = respond(state, id, day, raw, mode);
+  if (!mode) return thought;
+  const { forms = [], ...notes } = state;
+  const heard = !['private', 'forgot', 'forget'].includes(thought.kind) ? line : '';
+  const kept = heardForms(forms, heard, JSON.stringify(notes));
+  shape(state, kept);
+  const text = inForm(kept, thought.text);
+  return cleanLine(text) ? { ...thought, text } : thought;
+}
+/** The forms give way before any note does, at the 16,000 characters the database holds. */
+function shape(book: Notebook, forms: string[]) {
+  book.forms = forms;
+  if (!forms.length || JSON.stringify(book).length > 16000) delete book.forms;
+}
+function respond(state: Notebook, id: number, day: number, raw: string, mode: number): Thought {
   const normal = raw.replace(/[’‘]/g, "'").replace(/[“”]/g, '"').toLowerCase();
   if (privateData.test(normal))
     return { text: 'Keep personal details off the radio. We can talk without them.', kind: 'private' };
@@ -283,6 +303,7 @@ export function converse(state: Notebook, id: number, day: number, line: string,
   if (people.test(normal)) return { text: 'I take people one at a time. What else is on your mind?', kind: 'private' };
   if (clears(normal)) {
     delete book.idea;
+    delete book.forms;
     delete book.mechanisms;
     delete book.extra11;
     delete book.memory12;
@@ -343,6 +364,10 @@ export function converse(state: Notebook, id: number, day: number, line: string,
 }
 
 export function initiate(state: Notebook, id: number, day: number, mode = 4): string | undefined {
+  const opening = open(state, id, day, mode);
+  return opening && inForm(state.forms ?? [], opening);
+}
+function open(state: Notebook, id: number, day: number, mode: number): string | undefined {
   if (mode !== 4 || !validPair(state, id, day) || state.asked >= day) return;
   const pending = follow12(state, day);
   if (pending) return pending;
@@ -396,6 +421,8 @@ export function exchange(from: Notebook, to: Notebook, fromId: number, toId: num
   touch(to, toId, day);
   fit12(to);
   fitBook(to);
+  const { forms = [], ...notes } = to;
+  shape(to, formsIn([...forms, ...(from.forms ?? [])], JSON.stringify(notes)));
   return true;
 }
 
