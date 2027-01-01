@@ -606,3 +606,22 @@ test('Union passenger changes suppress duplicate public visits before the next S
   boarding.mock.restore();
   assert.equal(berths.around(orbit, ashore, 'raum').length, 2);
 });
+
+test('a commander who boards a Union frigate leaves Sol Court on foot by Arrivals', async (context) => {
+  const { unionLink } = await import('../net/unionLink.ts');
+  const guide = cityGuide({ blocks: [], people: [] });
+  const court = new PilotCourt();
+  const player = { x: 0, z: 9, yaw: 0 };
+  const frame = (seconds: number) => {
+    const { watch } = present([pilot(0)], seconds);
+    return court.frame({ watch: { ...watch, party: [] }, seconds }, guide, [], [], player);
+  };
+  const [before] = frame(8);
+  context.mock.method(unionLink, 'current', () => ({ formations: [{ aboard: [{ id: 'p0', ai: true }] }] }));
+  const [leaving] = frame(8.1);
+  assert.ok(before && leaving, 'nobody vanishes from the square');
+  assert.ok(separation(leaving, before) < 0.1);
+  const [nearer] = frame(12);
+  assert.ok(nearer && separation(nearer, ARRIVALS) < separation(leaving, ARRIVALS));
+  assert.equal(frame(60).length, 0);
+});
