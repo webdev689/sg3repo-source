@@ -18,6 +18,11 @@ import type { AccountLink } from './accounts.ts';
 type Accounts = Pick<AccountLink, 'unions' | 'revision'>;
 const disconnected = 'Reconnect to the accounts service to reach the Unionmaster.';
 
+/** What an order rests on, but for the wallet, which the register checks itself. The register has one revision for
+ *  everyone in the game, so a page is told only the one at which this last changed: news of other Unions then neither
+ *  closes a question nor turns its answer back. */
+const footing = ({ me, union, visiting }: UnionView) => JSON.stringify([{ ...me, credits: 0 }, union, visiting]);
+
 /** One in-flight request, shared by all stations. An action confirmed during a poll
  * retains the revision shown when confirmed. It cannot silently spend against a newer state. */
 export class UnionLink {
@@ -28,6 +33,8 @@ export class UnionLink {
   private generation = 0;
   private account = -1;
   private revision = -1;
+  private since = -1;
+  private ground = '';
   private pending: UnionRequest | undefined;
   private departure: { request: UnionRequest; tag: string } | undefined;
   private busy = false;
@@ -98,7 +105,8 @@ export class UnionLink {
     this.account = this.accounts?.revision ?? -1;
     this.view = undefined;
     this.crew = [];
-    this.revision = -1;
+    this.revision = this.since = -1;
+    this.ground = '';
     this.here = this.sent = this.pending = this.departure = undefined;
     this.actors = {};
     this.busy = false;
@@ -134,7 +142,7 @@ export class UnionLink {
       place,
       pending: !!this.pending,
       docked: this.docked,
-      revision: this.revision,
+      revision: this.since,
       starfarers: this.crew,
       ...this.model(),
       ...(this.view && { view: this.view }),
@@ -168,7 +176,13 @@ export class UnionLink {
         this.retry = true;
         this.due = 0;
       } else if (this.place && this.view && slot !== null && !this.pending) {
-        this.pending = { slot, action, revision: choice.revision ?? this.revision, nonce: crypto.randomUUID() };
+        const shown = choice.revision ?? this.since;
+        this.pending = {
+          slot,
+          action,
+          revision: shown === this.since ? this.revision : shown,
+          nonce: crypto.randomUUID(),
+        };
       }
     }
     if (this.accounts && slot !== null && !this.busy) {
@@ -202,6 +216,7 @@ export class UnionLink {
     this.busy = true;
     const recovering = this.departure?.request === request;
     const type: UnionAction['type'] | undefined = recovering ? undefined : request.action?.type;
+    let again = false;
     try {
       const answer = await accounts.unions(request);
       if (!valid()) return;
@@ -231,10 +246,19 @@ export class UnionLink {
       this.view = view;
       if (changed || type) updateUniforms(view);
       if (!view.me.aboard || view.me.tag !== view.me.aboard) this.draft = undefined;
+      const held = request.revision === this.revision;
       this.revision = revision;
+      const ground = footing(view);
+      const same = ground === this.ground;
+      if (!same) [this.ground, this.since] = [ground, revision];
       this.actors = answer.positions ?? {};
       this.crew = answer.starfarers ?? [];
       if (answer.crew !== undefined) this.refresh(request.slot);
+      again = !!type && !!refused && held && same && request.revision !== revision;
+      if (again) {
+        request.revision = revision;
+        return;
+      }
       const entries = knownTags(view);
       const signature = JSON.stringify(entries);
       const tags = signature !== this.lastTags ? entries : undefined;
@@ -261,7 +285,7 @@ export class UnionLink {
           kind: 'union',
           place: this.place,
           ...this.model(),
-          ...(this.place && { view, revision, docked: this.docked, starfarers: this.crew }),
+          ...(this.place && { view, revision: this.since, docked: this.docked, starfarers: this.crew }),
           ...(tags && { tags }),
           ...(record && { record }),
           ...(type && { done: type }),
@@ -294,7 +318,7 @@ export class UnionLink {
     } finally {
       if (valid()) {
         this.busy = false;
-        if (type) this.pending = undefined;
+        if (type && !again) this.pending = undefined;
       }
     }
   }

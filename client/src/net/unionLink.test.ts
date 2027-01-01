@@ -418,3 +418,67 @@ test('with the register shut, a read asks only whether it changed since the last
   assert.deepEqual(await read(98_047), [], 'every four seconds, standing still');
   assert.deepEqual(await read(98_048), aboard);
 });
+
+test('news of another commander never stops an order, and a change to the Union it rests on does', async () => {
+  const state = fixture();
+  register(state, { id: 'two', name: 'Beck', ai: false, credits: 9000, foundry: 'Dorset' });
+  const [messages, orders]: [MenuSaid[], UnionRequest[]] = [[], []];
+  let revision = 1;
+  const change = (id: string, action: Parameters<typeof act>[2]) => [act(state, id, action), revision++];
+  const link = new UnionLink();
+  link.connect(
+    {
+      revision: 0,
+      unions(request: UnionRequest): Promise<UnionAnswer> {
+        let refused: string | null = null;
+        if (request.action) {
+          orders.push({ ...request });
+          if (request.revision === revision) change('one', request.action);
+          else refused = 'Review the updated register before confirming again.';
+        }
+        return Promise.resolve({ view: view(state, 'one'), revision, refused, positions: {} });
+      },
+    },
+    (said) => messages.push(said),
+    () => {},
+  );
+  const turn = async (now: number, choices: Parameters<typeof link.take>[0] = []) => {
+    link.take(choices, 1, now);
+    await Promise.resolve();
+  };
+  const shown = () => {
+    const said = messages.filter((said) => said.kind === 'union' && said.revision !== undefined).at(-1);
+    return said?.kind === 'union' ? said.revision : undefined;
+  };
+  const pledge = (credits: number) =>
+    ({ kind: 'union', action: { type: 'pledge', credits }, revision: shown()! }) as const;
+  await turn(0);
+  link.open('social');
+  await turn(1);
+  const first = shown();
+  change('two', { type: 'apply' });
+  state.members['one']!.credits += 60;
+  await turn(4001);
+  assert.equal(shown(), first, 'a question on the screen stays up');
+  await turn(4016, [pledge(100)]);
+  assert.equal(link.current()?.union?.fund, 100);
+
+  const ours = pledge(200);
+  change('two', { type: 'found', name: 'Tide Watch', tag: 'TIDE', sigil: mark });
+  orders.length = 0;
+  await turn(4032, [ours]);
+  assert.equal(link.current()?.union?.fund, 100, 'news the page had not heard turns the order back');
+  await turn(4048);
+  assert.equal(link.current()?.union?.fund, 300, 'and it goes again by itself');
+  assert.equal(orders.length, 2);
+  assert.equal(orders[0]?.nonce, orders[1]?.nonce);
+  assert.ok(!messages.some((said) => said.kind === 'union' && said.refused));
+
+  const old = pledge(300);
+  change('one', { type: 'pledge', credits: 50 });
+  await turn(4064, [old]);
+  await turn(4080);
+  assert.equal(link.current()?.union?.fund, 350, 'their own Union changed, so the player looks again');
+  assert.ok(messages.some((said) => said.kind === 'union' && said.refused));
+  assert.notEqual(shown(), old.revision);
+});
