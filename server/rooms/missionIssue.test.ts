@@ -107,13 +107,16 @@ for (const reinforce of [false, true]) {
       assert.doesNotMatch(JSON.stringify(ada.rally), /iprivate|Secret gun/);
       const { cargo, commanders } = JSON.parse(start.manifest) as {
         cargo: { packs: { items: { id: string }[] }[]; lots: unknown[] };
-        commanders: { saved: { supplies: unknown } }[];
+        commanders: { saved: { supplies: unknown; alias?: string } }[];
       };
       assert.equal(cargo.lots.length, 3);
       for (const [index, pad] of padsUsed.entries()) {
         const pilot = visitors[index]!;
         assert.deepEqual(start.soldiers[pad]!.gun, pilot.issued.gun);
         assert.equal(start.soldiers[pad]!.relief?.kit, pilot.issued.grade.tier);
+        assert.equal(start.soldiers[pad]!.call, pilot.issued.person.call, 'the starfarer goes down as themself');
+        assert.equal(start.soldiers[pad]!.relief?.name, pilot.name);
+        if (reinforce) assert.deepEqual([start.names[pad], commanders[pad]!.saved.alias], [pilot.name, pilot.name]);
         assert.deepEqual(start.soldiers[pad]!.field, fieldRecord(pilot.issued.person));
         assert.equal(cargo.packs[pad]!.items[0]!.id, 'aboard-0');
         if (reinforce) assert.deepEqual(commanders[pad]!.saved.supplies, pilot.supplies);

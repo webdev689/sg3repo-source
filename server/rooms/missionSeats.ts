@@ -251,13 +251,13 @@ export function rosterOf(
     ...guests.map((guest, index) => ({ ...guest, seat: all.length + index })),
     ...team.slice(all.length).filter(({ soldier }) => !soldier.relief),
   ];
-  const profiles = guests.map(({ soldier: { call, faction } }) => ({
-    file: { alias: call, starter: faction, pledge: faction },
+  const profiles = guests.map(({ soldier: { relief, faction } }) => ({
+    file: { alias: relief!.name, starter: faction, pledge: faction },
     crew: null,
     options: 0,
   }));
   const manifest = manifestOf([...all, ...profiles], deployed, drawn, level, perks);
-  return { manifest, team: deployed, badges, names: [...names, ...guests.map(({ soldier }) => soldier.call)] };
+  return { manifest, team: deployed, badges, names: [...names, ...guests.map(({ soldier }) => soldier.relief!.name)] };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

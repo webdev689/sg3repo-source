@@ -80,12 +80,12 @@ function connect(
         company.owners[slot] !== seat ||
         !mate.automated ||
         !mate.away ||
-        company.names[seat] !== soldier.call
+        company.names[seat] !== row.name
       )
         continue;
     } else if (seat !== undefined || mate.automated || mate.away) continue;
     const pilot = watch.deployed.find((person) => person.id === row.id);
-    if (!pilot || soldier.call !== pilot.name || !allowed(pilot.id)) continue;
+    if (!pilot || row.name !== pilot.name || !allowed(pilot.id)) continue;
     const card = watch.contacts.find((person) => person.id === row.id);
     if (
       !card ||

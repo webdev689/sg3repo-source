@@ -67,14 +67,22 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
   assert.deepEqual(badge(), { level: 17 });
 });
 
-test('an AI commander assigned without a seat comes to their pad with the level the room sent', () => {
+test('an AI commander without a seat is known by callsign and level, and the starfarer they sent by their own', () => {
   const crew = { name: 'Reed', call: 'Reed', faction: 'Jovian', seed: 7, seat: 0, points: 0 };
-  const relief = { id: 'p42', role: 'Medic', trait: 'Loyal', level: 17 };
-  const start = { soldiers: [crew, { ...crew, call: 'Ash', relief }], names: ['Harrow'], planned: { level: 2 } };
+  const relief = { id: 'p42', name: 'Ash', role: 'Medic', trait: 'Loyal', level: 17 };
+  const sent = { ...crew, name: 'Otto Marin', call: 'Match', relief };
+  const start = { soldiers: [crew, sent], names: ['Harrow'], planned: { level: 2 } };
   const play = together({ lands() {}, tick() {} }, {} as SharedMission, start as unknown as Start, 0, null);
   const pilots = play.company!.airRoster!;
   assert.deepEqual(
-    pilots.map((pilot) => pilot?.level),
-    [undefined, 17],
+    pilots.map((pilot) => [pilot?.name, pilot?.level]),
+    [
+      [undefined, undefined],
+      ['Ash', 17],
+    ],
   );
+  const { company, members } = play;
+  const run = { company, members, squad: { me: 0, mates: [{ slot: 1 }] } } as unknown as Parameters<typeof callOf>[0];
+  assert.equal(callOf(run, 1), 'Ash');
+  assert.deepEqual([members[1]!.name, members[1]!.call], ['Otto Marin', 'Match']);
 });

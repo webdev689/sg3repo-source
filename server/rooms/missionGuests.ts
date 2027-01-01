@@ -90,8 +90,9 @@ export class Loans {
         badges[seat] = guest.badge;
         inactive.push(soldier.relief!.id);
       } else {
-        next[seat] = soldier.call;
-        badges[seat] = { level: soldier.relief!.level };
+        const { name, level } = soldier.relief!;
+        next[seat] = name;
+        badges[seat] = { level };
       }
     }
     flight.start = { ...flight.start, names: next, badges };

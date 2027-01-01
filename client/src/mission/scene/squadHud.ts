@@ -64,7 +64,7 @@ const commander = ({ seat }: Mate) => seat !== undefined;
 /** What the player calls a soldier: another commander by their own name, and a crew's by theirs. */
 export const callOf = ({ squad, members, company }: Party, slot: number) => {
   const seat = squad?.mates.find((mate) => mate.slot === slot)?.seat,
-    name = seat === undefined ? undefined : company?.names[seat];
+    name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
   if (name) return name;
   const member = members?.[slot];
   return member ? memberIdentity(member).call : 'Pad ' + (slot + 1);

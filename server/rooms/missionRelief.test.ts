@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Pilot } from '../../shared/commanders.ts';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
+import { openingRecruit } from '../../shared/crew/recruitRoster.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
@@ -33,7 +34,9 @@ test('the room issues a persistent soldier for each AI and filters duplicates an
   assert.deepEqual(team[0], reliefOf([medic])[0]);
   assert.equal(team[0]!.field?.skill, 'F1');
   assert.deepEqual(team[0]!.field?.drills, ['Rescue']);
-  assert.equal(team[0]!.call, 'Ash');
+  const sent = openingRecruit('Ash', { seed: medic.seed, points: 43 });
+  assert.deepEqual([team[0]!.name, team[0]!.call], [sent.name, sent.call], 'a starfarer goes down as themself');
+  assert.equal(team[0]!.relief?.name, 'Ash');
   assert.deepEqual(reliefOf([{ ...medic, id: 'p500' }]), []);
   for (const kit of [0, 1, 2, 3, 4]) {
     const gun = reliefOf([{ ...medic, kit, level: 20 }])[0]!.gun!;
@@ -58,8 +61,8 @@ test('legacy rooms can replay every pilot’s prior faction, role, grade and unl
     const member = pilot(index, record, 0);
     const deployed = reliefOf([member])[0]!;
     const { id, role, trait, kit, level, pledge, name } = member;
-    assert.deepEqual(deployed.relief, { id, role, trait, level, kit });
-    assert.equal(deployed.call, name);
+    assert.deepEqual(deployed.relief, { id, name, role, trait, level, kit });
+    assert.notEqual(deployed.call, name);
     assert.equal(deployed.faction, pledge);
     assert.equal(deployed.gun?.foundry, pledge);
     assert.equal(deployed.gun?.perks?.length, Math.min(kit, Math.floor(level / 5)));
@@ -205,6 +208,12 @@ test('an authenticated Company member can take a live AI body and reconnect with
   assert.equal(start.reserveFrom, 1);
   assert.deepEqual(start.names, ['Harrow', 'Ash', 'Reed']);
   assert.deepEqual(start.badges, [{ level: 1, account: 'ada' }, { level: 17 }, { level: 17 }]);
+  const { commanders } = JSON.parse(start.manifest) as { commanders: { saved: { alias?: string } }[] };
+  assert.deepEqual(
+    commanders.map(({ saved }) => saved.alias),
+    start.names,
+    'the rules know each seat by the commander, never by the starfarer they sent',
+  );
   assert.deepEqual(
     start.soldiers.map((soldier) => soldier.seat),
     [0, 1, 2, 0],
@@ -229,6 +238,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   assert.equal(ada.rally!.start!.names[1], 'Quill');
   const occupied = [{ level: 1, account: 'ada' }, { level: 3, title: 'Dust Walker', account: 'ben' }, { level: 17 }];
   assert.deepEqual(ada.rally!.start!.badges, occupied);
+  assert.deepEqual(ada.rally!.start!.soldiers, start.soldiers, 'the body keeps its own name whoever plays it');
   assert.equal(ben.rally!.start!.manifest, start.manifest, 'the replay still starts with the same soldiers');
   ben.lands();
   pass(1);

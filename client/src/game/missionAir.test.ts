@@ -27,7 +27,7 @@ function flight(i = 0, reserve = true) {
   const names = reserve ? ['Quill', pilot.name] : ['Quill'];
   const crew = { name: 'Reed', call: 'Quill', faction: 'Crimson', seed: 7, seat: 0, points: 0 };
   const start = {
-    soldiers: [crew, { ...crew, seat: reserve ? 1 : 0, seed: 300 + i, call: pilot.name, relief: { id: pilot.id } }],
+    soldiers: [crew, { ...crew, seat: reserve ? 1 : 0, seed: 300 + i, call: 'Match', relief: pilot }],
     names,
     planned: { level: 1 },
     ...(reserve && { reserveFrom: 1 }),
@@ -57,6 +57,7 @@ test('private and reinforcement seats can speak once, with the deployed soldierâ
     const first = tick(0.1);
     assert.ok(first);
     assert.ok(first.say.includes(pilot.name));
+    assert.equal(first.note.who, pilot.name, 'the commander calls, not the starfarer they sent');
     assert.equal(first.note.voice?.identity, 'soldier/' + (300 + i));
     assert.equal(first.note.voice?.slot, 1);
     assert.equal(first.note.voice?.take, 6);
@@ -81,6 +82,7 @@ test('a player takeover, stale roster or corrected snapshot revokes a call on th
     (view) => Object.assign(view.squad, { out: true }),
     (view) => (view.run.p.hp = 0),
     (view) => (view.names[1] = 'Human'),
+    (view) => (view.names[1] = 'Match'),
     (view) => Object.assign(view.company!, { relief: [] }),
     (view) => Object.assign(view.company!, { borrowed: true }),
     (view) => Object.assign(view.company!, { owners: [0, 0] }),

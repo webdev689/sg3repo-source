@@ -380,7 +380,7 @@ function fieldTags(
         { level: 18, account: 'Rey' },
         reserve ? { level: 17 } : { level: 29, title: 'Pathfinder' },
       ],
-      airRoster: [null, null, { id: 'p42', reserve: false, style: undefined, level: 17 }, null],
+      airRoster: [null, null, { id: 'p42', name: 'Ash', reserve: false, style: undefined, level: 17 }, null],
     },
     vehicles: [{ id: 7, x: 0, y: 0, z: -8, frame: 'panther' }],
     ride: riding ? { id: 7 } : null,
@@ -450,12 +450,12 @@ test('a player leaving the Company stays on the mission without green, even in a
 
 test('an AI commander wears a player’s plate, in a reserve seat or without one, never a namesake’s green', () => {
   const player = fieldTags([{ seat: 2 }]);
-  const hud = { reserve: true, companyMembers: [{ name: 'Ash' }, { name: 'Pad 3' }] };
+  const hud = { reserve: true, companyMembers: [{ name: 'Ash' }] };
   const reserve = fieldTags([{ seat: 3 }], hud);
   assert.deepEqual(reserve.words, ['Ash', '17']);
   // The second of the two stands on the third pad, which the room filled with an assigned commander.
   const assigned = fieldTags([{ out: true }, {}], hud);
-  assert.deepEqual(assigned.words, ['Pad 3', '17']);
+  assert.deepEqual(assigned.words, ['Ash', '17']);
   for (const { text, boxes } of [reserve, assigned]) {
     assert.deepEqual(
       text.map(({ font, ink }) => [font, ink]),

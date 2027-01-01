@@ -69,7 +69,7 @@ export function reliefOf(value: unknown): Soldier[] {
     const { person, gun } = current;
     const soldier: Soldier = {
       name: person.name,
-      call: name,
+      call: person.call,
       seed: person.seed,
       faction: pledge,
       points: person.points,
@@ -77,6 +77,7 @@ export function reliefOf(value: unknown): Soldier[] {
       field: fieldRecord(person),
       relief: {
         id,
+        name,
         role,
         trait,
         level,
