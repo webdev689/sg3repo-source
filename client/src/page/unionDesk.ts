@@ -18,6 +18,7 @@ export type Tab =
   | 'Archive'
   | 'Invites';
 export const metric = (n: number) => n.toLocaleString('en-US');
+export const quantity = (n: number, unit: string) => metric(n) + ' ' + unit + (n === 1 ? '' : 's');
 export const heading = (title: string, detail = '') =>
   `<div class="uhHeading"><h2>${title}</h2><i></i><small>${detail}</small></div>`;
 export const info = (title: string, detail: string) =>

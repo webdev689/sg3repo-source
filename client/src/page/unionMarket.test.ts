@@ -3,8 +3,32 @@ import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
 import { issue, uniform } from '../../../shared/union/uniform.ts';
 import { Desk } from './unionDesk.ts';
-import { equipment } from './unionMarket.ts';
-import { members, recruit } from './unionSocial.ts';
+import { equipment, market } from './unionMarket.ts';
+import { archive, charter, invitations, members, recruit } from './unionSocial.ts';
+
+test('the archive, charter, market and inventory agree on single counts and currency shortfalls', () => {
+  const state = createRegistry(12);
+  const pilot = register(state, { id: 'pilot', name: 'Esker', foundry: 'Dorset', credits: 1000, ai: false });
+  const desk = new Desk();
+  desk.place = 'vendor';
+  const visitor = register(state, { id: 'visitor', name: 'Tern', foundry: 'Dorset', credits: 499, ai: false });
+  desk.view = view(state, visitor.id);
+  assert.match(charter(desk), /Earn 1 more Credit to apply/);
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', name: 'Ash Fleet', tag: 'FIRE', sigil: { base: 1, mark: 2, tint: 5 } });
+  act(state, pilot.id, { type: 'pledge', credits: 1 });
+  pilot.writs = pilot.earned = 9;
+  act(state, pilot.id, { type: 'purchase', item: 'banner' });
+  desk.view = view(state, pilot.id);
+  assert.match(archive(desk), /1 day<.*pledged 1 Credit toward/s);
+  assert.match(invitations(desk), />1 Union ·/);
+  assert.match(equipment(desk), />1 type</);
+  desk.slot = 'lamp';
+  assert.match(market(desk), /Earn 1 more Writ from/);
+  state.day++;
+  desk.view = view(state, pilot.id);
+  assert.match(archive(desk), />2 days</);
+});
 
 test('a former member can change personal gear and crew without reopening Union services', () => {
   const state = createRegistry(0);

@@ -50,7 +50,7 @@ export function pledge(state: Registry, house: House, member: Member, credits: n
   remember(
     state,
     house,
-    member.name + ' pledged ' + credits + ' Credits toward the ' + (house.ship ? 'refit.' : 'frigate.'),
+    `${member.name} pledged ${credits} ${credits === 1 ? 'Credit' : 'Credits'} toward the ${house.ship ? 'refit' : 'frigate'}.`,
   );
   return credits;
 }
@@ -174,5 +174,6 @@ export function furnish(
   }
   house.edits.push({ by: member.id, before: null, after: null, plan: ship.props.map((piece) => piece.id) });
   if (house.edits.length > 24) house.edits.shift();
-  remember(state, house, member.name + ' installed ' + plan + ' and donated ' + donating + ' pieces.');
+  const gift = donating ? ' and donated ' + donating + (donating === 1 ? ' piece' : ' pieces') : '';
+  remember(state, house, member.name + ' installed ' + plan + gift + '.');
 }

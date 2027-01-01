@@ -40,10 +40,16 @@ export interface Vessel {
 // A day can turn before a pilot's private vessel is loaded. The database
 // still contains yesterday's balance until the entire watch commits. Keep
 // this override on the in-flight record only, never on the public checkpoint.
-const staged = new WeakMap<RecordOfService, Pick<Roster, 'credits' | 'unionKit'>>();
+type WatchUpdate = Pick<Roster, 'credits' | 'unionKit'>;
+const staged = new WeakMap<RecordOfService, WatchUpdate>();
+function applyWatch(crew: Roster, { credits, unionKit }: WatchUpdate) {
+  crew.credits = credits;
+  // Never add an empty slot to a vessel that has not received Union gear.
+  if (unionKit || crew.unionKit !== undefined) crew.unionKit = unionKit ?? null;
+}
 export function stageWatch(record: RecordOfService, kit: Roster['unionKit']) {
   const pending = { credits: record.bank, unionKit: kit ?? null };
-  if (record.hold) Object.assign(record.hold.crew, pending);
+  if (record.hold) applyWatch(record.hold.crew, pending);
   else staged.set(record, pending);
 }
 export function clearWatch(record: RecordOfService) {
@@ -84,7 +90,7 @@ export function reconnect(record: RecordOfService) {
   const { intake, crew } = record.hold!;
   const pending = staged.get(record);
   if (pending) {
-    Object.assign(crew, pending);
+    applyWatch(crew, pending);
     clearWatch(record);
   }
   const before = record.temper?.field;

@@ -9,7 +9,7 @@ import {
 import { roomPlans, roomQuote, layoutOf } from '../../../shared/union/plans.ts';
 import { PLANETS } from '../../../shared/war/galaxy.ts';
 import { SKY_WORLDS, chartLabel, skyWorld } from '../platform/skyCatalog.ts';
-import { type Desk, heading, metric, text, info, placeName, progress } from './unionDesk.ts';
+import { type Desk, heading, metric, text, info, placeName, progress, quantity } from './unionDesk.ts';
 import { art } from './unionArt.ts';
 
 function project(desk: Desk) {
@@ -26,10 +26,10 @@ function project(desk: Desk) {
  ${progress(fund, cost)}
  ${
    left
-     ? `<p>Contributions stay in the Union fund. ${metric(left)} Credits still needed.</p>
+     ? `<p>Contributions stay in the Union fund. ${quantity(left, 'Credit')} still needed.</p>
  <div class="uhActions"><input inputmode="numeric" autocomplete="off" data-model="pledge" aria-label="Credits to pledge" placeholder="Credits" value="${text(desk.pledge)}">
  ${desk.button('Max', () => (desk.pledge = String(max)), { disabled: !max })}
- ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + metric(credits) + ' Credits to this project permanently?', !ready, 'primary')}</div>`
+ ${desk.action('Pledge', { type: 'pledge', credits }, 'Give ' + quantity(credits, 'Credit') + ' to this project permanently?', !ready, 'primary')}</div>`
      : leader
        ? desk.action(
            ship ? 'Upgrade frigate' : 'Commission frigate',
@@ -84,7 +84,7 @@ export function frigate(desk: Desk) {
  }
  ${
    ship
-     ? `${heading('Flying alongside', crew.length + (crew.length === 1 ? ' ship' : ' ships'))}
+     ? `${heading('Flying alongside', quantity(crew.length, 'ship'))}
  ${crew.map((person) => `<div class="uhRecord"><span>${desk.who(person.id)}</span><small>${text(person.vessel || person.foundry)}</small></div>`).join('') || '<p>No one aboard.</p>'}`
      : ''
  }
@@ -191,11 +191,11 @@ function roomChooser(desk: Desk) {
   if (!plan)
     return chooser + '<p>Preview a furnished deck, or place fittings by hand. You can rearrange them for free.</p>';
   const { cost, pieces, donating, buying } = roomQuote(plan, day, me, union);
-  const message = `Install ${pieces} fittings? Spend ${metric(cost)} personal Writs on ${buying} new fittings and permanently donate ${donating} in total to the Union, including ${donating - buying} from your inventory.`;
+  const message = `Install ${pieces} fittings? Spend ${metric(cost)} personal Writs on ${quantity(buying, 'new fitting')} and permanently donate ${donating} in total to the Union, including ${donating - buying} from your inventory.`;
   return (
     chooser +
     `<div class="uhStats">${info('Union stores', String(pieces - donating))}${info('Personal', String(donating - buying))}${info('Buy', String(buying))}</div>
-  <p>${pieces} fittings · ${donating} donated permanently. Placement is free.${me.writs < cost ? ' Earn ' + metric(cost - me.writs) + ' more Writs.' : ''}</p>
+  <p>${pieces} fittings · ${donating} donated permanently. Placement is free.${me.writs < cost ? ' Earn ' + quantity(cost - me.writs, 'more Writ') + '.' : ''}</p>
   <div class="uhActions">${desk.action('Install ' + plan + ' · ' + metric(cost) + ' Writs', { type: 'furnish', plan, cost, donating }, message, me.writs < cost, 'primary')}
   ${desk.button('Back to manual', () => (desk.plan = undefined))}</div>`
   );

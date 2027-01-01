@@ -15,7 +15,7 @@ import { chartLabel } from '../platform/skyCatalog.ts';
 import { readSigil, sigilKey, sigilColors } from '../platform/unionSigil.ts';
 import { art, badge } from './unionArt.ts';
 import { marketMark } from './marketArt.ts';
-import { type Desk, text, metric, heading, info, progress, placeName } from './unionDesk.ts';
+import { type Desk, text, metric, heading, info, progress, placeName, quantity } from './unionDesk.ts';
 
 const layers = ['Device', 'Field', 'Trim', 'Designs'];
 const designs = [
@@ -112,7 +112,7 @@ export function charter(desk: Desk) {
     ? '<p>Follow the path from Sol Court to the city district. Speak to the Unionmaster inside the registry to start your charter.</p>'
     : `<p>The charter fee is charged once, upon approval. Then reserve your Union name and four-letter tag together.</p>
  <p>Your Union will commission a ${me.foundry} frigate. Invite other commanders to help fund it.</p>
- ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${charterCost - me.credits} more Credits to apply.</p>` : ''}`;
+ ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${quantity(charterCost - me.credits, 'more Credit')} to apply.</p>` : ''}`;
   return `<div class="uhPair">${preview}<section>${heading('Found a Union', price)}${controls}</section></div>`;
 }
 
@@ -140,7 +140,7 @@ export function orders(desk: Desk) {
 
 export function archive(desk: Desk) {
   const own = desk.view.union!;
-  return `${heading('Union archive', text(own.tag))}<div class="uhStats">${info('Founder', desk.who(own.founder))}${info('Age', 1 + desk.view.day - own.born + ' days')}${info('Sorties', metric(own.missions))}${info('Defeats', metric(own.defeats))}${info('Rescues', metric(own.rescues))}</div>
+  return `${heading('Union archive', text(own.tag))}<div class="uhStats">${info('Founder', desk.who(own.founder))}${info('Age', quantity(1 + desk.view.day - own.born, 'day'))}${info('Sorties', metric(own.missions))}${info('Defeats', metric(own.defeats))}${info('Rescues', metric(own.rescues))}</div>
  <p>Line of command · ${own.commanders.map((id) => desk.who(id)).join(' → ')}</p>
  <div class="uhActions">${['Recent activity', 'Milestones']
    .map((name, i) =>
@@ -162,7 +162,7 @@ export function invitations(desk: Desk) {
   const invited = me.invites[0];
   const first = directory.find((row) => row.tag === invited?.tag);
   return `<div class="uhPair"><div class="uhField"><div class="uhFlag">${first ? badge(first.sigil) : marketMark(me.foundry)}</div>
- <h2>${desk.counter ? 'Unionmaster' : 'Union hall'}</h2><small>${directory.length} Unions · ${text(me.foundry)} commander</small>
+ <h2>${desk.counter ? 'Unionmaster' : 'Union hall'}</h2><small>${quantity(directory.length, 'Union')} · ${text(me.foundry)} commander</small>
  <p>${me.tag ? 'Accepting an invitation transfers you to that Union. Shared fittings and funds stay behind.' : 'Join a crew or start your own. Earn personal Writs together and build a home in orbit.'}</p>
  <div class="uhActions">${desk.link('Directory', 'Browse Unions')}${me.tag ? desk.link('Members', 'Roster') : desk.link('Charter', me.approved ? 'Finish charter' : 'Found a Union')}</div></div>
  <section>${heading('Invitations', me.invites.length + ' / 4')}
@@ -193,7 +193,7 @@ export function directory(desk: Desk) {
     .sort(
       (a, b) => Number(union?.requests.includes(b.tag) ?? false) - Number(union?.requests.includes(a.tag) ?? false),
     );
-  return `${heading('Union directory', choices.length + ' Unions')}<div class="uhActions">${desk.search('a Union, culture or planet')}${union ? info('Allies', union.allies.length + '') + info('Rivals', union.rivals.length + '') : ''}</div>
+  return `${heading('Union directory', quantity(choices.length, 'Union'))}<div class="uhActions">${desk.search('a Union, culture or planet')}${union ? info('Allies', union.allies.length + '') + info('Rivals', union.rivals.length + '') : ''}</div>
  ${desk.list(
    choices,
    (row) => {

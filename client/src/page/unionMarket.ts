@@ -3,7 +3,7 @@ import type { Gear, Item, Prop } from '../../../shared/union/types.ts';
 import { options } from '../../../shared/crew/look.ts';
 import { readings } from './unionGear.ts';
 import { art, badge } from './unionArt.ts';
-import { type Desk, heading, text, metric, info, placeName } from './unionDesk.ts';
+import { type Desk, heading, text, metric, info, placeName, quantity } from './unionDesk.ts';
 
 const armor = (item: Item): item is Gear => gear.includes(item as Gear);
 const gun = (item: Item) => guns.includes(item as Gear);
@@ -70,7 +70,7 @@ export function market(desk: Desk) {
  <div class="uhActions">
  ${owned ? '' : desk.action('Buy · ' + cost + ' Writs', { type: 'purchase', item }, 'Buy ' + name + ' for ' + cost + ' personal Writs?', cost > me.writs, 'primary')}
  ${have ? use(desk, item) : ''}</div>
- ${cost > me.writs && !owned ? `<p>Earn ${cost - me.writs} more Writs from daily tasks.</p>` : ''}
+ ${cost > me.writs && !owned ? `<p>Earn ${quantity(cost - me.writs, 'more Writ')} from daily tasks.</p>` : ''}
  <p>Deep Reach selection changes daily at 00:00 UTC. Gear stays yours. Donated props stay aboard.</p>
  </section></div>`;
 }
@@ -117,7 +117,7 @@ export function equipment(desk: Desk) {
  ${union ? '' : '<p>Your equipment stays with you. Join a Union to display its sigil and donate props.</p>'}
  ${owned.map(line).join('') || '<p>No gear in storage.</p>'}
  ${owned.some(gun) ? `<p>${axis}</p>` : ''}
- ${heading('Props', furniture.length + ' types')}${furniture.map(line).join('') || '<p>Your hold is empty.</p>'}
+ ${heading('Props', quantity(furniture.length, 'type'))}${furniture.map(line).join('') || '<p>Your hold is empty.</p>'}
  ${union && desk.counter ? desk.link('Market', 'Shop at the Unionmaster') : ''}</section>
- <section>${heading('Starfarer wardrobe', desk.crew.length + ' crew')}${wardrobe(desk)}</section></div>`;
+ <section>${heading('Starfarer wardrobe', quantity(desk.crew.length, 'Starfarer'))}${wardrobe(desk)}</section></div>`;
 }
