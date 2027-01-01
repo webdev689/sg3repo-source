@@ -1,5 +1,6 @@
 // First-person and local map views sample one lift, scan and finger-contact clock.
-import { fieldIdentity, handOf } from '../../platform/fieldIdentity.ts';
+import { handOf } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../../platform/uniformIdentity.ts';
 import { boot } from '../arms/sheets.ts';
 import { wristView } from '../arms/wrist.ts';
 import { load } from '../crew/atlas.ts';

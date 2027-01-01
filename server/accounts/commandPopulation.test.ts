@@ -94,6 +94,23 @@ test('adjacent cold watches cannot overwrite the first archive with a fresh popu
   assert.equal(await population(concurrent, now), latest);
 });
 
+test('another worker completes an interrupted first watch before serving the next hour', async () => {
+  const reference = accounts().deps.database;
+  await population(reference, now);
+  const expected = await population(reference, now + HOUR);
+  const { database } = accounts().deps;
+  const interrupted: Db = {
+    prepare: (sql) => database.prepare(sql),
+    batch: () => Promise.reject(Error('worker stopped')),
+  };
+  await assert.rejects(population(interrupted, now), /worker stopped/);
+  const clock = () => database.prepare('SELECT first_watch,revision FROM union_clock').first();
+  assert.deepEqual(await clock(), { first_watch: now, revision: 0 });
+  const recovered = await population(database, now + HOUR);
+  assert.ok(JSON.stringify(recovered) === JSON.stringify(expected));
+  assert.deepEqual(await clock(), { first_watch: null, revision: 2 });
+});
+
 test('verified challenges grant the same progression as autonomous flights, including Easy and legacy reports', async () => {
   const { database } = accounts().deps;
   await database

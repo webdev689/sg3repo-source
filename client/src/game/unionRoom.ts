@@ -1,0 +1,289 @@
+import { escorts } from './unionWing.ts';
+import { FittingPreview } from '../gpu/unionPreview.ts';
+import { aboard } from './unionTravel.ts';
+import type { Person, Union, UnionView } from '../../../shared/union/types.ts';
+import { buildUnionDeck, deckStations, type UnionDeck } from '../gpu/unionDeck.ts';
+import type { Seat } from '../gpu/courtAnnex.ts';
+import { standFrom } from '../gpu/courtAnnex.ts';
+import { courtObstructed } from '../gpu/courtSight.ts';
+import type { raumDraw } from '../gpu/raumDraw.ts';
+import type { UnionPosition } from '../platform/union.ts';
+import { unionLink } from '../net/unionLink.ts';
+import { drawPrompt } from '../mission/scene/prompt.ts';
+import { CourtActors, gestureDuration } from './courtActors.ts';
+import { CommanderPlates } from './commanderPlates.ts';
+import type { CommanderView } from './commanderView.ts';
+import { promptBounds } from './courtHud.ts';
+import { label } from './courtControls.ts';
+import { courtStrip } from './courtDirectory.ts';
+import { cityGuide, clear } from './courtGuide.ts';
+import { courtSeat } from './courtUse.ts';
+import { courtWalk } from './courtWalk.ts';
+import type { HomeFrame } from './homeInput.ts';
+
+type Scene = Awaited<ReturnType<typeof raumDraw>>;
+type Ink = OffscreenCanvasRenderingContext2D;
+type Station = (typeof deckStations)[number];
+const entrance = () => ({ x: 0, z: 9.6, yaw: 0, pitch: 0.03, bob: 0 });
+
+export function deckStation(player: UnionPosition, deck: UnionDeck, guest = false): Station | undefined {
+  let best = 3.3,
+    near: Station | undefined;
+  for (const station of deckStations) {
+    if (guest && (station.place === 'map' || station.place === 'layout')) continue;
+    const x = station.x - player.x,
+      z = station.z - player.z;
+    const distance = Math.hypot(x, z);
+    if (distance >= best || x * Math.sin(player.yaw) - z * Math.cos(player.yaw) < distance * 0.48) continue;
+    if (courtObstructed(deck.sight, player.x, player.z, station.x, station.z)) continue;
+    near = station;
+    best = distance;
+  }
+  return near;
+}
+
+// Aisles reserved by validPlacement are also the crew's working lanes. Stagger
+// watches at the map, counter, observation rail and airlock without cutting
+// through another member's sofa or changing server-side attendance.
+const stops = [
+  [0, 9.9, 3.14],
+  [-11, 9.9, 1.57],
+  [0, 9.9, 0],
+  [0, 0, -1.57],
+  [-12, 0, -1.57],
+  [0, 0, 0],
+  [0, -10, 0],
+  [-10, -10, 0],
+  [0, -10, 0],
+  [10, -10, 0],
+  [0, -10, 3.14],
+  [0, 0, 1.57],
+  [12, 0, 1.57],
+  [0, 0, 3.14],
+  [0, 9.9, 1.57],
+  [10, 9.9, 0],
+] as const;
+export function dutyAt(index: number, time: number) {
+  const clock = (time + index * 6.817) % (stops.length * 10);
+  const i = Math.floor(clock / 10);
+  const [x, z, yaw] = stops[i]!;
+  const [a, b] = stops[(i + 1) % stops.length]!;
+  const phase = clock % 10;
+  const walk = Math.min(1, phase / 8);
+  return {
+    x: x + (a - x) * walk,
+    z: z + (b - z) * walk,
+    yaw: walk === 1 ? stops[(i + 1) % stops.length]![2] : Math.atan2(a - x, z - b),
+    walking: walk < 1,
+    ...(walk === 1 && yaw !== 0 && index % 2 === 1 && { gesture: 'salute' as const, gestureAge: phase - 8 }),
+  };
+}
+
+function deckHud(ctx: Ink, w: number, frame: HomeFrame, house: Union, action?: string) {
+  const hud = frame.city;
+  if (!hud) return;
+  const { plate, width, scale } = courtStrip(hud.view);
+  const ratio = w / width;
+  ctx.save();
+  ctx.scale(ratio, ratio);
+  const { x, y, h } = plate;
+  ctx.fillStyle = '#101924e6';
+  ctx.fillRect(x, y, plate.w, h);
+  ctx.fillStyle = '#e2ad61';
+  ctx.fillRect(x, y, 2 * scale, h);
+  label(
+    ctx,
+    house.name + ' [' + house.tag + ']',
+    x + 7 * scale,
+    y + h * 0.33,
+    11 * scale,
+    '#ffdda2',
+    plate.w - 11 * scale,
+  );
+  label(
+    ctx,
+    house.ship!.planet.toUpperCase() + '  /  UNION DECK',
+    x + 7 * scale,
+    y + h * 0.69,
+    9 * scale,
+    '#bde7e8',
+    plate.w - 11 * scale,
+  );
+  if (action) {
+    const key = frame.touch ? 'Tap' : frame.padMode ? 'A' : 'E';
+    const b = promptBounds(hud, w);
+    drawPrompt(ctx, key + '   ' + action, {
+      left: b.x / ratio,
+      right: (b.x + b.w) / ratio,
+      center: (b.x + b.w / 2) / ratio,
+      top: b.y / ratio,
+      touch: frame.touch,
+    });
+  }
+  ctx.restore();
+}
+
+export class UnionRoom {
+  private scene: Scene;
+  private wing: Float32Array | undefined;
+  private watch = -1;
+  private flight = '';
+  private preview = new FittingPreview();
+  private actors = new CourtActors(false);
+  private plates = new CommanderPlates();
+  private deck: UnionDeck | undefined;
+  private player = entrance();
+  private seated: Seat | undefined;
+  private previous: Union | undefined;
+  private signature = '';
+  private members: Person[] = [];
+  private gesture: HomeFrame['gesture'];
+  private began = 0;
+  private readonly last = new Map<string, UnionPosition>();
+  constructor(scene: Scene) {
+    this.scene = scene;
+  }
+  reset() {
+    this.preview.clear();
+    this.wing = undefined;
+    this.previous = this.deck = this.seated = this.gesture = undefined;
+    this.player = entrance();
+    this.signature = this.flight = '';
+    this.members = [];
+    this.last.clear();
+  }
+  private update(view: UnionView, house: Union) {
+    if (house === this.previous) return;
+    if (this.previous?.tag !== house.tag) this.reset();
+    this.previous = house;
+    // The register is read every few seconds. Build the escorts again only for a flight that changed.
+    const flight = JSON.stringify(view.formations.filter((formation) => formation.planet === house.ship?.planet));
+    if (flight !== this.flight) [this.flight, this.watch] = [flight, -1];
+    this.members = (
+      view.formations.find((formation) => formation.tag === house.tag)?.aboard ??
+      house.roster.filter((member) => member.aboard === house.tag)
+    )
+      .filter((member) => member.id !== view.me.id)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    const live = new Set(this.members.map((member) => member.id));
+    for (const id of this.last.keys()) if (!live.has(id)) this.last.delete(id);
+    const key = JSON.stringify([house.ship, house.sigil]);
+    if (key === this.signature) return;
+    this.signature = key;
+    this.seated = undefined;
+    const deck = buildUnionDeck(this.scene.city, house.ship!, house.sigil);
+    // Editing underneath a guest must never strand them behind new partitions.
+    if (this.deck && !cityGuide(deck.city).pathsFrom(entrance())(this.player).length) this.player = entrance();
+    this.deck = deck;
+  }
+  private others(frame: HomeFrame, deck: UnionDeck) {
+    const positions = unionLink.positions();
+    // Every viewer sees the same AI watches. Human arrivals wait at the
+    // airlock for their first position and never inherit a bot's patrol.
+    const clock = Date.now() / 1000;
+    let crew = 0;
+    return this.members.map((member, i) => {
+      const motion = member.ai ? dutyAt(crew++, clock) : { ...entrance(), x: 1.04 * ((i % 11) - 5), walking: false };
+      let current: UnionPosition & { walking: boolean } = motion;
+      const goal = positions[member.id];
+      const { blocks } = deck.city;
+      if (!member.ai && goal && Math.abs(goal.x) < 15.5 && Math.abs(goal.z) < 12 && clear(blocks, goal.x, goal.z)) {
+        const last = this.last.get(member.id) ?? goal;
+        const stepX = goal.x - last.x,
+          stepZ = goal.z - last.z;
+        const distance = Math.hypot(stepX, stepZ);
+        const k = distance > 0.02 ? Math.min(1, (frame.dt * 6.45) / distance) : 1;
+        const x = last.x + k * stepX,
+          z = last.z + k * stepZ;
+        current = clear(blocks, x, z) ? { x, z, yaw: goal.yaw, walking: distance > 0.04 } : { ...goal, walking: false };
+        this.last.set(member.id, current);
+      }
+      return {
+        ...current,
+        id: member.id,
+        name: member.name,
+        tag: member.tag,
+        level: member.level ?? 1,
+        look: member.look ?? { outfit: 1 + (i % 7) },
+      };
+    });
+  }
+  draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, view: CommanderView) {
+    const snapshot = unionLink.current(),
+      house = aboard(snapshot);
+    if (!house || !snapshot) {
+      if (this.deck) this.reset();
+      return false;
+    }
+    this.update(snapshot, house);
+    const deck = this.deck!;
+    const { time: t, steady } = frame,
+      player = this.player;
+    if (unionLink.draft && house.ship && snapshot.me.tag === house.tag) {
+      const fit = this.preview.compose(deck, house.ship, house.sigil, unionLink.draft);
+      this.scene.draw(target, t, fit.camera, -1, steady, '', 0.67, [], 0, [], fit.deck, fit.vertices);
+      return true;
+    }
+    this.preview.clear();
+    const { width: w, height: h } = target;
+    frame.speech?.stop();
+    const self = snapshot.me.id,
+      others = this.others(frame, deck);
+    if (this.seated && (frame.x || frame.z || frame.back)) {
+      const point = standFrom(this.seated);
+      if (clear(deck.city.blocks, point.x, point.z)) Object.assign(player, point);
+      this.seated = undefined;
+    }
+    if (this.gesture && (t - this.began >= gestureDuration(this.gesture) || frame.x || frame.z))
+      this.gesture = undefined;
+    if (frame.gesture && !this.seated && !frame.x && !frame.z) {
+      this.gesture = frame.gesture;
+      this.began = t;
+    }
+    courtWalk(player, frame, deck.city.blocks, this.seated, view.third);
+    const station = !this.seated ? deckStation(player, deck, house.tag !== snapshot.me.tag) : undefined;
+    const seat = station ? undefined : courtSeat(player, this.seated, others, self, deck.sight, deck.seats);
+    if (frame.use && !unionLink.active) {
+      if (station) unionLink.open(station.place);
+      else if (seat?.kind === 'seat' && clear(deck.city.blocks, seat.seat.x, seat.seat.z)) {
+        this.seated = seat.seat;
+        Object.assign(player, this.seated, { pitch: 0, bob: 0 });
+        this.gesture = undefined;
+      } else if (seat?.kind === 'stand') this.seated = undefined;
+    }
+    const walking = view.court(player, frame, this.seated, this.gesture, this.began, deck.city, deck.sight, w / h);
+    const { cam, figure } = walking;
+    unionLink.stand({ x: player.x, z: player.z, yaw: walking.yaw });
+    const guests = this.actors.figures(others, self, t, cam.eye, cam, w / h, deck.sight, !!figure);
+    const cast = figure ? [figure, ...guests] : guests;
+    const staff = {
+      person: deck.vendor,
+      pose: { x: -14.8, z: 0, yaw: Math.PI / 2, action: t % 9 < 3 ? 'read' : 'idle', age: t % 3 },
+    };
+    const watch = Math.floor(t / 45);
+    if (watch !== this.watch) {
+      this.wing = escorts(deck.city, snapshot, house, t * 1000, steady);
+      this.watch = watch;
+    }
+    this.scene.draw(target, t, cam, -1, steady, '', 0.67, cast, 0, [staff], deck, this.wing);
+    const action = station?.name ?? seat?.name;
+    this.plates.draw(
+      ctx,
+      w,
+      h,
+      cam,
+      deck.sight,
+      guests.map((guest) => guest.person),
+      self,
+      t,
+      {
+        ...(frame.safe && { safe: frame.safe }),
+        touch: frame.touch,
+        steady,
+        avoid: action && frame.city ? [promptBounds(frame.city, w)] : [],
+      },
+    );
+    deckHud(ctx, w, frame, house, action);
+    return true;
+  }
+}

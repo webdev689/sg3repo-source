@@ -191,8 +191,11 @@ export class PilotCourt {
       this.active.delete(id);
     }
     for (const id of this.initial) if (!here.has(id)) this.initial.delete(id);
-    for (const id of this.leaving.keys()) {
-      if (here.has(id) || absent.has(id) || watch.party.some((pilot) => pilot.id === id)) this.leaving.delete(id);
+    // One who has boarded a Union frigate still walks out by Arrivals. One blocked or on a mission is gone at once.
+    if (this.leaving.size) {
+      const blocked = watch.contacts.filter((contact) => contact.bond === 'blocked');
+      for (const { id } of [...visiting, ...watch.party, ...(watch.deployed ?? []), ...blocked])
+        this.leaving.delete(id);
     }
     for (const [id, deadline] of this.retry) if (seconds >= deadline) this.retry.delete(id);
     const output: Walker[] = [];

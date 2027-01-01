@@ -1,3 +1,5 @@
+import { patch, hullFor } from '../../platform/unionWear.ts';
+import type { Sigil } from '../../../../shared/union/types.ts';
 // The Keel, The Hollow Orbit's ship scenes: the account screen's ship, the close broadside, and the deck
 // the meeting and the orbit play on (`src/deck.js`, the tail of ChatGPT's vendored Keel Yard in `assets/keel.js`).
 // The deck and the hull come from the art; both atlases are painted here, on the game's thread, and each picture is
@@ -48,8 +50,17 @@ interface Parts {
 
 /** A ship ready to draw: its parts, its vertices and its painted atlas. */
 type Scene = Parts &
-  Ship & { palette: string; pattern: Pattern; pledge: RecruitFaction | null; modules: number; interior: number };
+  Ship & {
+    mark?: string;
+    palette: string;
+    pattern: Pattern;
+    pledge: RecruitFaction | null;
+    modules: number;
+    interior: number;
+  };
 export interface Registry {
+  /** The Union mark on the hull, null for none; absent, the player's own. */
+  readonly unionSigil?: Sigil | null;
   readonly pledge?: RecruitFaction | null;
   readonly intro?: {
     readonly vessel: string;
@@ -145,7 +156,10 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const modules = registry?.intro?.modules ?? 0;
   const paintChanged = palette !== scene.palette;
   const interior = scene.ext ? 0 : (registry?.intro?.interior ?? 0);
-  const markingsChanged = scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
+  const sigil = registry?.unionSigil === null ? undefined : (registry?.unionSigil ?? hullFor());
+  const mark = sigil ? JSON.stringify(sigil) : '';
+  const markingsChanged =
+    (scene.mark ?? '') !== mark || scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
   if (scene.name === name && scene.modules === modules && scene.interior === interior && !markingsChanged) return scene;
   const emblem = pledge ? badges[factions.indexOf(pledge)] : null;
   const { tiles, seed, wear } = scene.atlas;
@@ -157,12 +171,13 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const materials = makeKeel(seed, palette, name, scene.ext, wear, tiersOf(modules), Object.fromEntries(entries));
   const schematic = materials.tiles['screenShip'];
   if (emblem && schematic) paper(schematic.canvas).drawImage(emblem, 225, 20, 20, 20);
+  if (sigil && schematic) patch(paper(schematic.canvas), sigil, 200, 20, 20);
   const updates = entries.map(([key, { x, y, w, h }]) => ({
     x: x - 2,
     y: y - 2,
     image: painted(materials, { size: [w + 4, h + 4], tiles: { [key]: { x: 2, y: 2, w, h } } }),
   }));
-  if (scene.ext && markingsChanged) updates.push(markings(materials.colors, pattern, emblem));
+  if (scene.ext && markingsChanged) updates.push(markings(materials.colors, pattern, emblem, sigil));
   // Keep the CPU sheet current. The yard consumes its dirty rectangles on the GPU,
   // but an arrival can be the next view or the first thing drawn after a reload.
   if (scene.ext) {
@@ -174,7 +189,18 @@ function fitted(scene: Scene, registry?: Registry): Scene {
     }
   }
   if (scene.updates) updates.unshift(...scene.updates);
-  const fresh = { ...scene, palette, name, pattern, pledge, modules, interior, paint: paintOf(materials), updates };
+  const fresh = {
+    ...scene,
+    mark,
+    palette,
+    name,
+    pattern,
+    pledge,
+    modules,
+    interior,
+    paint: paintOf(materials),
+    updates,
+  };
   if (scene.interior === interior) return fresh;
   const { data, width } = scene.texture;
   const coats = Object.keys(steels).flatMap((key) => {
@@ -214,11 +240,11 @@ function picture(ships: readonly Neighbour[], rests = 0): void {
     (ship, into) => {
       const [, hull, paint] = drawn();
       if (ship.capital !== undefined) {
-        paint(flagship(factions.indexOf(ship.capital)), sitting(ship), {}, into);
+        paint(flagship(factions.indexOf(ship.capital), ship.paint), sitting(ship), {}, into);
         return;
       }
       const { vessel, livery, modules, pledge } = ship;
-      exterior = fitted(hull, { intro: { vessel, livery, modules }, pledge });
+      exterior = fitted(hull, { intro: { vessel, livery, modules }, pledge, unionSigil: ship.unionSigil ?? null });
       paint(exterior, sitting(ship), tiersOf(modules), into);
     },
     rests,

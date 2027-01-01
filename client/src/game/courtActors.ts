@@ -1,3 +1,6 @@
+import { coatFor } from '../platform/unionWear.ts';
+import { unionTag } from '../platform/unionTags.ts';
+import type { Sigil } from '../../../shared/union/types.ts';
 import type { CourtGesture } from '../../../shared/rooms/courtGestures.ts';
 import { courtHeight, courtSeats, seatedAt } from '../gpu/courtAnnex.ts';
 import { benchPose } from '../mission/crew/benchPose.ts';
@@ -14,6 +17,8 @@ import { blocked, commanderName, type CommanderPresence } from './commanderPlate
 /** `account` is their account's username, null for a guest, absent for the city's own people. */
 type Presence = CommanderPresence & CommanderPose & { account?: string | null };
 export interface CommanderPose {
+  name?: string;
+  tag?: string;
   x: number;
   z: number;
   gesture?: CourtGesture;
@@ -130,15 +135,19 @@ function member(ahead: number) {
 export function commanderCard() {
   const card = actorCard();
   return (id: string, person: CommanderPose, time: number, eye: V): CourtFigure => {
-    const { x, z, yaw, look } = person;
+    const { x, z, yaw } = person;
+    const { name, tag } = person;
+    const own = id === 'local/commander';
+    const sigil = own ? coatFor() : name ? coatFor(name, id.startsWith('ai:') ? unionTag(name) : tag) : undefined;
+    const look = sigil ? { ...person.look, outfit: 7 } : person.look;
     const facing = courtFacing(yaw, x, z, eye);
     const { clip, frame } = peerMotion(person, time, eye);
     const ground = person.ground ?? 0;
     // Use the same cached native pose sampler as the crew behind the vessel doors.
     const figure =
       clip === 'sit'
-        ? card(look, facing, 'walk', 0, { key: 'sit', pose: () => benchPose(rig, facing) })
-        : card(look, facing, clip, frame);
+        ? card(look, facing, 'walk', 0, { key: 'sit', pose: () => benchPose(rig, facing) }, sigil)
+        : card(look, facing, clip, frame, undefined, sigil);
     return {
       id,
       x,
@@ -149,6 +158,11 @@ export function commanderCard() {
   };
 }
 
+// Hall try-on and pause rotation use the exact same dyed cloth and placement as walking bodies.
+export function uniformCard(look: Config, sigil: Sigil, facing = 0) {
+  return actorCard()({ ...look, outfit: 7 }, facing, 'idle', 0, undefined, sigil).portrait;
+}
+
 /** A native cell shared by walking commanders and recruits. Pose samples are built only on a new frame. */
 export function actorCard() {
   const portrait = canvas(48, 64);
@@ -157,8 +171,15 @@ export function actorCard() {
   const draw = actor();
   let previous: (Uniform & { facing: number; frame: number; clip: string }) | undefined;
   let revision = 0;
-  return (look: Config, facing: number, clip: Clip, frame: number, custom?: { key: string; pose: () => Pose }) => {
-    const key = custom?.key ?? clip;
+  return (
+    look: Config,
+    facing: number,
+    clip: Clip,
+    frame: number,
+    custom?: { key: string; pose: () => Pose },
+    sigil?: Sigil,
+  ) => {
+    const key = (custom?.key ?? clip) + (sigil ? JSON.stringify(sigil) : '');
     const lookKey = wardrobe(style(look));
     // Face is a portrait-only field. Compare the native costume so in-place edits repaint correctly.
     if (
@@ -173,7 +194,7 @@ export function actorCard() {
       previous.hat !== lookKey.hat ||
       previous.outfit !== lookKey.outfit
     ) {
-      const cell = draw(look, clip, frame, facing, custom?.pose());
+      const cell = draw(look, clip, frame, facing, custom?.pose(), undefined, sigil);
       pen.clearRect(0, 0, 48, 64);
       pen.drawImage(cell, pivot[0] - 24, pivot[1] - 64, 48, 64, 0, 0, 48, 64);
       revision++;

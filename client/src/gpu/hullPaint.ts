@@ -29,6 +29,11 @@ fn hullPaint(sheet: texture_2d<f32>, uv: vec2f, p: vec3f, baseInk: vec3f) -> vec
     let seal = textureLoad(sheet, origin + vec2i(896, 0) + vec2i(sealUV * 120.), 0);
     ink = mix(ink, seal.rgb * 1.19, seal.a);
   }
+  let unionUV = vec2f((p.x + 5.52) * sign(p.z), .738 - p.y) / .64 + .5;
+  if (abs(z - 1.78) < .003 && all(unionUV >= vec2f(0.)) && all(unionUV < vec2f(1.))) {
+    let badge = textureLoad(sheet, origin + vec2i(896, 124) + vec2i(unionUV * 50.), 0);
+    ink = mix(ink, badge.rgb * 1.19, badge.a);
+  }
   return ink;
 }
 `;

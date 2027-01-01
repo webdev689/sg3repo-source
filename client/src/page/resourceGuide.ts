@@ -72,6 +72,7 @@ export function resourceGuide(
       'Search satchels during online missions. If you find Shards, move them to your pack.',
       'Open <b>Cosmetic Shop</b> at a <b>Sol Memorial</b> terminal in the square or at <b>Sol Relay</b> in the vessel passage.',
     )}
+    <p class="fundRoute"><b>Union Writs</b> <span data-writs hidden></span> · Open Social → Union hall for daily tasks. The Writs you earn are yours. Spend them on insignia, outfits, Deep Reach weapons and furniture at the Unionmaster in the city district of Sol Court or aboard your frigate.</p>
     <p class="fundRoute">${!practice && !run.online && !run.shared ? '<b>Offline missions pay no rewards.</b> ' : ''}${recovery}</p>
     </div></dialog>`;
 }

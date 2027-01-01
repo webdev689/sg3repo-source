@@ -597,3 +597,19 @@ test('the guided phone layout keeps Wave, View, the tracker and the safe edge se
     assert.deepEqual(actions, ['view']);
   }
 });
+
+test('frigate interactions use E, pad A, or a right-side tap and never start personal vessel travel', () => {
+  for (const mode of ['key', 'pad', 'touch']) {
+    const { input, visit, actions } = player();
+    const aboard = { ...visit, pause: () => actions.push('pause'), frigate: true };
+    const use = input.pull(
+      mode === 'key' ? [key('E')] : mode === 'touch' ? [finger(2, 'down', 508, 210), finger(2, 'up', 508, 210)] : [],
+      mode === 'pad' ? { ...controller(false), pressed: [true] } : null,
+      view,
+      aboard,
+    );
+    assert.equal(use.use, true, mode);
+    assert.equal(input.pull([], null, view, aboard).use, false);
+    assert.deepEqual(actions, []);
+  }
+});

@@ -1,3 +1,4 @@
+import { unionmaster } from '../gpu/unionAvenue.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
@@ -60,9 +61,9 @@ export function counterLines(person: Person, pledge?: RecruitFaction | null): re
   return person.lines;
 }
 
-/** Only the four staffed counters and verified squad members can take an interaction. */
+/** Only the staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
-  if (envoys.has(person.id)) return true;
+  if (person.id === unionmaster || envoys.has(person.id)) return true;
   return (
     'soldier' in person &&
     typeof person.soldier === 'string' &&

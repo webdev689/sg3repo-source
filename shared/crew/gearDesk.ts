@@ -1,3 +1,4 @@
+import { dressFor } from '../union/uniform.ts';
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
 // its own level, perks and upgrades, for nothing. Model mastery costs Credits.
 import { bladeOf, isMelee, meleeSlot, type MeleeId } from './melee.ts';
@@ -95,6 +96,8 @@ export function squadFirst(crew: Roster): readonly Starfarer[] {
       const blade = crew.goods?.find((item) => item.where === meleeSlot(person.id));
       const record = starfarerRecord(blade ? { ...person, ...bladeOf(blade) } : person, crew.commander);
       if (!record) return [];
+      const uniform = dressFor(crew.unionKit, person.serial);
+      if (uniform) record.uniform = uniform;
       // Resolve purchases on every muster so the crew's latest grade follows every equipped soldier.
       const { kind, tier } = issuedUtility(record, supplies);
       if (kind === 'ammoCrate' || isDrone(kind)) record.utilityTier = tier;

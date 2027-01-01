@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 // Those a mission is planned with, one player or a Company, as each page shows them: whose each pad is, where each
 // would land, and what the player waits for. Whoever leads chooses the mission, and the rest their own squad.
 import { padsOf } from '../../../shared/rooms/rally.ts';
@@ -69,7 +70,8 @@ export function sharedFoot(
     held = (said: string): Foot => ({ act, said, can: !step && shown });
   if (!company) return held('Connecting.');
   const { mates, plan, locked, refused, flown } = company,
-    first = mates.find((mate) => mate.leads)?.name ?? 'your leader';
+    leader = mates.find((mate) => mate.leads),
+    first = leader ? unionName(leader.name, leader.tag) : 'your leader';
   if (flown === 'yours') return held('Your squad is still on a mission. Rejoin it at a transmat pad.');
   if (flown) return held('Your Company is deployed. Check the transmat pad for a relief seat.');
   if (!plan) return held(leads ? 'Preparing the mission.' : `Waiting for ${first} to choose a mission.`);
@@ -110,8 +112,8 @@ export interface Mark {
   readonly z: number;
 }
 export const marksOf = (company: BriefCompany | null | undefined): readonly Mark[] =>
-  company?.mates.flatMap(({ name, mark }, mate) =>
-    mark ? [{ mate, name, yours: mate === company.you, x: mark.x, z: mark.z }] : [],
+  company?.mates.flatMap(({ name, tag, mark }, mate) =>
+    mark ? [{ mate, name: unionName(name, tag), yours: mate === company.you, x: mark.x, z: mark.z }] : [],
   ) ?? [];
 
 /** Who else has marked a landing since `was`, for a screen reader; '' for nobody. */
@@ -136,7 +138,7 @@ export const matesPanel = (company: BriefCompany | null | undefined) =>
         .map((mate, i) => {
           const where = whereabouts(mate),
             how = mate.leads ? `Leads, ${where}` : sentence(where);
-          return `<li${mate.ready ? ' data-ready' : ''}${mate.leads ? ' data-leads' : ''}><i aria-hidden="true"></i><span><b>${text(i === company.you ? 'You' : mate.name)}</b><small>${how}</small></span></li>`;
+          return `<li${mate.ready ? ' data-ready' : ''}${mate.leads ? ' data-leads' : ''}><i aria-hidden="true"></i><span><b>${text(i === company.you ? 'You' : unionName(mate.name, mate.tag))}</b><small>${how}</small></span></li>`;
         })
         .join('')
     : '';

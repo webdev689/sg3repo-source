@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 import { modes, type PublicService } from '../../../shared/rooms/departures.ts';
 import { difficultyLevels } from '../../../shared/crew/commanderCareer.ts';
 import { difficulties } from '../platform/difficulty.ts';
@@ -27,7 +28,7 @@ export function departureBoard(data: SocialView, draft: NoticeDraft) {
   const lines = board.notices.map((row) => {
     const id = '@' + row.name;
     const person = playerById(data, id);
-    const caption = row === own ? 'Your Company' : (person?.name ?? row.name);
+    const caption = row === own ? 'Your Company' : person ? unionName(person.name, person.tag) : row.name;
     const details = `${modes[row.mode]} · ${difficulties[row.difficulty]} · ${row.seats} open`;
     const offer =
       row === own
@@ -47,7 +48,7 @@ export function departureBoard(data: SocialView, draft: NoticeDraft) {
           const id = '@' + name;
           const person = playerById(data, id);
           if (!person || person.company || person.blocked || person.invited) return '';
-          return `<section class="soNotice"><button type="button" data-player="${text(id)}" aria-haspopup="dialog" aria-controls="soCard">${text(person.name)}</button>${action('invite', 'Invite to Company', id)}</section>`;
+          return `<section class="soNotice"><button type="button" data-player="${text(id)}" aria-haspopup="dialog" aria-controls="soCard">${text(unionName(person.name, person.tag))}</button>${action('invite', 'Invite to Company', id)}</section>`;
         })
         .join('')
     : '';

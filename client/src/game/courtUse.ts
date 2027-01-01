@@ -2,7 +2,8 @@ import { courtSeats, type Seat } from '../gpu/courtAnnex.ts';
 import { terminals } from '../gpu/courtMonument.ts';
 import { courtFrustum } from '../gpu/courtFigures.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
-import type { City } from '../gpu/raumData.ts';
+import type { City, ResidentFrame } from '../gpu/raumData.ts';
+import { canAddress } from './courtResidents.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { commanderName } from './commanderPlates.ts';
 import type { CourtPresence } from './homecoming.ts';
@@ -17,6 +18,26 @@ function face({ x, z, yaw }: Player, a: number, b: number, range: number, aim: n
   return distance < range && (a - x) * Math.sin(yaw) - (b - z) * Math.cos(yaw) > distance * aim;
 }
 
+// Use the same sampled poses and wall cuts as the live crowd. A passerby
+// crossing the sight line must never claim the counter's interaction.
+export function residentInReach(player: Player, people: readonly ResidentFrame[], sight: City['blocks']) {
+  let near: ResidentFrame['person'] | undefined;
+  let best = Infinity;
+  for (const { person, pose } of people) {
+    if (!canAddress(person)) continue;
+    const x = pose.x - player.x,
+      z = pose.z - player.z;
+    const distance = Math.hypot(x, z),
+      aim = (Math.sin(player.yaw) * x - Math.cos(player.yaw) * z) / Math.max(0.001, distance);
+    const score = distance * (1.4 - aim);
+    if (distance < 3.9 && aim > 0.72 && score < best && !courtObstructed(sight, player.x, player.z, pose.x, pose.z)) {
+      best = score;
+      near = person;
+    }
+  }
+  return near;
+}
+
 // A seat changes the camera this frame. Check occupancy against the complete
 // room roster before building the view, including guests outside the frame.
 export function courtSeat(
@@ -25,12 +46,13 @@ export function courtSeat(
   others: Roster,
   self: string,
   sight: City['blocks'],
+  seats: readonly Seat[] = courtSeats,
 ): Seating | undefined {
   if (sitting) return { name: 'Stand up', kind: 'stand' };
   const { x, z } = player;
   let seat: Seat | undefined,
     best = 2.3;
-  for (const candidate of courtSeats) {
+  for (const candidate of seats) {
     const forwardX = Math.sin(candidate.yaw),
       forwardZ = -Math.cos(candidate.yaw);
     const range = Math.hypot(x - candidate.x, z - candidate.z);

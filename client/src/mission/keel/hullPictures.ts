@@ -1,3 +1,4 @@
+import type { Sigil } from '../../../../shared/union/types.ts';
 // The pictures of other vessels in a sky: each is drawn once, as the hull is anywhere else, from where it is seen, into
 // a picture of its own, and again only as its owner repaints it. So fifty cost little more than one, and none of them
 // crawls as the eye moves.
@@ -8,10 +9,12 @@ import { type DeckCamera, look } from './frame.ts';
 
 /** A commander vessel or one of the Foundry fleets in the same sky. */
 export interface Neighbour {
+  readonly unionSigil?: Sigil | undefined;
   /** What tells it from the rest, for as long as it is there. */
   readonly id: string;
-  /** Only the command berth of an NPC fleet carries a capital hull. */
+  /** First Fleets and Union frigates share Foundry hulls. */
   readonly capital?: RecruitFaction;
+  readonly paint?: number;
   /** Where it is from the middle of the bridge, metres: to the right, up, and astern. */
   readonly at: readonly [number, number, number];
   /** How far its bow is turned to the right of the player's own, radians. */
@@ -73,10 +76,11 @@ export class HullPictures {
     const kept = this.kept.get(ship.id);
     if (!kept?.fit) return;
     const fit = kept.fit;
-    if (fit.capital !== ship.capital) return;
+    if (fit.capital !== ship.capital || fit.paint !== ship.paint) return;
     if (
       ship.capital ||
       (fit.vessel === ship.vessel &&
+        JSON.stringify(fit.unionSigil) === JSON.stringify(ship.unionSigil) &&
         fit.livery === ship.livery &&
         fit.modules === ship.modules &&
         fit.pledge === ship.pledge)

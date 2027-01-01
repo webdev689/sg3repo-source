@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 // Active mission calls use deployed crew, not account chat text or the world's hidden enemy list.
 // Every response is local. The room remains the sole source of orders, movement and shot results.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
@@ -227,9 +228,11 @@ export class MissionAir {
     );
     if (!line) return this.playing ? { note: this.playing, say: '' } : null;
     const { slot, seed } = peers.find((peer) => peer.id === line.id)!;
+    const tag = run.company?.airRoster?.[slot]?.tag;
+    const who = tag && /^[A-Z]{4}$/u.test(tag) ? line.name + ' [' + tag + ']' : unionName(line.name);
     const end = t + Math.min(3.4, Math.max(1.45, 0.88 + line.text.length * 0.057));
     this.playing = {
-      who: line.name,
+      who,
       text: line.text,
       channel: 'radio',
       born: t,
@@ -243,6 +246,6 @@ export class MissionAir {
         mood: line.urgent ? 'nervous' : 'relaxed',
       },
     };
-    return { note: this.playing, say: line.name + ' · ' + line.text };
+    return { note: this.playing, say: who + ' · ' + line.text };
   }
 }

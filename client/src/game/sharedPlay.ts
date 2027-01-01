@@ -31,7 +31,7 @@ function filed(file: MissionFile | null, down: MissionFile): MissionFile {
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
 export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
   const relief = start.soldiers.flatMap((soldier, slot) => (soldier.relief ? [slot] : []));
-  // A guest taking or returning a reserve seat replaces both fields in the same bulletin.
+  // A guest taking or returning a reserve seat replaces names, tags and badges together.
   let roster = start;
   function latest() {
     const current = link.rally?.start;
@@ -55,6 +55,7 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
             ? {
                 id: pilot.id,
                 name: pilot.name,
+                ...(pilot.tag && { tag: pilot.tag }),
                 reserve: start.reserveFrom !== undefined && seat >= start.reserveFrom,
                 style: fieldStyleOf(pilot.tactics),
                 level: pilot.level,
@@ -65,6 +66,9 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
       owners: start.soldiers.map((soldier) => soldier.seat),
       get names() {
         return latest().names;
+      },
+      get tags() {
+        return latest().tags;
       },
       get badges() {
         return latest().badges;

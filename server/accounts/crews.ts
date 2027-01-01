@@ -46,6 +46,9 @@ export async function crewOf(
   slot: number,
   now: number,
   order: CrewOrder | null = null,
+  // A caller committing another order beside this crew must recheck the
+  // same save and mission settlement that produced it, even if no crew changed.
+  observe?: (file: string, earned: string | null) => void,
 ): Promise<CrewSaid> {
   const game = savedGame(slot);
   let titles = recordAt(0);
@@ -66,6 +69,7 @@ export async function crewOf(
     const owner = file && crewOwner(file, earned);
     if (!owner)
       return { crew: null, refused: order && 'This commander has no crew yet: pledge to a Foundry first.', titles };
+    observe?.(row.file, row.earned);
     const mail = earned.deliveries?.length ? { deliveries: { alias: owner.alias, receipts: earned.deliveries } } : {};
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);

@@ -9,6 +9,7 @@ export const CHAT_LINES = 40;
 export interface ChatLine {
   readonly id: string;
   readonly name: string;
+  readonly tag?: string;
   readonly text: string;
   readonly at: number;
   /** Which AI commander spoke, if one did: their callsign may be a player's too. */
@@ -64,7 +65,7 @@ export function readChatFeed(value: unknown): ChatFeed | null {
   const human = new Set<string>();
   for (const row of lines) {
     if (!record(row)) return null;
-    const { id, text, at } = row;
+    const { id, text, at, tag } = row;
     if (typeof id !== 'string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id)) return null;
     const pilot = row['pilot'];
     const source = row['source'];
@@ -86,6 +87,7 @@ export function readChatFeed(value: unknown): ChatFeed | null {
       name,
       text,
       at,
+      ...(typeof tag === 'string' && /^[A-Z]{4}$/.test(tag) && { tag }),
       ...(typeof pilot === 'string' && { pilot }),
       ...(typeof source === 'string' && { source }),
     });

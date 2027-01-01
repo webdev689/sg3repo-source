@@ -1,0 +1,112 @@
+import { FittingPreview } from '../gpu/unionPreview.ts';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fittings, validPlacement } from '../../../shared/union/catalog.ts';
+import type { Frigate, Placement } from '../../../shared/union/types.ts';
+import { seatedAt } from '../gpu/courtAnnex.ts';
+import { courtObstructed } from '../gpu/courtSight.ts';
+import type { City } from '../gpu/raumData.ts';
+import { buildUnionDeck, deckStations, type UnionDeck } from '../gpu/unionDeck.ts';
+import { clear } from './courtGuide.ts';
+import { deckStation, dutyAt } from './unionRoom.ts';
+
+const sigil = { mark: 4, base: 3, tint: 7 };
+const site: City = {
+  tex: {},
+  blocks: [],
+  parts: [],
+  glows: [],
+  lights: [],
+  movers: [],
+  people: [],
+  flora: [],
+  cutData: { clips: [], periods: { idle: 1, walk: 1, read: 1 }, aliases: {}, once: [], samples: '', poses: '' },
+};
+function furnish(props: Placement[]): UnionDeck {
+  const ship: Frigate = { level: 3, planet: 'raum', paint: 1, light: 2, foundry: 'Crimson', props: [] };
+  for (const prop of props) {
+    assert.ok(validPlacement(ship, prop.x, prop.z, prop.turn));
+    ship.props.push(prop);
+  }
+  const deck = buildUnionDeck(site, ship, sigil);
+  for (const station of deckStations) {
+    const x = station.place === 'vendor' ? -11.95 : station.place === 'map' ? 11.9 : station.x;
+    const z = station.z === 0 ? 0 : 10;
+    const yaw = Math.atan2(station.x - x, z - station.z);
+    assert.equal(deckStation({ x, z, yaw }, deck)?.place, station.place);
+  }
+  for (let i = 0; i < deck.vertices.length; i++) {
+    if (!Number.isFinite(deck.vertices[i])) assert.fail('Invalid fitting vertex at ' + i);
+  }
+  return deck;
+}
+
+for (const turn of [0, 1, 2, 3]) {
+  test('Quarter turn ' + turn + ' keeps both seat anchors, collisions and the observation rail aligned', () => {
+    const props = fittings.map((kind, index) => ({
+      kind,
+      id: index + 1,
+      turn,
+      by: 'host',
+      x: 2 * (index % 5) - 5,
+      z: index < 5 ? -3 : 3,
+    }));
+    const deck = furnish(props);
+    for (const prop of props) {
+      const { kind, id, x, z } = prop;
+      assert.equal(clear(deck.city.blocks, x * 2, z * 2), kind === 'rug');
+      const seats = deck.seats.filter((seat) => seat.key.startsWith(id + '/'));
+      assert.equal(seats.length, kind === 'sofa' || kind === 'bench' ? 2 : 0);
+      for (const seat of seats) {
+        const center = seatedAt(seat);
+        assert.equal(seat.yaw, (turn * Math.PI) / 2);
+        assert.ok(clear(deck.city.blocks, seat.x, seat.z));
+        assert.ok(Math.abs(Math.hypot(center.x - x * 2, center.z - z * 2) - 0.42) < 0.002);
+      }
+    }
+    assert.equal(courtObstructed(deck.sight, 0, 9.5, 0, -17), false);
+  });
+}
+
+test('Any single furnishing filling every tile leaves all four stations and the perimeter walk open', () => {
+  for (const kind of fittings) {
+    const props: Placement[] = [];
+    for (let x = -6; x <= 6; x++)
+      for (let z = -4; z <= 4; z++)
+        if (x && z) props.push({ kind, id: props.length + 1, x, z, turn: props.length % 4, by: 'host' });
+    const deck = furnish(props);
+    assert.equal(props.length, 96);
+    for (let n = 0; n < 320; n++) {
+      const pos = dutyAt(0, n * 0.5);
+      assert.ok(clear(deck.city.blocks, pos.x, pos.z), kind);
+    }
+  }
+});
+
+test('a fitting preview hides its old location locally and keeps the saved deck and seat map unchanged', () => {
+  const ship: Frigate = {
+    foundry: 'Crimson',
+    level: 1,
+    paint: 1,
+    light: 3,
+    planet: 'raum',
+    props: [
+      { kind: 'sofa', id: 1, x: -1, z: -1, turn: 0, by: 'pilot' },
+      { kind: 'plant', id: 2, x: 1, z: 1, turn: 0, by: 'pilot' },
+    ],
+  };
+  const snapshot = structuredClone(ship);
+  const room = buildUnionDeck(site, ship, sigil);
+  const preview = new FittingPreview();
+  const draft = { kind: 'sofa' as const, id: 1, x: 2, z: 3, turn: 1 };
+  const trial = preview.compose(room, ship, sigil, draft);
+  assert.equal(room.seats.length, 2);
+  assert.equal(trial.deck.seats.length, 0);
+  assert.ok(trial.vertices.every(Number.isFinite));
+  assert.ok(trial.vertices.length > 2000);
+  const occupied = preview.compose(room, ship, sigil, { ...draft, x: 1, z: 1 });
+  assert.equal(occupied.deck, room);
+  assert.ok(occupied.vertices.length < trial.vertices.length);
+  assert.deepEqual(snapshot, ship);
+  preview.clear();
+});

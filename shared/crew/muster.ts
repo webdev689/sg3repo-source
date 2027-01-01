@@ -1,3 +1,5 @@
+import { issue } from '../union/uniform.ts';
+import { guns as gunsInStock } from '../union/catalog.ts';
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
 import { fittedGun } from './weaponKit.ts';
@@ -86,6 +88,7 @@ export function mustered(crew: Roster, now: number): Muster | null {
   if (!crew.faction || !aboard.length) return null;
   const { faction, soldiers, guns, squad } = crew;
   const grids = storageOf(crew);
+  const reforged = issue(crew.unionKit, faction);
   // Resolve each equipped serial with its own active perks and fittings. Both slots share the legacy fallback.
   const fitted = (serial: string) => {
     const copy = guns.find((gun) => gun.id === serial && gun['lost'] === false);
@@ -108,7 +111,11 @@ export function mustered(crew: Roster, now: number): Muster | null {
     crew: aboard.map((person) => {
       const member = soldiers.find(({ id }) => id === person.id)!;
       // A soldier on loan carries the faction's own, which the vessel's armory leaves out.
-      const { gun = null, held = null, weapon } = fitted(member.weapon) ?? {};
+      // The Reforge travels on the equipped primary's serial. The locker copy
+      // keeps its own rolls, history, cargo footprint and risk on extraction.
+      const { gun: base = null, held = null, weapon } = fitted(member.weapon) ?? {};
+      const gun = base && reforged ? reforged : base;
+      const axis = reforged && crew.unionKit?.equipped.find((key) => gunsInStock.includes(key));
       const other = gun && member.secondary && crossTrained(person) && fitted(member.secondary);
       const back = member.recoveryUntil > now ? member.recoveryUntil : null;
       const pack = grids[person.id]!;
@@ -137,7 +144,11 @@ export function mustered(crew: Roster, now: number): Muster | null {
           grade: {
             tier: weapon.tier,
             rarity: weapon.rarity,
-            ...(weapon.nickname && { nickname: weapon.nickname }),
+            ...(axis
+              ? { nickname: 'Deep Reach · ' + axis[0]!.toUpperCase() + axis.slice(1) }
+              : weapon.nickname
+                ? { nickname: weapon.nickname }
+                : {}),
           },
         }),
       };

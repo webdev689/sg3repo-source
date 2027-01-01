@@ -165,7 +165,7 @@ function commission(menu: FoundryMenu, book: Catalog | null, faction: RecruitFac
     ${weapon ? `<div class="foIssued"><span>Standard issue</span><strong>${text(weapon)}</strong></div>` : ''}`
     : '';
   const terms = menu.online
-    ? 'Your command record and vessel will bear this insignia.'
+    ? 'Your vessel has two insignia slots. This foundry mark is permanent. Equip a Union sigil alongside it at the Unionmaster.'
     : `Recruit through ${record.contact} in ${districts[factions.indexOf(faction)]!.name}.`;
   return `<div class="foBrief foShip"><div class="foStage">${film(faction, menu.vessel + ' bearing the ' + faction + ' insignia')}
     <div class="foKeel"><strong>${text(menu.vessel)}</strong><small>${liveryOf(menu.livery).name} / ${patternOf(menu.livery).name}</small></div></div>

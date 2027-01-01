@@ -25,8 +25,8 @@ export function label(
 }
 
 // The same cells own the artwork and hit regions, including on hybrid machines.
-export function courtCommands(view: View, touch: boolean, pad: boolean) {
-  const map = fieldCell(touch ? '' : pad ? 'VIEW' : 'TAB', 'DIRECTORY', C.ice);
+export function courtCommands(view: View, touch: boolean, pad: boolean, frigate = false) {
+  const map = fieldCell(touch ? '' : pad ? 'VIEW' : 'TAB', frigate ? 'UNION' : 'DIRECTORY', C.ice);
   const commands = hubCommands(view, touch, pad, map);
   const { camera, pause } = commands;
   const x = camera.x + camera.w;

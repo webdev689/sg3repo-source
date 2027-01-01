@@ -1,0 +1,187 @@
+import { artAt } from '../platform/art.ts';
+import { panelInk } from './panelInk.ts';
+import { surfaceInk } from './starfarerSurface.ts';
+import { kit } from '../platform/kitSurface.ts';
+import { marketStyle } from './marketStyle.ts';
+
+// Pause / Starfarer finish, Envoy market tiles and the same bar and tab inks as Conquest.
+export const unionStyle = `
+#unionHall{
+ ${panelInk}${surfaceInk}
+ color:var(--text);background:transparent;position:fixed;inset:0;overflow:hidden;
+ margin:auto;padding:0;width:min(96vw,93em);height:min(94dvh,57em);max-height:100dvh;max-width:100vw;border:0;
+ font:clamp(12px,min(1.25vw,1.82dvh),32px)/1.34 var(--label);text-align:left;
+ touch-action:manipulation;letter-spacing:0;pointer-events:auto;user-select:none;-webkit-user-select:none;cursor:default;
+}
+#unionHall::backdrop{background:#020611c7}
+#unionHall,#unionHall *{box-sizing:border-box}
+#unionHall *{min-width:0;scrollbar-width:thin;scrollbar-color:#64798e var(--hard)}
+#unionHall .uhContent{height:100%;padding:.17em;background:var(--rail);clip-path:var(--cut)}
+#unionHall .uhFrame,#unionHall .uhLoading{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;
+ clip-path:var(--cut);background:var(--grain),radial-gradient(ellipse at 14% -8%,#243c54,transparent 65%),linear-gradient(126deg,#0d1827,#060f1a 75%,#182838)}
+#unionHall :is(h1,h2,h3,small,b,em,p,strong,fieldset,legend){margin:0;font-style:normal;font-weight:400}
+#unionHall :is(h1,h2,h3){font:2.1em/1.04 var(--title);letter-spacing:.024em;text-transform:uppercase;overflow-wrap:anywhere}
+#unionHall h3{font-size:1.55em}
+#unionHall p{font-size:1.03em;color:var(--muted);margin:.75em 0;line-height:1.45}
+#unionHall small{display:block;color:var(--muted);font:.84em/1.35 var(--reading);text-transform:uppercase;letter-spacing:.035em}
+#unionHall b{font-size:1.08em;overflow-wrap:anywhere}
+#unionHall em{color:var(--ice)}
+#unionHall :is(button,input){
+ background:var(--plate);border:1px solid;border-color:var(--edge);color:var(--text);border-radius:0;box-shadow:var(--raised);
+ display:inline-flex;align-items:center;justify-content:center;gap:.44em;min-height:max(36px,2.68em);padding:.45em 1em;position:relative;
+ font:1em/1.15 var(--label);letter-spacing:.012em;text-transform:none;appearance:none;text-shadow:none;touch-action:manipulation;cursor:pointer}
+#unionHall input{display:block;background:var(--hard);box-shadow:var(--socket);font-size:max(16px,1em);flex:1;cursor:text;user-select:text;-webkit-user-select:text}
+#unionHall input::placeholder{color:var(--muted)}
+#unionHall button:disabled{opacity:.45;cursor:default}
+#unionHall button.primary{background:linear-gradient(${kit.action.join(',')});color:${kit.actionText};border-color:${kit.actionEdge.join(' ')}}
+#unionHall .danger,#unionHall .uhAlert{color:#ffb4a6}
+#unionHall button:enabled:hover{border-color:var(--gold);filter:brightness(1.15)}
+#unionHall :is(button,input):focus-visible{outline:2px solid #fff1bd;outline-offset:-3px}
+#unionHall button:enabled:active{filter:brightness(1.35)}
+#unionHall :is(header,nav,footer,.uhActions,.uhHeading,.uhStats,.uhRow,.uhRecord,.uhSwatches){display:flex;align-items:center;gap:.65em}
+#unionHall header{padding:1em 1.75em;background:var(--grain),linear-gradient(115deg,${kit.header.join(',')});gap:1.6em;box-shadow:inset 0 1px #c6e6ff44}
+#unionHall header svg{width:3.6em;flex:none;filter:drop-shadow(0 .18em .16em #020710)}
+#unionHall header .uhTitle{flex:1}
+#unionHall header :is(h1,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#unionHall header h1{font-size:2.32em}
+#unionHall header .uhAccount{max-width:28%}
+#unionHall header small{margin-bottom:.16em}
+#unionHall header>div:not(.uhTitle,.uhAccount) :is(b,em){font:1.22em var(--reading)}
+#unionHall header>div:not(.uhAccount) b{color:var(--gold)}
+#unionHall nav{gap:0;overflow:auto;background:linear-gradient(${kit.nav.join(',')});border-block:1px solid #030811;box-shadow:0 1px #415466,0 .25em .6em #0106118c}
+#unionHall nav button{flex:1 0 auto;border:none;border-right:1px solid #314555;box-shadow:none;background:transparent;min-height:max(39px,3.26em)}
+#unionHall button[aria-pressed=true]{background:linear-gradient(${kit.tab.join(',')});color:${kit.tabText};box-shadow:inset 0 -3px ${kit.underline},inset 0 -.15em .54em #eca3441e}
+#unionHall footer{padding:.35em 1.6em;background:#04101cc2;border-top:1px solid var(--line);min-height:3.05em;justify-content:space-between}
+#unionHall footer span{color:var(--ice)}
+#unionHall footer button{min-height:max(34px,2.3em)}
+#unionHall .uhPage{padding:1.3em 1.65em 1.7em;overflow:auto;overscroll-behavior:contain}
+#unionHall .uhPair{display:grid;grid-template-columns:1fr 1.22fr;gap:2em;min-height:100%}
+#unionHall .uhHeading{margin:.55em 0 .8em}
+#unionHall .uhHeading:not(:first-child){margin-top:1.3em}
+#unionHall .uhHeading:before{content:'';height:1.3em;width:.26em;background:linear-gradient(${kit.slash.join(',')});transform:skewX(-11deg)}
+#unionHall .uhHeading h2{font-size:1.76em}
+#unionHall .uhHeading i{height:2px;flex:1;background:var(--rail)}
+#unionHall .uhActions{margin:.75em 0;flex-wrap:wrap}
+#unionHall .uhActions input{min-width:6em}
+#unionHall .uhStats{align-items:stretch;flex-wrap:wrap;margin:.75em 0}
+#unionHall .uhInfo{flex:1 1 auto;padding:.62em .83em;border-left:2px solid #607b94;background:#07111cba;box-shadow:var(--socket)}
+#unionHall .uhInfo strong{font:1.13em var(--reading);display:block;margin-top:.25em}
+#unionHall :is(article,.uhRow,.uhRecord,.uhTask){background:var(--plate);border:1px solid;border-color:var(--edge);box-shadow:var(--raised);margin:.5em 0;padding:.85em 1.1em}
+#unionHall .uhRow{gap:1em;padding:.65em .95em}
+#unionHall .uhRow>div:first-of-type{flex:1}
+#unionHall .uhRow svg{width:3em;flex:none}
+#unionHall .uhRow .uhActions{margin:0;justify-content:end;max-width:65%}
+#unionHall .uhRow small{margin-top:.26em}
+#unionHall .uhRecord{justify-content:space-between}
+#unionHall .uhRecord small{flex:none}
+#unionHall .uhRecord span{overflow-wrap:anywhere}
+#unionHall .uhTask{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.38em 1em}
+#unionHall .uhTask em{text-align:right}
+#unionHall progress{display:block;border:0;width:100%;height:.5em;appearance:none;background:var(--hard)}
+#unionHall progress::-webkit-progress-bar{background:var(--hard)}
+#unionHall progress::-webkit-progress-value{background:var(--ice)}
+#unionHall progress::-moz-progress-bar{background:var(--ice)}
+#unionHall :is(.uhField,.uhBay,.uhDeck){
+ display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:1.2em;overflow:hidden;
+ border:1px solid #425973;box-shadow:var(--socket);background:
+ linear-gradient(#aac2e00b 1px,transparent 1px) center/2.4em 2.4em,
+ linear-gradient(90deg,#aac2e00b 1px,transparent 1px) center/2.4em 2.4em,
+ var(--grain),var(--rings),radial-gradient(ellipse at 50% 43%,#214354,#102439 53%,#07121f)}
+#unionHall .uhFlag{position:relative;display:grid;place-items:center;width:min(58%,22dvh);margin:.85em auto 1.55em;filter:drop-shadow(0 .7em .4em #02081299)}
+#unionHall .uhFlag svg{width:100%;height:auto}
+#unionHall .uhField h2{font-size:2.65em;margin:0 0 .24em}
+#unionHall .uhField .uhStats{width:100%;margin-top:1.45em}
+#unionHall .uhField .uhActions{justify-content:center;margin-top:1.4em}
+#unionHall .uhField canvas{display:block;position:static;width:100%;height:auto;filter:drop-shadow(0 1em 1em #0009)}
+#unionHall .uhNames{display:grid;grid-template-columns:1fr 26%;gap:.8em}
+#unionHall .uhNames input{margin-top:.42em;width:100%}
+#unionHall [data-model=tag]{text-transform:uppercase}
+#unionHall fieldset{border:none;padding:0;margin:1em 0}
+#unionHall legend{color:var(--muted);padding:.34em 0}
+#unionHall .uhSwatches{gap:.38em}
+#unionHall .uhSwatches button{padding:.34em;flex:1;max-width:4.5em}
+#unionHall .uhSwatches svg{width:100%;max-width:3.6em}
+#unionHall .uhSwatches i{width:100%;height:1.85em}
+#unionHall .uhLight{height:.5em;margin-bottom:1.3em;background:var(--light);box-shadow:0 0 .8em var(--light)}
+#unionHall .uhMarket,#unionHall .uhBuilder{grid-template-columns:1.5fr 1fr;gap:1.6em}
+#unionHall .uhInventory{--stock:clamp(6.9em,14dvh,8.1em);display:grid;grid-template-columns:repeat(4,1fr);gap:.6em}
+#unionHall .uhInventory button svg{height:87%;width:98%;padding:.6em 0 .1em}
+#unionHall .uhInventory button b{overflow-wrap:normal;font-size:1.01em}
+#unionHall .uhBay{height:15em}
+#unionHall .uhBay svg{height:100%}
+#unionHall :is([data-recruit],[data-coat]){position:static;object-fit:contain;image-rendering:pixelated;max-width:100%;height:100%}
+#unionHall .uhBay canvas{filter:drop-shadow(0 .5em .3em #07121f)}
+#unionHall .uhWardrobe{display:grid;grid-template-columns:6.5em 1fr;align-items:center;gap:1em}
+#unionHall .uhWardrobe canvas{width:100%;height:auto}
+#unionHall .uhRow :is(canvas,.mkGun){width:4em;height:5.3em;flex:none}
+#unionHall .uhWeapon .sfMeters{display:grid;grid-template-columns:1fr 1fr;gap:.7em 1.1em;margin:.8em 0}
+#unionHall .uhWeapon .sfReading{display:grid;gap:.25em .5em;grid-template-columns:auto 1fr;align-items:center}
+#unionHall .uhWeapon .sfReading b{text-align:right}
+#unionHall .uhWeapon .sfReading i{grid-column:1/-1;background:var(--hard);height:.32em}
+#unionHall .uhWeapon .sfReading em{display:block;height:100%;background:var(--ice)}
+#unionHall .uhBuilder .uhInventory{--stock:6.1em;grid-template-columns:repeat(5,1fr)}
+#unionHall .uhBuilder .uhInventory button b{font-size:.86em}
+#unionHall .uhDeck{display:grid;grid-template-columns:repeat(13,1fr);gap:2px;padding:1em .45em;border-top:4px solid var(--light)}
+#unionHall .uhDeck button{aspect-ratio:1;min-height:0;padding:.08em;width:100%;background:#354b5a70;border-color:#5366787a;box-shadow:none}
+#unionHall .uhPlanned{display:block;aspect-ratio:1;background:#354b5a70;border:1px solid #5366787a}
+#unionHall .uhDeck .uhPreview{background:#30736b;border-color:var(--ice)}
+#unionHall .uhDeck .uhOrigin{opacity:.44}
+#unionHall .uhDeck span,#unionHall .uhDeck svg{width:100%;display:block}
+#unionHall .uhAisle{height:100%;background:repeating-linear-gradient(-45deg,#667f851f 0 2px,transparent 2px 6px)}
+#unionHall .uhGalaxy{position:relative;width:min(100%,53dvh);aspect-ratio:1;background:radial-gradient(circle closest-side,#ffefba 0 4%,#ffc55a6e 6%,transparent 21%)}
+#unionHall .uhGalaxy>svg{width:100%}
+#unionHall .uhGalaxy div{position:absolute;transform:translate(-50%,-50%)}
+#unionHall .uhGalaxy button{background:transparent;box-shadow:none;border:0;padding:.42em;flex-direction:column}
+#unionHall .uhGalaxy button small{font-size:.8em;text-shadow:1px 1px 2px #03070e;background:#081324d9;padding:.16em .43em}
+#unionHall :is(.uhSystems,.uhGalaxy) button i{width:2em;height:2em;display:block;flex:none;background:radial-gradient(circle at 32% 26%,#fff4,transparent 30%,#030e22bb 75%),url("${artAt('mission/keel/worlds')}") var(--tile)/1200% 850% no-repeat,var(--sky);border-radius:100%;box-shadow:0 0 .7em var(--sky)}
+#unionHall .uhGalaxy button[aria-pressed=true] i{outline:1px solid var(--gold);outline-offset:.28em}
+#unionHall .uhGalaxy button[aria-pressed=true] small{color:var(--gold)}
+#unionHall .uhSystems{display:grid;grid-template-columns:repeat(4,1fr);gap:.35em;max-height:max(11em,24dvh);overflow:auto;padding-right:.35em}
+#unionHall .uhSystems button{padding:.5em;justify-content:start}
+#unionHall .uhSystems button i{height:1em;width:1em}
+#unionHall .uhCurtain{position:absolute;inset:0;background:#030a16cd;display:grid;place-items:center}
+#unionHall .uhCurtain section,#unionHall .uhLoading{padding:2em;background:var(--plate);border:1px solid var(--line);max-width:34em;clip-path:var(--cut)}
+#unionHall .uhCurtain h2{font-size:1.85em;margin:.5em 0 1em}
+#unionHall .uhLoading{display:block;margin:auto;text-align:center;max-width:none;padding-top:20dvh}
+#unionHall .uhLoading button{margin:.5em}
+${marketStyle.replaceAll('#envoy', '#unionHall')}
+@media(max-width:1000px),(max-height:560px){
+ #unionHall{width:100vw;height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ #unionHall header{gap:.8em;padding:.6em 1.4em}
+ #unionHall header h1{font-size:1.8em}
+ #unionHall header svg{width:2.9em}
+ #unionHall .uhPage{padding:.72em 1.3em .95em}
+ #unionHall .uhPair{gap:1.1em}
+ #unionHall .uhInventory{grid-template-columns:repeat(3,1fr)}
+ #unionHall .uhSystems{grid-template-columns:repeat(3,1fr)}
+ #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(3,1fr)}
+ #unionHall nav button{padding-inline:.72em}
+ #unionHall .uhField h2{font-size:2em}
+ #unionHall .uhDeck button{min-height:24px}
+ #unionHall .uhField{align-self:start;padding:.85em}
+ #unionHall .uhField .uhStats{margin-top:.55em}
+ #unionHall .uhField .uhActions{margin:.6em 0}
+ #unionHall .uhFlag{width:min(42%,20dvh);margin:0 0 .6em}
+ #unionHall .uhBay{height:9em}
+ #unionHall .uhGalaxy{width:min(100%,max(214px,50dvh))}
+ #unionHall .uhGalaxy button small{font-size:max(9px,.72em)}
+ #unionHall .uhGalaxy button{gap:.25em}
+ #unionHall .uhGalaxy button i{width:1.62em;height:1.62em}
+ #unionHall .uhInventory button b{font-size:.91em}
+ #unionHall .uhBuilder>section{align-self:start}
+ #unionHall .uhBuilder>section:first-child{align-self:start}
+}
+@media(min-width:691px){
+ #unionHall .uhRow>button.primary{width:auto;flex:none}
+ #unionHall .uhField:has([data-preview]){position:sticky;top:0;align-self:start;min-height:min(48dvh,30em)}
+}
+@media(max-width:690px){
+ #unionHall header .uhAccount{display:none}
+ #unionHall .uhPair{grid-template-columns:1fr}
+ #unionHall .uhField,#unionHall .uhBuilder>section:first-child{position:static}
+ #unionHall .uhBuilder .uhInventory{grid-template-columns:repeat(4,1fr)}
+ #unionHall .uhRow{flex-wrap:wrap}
+ #unionHall .uhRow .uhActions{max-width:100%}
+}
+`;

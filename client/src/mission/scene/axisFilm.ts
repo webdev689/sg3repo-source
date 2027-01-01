@@ -2,7 +2,7 @@
 // Axis comes down through the sky. The ring takes the player as it strikes, and the camera stays for what the strike
 // makes of the land and of the three who are left.
 import type { PursuitState } from '../../rules/vehicles.ts';
-import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../../platform/uniformIdentity.ts';
 import { style } from '../crew/look.ts';
 import { trooper } from '../crew/trooper.ts';
 import { drawAxisBeam, drawAxisBody } from '../field/axis.ts';

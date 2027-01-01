@@ -18,10 +18,11 @@ export function courtRoster(
   const local = soloRoster(alias, place, location);
   if (!presence?.selfId) return presence?.localPilots ? { ...local, localPilots: [] } : local;
   const others = presence.roster().filter(({ id }) => id !== presence.selfId);
-  const game = others.map(({ id, account, name, level, title, glyph, busy }) => ({
+  const game = others.map(({ id, account, name, tag, level, title, glyph, busy }) => ({
     // The accounts know a player by their username; a guest has only their number here.
     id: account ? `@${account}` : `#${id}`,
     name,
+    ...(tag && { tag }),
     level,
     online: true,
     ...(busy && { busy }),

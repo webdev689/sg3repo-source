@@ -37,6 +37,40 @@ test('turnaround visits all eight views, wraps both ways and resets to face the 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const rig = validateRig(JSON.parse(readFileSync(join(stage, 'derived', 'commander', 'rig.json'), 'utf8')) as Rig);
+  test('Union dye and stitches follow the native torso through all poses with no change to coverage or head', () => {
+    const kit = wardrobe(style({ outfit: courtCut.reach, hair: 2, beard: 2, headset: 1 }));
+    const base = character(rig, kit);
+    const mark = { base: 1, mark: 2, tint: 3 };
+    const coat = character(rig, kit, mark);
+    const fresh = character(rig, kit, { ...mark, mark: 6 });
+    for (const clip of ['idle', 'walk', 'sprint', 'wave', 'talk', 'salute'] as const) {
+      const frame = Math.floor(rig.timing[clip].frames / 2);
+      for (let dir = 0; dir < 8; dir++) {
+        const regular = base(clip, frame, dir);
+        const dressed = coat(clip, frame, dir);
+        assert.ok(
+          dressed.every((pixel, i) => !!pixel === !!regular[i]),
+          'silhouette ' + clip + '/' + dir,
+        );
+        assert.ok(
+          dressed.some((pixel, i) => pixel !== regular[i]),
+          'dye ' + clip + '/' + dir,
+        );
+        const [x, y] = rig.bones[clip][frame]![dir]!.hp;
+        const face = (cell: Uint32Array) =>
+          cell.filter((_value, i) => Math.abs((i % 96) - x) < 4 && Math.abs(Math.floor(i / 96) - y) < 4);
+        assert.deepEqual(face(dressed), face(regular));
+        if (dir === 0 || dir === 4) {
+          const changed = fresh(clip, frame, dir);
+          assert.ok(
+            changed.some((pixel, i) => pixel !== dressed[i]),
+            'crest ' + clip + '/' + dir,
+          );
+        }
+      }
+    }
+  });
+
   test('the Atelier cuts keep the same head on every view, with their own front, back, profile and moving hems', () => {
     const draw = (outfit: number) => character(rig, wardrobe(style({ outfit, hair: 2, beard: 2, headset: 1 })));
     const newCuts = Object.values(courtCut).map(draw);

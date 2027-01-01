@@ -1,3 +1,4 @@
+import { unionSuffix } from '../../platform/unionTags.ts';
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { aboveHull } from '../../rules/vehicles.ts';
 // What the player is told of their squad on a mission: who is with them and how each is, the orders behind the
@@ -61,14 +62,43 @@ type Mate = SquadState['mates'][number];
 /** Whether another commander of the Company plays them now, or did until their page was gone. */
 const commander = ({ seat }: Mate) => seat !== undefined;
 
+const callsigns = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 /** What the player calls a soldier: another commander by their own name, and a crew's by theirs. */
-export const callOf = ({ squad, members, company }: Party, slot: number) => {
+export const callOf = ({ squad, members, company }: Party, slot: number, compact = false) => {
   const seat = squad?.mates.find((mate) => mate.slot === slot)?.seat,
     name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
-  if (name) return name;
+  if (name) {
+    const known = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
+    const tag = known === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(known) ? ' [' + known + ']' : '';
+    if (tag && compact) {
+      const letters = Array.from(callsigns.segment(name), (letter) => letter.segment);
+      if (letters.length > 8) return letters.slice(0, 7).join('') + '…' + tag;
+    }
+    return name + tag;
+  }
   const member = members?.[slot];
   return member ? memberIdentity(member).call : 'Pad ' + (slot + 1);
 };
+
+// The field pixel font has no brackets. Use the same face as squad radio for a tagged callsign.
+function callsign(
+  run: Party,
+  slot: number,
+  x: number,
+  y: number,
+  color: string,
+  text: ReturnType<typeof fieldPen>['text'],
+  to = false,
+) {
+  const label = callOf(run, slot, true);
+  const prefix = to ? 'TO ' : '';
+  if (!/ \[[A-Z]{4}\]$/u.test(label)) return text(prefix + label.slice(0, to ? 8 : 11), x, y, color);
+  ctx.save();
+  ctx.font = '10px Barlow, sans-serif';
+  [ctx.textAlign, ctx.textBaseline, ctx.fillStyle] = ['left', 'alphabetic', color];
+  ctx.fillText(prefix + label, x, y + 7, to ? 60 : 69);
+  ctx.restore();
+}
 
 /** Whether a soldier takes the player's orders: one of their own crew whom nobody plays. */
 export const obeys = (company: Party['company'], mate: Mate) =>
@@ -199,7 +229,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
       // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
       if (commander(mate) || run.company?.airRoster?.[slot]) mask(at.left + 1, y + 4, rank, tint);
       else box(at.left + 2, y + 3, 2, row - 7, tint);
-      text(callOf(run, slot).slice(0, 11), at.left + 8, y + 4, pointed ? C.hot : C.ice);
+      callsign(run, slot, at.left + 8, y + 4, pointed ? C.hot : C.ice, text);
       if (said?.slot === slot && run.t - said.born < says) {
         const age = run.t - said.born;
         ctx.save();
@@ -229,11 +259,11 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
     text('REVIVES', beside + 17, mid - 3, C.cloud);
     text(String(squad.charges), beside + half - 7, mid - 3, squad.charges ? C.ice : C.warn, 1, 1);
     if (led) {
-      const whom = squad.pointed === null ? 'TO ALL' : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
       bevel(left, tab, half, height, 4, C.ink, open ? '#112733f5' : C.glass, true);
       box(left + 6, tab + 1, 25, 1, squadTint);
       mask(left + 7, mid - 3, emblem, squadTint);
-      text(open ? whom : 'SQUAD', left + 21, mid - 3, C.ice);
+      if (open && squad.pointed !== null) callsign(run, squad.pointed, left + 21, mid - 3, C.ice, text, true);
+      else text(open ? 'TO ALL' : 'SQUAD', left + 21, mid - 3, C.ice);
       if (touch) mask(left + half - 17, mid - 1, chevron(open), squadTint);
       else keycap(pen, mode === 'pad' ? '↓' : fieldKeys(prefs).orders, left + half - 19, mid - 5, squadTint);
     }
@@ -317,8 +347,16 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
         ? { x: car.x, y: aboveHull(car), z: car.z }
         : { x: p.x, y: ground + (fall ? 0.7 : 1.6), z: p.z };
       if (shotClearance(run, g.cam, point) < 0.9999) continue;
+      const name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
+      const tag = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
       people.push({
-        person: { ...badge, id: seat === undefined ? 'pad-' + slot : 'seat-' + seat, name: call, squad: true },
+        person: {
+          ...badge,
+          id: seat === undefined ? 'pad-' + slot : 'seat-' + seat,
+          name: name ?? call,
+          ...(tag !== undefined && { tag }),
+          squad: true,
+        },
         ...(car && { vehicle: car.id }),
         x,
         y: head - (car ? 14 : 0),
@@ -441,7 +479,7 @@ export function drawSuccessors(signal: Signal, run: Run, mode: InputMode) {
         box(left + 6, y + 1, 25, 1, squadTint);
         if (!touch) keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), left + 7, mid - 5, held ? C.blue : C.ice);
         const x = left + (touch ? 12 : 28);
-        text(callOf(run, slot).slice(0, 11), x, mid - 7, held ? C.cloud : C.ice);
+        callsign(run, slot, x, mid - 7, held ? C.cloud : C.ice, text);
         // Another commander's own soldier is theirs to choose first.
         text(held ? `Free in ${Math.ceil(held)} s` : armory.weapon.slice(0, 18), x, mid + 2, held ? C.warn : C.blue);
         box(left + width - 77, mid - 2, 70, 4, '#3a2a2c');

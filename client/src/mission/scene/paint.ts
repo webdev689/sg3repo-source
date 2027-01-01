@@ -7,6 +7,7 @@
 import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
 import { uiEnvelope, uiPaint } from '../../platform/uiMotion.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity as dressedIdentity } from '../../platform/uniformIdentity.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { deploymentTop } from './deploymentHud.ts';
@@ -259,7 +260,7 @@ function aboardFilm(c: Camera, { film, u }: { film: string; u: number }) {
 
 /** The commander and the recruit on the deck, and the Foundries' marks over its table as they talk them over. */
 function vesselPeople(c: Camera, { film, u }: { film: string; u: number }) {
-  const pilot = fieldIdentity(profile),
+  const pilot = dressedIdentity(profile),
     { note, t } = run;
   const spoken = note && reading(run, note);
   const said = note

@@ -1,7 +1,7 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
 import { drawPursuit as drawShiftHunt } from './shiftPredators.ts';
-import { fieldIdentity } from '../../platform/fieldIdentity.ts';
+import { fieldIdentity } from '../../platform/uniformIdentity.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
 import { drawHollow } from '../wreck/hollow.ts';

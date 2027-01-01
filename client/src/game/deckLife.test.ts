@@ -132,3 +132,20 @@ test('a drill, unsigned commander or mismatched cached crew cannot populate an o
   }
   assert.deepEqual(requested, [null, null, 'Iron']);
 });
+
+test('editing a Starfarer outfit while on deck updates that watch without reassigning stations', () => {
+  const life = new DeckLife({ score: () => {} });
+  life.step(members, 63, 13, listener, false, 0);
+  const before = life.fit;
+  const uniform = { outfit: true, headgear: 2 };
+  const dressed = members.map((member, i) => (i === 1 ? { ...member, uniform } : member));
+  life.step(dressed, 63, 13.1, listener, false, 100);
+  assert.equal(life.fit[1]?.uniform, uniform);
+  assert.deepEqual(
+    life.fit.map((member) => member.id),
+    before.map((member) => member.id),
+  );
+  assert.equal(life.fit[2], before[2]);
+  life.step(members, 63, 13.2, listener, false, 200);
+  assert.deepEqual(life.fit, before);
+});

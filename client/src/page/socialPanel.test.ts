@@ -76,9 +76,10 @@ test('Game is instance membership, without NPC squad slots, duplicates or offlin
     assert.ok(Object.values(socialOptions(roster, key, true)).every(Boolean));
 });
 
-test('Deferred Union is distinct from an empty service and supports offline members just like Friends', () => {
+test('Union registry is reachable alongside the Group Finder and supports offline members just like Friends', () => {
   assert.equal(socialPanel().match(/data-group=/gu)?.length, 3);
-  assert.match(groupList(socialView(home), 'union'), /Coming soon/);
+  assert.match(groupList(socialView(home), 'union'), /Union registry/);
+  assert.match(socialPanel(), /data-group="union"[\s\S]*soList[\s\S]*id="unionOpen"/);
   assert.match(groupList(socialView({ ...home, union: [] }), 'union'), /No Union members/);
   const roster = socialView({ ...home, friends: [offline, online], union: [offline, online] });
   for (const key of ['friends', 'union'] as const) {

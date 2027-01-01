@@ -1,3 +1,4 @@
+import type { UnionDeck } from './unionDeck.ts';
 import { engraveRow, nameRows } from './courtMonument.ts';
 import { courtLights } from './courtLamps.ts';
 import { movingSurfaces } from './courtIndustry.ts';
@@ -358,9 +359,24 @@ export async function raumDraw(
     }
     return targets;
   }
+  let detail: GPUBuffer | undefined;
+  let uploaded: Float32Array | undefined;
+  let cabin: { deck: UnionDeck; mesh: GPUBuffer } | undefined;
+  function loadCabin(deck?: UnionDeck) {
+    if (cabin?.deck === deck) return;
+    cabin?.mesh.destroy();
+    cabin = undefined;
+    if (!deck) return;
+    const mesh = pack(deck.vertices.byteLength, buffersFlag.vertex);
+    device.queue.writeBuffer(mesh, 0, deck.vertices);
+    cabin = { deck, mesh };
+  }
   /** Lets go of the screen-sized targets, about 36 bytes a pixel, once the court is left: the next frame fits them
    *  again. The scene itself is kept, so a return is instant. */
   function release() {
+    detail?.destroy();
+    detail = uploaded = undefined;
+    loadCabin();
     targets?.samples.destroy();
     targets?.scene.destroy();
     targets?.z.destroy();
@@ -392,14 +408,18 @@ export async function raumDraw(
     figures: readonly CourtFigure[] = [],
     conversationStart = 0,
     crowd?: readonly ResidentFrame[],
+    deck?: UnionDeck,
+    extra?: Float32Array,
   ) {
     const aspect = target.width / target.height,
       tan = courtTan(cam, aspect);
     const buffers = fit(target.width, target.height);
+    loadCabin(deck);
     const clouded = t > CLOUDS[0] && t < CLOUDS[1];
     poses.clear();
     draws.length = 0;
     city.parts.forEach((part, i) => {
+      if (deck) return;
       const pose = motion(part, t, cam);
       if (!pose) return;
       // A lamp or a halo that rides the part reaches further than the part does.
@@ -409,7 +429,7 @@ export async function raumDraw(
       if (pose !== rest) model(i + 1, pose, part);
     });
     sorties.length = 0;
-    relief(city.pulse, t, steady, (index, slot, pose, damage) => {
+    relief(deck ? undefined : city.pulse, t, steady, (index, slot, pose, damage) => {
       poses.set(reliefSlots[slot]!.id, pose);
       const part = flights[index]!;
       if (!visible(part, pose, cam, aspect, tan)) return;
@@ -442,9 +462,10 @@ export async function raumDraw(
         [48, 64],
       );
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
-    if (t >= 52.5) lights(params, poses, cam);
-    const drops = weather(params, city.pulse, t, steady);
-    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd, steady);
+    if (t >= 52.5) (deck?.lights ?? lights)(params, poses, cam);
+    const drops = weather(params, deck ? undefined : city.pulse, t, steady);
+    if (deck) params.set(deck.sky, 156);
+    const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd, steady, !!deck);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);
@@ -459,7 +480,7 @@ export async function raumDraw(
       pass.setPipeline(bodies);
       pass.setBindGroup(0, casters);
       pass.setVertexBuffer(0, mesh);
-      for (const { first, count } of moving) pass.draw(count, 1, first);
+      if (!deck) for (const { first, count } of moving) pass.draw(count, 1, first);
       if (batch.solid > batch.cut) {
         pass.setVertexBuffer(0, flat);
         pass.draw(batch.solid - batch.cut, 1, batch.cut);
@@ -484,7 +505,8 @@ export async function raumDraw(
     });
     pass.setPipeline(opaque);
     pass.setBindGroup(0, surfaces[0]!);
-    pass.setVertexBuffer(0, mesh);
+    pass.setVertexBuffer(0, cabin?.mesh ?? mesh);
+    if (deck) pass.draw(deck.vertices.length / 12);
     for (const i of draws) {
       const part = city.parts[i]!;
       pass.draw(part.count, 1, part.first, i + 1);
@@ -492,6 +514,19 @@ export async function raumDraw(
     for (let i = 0; i < sorties.length; i += 2) {
       const part = flights[sorties[i]!]!;
       pass.draw(part.count, 1, part.first, sorties[i + 1]);
+    }
+    // Local three-dimensional fittings and moving district geometry use the
+    // same depth, lettering atlas and light pass as the surrounding district.
+    if (extra?.length) {
+      if (!detail || detail.size < extra.byteLength) {
+        detail?.destroy();
+        detail = pack(2 ** Math.ceil(Math.log2(extra.byteLength)), buffersFlag.vertex);
+      }
+      // Editor and escort meshes are immutable between changes.
+      if (uploaded !== extra) device.queue.writeBuffer(detail, 0, extra);
+      uploaded = extra;
+      pass.setVertexBuffer(0, detail);
+      pass.draw(extra.length / 12);
     }
     pass.setVertexBuffer(0, flat);
     if (batch.solid) pass.draw(batch.solid);

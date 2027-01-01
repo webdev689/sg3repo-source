@@ -1,5 +1,7 @@
 // Commander v5's character renderer. Preserve art-space units, bone projection, pixel-depth ownership
 // and palette math so each native frame can be checked against its original 96×80 cell.
+import type { Sigil } from '../../../../shared/union/types.ts';
+import { unionCoat } from './unionCoat.ts';
 import { garmentOf } from './attire.ts';
 import { nativeHead, pivot, type Clip, type Limb, type Pose, type Rig, type Uniform, type Vec } from './native.ts';
 type Paint = (u: number, k: number, edge: number, along: number, x: number, y: number) => number;
@@ -51,11 +53,11 @@ export function fabrics(data: Rig, outfit: number) {
 
 /** One Commander. Combat and the wake sequence can supply poses on the same joints. */
 // prettier-ignore
-export function character(data:Rig,opt:Uniform) {
+export function character(data:Rig,opt:Uniform,mark?:Sigil) {
  const {bones,ramps,timing,boots,crew}=data
  const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit)
  const leather=palette(...ramps.leather)
- const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=garmentOf(o),skin=data.skin[opt.tone]!.map(row=>pack(...row))
+ const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=mark?unionCoat(mark):garmentOf(o),skin=data.skin[opt.tone]!.map(row=>pack(...row))
  const long=I||!!M?.lining,padded=B||M?.padded
  const heads = new Map<number, Uint32Array>()
  return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,fit?:Fitting){

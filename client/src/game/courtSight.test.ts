@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { courtSight, courtObstructed } from '../gpu/courtSight.ts';
+import { unionStop, unionmaster, counter } from '../gpu/unionAvenue.ts';
 import { avenues, expandCourt } from '../gpu/districts.ts';
 import { shipName, shuttleName, type City, type Part } from '../gpu/raumData.ts';
 import { clear, goals, CourtGuide } from './courtGuide.ts';
@@ -199,8 +200,15 @@ if (stage)
     const actors = scene.people.map(courtResident);
     assert.deepEqual(
       actors.filter(canAddress).map(({ id }) => id),
-      staff.map(({ id }) => id),
+      [...staff.map(({ id }) => id), unionmaster],
     );
+    const registry = scene.people.find(({ id }) => id === unionmaster)!;
+    assert.equal(registry.role, 'Unionmaster');
+    assert.deepEqual(registry.track[0]!.slice(0, 2), [counter.x, counter.z]);
+    assert.ok(reached.has(unionStop.x + '/' + unionStop.z), 'the walk from Arrivals reaches Iona');
+    assert.ok(clear(scene.blocks, unionStop.x, unionStop.z));
+    assert.ok(!clear(scene.blocks, counter.x, counter.z), 'the Unionmaster stays behind the counter');
+    assert.equal(courtObstructed(sight, unionStop.x, unionStop.z, counter.x, counter.z), false);
     for (const index of avenues.keys()) {
       const entrance = { x: index % 2 ? 15.5 : -15.5, z: index < 2 ? -20.65 : 20.65 };
       const crowd = new CourtCrowd({ ...scene, people: actors });

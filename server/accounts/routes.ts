@@ -1,3 +1,4 @@
+import { unions } from './unions.ts';
 /**
  * The web API's routes as one table: each declares its method, its path, who may ask (`auth`), which of Cloudflare's
  * counts by address it meets first, its limits in the order they count, and the one answer it runs. `api.ts` holds
@@ -187,6 +188,7 @@ export const ROUTES: readonly Route[] = [
     answer: deleteCommander,
   },
   // Asked as a counter or the Commander ID opens and for each order there: nothing here is counted in the database.
+  { method: 'POST', path: '/v1/union', auth: 'live', atCloudflare: 'tokens', limits: [], answer: unions },
   { method: 'POST', path: '/v1/crew', auth: 'live', atCloudflare: 'tokens', limits: [], answer: crew },
   {
     method: 'POST',
