@@ -55,10 +55,14 @@ const openExchange = (pair: string) => `EXISTS (SELECT 1 FROM command_radio AS o
       WHERE opening.id = ${pair} AND opening.sent_at > ?2 - 900000)
     AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
       WHERE hidden.reporter = ?1 AND turn.exchange_id = ${pair})`;
-const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1
-     AND pilot IN (json_extract(voice.context,'$.invite'),json_extract(voice.context,'$.citation')) AND (muted=1 OR bond='blocked'))
-    AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
-    AND (muted = 1 OR bond = 'blocked'))
+// Include everyone named in the reply at write and read time. One list keeps
+// SQLite looking up (account_id, pilot) instead of scanning every contact.
+const audiblePilots = (context: string, seats: string) => `NOT EXISTS (
+    SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (
+      VALUES ${seats}, (json_extract(${context},'$.invite')), (json_extract(${context},'$.citation'))
+      UNION ALL SELECT value FROM json_each(${context},'$.roster')
+    ) AND (muted = 1 OR bond = 'blocked'))`;
+const audible = `${audiblePilots('voice.context', '(voice.pilot), (voice.peer)')}
     AND (voice.exchange_id IS NULL OR (${openExchange('voice.exchange_id')}))`;
 
 // Only the newest human message can invite a reply. Never wake a full roster for a sender
@@ -144,7 +148,7 @@ export function radioTarget(line: string) {
   // mention to a bare callsign, and ignore ordinary messages between players.
   const mentions = new Set([...line.matchAll(/@(\w+)/g)].map((match) => match[1]!));
   if (mentions.size > 1) return null;
-  const first = /^(?:(?:hey|hello|hi|yo|o7)[,\s]+)?(\w+)\b/.exec(line)?.[1];
+  const first = /^(?:(?:hey|hello|hi|yo|o7|(?:good )?(?:morning|afternoon|evening))[,\s]+)?(\w+)\b/.exec(line)?.[1];
   const lastName = /,\s*(\w+)[!.?]*$/.exec(line)?.[1];
   const target = mentions.size ? [...mentions][0] : [first, lastName].find((word) => word && pilotNames.has(word));
   return target && !pilotNames.has(target) ? null : target;
@@ -191,7 +195,13 @@ export async function radio(
   const spoken =
     personal &&
     !!target &&
-    !new RegExp('@|^(?:(?:hey|hello|hi|yo|o7)\\W+)?' + target + '\\W*(?:[,:!?]|$)|, *' + target + '\\W*$').test(line);
+    !new RegExp(
+      '@|^(?:(?:hey|hello|hi|yo|o7|(?:good )?(?:morning|afternoon|evening))\\W+)?' +
+        target +
+        '\\W*(?:[,:!?]|$)|, *' +
+        target +
+        '\\W*$',
+    ).test(line);
   const prior =
     answer &&
     heard.find(
@@ -264,10 +274,15 @@ export async function radio(
           ...(card?.reference && { reference: card.reference }),
         }
       : undefined;
+    const discussing = thread?.topic === 'mission';
+    const query = missionAsk(prompt, discussing, speaker.name);
+    // A crew check during a briefing is a follow-up, not an invitation.
     const invitation =
-      personal && !clears(prompt) ? await recruit(database, account, now, speaker, roster, prompt, thread) : undefined;
+      personal && !(discussing && query?.topic === 'team') && !clears(prompt)
+        ? await recruit(database, account, now, speaker, roster, prompt, thread)
+        : undefined;
     join = invitation?.join;
-    const question = !invitation && missionAsk(prompt, thread?.topic === 'mission', speaker.name);
+    const question = !invitation && query;
     const view = question
       ? await missionView(
           database,
@@ -290,7 +305,7 @@ export async function radio(
       !view?.assignment &&
       !view?.deployed &&
       thread?.topic !== 'mission' &&
-      tripQuestion(prompt);
+      tripQuestion(prompt, speaker.name);
     if (personal && !invitation && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
       letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
@@ -302,7 +317,12 @@ export async function radio(
       reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
     } else {
       reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
-      context = turn ? JSON.stringify(turn.thread) : null;
+      if (turn) {
+        const rosterReply = personal && question && question.topic === 'team' && turn.thread.topic === 'mission';
+        context = JSON.stringify(
+          rosterReply ? { ...turn.thread, roster: eligible.map((person) => person.id) } : turn.thread,
+        );
+      }
     }
   } else if (returning) {
     speaker = returning;
@@ -358,9 +378,7 @@ export async function radio(
      SELECT ?6, room, audience, ?7, ?8, ?9, ?2, ?10, ?11, ?13, ?14, ?15, ?16 FROM (${member})
      WHERE room = ?4 AND audience IS ?5 AND ${listening}
        ${letter ? unchangedNotes : ''}
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1
-         AND pilot IN (?7,?14,json_extract(?13,'$.invite'),json_extract(?13,'$.citation'),?18)
-         AND (muted = 1 OR bond = 'blocked'))
+       AND ${audiblePilots('?13', '(?7), (?14), (?18)')}
        AND (coalesce(json_extract(?13,'$.initiative'),0)=0 OR
          (json_extract(?4,'$[0]')='attachment' AND json_extract(?4,'$[1]')=?1 AND ?5 IS NULL
           AND NOT EXISTS (SELECT 1 FROM command_preferences WHERE account_id=?1 AND invites=0)

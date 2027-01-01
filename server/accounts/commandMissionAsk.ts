@@ -2,6 +2,8 @@
 // Only short replies to a briefing may inherit its meaning. An ordinary noun is never an order.
 import { challenges } from '../../shared/commanders.ts';
 import type { MissionKind } from '../../shared/rooms/rally.ts';
+import { pilotNames } from './commandPopulation.ts';
+import { asksRoster } from './commandCooperation.ts';
 import { normalize, privateData, people } from './commandCasualRead.ts';
 
 type Topic =
@@ -158,18 +160,29 @@ const kinds = new Map<string, MissionKind>([
 ]);
 const proposal =
   /^(?:(?:can|could|should|shall) we |let'?s |(?:what|how) about |are we (?:playing|running|doing|taking) |i(?:'d| would) (?:prefer|rather) |i (?:meant|mean|want|prefer) |switch to |try |go with |make it |on )?(?:run |play |take |do |go for |try |switch to )?(?:a |an |the )?(operation|op|defen[cs]e|expedition|conquest|easy|normal|hard|brutal|grim)(?: on (easy|normal|hard|brutal|grim))?(?: instead| then)?$/;
-export function missionAsk(input: string, continuing = false, name?: string): MissionAsk | undefined {
-  if (privateData.test(input) || people.test(input)) return;
-  let line = normalize(input).replace(
-    /^(?:hello|hi|o7|hey there|guys|squad|team|everyone|commander|alright|and|but|remind me|can you tell me|do you know)[, !.]+/,
-    '',
-  );
-  if (name && line.startsWith(name.toLowerCase()) && /[, !.:]/.test(line.charAt(name.length)))
-    line = line.slice(name.length).replace(/^[, !.:]+/, '');
-  line = line
+export function squadWords(input: string, name?: string) {
+  // Read the original callsign before slang expansion (U_, R_) or letter compression (GlassSun).
+  let words = input.slice(0, 240).toLowerCase().trim().replace(/\s+/g, ' ');
+  const addressed = (who: string) => (name ? who === name.toLowerCase() : pilotNames.has(who));
+  const opening =
+    /^(?:(?:he+y+(?: there)?|yoo?|hello|hi|o7|(?:good )?(?:morning|afternoon|evening)|commander)[, !.?:]+)?(\w+)[, !.?:]+/.exec(
+      words,
+    );
+  const closing = /, *(\w+)[!.?]*$/.exec(words);
+  if (opening && addressed(opening[1]!)) words = words.slice(opening[0].length);
+  else if (closing && addressed(closing[1]!)) words = words.slice(0, closing.index);
+  return normalize(words)
+    .replace(
+      /^(?:hello|hi|o7|(?:good )?(?:morning|afternoon|evening)|hey there|guys|squad|team|everyone|commander|alright|and|but|remind me|can you tell me|do you know)[, !.?:]+/,
+      '',
+    )
     .replace(/^(?:so|hey|and|ok|okay|guys|team|squad|everyone|commander|alright)[, !.]+/, '')
     .replace(/^(?:no|nah|nope)[, ]+(?=i (?:meant|mean|want|prefer) )/, '')
     .replace(/\b(dropp|runn|tak|go|do|play|head|deploy|land)in'?(?= |$)/g, '$1ing');
+}
+export function missionAsk(input: string, continuing = false, name?: string): MissionAsk | undefined {
+  if (privateData.test(input.toLowerCase()) || people.test(input.toLowerCase())) return;
+  const line = squadWords(input, name);
   if (!line) return;
   const short = line.replace(
     /(?:[, ]+(?:again|for us|tonight|today|this time|right now|then|next up|next|guys|team|please|here|now))+$/,
@@ -179,6 +192,7 @@ export function missionAsk(input: string, continuing = false, name?: string): Mi
 }
 
 function read(line: string, continuing: boolean): MissionAsk | undefined {
+  if (continuing && asksRoster(line)) return { topic: 'team' };
   if (squadQuestion(line)) return { topic: 'brief' };
   if (/^what(?:'re| are)? we (?:going to do|doing)$/.test(line)) return { topic: continuing ? 'objective' : 'brief' };
   if (/^what(?:'s| is) (?:the|our) (?:move|play)(?: for (?:the|this|our) (?:drop|mission|run))?$/.test(line))

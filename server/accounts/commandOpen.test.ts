@@ -446,6 +446,35 @@ test('Company radio answers the squad question from the room, refreshes it and n
   assert.equal(agreement, null);
 });
 
+test('a missing room read cannot turn a locked drop into a new suggestion or break a crew follow-up', async () => {
+  const { user, deps, rows } = await channel();
+  const one = await user('Tess');
+  await one.join(227);
+  let online = true;
+  Object.assign(deps, {
+    readMission: () => {
+      if (!online) return Promise.reject(Error('no current room'));
+      return Promise.resolve({ stage: 'locked', kind: 'expedition', level: 3, at: 'juniper/sower-fen' });
+    },
+  });
+  assert.match(
+    (await one.say('Morning Voss, what op are we taking on?')).text,
+    /Expedition.*Sower Fen.*Brutal.*locked in/,
+  );
+  assert.match((await one.say('Who’s in?')).text, /medic/i);
+  assert.match((await one.say('Why that one?')).text, /briefing.*entry pad/);
+  online = false;
+  for (const line of ['Is it locked in?', 'Where are we dropping?', 'Why?', 'Lock it in.']) {
+    const answer = await one.say(line);
+    assert.match(answer.text, /can’t confirm/, line);
+    assert.doesNotMatch(answer.text, /Sower Fen|Just my pick|locked in|I’d drop/);
+  }
+  online = true;
+  assert.match((await one.say('Where to?')).text, /Sower Fen/);
+  assert.equal(await rows('command_flights'), 0);
+  assert.equal(await one.memory(227), undefined);
+});
+
 test('an ambiguous trip question recalls a private destination until the squad has a mission', async () => {
   const { user, deps } = await channel();
   const one = await user('Mara');
@@ -460,4 +489,70 @@ test('an ambiguous trip question recalls a private destination until the squad h
     readMission: () => Promise.resolve({ stage: 'locked', kind: 'hold', level: 1, at: 'juniper/sower-fen' }),
   });
   assert.match((await one.say('Where are we heading?')).text, /Sower Fen/);
+});
+
+test('muting a wingmate hides earlier recruitment and mission rosters that name them', async () => {
+  const { user, database, ask } = await channel();
+  const owner = await user('Lane');
+  await owner.join(227);
+  await owner.join(226);
+  await owner.join(225);
+  const list = await owner.say('@Voss Show me the roster.');
+  const team = await owner.say('@Voss Who is coming with us?');
+  for (const [line, topic] of [
+    [list, 'recruit'],
+    [team, 'mission'],
+  ] as const) {
+    assert.match(line.text, /GlassBolt/);
+    const row = await database
+      .prepare('SELECT context FROM command_radio WHERE id=?1')
+      .bind(line.id)
+      .first<{ context: string }>();
+    assert.ok(row);
+    const context = JSON.parse(row.context) as { topic: string; roster: string[] };
+    assert.equal(context.topic, topic);
+    assert.ok(context.roster.includes('p225') && context.roster.includes('p226'));
+  }
+  await database
+    .prepare("INSERT INTO command_contacts(account_id,pilot,muted) VALUES(?1,'p226',1)")
+    .bind(owner.id)
+    .run();
+  const feed = await owner.read();
+  assert.ok(!feed.lines.some((line) => line.id === list.id || line.id === team.id));
+  for (const id of [list.id, team.id]) {
+    const report = await ask('POST', '/v1/chat/report', {
+      token: owner.token,
+      body: { channel: 'company', scope: feed.scope, id },
+    });
+    assert.equal(report.status, 404);
+  }
+  assert.doesNotMatch((await owner.say('@Voss Who is joining with us?')).text, /GlassBolt/);
+});
+
+test('a wingmate blocked during a mission lookup cannot be named in a new roster reply', async () => {
+  const { user, deps, database, clock } = await channel();
+  const owner = await user('Mara');
+  await owner.join(227);
+  await owner.join(226);
+  let calls = 0;
+  Object.assign(deps, {
+    readMission: async () => {
+      if (++calls === 1)
+        await database
+          .prepare("INSERT INTO command_contacts(account_id,pilot,bond) VALUES(?1,'p226','blocked')")
+          .bind(owner.id)
+          .run();
+      return null;
+    },
+  });
+  const source = await owner.send('@Voss Who is coming with us?');
+  clock.now += 7600;
+  const feed = await owner.read();
+  assert.equal(calls, 1);
+  assert.ok(!feed.lines.some((line) => line.source === source));
+  assert.equal(await database.prepare('SELECT 1 FROM command_radio WHERE source=?1').bind(source).first(), null);
+  clock.now += 1500;
+  const refreshed = (await owner.read()).lines.find((line) => line.source === source);
+  assert.ok(refreshed);
+  assert.doesNotMatch(refreshed.text, /GlassBolt/);
 });

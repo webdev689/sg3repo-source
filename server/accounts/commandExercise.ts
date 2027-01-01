@@ -2,8 +2,7 @@
 // generator for the selected day. No simulated orders enter the live service.
 import { begin } from '../../shared/war/war.ts';
 import { identity } from './commandPopulation.ts';
-import { normalize } from './commandCasualRead.ts';
-import { missionAsk } from './commandMissionAsk.ts';
+import { missionAsk, squadWords } from './commandMissionAsk.ts';
 import { briefing, type MissionFocus } from './commandMission.ts';
 import type { Notebook, Thought } from './commandOpen.ts';
 import { fitBook, switchTopic } from './reasoning/bridge.ts';
@@ -12,8 +11,10 @@ import { conceptForget } from './commandConcept.ts';
 
 // A remembered destination can explain an otherwise ambiguous question.
 // A drop, landing or mission question still asks for the squad's orders.
-export function tripQuestion(line: string) {
-  return /^where(?:'re| are| should| do| will| shall)? we (?:going|heading|headed)(?: to)?$/.test(normalize(line));
+export function tripQuestion(line: string, name?: string) {
+  return /^where(?:'re| are| should| do| will| shall)? we (?:going|heading|headed)(?: to)?$/.test(
+    squadWords(line, name),
+  );
 }
 export function hasTrip(book: Notebook) {
   return facts12(book).some(
@@ -23,7 +24,7 @@ export function hasTrip(book: Notebook) {
 export function exerciseMission(book: Notebook, line: string, focus?: MissionFocus): Thought | undefined {
   const person = identity(book.pilot);
   const ask = missionAsk(line, !!focus, person.name);
-  if (!ask || (!focus && ask.topic === 'site' && tripQuestion(line) && hasTrip(book))) return;
+  if (!ask || (!focus && ask.topic === 'site' && tripQuestion(line, person.name) && hasTrip(book))) return;
   const reply = briefing(person, ask, { fronts: begin(book.day * 24).fronts }, focus);
   switchTopic(book);
   conceptForget(book.facts);

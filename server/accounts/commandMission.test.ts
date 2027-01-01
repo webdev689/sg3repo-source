@@ -24,6 +24,8 @@ test('the whole squad question wins over the salutation, equipment and sendoff',
     question,
     'What mission are we taking on?',
     'Hey Voss, what mission are we going to do?',
+    'Good morning, Voss. What op are we taking on?',
+    'Evening, what mission are we running?',
     'What’s our next mission?',
     'What are we running?',
     'What mission we takin on tonight?',
@@ -66,6 +68,7 @@ test('the whole squad question wins over the salutation, equipment and sendoff',
     'No hard',
     'no defense',
     'hey',
+    'Good morning Voss.',
     'That was hard.',
     'What did we agree on?',
     'Ready to drop?',
@@ -165,4 +168,46 @@ test('the orders and follow-ups stay within radio limits on every landing site a
       }
   }
   assert.deepEqual([...bad].slice(0, 4), []);
+});
+
+test('missing, late and malformed orders stay distinct from an empty briefing', async () => {
+  const {
+    deps: { database },
+    clock,
+  } = accounts();
+  const room = '["company","abc"]';
+  const offered = { stage: 'locked', kind: 'hold', level: 2, at: 'juniper/sower-fen' } as const;
+  const check = (read?: Parameters<typeof missionView>[7]) =>
+    missionView(database, clock.now, 'company', room, 'ada', false, undefined, read);
+  for (const response of [
+    { ...offered, stage: 'unknown' },
+    { ...offered, at: undefined },
+    { ...offered, kind: 'bad' },
+    { ...offered, level: 55 },
+  ]) {
+    const view = await check(() => Promise.resolve(response as unknown as typeof offered));
+    assert.equal(view.unavailable, true);
+    assert.equal(view.assignment, null);
+    assert.match(briefing(voss, { topic: 'status' }, view).text, /can’t confirm/);
+  }
+  assert.equal((await check()).unavailable, true);
+  const timeout = await check(() => new Promise(() => {}));
+  assert.equal(timeout.unavailable, true);
+  assert.equal((await check(() => Promise.resolve(null))).unavailable, undefined);
+  assert.deepEqual((await check(() => Promise.resolve({ ...offered, receipt: 'extra' }))).assignment, offered);
+});
+
+test('resolve all 500 callsigns before casual spelling and repeated-letter corrections', () => {
+  for (let id = 0; id < 500; id++) {
+    const { name } = identity(id);
+    for (const line of [
+      'Hey ' + name + ', what mission are we taking on?',
+      'Morning ' + name + ', what op are we running?',
+      'Which mission are we taking on, ' + name + '?',
+    ]) {
+      assert.equal(missionAsk(line, false, name)?.topic, 'brief', line);
+      assert.equal(missionAsk(line)?.topic, 'brief', line);
+    }
+  }
+  assert.equal(missionAsk('Hey U_Flint, what mission are we taking on?', false, 'Voss'), undefined);
 });

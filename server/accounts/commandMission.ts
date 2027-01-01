@@ -28,7 +28,18 @@ export function validFocus(value: unknown): value is MissionFocus {
     value[1] < challenges.length
   );
 }
+export function validOrder(order: RadioMission | null | undefined): order is RadioMission {
+  return (
+    !!order &&
+    typeof order.at === 'string' &&
+    hasGround(order.at) &&
+    validFocus([order.kind, order.level]) &&
+    ['selected', 'locked', 'refused', 'active'].includes(order.stage)
+  );
+}
 export interface MissionView {
+  unavailable?: boolean;
+  checkingOrder?: boolean;
   assignment?: RadioMission | null;
   fronts?: readonly Front[];
   deployed?: boolean;
@@ -97,7 +108,7 @@ function frontFor(speaker: Speaker, fronts: readonly Front[], kind: MissionKind)
 }
 export function briefing(speaker: Speaker, ask: MissionAsk, view: MissionView, prior?: MissionFocus) {
   const picked = view.assignment;
-  const actual = picked && validFocus([picked.kind, picked.level]) && hasGround(picked.at) ? picked : null;
+  const actual = validOrder(picked) ? picked : null;
   const alternative = ask.topic === 'alternative';
   const base = actual?.kind ?? prior?.[0] ?? preferred(speaker);
   const kind = actual?.kind ?? ask.kind ?? (alternative ? order[(order.indexOf(base) + 1) % order.length]! : base);
@@ -123,6 +134,15 @@ export function briefing(speaker: Speaker, ask: MissionAsk, view: MissionView, p
   }
   if (!actual && view.deployed)
     return reply('The crew’s already committed. I can’t see the orders right now. Check the mission on your wrist.');
+  // A failure to read the room never cancels an order. Keep ordinary advice
+  // available when no previous confirmed order is in play.
+  if (
+    !actual &&
+    ((picked !== undefined && picked !== null) ||
+      (view.unavailable &&
+        (view.checkingOrder || ask.topic === 'status' || ask.topic === 'accept' || ask.topic === 'next')))
+  )
+    return reply('I can’t confirm our orders right now. Check the briefing at the galaxy console.');
   const front = actual ? undefined : frontFor(speaker, view.fronts ?? [], kind);
   const site = actual?.at ?? front?.region;
   const place = site ? siteAt(site) : undefined;
