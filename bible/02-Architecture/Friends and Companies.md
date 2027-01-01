@@ -179,7 +179,10 @@ also take over. A succession keeps the ship and history. A final departure disso
 Writs stay with the individual who earned them. Players and pilots can volunteer Credits to the next
 6,000-Credit hull or either refit for 2,400 and 4,800 Credits. There is no withdrawal. A donated fitting
 belongs to the Union even after its donor leaves. Rearrangement, storing, lighting and paint are free.
-The map and the counter remain accessible from the central aisle. A position lease expires after 100
+The counter sells through the faction vendors' own panels. The galaxy map is the vessel's table, cut from the bridge's
+mesh (`gpu/unionCabin.ts`), with the same map, controls and glass (`game/frigateChart.ts`). Anyone aboard opens it at
+the table. Its Union panel holds the officers' orders ([[Unions Use the Faction Counter and the Vessel's Map]]).
+Both remain accessible from the central aisle. A position lease expires after 100
 seconds. Changing the register forces a full membership read before a walking update is accepted.
 With no Union screen open, a page names the revision it has. The answer is then short: that nothing has
 changed and, aboard, who stands where. The whole register is over 100 KB, so only a change is worth it.

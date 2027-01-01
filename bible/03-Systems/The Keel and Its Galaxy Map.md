@@ -99,3 +99,5 @@ What a commander can use aboard is in [[The Vessel's Stations]].
   On an explicit warp the chart folds into the emitter over 0.78 seconds. The request goes out once the
   bridge is visible and the commander still has control at the original berth. The room's orbit change
   starts the flight. Reduced motion skips the lens movement.
+  The same table stands on a Union frigate's deck. Its warp moves the frigate, and a Union panel (U) sets the home port
+  and calls a rally ([[Unions Use the Faction Counter and the Vessel's Map]]). Missions are planned on the vessel.
