@@ -61,17 +61,21 @@ export function assignedPilots(people: readonly Pick<Visitor, 'id'>[]): string[]
   return people.flatMap(({ id }) => (id.startsWith('ai:') ? [id.slice(3)] : []));
 }
 
+function pilotLook(pilot: Pilot) {
+  const look = commanderLook(pilot.seed);
+  return pilot.outfit === undefined ? look : style({ ...look, outfit: pilot.outfit });
+}
+
 export function visiting(
   pilot: Pilot,
 ): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account' | 'title' | 'glyph'> {
-  const look = commanderLook(pilot.seed);
   const title = titleOf(pilot.title);
   return {
     id: 'ai:' + pilot.id,
     account: null,
     name: pilot.name,
     level: pilot.level,
-    look: pilot.outfit === undefined ? look : style({ ...look, outfit: pilot.outfit }),
+    look: pilotLook(pilot),
     ...(title && { title: title.name }),
     ...(pilot.glyph && { glyph: pilot.glyph }),
   };
@@ -132,7 +136,7 @@ export function pilotDisplays(watch: Watch): Displays {
     changed = true;
     next[pilot.id] = {
       alias: pilot.name,
-      look: visiting(pilot).look,
+      look: pilotLook(pilot),
       foundry: pilot.pledge,
       vessel: pilot.vessel,
       modules: pilot.modules,
