@@ -207,3 +207,19 @@ fn a_flag_lead_charges_only_the_difference_and_supplies_never_revive_a_broken_ar
         assert_eq!(fight.exit.phase, Exit::Ready);
     });
 }
+
+#[test]
+fn a_relief_team_respects_the_locked_front_and_fleetfall() {
+    change(&mut starting(1), |fight, _| {
+        flags(fight, 1);
+        let target = fight.posts[1].at;
+        assert_eq!(fight.relief_post(target, 2.), Some(target));
+        assert_eq!(fight.relief_post(fight.posts[4].at, 2.), None);
+        fight.theater.event = 2;
+        fight.theater.target = 1;
+        fight.theater.impact = false;
+        assert_eq!(fight.relief_post(target, 2.), None);
+        fight.theater.impact = true;
+        assert_eq!(fight.relief_post(target, 2.), Some(target));
+    });
+}

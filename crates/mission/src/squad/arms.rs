@@ -327,10 +327,11 @@ impl Run {
         self.enemy_sound(fx, x, z);
         if let Some(index) = shot.foe {
             let foe = &self.host[index];
-            let (alive, x, y, z) = (foe.hp > 0., foe.x, foe.lift, foe.z);
+            let (before, x, y, z) = (foe.hp, foe.x, foe.lift, foe.z);
             let harm = crate::outgoing::mission_damage(foe, shot.power);
             self.bullet_hit(index, gun, harm, shot.part, shot.at);
-            if alive
+            self.record_contact(index, before);
+            if before > 0.
                 && self.host[index].hp <= 0.
                 && let Some(squad) = self.squad.as_mut()
             {

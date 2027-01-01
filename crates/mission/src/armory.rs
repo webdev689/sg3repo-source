@@ -157,6 +157,11 @@ impl Loadout {
         self.foundry
     }
 
+    /// Both cadence variants use the same model on the field.
+    pub(crate) const fn frame_id(self) -> u32 {
+        self.variant / 2 + 1
+    }
+
     /// The metres it is made for, and what one round of it does there, in the armory's points.
     pub(crate) fn reach(self) -> f64 {
         self.stats().range

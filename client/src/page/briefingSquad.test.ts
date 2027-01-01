@@ -413,3 +413,29 @@ test('the briefing shows an equipped box stack or one drone per soldier', () => 
     assert.doesNotMatch(shown, /Medpatches/);
   }
 });
+
+test('an AI is labeled on an open pad and remains replaceable by a selected soldier', () => {
+  const guest = {
+    name: 'Tessa Reed',
+    call: 'AI Gale',
+    faction: 'Jovian',
+    seed: 23,
+    points: 4,
+    gun: { foundry: 'Jovian', variant: 5, sight: 1, tuning: {} },
+    field: null,
+    relief: { id: 'p42', role: 'Scout', trait: 'Bold', kit: 3 },
+  } as const;
+  const owner: Mate = {
+    ...{ name: 'Mariner', leads: true, down: false, ready: false, mark: null, squad: [], relief: [guest] },
+    at: 'console',
+  };
+  const company: BriefCompany = { mates: [owner], you: 0, locked: false, flown: null, refused: null, plan: null };
+  const crew = crewOf(['a']);
+  const show = (pads: Pads) => squadPanel(menu, crew, pads, { spots: spotsOf(company) });
+  const open = padsOf(crew);
+  assert.match(show(open), /Pad <\/span>2 \/ AI Scout.*AI Gale.*Legendary/s);
+  const placed = put(open, 'd');
+  assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ AI Scout/s);
+  assert.equal(show(placed).match(/AI Scout/g)?.length, 1);
+  assert.doesNotMatch(show(padsOf(crew, ['a', 'd', 'e', 'f'])), /AI Scout/);
+});

@@ -59,7 +59,12 @@ export async function companyOf(database: Db, account: string): Promise<Company 
  *  lead; its last member's row goes with it. */
 const afterLeaving = (database: Db, company: string) => [
   database
-    .prepare('DELETE FROM companies WHERE id = ?1 AND (SELECT COUNT(*) FROM company_members WHERE company_id = ?1) < 2')
+    .prepare(
+      `DELETE FROM companies WHERE id = ?1 AND (SELECT COUNT(*) FROM company_members WHERE company_id = ?1) < 2
+       AND NOT EXISTS (SELECT 1 FROM command_hosts h JOIN company_members m
+         ON m.company_id = h.company_id AND m.account_id = h.account_id
+         WHERE h.company_id = ?1 AND h.account_id = companies.leader_id)`,
+    )
     .bind(company),
   database
     .prepare(

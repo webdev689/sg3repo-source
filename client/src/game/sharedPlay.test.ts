@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Start } from '../../../shared/rooms/rally.ts';
+import { callOf } from '../mission/scene/squadHud.ts';
+import type { Rally, Start } from '../../../shared/rooms/rally.ts';
 import type { SharedMission } from '../rules/company.ts';
 import { together } from './sharedPlay.ts';
 import { fileOf, runAt } from './shellForTests.ts';
@@ -21,4 +22,32 @@ test('a Company sees the pack on the current soldier, independent of the local i
       assert.equal(file.boostPack, boostPack);
     }
   }
+});
+
+test('a squad sees the live pilot, keeps the name through link loss and ignores a different flight', () => {
+  const start = {
+    receipt: 'one',
+    reserveFrom: 1,
+    soldiers: [],
+    names: ['Harrow', 'AI Ash'],
+    planned: { level: 2 },
+  } as unknown as Start;
+  const link = { lands() {}, tick() {}, rally: null as Rally | null };
+  const play = together(link, {} as SharedMission, start, 0, null);
+  const run = {
+    dead: false,
+    company: play.company,
+    squad: { me: 0, mates: [{ slot: 1, seat: 1 }] },
+  } as unknown as Parameters<typeof callOf>[0];
+  const news = (receipt: string, pilot: string) =>
+    ({ start: { ...start, receipt, names: ['Harrow', pilot] } }) as unknown as Rally;
+  assert.equal(callOf(run, 1), 'AI Ash');
+  link.rally = news('one', 'Quill');
+  assert.equal(callOf(run, 1), 'Quill');
+  link.rally = null;
+  assert.equal(callOf(run, 1), 'Quill');
+  link.rally = news('other', 'River');
+  assert.equal(callOf(run, 1), 'Quill');
+  link.rally = news('one', 'AI Ash');
+  assert.equal(callOf(run, 1), 'AI Ash');
 });

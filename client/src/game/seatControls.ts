@@ -1,5 +1,7 @@
 // The controls of whoever is in a vehicle that was called down, each way the game is played, and the keys to its other
 // seats for whoever stands beside it.
+import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { angle, clamp } from '../mission/scene/shared.ts';
 import { called, drives, gunned, mountOf, type Seat, type Mount } from '../mission/mount.ts';
 import type { Pad } from '../platform/input.ts';
 import type { MissionCommand } from '../rules/input.ts';
@@ -83,4 +85,13 @@ export function looksBehind(shell: Shell): boolean {
     (!!shell.bindings[4] && !shell.mapButtons.has(4)) ||
     Array.from(shell.touches.values()).some(({ k }) => k === 'back')
   );
+}
+
+/** Apply the current seat's pitch limits when turning the camera. */
+export function turnView(shell: Shell, yaw: number, pitch: number): void {
+  const phase = shell.run && rescueStep(shell.run);
+  const facing = shell.facing();
+  if (!facing || (phase && !rescueCanMove(phase))) return;
+  const [down, up] = (shell.run && mountOf(shell.run)?.tilt) ?? [-1.28, 1.26];
+  shell.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, down, up)];
 }

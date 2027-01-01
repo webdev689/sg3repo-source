@@ -1,0 +1,182 @@
+// The public watch only needs readiness and the pilot's career. Serial numbers, purchases,
+// balances, packs and medical histories stay in the vessel, including across worker restarts.
+import { habits } from './commandHabits.ts';
+import type { Pilot } from '../../shared/commanders.ts';
+import { addCurrency } from '../../shared/loot.ts';
+import { LEVEL_ALLOY } from '../../shared/modulePrices.ts';
+import type { PilotPayment } from '../../shared/crew/commandPayment.ts';
+import { spareCargo } from '../../shared/crew/cargo.ts';
+import { grantService } from '../../shared/crew/debrief.ts';
+import { mustered } from '../../shared/crew/muster.ts';
+import { utcDay } from '../../shared/crew/recruitDesk.ts';
+import {
+  aboard,
+  fitsRecruit,
+  hire,
+  keepManned,
+  newRoster,
+  pledge,
+  refresh,
+  type Roster,
+} from '../../shared/crew/recruitRoster.ts';
+import { ledger, policy } from './commandCampaign.ts';
+import { settlePilot } from './commandDebrief.ts';
+import { attachment } from './commandExperience.ts';
+import { equipCrew, provision } from './commandMarket.ts';
+import type { RecordOfService } from './commandPopulation.ts';
+import { HOUR } from './limits.ts';
+
+export interface Vessel {
+  crew: Roster;
+  alloy: number;
+  day: number;
+  through: number;
+  modules: number;
+  // A launch can migrate a ship in the middle of a watch. Retain the mapping until
+  // its first hourly save also commits the corresponding social record.
+  intake?: [former: number, serial: number, call: string][];
+}
+
+type Identity = Pick<Pilot, 'name' | 'role' | 'seed' | 'pledge'>;
+
+// Pre-inventory records already paid for four enlistments. Port those berths once through
+// the faction issuer. The first roster is today's intake. Don't roll decades of missed offers.
+export function enlist(record: RecordOfService, pilot: Identity, now: number): Vessel {
+  const old = record.crew;
+  const crew = pledge(newRoster(pilot.name), pilot.pledge, 0, now, { seed: pilot.seed, points: old[0]?.[1] ?? 0 });
+  crew.recruitDay = utcDay(pilot.name, pilot.pledge, now);
+  crew.banked = record.xp;
+  crew.credits = record.bank;
+  crew.offers = Math.max(0, old.length - 1);
+  for (const [position, [due, points]] of old.entries()) {
+    if (position) {
+      hire(crew, crew.candidates[0]!, 'offer', now);
+      grantService(crew.soldiers[position]!, points, 'Prior service');
+    }
+    crew.soldiers[position]!.recoveryUntil = due * HOUR;
+  }
+  const intake = old.map((entry, index): [number, number, string] => {
+    const person = crew.soldiers[index]!;
+    return [entry[2], person.serial, person.call];
+  });
+  const vessel = { crew, alloy: 0, day: -1, through: 0, modules: record.modules, intake };
+  record.hold = vessel;
+  reconnect(record);
+  return vessel;
+}
+
+// Reconcile the pre-inventory IDs once, before replaying the first live return.
+// The original shared-room veteran used the sentinel -1.
+export function reconnect(record: RecordOfService) {
+  const { intake } = record.hold!;
+  const before = record.temper?.field;
+  if (intake && before) {
+    const match = (serial: number) => (serial === -1 ? intake[0] : intake.find((row) => row[0] === serial));
+    // The original room recruit and the first simulated berth can refer to the same
+    // soldier. Preserve their strongest attachment once, including on a second load.
+    const bonds = new Map<number, number>();
+    for (const [serial, score] of before.bonds) {
+      const known = before.calls?.some(([id]) => id === serial);
+      const next = known ? serial : match(serial)?.[1];
+      if (next !== undefined) bonds.set(next, Math.max(bonds.get(next) ?? 0, score));
+    }
+    before.bonds = [...bonds];
+    for (const battle of before.past) {
+      if (battle[6] !== undefined) continue;
+      const member = match(battle[3]);
+      if (member) {
+        battle[3] = member[1];
+        battle[6] = member[2];
+      }
+    }
+  }
+  project(record);
+}
+
+// No separate AI wallet. These are the compact read model used in planning and on the bridge.
+export function project(record: RecordOfService) {
+  const { crew, modules } = record.hold!;
+  record.modules = modules;
+  const onboard = aboard(crew);
+  record.bank = crew.credits;
+  record.crew = onboard.map((person) => [Math.ceil(person.recoveryUntil / HOUR), person.points, person.serial]);
+  record.kit = 0;
+  for (const person of onboard) {
+    const gun = crew.guns.find((one) => one.id === person.weapon && !one.lost);
+    if (typeof gun?.rarity === 'number') record.kit = Math.max(record.kit, gun.rarity);
+  }
+  ledger(record).stock = Math.min(3, spareCargo(crew, 'material'));
+  const mind = record.temper?.field;
+  if (mind) {
+    mind.bonds = mind.bonds.filter(([serial]) => onboard.some((member) => member.serial === serial));
+    if (mind.bonds.length)
+      mind.calls = mind.bonds.map(([serial]) => [serial, onboard.find((member) => member.serial === serial)!.call]);
+    else delete mind.calls;
+  }
+}
+
+export function prepare(record: RecordOfService, pilot: Identity, now: number, level?: number, frozen = false) {
+  // A reconnect can inspect an existing launch across midnight, but it cannot
+  // recruit, rotate a loan, or spend the next day's supplies during that flight.
+  if (frozen && !record.hold) return;
+  const vessel = record.hold ?? enlist(record, pilot, now);
+  const { crew } = vessel;
+  const day = utcDay(pilot.name, pilot.pledge, now);
+  const plan = policy(record, Math.floor(now / HOUR));
+  const training =
+    (record.temper!.goal === 'Train the crew' || record.campaign?.mentor !== undefined) &&
+    level !== undefined &&
+    level < 3 &&
+    plan.danger >= 0;
+  const score = (member: Roster['soldiers'][number]) =>
+    training ? -member.points : member.points + attachment(record.temper!, member.serial);
+  const ready = () =>
+    aboard(crew)
+      .filter((person) => person.recoveryUntil <= now)
+      .sort((first, second) => score(second) - score(first));
+  let hired = false;
+  if (!frozen && crew.soldiers.filter((person) => person.status === 'active').length < 4) {
+    refresh(crew, day);
+    while (crew.soldiers.filter((person) => person.status === 'active').length < 4) {
+      const saving = ready().some((member) => !member.loan) ? plan.reserve : 0;
+      const candidate = crew.candidates.find(
+        (person) =>
+          fitsRecruit(crew, person) && (crew.offers || crew.replacements || crew.credits >= person.price + saving),
+      );
+      if (!candidate) break;
+      hire(crew, candidate, crew.replacements ? 'replacement' : crew.offers ? 'offer' : 'credits', now);
+      hired = true;
+    }
+  }
+  if (!frozen) keepManned(crew, now);
+  const preferred = ready()[0]?.id;
+  if (!frozen && day > vessel.day) {
+    provision(crew, pilot.role, now, preferred, plan.reserve, habits(record, Math.floor(now / HOUR)));
+    vessel.day = day;
+  } else if (hired) equipCrew(crew, pilot.role, preferred, habits(record, Math.floor(now / HOUR)));
+  if (!frozen) project(record);
+  const lineup = mustered(crew, now);
+  if (!lineup) return;
+  const issued =
+    lineup.crew.find((row) => !row.unfit && row.person.id === preferred) ?? lineup.crew.find((row) => !row.unfit);
+  if (!issued?.gun) return;
+  const member = crew.soldiers.find((person) => person.id === issued.person.id)!;
+  return { issued, supplies: lineup.supplies, member };
+}
+
+export function settle(record: RecordOfService, payment: PilotPayment) {
+  const vessel = record.hold!;
+  const { crew } = vessel;
+  const member = crew.soldiers.find((person) => payment.sortie.team.some((sent) => sent.id === person.id));
+  if (!member || !settlePilot(crew, payment)) return;
+  vessel.alloy = addCurrency(vessel.alloy, payment.alloy);
+  // The pilot alternates bays, drives and bridge. Each level uses the same Alloy price as the ship screen.
+  const price = LEVEL_ALLOY[Math.floor(vessel.modules / 3)];
+  if (price !== undefined && vessel.alloy >= price) {
+    vessel.alloy -= price;
+    vessel.modules++;
+  }
+  const outcome = crew.reports[0]?.results.find((row) => row.id === member.id)?.outcome;
+  project(record);
+  return { member, injury: !!outcome && outcome !== 'fit', dead: outcome === 'dead' };
+}

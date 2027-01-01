@@ -24,6 +24,7 @@ export function stockSignal(choices: readonly Choice[]) {
 
 export interface Arrival {
   readonly presence?: CourtPresence;
+  refreshVisitors?(): void;
   draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame, signal: Signal): void;
   reset?(): void;
   /** Lets go of what the court holds per screen, once it is left. */
@@ -102,7 +103,10 @@ export class CourtView {
     resized = false,
     registry?: Registry,
   ): void {
-    if (held && !resized) return;
+    if (held && !resized) {
+      if (frame && frame.time >= HOME_TIMING.control && frame.departure === undefined) scene?.refreshVisitors?.();
+      return;
+    }
     ctx.save();
     try {
       ctx.clearRect(0, 0, target.width, target.height);

@@ -37,7 +37,7 @@ import { WarLink } from '../net/warLink.ts';
 import { gameMenu } from './gameMenus.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { MissionInput } from '../rules/input.ts';
-import { fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
+import { fileIn, filmOf, FIRST_PREFS, FRAME_MOST_S, optionsOf } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
@@ -48,6 +48,7 @@ import { Expedition } from './expedition.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
+import { pilotTraffic } from './pilotTraffic.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
 import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
@@ -73,9 +74,6 @@ import { holderOf, WalkingKeys } from './walkingKeys.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 export { preload } from './bootParts.ts';
-
-/** The longest frame the reference steps whole, seconds: a longer one is let go. */
-const FRAME_MOST_S = 0.14;
 
 /** Starts the game on `device`, drawing into `canvas`, with what it has of the page in `platform`; alone, its room
  *  runs on a thread `startRoom` starts. Done once the run is made and its first frame asked for. */
@@ -122,22 +120,25 @@ export async function runGame(
 
   const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
+  const social = accounts && new SocialLink(accounts, realClock);
+  const refresh = () => social?.read();
   const court: CourtLink | undefined =
     place.kind === 'online' && accounts
       ? new CourtLink(
           dialOnline(place.rooms, COURT, accounts, slot, undefined, () => court?.beside ?? null),
           realClock,
+          refresh,
         )
       : undefined;
-  const social = accounts && new SocialLink(accounts, realClock);
+  const traffic = pilotTraffic(() => social?.ties?.watch, realClock);
   const chat = accounts && social && new ChatDesk(accounts, social, (said) => platform.menus(said));
   const company =
     place.kind === 'online' && accounts && social
-      ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
+      ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social, traffic)
       : null;
   const life = new DeckLife(platform.sound, company);
   const inMenu = () => badgeBusy(shell, crewConsole.active || range.active);
-  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
+  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu, traffic, refresh);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -158,7 +159,7 @@ export async function runGame(
   });
   const mail = campaignPost(war, (said) => platform.menus(said));
   const reports = new CourtReports(() => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
-  const city = () => createHomecoming(device, Crew.body, court, stamps);
+  const city = () => createHomecoming(device, Crew.body, court, stamps, traffic);
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
@@ -191,6 +192,7 @@ export async function runGame(
     { guns: Arms.guns, options: Crew.options },
   );
   shell.commanders.note = came;
+  if (chat && social) shell.air.connect(chat, social);
   const desk =
     accounts &&
     new AccountDesk(accounts, {
@@ -228,6 +230,8 @@ export async function runGame(
   const landed = ({ run, events }: Step, odds: number) => {
     sparks = [];
     Hostiles.beginRun(odds);
+    // Fetch the actual deployed IDs once on landing. The deck party can differ.
+    if (run.company?.relief?.length) refresh();
     shell.made(run, events);
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
@@ -420,7 +424,7 @@ export async function runGame(
           const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
           company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
-          friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
+          friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews(), orbit.pilots()) ?? null);
           const aboard = free ? company?.arrival() : null;
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }

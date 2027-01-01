@@ -23,6 +23,8 @@ import { type CommanderPresence, CommanderPlates, viewOf } from './commanderPlat
 import { CourtActors } from './courtActors.ts';
 import type { Box } from './courtDirectory.ts';
 import { courtRoster } from './courtRoster.ts';
+import { PilotDeck } from './pilotDeck.ts';
+import { assignedPilots, type Traffic } from './pilotTraffic.ts';
 
 type Friends = Pick<SocialLink, 'ties' | 'read'>;
 
@@ -96,6 +98,9 @@ export class DeckCompany {
   private readonly link: CourtLink;
   private readonly clock: Clock;
   private readonly social: Friends;
+  private readonly traffic: Traffic | undefined;
+  private readonly visitors = new PilotDeck();
+  private localPilots: readonly string[] = [];
   private readonly actors = new CourtActors(false);
   private readonly plates = new CommanderPlates();
   /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
@@ -112,7 +117,8 @@ export class DeckCompany {
   /** The others as the last picture has them. */
   private seen: { readonly view: View; readonly figures: ReturnType<CourtActors['figures']> } | null = null;
 
-  constructor(dial: Dial, clock: Clock, social: Friends) {
+  constructor(dial: Dial, clock: Clock, social: Friends, traffic?: Traffic) {
+    this.traffic = traffic;
     [this.link, this.clock, this.social] = [new CourtLink(dial, clock), clock, social];
   }
 
@@ -122,7 +128,11 @@ export class DeckCompany {
     this.sensed = undefined;
     const company = this.social.ties?.company ?? null;
     const leader = company && (company.leader ?? '');
-    if (!place || leader !== this.leader) this.seen = null;
+    if (!place || leader !== this.leader) {
+      this.seen = null;
+      this.localPilots = [];
+      this.visitors.reset();
+    }
     if (leader !== this.leader) {
       this.link.leave();
       [this.leader, this.flown, this.named] = [leader, null, false];
@@ -219,27 +229,42 @@ export class DeckCompany {
 
   /** Who is aboard, for the menu open over the deck, and in `others`, the vessels round the planet: the player alone in
    *  no Company; null off it. */
-  roster(profile: Profile | null, others: readonly SocialPlayer[] = []): SocialSnapshot | null {
+  roster(
+    profile: Profile | null,
+    others: readonly SocialPlayer[] = [],
+    orbitPilots: readonly string[] = [],
+  ): SocialSnapshot | null {
     if (!this.onDeck || !profile) return null;
+    // Social reads before the door sensors and draw. All three need the same seats this frame,
+    // particularly on the first frame after a real member joins.
+    if (this.traffic) this.sensed ??= this.occupants();
     const flown = this.fly(profile);
-    const where = others.length ? flown.planet : vesselName(flown.intro);
+    const where = others.length || orbitPilots.length ? flown.planet : vesselName(flown.intro);
     const here = this.stood
       ? courtRoster(profile.alias, this.link, 'orbit', where)
       : soloRoster(profile.alias, 'orbit', where);
-    return { ...here, game: [...here.game, ...others] };
+    return { ...here, game: [...here.game, ...others], localPilots: [...this.localPilots, ...orbitPilots] };
   }
 
   private sensed: ReturnType<CourtLink['roster']> | undefined;
 
+  private occupants() {
+    const people = this.stood ? this.link.roster() : [];
+    const friends = this.social.ties?.company?.members.length ?? 0;
+    const aboard = this.visitors.occupants(this.onDeck ? this.traffic?.() : undefined, people, friends);
+    this.localPilots = assignedPilots(aboard);
+    return aboard;
+  }
+
   /** Include a commander approaching from behind the camera in both doorway sensors. */
   onWatch() {
-    this.sensed = this.stood ? this.link.roster() : [];
+    this.sensed ??= this.occupants();
     return this.sensed.filter((person) => person.id !== this.link.selfId);
   }
 
   /** The others as the camera sees them, for the deck to draw. */
   readonly aboard = (camera: Camera, aspect: number, gaps?: Gaps): readonly CourtFigure[] => {
-    const roster = this.sensed ?? (this.stood ? this.link.roster() : []);
+    const roster = this.sensed ?? this.occupants();
     const people = gaps ? roster.filter((person) => !behindSeal(camera, person, gaps)) : roster;
     this.sensed = undefined;
     const view = viewOf(camera);

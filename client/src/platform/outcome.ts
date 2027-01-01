@@ -61,6 +61,7 @@ export type Outcome = {
   readonly revives: readonly [left: number, given: number] | null;
   /** One a room ran, whose next is chosen at the galaxy map again. */
   readonly shared?: boolean;
+  readonly borrowed?: boolean;
   /** Optional work alongside the garrison, separate from the mission and its pay. */
   readonly field?: Pick<FieldOrder, 'ours'> & { readonly sites: readonly FieldAction[] };
   /** Only this commander's field finds and the stacks their carriers left behind. */

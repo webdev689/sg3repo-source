@@ -125,7 +125,8 @@ function openBriefing(
   /** The way on: to the squad once there is a map, and to locked in with somebody on the player's own pad. */
   function footNow(): Foot {
     const all = spots(),
-      others = everyone(menu, aboard, mine(), all).filter((one, pad) => one && all[pad]!.mate).length,
+      soldiers = everyone(menu, aboard, mine(), all),
+      others = soldiers.filter((one, pad) => one && (one.role || all[pad]!.mate)).length,
       squad = squadWords(aboard, mine(), { first: numbersOf(all)[0]!, others }),
       fixed = !!drop?.fixed;
     if (menu.shared)

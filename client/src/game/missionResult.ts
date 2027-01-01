@@ -19,11 +19,12 @@ type Over = Roster &
  *  room ran. */
 function paidFor({ company, squad }: Over, over: NonNullable<ReturnType<typeof missionOf>>, primary: boolean) {
   if (!company) return {};
+  if (company.borrowed) return { shared: true, borrowed: true };
   const won = over.outcome === 'out';
   let lost = 0;
   const items =
     over.returned?.flatMap((pack, pad) => {
-      if (company.owners[pad] !== company.seat) return [];
+      if (company.owners[pad] !== company.seat || company.relief?.includes(pad)) return [];
       const aboard =
         !squad || (squad.me === pad ? squad.out : squad.mates.some((mate) => mate.slot === pad && mate.out));
       if (won && aboard) return pack;
@@ -53,7 +54,7 @@ function teamOf({ squad, members = [], company, p, kills, profile }: Over, how: 
       return {
         ...{ record, name, call, kills, you: slot === own },
         status: !out ? 'left' : up ? 'standing' : 'carried',
-        of: company && owner !== company.seat ? company.names[owner]! : '',
+        of: company && owner !== company.seat && company.names[owner] !== call ? company.names[owner]! : '',
       };
     });
 }

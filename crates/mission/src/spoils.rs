@@ -2,6 +2,7 @@
 //! placed, including when a player changes soldiers. Only the pack of a soldier who gets out pays.
 mod cargo;
 mod containers;
+mod pilots;
 mod search;
 #[cfg(test)]
 mod tests;
@@ -11,7 +12,9 @@ use self::search::{CACHES, CONTAINERS, Stock};
 use crate::json::Writer;
 use crate::land::Land;
 use crate::loot::Kind;
+use crate::maths::hypot;
 use crate::operation::write_moment;
+use crate::parts::Player;
 use crate::run::Run;
 use crate::squad::SEATS;
 use crate::whole::Reader;
@@ -53,8 +56,8 @@ impl Find {
         part.solid < land.field.count() && land.standing(part.solid) != (self.cache == Some("hold"))
     }
 
-    fn reachable(&self, run: &Run) -> bool {
-        if run.near(self.x, self.z) >= REACH {
+    fn reachable(&self, run: &Run, body: &Player) -> bool {
+        if hypot(&[self.x - body.x, self.z - body.z]) >= REACH {
             return false;
         }
         let y = if let Some(fixed) = self.fixed {
@@ -69,7 +72,7 @@ impl Find {
         } else {
             run.soil(self.x, self.z)
         };
-        run.can_reach_item([self.x, y, self.z])
+        run.reaches_from(body, [self.x, y, self.z])
     }
 }
 
@@ -112,6 +115,7 @@ pub(crate) struct Finds {
     packs: [Grid; SEATS],
     deployed: [Vec<String>; SEATS],
     seats: [Search; SEATS],
+    pilots: [Option<pilots::Pilot>; SEATS],
     stock: Stock,
     seed: u32,
     level: usize,
@@ -216,10 +220,10 @@ impl Finds {
     }
 
     /// Loose piles stay in original order. Only examine furniture inside the local strip of the city.
-    fn in_range(&self, run: &Run, radius: f64) -> impl Iterator<Item = usize> + '_ {
-        let x = run.player.x;
-        let z = run.player.z;
-        let feet = run.player.motion.height;
+    fn in_range(&self, body: &Player, radius: f64) -> impl Iterator<Item = usize> + '_ {
+        let x = body.x;
+        let z = body.z;
+        let feet = body.motion.height;
         let start = self.nearby.partition_point(|&id| self.all[id].fixed.is_none());
         let (ground, fixed) = self.nearby.split_at(start);
         let low = fixed.partition_point(|&id| self.all[id].x < x - radius);
@@ -242,13 +246,18 @@ impl Finds {
 
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
         run.pack_pad()?;
-        let distance = |id: usize| run.near(self.all[id].x, self.all[id].z);
+        self.near_from(run, &run.player, run.seat, false)
+    }
+
+    fn near_from(&self, run: &Run, body: &Player, seat: usize, fresh: bool) -> Option<usize> {
+        let distance = |id: usize| hypot(&[self.all[id].x - body.x, self.all[id].z - body.z]);
         // A locked vault cannot intercept the last reachable key.
         let locked = |id: usize| self.all[id].cache == Some("vault") && self.seals != Some(3);
-        self.in_range(run, REACH)
+        self.in_range(body, REACH)
             .filter(|&id| self.available(id))
             .filter(|&id| {
-                self.seats[run.seat].get(id).is_none_or(|entry| entry.taken.is_none()) && self.all[id].reachable(run)
+                self.seats[seat].get(id).is_none_or(|entry| !fresh && entry.taken.is_none())
+                    && self.all[id].reachable(run, body)
             })
             .min_by(|&a, &b| {
                 locked(a).cmp(&locked(b)).then_with(|| distance(a).total_cmp(&distance(b))).then(a.cmp(&b))
@@ -258,8 +267,12 @@ impl Finds {
     /// Completing E only opens the source. Nothing is granted for opening or reopening it.
     pub(crate) fn take(&mut self, run: &Run, id: usize) {
         let Some(pad) = run.pack_pad() else { return };
-        let search = &self.seats[run.seat];
-        let Some(find) = self.all.get(id).filter(|find| find.reachable(run)) else { return };
+        self.open_source(run, &run.player, pad, run.seat, id);
+    }
+
+    fn open_source(&mut self, run: &Run, body: &Player, pad: usize, seat: usize, id: usize) {
+        let search = &self.seats[seat];
+        let Some(find) = self.all.get(id).filter(|find| find.reachable(run, body)) else { return };
         if self.case_locked && find.kind == Kind::Weapon || find.cache == Some("vault") && self.seals != Some(3) {
             return;
         }
@@ -268,13 +281,13 @@ impl Finds {
             Ok(_) => {}
             Err(index) => {
                 let grid = if find.container.is_some() {
-                    self.container(find, id, run.seat)
+                    self.container(find, id, seat)
                 } else {
-                    self.stock.loose(find, id, run.seat)
+                    self.stock.loose(find, id, seat)
                 };
                 let Some(mut grid) = grid else { return };
                 grid.remove_shared(&self.spent);
-                let search = &mut self.seats[run.seat];
+                let search = &mut self.seats[seat];
                 if find.container.is_some() && grid.items.iter().any(|slot| slot.kind == "weapon") {
                     search.guns += 1;
                 }
@@ -291,7 +304,7 @@ impl Finds {
                 _ => 0,
             };
         }
-        let search = &mut self.seats[run.seat];
+        let search = &mut self.seats[seat];
         search.open = Some((pad, id));
         search.opened += 1;
         search.revision += 1;
@@ -329,7 +342,7 @@ impl Finds {
 
     fn source(&self, run: &Run, pad: usize) -> Option<usize> {
         let (who, id) = self.seats[run.seat].open?;
-        (who == pad && !run.occupied() && self.all[id].reachable(run)).then_some(id)
+        (who == pad && !run.occupied() && self.all[id].reachable(run, &run.player)).then_some(id)
     }
 
     pub(crate) fn close(&mut self, seat: usize) {
@@ -348,8 +361,15 @@ impl Finds {
         }
     }
 
-    fn one_order(&mut self, run: &mut Run, pad: usize, opened: Option<usize>, word: u32) {
-        let seat = run.seat;
+    fn one_order(
+        &mut self,
+        pad: usize,
+        seat: usize,
+        opened: Option<usize>,
+        word: u32,
+        now: f64,
+        loot: Option<&mut crate::loot::Field>,
+    ) {
         let search = &mut self.seats[seat];
         let scrap = |kind: &str| self.stock.one(kind, format!("field-p{seat}-{}-{kind}", search.serial), 1, 0);
         let pack = &mut self.packs[pad];
@@ -386,19 +406,19 @@ impl Finds {
         if let Some(index) = opened {
             let entry = &mut search.sources[index];
             if entry.grid.items.is_empty() {
-                entry.taken.get_or_insert(run.t);
+                entry.taken.get_or_insert(now);
             } else {
                 entry.taken = None;
             }
             // Moving an old weapon or retrieving the same pile again is not another find.
-            if let Some((kind, tier, count, before)) = pickup {
+            if let (Some(loot), Some((kind, tier, count, before))) = (loot, pickup) {
                 // Collect either removes the selected row or leaves the remainder there.
                 let left = if entry.grid.items.len() == before { entry.grid.items[at].count } else { 0 };
-                run.loot.found(u32::MAX - search.serial, kind, tier, count - left, run.t);
+                loot.found(u32::MAX - search.serial, kind, tier, count - left, now);
             }
         }
         if !broken.is_empty() {
-            self.spend(&broken, run.t);
+            self.spend(&broken, now);
         }
     }
 
@@ -420,6 +440,7 @@ impl Finds {
 
     /// Every pack and every commander's searches, most of which no one page is shown.
     fn write_all(&self, out: &mut Writer<'_>) {
+        self.write_pilots(out);
         for pack in &self.packs {
             pack.write_items(out, "pack");
         }
@@ -447,7 +468,7 @@ impl Finds {
         let source = run.pack_pad().and_then(|pad| self.source(run, pad));
         let mut displayed = None;
         let mut visible: Vec<_> = self
-            .in_range(run, VIEW)
+            .in_range(&run.player, VIEW)
             .filter(|&id| self.available(id))
             .filter(|&id| {
                 self.all[id]

@@ -358,3 +358,10 @@ test('a lost evacuation crew shows its actual fate and the completed fallback', 
   assert.match(html, /Rescues<\/b><small>1 lost/);
   assert.doesNotMatch(html, /garrison · Optional/);
 });
+
+test('relief duty discloses the loan in place of pay and returns to the vessel', () => {
+  const card = outcomeCard({ ...held('out'), shared: true, borrowed: true });
+  assert.match(card, /Borrowed kit\. No pay, loot or career credit\./);
+  assert.match(card, /Return to vessel/);
+  assert.doesNotMatch(card, />Paid<|>Go again</);
+});

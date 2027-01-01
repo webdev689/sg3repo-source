@@ -255,3 +255,13 @@ test('the field prompt gives separate lift and treatment controls and follows a 
   assert.deepEqual(squadHint(sent([null, fall('lift', 0)], on), 'E'), ['Lifting Pad 2']);
   assert.deepEqual(squadHint(sent([null, fall('lower', 0)], on), 'E'), ['Setting down Pad 2']);
 });
+
+test('a relief player can only see other AI successors, never the host’s crew', () => {
+  const last = sent([fall('down', null)], { charges: 0 });
+  Object.assign(last.squad!.mates[0]!, { seat: 1, away: true, automated: true });
+  for (const mate of last.squad!.mates.slice(1)) Object.assign(mate, { restricted: true });
+  assert.deepEqual(
+    successors(last.squad).map(({ slot }) => slot),
+    [1],
+  );
+});

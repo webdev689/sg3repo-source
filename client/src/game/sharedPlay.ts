@@ -1,13 +1,14 @@
 // A mission a room runs, as a page plays it. A Company's goes on whatever one player does, so the pause menu only takes
 // the player's hands off their soldier, and only leaving is leaving. One who is on it alone stops it: the room takes no
 // tick without them.
+import { fieldStyleOf } from '../../../shared/commanders.ts';
 import { type Start, toldOf } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { SharedMission } from '../rules/company.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Play } from './deployment.ts';
 
-type Link = Pick<SquadLink, 'lands' | 'tick'>;
+type Link = Pick<SquadLink, 'lands' | 'tick'> & Partial<Pick<SquadLink, 'rally'>>;
 
 /** The player's own file, with what their soldier went down with. The room is told who goes down, and not a commander's
  *  name, vessel, colors or bank, which the pause menu and the sky show. */
@@ -29,6 +30,8 @@ function filed(file: MissionFile | null, down: MissionFile): MissionFile {
 
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */
 export function together(link: Link, rules: SharedMission, start: Start, seat: number, file: MissionFile | null): Play {
+  const relief = start.soldiers.flatMap((soldier, slot) => (soldier.relief ? [slot] : []));
+  let names = start.names;
   let menu = false,
     begun = false;
   return {
@@ -37,7 +40,26 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
     start,
     sent: start.planned,
     company: {
-      ...{ seat, names: start.names, owners: start.soldiers.map((soldier) => soldier.seat) },
+      seat,
+      ...(start.reserveFrom !== undefined && seat >= start.reserveFrom && { borrowed: true }),
+      ...(relief.length && {
+        relief,
+        airRoster: start.soldiers.map(({ seat, relief: pilot }) =>
+          pilot
+            ? {
+                id: pilot.id,
+                reserve: start.reserveFrom !== undefined && seat >= start.reserveFrom,
+                style: fieldStyleOf(pilot.tactics),
+              }
+            : null,
+        ),
+      }),
+      owners: start.soldiers.map((soldier) => soldier.seat),
+      get names() {
+        const current = link.rally?.start;
+        if (current && start.receipt && current.receipt === start.receipt) names = current.names;
+        return names;
+      },
       level: start.planned.level,
     },
     land(ground) {

@@ -60,6 +60,29 @@ test('friends are read each half minute the page is shown, and at once as it is 
   assert.equal(clock.waiting, 1);
 });
 
+test('incomplete AI data leaves the human roster intact and cannot attach a made-up pilot to a party', () => {
+  const watch = {
+    now: 1,
+    planet: 'Raum',
+    court: [],
+    orbit: [],
+    party: [],
+    contacts: [],
+    fill: true,
+    radio: true,
+    invites: true,
+    leader: true,
+    union: '',
+    note: '',
+  };
+  const snapshot = { username: 'Sol', asking: ['Rey'] };
+  assert.deepEqual(tiesOf({ ...snapshot, watch }).watch, watch);
+  for (const problem of [{ fill: 1 }, { contacts: [{}] }, { party: [{ id: 'p7' }] }, { orbit: null }]) {
+    const ties = tiesOf({ ...snapshot, watch: { ...watch, ...problem } });
+    assert.deepEqual(ties, tiesOf(snapshot));
+  }
+});
+
 test('a guest is not asked after again until something may have named them', async () => {
   const { clock, asks, link } = asking();
   link.read();

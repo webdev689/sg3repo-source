@@ -290,6 +290,11 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
     order = 'jobs' in outcome ? outcome.order : undefined,
     field = fieldReport(outcome.field, order === 2 || order === 6),
     beside = team.length <= 2;
+  const earnings = outcome.borrowed
+    ? `<section class="ouPaid">${heading('Relief duty')}<p>Borrowed kit. No pay, loot or career credit.</p></section>`
+    : paid
+      ? pay(paid, outcome.recovery)
+      : '';
   return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${kind === 'expedition' ? ' data-expedition' : ''}${steady ? ' data-reduced-motion' : ''}>
  <div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1>${text(world || 'Results')}</h1><span class="brWhere">${text(site)}</span></header>
  <div class="ouBody pScroll" tabindex="0" role="group" aria-label="Results">
@@ -302,7 +307,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
      ...(revives ? [['Revives left', `${revives[0]} of ${revives[1]}`] as const] : []),
    ],
  )}</section>
- <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${paid ? pay(paid, outcome.recovery) : ''}${beside ? '' : field}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
+ <div class="ouDid"><section class="ouGoals">${goals(outcome)}</section>${earnings}${beside ? '' : field}${shared ? '<section id="outcomeFront" role="status"></section>' : ''}</div>
  <div class="ouDid">${squad(team)}${beside ? field : ''}</div>
  </div>
  <footer>${shared ? way('finish', 'Return to vessel', true) : way('finish', 'Leave') + way('retry', 'Go again', true)}</footer></div></section>`;

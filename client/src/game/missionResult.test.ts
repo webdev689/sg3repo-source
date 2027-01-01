@@ -211,3 +211,23 @@ test('the report records the marked kill and the actual recovery task after losi
     assert.equal(report.primary, false);
   }
 });
+
+test('a relief seat has no projected personal rewards or cargo even when the Company extracts', () => {
+  const run = over('out');
+  const result = resultOf({ ...run, company: { ...run.company!, borrowed: true } })!;
+  assert.ok(result.shared && result.borrowed);
+  assert.equal(result.paid, undefined);
+  assert.equal(result.recovery, undefined);
+});
+
+test('a solo commander directing an AI in Last Stand does not claim the AI pack or count its losses', () => {
+  const run = over('out');
+  const item = (id: string) => ({ id, kind: 'weapon' as const, x: 0, y: 0, count: 1, tier: 0 });
+  const result = resultOf({
+    ...run,
+    company: { seat: 0, owners: [0, 0, 0], names: ['Harrow'], relief: [1, 2], level: 3 },
+    sortie: { ...run.sortie!, returned: [[item('field-w0')], [item('field-w1')], [item('field-w2')]] },
+  })!;
+  assert.equal(result.paid?.weapon, 1);
+  assert.equal(result.recovery?.lost, 0);
+});

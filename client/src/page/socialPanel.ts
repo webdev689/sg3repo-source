@@ -1,4 +1,5 @@
 // Commander ID and every account banner share the original Pause v2 art.
+import { contactById, watchDetails, watchList } from './watchPanel.ts';
 import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
 import { titleOf } from '../../../shared/crew/titles.ts';
 import { ribbon, type TitleList } from './titleBand.ts';
@@ -49,6 +50,7 @@ const labels = { game: 'Game', friends: 'Friends', union: 'Union' };
 const locations = { mission: 'Co-op squad', space: 'Social space', orbit: 'Orbit' };
 /** Each action as its button names it, and what is said once it is done. */
 const actions: Readonly<Record<SocialAction, readonly [label: string, done: string]>> = {
+  watch: ['AI commander', ''],
   post: ['Post', 'Updated.'],
   interest: ['Interested', 'Interest sent.'],
   retract: ['Withdraw interest', 'Interest withdrawn.'],
@@ -143,18 +145,20 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
 const knownAway = (person: SocialPlayer) => !person.online && (person.friend !== false || !!person.company);
 
 export function groupList(data: SocialView, key: SocialGroup, draft = newNotice()) {
+  const extra = watchList(data, key);
   if (
     key === 'union' &&
     (data.place === 'space' || (data.place === 'orbit' && data.departures !== undefined)) &&
     !data.union
   )
-    return departureBoard(data, draft);
+    return departureBoard(data, draft) + extra;
   const players = data[key];
+  if (!players?.length && extra) return extra;
   if (players === undefined)
     return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
   if (!players.length)
     return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No other players here.' : key === 'friends' ? noFriends(data) : 'No Union members.'}</p></div>`;
-  return players
+  const accounts = players
     .map((person) => {
       const own = person.id === data.selfId;
       const contents = banner(person, data, key === 'game');
@@ -165,6 +169,7 @@ export function groupList(data: SocialView, key: SocialGroup, draft = newNotice(
         : `<button type="button" class="${cls}" data-player="${text(person.id)}" aria-controls="soCard" aria-haspopup="dialog">${contents}</button>`;
     })
     .join('');
+  return accounts + extra;
 }
 
 const noFriends = (data: SocialView) =>
@@ -182,6 +187,8 @@ export function playerDetails(
   message: string,
   joining = false,
 ) {
+  const contact = contactById(data, id);
+  if (contact) return watchDetails(data, contact, connected, busy !== null, message);
   const person = playerById(data, id);
   if (!person) return '<p class="soStatus" role="status">This player is no longer available.</p>';
   const reasons = socialOptions(data, id, connected);

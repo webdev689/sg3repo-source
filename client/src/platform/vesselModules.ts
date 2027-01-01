@@ -3,7 +3,7 @@
 // (`crates/mission/src/refit.rs`).
 export const LEVELS = ['I', 'II', 'III'] as const;
 /** What each level costs, Alloy. */
-export const LEVEL_ALLOY = [20, 60, 150] as const;
+export { LEVEL_ALLOY } from '../../../shared/modulePrices.ts';
 
 /** Each by its name, the ordnance whose higher ranks it opens, and what each of its levels adds to the ship. */
 export const modules = [

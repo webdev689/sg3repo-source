@@ -175,6 +175,8 @@ const CHOOSES: f64 = 4.;
 pub(crate) struct Company {
     /// How many commanders went down.
     seats: usize,
+    /// Last Stand cannot give a borrowed seat a player's personal soldier.
+    reserve_from: usize,
     /// Those whose page is gone for now. Their soldier goes on as a squadmate.
     away: [bool; SEATS],
     /// Whose turn it is, or nobody's.
@@ -221,7 +223,10 @@ impl Squad {
     /// How long until a commander may go on as this soldier in Last Stand: at once as one of their own roster, and as
     /// another's once that one, if they are there, has had the time to choose. Nothing where they never can.
     pub(super) fn held_for(&self, seat: usize, slot: u32, t: f64) -> Option<f64> {
-        self.mate(slot).filter(|mate| mate.up() && !self.played(mate))?;
+        let mate = self.mate(slot).filter(|mate| mate.up() && !self.played(mate))?;
+        if mate.soldier.role.is_none() && self.company.as_ref().is_some_and(|company| seat >= company.reserve_from) {
+            return None;
+        }
         let owner = self.owners[slot as usize];
         let company = self.company.as_ref().filter(|_| owner != seat && !self.is_away(owner));
         Some(company.map_or(0., |company| max(0., CHOOSES - (t - company.stood))))
@@ -246,9 +251,11 @@ impl Run {
         run.worlds = manifest.worlds;
         run.deploy(land, operation);
         if let Some(raw) = &manifest.cargo {
-            let owners: Vec<_> =
+            let mut owners: Vec<_> =
                 (0..manifest.commanders.len()).chain(manifest.mates.iter().map(|mate| mate.0)).collect();
-            run.operation.as_mut()?.finds_mut().load(raw, &owners)?;
+            let finds = run.operation.as_mut()?.finds_mut();
+            finds.pilots(raw, &manifest.soldiers, &mut owners, manifest.commanders.len())?;
+            finds.load(raw, &owners)?;
         }
         let mut kits = Vec::new();
         let mut owns = Vec::new();
@@ -282,6 +289,7 @@ impl Run {
         }
         squad.company = Some(Company {
             seats: manifest.commanders.len(),
+            reserve_from: manifest.soldiers.iter().position(|one| one.role.is_some()).unwrap_or(SEATS),
             away: [false; SEATS],
             turn: None,
             words: Vec::new(),
@@ -544,9 +552,8 @@ impl Run {
             if let Some(at) = at {
                 let mate = &mut squad.mates[at];
                 mate.change_hands();
-                if there && let Some(own) = &mut mate.own {
-                    // What their soldier did and used without them.
-                    (own.kills, *own.profile.patches()) = (mate.kills, mate.patches);
+                if there {
+                    mate.rejoin();
                 }
             }
         }

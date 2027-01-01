@@ -10,6 +10,7 @@ type Mate = BriefCompany['mates'][number];
 export interface Spot {
   readonly nth: number;
   readonly mate?: Mate;
+  readonly reserves?: Mate['squad'];
 }
 export const own: readonly Spot[] = [0, 1, 2, 3].map((nth) => ({ nth }));
 
@@ -22,7 +23,8 @@ export function spotsOf(company: BriefCompany | null | undefined): readonly Spot
   return padsOf(here.length).map((seat) => {
     const mate = here[seat]!,
       nth = filled[seat]!++;
-    return mate === mates[you] ? { nth } : { nth, mate };
+    const owner = mate === mates[you] ? { nth } : { nth, mate };
+    return nth && mate.relief ? { ...owner, reserves: mate.relief } : owner;
   });
 }
 
@@ -69,7 +71,7 @@ export function sharedFoot(
   const { mates, plan, locked, refused, flown } = company,
     first = mates.find((mate) => mate.leads)?.name ?? 'your leader';
   if (flown === 'yours') return held('Your squad is still on a mission. Rejoin it at a transmat pad.');
-  if (flown) return held('Your Company is on a mission. You go on the next one.');
+  if (flown) return held('Your Company is deployed. Check the transmat pad for a relief seat.');
   if (!plan) return held(leads ? 'Preparing the mission.' : `Waiting for ${first} to choose a mission.`);
   if (refused) return held(leads ? barred[refused] : `Waiting for ${first} to choose another.`);
   if (leads)

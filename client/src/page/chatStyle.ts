@@ -83,5 +83,9 @@ export const chatStyle = `
  #chatLog{padding-block:.12em}
 }
 @container (min-height: 256px){#chatCard #chatSmallClose{display:none}}
+@container (min-height: 256px) and (max-height: 336px){
+ #chatCard:has(#chatTools[data-radio]) .sfTop{display:none}
+ #chatCard:has(#chatTools[data-radio]) #chatSmallClose{display:flex}
+}
 @container (max-width: 370px){#chatCard output{display:none}#chatCard nav button{font-size:11px;padding-inline:3px}}
 `;

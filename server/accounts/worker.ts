@@ -1,4 +1,7 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
+import { muster, seated, standDown } from './commandFlights.ts';
+import { population } from './commandPopulation.ts';
+import { relief } from './commandWatch.ts';
 import { handle } from './api.ts';
 import { crewOf } from './crews.ts';
 import { deliver, type Recipient } from './deliveries.ts';
@@ -59,6 +62,22 @@ export class ForRooms extends WorkerEntrypoint<Env> {
     return crew;
   }
 
+  reserve(receipt: string, account: string, slot: number, pilots: string[], company: string | null) {
+    return muster(this.env.DB, receipt, account, slot, pilots, Date.now(), company);
+  }
+
+  seated(receipt: string, inactive: string[], revision: number) {
+    return seated(this.env.DB, receipt, inactive, revision);
+  }
+
+  release(receipt: string) {
+    return standDown(this.env.DB, receipt);
+  }
+
+  relief(account: string) {
+    return relief(this.env.DB, account, Date.now());
+  }
+
   pay(account: string, game: string, paid: string): Promise<boolean> {
     return pay(this.env.DB, account, game, paid);
   }
@@ -112,5 +131,6 @@ export default {
     await sweep(env.DB, Date.now());
     // An hour nobody asks after it goes by all the same.
     await theWar(env.DB, Date.now);
+    await population(env.DB, Date.now());
   },
 } satisfies ExportedHandler<Env>;

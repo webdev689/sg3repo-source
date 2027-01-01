@@ -7,6 +7,7 @@ use crate::foes::siege::Quarry;
 use crate::maths::{hypot, min};
 use crate::parts::{Action, Status};
 use crate::run::Run;
+use crate::soldier::{Role, Style};
 use crate::tables::Kind;
 
 impl Squad {
@@ -104,7 +105,28 @@ impl Squad {
             let engaged = if mate.mind.target == Some(foe.id) { 0.65 } else { 1. };
             let supporting = 1. + shared as f64 * if wounded { 0.95 } else { 0.42 };
             let weight = far * urgency * exposed * engaged * supporting * if far > reach { 1.6 } else { 1. };
-            let score = priority * 100. + min(99., weight);
+            // Specialties break ties within a priority class. A threatened helper always outranks a routine mark.
+            let bias = match mate.soldier.role {
+                Some(Role::Engineer) if matches!(foe.after, Quarry::Core | Quarry::Gate(_)) => 0.4,
+                Some(Role::Medic) if closing && victim == self.me => 0.5,
+                Some(Role::Scout) if foe.flicker.is_some() || attack && far > 14. => 0.55,
+                Some(Role::Gunner) if closing && shared == 0 => 0.65,
+                _ => 1.,
+            };
+            // Learned priorities never promote a target past a mark or urgent rescue.
+            let lesson = mate.soldier.tactics.map_or(1., |orders| {
+                let preference = match orders.style {
+                    Style::Guard if closing && victim == self.me => 0.48,
+                    Style::Support if closing && victim != mate.slot => 0.52,
+                    Style::Flank if shared == 0 && (foe.flicker.is_some() || far > 10.) => 0.60,
+                    Style::Press if objective || wounded => 0.56,
+                    _ => 1.,
+                };
+                let concentrate = if shared > 0 || wounded { 1.25 - f64::from(orders.focus) * 0.005 } else { 1. };
+                let target = if orders.priority != 0 && orders.priority == foe.contact_class() { 0.84 } else { 1. };
+                preference * concentrate * target
+            });
+            let score = priority * 100. + min(99., weight * bias * lesson);
             let direction = if dx.abs() > dz.abs() { usize::from(dx > 0.) } else { 2 + usize::from(dz > 0.) };
             if mate.mind.target == Some(foe.id) {
                 alternatives[4] = (score, Some(index));

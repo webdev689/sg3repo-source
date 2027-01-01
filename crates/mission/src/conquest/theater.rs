@@ -243,6 +243,29 @@ impl Conquest {
         }
     }
 
+    /// Nearby ground worth holding without a direct order. A warning or a locked approach cancels it.
+    pub(crate) fn relief_post(&self, leader: [f64; 2], reach: f64) -> Option<[f64; 2]> {
+        let mut best = None;
+        let mut score = f64::INFINITY;
+        for (i, post) in self.posts.iter().enumerate() {
+            let gap = apart(post.at, leader);
+            if gap > reach || self.locked(i) || self.theater.fleetfall() == Some(i) {
+                continue;
+            }
+            let required = self.theater.enabled && self.objective_target(i);
+            let threatened = post.holder != Some(Side::Ours) || post.slips() || post.near[Side::Theirs as usize] > 0.;
+            if !required && !threatened {
+                continue;
+            }
+            let cost = if required { gap * 0.5 } else { gap };
+            if cost < score {
+                best = Some(post.at);
+                score = cost;
+            }
+        }
+        best
+    }
+
     pub(super) fn objective_weight(&self, side: Side, goal: usize) -> f64 {
         let field = &self.theater;
         if !field.enabled {

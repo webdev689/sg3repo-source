@@ -256,7 +256,8 @@ test('only the newest window reaches the reader, in order, with no access to acc
   await land(1, ada, ben);
   await ada.say('court', 'First');
   const add = database.prepare(
-    'INSERT INTO chat_lines SELECT ?1, author_id, room, audience, ?2, ?3, folded FROM chat_lines WHERE words = ?4',
+    `INSERT INTO chat_lines (id, author_id, room, audience, sent_at, words, folded)
+     SELECT ?1, author_id, room, audience, ?2, ?3, folded FROM chat_lines WHERE words = ?4`,
   );
   for (let index = 0; index < CHAT_LINES; index++)
     await add.bind(crypto.randomUUID(), ++clock.now, `Line ${index}`, 'First').run();

@@ -84,6 +84,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
   } as unknown as Shell;
   let ready = () => {};
   let released = 0;
+  let refreshes = 0;
   const home = new HomeRoute(
     platform,
     () =>
@@ -91,6 +92,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
         ready = () =>
           resolve({
             canBoard: () => free,
+            refreshVisitors: () => void refreshes++,
             release: () => void released++,
             draw(_target, _ctx, frame) {
               if (fault) throw fault;
@@ -127,6 +129,7 @@ function fixture(step: 'orbit' | 'meeting', accept = true) {
     shell,
     view,
     released: () => released,
+    refreshes: () => refreshes,
     pauses: () => pauses,
     faults,
     announcements,
@@ -673,6 +676,7 @@ test('behind a menu the court is painted again only as its layers are resized, w
   scene.advance(0.02);
   scene.draw();
   assert.equal(scene.drawn(), 1, 'the picture stays');
+  assert.equal(scene.refreshes(), 1, 'Social still sees new arrivals and departures');
   scene.view.width = 640;
   const again = scene.draw(true);
   assert.equal(scene.drawn(), 2, 'resized layers are empty until they are painted');

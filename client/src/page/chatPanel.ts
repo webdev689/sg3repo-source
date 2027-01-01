@@ -1,3 +1,4 @@
+import { airRequests } from '../../../shared/commandAir.ts';
 import { CHAT_LENGTH, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
 import type { Pad } from '../platform/input.ts';
@@ -15,7 +16,7 @@ const markup = `<button type="button" id="chatOpen" hidden aria-controls="chatCa
  <nav aria-label="Channels">${channels.map((key) => `<button type="button" data-channel="${key}"></button>`).join('')}<button id="chatSmallClose" aria-label="Close chat">Close</button></nav>
  <div id="chatLog" role="log" aria-live="polite" tabindex="0"></div>
  <div id="chatTools" hidden></div>
- <footer><span id="chatStatus" role="status"></span><button type="button" id="chatMuted" hidden></button></footer>
+ <footer><span id="chatStatus" role="status"></span><button type="button" id="chatAir" aria-controls="chatTools" hidden>Radio</button><button type="button" id="chatMuted" hidden></button></footer>
  <form autocomplete="off"><input type="text" id="chatLine" aria-label="Message" maxlength="${CHAT_LENGTH}" enterkeyhint="send" autocapitalize="sentences">
  <output for="chatLine"></output><button id="chatSend" type="submit">Send</button></form>
 </dialog>`;
@@ -82,6 +83,7 @@ export class ChatPanel {
       const target = (event.target as HTMLElement).closest('button');
       if (!target) return;
       if (target.id === 'chatClose' || target.id === 'chatSmallClose') return this.close();
+      if (target.id === 'chatAir') return this.radio();
       if (target.id === 'chatMuted') return this.mutes();
       const { channel, line } = target.dataset;
       if (line) this.actions(line);
@@ -166,6 +168,7 @@ export class ChatPanel {
     this.changed(false, resume);
     this.composing = false;
     this.line = null;
+    delete this.tools.dataset['radio'];
     this.tools.hidden = true;
     this.tools.replaceChildren();
     this.field.value = this.drawn = '';
@@ -272,6 +275,13 @@ export class ChatPanel {
     if (!draft) return this.close();
     if (draft.startsWith('/') && !draft.startsWith('//')) {
       const command = draft.slice(1).toLowerCase();
+      if (command === 'air' || command.startsWith('air ')) {
+        room.draft = '';
+        this.book.radio(command.slice(3).trim());
+        this.render();
+        this.field.focus();
+        return;
+      }
       const key = channels.find((item) => item === command);
       if (key && !channelReason(this.book.state, key)) {
         room.draft = '';
@@ -290,6 +300,7 @@ export class ChatPanel {
 
   private dismiss() {
     this.line = null;
+    delete this.tools.dataset['radio'];
     this.tools.hidden = true;
     this.tools.replaceChildren();
     this.field.focus({ preventScroll: true });
@@ -307,6 +318,7 @@ export class ChatPanel {
     const line = this.book.room.feed?.lines.find((item) => item.id === id);
     if (!line || !this.book.visible(line)) return;
     this.line = id;
+    delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     const label = document.createElement('span');
     label.textContent = line.name;
@@ -333,13 +345,32 @@ export class ChatPanel {
     this.tools.querySelector('button')!.focus();
   }
 
+  private radio() {
+    this.line = null;
+    this.tools.dataset['radio'] = '';
+    this.tools.hidden = false;
+    this.tools.replaceChildren();
+    for (const verb of airRequests) {
+      const title = verb === 'report' ? 'Status' : verb[0]!.toUpperCase() + verb.slice(1);
+      this.option(title, () => {
+        this.book.radio(verb);
+        this.dismiss();
+        this.render();
+      });
+    }
+    this.option('Close', () => this.dismiss());
+    this.tools.querySelector('button')!.focus();
+  }
+
   private mutes() {
     this.line = null;
+    delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     this.tools.replaceChildren();
     for (const name of this.book.muted)
       this.option('Unmute ' + name, () => {
         this.book.muted.delete(name);
+        this.book.airMute(name, false);
         this.book.room.message = name + ' unmuted.';
         this.dismiss();
         this.render();
@@ -387,6 +418,10 @@ export class ChatPanel {
     this.dialog.querySelector('#chatStatus')!.textContent =
       room.readError || room.message || (room.busy ? 'Sending…' : hint + ' · Select a name for actions');
     const manage = this.dialog.querySelector<HTMLButtonElement>('#chatMuted')!;
+    const radio = this.dialog.querySelector<HTMLButtonElement>('#chatAir')!;
+    radio.hidden = channel !== 'company' || state?.here !== 'mission' || !state.deployedRadio;
+    if (radio.hidden && this.tools.dataset['radio'] !== undefined) this.dismiss();
+    radio.disabled = !!reason || room.busy || !room.feed;
     manage.hidden = !muted.size;
     manage.textContent = 'Muted ' + muted.size;
     this.field.placeholder = 'Message ' + channelNames[channel];
