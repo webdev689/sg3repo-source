@@ -56,12 +56,30 @@ test('optional social details fail closed on malformed memories or agreements an
     promise: { difficulty: 'Grim', condition: 'cover', state: 'agreed' },
   };
   assert.equal(readWatch(watch), watch);
-  for (const bad of [null, { nerve: -1 }, { friend: [] }, { goal: 1 }, { loyalty: 101 }]) {
+  const field = { style: 'Guard' as const, resolve: 0, caution: 100, rescue: 40, focus: 76, reason: 'Keep close.' };
+  row.mind.field = field;
+  row.mind.campaign = { leadership: 30, history: ['Reunited.'], neighbors: ['Quill'] };
+  row.approach = field;
+  assert.equal(readWatch(watch), watch);
+  for (const bad of [
+    { field: null },
+    { field: { ...field, style: 'Blind' } },
+    { field: { ...field, caution: 101 } },
+    { campaign: { history: [{}] } },
+    { campaign: { neighbors: Array(4).fill('x') } },
+    null,
+    { nerve: -1 },
+    { friend: [] },
+    { goal: 1 },
+    { loyalty: 101 },
+  ]) {
     assert.equal(readWatch({ ...watch, court: [{ ...row, mind: bad && { ...row.mind, ...bad } }] }), undefined);
   }
   for (const bad of [
     null,
     { respect: Infinity },
+    { lastMission: -1 },
+    { lesson: {} },
     { episodes: [1] },
     { episodes: Array(9).fill('x') },
     { promise: null },

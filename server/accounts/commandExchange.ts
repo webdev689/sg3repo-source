@@ -3,8 +3,28 @@
 import type { Pilot } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { roll } from './commandPopulation.ts';
+import { inclination, openQuestion, stance, type Issue } from './commandDeliberation.ts';
 
 type Lines = readonly [string, string, string];
+
+// For a disagreement, the closing speaker can press a point, concede a risk or propose
+// a compromise. Both positions are derived from the same rules used for human replies.
+function debate(first: Pilot, second: Pilot, issue: Issue): Lines {
+  const own = stance(first, issue);
+  const other = stance(second, issue);
+  const agree = inclination(first, issue) === inclination(second, issue);
+  const friendly = first.mind?.friend === second.name || (first.mind?.warmth ?? 50) >= 60;
+  const detail = issue === 'tactics' ? second.mind?.field?.reason : undefined;
+  const reply = second.trait === 'Quiet' ? other.idea : (detail ?? other.reason);
+  const ending = agree
+    ? first.trait === 'Quiet'
+      ? 'Same here.'
+      : own.idea + ' Same as you.'
+    : friendly
+      ? own.shift
+      : other.risk;
+  return [openQuestion(first, issue), reply, ending];
+}
 
 function dialogue(first: Pilot, second: Pilot, channel: ChatChannel) {
   const quiet = second.trait === 'Quiet';
@@ -23,7 +43,40 @@ function dialogue(first: Pilot, second: Pilot, channel: ChatChannel) {
     Gunner: ['How much room do you need?', 'One clear lane. Watch for the reload.', 'Give me a shout when you’re dry.'],
     Scout: ['See anything worth a detour?', 'Only if we have a way back.', 'Fair. Keep the way out marked.'],
   } satisfies Record<Pilot['role'], Lines>;
+  const giving = first.mind?.campaign?.protege === second.name || second.mind?.campaign?.mentor === first.name;
+  const receiving = first.mind?.campaign?.mentor === second.name || second.mind?.campaign?.protege === first.name;
+  const sameWing = first.wing === second.wing;
+  const plan = first.mind?.campaign?.strategy;
+  const reply = second.mind?.campaign?.strategy;
+  const firstView = stance(first, 'tactics');
+  const secondView = stance(second, 'tactics');
   const choices: Record<string, Lines> = {
+    tactics: debate(first, second, 'tactics'),
+    rescue: debate(first, second, 'rescue'),
+    budget: debate(first, second, 'budget'),
+    lead: debate(first, second, 'lead'),
+    mentor: giving
+      ? ['What’s the first thing you’d tell a new crew?', secondView.reason, firstView.shift]
+      : ['Any advice for my recruits?', secondView.shift, firstView.idea + ' I’ll keep that in mind.'],
+    debrief: [
+      first.mind?.mood === 'Shaken' ? 'How do you get past a rough run?' : 'What do you look at after a drop?',
+      tense ? 'Who made it back. The rest can wait.' : (second.mind?.field?.reason ?? secondView.idea),
+      warm ? 'I’d like to hear more when you have time.' : 'I keep thinking about the way back.',
+    ],
+    strategy: [
+      'What would you have the wing do next?',
+      reply ? reply + '.' : secondView.idea,
+      plan && plan === reply
+        ? 'That’s my first choice too.'
+        : plan
+          ? 'I had another idea. ' + plan + '.'
+          : firstView.shift,
+    ],
+    standing: [
+      'Where do you fit in your wing?',
+      second.mind?.campaign?.standing ? second.mind.campaign.standing + '. How about you?' : 'Finding my feet. You?',
+      first.mind?.campaign?.standing ? first.mind.campaign.standing + ' here.' : 'I’m still working that out.',
+    ],
     trade: field[second.role],
     trust: [
       'Same as usual if we get split up?',
@@ -101,13 +154,18 @@ function dialogue(first: Pilot, second: Pilot, channel: ChatChannel) {
       first.wing === second.wing ? 'Same wing.' : first.wing + '. Good to meet you.',
     ],
   };
-  const pool = ['trade', 'route', 'pace', 'count', 'spare', 'run', 'nerves'];
+  const pool = ['trade', 'route', 'pace', 'count', 'spare', 'run', 'nerves', 'debrief', 'tactics', 'lead', 'rescue'];
+  if (giving || receiving) pool.push('mentor', 'mentor', 'mentor', 'mentor');
+  if (sameWing || first.mind?.campaign?.circle === second.name || second.mind?.campaign?.circle === first.name)
+    pool.push('strategy', 'lead', 'tactics');
+  if (first.role === 'Medic' || second.role === 'Medic') pool.push('rescue');
+  if ((second.mind?.field?.caution ?? 0) > 65) pool.push('debrief', 'tactics');
   if (channel !== 'company') {
-    pool.push('kit', 'home', 'ship', 'relay');
+    pool.push('kit', 'home', 'ship', 'relay', 'budget', 'strategy', 'standing');
     if (first.wing !== second.wing) pool.push('wing');
     if (channel === 'orbit') pool.push('orbit');
   }
-  if (first.mind?.goal === 'Upgrade kit' && channel !== 'company') pool.push('kit', 'kit');
+  if (first.mind?.goal === 'Upgrade kit' && channel !== 'company') pool.push('kit', 'budget');
   if (first.mind?.goal === 'Take a harder run') pool.push('run', 'run');
   if (first.mind?.mood === 'Shaken' || tense) pool.push('nerves', 'pace');
   if (close) pool.push('trust', 'trust');
@@ -130,5 +188,6 @@ export function exchange(
   const personal = rival ? (draw % 2 ? 'truce' : 'race') : close ? 'trust' : usual;
   const key = topic && Object.hasOwn(choices, topic) ? topic : draw % 3 ? personal : usual;
   const line = choices[key]![phase];
-  return { text: phase === 0 ? second.name + ', ' + line[0]!.toLowerCase() + line.slice(1) : line, topic: key };
+  const opening = /^I\b/.test(line) ? line : line[0]!.toLowerCase() + line.slice(1);
+  return { text: phase === 0 ? second.name + ', ' + opening : line, topic: key };
 }

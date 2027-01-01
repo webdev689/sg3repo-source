@@ -137,7 +137,13 @@ impl Squad {
         // Prefer the medic within a step of the nearest helper. Never wait for one across the map.
         let cost = |mate: &Mate| {
             let gap = apart(mate.at(), to);
-            if mate.soldier.role == Some(Role::Medic) && gap < 10. { gap * 0.8 } else { gap }
+            if gap >= 10. {
+                return gap;
+            }
+            let role = if mate.soldier.role == Some(Role::Medic) { 0.8 } else { 1. };
+            // At most a step or two between volunteers. Never veto a sole responder.
+            let volunteer = mate.soldier.tactics.map_or(1., |orders| 1.15 - f64::from(orders.rescue) * 0.003);
+            gap * role * volunteer
         };
         hands
             .min_by(|(_, a), (_, b)| riding(a).cmp(&riding(b)).then_with(|| cost(a).total_cmp(&cost(b))))

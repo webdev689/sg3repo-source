@@ -162,7 +162,9 @@ export function watchList(data: SocialView, key: SocialGroup) {
 
 function historyOf(row: Contact, connected: boolean) {
   const mind = row.mind;
-  const bond = connected && row.connection;
+  const bond = connected ? row.connection : undefined;
+  const field = mind?.field;
+  const crew = mind?.campaign;
   const profile = mind
     ? [
         mind.mood + ' · ' + mind.goal,
@@ -176,6 +178,7 @@ function historyOf(row: Contact, connected: boolean) {
     ? [
         row.shared && 'Trust ' + bond.trust + ' · Respect ' + bond.respect + ' · Resentment ' + bond.resentment,
         bond.promise && describePlan(bond.promise) + '. ' + (bond.outcome ?? 'Agreed for our next run.'),
+        bond.lesson,
         row.memory,
         ...(stories || []),
       ]
@@ -189,7 +192,42 @@ function historyOf(row: Contact, connected: boolean) {
       .join('');
     return body ? `<div class="soRecord"><b>${text(label)}</b>${body}</div>` : '';
   };
-  return section('Disposition', profile) + section('Between you', shared);
+  const next = bond && row.approach;
+  if (connected && row.reference && !row.muted)
+    shared.push(
+      row.reference === 'endorsed'
+        ? 'A wingmate vouched for you.'
+        : 'Their wing has reservations about flying with you.',
+    );
+  const orders = field
+    ? section('Field tactics', [
+        field.style + ' · ' + field.reason,
+        field.veteran && 'Veteran · ' + field.veteran,
+        field.landmark,
+        next &&
+          'With you · ' +
+            next.style +
+            ' · Resolve ' +
+            next.resolve +
+            ' · Caution ' +
+            next.caution +
+            ' · Rescue ' +
+            next.rescue +
+            ' · Focus ' +
+            next.focus,
+      ])
+    : '';
+  const career = crew
+    ? section('Campaign', [
+        [crew.standing, crew.strategy, crew.economy].filter(Boolean).join(' · '),
+        crew.rationale,
+        crew.mentor && 'Mentor · ' + crew.mentor,
+        crew.protege && 'Trainee · ' + crew.protege,
+        crew.neighbors?.length && 'Flying with ' + crew.neighbors.join(', '),
+        !row.muted && crew.history?.[0],
+      ])
+    : '';
+  return section('Disposition', profile) + section('Between you', shared) + orders + career;
 }
 
 function channelFor(data: SocialView, row: Contact) {
@@ -224,7 +262,12 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     .map((line) => `<span>${text(line)}</span>`)
     .join('');
   const channel = channelFor(data, row);
-  const hint = channel ? 'In ' + channel + ' chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”' : '';
+  const hint =
+    channel === channelNames.company && !watch.deployed && watch.leader && !watch.hosted && watch.party.length < 3
+      ? 'In private Company chat, try “@' + row.name + ' bring a medic”. Confirm with “yes” to invite them.'
+      : channel
+        ? 'In ' + channel + ' chat, try “@' + row.name + ' what are your goals?” Then ask “Why?”'
+        : '';
   const notice = signedIn ? message || hint : 'Name your account in Settings to interact.';
   const radio =
     signedIn && row.line && !row.muted

@@ -1,0 +1,205 @@
+// The bank, supplies and invitations here belong exclusively to the simulated service record.
+// No account identifiers, completion receipts, messages or equipment can enter this ledger.
+import type { Campaign } from '../../shared/commanders.ts';
+import type { RecordOfService } from './commandPopulation.ts';
+import { rating } from './commandTemper.ts';
+
+const accounts = {
+  asked: 'I asked ~ to fly with us.',
+  joined: 'I signed on with ~.',
+  declined: 'I turned down an invitation from ~.',
+  welcomed: 'I made room for ~ in the flight.',
+  succeeded: 'I took command after ~.',
+  elected: 'Our flight chose ~ to lead.',
+  left: 'I left the flight I shared with ~.',
+  led: 'I led a successful drop with ~.',
+  setback: 'I led a failed drop with ~.',
+  followed: 'I followed ~ on a successful drop.',
+  retreated: 'I flew under ~ on a failed drop.',
+  trained: 'I coached a recruit from ~’s crew.',
+  studied: 'My crew picked up a drill from ~.',
+  helped: 'I shared spare supplies with ~.',
+  received: '~ covered my supply shortage.',
+  sold: 'I sold field supplies to ~.',
+  bought: 'I bought field supplies from ~.',
+  objected: 'I challenged a risky plan from ~.',
+  settled: '~ and I agreed to change our approach.',
+};
+
+type Event = keyof typeof accounts;
+export interface CampaignBook {
+  leadership: number;
+  stock: number;
+  partners: number[];
+  log: [at: number, event: Event, other: number][];
+  leader?: number;
+  since?: number;
+  active?: number;
+  mentor?: number;
+  protege?: number;
+  invitation?: [from: number, at: number];
+  last?: [at: number, region: string, won: boolean, lead: number, size: number, level: number];
+}
+
+export function ledger(record: RecordOfService): CampaignBook {
+  return (record.campaign ??= {
+    leadership: Math.min(65, 25 + Math.floor(record.wins / 4)),
+    stock: 0,
+    partners: [],
+    log: [],
+  });
+}
+
+export function remember(book: CampaignBook, hour: number, event: Event, other: number) {
+  const duplicate = book.log.findIndex((entry) => entry[1] === event && entry[2] === other);
+  if (duplicate >= 0) book.log.splice(duplicate, 1);
+  book.log.unshift([hour, event, other]);
+  if (book.log.length > 6) book.log.pop();
+}
+
+// Consider direct experience before hearsay. A report of another crew's loss never becomes a personal defeat.
+export function policy(record: RecordOfService, hour: number) {
+  const person = record.temper!;
+  const fear = person.field?.fear ?? 0;
+  const last = record.campaign?.last;
+  let result = last && last[0] <= hour && hour - last[0] <= 72 ? (last[2] ? 1 : -1) : 0;
+  let recent = result && last ? last[0] : -Infinity;
+  let site = result && last ? last[1].split('/')[0] : undefined;
+  let dispute = false;
+  for (const event of person.stories) {
+    if (hour - event.at > 72 || event.at > hour) continue;
+    if (
+      event.kind === 'argued' &&
+      !person.stories.some((story) => story.id === event.id && story.kind === 'reconciled' && story.at >= event.at)
+    )
+      dispute = true;
+    if (event.at <= recent || (event.kind !== 'won' && event.kind !== 'lost')) continue;
+    result = event.kind === 'won' ? 1 : -1;
+    recent = event.at;
+    site = event.site;
+  }
+  const cautious = result < 0 || fear >= 65 || person.goal === 'Regroup';
+  const shortage = person.goal === 'Upgrade kit' && (record.kit < 4 || record.modules < 9);
+  const reserve = (cautious ? 320 : result > 0 ? 80 : 150) + (dispute ? 60 : 0) + Math.floor(fear / 2);
+  const [strategy, rationale] = cautious
+    ? ['Cover the retreat', result < 0 ? 'Our last joint drop went badly.' : 'I want a clear route back.']
+    : result > 0
+      ? ['Press the advantage', 'Our last joint drop worked out.']
+      : person.goal === 'Train the crew'
+        ? ['Train the crew', 'My recruits need time in the field.']
+        : shortage
+          ? ['Guard the supply line', 'I need another upgrade.']
+          : person.goal === 'Hold the line'
+            ? ['Hold the line', 'Our own fronts come first.']
+            : ['Scout the route', dispute ? 'We disagreed about the route.' : 'I want a look at the approach.'];
+  const danger = cautious ? -1 : result > 0 && !dispute ? 1 : 0;
+  return {
+    strategy,
+    rationale,
+    reserve,
+    danger,
+    site,
+    result,
+    tempo: danger * 8 - (dispute ? 5 : 0),
+    defensive: cautious || person.goal === 'Hold the line',
+    stock: cautious ? 3 : result > 0 ? 1 : 2,
+  };
+}
+
+export function siteWeight(plan: ReturnType<typeof policy>, region: string) {
+  return plan.site && region.startsWith(plan.site + '/') ? plan.result * 36 : 0;
+}
+
+const packageCost = 55;
+const tradePrice = 35;
+const moduleCost = 850;
+
+// Each field package is consumed by one deployment. A commander keeps a repair reserve before buying upgrades.
+export function replenish(record: RecordOfService, hour: number) {
+  const book = ledger(record);
+  const plan = policy(record, hour);
+  const kit = 520 * (record.kit + 1);
+  const reserve = plan.reserve;
+  const orderKit = () => {
+    if (record.kit >= 4 || record.bank - reserve < kit) return false;
+    record.bank -= kit;
+    record.kit++;
+    return true;
+  };
+  if (plan.danger >= 0 && orderKit()) return;
+  if (book.stock < plan.stock && record.bank - reserve >= packageCost) {
+    record.bank -= packageCost;
+    book.stock++;
+  } else if (record.modules < 9 && record.bank - reserve >= moduleCost) {
+    record.modules++;
+    record.bank -= moduleCost;
+  } else if (plan.danger < 0) orderKit();
+}
+
+// A donor keeps the last package. Both sides must be on this flight, which the caller verifies.
+export function supply(records: RecordOfService[], donor: number, buyer: number, hour: number) {
+  const source = records[donor]!;
+  const target = records[buyer]!;
+  const giving = ledger(source);
+  const receiving = ledger(target);
+  if (donor === buyer || giving.stock <= 1 || receiving.stock !== 0) return false;
+  const relation = source.temper!.peers.find((peer) => peer.id === buyer);
+  if ((relation?.resentment ?? 0) >= 25 || (relation?.trust ?? 50) < 40) return false;
+  const receiver = target.temper!.peers.find((peer) => peer.id === donor);
+  if ((receiver?.resentment ?? 0) >= 25 || (receiver?.trust ?? 50) < 40) return false;
+  const gift = target.bank - policy(target, hour).reserve < tradePrice;
+  if (gift && giving.protege !== buyer && (relation?.trust ?? 50) + source.temper!.loyalty < 108) return false;
+  giving.stock--;
+  receiving.stock++;
+  if (gift) source.temper!.reputation = rating(source.temper!.reputation + 2);
+  else {
+    source.bank += tradePrice;
+    target.bank -= tradePrice;
+  }
+  remember(giving, hour, gift ? 'helped' : 'sold', buyer);
+  remember(receiving, hour, gift ? 'received' : 'bought', donor);
+  return true;
+}
+
+export function campaign(
+  index: number,
+  record: RecordOfService,
+  hour: number,
+  nameOf: (id: number) => string,
+): Campaign {
+  const book = ledger(record);
+  const plan = policy(record, hour);
+  const leader = book.leader;
+  const standing =
+    leader === undefined
+      ? 'Independent'
+      : leader === index
+        ? 'Flight leader'
+        : book.mentor !== undefined
+          ? 'Trainee'
+          : book.protege !== undefined
+            ? 'Mentor'
+            : 'Wingmate';
+  const economy =
+    record.bank < plan.reserve
+      ? 'Saving for a refit'
+      : book.stock < plan.stock
+        ? 'Buying field supplies'
+        : record.kit < 4
+          ? 'Upgrading kit'
+          : record.modules < 9
+            ? 'Saving for modules'
+            : 'Keeping a reserve';
+  return {
+    leadership: book.leadership,
+    standing,
+    economy,
+    strategy: plan.strategy,
+    rationale: plan.rationale,
+    ...(leader !== undefined && { circle: nameOf(leader) }),
+    ...(book.mentor !== undefined && { mentor: nameOf(book.mentor) }),
+    ...(book.protege !== undefined && { protege: nameOf(book.protege) }),
+    neighbors: book.partners.map(nameOf),
+    history: book.log.map(([, event, id]) => accounts[event].replace('~', nameOf(id))),
+  };
+}

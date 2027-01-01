@@ -326,3 +326,49 @@ fn a_dressing_begun_before_a_lift_is_finished_under_the_load() {
     assert!(squad.carries(squad.mates[0].slot));
     assert!(first(&run).body.hp > 40. && first(&run).mind.mending.is_none());
 }
+
+#[test]
+fn memory_changes_fire_and_formation_but_never_overrides_a_mark_or_hold() {
+    use crate::soldier::{Role, Style, Tactics};
+    let mut run = field_with(&[], 1);
+    run.player.z = 150.;
+    let near = spawn(&mut run, Kind::Husk, [0., 144.]);
+    run.host[near].prey = 1;
+    let danger = spawn(&mut run, Kind::Husk, [-4., 143.]);
+    run.host[danger].prey = 0;
+    let before = run.squad.as_mut().unwrap();
+    before.mates[0].soldier.role = Some(Role::Scout);
+    assert_eq!(pick(&run), Some(near));
+    let mut squad = run.squad.take().unwrap();
+    let orders = Tactics { style: Style::Guard, caution: 80, resolve: 42, rescue: 90, focus: 50 };
+    squad.mates[0].soldier.tactics = Some(orders);
+    assert_eq!(squad.pick(&run, 0), Some(danger));
+    let guard = squad.goal(&run, 0, None);
+    squad.mates[0].soldier.tactics = Some(Tactics { style: Style::Flank, ..orders });
+    let flank = squad.goal(&run, 0, None);
+    assert!(apart(guard.at, flank.at) > 1.);
+    squad.mates[0].soldier.tactics = Some(orders);
+    squad.mates[0].focus = Some((run.host[near].id, 7.));
+    assert_eq!(squad.pick(&run, 0), Some(near));
+    squad.mates[0].order = Order::Hold([3., 12., 146.]);
+    assert_eq!(squad.goal(&run, 0, None).at, [3., 146.]);
+}
+
+#[test]
+fn two_equally_trained_volunteers_change_places_after_a_loss() {
+    use crate::soldier::{Role, Style, Tactics};
+    for (rescue, expected) in [(0, 0), (100, 1)] {
+        let mut run = field_with(&[], 2);
+        run.player.z = 150.;
+        let squad = run.squad.as_mut().unwrap();
+        squad.mates[1].body.x = 0.2;
+        for mate in &mut squad.mates {
+            mate.soldier.role = Some(Role::Scout);
+        }
+        squad.mates[1].soldier.tactics =
+            Some(Tactics { style: Style::Support, caution: 50, resolve: 50, rescue, focus: 50 });
+        run.drop_player();
+        step(&mut run, 1);
+        assert_eq!(run.squad.as_ref().unwrap().mates[expected].errand, Some(0));
+    }
+}

@@ -2,6 +2,9 @@
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
 import { describePlan, type Connection, type Contact, type Pilot, type Watch } from '../../shared/commanders.ts';
 import { closeHost, hostRelief } from './hostRelief.ts';
+import { affinity, orders } from './commandOrders.ts';
+import { lease, reserve } from './commandDuty.ts';
+import { references } from './commandReferences.ts';
 import { currentFlight } from './commandFlights.ts';
 import { companyOf } from './companies.ts';
 import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
@@ -48,10 +51,10 @@ function lastReply(tie: Tie | undefined, now: number) {
   const plan = tie.feeling?.promise;
   return plan ? describePlan(plan) + '. ' + (tie.feeling?.outcome ?? 'Still up for it?') : '';
 }
-const lease = 15 * MINUTE;
+
 const slots = JSON.stringify(Array.from({ length: SLOTS }, (_unused, index) => savedGame(index)));
 
-async function desk(database: Db, own: string, now: number) {
+export async function desk(database: Db, own: string, now: number) {
   const company = await companyOf(database, own);
   const leader = company?.leader ?? own;
   const free = 4 - (company?.members.length ?? 1);
@@ -117,31 +120,6 @@ async function desk(database: Db, own: string, now: number) {
 
 type Desk = Awaited<ReturnType<typeof desk>>;
 
-function reserve(database: Db, owner: string, id: string, now: number, automatic: boolean, free: number, replace = '') {
-  // Count inside the write, including other requests arriving while we were reading the board.
-  return database
-    .prepare(
-      `INSERT INTO command_duty (pilot, owner, automatic, since, until)
-     SELECT ?1, ?2, ?3, ?4, ?5
-     WHERE NOT EXISTS (SELECT 1 FROM command_flights AS flight WHERE flight.until > ?4
-        AND (flight.owner = ?2 OR flight.company = (SELECT company_id FROM company_members WHERE account_id = ?2)))
-       AND (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) < ?6
-       AND (SELECT count(*) FROM command_duty WHERE owner = ?2 AND until > ?4 AND pilot != ?7) <
-          4 - max(1, (SELECT count(*) FROM company_members WHERE company_id =
-            (SELECT company_id FROM company_members WHERE account_id = ?2)))
-       AND NOT EXISTS (SELECT 1 FROM command_flights, json_each(command_flights.pilots) WHERE until > ?4 AND value = ?1)
-       AND (?3 = 0 OR EXISTS (SELECT 1 FROM command_preferences WHERE account_id = ?2 AND fill = 1))
-       AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE pilot = ?1 AND bond = 'blocked'
-         AND (account_id = ?2 OR account_id IN (SELECT account_id FROM company_members WHERE company_id =
-            (SELECT company_id FROM company_members WHERE account_id = ?2))))
-       AND NOT EXISTS (SELECT 1 FROM company_members JOIN companies ON companies.id = company_id
-         WHERE account_id = ?2 AND leader_id != ?2)
-     ON CONFLICT (pilot) DO UPDATE SET owner = ?2, automatic = ?3, since = ?4, until = ?5
-       WHERE command_duty.until <= ?4`,
-    )
-    .bind(id, owner, Number(automatic), now, now + lease, free, replace);
-}
-
 async function staff(database: Db, own: string, view: Desk, people: Pilot[], now: number) {
   const { leader, assigned, free, preferences, ties, busy, excluded } = view;
   if (leader !== own) return false;
@@ -170,6 +148,7 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
     );
     // Break otherwise identical ties differently across leaders arriving on the same watch.
     const rotation = Array.from(own).reduce((seed, char) => roll(seed + char.charCodeAt(0)), Math.floor(now / HOUR));
+    const reports = references(people, ties, now);
     const interest = (person: Pilot) => {
       const tie = ties.get(person.id);
       return (
@@ -181,7 +160,11 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         (person.planet === view.here.planet ? 8 : 0) +
         Math.min(10, tie?.history ?? 0) +
         willingness(tie?.feeling) +
-        (keep.some((id) => people[Number(id.slice(1))]?.name === person.mind?.friend) ? 4 : 0) +
+        (reports.get(person.id) ?? 0) +
+        affinity(
+          person,
+          keep.map((id) => people[Number(id.slice(1))]!),
+        ) +
         (used.has(person.role) ? 0 : 15) +
         (roll(person.seed + rotation) % 900) / 100
       );
@@ -316,10 +299,13 @@ export async function watch(database: Db, own: string, now: number, named = true
   for (const person of available.filter((entry) => entry.listing && visible(entry)).slice(0, 8))
     cards.set(person.id, person);
   for (const person of [...court, ...orbit, ...party, ...(deployed ?? [])]) cards.set(person.id, person);
+  const reports = references(people, ties, now);
   const contacts = [...cards.values()].map((person): Contact => {
     const tie = ties.get(person.id);
     const assigned = party.some((other) => other.id === person.id);
     const muted = !!tie?.muted;
+    const report = reports.get(person.id);
+    const approach = tie?.feeling && orders(person, tie.feeling);
     return {
       ...person,
       bond: tie?.bond ?? 'none',
@@ -329,6 +315,8 @@ export async function watch(database: Db, own: string, now: number, named = true
       shared: tie?.bond === 'blocked' ? 0 : (tie?.history ?? 0),
       memory: tie?.bond === 'blocked' ? '' : (tie?.memory ?? ''),
       ...(tie?.feeling && { connection: tie.feeling }),
+      ...(approach && { approach }),
+      ...(report && { reference: report > 0 ? 'endorsed' : 'wary' }),
       line: lastReply(tie, now),
       auxiliary: !!tie?.auxiliary,
       muted,
@@ -352,13 +340,14 @@ export async function watch(database: Db, own: string, now: number, named = true
   };
 }
 
-export async function relief(database: Db, own: string, now: number): Promise<Pilot[]> {
-  const { assigned } = await desk(database, own, now);
+export async function relief(database: Db, own: string, now: number) {
+  const { assigned, leader, ties } = await desk(database, own, now);
   if (!assigned.length) return [];
   const records = await population(database, now);
   return assigned.map(({ pilot: id }) => {
     const index = Number(id.slice(1));
-    return pilot(index, records[index]!, now);
+    const person = pilot(index, records[index]!, now);
+    return { ...person, tactics: orders(person, leader === own ? ties.get(id)?.feeling : undefined) };
   });
 }
 

@@ -180,7 +180,9 @@ export function manifestOf(
       kit: team[seat]!.soldier.gun,
     })),
     mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-    soldiers: team.map(({ soldier: { field, relief } }) => (relief ? { ...field, role: relief.role } : field)),
+    soldiers: team.map(({ soldier: { field, relief } }) =>
+      relief ? { ...field, role: relief.role, tactics: relief.tactics } : field,
+    ),
     cargo: flightCargo(
       team.map((goer) => {
         const { seat, soldier } = goer;

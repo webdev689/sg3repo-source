@@ -143,3 +143,12 @@ and every page plays the same. A player in no Company has a room of their own fo
 - Four real pages went down to one mission on one machine, with local rooms and accounts and a software GPU, and
   agreed to the centimeter on where everyone stood. One commander's beam and another's barrage ran at once, and all
   four pages had each in the same place at the same moment. It has not been tried between homes.
+
+### Visiting commanders
+
+[[Friends and Companies]] supplies an optional five-value set of tactical preferences alongside a visiting
+soldier's role. The room validates each value and discards other fields before freezing the manifest.
+On autonomous turns, preferences affect formation, objective reach, targets within the same urgency class
+and which nearby free hand volunteers. Navigation, shot clearance, marks, immediate danger, carries,
+extraction and human orders keep their original constraints. Preferences enter the simulation fingerprint.
+An ordinary recruit has no such instructions. Taking a seat never changes human controls or combat stats.

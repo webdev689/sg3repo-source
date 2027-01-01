@@ -145,7 +145,7 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
-Apply accounts migrations 0023 through 0025 before updating the accounts, rooms and client together.
+Apply accounts migrations 0023 through 0027 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
@@ -192,8 +192,34 @@ The accounts own the following state.
   current channel only for pilots present there. The feed gives room to
   human lines first. Only named speakers' chat and radio traffic use the existing chat retention rules.
 
-Apply accounts migrations through `0025_command_dialogue.sql` in order before shipping the matching accounts,
+Apply accounts migrations through `0027_command_reunion.sql` in order before shipping the matching accounts,
 room and client builds. Upgrade a copy of an existing 0023 database first. The code can read older population
 checkpoints and personal memories. Recheck proposed migration numbers when combining parallel branches.
 No language model, external conversation provider, new art or asset pack is required. Conversation is
 limited to the supported game and social topics.
+
+### Lessons that change the next flight
+
+Open a pilot's service card to see their field approach, an important battle, wing relationships and
+current priorities. In private Company chat ask “How will you fight with me?” and “Why?” A pilot who
+has flown with you can recognize a returning soldier, discuss a missed extraction and ask to debrief
+on a quiet channel after three days apart. A reunion needs both AI radio and invitations enabled.
+It occurs once per shared deployment and at most once a day across your contacts.
+
+- **Experience** tracks confidence, caution after losses, rescue priorities, practice and individual
+  attachments. A pilot remembers up to four significant battles. Recent events matter more. A replacement
+  does not inherit an earlier soldier's bond. The contact keeps up to twelve witnessed encounters tied
+  to a save slot and roster number. Public battle memories carry the pilot's own facts only.
+- **Wing decisions** include choosing a front, electing a leader, training a recruit, keeping reserves,
+  helping another crew, trading supplies and breaking off a losing engagement. The simulated crews form
+  groups of up to four. A recent wingmate can vouch for a player privately. This is a weak, one-step
+  influence on selection that expires within thirty days. A first-hand record takes precedence.
+- **Recruitment** works in a solo attachment before deployment. Ask “Who’s coming?” or “Bring a medic.”
+  “Yes” on the same current offer requests the named pilot. “Just us” declines without dismissing anyone.
+  A stale offer never authorizes a substitute. The reservation and radio answer settle together, subject to
+  a final membership, availability and capacity check. Existing player and manual assignments take priority.
+- **Field orders** are computed from public experience and the leader's personal record, including a pending
+  precaution. Only style, resolve, caution, rescue and focus travel in the mission manifest. Both simulations
+  use the same frozen values. Compare the same pilot under two payment histories in the room decision tests.
+  Rebuild the protocol and both WebAssembly modules with the matching client and room. Old manifests with
+  no preferences keep their original behavior.

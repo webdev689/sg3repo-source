@@ -3,6 +3,8 @@
 //! `shared/crew/fieldSources.ts`, under the same names; the numbers are the Studio crew's own (`field.ts`).
 
 mod field;
+mod tactics;
+pub(crate) use tactics::{Style, Tactics};
 
 use crate::json::{Value, Writer};
 use crate::maths::clamp;
@@ -84,6 +86,7 @@ pub(crate) enum Role {
 pub struct Soldier {
     marks: u64,
     pub(crate) role: Option<Role>,
+    pub(crate) tactics: Option<Tactics>,
     /// Whether the limb an injury left its mark on is an arm: for `B2` and `B7`, which arms and legs feel apart.
     arm: [Option<bool>; 2],
     bionic_arm: bool,
@@ -119,7 +122,12 @@ impl Soldier {
     /// The blade as the page draws and names it. A Common or new one says no grade or +.
     pub(crate) fn write_blade(&self, out: &mut Writer<'_>) {
         if let Some(role) = self.role {
-            out.unseen(|out| out.whole("role", role as u32));
+            out.unseen(|out| {
+                out.whole("role", role as u32);
+                if let Some(tactics) = self.tactics {
+                    tactics.write(out);
+                }
+            });
         }
         out.text("melee", self.melee.name());
         for (key, value) in [("meleeTier", self.melee_tier), ("meleePlus", self.melee_plus)] {
@@ -161,7 +169,8 @@ impl Soldier {
             Some("Gunner") => Some(Role::Gunner),
             _ => None,
         };
-        let mut soldier = Self { role, ..Self::default() };
+        let tactics = role.and_then(|_| Tactics::read(raw.get("tactics")?));
+        let mut soldier = Self { role, tactics, ..Self::default() };
         // Each source only grants its own kind of mark, matching the roster's fieldSources.
         for (kind, prefix) in [("handling", 'H'), ("skill", 'F'), ("habit", 'T'), ("conditioning", 'C')] {
             let id = raw.get(kind)?.text()?;

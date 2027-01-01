@@ -3,6 +3,10 @@ import type { ChatChannel } from '../../shared/chat.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { answerTo, intent } from './commandVoice.ts';
 import { ambition, chooseLine, confidence, detail, offer, proposed, reasonFor, recap, settle } from './commandTalk.ts';
+import { asksForCrew, cooperation, openCrew } from './commandCooperation.ts';
+import { discussion, returning, startsDiscussion } from './commandConversation.ts';
+export { checkIn } from './commandConversation.ts';
+export { cooperation, type Cooperation } from './commandCooperation.ts';
 export { exchange } from './commandExchange.ts';
 
 // No player text, names, locations or personal recollections survive in this short-lived cursor.
@@ -13,6 +17,8 @@ export interface Thread {
   episode?: number;
   seen?: number;
   plan?: Plan;
+  invite?: string;
+  question?: string;
 }
 
 const subjects = [
@@ -80,7 +86,10 @@ function subject(words: string) {
   return difficulty(words) ? 'plan' : basic;
 }
 
-export const recognizes = (words: string) => !!subject(normal(words));
+export const recognizes = (words: string) => {
+  const line = normal(words);
+  return !!subject(line) || asksForCrew(line) || startsDiscussion(line);
+};
 
 const explain =
   /^(and |but |ok[ ,]+)?(why( is that| not| though| so| do you (say|think) that)?|how come|what do you mean|explain|what makes you say that|how so)[?.! ]*$/;
@@ -186,6 +195,10 @@ export function converse(
     const offerPlan = proposed(person, difficulty(line) ?? '', bond);
     return say('plan', offer(person, offerPlan, pick), { plan: offerPlan });
   }
+  const crew = openCrew(cooperation(line, person));
+  if (crew) return say('roster', crew);
+  const answer = discussion(person, now, line, previous, bond, depth, more);
+  if (answer) return answer;
   const topic = more ? previous.topic : (kind ?? '');
   const mind = person.mind;
   const privateLine = () =>
@@ -277,6 +290,10 @@ export function converse(
   if (!basic) return undefined;
   if (basic === 'hail' && bond?.promise && !bond.outcome)
     return say('recap', 'Hey. Still up for ' + (bond.promise.difficulty || 'a run') + '?', { plan: bond.promise });
+  if (basic === 'hail' && bond && !previous) {
+    const welcome = returning(now, bond);
+    if (welcome) return welcome;
+  }
   if (basic === 'hail' && bond && bond.trust >= 65)
     return say(
       'hail',

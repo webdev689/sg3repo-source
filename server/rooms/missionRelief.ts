@@ -1,7 +1,7 @@
 // The accounts supply named commanders on request. The room issues their field kit and keeps
 // them off the human roster, wallet and manifests of gear brought from a vessel.
 import { FACTION_NAMES, type Foundry } from '../../shared/armory.ts';
-import { type Pilot, validPilot } from '../../shared/commanders.ts';
+import { type Pilot, validPilot, validTactics } from '../../shared/commanders.ts';
 import { gunLevels, gunRecord } from '../../shared/crew/marketWeapon.ts';
 import { rollTraits, tuningOf } from '../../shared/crew/weaponKit.ts';
 import { openingRecruit, standardRoll } from '../../shared/crew/recruitRoster.ts';
@@ -101,7 +101,22 @@ export function reliefOf(value: unknown): Soldier[] {
       points,
       gun,
       field: fieldRecord(person),
-      relief: { id, role, trait, kit },
+      relief: {
+        id,
+        role,
+        trait,
+        kit,
+        ...('tactics' in entry &&
+          validTactics(entry.tactics) && {
+            tactics: {
+              style: entry.tactics.style,
+              resolve: entry.tactics.resolve,
+              caution: entry.tactics.caution,
+              rescue: entry.tactics.rescue,
+              focus: entry.tactics.focus,
+            },
+          }),
+      },
     });
     seen.add(id);
     if (reserves.length === PADS - 1) break;

@@ -1,0 +1,288 @@
+// Circles are voluntary groups within a foundry. Membership persists between watches,
+// while only available, consenting pilots can answer the leader's call to fly.
+import type { RecordOfService } from './commandPopulation.ts';
+import { ledger, policy, remember, supply, type CampaignBook } from './commandCampaign.ts';
+import { witnessed } from './commandPeers.ts';
+import { pace, rating, roll } from './commandTemper.ts';
+
+type Fleet = RecordOfService[];
+type Side = (id: number) => string;
+const tie = (record: RecordOfService, id: number) => record.temper!.peers.find((item) => item.id === id);
+const conflict = (record: RecordOfService, id: number) => (tie(record, id)?.resentment ?? 0) >= 32;
+
+function score(record: RecordOfService) {
+  const person = record.temper!;
+  return ledger(record).leadership + person.reputation / 2 + person.loyalty / 5 - record.losses * 6;
+}
+
+function accept(record: RecordOfService, captain: RecordOfService, id: number, hour: number) {
+  const person = record.temper!;
+  const peer = tie(record, id);
+  if (conflict(record, id) || person.goal === 'Regroup' || (peer?.trust ?? 50) < 40) return false;
+  const warning = person.heard?.story.id === id && person.heard.story.kind === 'argued' ? 12 : 0;
+  const risk = policy(record, hour).danger < 0 && policy(captain, hour).danger > 0 ? 15 : 0;
+  return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 >= 82 + warning + risk;
+}
+
+function leave(book: CampaignBook) {
+  book.partners = [];
+  delete book.leader;
+  delete book.since;
+  delete book.active;
+  delete book.mentor;
+  delete book.protege;
+}
+
+function appoint(records: Fleet, members: number[], lead: number, hour: number) {
+  const circle = ledger(records[lead]!);
+  const since = circle.since ?? hour;
+  const active = circle.active ?? hour;
+  for (const index of members) {
+    const book = ledger(records[index]!);
+    book.leader = lead;
+    book.partners = members.filter((member) => member !== index);
+    book.since = since;
+    book.active = active;
+    delete book.mentor;
+    delete book.protege;
+  }
+  const rank = [...members].sort((a, b) => records[b]!.xp - records[a]!.xp || a - b);
+  for (let slot = 0; slot < Math.floor(rank.length / 2); slot++) {
+    const veteran = rank[slot]!;
+    const recruit = rank[rank.length - slot - 1]!;
+    const senior = records[veteran]!;
+    const junior = records[recruit]!;
+    if (senior.xp - junior.xp < 500 || conflict(senior, recruit) || conflict(junior, veteran)) continue;
+    ledger(senior).protege = recruit;
+    ledger(junior).mentor = veteran;
+  }
+}
+
+function review(records: Fleet, lead: number, hour: number, roster: Set<number>) {
+  const captain = records[lead]!;
+  const circle = ledger(captain);
+  const retained = [lead];
+  for (const id of circle.partners) {
+    const mate = records[id]!;
+    const partner = ledger(mate);
+    const awake = roster.has(lead) && roster.has(id);
+    const dispute = conflict(captain, id) || conflict(mate, lead);
+    if (awake && dispute) {
+      const cordial = captain.temper!.warmth + mate.temper!.warmth + mate.temper!.loyalty;
+      if (cordial >= 160 && roll(id + hour * 307) % 100 < 44) {
+        witnessed(records, lead, id, hour, 'settled');
+        remember(circle, hour, 'settled', id);
+        remember(partner, hour, 'settled', lead);
+      } else {
+        remember(partner, hour, 'left', lead);
+        leave(partner);
+        continue;
+      }
+    }
+    retained.push(id);
+  }
+  if (retained.length < 2 || hour - (circle.active ?? hour) > 24 * 10) {
+    for (const id of retained) leave(ledger(records[id]!));
+    return;
+  }
+  const vote = hour - (circle.since ?? hour) >= 24 && (hour % 24 === 0 || captain.losses >= 2);
+  const candidates = vote ? retained.filter((id) => roster.has(id)) : [];
+  const strongest = candidates.reduce((best, id) => (score(records[id]!) > score(records[best]!) ? id : best), lead);
+  const next = score(records[strongest]!) > score(captain) + 8 ? strongest : lead;
+  if (next !== lead) {
+    ledger(records[next]!).since = hour;
+    for (const id of retained) {
+      const book = ledger(records[id]!);
+      remember(book, hour, id === next ? 'succeeded' : 'elected', id === next ? lead : next);
+    }
+  }
+  if (next !== lead || retained.length !== circle.partners.length + 1) appoint(records, retained, next, hour);
+}
+
+// Offers expire if a pilot cannot answer. They never reserve a pad or touch human Companies.
+function answer(records: Fleet, index: number, hour: number, active: Set<number>, side: Side) {
+  const record = records[index]!;
+  const book = ledger(record);
+  if (!book.invitation) return;
+  const [from, sent] = book.invitation;
+  const captain = records[from]!;
+  const circle = ledger(captain);
+  if (
+    hour > sent + 24 ||
+    from === index ||
+    side(index) !== side(from) ||
+    circle.partners.length === 3 ||
+    book.leader !== undefined ||
+    (circle.leader !== undefined && circle.leader !== from)
+  ) {
+    delete book.invitation;
+    return;
+  }
+  if (hour <= sent || !active.has(index) || !active.has(from)) return;
+  delete book.invitation;
+  if (
+    !accept(record, captain, from, hour) ||
+    conflict(captain, index) ||
+    circle.partners.some((id) => conflict(record, id) || conflict(records[id]!, index))
+  ) {
+    remember(book, hour, 'declined', from);
+    return;
+  }
+  remember(book, hour, 'joined', from);
+  remember(circle, hour, 'welcomed', index);
+  appoint(records, [from, ...circle.partners, index], from, hour);
+}
+
+function invite(records: Fleet, index: number, hour: number, active: Set<number>, side: Side, waiting: Set<number>) {
+  const record = records[index]!;
+  const book = ledger(record);
+  const person = record.temper!;
+  if (
+    waiting.has(index) ||
+    book.invitation ||
+    book.partners.length >= 3 ||
+    (book.leader !== undefined && book.leader !== index) ||
+    person.goal === 'Regroup'
+  )
+    return;
+  if (roll(index * 701 + hour * 251) % 100 > 12 + person.warmth / 3 + book.leadership / 4) return;
+  const wing = Math.floor(index / 4) * 4;
+  const candidates = new Set([
+    record.partner,
+    ...person.peers.map((peer) => peer.id),
+    wing,
+    wing + 1,
+    wing + 2,
+    wing + 3,
+  ]);
+  let chosen: number | undefined;
+  let best = -Infinity;
+  for (const id of candidates) {
+    if (id === index || !active.has(id) || side(index) !== side(id) || waiting.has(id)) continue;
+    const mate = records[id]!;
+    const partner = ledger(mate);
+    if (
+      partner.invitation ||
+      partner.leader !== undefined ||
+      conflict(record, id) ||
+      book.log.some(([when, event, other]) => other === id && event === 'asked' && hour - when < 24)
+    )
+      continue;
+    const peer = tie(record, id);
+    const priority =
+      (peer?.trust ?? 50) +
+      (peer?.respect ?? 50) / 2 +
+      mate.temper!.reputation / 4 +
+      (record.partner === id ? 12 : 0) +
+      (person.goal === 'Train the crew' && record.xp > mate.xp ? 9 : 0);
+    if (priority > best) {
+      chosen = id;
+      best = priority;
+    }
+  }
+  if (chosen === undefined) return;
+  ledger(records[chosen]!).invitation = [index, hour];
+  remember(book, hour, 'asked', chosen);
+  waiting.add(index);
+}
+
+export function organize(records: Fleet, roster: number[], hour: number, side: Side) {
+  const active = new Set(roster);
+  const leaders: number[] = [];
+  for (const [index, record] of records.entries()) {
+    const book = ledger(record);
+    if (book.leader === index) leaders.push(index);
+    if (book.last && hour - book.last[0] > 24 * 30) delete book.last;
+    if (book.log.length && hour - book.log[book.log.length - 1]![0] > 24 * 180)
+      book.log = book.log.filter(([when]) => hour - when <= 24 * 180);
+  }
+  for (const lead of leaders) review(records, lead, hour, active);
+  const waiting = new Set<number>();
+  for (const [index, record] of records.entries()) {
+    if (!record.campaign!.invitation) continue;
+    answer(records, index, hour, active, side);
+    const remaining = record.campaign!.invitation;
+    if (remaining) waiting.add(remaining[0]);
+  }
+  for (const id of roster) invite(records, id, hour, active, side, waiting);
+}
+
+export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
+  const flights: number[][] = [];
+  for (const [lead, record] of records.entries()) {
+    const book = record.campaign!;
+    if (book.leader !== lead) continue;
+    const willing = [lead, ...book.partners].filter((id) => {
+      const person = records[id]!.temper!;
+      return ready.has(id) && !person.flight && person.goal !== 'Regroup';
+    });
+    if (willing.length < 2) continue;
+    const officer = willing.includes(lead)
+      ? lead
+      : willing.reduce((a, b) => (score(records[a]!) >= score(records[b]!) ? a : b));
+    const captain = records[officer]!;
+    const plan = policy(captain, hour);
+    const threshold = pace(officer, captain.temper!) + plan.tempo + ledger(captain).leadership / 5;
+    if (roll(hour * 1019 + officer * 419) % 100 >= Math.max(6, threshold)) continue;
+    const group = [officer];
+    for (const id of willing) {
+      if (id === officer) continue;
+      const row = records[id]!;
+      if (conflict(row, officer) || conflict(captain, id)) continue;
+      if (plan.danger > 0 && policy(row, hour).danger < 0 && (tie(row, officer)?.trust ?? 50) < 65) {
+        remember(ledger(row), hour, 'objected', officer);
+        witnessed(records, id, officer, hour, 'objected');
+        continue;
+      }
+      group.push(id);
+    }
+    if (group.length >= 2) flights.push(group);
+  }
+  return flights;
+}
+
+// A coalition may spend its own stores after the drop is confirmed. No one sells an item twice.
+export function prepareFlight(records: Fleet, group: number[], hour: number) {
+  for (const id of group) {
+    const partner = ledger(records[id]!);
+    if (partner.stock) continue;
+    const mentor = partner.mentor;
+    const sellers = mentor !== undefined && group.includes(mentor) ? [mentor, ...group] : group;
+    for (const seller of sellers) {
+      if (!supply(records, seller, id, hour)) continue;
+      witnessed(records, id, seller, hour, 'supplied');
+      break;
+    }
+  }
+}
+
+export function reportFlight(records: Fleet, group: number[], hour: number, won: boolean, level: number) {
+  const officer = group[0]!;
+  const lead = ledger(records[officer]!);
+  const leader = records[officer]!.temper!;
+  lead.leadership = rating(lead.leadership + (won ? 2 : -4));
+  leader.reputation = rating(leader.reputation + (won ? 2 : -3));
+  for (const id of group) {
+    const row = records[id]!;
+    const book = ledger(row);
+    book.last = [hour, row.front, won, officer, group.length, level];
+
+    if (id === officer) remember(book, hour, won ? 'led' : 'setback', group[1]!);
+    else remember(book, hour, won ? 'followed' : 'retreated', officer);
+  }
+  if (lead.leader !== undefined && group.some((id) => id !== officer && ledger(records[id]!).leader === lead.leader)) {
+    const circle = ledger(records[lead.leader]!);
+    circle.active = hour;
+    for (const member of circle.partners) ledger(records[member]!).active = hour;
+  }
+}
+
+export function coach(records: Fleet, id: number, group: number[], hour: number, soldier: [number, number, number]) {
+  const book = ledger(records[id]!);
+  const teacher = book.mentor;
+  if (teacher === undefined || !group.includes(teacher) || conflict(records[teacher]!, id)) return;
+  soldier[1] += 1;
+  remember(book, hour, 'studied', teacher);
+  remember(ledger(records[teacher]!), hour, 'trained', id);
+  witnessed(records, id, teacher, hour, 'trained');
+}

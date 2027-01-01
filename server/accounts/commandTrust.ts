@@ -13,6 +13,7 @@ export interface Experience {
   respect: number;
   resentment: number;
   episodes: string;
+  veterans?: string;
   agreement: string | null;
   agreed_at: number;
   flown_at: number | null;
@@ -51,6 +52,17 @@ export function respectSilence(people: Pilot[], contacts: Iterable<{ pilot: stri
     const mind = { ...person.mind };
     for (const key of ['friend', 'rival', 'memory', 'rumor'] as const) {
       if (mind[key]?.split(/\W+/).some((word) => silent.has(word))) delete mind[key];
+    }
+    const names = (line: string) => line.split(/\W+/).some((word) => silent.has(word));
+    if (mind.campaign) {
+      const group = { ...mind.campaign };
+      for (const key of ['mentor', 'protege', 'circle', 'rationale', 'strategy'] as const) {
+        const line = group[key];
+        if (line && names(line)) delete group[key];
+      }
+      if (group.neighbors) group.neighbors = group.neighbors.filter((line) => !names(line));
+      if (group.history) group.history = group.history.filter((line) => !names(line));
+      mind.campaign = group;
     }
     person.mind = mind;
   }

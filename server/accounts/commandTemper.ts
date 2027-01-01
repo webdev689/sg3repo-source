@@ -2,6 +2,7 @@
 import type { Pilot } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import type { PilotResult } from './commandMemory.ts';
+import type { Experience } from './commandExperience.ts';
 import type { SocialLife } from './commandPeers.ts';
 
 export function roll(key: number) {
@@ -28,6 +29,7 @@ interface Tendencies {
 }
 
 export interface Temper extends Tendencies, SocialLife {
+  field?: Experience;
   reputation: number;
   spirit: number;
   fatigue: number;
@@ -90,7 +92,9 @@ export function feeling(person: Temper) {
 
 function chooseGoal(index: number, record: RecordOfService, person: Temper, hour: number): Goal {
   const coin = roll(seedOf(index) + hour * 101);
-  if (person.fatigue >= 70 || person.spirit < 25 || record.losses > 1) return 'Regroup';
+  if (person.fatigue >= 70 || person.spirit < 25 || record.losses > 1 || (person.field?.fear ?? 0) >= 40)
+    return 'Regroup';
+  if ((person.field?.care ?? 0) >= 24 && person.loyalty >= 53) return 'Hold the line';
   if (person.peers.some((peer) => peer.resentment >= 35) && person.drive + (coin % 47) >= 70) return 'Settle a score';
   if (record.crew.some((slot) => slot[1] < 3) && person.loyalty >= 42) return 'Train the crew';
   if ((record.kit < 4 || record.modules < 9) && coin % 3 === 0) return 'Upgrade kit';
@@ -102,17 +106,36 @@ function chooseGoal(index: number, record: RecordOfService, person: Temper, hour
 export function nextWatch(index: number, record: RecordOfService, hour: number) {
   const person = disposition(index, record);
   const rest = record.order === 'Off duty' || record.order === 'Refitting';
+  const field = person.field;
+  if (field && field.hour < hour) {
+    // Time away eases fear faster than accumulated skill or a bond with a soldier.
+    const elapsed = hour - field.hour;
+    field.hour = hour;
+    field.fear = rating(field.fear - elapsed * (rest ? 4 : 1));
+    if (rest || (hour + index) % 3 === 0) field.confidence = drift(field.confidence, 50);
+    // Readiness needs regular drills. The urgency of tending wounds fades faster than
+    // readiness, while the incident itself and the soldier's service record survive.
+    const cycles = Math.floor((hour + index) / 6) - Math.floor((hour + index - elapsed) / 6);
+    if (cycles) {
+      field.care = Math.floor(field.care * 0.84 ** cycles);
+      field.practice = Math.floor(field.practice * 0.94 ** cycles);
+    }
+    if ((hour + index) % 24 === 0) {
+      for (const pair of field.bonds) pair[1] = Math.floor(pair[1] * 0.97);
+    }
+    field.past = field.past.filter((battle) => hour - battle[0] < battle[5] * 48);
+  }
   person.fatigue = rating(person.fatigue - (rest ? 12 : 4));
   person.spirit = drift(person.spirit, 50);
   if (rest) person.spirit = drift(person.spirit, 50);
   // Time away softens changes to habits, but leaves a pilot's history and friendships intact.
-  if ((hour + index) % 12 === 0) {
+  if ((hour + index) % 6 === 0) {
     const initial = baseline(index);
     for (const axis of ['nerve', 'warmth', 'loyalty', 'drive'] as const) {
       const distance = initial[axis] - person[axis];
-      person[axis] += Math.sign(distance) * Math.ceil(Math.abs(distance) / 9);
+      person[axis] += Math.sign(distance) * Math.ceil(Math.abs(distance) / 6);
     }
-    person.reputation = drift(person.reputation, 50);
+    person.reputation = rating(50 + (person.reputation - 50) * 0.87);
   }
   if (
     hour >= person.review ||
@@ -163,6 +186,11 @@ export function returned(person: Temper, result: PilotResult) {
 }
 
 export function risk(person: Temper) {
+  if (person.field) {
+    if (person.field.fear >= 45) return -2;
+    if (person.field.fear >= 24 || person.field.confidence < 32) return -1;
+    if (person.field.confidence >= 75 && person.fatigue < 56 && person.goal !== 'Regroup') return 1;
+  }
   if (person.goal === 'Regroup' || person.spirit < 25 || person.nerve < 35) return -1;
   if (person.goal === 'Take a harder run' || person.goal === 'Settle a score' || person.nerve >= 69) return 1;
   return 0;
@@ -171,5 +199,12 @@ export function risk(person: Temper) {
 export function pace(index: number, person: Temper) {
   const frequency = 2 + Math.floor((roll(seedOf(index) + 290) % 100) ** 2 / 155);
   const motivation = Math.round((person.drive - 50) / 6) + (person.goal === 'Upgrade kit' ? 7 : 0);
-  return Math.max(2, frequency + motivation - Math.floor(person.fatigue / 4) - (person.goal === 'Regroup' ? 30 : 0));
+  return Math.max(
+    2,
+    frequency +
+      motivation -
+      Math.floor((person.field?.fear ?? 0) / 6) -
+      Math.floor(person.fatigue / 4) -
+      (person.goal === 'Regroup' ? 30 : 0),
+  );
 }

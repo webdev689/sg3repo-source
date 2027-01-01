@@ -5,8 +5,47 @@ export function validPilot(value: unknown): value is string {
   return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
 }
 
+export const fieldStyles = ['Guard', 'Flank', 'Support', 'Press', 'Steady'] as const;
+export interface FieldDoctrine {
+  style: (typeof fieldStyles)[number];
+  reason: string;
+  resolve: number;
+  caution: number;
+  rescue: number;
+  focus: number;
+  veteran?: string;
+  landmark?: string;
+  history?: string[];
+}
+
+export type Tactics = Pick<FieldDoctrine, 'style' | 'resolve' | 'caution' | 'rescue' | 'focus'>;
+
+export function validTactics(value: unknown): value is Tactics {
+  if (!value || typeof value !== 'object') return false;
+  const plan = value as Tactics;
+  return (
+    fieldStyles.includes(plan.style) &&
+    [plan.resolve, plan.caution, plan.rescue, plan.focus].every((n) => Number.isInteger(n) && n >= 0 && n <= 100)
+  );
+}
+
+export interface Campaign {
+  circle?: string;
+  mentor?: string;
+  protege?: string;
+  standing?: string;
+  economy?: string;
+  strategy?: string;
+  rationale?: string;
+  leadership?: number;
+  history?: string[];
+  neighbors?: string[];
+}
+
 /** Public temperament and service history. Never contains a human contact's record. */
 export interface PilotMind {
+  field?: FieldDoctrine;
+  campaign?: Campaign;
   mood: string;
   goal: string;
   nerve: number;
@@ -41,10 +80,15 @@ export function describePlan(plan: Plan) {
 
 /** Private to the signed-in commander. Scores range from zero to one hundred. */
 export interface Connection {
+  reference?: 'endorsed' | 'wary';
   trust: number;
   respect: number;
   resentment: number;
   episodes: string[];
+  soldier?: string;
+  lesson?: string;
+  lastMission?: number;
+  missionSite?: string;
   latest?: string;
   promise?: Plan;
   outcome?: string;
@@ -73,6 +117,8 @@ export interface Pilot {
 }
 
 export interface Contact extends Pilot {
+  approach?: Tactics;
+  reference?: Connection['reference'];
   connection?: Connection;
   bond: 'none' | 'friend' | 'request' | 'blocked';
   assigned: boolean;

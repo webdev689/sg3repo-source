@@ -1,0 +1,222 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fieldStyles } from '../../shared/commanders.ts';
+import { begin } from '../../shared/war/war.ts';
+import { advance, nameOf, pilot, POPULATION, startWatch } from './commandPopulation.ts';
+import { campaign, ledger, policy, replenish, siteWeight, supply } from './commandCampaign.ts';
+import { coach, organize, prepareFlight, reportFlight } from './commandCircles.ts';
+import { HOUR } from './limits.ts';
+
+test('all 500 pilots change spending, risk and posting preferences when only one memory changes', () => {
+  const fleet = startWatch();
+  for (const [index, record] of fleet.entries()) {
+    record.bank = 620;
+    record.kit = 0;
+    const alternate = structuredClone(record);
+    const event = { at: 42, id: index ^ 1, site: 'tern' };
+    record.temper!.stories.push({ ...event, kind: 'won' });
+    alternate.temper!.stories.push({ ...event, kind: 'lost' });
+    const push = policy(record, 43);
+    const recover = policy(alternate, 43);
+    assert.ok(push.danger > recover.danger && push.tempo > recover.tempo);
+    assert.ok(siteWeight(push, 'tern/cold-harbor') > siteWeight(recover, 'tern/cold-harbor'));
+    assert.equal(siteWeight(push, 'rusk/black-acre'), 0);
+    assert.ok(recover.reserve > push.reserve);
+    assert.equal(pilot(index, record, 43 * HOUR).mind!.campaign!.strategy, 'Press the advantage');
+    assert.equal(pilot(index, alternate, 43 * HOUR).mind!.campaign!.strategy, 'Cover the retreat');
+    replenish(record, 43);
+    replenish(alternate, 43);
+    assert.equal(record.kit, 1);
+    assert.equal(alternate.kit, 0);
+    assert.equal(ledger(alternate).stock, 1);
+    assert.equal(record.bank, 100);
+    assert.equal(alternate.bank, 565);
+    assert.equal(policy(record, 120).danger, policy(alternate, 120).danger);
+  }
+});
+
+test('actual posting and attendance change under identical rolls after success or defeat', () => {
+  const { fronts } = begin(1);
+  const bold = startWatch();
+  const careful = structuredClone(bold);
+  const site = fronts[0]!.region.split('/')[0]!;
+  for (const [index, record] of bold.entries()) {
+    const event = { at: 19, id: index ^ 1, site };
+    record.temper!.stories.push({ ...event, kind: 'won' });
+    careful[index]!.temper!.stories.push({ ...event, kind: 'lost' });
+  }
+  advance(bold, 20, fronts, new Set());
+  advance(careful, 20, fronts, new Set());
+  assert.ok(bold.filter((row) => row.front).length > careful.filter((row) => row.front).length);
+  const deployed = bold.filter(
+    (row, index) => row.front && careful[index]!.front && row.front !== careful[index]!.front,
+  );
+  assert.ok(deployed.length > 0);
+  assert.ok(
+    bold.filter((row) => row.front.startsWith(site + '/')).length >
+      careful.filter((row) => row.front.startsWith(site + '/')).length,
+  );
+});
+
+test('a flight offer requires a later answer, a willing member and the same foundry', () => {
+  const records = startWatch();
+  const leader = ledger(records[0]!);
+  const member = ledger(records[1]!);
+  const allied = (id: number) => (id < 4 ? 'Crimson' : 'Jovian');
+  records[0]!.xp = 30000;
+  records[1]!.xp = 0;
+  leader.leadership = 90;
+  member.invitation = [0, 2];
+  ledger(records[4]!).invitation = [0, 2];
+  ledger(records[2]!).invitation = [0, 2];
+  records[2]!.temper!.goal = 'Regroup';
+  organize(records, [0, 1, 2, 4], 2, allied);
+  assert.equal(member.leader, undefined);
+  organize(records, [0, 2, 4], 3, allied);
+  assert.equal(member.leader, undefined);
+  assert.equal(ledger(records[4]!).leader, undefined);
+  assert.ok(ledger(records[2]!).log.some((entry) => entry[1] === 'declined'));
+  organize(records, [0, 1], 4, allied);
+  assert.equal(member.leader, 0);
+  assert.equal(member.mentor, 0);
+  assert.equal(leader.protege, 1);
+  const recruit = records[1]!.crew[0]!;
+  const before = recruit[1];
+  coach(records, 1, [1], 4, recruit);
+  assert.equal(before, recruit[1]);
+  coach(records, 1, [0, 1], 5, recruit);
+  assert.equal(before + 1, recruit[1]);
+  const profile = campaign(1, records[1]!, 5, nameOf);
+  assert.equal(profile.mentor, nameOf(0));
+  assert.ok(profile.history!.some((line) => line.includes('drill')));
+  member.leadership = 100;
+  leader.leadership = 5;
+  organize(records, [0, 1], 48, allied);
+  assert.equal(member.leader, 1);
+  assert.equal(leader.leader, 1);
+  organize(records, [], 480, allied);
+  assert.equal(member.leader, undefined);
+  assert.equal(leader.protege, undefined);
+});
+
+test('sales and assistance conserve AI supplies and funds, without charging a human or creating a pad', () => {
+  const records = startWatch();
+  const buyer = records[0]!;
+  const vendor = records[1]!;
+  buyer.bank = 600;
+  vendor.bank = 400;
+  ledger(vendor).stock = 3;
+  const combined = buyer.bank + vendor.bank;
+  prepareFlight(records, [0], 2);
+  assert.equal(ledger(buyer).stock, 0);
+  assert.equal(supply(records, 1, 1, 2), false);
+  prepareFlight(records, [0, 1], 2);
+  assert.equal(buyer.bank + vendor.bank, combined);
+  assert.equal(buyer.bank, 565);
+  assert.equal(ledger(buyer).stock, 1);
+  assert.equal(ledger(vendor).stock, 2);
+  assert.equal(supply(records, 1, 0, 2), false);
+  const trainee = records[2]!;
+  trainee.bank = 0;
+  ledger(vendor).protege = 2;
+  const initial = vendor.temper!.reputation;
+  prepareFlight(records, [1, 2], 3);
+  assert.equal(trainee.bank, 0);
+  assert.equal(vendor.bank, 435);
+  assert.equal(ledger(trainee).stock, 1);
+  assert.equal(ledger(vendor).stock, 1);
+  assert.equal(vendor.temper!.reputation, initial + 2);
+  assert.equal(supply(records, 1, 3, 3), false);
+  assert.ok(ledger(vendor).log.some((item) => item[1] === 'helped'));
+  assert.ok(ledger(vendor).log.some((item) => item[1] === 'sold'));
+  const former = ledger(vendor).leadership;
+  reportFlight(records, [1, 2], 3, false, 2);
+  assert.equal(ledger(vendor).leadership, former - 4);
+});
+
+test('a week of saved watches keeps each squad reciprocal and produces witnessed changes across all 500 pilots', () => {
+  const { fronts } = begin(1);
+  let records = startWatch();
+  const circles = new Set<number>();
+  const partners = new Set<number>();
+  const kinds = new Set<string>();
+  const sizes = new Set<number>();
+  const names = records.map((row, id) => pilot(id, row, 0).pledge);
+  for (let hour = 1; hour <= 168; hour++) {
+    advance(records, hour, fronts, new Set());
+    for (const [id, record] of records.entries()) {
+      const book = ledger(record);
+      for (const entry of book.log) kinds.add(entry[1]);
+      assert.ok(record.bank >= 0 && book.stock >= 0 && book.stock <= 3);
+      assert.ok(book.log.length <= 6 && book.partners.length <= 3);
+      assert.ok(book.leadership >= 0 && book.leadership <= 100);
+      if (book.leader !== undefined) {
+        circles.add(id);
+        assert.ok(book.partners.length > 0);
+        assert.ok(book.leader === id || book.partners.includes(book.leader));
+      }
+      for (const other of book.partners) {
+        assert.notEqual(other, id);
+        assert.equal(names[other], names[id]);
+        const member = ledger(records[other]!);
+        assert.equal(member.leader, book.leader);
+        assert.ok(member.partners.includes(id));
+      }
+      if (book.mentor !== undefined) assert.equal(ledger(records[book.mentor]!).protege, id);
+      if (book.last?.[0] === hour) {
+        const [, region, won, lead, size] = book.last;
+        assert.ok(size >= 2 && size <= 4);
+        assert.equal(record.acted, hour);
+        assert.equal(record.front, region);
+        assert.equal(record.losses === 0, won);
+        assert.deepEqual(ledger(records[lead]!).last, book.last);
+        partners.add(id);
+        sizes.add(size);
+      }
+    }
+    if (hour % 24 === 0) {
+      const bytes = JSON.stringify(records);
+      assert.ok(Buffer.byteLength(bytes) < 1_850_000);
+      records = JSON.parse(bytes) as typeof records;
+    }
+  }
+  // Veteran crews should still have a reason to hold formation. Practice and concern
+  // for the wounded cannot permanently override every other consideration.
+  const fields = records.map((record, index) => pilot(index, record, 168 * HOUR).mind!.field!);
+  assert.deepEqual(new Set(fields.map((field) => field.style)), new Set(fieldStyles));
+  const middle = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
+  assert.ok(middle(fields.map((field) => field.focus)) < 80);
+  assert.ok(middle(fields.map((field) => field.rescue)) < 80);
+  assert.equal(circles.size, POPULATION);
+  assert.equal(partners.size, POPULATION);
+  assert.deepEqual(sizes, new Set([2, 3, 4]));
+  for (const event of [
+    'asked',
+    'joined',
+    'declined',
+    'trained',
+    'received',
+    'sold',
+    'objected',
+    'settled',
+    'succeeded',
+    'left',
+  ])
+    assert.ok(kinds.has(event), event);
+});
+
+test('legacy pilots gain an empty ledger and history only from subsequent events', () => {
+  const records = startWatch();
+  const person = records[0]!;
+  delete person.temper;
+  delete person.campaign;
+  const history = pilot(0, person, 0).mind!.campaign!;
+  assert.equal(history.standing, 'Independent');
+  assert.deepEqual(history.history, []);
+  const before = person.bank;
+  advance(records, 1, begin(1).fronts, new Set(['p0']));
+  assert.equal(ledger(person).last, undefined);
+  assert.equal(ledger(person).invitation, undefined);
+  assert.equal(ledger(person).leader, undefined);
+  assert.equal(person.bank, before);
+});

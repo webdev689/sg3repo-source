@@ -1,6 +1,7 @@
 import { challenges, type Connection } from '../../shared/commanders.ts';
 import type { Sent, Sortie } from '../../shared/crew/sortie.ts';
 import { crewRow } from '../../shared/crew/starfarer.ts';
+import { type Assignment, assignment, battlefield, location, recognition } from './commandEncounter.ts';
 import { HOUR } from './limits.ts';
 
 const day = 24 * HOUR;
@@ -12,6 +13,9 @@ export interface PilotResult {
   aid: boolean;
   rescued: boolean;
   lastStand: boolean;
+  region?: string;
+  order?: Assignment;
+  primary?: boolean;
 }
 
 export function pilotResult(raw: string | null): PilotResult | undefined {
@@ -26,7 +30,13 @@ export function pilotResult(raw: string | null): PilotResult | undefined {
   const { level, status, aid, rescued, lastStand } = report;
   if (status !== 'standing' && status !== 'carried' && status !== 'left') return;
   if (typeof aid !== 'boolean' || typeof rescued !== 'boolean' || typeof lastStand !== 'boolean') return;
+  const order = assignment(report.order);
+  const { region, primary } = report;
   return {
+    ...(order &&
+      typeof region === 'string' &&
+      location(region) &&
+      typeof primary === 'boolean' && { order, region, primary }),
     status,
     aid,
     rescued,
@@ -50,6 +60,7 @@ interface Tie {
   resentment?: number;
   episodes?: string;
   bond?: string;
+  veterans?: string;
 }
 
 // The mission records aid by soldier, including aid during Last Stand or a loan. It cannot tell who was
@@ -75,6 +86,7 @@ export function impression(sortie: Sortie, soldier?: Sent) {
     soldier &&
     ({
       ...(sortie.level !== undefined && { level: sortie.level }),
+      ...battlefield(sortie),
       status: soldier.status,
       aid: !!soldier.rescued.length,
       rescued: team.some((one) => one.rescued.includes(soldier.id)),
@@ -130,8 +142,10 @@ export function connection(tie: Tie | undefined, now: number): Connection | unde
     .sort((a, b) => rank(b) - rank(a) || b.at - a.at)
     .map((note) => note.text);
   if (tie.memory && !stories.includes(tie.memory)) stories.push(tie.memory);
+  const familiar = recognition(tie.veterans, tie.seen, now);
   return {
-    trust: fade(tie.trust ?? 50, 50, 365),
+    ...familiar?.result,
+    trust: Math.min(100, fade(tie.trust ?? 50, 50, 365) + (familiar?.bonus ?? 0)),
     respect: fade(tie.respect ?? 50, 50, 730),
     resentment: fade(tie.resentment ?? 0, 0, 45),
     episodes: stories.slice(0, 8),

@@ -1,7 +1,7 @@
 // A Company at its transmat pads and on the mission it goes down to, as its room and its pages tell each other of it:
 // JSON inside the messages `Say` and `Rally`. The room holds a page's word to these shapes before it heeds any of it.
 
-import type { Pilot } from '../commanders.ts';
+import type { Pilot, Tactics } from '../commanders.ts';
 import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
@@ -134,7 +134,7 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
  *  commander's file. */
 export interface Soldier {
   /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
-  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number };
+  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number; readonly tactics?: Tactics };
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;

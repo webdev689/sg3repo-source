@@ -8,7 +8,7 @@ use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::RADIUS;
 use crate::operation::Operation;
 use crate::run::Run;
-use crate::soldier::{Mark, Role};
+use crate::soldier::{Mark, Role, Tactics};
 
 /// Where a squadmate wants to be, how near is near enough, and whether they hurry.
 #[derive(Clone, Copy, Debug)]
@@ -33,9 +33,15 @@ const PLACES: [[(f64, f64); 4]; MOST] = [
 ];
 
 /// The first of their places by whoever stands at `x`, `feet`, `z` that there is room at, `n` of those who follow.
-pub(in crate::squad) fn beside(run: &Run, [x, feet, z]: [f64; 3], heading: f64, n: usize) -> Option<[f64; 2]> {
+pub(in crate::squad) fn beside(run: &Run, origin: [f64; 3], heading: f64, n: usize) -> Option<[f64; 2]> {
+    formation(run, origin, heading, n, None)
+}
+
+fn formation(run: &Run, [x, feet, z]: [f64; 3], heading: f64, n: usize, tactics: Option<Tactics>) -> Option<[f64; 2]> {
     let land = run.land.as_deref()?;
-    let places = PLACES[n.min(MOST - 1)].iter().map(|&(turn, out)| {
+    let file = &PLACES[n.min(MOST - 1)];
+    let preferred = tactics.map(|orders| orders.formation(file[0].0, file[0].1));
+    let places = preferred.into_iter().chain(file.iter().copied()).map(|(turn, out)| {
         let bearing = heading + turn;
         [x + out * libm::sin(bearing), z - out * libm::cos(bearing)]
     });
@@ -87,6 +93,7 @@ impl Squad {
         } else {
             reach
         };
+        let reach = reach * mate.soldier.tactics.map_or(1., Tactics::reach);
         let centre = match work {
             Operation::Conquest(battle) => battle.relief_post(leader, reach)?,
             Operation::Hold(hold) if role == Role::Engineer && hold.assault() => hold.core(),
@@ -158,7 +165,7 @@ impl Squad {
                 let place = self.place_of(run, at);
                 let heading = self.heading[pad as usize];
                 let feet = self.feet(run, pad).unwrap_or_default();
-                let spot = beside(run, [me[0], feet, me[1]], heading, place);
+                let spot = formation(run, [me[0], feet, me[1]], heading, place, self.mates[at].soldier.tactics);
                 // With no room anywhere they keep near, and out of the player's face.
                 let (at, slack) = spot.map_or((me, 4.), |spot| (spot, 1.7));
                 let aside = match run.operation.as_deref() {

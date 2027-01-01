@@ -3,10 +3,12 @@
 import { CHAT_LINES, type ChatChannel, type ChatLine, cleanLine } from '../../shared/chat.ts';
 import { foldedLine, refusalForLine } from './chatWords.ts';
 import type { Pilot } from '../../shared/commanders.ts';
-import { converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
+import { checkIn, converse, exchange, recognizes, type Thread } from './commandDialogue.ts';
 import { answerTo, aside, intent } from './commandVoice.ts';
 import { pilotNames, roll } from './commandPopulation.ts';
 import { activePilot } from './commandFlights.ts';
+import { recruit } from './commandRecruit.ts';
+import { reserve } from './commandDuty.ts';
 import { watch } from './commandWatch.ts';
 import type { Db } from './database.ts';
 
@@ -34,7 +36,9 @@ const openExchange = (pair: string) => `EXISTS (SELECT 1 FROM command_radio AS o
       WHERE opening.id = ${pair} AND opening.sent_at > ?2 - 900000)
     AND NOT EXISTS (SELECT 1 FROM command_reports AS hidden JOIN command_radio AS turn ON turn.id = hidden.line_id
       WHERE hidden.reporter = ?1 AND turn.exchange_id = ${pair})`;
-const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
+const audible = `NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1
+     AND pilot=json_extract(voice.context,'$.invite') AND (muted=1 OR bond='blocked'))
+    AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id = ?1 AND pilot IN (voice.pilot, voice.peer)
     AND (muted = 1 OR bond = 'blocked'))
     AND (voice.exchange_id IS NULL OR (${openExchange('voice.exchange_id')}))`;
 
@@ -51,8 +55,9 @@ export function radioStatus(member: string) {
           AND interruption.author_id = line.author_id AND interruption.sent_at >= prior.sent_at
           AND (interruption.allow_radio = 0 OR interruption.audience IS NOT here.audience))
         THEN prior.id END
-      FROM command_radio AS prior JOIN chat_lines AS original ON original.id = prior.source
-      WHERE prior.room = here.room AND prior.audience IS here.audience AND original.author_id = line.author_id
+      FROM command_radio AS prior LEFT JOIN chat_lines AS original ON original.id = prior.source
+      WHERE prior.room = here.room AND prior.audience IS here.audience AND (original.author_id = line.author_id OR
+         (prior.source IS NULL AND json_extract(prior.context,'$.reunion')=1 AND json_extract(here.room,'$[1]')=line.author_id))
         AND prior.sent_at BETWEEN line.sent_at - 120000 AND line.sent_at
       ORDER BY prior.sent_at DESC LIMIT 1
     ) END AS thread
@@ -182,19 +187,43 @@ export async function radio(
   let context: string | null = null;
   let reply: string;
   const id = crypto.randomUUID();
+  let join: string | undefined;
+  const personal = channel === 'company' && !place.audience;
+  const returning =
+    personal &&
+    roster.invites &&
+    !roster.deployed &&
+    !last &&
+    eligible.find((person) => {
+      const seen = roster.contacts.find((contact) => contact.id === person.id)?.connection?.lastMission;
+      return seen && now - seen >= 3 * 86400000;
+    });
+  const greet =
+    returning &&
+    (await database
+      .prepare(
+        'SELECT 1 FROM command_contacts WHERE account_id=?1 AND pilot=?2 AND greeted_at<seen AND NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1 AND greeted_at>?3)',
+      )
+      .bind(account, returning.id, now - 86400000)
+      .first());
   if (answer) {
     const prompt = target ? line.replace(new RegExp('(?:^|\\s|,)@?' + target + '\\b[,: ]*'), ' ').trim() : line;
     const thread = prior?.context && prior.pilot === speaker.id ? (JSON.parse(prior.context) as Thread) : undefined;
-    const personal = channel === 'company' && !place.audience;
+
+    const card = roster.contacts.find((contact) => contact.id === speaker.id);
     const bond = personal
-      ? (roster.contacts.find((contact) => contact.id === speaker.id)?.connection ?? {
+      ? {
           trust: 50,
           respect: 50,
           resentment: 0,
           episodes: [],
-        })
+          ...card?.connection,
+          ...(card?.reference && { reference: card.reference }),
+        }
       : undefined;
-    const turn = converse(speaker, now, prompt, channel, thread, bond);
+    const invitation = personal ? await recruit(database, account, now, speaker, roster, prompt, thread) : undefined;
+    join = invitation?.join;
+    const turn = invitation ?? converse(speaker, now, prompt, channel, thread, bond);
     if (!turn && !target) return previous;
     if (personal && turn?.thread.topic === 'cancel' && !direct && !priorPilot && eligible.length > 1) {
       reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
@@ -202,6 +231,11 @@ export async function radio(
       reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
       context = turn ? JSON.stringify(turn.thread) : null;
     }
+  } else if (returning && greet) {
+    speaker = returning;
+    const greeting = checkIn(speaker, now, roster.contacts.find((contact) => contact.id === speaker.id)?.connection);
+    reply = greeting.text;
+    context = JSON.stringify({ ...greeting.thread, reunion: 1 });
   } else if (follow && last?.exchange_id && last.context) {
     const next = eligible.find((row) => row.id === last.peer);
     peer = eligible.find((row) => row.id === last.pilot);
@@ -240,7 +274,7 @@ export async function radio(
        AND NOT EXISTS (SELECT 1 FROM command_flights WHERE until > ?2 AND ?7 IN (SELECT value FROM json_each(pilots)))`;
   // The unique source, exchange turn and room cadence cover concurrent browsers.
   // Recheck both seats and the absence of a new human interruption in the same write.
-  const saved = await database
+  const transmission = database
     .prepare(
       `INSERT OR IGNORE INTO command_radio
        (id, room, audience, pilot, callsign, words, sent_at, source, cadence, context, peer, exchange_id, phase)
@@ -284,8 +318,19 @@ export async function radio(
       pair,
       phase,
       prior?.pilot === speaker.id ? prior.id : null,
-    )
-    .run();
-  if (!saved.meta.changes) return previous;
+    );
+  if (join) {
+    // A second leader may win the seat after our read. Store the same answer
+    // the player sees, even when the client's next poll uses a different worker.
+    const unavailable = 'They’re already committed. Check the pads.';
+    const [saved, assigned] = await database.batch([
+      transmission,
+      reserve(database, account, join, now, false, 3, '', id),
+      database.prepare('UPDATE command_radio SET words=?2 WHERE id=?1 AND changes()=0').bind(id, unavailable),
+    ]);
+    if (!saved?.meta.changes) return previous;
+    if (!assigned?.meta.changes)
+      return mix(words, [{ id, name: speaker.name, pilot: speaker.id, text: unavailable, at: now, source }, ...heard]);
+  } else if (!(await transmission.run()).meta.changes) return previous;
   return mix(words, [{ id, name: speaker.name, pilot: speaker.id, text, at: now, source }, ...heard]);
 }

@@ -5,6 +5,8 @@ import {
   conditions,
   POPULATION,
   validPilot,
+  validTactics,
+  type PilotMind,
   type Contact,
   type Pilot,
   type Watch,
@@ -14,12 +16,45 @@ const words = (value: unknown) => typeof value === 'string' && value.length <= 5
 const list = (value: unknown) => Array.isArray(value) && value.length <= POPULATION;
 const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
 const rating = (value: number) => count(value) && value <= 100;
+const reference = (value: unknown) => value === undefined || value === 'wary' || value === 'endorsed';
 const optional = (value: unknown) => value === undefined || words(value);
+
+const captions = (value: unknown, limit: number) =>
+  value === undefined || (Array.isArray(value) && value.length <= limit && value.every(words));
+
+function service(mind: PilotMind) {
+  const { field, campaign } = mind;
+  return (
+    (field === undefined ||
+      (validTactics(field) &&
+        words(field.reason) &&
+        optional(field.veteran) &&
+        optional(field.landmark) &&
+        captions(field.history, 4))) &&
+    (campaign === undefined ||
+      (!!campaign &&
+        typeof campaign === 'object' &&
+        !Array.isArray(campaign) &&
+        [
+          campaign.circle,
+          campaign.mentor,
+          campaign.protege,
+          campaign.standing,
+          campaign.economy,
+          campaign.strategy,
+          campaign.rationale,
+        ].every(optional) &&
+        (campaign.leadership === undefined || rating(campaign.leadership)) &&
+        captions(campaign.history, 6) &&
+        captions(campaign.neighbors, 3)))
+  );
+}
 
 function personality(mind: Pilot['mind']) {
   return (
     mind === undefined ||
     (!!mind &&
+      service(mind) &&
       words(mind.mood) &&
       words(mind.goal) &&
       [mind.nerve, mind.warmth, mind.loyalty, mind.reputation].every(rating) &&
@@ -31,10 +66,13 @@ function history(bond: Contact['connection']) {
   if (bond === undefined) return true;
   if (
     !bond ||
+    !reference(bond.reference) ||
     ![bond.trust, bond.respect, bond.resentment].every(rating) ||
     !Array.isArray(bond.episodes) ||
     bond.episodes.length > 8 ||
     !bond.episodes.every(words) ||
+    ![bond.lesson, bond.soldier, bond.missionSite].every(optional) ||
+    (bond.lastMission !== undefined && !count(bond.lastMission)) ||
     !optional(bond.latest) ||
     !optional(bond.outcome)
   )
@@ -73,7 +111,9 @@ function contact(value: unknown): value is Contact {
     ['none', 'request', 'friend', 'blocked'].includes(row.bond) &&
     [row.assigned, row.invited, row.muted, row.auxiliary].every((flag) => typeof flag === 'boolean') &&
     (row.available === undefined || typeof row.available === 'boolean') &&
+    reference(row.reference) &&
     count(row.shared) &&
+    (row.approach === undefined || validTactics(row.approach)) &&
     history(row.connection) &&
     words(row.memory) &&
     words(row.line)

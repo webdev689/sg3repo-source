@@ -7,7 +7,7 @@ use crate::foes::siege::Quarry;
 use crate::maths::{hypot, min};
 use crate::parts::{Action, Status};
 use crate::run::Run;
-use crate::soldier::Role;
+use crate::soldier::{Role, Style};
 use crate::tables::Kind;
 
 impl Squad {
@@ -113,7 +113,19 @@ impl Squad {
                 Some(Role::Gunner) if closing && shared == 0 => 0.65,
                 _ => 1.,
             };
-            let score = priority * 100. + min(99., weight * bias);
+            // Learned priorities never promote a target past a mark or urgent rescue.
+            let lesson = mate.soldier.tactics.map_or(1., |orders| {
+                let preference = match orders.style {
+                    Style::Guard if closing && victim == self.me => 0.48,
+                    Style::Support if closing && victim != mate.slot => 0.52,
+                    Style::Flank if shared == 0 && (foe.flicker.is_some() || far > 10.) => 0.60,
+                    Style::Press if objective || wounded => 0.56,
+                    _ => 1.,
+                };
+                let concentrate = if shared > 0 || wounded { 1.25 - f64::from(orders.focus) * 0.005 } else { 1. };
+                preference * concentrate
+            });
+            let score = priority * 100. + min(99., weight * bias * lesson);
             let direction = if dx.abs() > dz.abs() { usize::from(dx > 0.) } else { 2 + usize::from(dz > 0.) };
             if mate.mind.target == Some(foe.id) {
                 alternatives[4] = (score, Some(index));

@@ -1,6 +1,7 @@
 import type { Sortie } from '../../shared/crew/sortie.ts';
 import type { Db } from './database.ts';
 import { validPilot } from '../../shared/commanders.ts';
+import { encounter } from './commandEncounter.ts';
 import { impression } from './commandMemory.ts';
 export { validPilot };
 
@@ -32,11 +33,15 @@ export function comradeReport(
     pads.length === pilots.length &&
     new Set(pads).size === pads.length &&
     pads.every((pad) => typeof pad === 'number' && Number.isInteger(pad) && sortie.team[pad]?.id === 'other-' + pad);
-  const notes = pilots.map((pilot, index) => ({
-    pilot,
-    ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
-    ...impression(sortie, marked ? sortie.team[Number(pads[index])] : undefined),
-  }));
+  const notes = pilots.map((pilot, index) => {
+    const visitor = marked ? sortie.team[Number(pads[index])] : undefined;
+    return {
+      pilot,
+      ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
+      ...impression(sortie, visitor),
+      encounter: encounter(game, sortie, visitor),
+    };
+  });
   return database
     .prepare(
       `INSERT OR IGNORE INTO command_actions (account_id, game, receipt, pilot, at, won, memory, episode)

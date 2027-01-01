@@ -20,6 +20,8 @@ const significance = {
   reconciled: 8,
   helped: 6,
   advised: 4,
+  stocked: 6,
+  drilled: 5,
   raced: 4,
 };
 type Kind = keyof typeof significance;
@@ -158,6 +160,34 @@ export function debrief(records: RecordOfService[], index: number, other: number
   prefer(record, other);
 }
 
+// Both sides saw this incident. An objection need not turn into a lasting grudge.
+export function witnessed(
+  records: RecordOfService[],
+  index: number,
+  other: number,
+  hour: number,
+  event: 'settled' | 'objected' | 'supplied' | 'trained',
+) {
+  const first = records[index]!.temper!;
+  const second = records[other]!.temper!;
+  const left = bond(first, other, hour);
+  const right = bond(second, index, hour);
+  if (event === 'settled') {
+    for (const peer of [left, right]) adjust(peer, 8, 4, -40, 10);
+  } else if (event === 'objected') {
+    adjust(left, -5, -2, 15, -6);
+    adjust(right, -3, 0, 9, -4);
+  } else {
+    adjust(left, 4, 5, -3, 3);
+    adjust(right, 2, 1, -1, 3);
+    if (event === 'trained') second.reputation = rating(second.reputation + 1);
+  }
+  const kind =
+    event === 'settled' ? 'reconciled' : event === 'objected' ? 'argued' : event === 'supplied' ? 'stocked' : 'drilled';
+  recall(first, { at: hour, kind, id: other });
+  recall(second, { at: hour, kind, id: index });
+}
+
 // Each side evaluates the proposal. An agreement reserves the next watch both can fly,
 // never a player's seat. A dispute can be settled or turn into a lasting rivalry.
 function talk(records: RecordOfService[], index: number, other: number, hour: number) {
@@ -254,6 +284,14 @@ export function confer(records: RecordOfService[], roster: number[], hour: numbe
 }
 
 const radioSubjects = {
+  mentor: 'talked about training the crew',
+  debrief: 'compared notes after a run',
+  strategy: 'weighed our options for the campaign',
+  tactics: 'talked about how to approach a fight',
+  budget: 'compared spending plans',
+  lead: 'talked about leading a drop',
+  rescue: 'talked about helping the wounded',
+  standing: 'discussed working together',
   truce: 'put our differences aside',
   race: 'talked about racing to the front',
   trust: 'chose a rendezvous point',
@@ -289,7 +327,19 @@ export function heardRadio(records: RecordOfService[], index: number, other: num
     } else if (topic === 'race' || topic === 'run') {
       adjust(peer, 1, 4, 0, 2);
       person.drive = rating(person.drive + 2);
-    } else if (topic === 'trust' || topic === 'count' || topic === 'spare') {
+    } else if (topic === 'mentor' || topic === 'debrief') {
+      adjust(peer, 2, 5, -3, 4);
+      person.spirit = rating(person.spirit + 3);
+    } else if (topic === 'lead' || topic === 'strategy' || topic === 'tactics' || topic === 'budget') {
+      adjust(peer, 2, 4, -1, 2);
+      person.review = -1;
+    } else if (
+      topic === 'trust' ||
+      topic === 'count' ||
+      topic === 'spare' ||
+      topic === 'rescue' ||
+      topic === 'standing'
+    ) {
       adjust(peer, 6, 2, -2, 4);
       person.loyalty = rating(person.loyalty + 2);
     } else {
@@ -316,6 +366,10 @@ function describe(story: Story, nameOf: (id: number) => string) {
       return 'I made plans to fly with ' + name + '.';
     case 'helped':
       return name + ' and I talked through a rough patch.';
+    case 'stocked':
+      return name + ' and I shared supplies before a drop.';
+    case 'drilled':
+      return name + ' and I practiced a drill together.';
     case 'advised':
       return 'I traded field notes with ' + name + '.';
     case 'reconciled':
