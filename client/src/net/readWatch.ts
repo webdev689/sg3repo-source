@@ -4,10 +4,17 @@ import { presetId } from '../../../shared/crew/marketBanners.ts';
 import { outfitReceipt } from '../../../shared/crew/look.ts';
 import { FACTION_NAMES } from '../../../shared/armory.ts';
 import { flightOf } from '../../../shared/rooms/rally.ts';
-import { POPULATION, validPilot, type Contact, type Lead, type Pilot, type Watch } from '../../../shared/commanders.ts';
+import {
+  PILOT_LIMIT,
+  validPilot,
+  type Contact,
+  type Lead,
+  type Pilot,
+  type Watch,
+} from '../../../shared/commanders.ts';
 
 const words = (value: unknown) => typeof value === 'string' && value.length <= 512;
-const list = (value: unknown) => Array.isArray(value) && value.length <= POPULATION;
+const list = (value: unknown) => Array.isArray(value) && value.length <= PILOT_LIMIT;
 const count = (value: number) => Number.isSafeInteger(value) && value >= 0;
 const flag = (value: unknown) => value === undefined || typeof value === 'boolean';
 

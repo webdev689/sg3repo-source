@@ -5,6 +5,8 @@ import { ambition } from './commandAmbition.ts';
 import { normalize, people, privateData } from './commandCasualRead.ts';
 import type { Thread } from './commandDialogue.ts';
 import { clears, forgets } from './commandForget.ts';
+import { regularFlight, trends } from './commandTrends.ts';
+import { wordOfMouth } from './commandPeers.ts';
 import { pursuit } from './commandGoals.ts';
 import lessons from './commandHeritage.json' with { type: 'json' };
 import { studyHeritage } from './commandHeritageModel.ts';
@@ -116,6 +118,36 @@ export function heritageReply(
         name === 'routine' ? plan?.goal : plan?.routine,
       ];
       return details[page] ? say(details[page], page + 1) : end();
+    }
+    case 'trends':
+    case 'reputation': {
+      const trend = name === 'trends';
+      const notes = trend ? trends(record, hour, pilot.pledge) : wordOfMouth(record, hour);
+      if (!notes.length)
+        return say(trend ? 'I haven’t seen anything catch on lately.' : 'I don’t know those crews well enough yet.');
+      if (mode === 'source')
+        return say(
+          trend
+            ? 'I’m going by the crews I’ve flown with and the ones I’ve talked to.'
+            : 'I take what I hear with a grain of salt. Working together tells me more.',
+        );
+      return notes[page] ? say(notes[page], page + 1) : end();
+    }
+    case 'usual': {
+      const group = regularFlight(record, hour);
+      if (!group) return say('The crew changes too often to have a usual spot.');
+      if (mode === 'source') return say('We’ve had a few good runs together.');
+      if (page) return end();
+      const place =
+        group.place < 2
+          ? 'in the square'
+          : group.place < 6
+            ? 'on one of the district streets'
+            : group.place < 8
+              ? 'in the galleries'
+              : 'at the lookout';
+      const world = group.site[0]!.toUpperCase() + group.site.slice(1);
+      return say('We meet ' + place + ' in Sol Court. Give us a choice and we’ll head for ' + world + '.', 1);
     }
     case 'tradition':
     case 'expression': {

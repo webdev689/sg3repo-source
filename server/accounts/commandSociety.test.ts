@@ -5,7 +5,7 @@ import { REGIONS } from '../../shared/war/galaxy.ts';
 import { begin } from '../../shared/war/war.ts';
 import { observe, share } from './commandDiscovery.ts';
 import { fieldReport, fieldRun } from './commandExperience.ts';
-import { groupOf } from './commandNames.ts';
+import { groupOf, unionOf } from './commandNames.ts';
 import { advance, population, startWatch } from './commandPopulation.ts';
 import { witnessed } from './commandPeers.ts';
 import { archiveExercise, linkUnions, rememberUnions, sameUnion, society, unionWeight } from './commandSociety.ts';
@@ -161,7 +161,7 @@ test("the real register decides who shares a Union's memories, and a commander i
   const books = records.flatMap((record) => record.society?.key ?? []);
   assert.deepEqual(books.sort(), [...new Set(tags)].filter(Boolean).sort());
   const cold = JSON.parse(JSON.stringify(records)) as typeof records;
-  linkUnions(cold, groupOf);
+  linkUnions(cold, unionOf(cold));
   const hour = Math.floor(start / HOUR) + 25;
   for (const fleet of [records, cold])
     for (const [id, record] of fleet.entries()) {

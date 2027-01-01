@@ -1,4 +1,5 @@
 import { suggestion } from './commandAcademy.ts';
+import { trendExercise } from './commandTrends.ts';
 import { archiveExercise } from './commandSociety.ts';
 import { fieldResult } from './commandCause.ts';
 import { owned, studyMove } from './commandCauseFlight.ts';
@@ -17,19 +18,10 @@ import { habits, noteHabit } from './commandHabits.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { roll, seedOf } from './commandTemper.ts';
 
-// D1 refuses a row of two million bytes, and one refused save would end the watch for all 500.
-const ROOM = 1_800_000;
-/** The watch as it is saved. Past its room, every pilot's oldest practice pages and comparisons go first. */
+// Offline simulations use one lossless JSON export. It can exceed a D1 row.
+// The running watch uses packArchive after separating the vessels.
 export function archive(records: RecordOfService[]) {
-  let body = JSON.stringify(records);
-  for (let keep = 9; body.length > ROOM && keep >= 0; keep--) {
-    for (const { research, causes } of records) {
-      if (research) research.pages = research.pages.sort((a, b) => b[1] - a[1]).slice(0, keep);
-      if (causes) causes.pairs = causes.pairs.sort((a, b) => b[3] - a[3]).slice(0, keep);
-    }
-    body = JSON.stringify(records);
-  }
-  return body;
+  return JSON.stringify(records);
 }
 export function learnReturn(id: number, record: RecordOfService, landed: number, samples?: Observation[]) {
   // A talk or a range run may have reached these notes before a report from the hour just gone. It is still learned.
@@ -128,7 +120,8 @@ export function rehearseFlight(
   // rescues without contact. These scenes still need two good personal attempts.
   if (!prompt && !question && slot % 9 === 0) context = roll(seed + 503) & 63;
   const inherited = !prompt && !question && slot % 8 === 0 ? archiveExercise(id, record, hour, context) : undefined;
-  const hint = inherited ?? (!prompt && !question && slot % 3 === 0 ? suggestion(context) : undefined);
+  const popular = !prompt && !question && slot % 4 === 1 ? trendExercise(record, hour, context) : undefined;
+  const hint = inherited ?? popular ?? (!prompt && !question && slot % 3 === 0 ? suggestion(context) : undefined);
   const fresh = hint && !known.some((entry) => entry.plan === hint) ? hint : undefined;
   const opening = prompt?.plan ?? (challenge ? question.plan : fresh);
   const skill = Math.min(12, issued.person.points) + (issued.grade?.tier ?? 0) * 2;

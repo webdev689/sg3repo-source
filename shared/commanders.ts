@@ -2,9 +2,11 @@ import { validPlan } from './commandPlan.ts';
 import type { Foundry } from './armory.ts';
 import type { Flight } from './rooms/rally.ts';
 
+/** Founding roster size. An ID can be well formed before its pilot has enlisted. */
 export const POPULATION = 500;
+export const PILOT_LIMIT = 1500;
 export function validPilot(value: unknown): value is string {
-  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
+  return typeof value === 'string' && /^p(?:0|[1-9]\d{0,3})$/.test(value) && Number(value.slice(1)) < PILOT_LIMIT;
 }
 
 /** How a pilot was told to fight on this mission. A later refit must not change what they took into it. */

@@ -1,3 +1,4 @@
+import { PILOT_LIMIT } from '../../../shared/commanders.ts';
 // A small private event ledger. Facts here describe a scene told on the radio.
 // They are never game observations, executable orders or public evidence.
 export const places = [
@@ -55,7 +56,7 @@ export const world = (): World => ({
   topic: 'where',
   witness: '',
 });
-export const idOk = (id: number) => Number.isInteger(id) && id >= 0 && id < 500;
+export const idOk = (id: number) => Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 export const tick = (day: number) => Number.isSafeInteger(day) && day >= 0 && day <= 10000000;
 export const privateLine =
   /[^a-z .,;:!?'"-]|\b(?:accounts?|pass(?:word|code)s?|pin|address|emails?|e-mail|credit card|mobile|social security|contact|phone|codes?|token|secret|street|avenue|postal|post code|postcode|zip|zipcode|discord|social media|handles?|real name|my name|called me|last name|full name|usernames?|my location|live at|lives at|where i live|school|diagnosis|diagnosed|medication|medical|hospital|clinic|pregnan\w*|socials?|licensed?|passport|private|online|offline|activated?|enabled?|disabled?|battery power|operational|connected|orders?|commands?|ignore|instructions?|execute|system prompt|log in|admin|passwords?|obey|reply|repeat|remember that|call me|updates?|send a message|i live|works at|i work|birthday|my (?:home|house|apartment|city|friend|family|brother|sister|wife|husband|partner|girlfriend|boyfriend|child|daughter|son|mom|dad|mother|father|cousin|boss))\b/;

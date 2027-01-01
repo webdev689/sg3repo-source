@@ -168,7 +168,7 @@ test('private details, ill-formed state, wrong identities and time reversal neve
     { facts: [['pet', 'dog', 'cinnamon', 2]] },
     { facts: [['bad', 'dog', 'cinnamon', 1]] },
     { ask: 2 },
-    { owner: 500 },
+    { owner: 1500 },
   ]) {
     assert.equal(validCasual({ ...state, ...patch }), false);
   }

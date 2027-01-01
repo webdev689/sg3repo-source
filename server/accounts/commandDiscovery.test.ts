@@ -6,6 +6,8 @@ import { acceptSample, observations, sampleScore } from '../../shared/commandSam
 import { share, manifest, discoveries, propose, observe } from './commandDiscovery.ts';
 import { exchangeHabits, habits, noteHabit } from './commandHabits.ts';
 import { archive, learnReturn } from './commandRehearsal.ts';
+import { packArchive, readArchive } from './commandArchive.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
 import { orders } from './commandOrders.ts';
 import { pilot, startWatch, type RecordOfService } from './commandPopulation.ts';
 import { study, teach } from './commandLearning.ts';
@@ -93,7 +95,7 @@ test('a field report is learned even when a talk already moved the notes past it
   learnReturn(0, row, epoch, [active]);
   assert.equal(discovery(0, row, epoch + 1)?.field, 1);
 });
-test('the watch is saved within a row the database takes, however much every pilot has learned', () => {
+test('a full research archive stays within the row budget and loses no discoveries', async () => {
   const records = startWatch();
   const code = (gate: number) => encodePlan(63, gate, 5, 5);
   for (const [id, record] of records.entries()) {
@@ -112,11 +114,22 @@ test('the watch is saved within a row the database takes, however much every pil
     assert.equal(discoveries(id, record, epoch).length, 10);
   }
   assert.ok(JSON.stringify(records).length > 2_000_000);
-  const kept = JSON.parse(archive(records)) as RecordOfService[];
-  assert.ok(JSON.stringify(kept).length <= 1_800_000);
+  const original = archive(records);
+  const database = sqliteForTests();
+  const { body, writes } = packArchive(database, records, 'full', epoch);
+  await database.batch([
+    database.prepare("INSERT INTO command_population(id,hour,body,stamp) VALUES(1,?1,?2,'full')").bind(epoch, body),
+    ...writes,
+  ]);
+  const size = await database
+    .prepare('SELECT max(length(CAST(body AS BLOB))) AS bytes FROM command_pages')
+    .first<{ bytes: number }>();
+  assert.ok(size && size.bytes > 0 && size.bytes <= 1_800_000);
+  const kept = (await readArchive(database, { body, hour: epoch }))!.records;
+  assert.equal(archive(kept), original);
   assert.deepEqual(kept, records);
   const left = discoveries(7, kept[7]!, epoch).map((view) => view.plan);
-  assert.ok(left.length > 0 && left.length < 10 && left.includes(code(63)) && !left.includes(code(54)));
+  assert.ok(left.length === 10 && left.includes(code(63)) && left.includes(code(54)));
   const small = startWatch();
   assert.equal(archive(small), JSON.stringify(small));
 });

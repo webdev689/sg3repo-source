@@ -13,7 +13,9 @@ export async function issue(database: Db, ids: string[], now: number) {
   const requested = JSON.stringify(ids);
   const indices = ids.map((id) => Number(id.slice(1)));
   for (let attempt = 0; attempt < 5; attempt++) {
-    const records = await currentLessons(database, await population(database, now), ids, now);
+    const roster = await population(database, now);
+    if (indices.some((id) => !roster[id] || roster[id].retired !== undefined)) return [];
+    const records = await currentLessons(database, roster, ids, now);
     const cursor = await database
       .prepare(
         `SELECT stamp,last_seq,coalesce((SELECT max(seq) FROM command_sorties

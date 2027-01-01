@@ -48,6 +48,37 @@
       "How do you spend your time off?"
     ]
   },
+  "trends": {
+    "questions": [
+      "What's catching on lately?",
+      "What’s popular lately?",
+      "Any trends in your wing?",
+      "What gear is catching on?",
+      "What do you see crews using?",
+      "What's popular in your Union?",
+      "What are other crews wearing these days?"
+    ]
+  },
+  "usual": {
+    "questions": [
+      "Where does your regular squad meet?",
+      "Do you have a regular meeting place?",
+      "Does your squad have a favorite planet?",
+      "Which planet does your squad prefer?",
+      "What’s your squad’s usual spot?",
+      "Where does your squad hang out?"
+    ]
+  },
+  "reputation": {
+    "questions": [
+      "What do you think of your wingmates?",
+      "What do you think of other crews?",
+      "How do you judge another pilot?",
+      "Do you listen to rumors?",
+      "Any word on the other crews?",
+      "Do reputations matter?"
+    ]
+  },
   "tradition": {
     "questions": [
       "What are your traditions?",

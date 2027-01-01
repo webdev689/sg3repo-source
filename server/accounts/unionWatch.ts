@@ -1,8 +1,8 @@
 import { register, type Registry } from '../../shared/union/state.ts';
 import { advance, fitCrew } from '../../shared/union/pilots.ts';
-import { report } from '../../shared/union/registry.ts';
+import { erase, report } from '../../shared/union/registry.ts';
 import { identity } from './commandNames.ts';
-import { archive } from './commandRehearsal.ts';
+import { packArchive } from './commandArchive.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import type { Db, Statement } from './database.ts';
 import { closeBoard, settleEvents, committed, DAY, pagesFor, snapshot, type Snapshot } from './unionStore.ts';
@@ -31,19 +31,27 @@ export function currentWatch(database: Db) {
 // An existing campaign can receive Unions between departures. Open the
 // register at its current hour with the private balances, without replaying
 // any sorties, pay or conversations. Only the caller holding both stamps wins.
-export async function installed(database: Db, records: RecordOfService[], row: Archive, now: number) {
+export async function installed(
+  database: Db,
+  records: RecordOfService[],
+  row: Archive,
+  now: number,
+  founded = row.hour,
+) {
   const world = await watchRegister(database, records, row.hour, now);
   if (world.revision) return false;
   await watchDawn(database, world, records, row.hour, true);
   const stamp = crypto.randomUUID();
+  const register = saveRegister(database, world, records, stamp, now);
+  const packed = packArchive(database, records, stamp, founded);
   const checkpoint = database
     .prepare(
       `UPDATE command_population SET body=?1,stamp=?2 WHERE id=1 AND stamp=?3 AND hour=?4
      AND EXISTS(SELECT 1 FROM union_clock WHERE enabled=1 AND revision=0)
      AND coalesce((SELECT max(seq) FROM union_events),0)=?5`,
     )
-    .bind(archive(records), stamp, row.stamp, row.hour, world.frontier);
-  const [write] = await database.batch([checkpoint, ...saveRegister(database, world, records, stamp, now)]);
+    .bind(packed.body, stamp, row.stamp, row.hour, world.frontier);
+  const [write] = await database.batch([checkpoint, ...packed.writes, ...register]);
   return !!write!.meta.changes;
 }
 
@@ -62,10 +70,17 @@ export async function firstWatch(database: Db, requested: number) {
   return row?.first_watch;
 }
 
+/** Every serving commander, with the wallet the watch keeps. One who has retired leaves as a deleted account does. */
 export function enroll(state: Registry, records: RecordOfService[]) {
   records.forEach((record, index) => {
+    const id = 'p' + index;
+    if (record.retired !== undefined) {
+      erase(state, id);
+      record.union = '';
+      return;
+    }
     const { name, pledge } = identity(index);
-    register(state, { id: 'p' + index, name, foundry: pledge, ai: true, credits: record.bank });
+    record.union = register(state, { id, name, foundry: pledge, ai: true, credits: record.bank }).tag;
   });
 }
 
@@ -87,7 +102,6 @@ export async function watchRegister(database: Db, records: RecordOfService[], ho
   }
   enroll(world.state, records);
   settleEvents(world);
-  records.forEach((record, i) => (record.union = world.state.members['p' + i]!.tag));
   return world;
 }
 
@@ -97,7 +111,8 @@ function decisions(state: Registry, records: RecordOfService[], day: number, dam
   // unreadable private save. A later repair restores the real balance.
   const unavailable = new Map<string, number>();
   for (const pilot of damaged ?? []) {
-    const member = state.members[pilot]!;
+    const member = state.members[pilot];
+    if (!member) continue;
     unavailable.set(pilot, member.writs);
     member.credits = 0;
     member.writs = 0;
@@ -114,7 +129,8 @@ function decisions(state: Registry, records: RecordOfService[], day: number, dam
 function applyDawn(world: Snapshot, records: RecordOfService[]) {
   const { state } = world;
   records.forEach((record, i) => {
-    const member = state.members['p' + i]!;
+    const member = state.members['p' + i];
+    if (!member) return;
     record.union = member.tag;
     if (world.damaged?.has(member.id)) return;
     fitCrew(
@@ -157,7 +173,7 @@ export async function watchDawn(
     const preview = structuredClone(world.state);
     decisions(preview, records, day, damaged, opening);
     const donors = records.flatMap((record, index) => {
-      if (record.hold || checked.has(index)) return [];
+      if (record.hold || record.retired !== undefined || checked.has(index)) return [];
       const pilot = 'p' + index;
       const member = preview.members[pilot]!;
       return member.credits < record.bank || member.spent > (world.state.members[pilot]?.spent ?? 0) ? [index] : [];
@@ -205,14 +221,14 @@ export function saveRegister(
   now: number,
 ): Statement[] {
   const { state } = world;
-  const changes = records
-    .map((record, i) => {
-      const member = state.members['p' + i]!;
-      clearWatch(record);
-      member.credits = record.bank;
-      return [member.id, record.bank, uniform(member, state.unions[member.tag]?.sigil) ?? null] as const;
-    })
-    .filter(([id]) => !world.damaged?.has(id));
+  const changes = records.flatMap((record, i) => {
+    clearWatch(record);
+    const member = state.members['p' + i];
+    if (!member) return [];
+    member.credits = record.bank;
+    if (world.damaged?.has(member.id)) return [];
+    return [[member.id, record.bank, uniform(member, state.unions[member.tag]?.sigil) ?? null] as const];
+  });
   return [
     database
       .prepare(
@@ -264,6 +280,6 @@ export function unionMate(
 }
 export function assignment(world: Snapshot | undefined, index: number) {
   const state = world?.state;
-  const task = state?.unions[state.members['p' + index]!.tag];
+  const task = state?.unions[state.members['p' + index]?.tag ?? ''];
   return task?.goal || task?.allies.map((tag) => state!.unions[tag]!.goal).find(Boolean);
 }

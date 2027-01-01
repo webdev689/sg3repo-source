@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readArchive } from './commandArchive.ts';
+import { population } from './commandPopulation.ts';
+import { HOUR } from './limits.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
+import { snapshot } from './unionStore.ts';
+import { currentWatch } from './unionWatch.ts';
+
+const start = Date.UTC(2027, 0, 4, 15);
+
+test('a pilot who arrives in the afternoon is in the register that hour, before any day turns', async () => {
+  const database = sqliteForTests();
+  await population(database, start, true);
+  for (let hour = 1; hour <= 24; hour++) await population(database, start + hour * HOUR);
+  const records = await population(database, start + 24 * HOUR);
+  assert.equal(records.length, 520);
+  const { state } = await snapshot(database, start + 24 * HOUR);
+  for (const [id, record] of records.entries()) {
+    const member = state.members['p' + id]!;
+    assert.equal(member.ai, true);
+    assert.equal(member.credits, record.bank);
+    assert.equal(record.union, member.tag);
+  }
+  const row = (await currentWatch(database))!;
+  const saved = await readArchive(database, row);
+  assert.deepEqual(JSON.parse(JSON.stringify(saved!.records)), JSON.parse(JSON.stringify(records)));
+});
+
+test('a leader who retires leaves their Union to another, and the register without them still saves', async () => {
+  const database = sqliteForTests();
+  await population(database, start, true);
+  const before = (await snapshot(database, start)).state;
+  const house = Object.values(before.unions).find((one) => one.size > 1)!;
+  const leader = Number(house.leader.slice(1));
+  await database
+    .prepare(
+      `UPDATE command_pages SET body=json_set(body,'$[' || CAST(?1-first_pilot AS INTEGER) || '].retired',?2)
+       WHERE page=(SELECT max(page) FROM command_pages WHERE first_pilot<=?1)`,
+    )
+    .bind(leader, Math.floor(start / HOUR))
+    .run();
+  let records = await population(database, start + HOUR);
+  for (let hour = 2; hour <= 10; hour++) records = await population(database, start + hour * HOUR);
+  const { state } = await snapshot(database, start + 10 * HOUR);
+  assert.equal(records[leader]!.order, 'Retired');
+  assert.equal(state.members[house.leader], undefined);
+  assert.equal(records[leader]!.union, '');
+  const left = state.unions[house.tag]!;
+  assert.ok(left.leader !== house.leader && state.members[left.leader]);
+  assert.ok(!left.ids.includes(house.leader));
+});

@@ -45,8 +45,10 @@ export function readDiscussions(database: Db, records: RecordOfService[], start:
       const { pilot, peer, at, topic } = note;
       if (!validPilot(pilot) || !validPilot(peer) || at > now || at < 0) return;
       const index = Number(pilot.slice(1));
-      if (pilot === peer) review(records[index]!, note);
-      else heardRadio(records, index, Number(peer.slice(1)), topic, Math.floor(at / HOUR));
+      const contact = Number(peer.slice(1));
+      if (!records[index] || !records[contact]) return;
+      if (pilot === peer) review(records[index], note);
+      else heardRadio(records, index, contact, topic, Math.floor(at / HOUR));
     },
   );
 }

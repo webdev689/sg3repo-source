@@ -1,6 +1,6 @@
 // Owner-scoped language memory. The caller owns identity, privacy, moderation and the opportunity to speak.
 // Nothing here grants a game action, reads public chatter or sends a statement to a peer on its own.
-import { POPULATION } from '../../shared/commanders.ts';
+import { PILOT_LIMIT } from '../../shared/commanders.ts';
 import {
   allowedSubject,
   article,
@@ -40,7 +40,7 @@ export function conceptForget(state: Concepts): void {
   delete state.pending;
 }
 export const isPilot = (id: unknown): id is number =>
-  typeof id === 'number' && Number.isInteger(id) && id >= 0 && id < POPULATION;
+  typeof id === 'number' && Number.isInteger(id) && id >= 0 && id < PILOT_LIMIT;
 const validDay = (day: unknown): day is number => typeof day === 'number' && Number.isSafeInteger(day) && day >= 0;
 const cap = 48,
   reach = 9;

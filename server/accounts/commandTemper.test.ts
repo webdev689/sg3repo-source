@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { begin } from '../../shared/war/war.ts';
 import { now } from '../../shared/crew/crewForTests.ts';
 import { accounts } from './accountsForTests.ts';
+import { readArchive } from './commandArchive.ts';
 import { HOUR } from './limits.ts';
 import { advance, pilot, population, startWatch } from './commandPopulation.ts';
 import { agePeers, heardRadio } from './commandPeers.ts';
@@ -122,9 +123,16 @@ test('old service archives inherit earned trust, without invented memories, and 
   assert.equal(view.mind!.memory, undefined);
   assert.equal(view.mind!.rumor, undefined);
   assert.equal(view.sorties, legacy[0]!.sorties);
+  const sameHour = await database.prepare('SELECT body FROM command_population WHERE id=1').first<{ body: string }>();
+  assert.equal(sameHour?.body, JSON.stringify(legacy));
+  assert.equal(await database.prepare('SELECT page FROM command_pages').first(), null);
   const updated = await population(database, now + HOUR);
-  const saved = await database.prepare('SELECT body FROM command_population WHERE id = 1').first<{ body: string }>();
-  assert.equal(saved!.body, JSON.stringify(updated));
+  const saved = await database
+    .prepare('SELECT body, hour FROM command_population WHERE id = 1')
+    .first<{ body: string; hour: number }>();
+  const restored = await readArchive(database, saved!);
+  assert.equal(restored?.founded, hour + 1);
+  assert.equal(JSON.stringify(restored?.records), JSON.stringify(updated));
 });
 
 test('exchange and sortie cursors survive concurrent workers, delay, older rows and unrelated input', async () => {

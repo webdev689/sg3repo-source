@@ -13,7 +13,14 @@ import { pilotResult } from './commandMemory.ts';
 import { validMissionPay } from '../../shared/missionPay.ts';
 import { type RecordOfService } from './commandPopulation.ts';
 import type { Manifest } from './commandStores.ts';
-import { settle } from './commandVessel.ts';
+import { project, settle } from './commandVessel.ts';
+import { rememberDeployment } from './commandAmbition.ts';
+import { fieldReport } from './commandExperience.ts';
+import { reflect } from './commandLearning.ts';
+import { learnReturn } from './commandRehearsal.ts';
+import { learned, returned } from './commandTemper.ts';
+import { HOUR } from './limits.ts';
+import { addCurrency } from '../../shared/loot.ts';
 
 export function returnedPay(
   pilot: string,
@@ -183,4 +190,58 @@ export async function pendingReceipts(database: Db, previousSeq: number, through
     admit,
   );
   return { arrivals, lastSeq };
+}
+
+export function develop(record: RecordOfService, success: boolean, level: number, pay: number, injury = false) {
+  learned(record.temper!, success, level, injury);
+
+  record.sorties++;
+  record.wins += Number(success);
+  record.xp = addCurrency(record.xp, pay);
+  record.losses = success ? 0 : record.losses + 1;
+}
+
+/** A live mission's report, paid into the pilot's record and remembered once. */
+export function land(index: number, record: RecordOfService, report: Manifest, hour: number, now: number) {
+  const result = pilotResult(report.result);
+  const actual = applyReceipt(record, report);
+  if (actual === null) return;
+  // Older rooms sent the result only. Preserve their one-time service credit, never roll loot for them.
+  const pay = actual?.credits ?? (report.won ? 145 + 62 * (result?.level ?? 1) : 38);
+  if (!actual) {
+    record.bank = addCurrency(record.bank, pay);
+    if (record.hold) {
+      const { crew } = record.hold;
+      crew.credits = addCurrency(crew.credits, pay);
+      crew.banked = addCurrency(crew.banked ?? 0, pay);
+    }
+  }
+  develop(record, !!report.won, result?.level ?? 1, pay, actual?.soldier?.injury);
+  if (result) {
+    returned(record.temper!, result);
+    if (actual) learnReturn(index, record, Math.floor(report.at / HOUR), result.samples);
+    if (actual && result.drill)
+      reflect(index, record, Math.floor(report.at / HOUR), {
+        drill: result.drill,
+        won: result.regrouped ?? !!report.won,
+        injury: actual.soldier?.injury ?? false,
+        left: result.regrouped === undefined && result.status === 'left',
+        aid: result.aid,
+      });
+    fieldReport(index, record, Math.floor(report.at / HOUR), !!report.won, result, hour, actual?.soldier);
+  }
+  if (record.hold) project(record);
+  if (actual?.soldier && result && report.at <= now) {
+    const soldier = actual.soldier;
+    const junior = record.crew.some(([, points, serial]) => serial === soldier.serial && points < 10);
+    rememberDeployment(
+      record,
+      Math.floor(report.at / HOUR),
+      result.region,
+      !!report.won,
+      !soldier.injury && !soldier.dead && result.status !== 'left',
+      junior,
+      true,
+    );
+  }
 }

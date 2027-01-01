@@ -8,6 +8,7 @@ import { nextTask } from './commandHonours.ts';
 import type { MissionKind } from '../../shared/rooms/rally.ts';
 import { titleOf } from '../../shared/crew/titles.ts';
 import type { RecordOfService } from './commandPopulation.ts';
+import { popular } from './commandTrends.ts';
 import { roll } from './commandTemper.ts';
 
 export type Wishlist = [key: string, shards: number, coat: number, banner: number];
@@ -17,6 +18,16 @@ const catalogue: MarketItem[] = [
   ...skins.map((id) => ({ kind: 'skin' as const, id, name: itemName(id) })),
 ];
 const byKey = new Map(catalogue.map((item) => [marketKey(item), item]));
+export const catalogueSize = catalogue.length;
+export function almostSaved(record: RecordOfService) {
+  const wishes = record.wishes;
+  if (!wishes) return false;
+  const wanted = byKey.get(wishes[0]);
+  if (!wanted) return false;
+  const gap = priceOf(wanted) - wishes[1];
+  return gap > 0 && gap <= 4;
+}
+
 const ranks = new Map<string, MarketItem[]>();
 function tastes(name: string) {
   let choices = ranks.get(name);
@@ -33,20 +44,32 @@ function tastes(name: string) {
 
 // Select from the full rotation rather than buying whatever happens to be cheapest.
 // An expended weapon finish may be sought again once a new gun can take it.
-export function wishlist(record: RecordOfService) {
+export function wishlist(record: RecordOfService, hour = record.scene?.seen?.[0]?.[1] ?? 0) {
   const crew = record.hold!.crew;
   const issued = new Set(crew.soldiers.flatMap((member) => [member.weapon, member.secondary]));
   const canFinish = crew.guns.some((gun) => issued.has(gun.id) && !gun.skin && !gun.loan && !gun.lost && !gun.locked);
   const coats = crew.market?.outfits ?? [];
   const banners = crew.market?.glyphs ?? [];
-  const wanted = tastes(crew.commander).find((item) => {
+  // Two independent sightings can move an item to the front of the list.
+  // A wish is neither a purchase nor proof that this commander may wear it.
+  const local = record.scene?.seen.length ? popular(record, hour) : undefined;
+  const seen = (item: MarketItem) =>
+    local &&
+    ((item.kind === 'outfit' && item.id === local.coat) ||
+      (item.kind === 'glyph' && item.id === local.glyph) ||
+      (item.kind === 'skin' && item.id === local.finish));
+  const available = (item: MarketItem) => {
     if (item.kind === 'outfit') return !coats.includes(item.id);
     if (item.kind === 'glyph') return !banners.includes(item.id);
     return (
       item.kind === 'skin' && canFinish && !crew.guns.some((gun) => gun.skin === item.id) && !spareCargo(crew, item.id)
     );
-  });
-  record.wishes = [wanted ? marketKey(wanted) : '', crew.shards ?? 0, coats.at(-1) ?? 0, banners.at(-1) ?? 0];
+  };
+  const choices = tastes(crew.commander);
+  const wanted = (local && choices.find((item) => seen(item) && available(item))) ?? choices.find(available);
+  const coat = local?.coat && coats.includes(local.coat) ? local.coat : (coats.at(-1) ?? 0);
+  const banner = local?.glyph && banners.includes(local.glyph) ? local.glyph : (banners.at(-1) ?? 0);
+  record.wishes = [wanted ? marketKey(wanted) : '', crew.shards ?? 0, coat, banner];
   return record.wishes[0];
 }
 

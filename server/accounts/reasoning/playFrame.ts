@@ -1,3 +1,4 @@
+import { PILOT_LIMIT } from '../../../shared/commanders.ts';
 // This frame belongs only to a fictional scene. No facts, orders or practice
 // records are read or written. Keep labels, never a transcript or a user name.
 export const forms = ['story', 'role', 'poem', 'joke'] as const;
@@ -62,7 +63,7 @@ export function validPlay(x: unknown): x is Play {
   const frame = x as Play;
   if (Object.keys(x).length !== frameKeys.length || !frameKeys.every((k) => Object.hasOwn(x, k))) return false;
   return (
-    range(frame.owner, -1, 499) &&
+    range(frame.owner, -1, PILOT_LIMIT - 1) &&
     range(frame.day) &&
     range(frame.asked, -1, frame.day) &&
     typeof frame.active === 'boolean' &&
@@ -86,7 +87,7 @@ export function validPlay(x: unknown): x is Play {
 export function validPair(frameItem: Play, id: number, day: number) {
   return (
     validPlay(frameItem) &&
-    range(id, 0, 499) &&
+    range(id, 0, PILOT_LIMIT - 1) &&
     (frameItem.owner === -1 || frameItem.owner === id) &&
     range(day, frameItem.day)
   );

@@ -17,6 +17,7 @@ export function posting(
   fronts: readonly Front[],
   lastSite: string,
   record: RecordOfService,
+  squad?: readonly number[],
   rally?: string,
 ) {
   const person = record.temper!;
@@ -45,7 +46,7 @@ export function posting(
       (soughtKind(record, kindsOf(front)) ? 14 : 0) +
       history +
       routeInterest(record, region, defender === pledge, urgency) +
-      unionWeight(record, hour, region) +
+      unionWeight(record, hour, region, squad) +
       continuity +
       (report && region.startsWith(report.site + '/') ? report.weight : 0) +
       (roll(wing * 31 + Math.floor(hour / 3) * 73 + site * 281) % 75);

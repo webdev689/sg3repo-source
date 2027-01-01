@@ -1,3 +1,4 @@
+import { takingCalls } from './commandRoster.ts';
 import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
@@ -215,7 +216,9 @@ export async function radio(
   const group =
     channel === 'company' ? (roster.deployed ?? roster.party) : channel === 'court' ? roster.court : roster.orbit;
   const eligible = group.filter(
-    (person) => !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
+    (person) =>
+      takingCalls(person, channel === 'company') &&
+      !roster.contacts.some((entry) => entry.id === person.id && (entry.muted || entry.bond === 'blocked')),
   );
   if (!eligible.length) return previous;
   const fresh = eligible.filter((person) => !heard.slice(0, 2).some((voice) => voice.pilot === person.id));

@@ -226,7 +226,7 @@ test('compound statements, explicit memory controls, private fields, and the fiv
     assert.equal(converse(record, 11, 4, 'my password is dandelion', mode).kind, 'private');
     assert.equal(JSON.stringify(record), before);
   }
-  assert.equal(validNotebook({ ...notebook(), pilot: 500 }), false);
+  assert.equal(validNotebook({ ...notebook(), pilot: 1500 }), false);
 });
 test('personal expressions respect word boundaries, isolation and clearing during a hypothetical', () => {
   const page = notebook();

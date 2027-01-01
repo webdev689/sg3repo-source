@@ -3,6 +3,7 @@
 import { onCourt, type Pilot } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { motivation, recentLoss } from './commandAmbition.ts';
+import { regularFlight } from './commandTrends.ts';
 import { roll } from './commandTemper.ts';
 import { HOUR } from './limits.ts';
 
@@ -21,6 +22,8 @@ const [market, recruit, relay, rest, meet, memorial, depart] = onCourt as [
   string,
   string,
 ];
+const occupied = (task: string) =>
+  ['On station', 'On attachment', 'Standing by', 'Taking a break', 'Retired'].includes(task);
 const leg = 117;
 const period = 6 * leg;
 type Visit = { pilot: Pilot; clock: number; leg: number; pair?: number; side?: number; loss: boolean };
@@ -48,12 +51,12 @@ export function scheduleFarewell(record: RecordOfService, hour: number) {
     delete record.farewell;
     return;
   }
-  if (record.farewell?.[0] === loss[0] || ['Off duty', 'On station', 'On attachment'].includes(record.order)) return;
+  if (record.farewell?.[0] === loss[0] || record.order === 'Off duty' || occupied(record.order)) return;
   record.farewell = [loss[0], hour];
 }
 
 function route(pilot: Pilot, now: number, partner?: Pilot): Visit | undefined {
-  if (!pilot.online || pilot.task === 'On station' || pilot.task === 'On attachment') return;
+  if (!pilot.online || occupied(pilot.task)) return;
   const row = services.get(pilot);
   const hour = Math.floor(now / HOUR);
   const loss = row && recentLoss(row, hour);
@@ -71,7 +74,18 @@ function route(pilot: Pilot, now: number, partner?: Pilot): Visit | undefined {
   if (!grieving && (clock + roll(seed + 83)) % interval !== 0) return;
   const visit: Visit = { pilot, clock, leg: step % 6, loss: grieving };
   if (partner && pair !== undefined) {
-    visit.pair = pair;
+    const other = services.get(partner);
+    const usual = row && regularFlight(row, hour);
+    const theirs = other && regularFlight(other, hour);
+    const meeting =
+      usual &&
+      theirs &&
+      usual.place === theirs.place &&
+      usual.partners.length === theirs.partners.length &&
+      usual.partners.every((id, i) => id === theirs.partners[i]) &&
+      usual.partners.includes(Number(pilot.id.slice(1))) &&
+      usual.partners.includes(Number(partner.id.slice(1)));
+    visit.pair = meeting ? usual.place : pair;
     visit.side = Number(pilot.seed > partner.seed);
   }
   return visit;
@@ -108,7 +122,7 @@ export function locations(people: Pilot[], planet: string, now: number, courtCop
   const eligible = new Map<string, Pilot>();
   const invitations = new Map<Pilot, string>();
   for (const person of people) {
-    if (!person.online || person.task === 'On station' || person.task === 'On attachment') continue;
+    if (!person.online || occupied(person.task)) continue;
     eligible.set(person.id, person);
     const row = services.get(person);
     const friend = row && bestFriend(row);

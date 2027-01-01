@@ -6,13 +6,17 @@ import { objectives } from '../../shared/crew/commandPayment.ts';
 import { type Wishlist, regalia, soughtKind, challengeFloor, jointTask } from './commandGoals.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
-import { archive, learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
+import { packArchive, readArchive } from './commandArchive.ts';
+import { attendance, respite, type Session } from './commandSessions.ts';
+import { noticeFlight, watchTrends, type Scene } from './commandTrends.ts';
+import { prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
 import type { PatternBook } from './commandHabits.ts';
 import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
+import { introduce, startWatch } from './commandIntake.ts';
 import { challenges, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
-import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
+import { slotOf, groupOf, unionOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
 export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
 import { motivation, type Ambition, reviewAmbition, routinePace, rememberDeployment } from './commandAmbition.ts';
 import { type UnionBook, linkUnions, rememberUnions } from './commandSociety.ts';
@@ -22,38 +26,29 @@ import { PLANETS } from '../../shared/war/galaxy.ts';
 import { begin, type Front, type War } from '../../shared/war/war.ts';
 import { campaign, type CampaignBook, policy } from './commandCampaign.ts';
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
-import { doctrine, fieldReport, fieldRun } from './commandExperience.ts';
-import { pilotResult } from './commandMemory.ts';
+import { doctrine, fieldRun } from './commandExperience.ts';
 import { agePeers, confer, debrief, outlook, rivals } from './commandPeers.ts';
-import {
-  disposition,
-  learned,
-  nextWatch,
-  pace,
-  returned,
-  risk,
-  roll,
-  seedOf,
-  type Temper,
-  trait,
-} from './commandTemper.ts';
+import { disposition, nextWatch, pace, risk, roll, seedOf, type Temper, trait } from './commandTemper.ts';
 import type { Db } from './database.ts';
 import { HOUR } from './limits.ts';
 
 import { grantService } from '../../shared/crew/debrief.ts';
-import { addCurrency } from '../../shared/loot.ts';
 import { embark, unload } from './commandStores.ts';
 import { type Vessel, prepare, project, settle } from './commandVessel.ts';
 import { pilotSpoils } from './commandSpoils.ts';
 import { posting } from './commandPosting.ts';
 import { reflect, study, type School } from './commandLearning.ts';
 import { brief, practiceRun, readDiscussions } from './commandLessons.ts';
-import { applyReceipt, pendingReceipts } from './commandReturns.ts';
-export { POPULATION, roll };
+import { develop, land, pendingReceipts } from './commandReturns.ts';
+export { introduce, startWatch, POPULATION, roll };
 
 const stops = ['raum', ...PLANETS.keys()];
 
 export interface RecordOfService extends MindRecord {
+  session?: Session;
+  scene?: Scene;
+  joined?: number;
+  retired?: number;
   causes?: CauseBook;
   society?: UnionBook;
   /** Their Union's tag as the register last had it, empty for none. */
@@ -86,30 +81,7 @@ export interface RecordOfService extends MindRecord {
   patrol: string;
 }
 
-function enlisted(index: number): RecordOfService {
-  const seed = roll(index + 809);
-  const sorties = roll(seed) % 242;
-  return {
-    xp: sorties * (72 + (seed % 170)),
-    bank: seed % 970,
-    kit: 0,
-    modules: Math.min(9, Math.floor(sorties / 29)),
-    sorties,
-    wins: Math.floor(sorties * (0.41 + (seed % 41) / 100)),
-    crew: Array.from({ length: 4 }, (_unused, slot) => [0, Math.floor(sorties / (slot + 3)), slot]),
-    partner: index ^ 1,
-    trust: 0,
-    front: '',
-    order: 'In reserve',
-    acted: -1,
-    losses: 0,
-    patrol: '',
-  };
-}
-
 const station = (index: number) => stops[index % stops.length]!;
-const awake = (index: number, hour: number) =>
-  (hour + roll(slotOf(index) + 7) + (index % 4)) % 24 < 12 + (seedOf(index) % 7);
 
 export function grade(index: number, record: RecordOfService, hour: number) {
   const ceiling = hardestAt(careerOf(record.xp).level);
@@ -123,31 +95,28 @@ export function grade(index: number, record: RecordOfService, hour: number) {
   );
 }
 
-function develop(record: RecordOfService, success: boolean, level: number, pay: number, injury = false) {
-  learned(record.temper!, success, level, injury);
-
-  record.sorties++;
-  record.wins += Number(success);
-  record.xp = addCurrency(record.xp, pay);
-  record.losses = success ? 0 : record.losses + 1;
-}
-
 // Assign stations and refits before counting a partner as present. Someone who is online but
 // serving elsewhere gives no combat bonus, shared memory or new trust to their regular wingmate.
-function available(index: number, record: RecordOfService, hour: number, leave: Set<string>) {
+function available(index: number, record: RecordOfService, hour: number, leave: Set<string>, active: Set<number>) {
+  record.front = '';
+  if (record.retired !== undefined) {
+    record.order = 'Retired';
+    return false;
+  }
   nextWatch(index, record, hour);
   agePeers(record, hour, (id) => foundryOf(index) === foundryOf(id));
-  reviewAmbition(index, record, hour);
-  record.front = '';
+  if (active.has(index)) reviewAmbition(index, record, hour);
   if (record.patrol) record.order = 'On station';
   else if (leave.has('p' + index)) record.order = 'On attachment';
-  else if (!awake(index, hour)) record.order = 'Off duty';
+  else if (!active.has(index)) record.order = 'Off duty';
   else if (
     (record.crew.length > 0 && record.crew.every(([due]) => due > hour)) ||
     (record.losses > 1 && roll(seedOf(index) + hour * 43) % 3 !== 0)
   ) {
     record.order = 'Refitting';
     record.losses = 0;
+  } else if (respite(index, record, hour, 0)) {
+    record.order = 'Standing by';
   } else {
     record.order = 'On patrol';
     return true;
@@ -169,6 +138,7 @@ function dispatch(
     fronts,
     records[slotOf(index) * 4]!.front,
     records[index]!,
+    group,
     unions.assignment(world, index),
   );
   if (!target) return;
@@ -235,6 +205,12 @@ function dispatch(
     }
     project(record);
   }
+  noticeFlight(
+    records,
+    group,
+    hour,
+    flights.map((row) => row.issued),
+  );
   if (group.length > 1) {
     for (const id of group) debrief(records, id, id === index ? group[1]! : index, hour);
     reportFlight(records, group, hour, won, level);
@@ -294,23 +270,35 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
   return groups;
 }
 
-function schedule(records: RecordOfService[], hour: number, leave: Set<string>, world?: Snapshot) {
+function schedule(
+  records: RecordOfService[],
+  hour: number,
+  leave: Set<string>,
+  fronts: readonly Front[],
+  world?: Snapshot,
+) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
-  linkUnions(records, groupOf);
-  const roster = [...records.keys()].filter((index) => awake(index, hour) && !leave.has('p' + index));
-  const base = roll(hour + 107) % Math.max(1, roster.length);
+  linkUnions(records, unionOf(records));
+  const roster = attendance(records, hour, leave, fronts);
+  const active = new Set(roster);
+  // IDs arrive in contiguous wings. Do not send an entire intake to guard duty
+  // in lieu of its first actual deployment. Experienced pilots rotate first.
+  const regulars = roster.filter((id) => records[id]!.joined === undefined || records[id]!.sorties > 0);
+  const stations = regulars.length >= stops.length * 2 + 12 ? regulars : roster;
+  const base = roll(hour + 107) % Math.max(1, stations.length);
   for (const record of records) record.patrol = '';
-  for (let offset = 0; offset < Math.min(roster.length, stops.length * 2 + 12); offset++) {
-    const index = roster[(base + offset) % roster.length]!;
+  for (let offset = 0; offset < Math.min(stations.length, stops.length * 2 + 12); offset++) {
+    const index = stations[(base + offset) % stations.length]!;
     records[index]!.patrol = offset < stops.length * 2 ? station(offset) : 'raum';
   }
   const ready = new Set<number>();
   for (const [index, record] of records.entries()) {
-    if (available(index, record, hour, leave)) ready.add(index);
+    if (available(index, record, hour, leave, active)) ready.add(index);
   }
-  organize(records, roster, hour, foundryOf);
-  return { roster, groups: planFlights(records, hour, ready, world) };
+  const present = roster.filter((id) => records[id]!.order !== 'Standing by');
+  organize(records, present, hour, foundryOf);
+  return { roster: present, groups: planFlights(records, hour, ready, world) };
 }
 function choices(
   records: RecordOfService[],
@@ -321,7 +309,8 @@ function choices(
 ) {
   for (const group of plan.groups) dispatch(records, hour, fronts, group, world);
   confer(records, plan.roster, hour, foundryOf);
-  rememberUnions(records, hour, groupOf);
+  rememberUnions(records, hour, unionOf(records));
+  watchTrends(records, hour, plan.roster, unionOf(records));
   for (const record of records) scheduleFarewell(record, hour);
   return records;
 }
@@ -333,7 +322,7 @@ export function advance(
   leave: Set<string>,
   world?: Snapshot,
 ) {
-  return choices(records, hour, fronts, schedule(records, hour, leave, world), world);
+  return choices(records, hour, fronts, schedule(records, hour, leave, fronts, world), world);
 }
 
 async function watchHour(
@@ -344,8 +333,9 @@ async function watchHour(
   leave: Set<string>,
   world?: Snapshot,
 ) {
+  if (world) unions.enroll(world.state, records);
   await unions.watchDawn(database, world, records, hour);
-  const plan = schedule(records, hour, leave, world);
+  const plan = schedule(records, hour, leave, fronts, world);
   const damaged = await embark(database, records, plan.groups.flat());
   for (const id of damaged) {
     world?.damaged?.add('p' + id);
@@ -360,14 +350,7 @@ async function watchHour(
   choices(records, hour, fronts, plan, world);
 }
 
-export const startWatch = () =>
-  Array.from({ length: POPULATION }, (_unused, index) => {
-    const record = enlisted(index);
-    disposition(index, record);
-    return record;
-  });
-
-// A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
+// A cold worker reads one generation of the checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
 export async function population(database: Db, requested: number, opening = false) {
   const target = Math.floor(requested / HOUR);
@@ -377,8 +360,11 @@ export async function population(database: Db, requested: number, opening = fals
     const now = row ? requested : await unions.firstWatch(database, requested);
     if (now === undefined) continue;
     const hour = Math.floor(now / HOUR);
-    const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
-    linkUnions(records, groupOf);
+    const saved = row ? await readArchive(database, row) : undefined;
+    if (row && !saved) continue;
+    const records = saved?.records ?? startWatch();
+    const founded = saved?.founded ?? hour;
+    linkUnions(records, unionOf(records));
     if (row)
       records.forEach((record, index) => {
         // Only the private table may supply equipment, even on a resumed watch.
@@ -388,7 +374,7 @@ export async function population(database: Db, requested: number, opening = fals
     // Radio and roster reads must not spend a saved fleet's Credits between turns.
     // Only the register can request a same-hour opening. A new hour still runs normally.
     if (opening && row?.opening && row.hour >= hour) {
-      if (!(await unions.installed(database, records, row, now))) continue;
+      if (!(await unions.installed(database, records, row, now, saved?.founded))) continue;
     } else if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;
       const [map, attached, queued] = await database.batch<{
@@ -421,12 +407,22 @@ export async function population(database: Db, requested: number, opening = fals
         ? await unions.watchRegister(database, records, Math.max(previous + 1, hour - 23), now)
         : undefined;
       const previousSeq = row?.last_seq ?? 0;
-      const { arrivals, lastSeq } = await pendingReceipts(database, previousSeq, pending.reports, !!pending.deferred);
+      const { arrivals: receipts, lastSeq } = await pendingReceipts(
+        database,
+        previousSeq,
+        pending.reports,
+        !!pending.deferred,
+      );
+      // A forged report for a future ID cannot create a career or be paid on its debut.
+      const arrivals = receipts.filter(({ pilot }) => !!records[Number(pilot.slice(1))]);
       // Nobody can have flown a background run with a weapon still at the front.
       const lastTalk = await readDiscussions(database, records, row?.last_talk ?? 0, pending.talks, now);
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
-      for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++)
+      for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++) {
+        introduce(records, founded, tick);
         await watchHour(database, records, tick, fronts, waiting, world);
+      }
+      introduce(records, founded, hour);
       const damaged = await embark(
         database,
         records,
@@ -435,49 +431,7 @@ export async function population(database: Db, requested: number, opening = fals
       for (const id of damaged) world?.damaged?.add('p' + id);
       for (const report of arrivals) {
         const index = Number(report.pilot.slice(1));
-        if (damaged.has(index)) continue;
-        const record = records[index]!;
-        const result = pilotResult(report.result);
-        const actual = applyReceipt(record, report);
-        if (actual === null) continue;
-        // Older rooms sent the result only. Preserve their one-time service credit, never roll loot for them.
-        const pay = actual?.credits ?? (report.won ? 145 + 62 * (result?.level ?? 1) : 38);
-        if (!actual) {
-          record.bank = addCurrency(record.bank, pay);
-          if (record.hold) {
-            const { crew } = record.hold;
-            crew.credits = addCurrency(crew.credits, pay);
-            crew.banked = addCurrency(crew.banked ?? 0, pay);
-          }
-        }
-        develop(record, !!report.won, result?.level ?? 1, pay, actual?.soldier?.injury);
-        if (result) {
-          returned(record.temper!, result);
-          if (actual) learnReturn(index, record, Math.floor(report.at / HOUR), result.samples);
-          if (actual && result.drill)
-            reflect(index, record, Math.floor(report.at / HOUR), {
-              drill: result.drill,
-              won: result.regrouped ?? !!report.won,
-              injury: actual.soldier?.injury ?? false,
-              left: result.regrouped === undefined && result.status === 'left',
-              aid: result.aid,
-            });
-          fieldReport(index, record, Math.floor(report.at / HOUR), !!report.won, result, hour, actual?.soldier);
-        }
-        if (record.hold) project(record);
-        if (actual?.soldier && result && report.at <= now) {
-          const soldier = actual.soldier;
-          const junior = record.crew.some(([, points, serial]) => serial === soldier.serial && points < 10);
-          rememberDeployment(
-            record,
-            Math.floor(report.at / HOUR),
-            result.region,
-            !!report.won,
-            !soldier.injury && !soldier.dead && result.status !== 'left',
-            junior,
-            true,
-          );
-        }
+        if (!damaged.has(index)) land(index, records[index]!, report, hour, now);
       }
       // Empty installations can start directly. If only the public checkpoint is
       // missing, hydrate the surviving vessels before any first-watch purchase.
@@ -507,6 +461,7 @@ export async function population(database: Db, requested: number, opening = fals
         );
       }
       if (world) saves.push(...unions.saveRegister(database, world, records, stamp, now));
+      const packed = packArchive(database, records, stamp, founded);
       const checkpoint = database
         .prepare(
           `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR (revision=?9 AND coalesce((SELECT max(seq) FROM union_events),0)=?10)))
@@ -515,7 +470,7 @@ export async function population(database: Db, requested: number, opening = fals
         )
         .bind(
           hour,
-          archive(records),
+          packed.body,
           row?.hour ?? null,
           lastSeq,
           lastTalk,
@@ -525,13 +480,13 @@ export async function population(database: Db, requested: number, opening = fals
           world?.revision ?? null,
           world?.frontier ?? null,
         );
-      const [write] = await database.batch([checkpoint, ...saves]);
+      const [write] = await database.batch([checkpoint, ...packed.writes, ...saves]);
       if (!write!.meta.changes || hour < target) continue;
     }
     const savedHour = Math.max(row?.hour ?? hour, hour);
     if (cache?.database === database && cache.hour > savedHour) return cache.records;
     // The turn may have opened the register, or moved someone to another Union.
-    linkUnions(records, groupOf);
+    linkUnions(records, unionOf(records));
     cache = { database, hour: savedHour, records };
     return records;
   }
@@ -553,7 +508,11 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
   const wing = slotOf(index);
   const home = index % 5 === 0 ? 'raum' : station(index);
   const port = (record.patrol || record.front.split('/')[0] || home).toLowerCase();
-  const online = record.order !== 'Off duty';
+  const online = record.retired === undefined && record.order !== 'Off duty';
+  const task =
+    record.order === 'On patrol' && respite(index, record, hour, Math.floor((now % HOUR) / 60000))
+      ? 'Taking a break'
+      : record.order;
   const open = online && record.front && roll(wing + Math.floor(now / 600000)) % 4 === index % 4;
   const points = record.modules;
   const modules = Math.floor((points + 2) / 3) + 4 * Math.floor((points + 1) / 3) + 16 * Math.floor(points / 3);
@@ -574,7 +533,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
         campaign: campaign(index, record, hour, nameOf),
       },
       union: groupOf(index),
-      task: record.order,
+      task,
       planet: port[0]!.toUpperCase() + port.slice(1),
       online,
       sorties: record.sorties,
