@@ -4,6 +4,7 @@ import type { Pad } from '../platform/input.ts';
 import type { PanelCue } from './panelSound.ts';
 import { arrive } from './pageMotion.ts';
 import { marketMark } from './marketArt.ts';
+import { ChatPad } from './chatPad.ts';
 import { Desk, type Tab, text, metric } from './unionDesk.ts';
 import { printHull, badge } from './unionArt.ts';
 import { charter, orders, directory, archive, invitations, members, recruit } from './unionSocial.ts';
@@ -156,6 +157,7 @@ export function unionScreen(
   let page: Tab | undefined;
   let wasPrompt = false;
   let previous: HTMLElement | null = null;
+  const gate = new ChatPad();
   let buttons: readonly boolean[] = [];
   let stick = 0;
   let revision: number | undefined;
@@ -336,6 +338,7 @@ export function unionScreen(
       options,
     );
     root.showModal();
+    gate.capture();
     focus(true);
     sound('menu.open');
     arrive(content);
@@ -357,6 +360,7 @@ export function unionScreen(
         previous?.focus({ preventScroll: true });
         previous = null;
         desk = new Desk();
+        gate.capture();
         buttons = [];
         stick = 0;
         wasPrompt = fitting = false;
@@ -405,10 +409,12 @@ export function unionScreen(
       }
     }
     if (said.done || said.refused) {
+      // Each read of the register that fails says so again.
+      const again = !said.done && desk.failed && desk.notice === said.refused;
       desk.busy = false;
       desk.failed = !!said.refused;
       desk.notice = said.refused ?? notices[said.done!];
-      sound(said.refused ? 'court.refuse' : said.done === 'purchase' ? 'court.buy' : 'menu.wear');
+      if (!again) sound(said.refused ? 'court.refuse' : said.done === 'purchase' ? 'court.buy' : 'menu.wear');
       if (!said.refused) {
         if (said.done !== 'donate') desk.moving = 0;
         if (said.done === 'place' || said.done === 'move' || said.done === 'undo') {
@@ -444,31 +450,33 @@ export function unionScreen(
     get active() {
       return !!root;
     },
-    pad(sample: Pad | null) {
+    /** Works the hall, or passes the pad on while it is shut. What is held as it opens or closes is let go first. */
+    pad(read: Pad | null | undefined): Pad | null | undefined {
+      const sample = gate.read(read, 'off', () => {});
+      if (!root || sample === undefined) return sample;
       const held = sample?.pressed ?? [];
       const tap = (index: number) => held[index] && !buttons[index];
-      if (root) {
-        const [x = 0, y = 0] = sample?.axes ?? [];
-        const tilt =
-          Math.max(Math.abs(x), Math.abs(y)) < 0.55 ? 0 : Math.abs(x) > Math.abs(y) ? Math.sign(x) : Math.sign(y) * 2;
-        const direction = tilt === stick ? 0 : tilt;
-        stick = tilt;
-        if (tap(1) || tap(9)) back();
-        else if (tap(0) && document.activeElement instanceof HTMLElement) document.activeElement.click();
-        else if (tap(12) || tap(14)) traverse(root, -1, !!tap(12));
-        else if (tap(13) || tap(15)) traverse(root, 1, !!tap(13));
-        else if (fitting && (direction || tap(2))) {
-          if (tap(2)) desk.turn = (desk.turn + 1) % 4;
-          else adjust(desk, Math.abs(direction) === 1 ? direction : 0, Math.abs(direction) === 2 ? direction / 2 : 0);
-          render();
-        } else if (direction) traverse(root, Math.sign(direction), Math.abs(direction) === 2);
-        else if (!desk.confirm && desk.view && (tap(4) || tap(5))) {
-          const tabs = desk.tabs;
-          desk.select(tabs[(tabs.indexOf(desk.tab) + (tap(4) ? -1 : 1) + tabs.length) % tabs.length]!);
-          render();
-        }
+      const [x = 0, y = 0] = sample?.axes ?? [];
+      const tilt =
+        Math.max(Math.abs(x), Math.abs(y)) < 0.55 ? 0 : Math.abs(x) > Math.abs(y) ? Math.sign(x) : Math.sign(y) * 2;
+      const direction = tilt === stick ? 0 : tilt;
+      stick = tilt;
+      if (tap(1) || tap(9)) back();
+      else if (tap(0) && document.activeElement instanceof HTMLElement) document.activeElement.click();
+      else if (tap(12) || tap(14)) traverse(root, -1, !!tap(12));
+      else if (tap(13) || tap(15)) traverse(root, 1, !!tap(13));
+      else if (fitting && (direction || tap(2))) {
+        if (tap(2)) desk.turn = (desk.turn + 1) % 4;
+        else adjust(desk, Math.abs(direction) === 1 ? direction : 0, Math.abs(direction) === 2 ? direction / 2 : 0);
+        render();
+      } else if (direction) traverse(root, Math.sign(direction), Math.abs(direction) === 2);
+      else if (!desk.confirm && desk.view && (tap(4) || tap(5))) {
+        const tabs = desk.tabs;
+        desk.select(tabs[(tabs.indexOf(desk.tab) + (tap(4) ? -1 : 1) + tabs.length) % tabs.length]!);
+        render();
       }
       buttons = held;
+      return undefined;
     },
   };
 }
