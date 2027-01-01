@@ -15,7 +15,8 @@ import { FrigateChart, joinMap, stepVisit, toBridge, toDeck, type Behind, type W
 import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
 import type { HomeRoute } from './homeRoute.ts';
 import type { Layers } from './layers.ts';
-import { fileOf, key, padOf, shellAt, VIEW } from './shellForTests.ts';
+import { stationButton } from './deckStation.ts';
+import { fileOf, key, padOf, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 const near = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} for ${b}`);
 
@@ -260,4 +261,34 @@ test("a menu over the deck closes the map, and the walk's own keys are its own a
   platform.pad = padOf([0]);
   assert.equal(frame(), true);
   assert.equal(shell.padMode, true);
+});
+
+test('a finger opens the map by its prompt, and the deck never feels it', async (context) => {
+  const { galaxy, frame, walks, shell, map } = visit(context);
+  await galaxy.prepare();
+  const box = stationButton(REF_SCREEN, VIEW);
+  const scale = VIEW.width / VIEW.ratio / REF_SCREEN.width;
+  const [x, y] = [(box.x + box.w / 2) * scale, (box.y + box.h / 2) * scale];
+  for (const together of [true, false]) {
+    map.walked = { ...map.walked!, touch: false };
+    const [down, up] = [pointer('down', 'touch', x, y), pointer('up', 'touch', x, y)];
+    if (together) frame(down, up);
+    else {
+      frame(down);
+      frame(up);
+    }
+    assert.ok(galaxy.active, together ? 'in one frame' : 'over two');
+    assert.ok(shell.touchMode);
+    assert.ok(!walks.flat().some((event) => event.kind === 'pointer'));
+    galaxy.stop();
+  }
+});
+
+test('a finger on the deck lets a held mouse go, as in a mission, since a held one hides where it pressed', (context) => {
+  const { frame, shell, asked } = visit(context);
+  shell.locked = true;
+  frame(pointer('down', 'mouse', 5, 5));
+  assert.ok(!asked.includes('lock false'));
+  frame(pointer('down', 'touch', -1, 0));
+  assert.ok(asked.includes('lock false'));
 });

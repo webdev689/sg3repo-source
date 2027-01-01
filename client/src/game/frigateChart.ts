@@ -166,6 +166,12 @@ export function stepVisit(
   const { map } = home;
   const { now, elapsed } = clock;
   map.open = false;
+  // While the mouse is held, the browser gives a finger's press no place.
+  if (
+    shell.locked &&
+    events.some((event) => event.kind === 'pointer' && event.phase === 'down' && event.type === 'touch')
+  )
+    shell.release();
   let rest = events;
   galaxy.underway = false;
   if (!map.aboard) {
