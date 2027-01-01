@@ -1,4 +1,5 @@
 // Both sides of the bridge's Sol Court control share the same hold, layout and availability.
+import { shouldBoard } from './unionTravel.ts';
 import type { FirstWatch } from './firstWatch.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import type { Profile } from '../mission/run.ts';
@@ -81,6 +82,10 @@ export class DeckTravel {
     if (covered || !this.onDeck(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
       this.leaveDeckInput();
       return events;
+    }
+    if (shouldBoard(shell)) {
+      this.enter(shell);
+      return [];
     }
     const mode = this.deckMode(shell);
     const { strip, hit } = deckControls(screen, mode, view);

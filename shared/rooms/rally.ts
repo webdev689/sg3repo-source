@@ -134,7 +134,11 @@ export type MakeGround = (planned: Planned) => FlownGround | null;
  *  commander's file. */
 export interface Soldier {
   /** Present on a visiting AI's soldier only. Their commander's profile remains with the accounts. */
-  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & { readonly kit?: number; readonly tactics?: Tactics };
+  readonly relief?: Pick<Pilot, 'id' | 'role' | 'trait'> & {
+    readonly kit?: number;
+    readonly tactics?: Tactics;
+    readonly tag?: string;
+  };
   readonly name: string;
   readonly call: string;
   readonly faction: Foundry;
@@ -184,6 +188,8 @@ export const SILENT: Say = {
 
 /** A commander in the room, by the order of the pads. */
 export interface Mustered {
+  /** Public Union tag of this commander slot. */
+  readonly tag?: string;
   /** The last unexpired chart ping attributed to this player by the room. */
   readonly beacon?: string;
   readonly player: number;
@@ -221,6 +227,8 @@ export interface Start {
   readonly soldiers: readonly (Soldier & { readonly seat: number })[];
   /** The names of the commanders on it, by seat. */
   readonly names: readonly string[];
+  /** Public Union tag of each channel's active pilot, empty for unaffiliated pilots. */
+  readonly tags?: readonly string[];
   /** Seats from here on may be borrowed, with no inventory or career credit. */
   readonly reserveFrom?: number;
 }

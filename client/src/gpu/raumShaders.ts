@@ -83,6 +83,7 @@ struct Surface {
  return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,material,vec4f(local,select(select(0.,1.,model[0].w>0.&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
+ if(u.wards.w< -1.){return .55;}
  let q=sunPos(p);
  if(max(abs(q.x),abs(q.y))>.997){return .84;}
  return textureSampleCompareLevel(shade,comparison,q.xy*vec2f(.5,-.5)+.5,q.z-.00051);
@@ -339,7 +340,7 @@ fn surface(a:Surface)->vec4f{
   }
  }else{
   var occlusion=1.;
-  if(p.y<1.8){occlusion=courtContact(p,step);}
+  if(p.y<1.8&&u.wards.w>= -1.){occlusion=courtContact(p,step);}
   var vis=sunVis(p+n*.038);
   // Block direct light on the receiving geometry. Keep lamp light, sky fill
   // and emissive details, and never darken a surface already in shade twice.

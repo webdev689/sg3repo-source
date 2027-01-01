@@ -1,6 +1,7 @@
 // A soldier seen from outside, moved by the same state that moves the player. The paired lift, carry and set-down
 // have their own two-person depth pass in rescueCarry.
 import { isMovingSkin } from '../../../../shared/armory.ts';
+import { embroideryOf } from '../../platform/uniformIdentity.ts';
 import { finishStep } from '../../platform/weaponMotion.ts';
 import { equip } from '../arms/firearmMotion.ts';
 import { actorPose } from './actorPose.ts';
@@ -84,9 +85,10 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
   ) => {
     const f = fieldFrame(run, yaw, steady, aid);
     const kit = wardrobe(style(look));
-    const key = JSON.stringify(kit);
+    const mark = embroideryOf(look);
+    const key = JSON.stringify([kit, mark]);
     if (key !== dressed) {
-      body = character(rig, kit);
+      body = character(rig, kit, mark);
       const cloth = dressing(rig, body);
       // The pack hangs from the exposure's own spine.
       dress = (pose, dir, sprint) => cloth((joints = pose), dir, sprint);

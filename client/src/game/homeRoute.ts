@@ -1,3 +1,5 @@
+import { unionLink } from '../net/unionLink.ts';
+import { arrivalText, embarkText, onFrigate, visitRoster } from './unionTravel.ts';
 import { CommanderView } from './commanderView.ts';
 import { CourtView, stockSignal, type Arrival } from './courtView.ts';
 import type { WarLink } from '../net/warLink.ts';
@@ -13,10 +15,10 @@ import type { Platform } from '../platform/platform.ts';
 import { courtAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
 import { HOME_TIMING, HomeInput, type HomeFrame } from './homeInput.ts';
-import { directoryAnnouncement, landingAnnouncement } from './courtDirectory.ts';
+import { directoryAnnouncement } from './courtDirectory.ts';
 import { envoyMenu } from './envoyMenu.ts';
 import { DeckTravel } from './deckTravel.ts';
-import { badgeBusy, courtRoster } from './courtRoster.ts';
+import { badgeBusy } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { debriefed } from '../platform/missionAccess.ts';
@@ -39,6 +41,8 @@ export class HomeRoute {
   private hideSkip = false;
   private cancelShown = false;
   private started = false;
+  private fromVessel = false;
+  private onShip = false;
   private time = 0;
   private frame: HomeFrame | null = null;
   private error: unknown = null;
@@ -141,16 +145,17 @@ export class HomeRoute {
 
   get canChat(): boolean {
     const { active, free, crossing, envoy, watch, frame } = this;
-    return active && free && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0;
+    return !onFrigate() && active && free && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0;
   }
 
   /** Who is in the city now, for the menu open over it; null out of it. */
   court(alias: string) {
-    return this.active && this.scene ? courtRoster(alias, this.scene.presence) : null;
+    return this.active && this.scene ? visitRoster(alias, this.scene.presence) : null;
   }
 
   /** Whether the commander can go to a friend's city: from the bridge at Raum, as by its key, or from the city. */
   canVisit(shell: Shell): boolean {
+    if (onFrigate()) return false;
     if (this.active) return this.free && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
     const run = shell.run;
     return !!run && !run.dead && courtAccess(run, this.vessel.berth);
@@ -188,6 +193,8 @@ export class HomeRoute {
     this.time = 0;
     this.queuedSkip = false;
     this.deck = this.source === 'orbit';
+    this.fromVessel = this.deck && !!onFrigate();
+    this.onShip = false;
     this.age = -1;
     this.crossing = null;
     this.passage = new Passage();
@@ -205,16 +212,7 @@ export class HomeRoute {
     this.cancelShown = !this.deck && !this.scene;
     this.platform.menus({ kind: 'skip', label: this.hideSkip ? null : this.cancelShown ? 'cancel' : 'scene' });
     this.platform.menus({ kind: 'playing', where: 'court' });
-    this.platform.menus({
-      kind: 'announce',
-      text: this.deck
-        ? 'Transmitting to Sol Court.'
-        : shell.touchMode
-          ? 'Tap Skip to land on Raum.'
-          : shell.padMode
-            ? 'Press A to land on Raum.'
-            : 'Press Enter to skip the flight to Raum.',
-    });
+    this.platform.menus({ kind: 'announce', text: embarkText(shell, this.deck) });
     this.platform.menus({ kind: 'cursor', cursor: 'default' });
   }
 
@@ -291,12 +289,21 @@ export class HomeRoute {
     }
     if (this.hidden) return;
     this.view.poll();
-    this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
-    this.scene?.presence?.frame(
-      this.blocked || !!this.watch?.modal,
-      badgeBusy(shell),
-      shell.run?.profile.title ?? noTitle,
-    );
+    const aboard = !!onFrigate();
+    if (this.fromVessel && !aboard) return this.stop(shell);
+    if (this.onShip !== aboard) {
+      this.onShip = aboard;
+      if (aboard) this.scene?.presence?.leave();
+      this.input.reset(shell.touchMode, this.platform.pad);
+      this.speech.stop();
+    }
+    this.blocked = unionLink.active || !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
+    if (!aboard)
+      this.scene?.presence?.frame(
+        this.blocked || !!this.watch?.modal,
+        badgeBusy(shell),
+        shell.run?.profile.title ?? noTitle,
+      );
     if (this.blocked) {
       this.input.waits(events, this.frame?.touch ?? shell.touchMode, this.platform.pad);
       return;
@@ -392,7 +399,7 @@ export class HomeRoute {
       if (this.platform.pad?.pressed.some(Boolean)) [shell.touchMode, shell.padMode] = [false, true];
     }
     const mode = !wasOpen && this.frame ? this.frame : { touch: shell.touchMode, padMode: shell.padMode };
-    const letter = this.free && landed && !atDesk && this.watch?.welcome(shell.prefs, choices, mode);
+    const letter = !aboard && this.free && landed && !atDesk && this.watch?.welcome(shell.prefs, choices, mode);
     if (letter) {
       if (!wasOpen) {
         [shell.touchMode, shell.padMode] = [mode.touch, !!mode.padMode];
@@ -434,7 +441,8 @@ export class HomeRoute {
       {
         time: this.time,
         suggestion: this.watch?.suggestion ?? -1,
-        guided: !!this.watch?.active,
+        guided: !aboard && !!this.watch?.active,
+        frigate: aboard,
         dt: elapsed,
         desk: atDesk,
         steady: shell.prefs.steady,
@@ -449,6 +457,7 @@ export class HomeRoute {
           },
         }),
         ...(this.free &&
+          !aboard &&
           this.scene.canBoard() && {
             board: () => {
               closing = true;
@@ -480,7 +489,7 @@ export class HomeRoute {
     if (openPause || closing) {
       if (openPause) {
         this.blocked = true;
-        shell.togglePause(undefined, courtRoster(frame.alias, this.scene.presence));
+        shell.togglePause(undefined, visitRoster(frame.alias, this.scene.presence));
         return;
       }
       this.travel('up', frame.touch);
@@ -493,7 +502,7 @@ export class HomeRoute {
     if (arriving && !letter) {
       this.platform.menus({
         kind: 'announce',
-        text: landingAnnouncement(frame),
+        text: arrivalText(frame),
       });
       shell.handBack(true);
     }
@@ -523,7 +532,7 @@ export class HomeRoute {
             shell.togglePause(
               undefined,
               {
-                ...courtRoster(frame.alias, this.scene?.presence),
+                ...visitRoster(frame.alias, this.scene?.presence),
                 ...(id && { inspectId: id }),
               },
               place === 'terminal' ? { outfits: outfits ?? [], ...(reviewShop && { reviewShop }) } : undefined,
@@ -581,7 +590,7 @@ export class HomeRoute {
       // Interacting with a desk or the board changes ownership of input during the draw.
       const showControls = () => !this.crossing && !this.envoy && !this.blocked && !watch?.modal;
       this.view.draw(
-        { frame, scene, clock, input, free, watch, showControls, held: this.hidden || this.blocked },
+        { frame, scene, clock, input, free, watch, showControls, hidden: this.hidden, held: this.blocked },
         ...args,
       );
     } catch (error) {

@@ -1,6 +1,6 @@
 // The player's squad where they are on a mission's ground: on their feet, on one knee over somebody, on the ground
 // themselves, and in one another's arms, with what they fire. The rules say where each is and what they do.
-import { memberIdentity } from '../../platform/fieldIdentity.ts';
+import { memberIdentity } from '../../platform/uniformIdentity.ts';
 import type { Squadmate } from '../../rules/squad.ts';
 import { actor } from '../crew/body.ts';
 import { rig } from '../crew/atlas.ts';

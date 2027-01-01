@@ -174,6 +174,7 @@ export class PageHost {
       case 'readWatch':
       case 'courtRecords':
       case 'enlist':
+      case 'union':
       case 'envoy':
       case 'briefing':
       case 'portrait':

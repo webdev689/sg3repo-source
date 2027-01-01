@@ -40,6 +40,7 @@ export interface Flown {
 
 interface Guest {
   readonly owner: Seat;
+  readonly tag: string;
   readonly name: string;
   /** A guest has a limited time to board or reclaim a lost link. Only fresh turns extend a loan. */
   seen: number;
@@ -78,16 +79,18 @@ export class Loans {
     const { names, soldiers, reserveFrom, receipt } = flight.start;
     if (reserveFrom === undefined) return;
     const next = names.slice();
+    const tags = flight.start.tags?.slice() ?? names.map(() => '');
     const inactive: string[] = [];
     for (let seat = reserveFrom; seat < names.length; seat++) {
       const guest = this.issued.get(seat);
       const soldier = soldiers[seat]!;
+      tags[seat] = guest && !guest.away ? guest.tag : (soldier.relief?.tag ?? '');
       if (guest && !guest.away) {
         next[seat] = guest.name;
         inactive.push(soldier.relief!.id);
       } else next[seat] = soldier.call;
     }
-    flight.start = { ...flight.start, names: next };
+    flight.start = { ...flight.start, names: next, ...((flight.start.tags || tags.some(Boolean)) && { tags }) };
     if (receipt && this.seated) {
       this.pending = inactive;
       void this.report(receipt);
@@ -192,6 +195,7 @@ export class Loans {
     this.issued.set(seat, {
       owner: seatsOf([each], began)[0]!,
       name: each.name,
+      tag: each.tag ?? '',
       seen: flight.clock,
       received: flight.door.received(seat),
       away: false,

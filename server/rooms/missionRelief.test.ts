@@ -180,7 +180,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
     {},
     undefined,
     undefined,
-    relief,
+    [{ ...medic, union: 'Field Unit [UNIT]' }, scout, gunner],
     ({ account, slot }) => Promise.resolve(account === 'ben' && slot === 0),
     { seated: (receipt, inactive) => Promise.resolve(void updates.push([receipt, inactive])) },
   );
@@ -189,6 +189,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(3.3);
   const start = ada.rally!.start!;
   assert.equal(start.reserveFrom, 1);
+  assert.deepEqual(start.tags, ['', 'UNIT', '']);
   assert.deepEqual(start.names, ['Harrow', 'AI Ash', 'AI Reed']);
   assert.deepEqual(
     start.soldiers.map((soldier) => soldier.seat),
@@ -212,6 +213,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(0.1);
   assert.equal(ben.rally!.seat, 1);
   assert.equal(ada.rally!.start!.names[1], 'Quill');
+  assert.equal(ada.rally!.start!.tags?.[1], '');
   assert.equal(ben.rally!.start!.manifest, start.manifest, 'the replay still starts with the same soldiers');
   ben.lands();
   pass(1);
@@ -223,6 +225,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(2.5);
   assert.ok(borrowed().automated);
   assert.deepEqual(ada.rally!.start!.names, start.names, 'the AI takes the controls while the link is lost');
+  assert.deepEqual(ada.rally!.start!.tags, start.tags);
   const back = await arrives('ben');
   assert.equal(back.rally!.seat, 1);
   assert.deepEqual(back.rally!.start!.names, start.names, 'the AI stays in control until the guest boards');

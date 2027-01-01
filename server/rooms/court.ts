@@ -139,6 +139,7 @@ export function openCourtDoor(
   places = COURT_PLACES,
   vessel: () => Flown | null = () => null,
   receipts?: (account: string) => Promise<readonly number[]>,
+  tagOf?: (account: string) => string | undefined,
 ): RoomDoor {
   const visitors = new Map<number, Visitor>();
   let joins = 0;
@@ -187,10 +188,17 @@ export function openCourtDoor(
     tick: () => {
       tick++;
       const builder = new Builder(1024);
-      const there = [...visitors].flatMap(([player, { account, name, pledge, level, titles, here, granted }]) => {
+      const there = [...visitors].flatMap(([player, { id, account, name, pledge, level, titles, here, granted }]) => {
         if (!here) return [];
         const said = (text: string | null) => (text === null ? 0 : builder.createString(text));
-        const [called, pledged, named] = [said(name), said(pledge), said(account)];
+        // The callsign grammar excludes spaces and brackets. Keep the wire
+        // compatible and the account identity separate from the display name.
+        const tag = id && tagOf?.(id);
+        const [called, pledged, named] = [
+          said(tag && /^[A-Z]{4}$/.test(tag) ? name + ' [' + tag + ']' : name),
+          said(pledge),
+          said(account),
+        ];
         const look = Person.createLookVector(builder, here.look);
         const { when, x, z, yaw, walking } = here;
         const title = titles.includes(here.title) ? here.title : noTitle;

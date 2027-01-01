@@ -299,7 +299,7 @@ export const registryFields =
   '<div class="set">' +
   row('livery', 'Hull colors', paintNames) +
   row('pattern', 'Pattern', patternNames) +
-  '</div>';
+  '</div><div class="fieldhead hullSlots" aria-label="Insignia slots"><span data-hull-foundry>Foundry · No pledge</span><button id="unionGear" type="button" aria-haspopup="dialog" disabled>Union · Empty</button></div>';
 
 /** The steel inside the vessel, which the large screen alone asks for. */
 export const interiorFields =

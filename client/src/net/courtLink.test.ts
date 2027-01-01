@@ -219,3 +219,24 @@ test('Gesture age travels both ways and one-shots yield to menus while a seated 
   clock.advance(3000);
   assert.ok(court.roster()[0]!.gestureAge! > 2.1);
 });
+
+test('Court and Company preserve bare names with different authenticated Union tags', async () => {
+  const { court, dials } = await visit();
+  dials[0]!.heard.message(welcome(3));
+  dials[0]!.heard.message(
+    people(0, [
+      { player: 7, name: 'Harrow [MINT]', account: 'Rey', x: 0 },
+      { player: 9, name: 'Harrow [DAWN]', account: 'Tao', x: 2 },
+    ]),
+  );
+  assert.deepEqual(
+    court.roster().map(({ account, name, tag }) => [account, name, tag]),
+    [
+      ['Rey', 'Harrow', 'MINT'],
+      ['Tao', 'Harrow', 'DAWN'],
+    ],
+  );
+  dials[0]!.heard.message(people(100, [{ player: 7, name: 'Harrow', account: 'Rey', x: 0 }]));
+  assert.equal(court.roster()[0]?.tag, undefined);
+  court.leave();
+});

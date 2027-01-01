@@ -1,3 +1,4 @@
+import { unionScreen } from './unionScreen.ts';
 import { clearDeliveries, fileMail } from './mailbox.ts';
 import { courtArchive } from './courtArchive.ts';
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
@@ -46,6 +47,14 @@ export function play(
   let unwatchCourt: (() => void) | undefined;
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
+  const hall = unionScreen(
+    (choice) => host.post({ kind: 'choice', choice }),
+    (cue) => sound.panel(cue),
+    (active) => {
+      host.chatFocus(active);
+      lock.hold(active);
+    },
+  );
   const envoy = envoyScreen(
     (choice) => host.post({ kind: 'choice', choice }),
     (cue) => sound.panel(cue),
@@ -77,6 +86,7 @@ export function play(
     commanderKept: (slot) => commanderStorage(() => localStorage, slot)(),
     stopChat: () => chat.stop(),
     stopWatch: () => {
+      hall.dispose();
       watch.close();
       clearDeliveries();
       unwatchCourt?.();
@@ -136,6 +146,11 @@ export function play(
           evidenceLost = lost;
           return;
         }
+        if (said.kind === 'union') {
+          hall.show(said);
+          if (said.tags || said.record !== undefined) menus.unionNames(undefined, said.record);
+          return;
+        }
         if (said.kind === 'envoy') {
           if (!said.data) watch.refresh();
           return envoy.show(said.data);
@@ -151,7 +166,12 @@ export function play(
     film,
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
     pad: () => {
-      const sample = chat.pad(pads.read(padsNow()));
+      const read = pads.read(padsNow());
+      if (hall.active) {
+        if (read !== undefined) hall.pad(read);
+        return undefined;
+      }
+      const sample = chat.pad(read);
       if (sample !== undefined) for (const screen of [envoy, briefing]) screen.pad(sample);
       return sample;
     },

@@ -39,9 +39,14 @@ test('a squad sees the live pilot, keeps the name through link loss and ignores 
     company: play.company,
     squad: { me: 0, mates: [{ slot: 1, seat: 1 }] },
   } as unknown as Parameters<typeof callOf>[0];
-  const news = (receipt: string, pilot: string) =>
-    ({ start: { ...start, receipt, names: ['Harrow', pilot] } }) as unknown as Rally;
+  const news = (receipt: string, pilot: string, tag = '') =>
+    ({ start: { ...start, receipt, names: ['Harrow', pilot], tags: ['', tag] } }) as unknown as Rally;
   assert.equal(callOf(run, 1), 'AI Ash');
+  link.rally = news('one', 'Quill', 'WING');
+  assert.equal(callOf(run, 1), 'Quill [WING]');
+  assert.equal(play.company?.names[1], 'Quill');
+  link.rally = null;
+  assert.equal(callOf(run, 1), 'Quill [WING]');
   link.rally = news('one', 'Quill');
   assert.equal(callOf(run, 1), 'Quill');
   link.rally = null;

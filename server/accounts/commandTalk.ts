@@ -148,6 +148,7 @@ export function detail(person: Pilot, topic: string, pick: PickLine) {
     case 'squad':
       return pick('The Relay is by Sol Memorial.', 'If you’re leading, send an invite from Social.');
     case 'union':
+      if (!person.union) return 'I fly independently at the moment.';
       return 'My Union is ' + person.union + '. Check Social if you want to join.';
     case 'help':
       return pick(

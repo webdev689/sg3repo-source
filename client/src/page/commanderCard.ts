@@ -93,7 +93,7 @@ function balances(record: CommandRecord | null, bank?: CommandBank, crewSaid = t
       const item = { kind, tier: 0 };
       return `<span>${lootIcon(item)} ${lootName(item)} <b>${balance(held[kind])}</b></span>`;
     })
-    .join('')}</span>`;
+    .join('')}<span data-writs hidden></span></span>`;
 }
 
 function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFaction, archive?: EvidenceBook) {

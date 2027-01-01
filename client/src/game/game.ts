@@ -1,3 +1,4 @@
+import { unionControls } from './unionControls.ts';
 import { boreLook } from '../mission/bore.ts';
 import { campaignPost } from './campaignMail.ts';
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
@@ -104,7 +105,6 @@ export async function runGame(
       ? new (await import('./directorView.ts')).DirectorView()
       : null;
   const accounts = place.kind === 'online' ? new AccountLink(place.accounts, platform.store) : null;
-  // Before the room is joined: a sign-in with Discord says whose commanders it is joined with.
   const came = accounts && platform.came && (await accounts.fromDiscord(platform.came).catch(accountsFailed));
   const commanders = accounts ? onlineCommanders(accounts, platform.store) : aloneCommanders(platform.store);
   const slot = () => commanders.slot;
@@ -117,7 +117,6 @@ export async function runGame(
   let heardPrefs = platform.prefs;
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
-
   const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
   const social = accounts && new SocialLink(accounts, realClock);
@@ -201,6 +200,7 @@ export async function runGame(
       left: (words) => shell.commanders.again(words),
     });
   const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said), shell.commanders);
+  const hall = unionControls(accounts, platform, crew);
   const friends =
     social &&
     new FriendsDesk(social, {
@@ -223,7 +223,6 @@ export async function runGame(
     if (!home.active) shell.shown(hidden);
     last = null;
   });
-
   // Use real time so a slow fixed-step clock cannot replay the orbit fade.
   let courtArrival = false;
   let sparks: Particle[] = [];
@@ -283,7 +282,6 @@ export async function runGame(
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare(run.step);
     return false;
   };
-
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     if (accounts) shell.commanders.session(accounts.revision, true);
@@ -364,9 +362,8 @@ export async function runGame(
         // Pausing from the wrist or quick tab must clear it behind inventory,
         // even though a paused room ordinarily keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
-        const events = platform.takeInput();
         if (accounts && started) shell.commanders.session(accounts.revision, false);
-        const requests = platform.takeChoices();
+        const { events, requests } = hall.read(shell, now, home.active);
         const said = chat?.take(requests) ?? requests;
         const asked = friends?.take(said) ?? said;
         const choices = crew?.take(asked, commanders.slot, shell.commanders.crewSlot !== null) ?? asked;
@@ -418,7 +415,8 @@ export async function runGame(
           watch.aboard(shell, galaxy, warp.berth, crewConsole.active, missions.called, missions.briefing.active);
         Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
-          const free = !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
+          const free =
+            !hall.active && !range.active && !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
           const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
@@ -429,7 +427,7 @@ export async function runGame(
           if (aboard) platform.menus({ kind: 'news', text: aboard });
         }
         if (chat) {
-          const covered = navigating || crossing || transfer >= 0;
+          const covered = hall.active || navigating || crossing || transfer >= 0;
           const here = chatPlace(shell, covered, home.canChat, !!deck && !warp.active, !!missions.mission);
           const guided = here === 'court' ? watch.active : here === 'orbit' && watch.onDeck;
           chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);

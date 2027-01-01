@@ -46,6 +46,7 @@ export function dressingRoom(look: Look, editable: boolean, owned: Wardrobe, lis
   const panel = (key: string, body: string) =>
     `<div data-rack="${key}"${key === 'outfit' ? '' : ' inert'}>${body}</div>`;
   return `<div class="ccDressing"><div class="pDock"><canvas id="ccFigure" class="pauseActor" aria-label="Commander outfit"></canvas></div>
+ <button type="button" data-union-outfit aria-haspopup="dialog" hidden></button>
  <div class="ccSlots" role="group" aria-label="Appearance">
  ${slot('outfit', 'Outfit', options.outfit[worn.outfit]!, count(owned.outfit.length, pieces('outfit').length))}
  ${slot('headset', 'Headwear', hats ? options.headset[worn.headset]! : 'N/A', hats ? count(owned.headset.length - 1, pieces('headset').length - 1) : '')}
@@ -59,6 +60,8 @@ export const wardrobeStyle = `
 #pause .ccPersonal .ccCredential{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:.69em}
 #pause .ccDressing{display:flex;flex-direction:column;background:var(--plate);border:1px solid var(--line);box-shadow:var(--raised)}
 #pause .ccDressing .pDock{min-height:14.5em;flex:1}
+#pause .ccDressing [data-union-outfit]{width:100%;white-space:nowrap;font-size:.96em;display:flex;justify-content:center;align-items:center;gap:.5em;color:var(--ice)}
+#pause .ccDressing [data-union-outfit] svg{width:1.1em;height:1.1em}
 #pause .ccDressing .pauseActor{height:86%;bottom:12%}
 #pause .ccSlots{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.02fr) minmax(0,1.16fr);border-top:1px solid #475c6e;background:#0a1523}
 #pause .ccSlots button{display:block;padding:.5em .56em .55em;text-align:left;text-transform:none;letter-spacing:0;border:0;border-right:1px solid #22364a;border-radius:0;background:none;box-shadow:none;color:#c2d3df}

@@ -97,6 +97,7 @@ export interface Goer {
 export interface BriefCompany {
   readonly mates: readonly {
     readonly name: string;
+    readonly tag?: string;
     readonly leads: boolean;
     readonly at: Where;
     readonly ready: boolean;

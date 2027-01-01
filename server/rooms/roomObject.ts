@@ -72,13 +72,31 @@ export class RoomObject extends DurableObject<Env> {
         return [];
       }
     };
+    // One bounded read per attendance list. An unavailable roster must never
+    // strand a player at the Court entrance, on the deck, or at launch.
+    const colours = (people: Pick<Present, 'account' | 'slot'>[]) =>
+      accountReply(
+        () => accounts.unionTags(people.map(({ account, slot }) => ({ account, slot }))),
+        undefined,
+        2000,
+      ).catch(() => []);
+    const tags = new Map<string, string>();
+    const tagOf = (account: string) => tags.get(account);
     const arrived = async (whose: Signed, played?: boolean): Promise<string> => {
-      const [file, crew, relief] = await Promise.all([
+      const [file, crew, relief, badges] = await Promise.all([
         load(whose, played),
         accounts.crew(whose.account, whose.slot),
         assigned(whose.account),
+        colours([whose]),
       ]);
-      return JSON.stringify({ slot: whose.slot, file, crew, ...(relief.length && { relief }) } satisfies Arrived);
+      const tag = badges[0]?.tag;
+      return JSON.stringify({
+        slot: whose.slot,
+        file,
+        crew,
+        ...(tag && { tag }),
+        ...(relief.length && { relief }),
+      } satisfies Arrived);
     };
     const saves: Saves = flies
       ? {
@@ -110,17 +128,23 @@ export class RoomObject extends DurableObject<Env> {
     /** Tells the accounts who is here, and hears of the war where missions are flown. Answers whom to let go. What one
      *  of the two answers is gone by though the other fails, which has both asked again. */
     const tell = async (people: Present[], landed: string[]): Promise<string[]> => {
-      const [said, heard] = await Promise.allSettled([
+      const [said, heard, badges] = await Promise.allSettled([
         own ? boarded(people, own.company) : flies ? [] : accounts.stay(copy, people, landed),
         flies && orders.refresh(),
+        flies ? [] : colours(people),
       ]);
+      if (!flies && badges.status === 'fulfilled') {
+        const present = new Map(this.host?.playing().map(({ account, slot }) => [account, slot]));
+        tags.clear();
+        for (const { account, slot, tag } of badges.value) if (present.get(account) === slot) tags.set(account, tag);
+      }
       if (said.status === 'rejected') throw said.reason;
       const gone = typeof said.value === 'function' ? said.value() : said.value;
       if (heard.status === 'rejected') throw heard.reason;
       return gone;
     };
     const door = () => {
-      if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel);
+      if (own?.place === 'vessel') return openCourtDoor(COMPANY_MOST, () => this.vessel, undefined, tagOf);
       if (flies) {
         let revision = 0;
         const missions = openMissionDoor({
@@ -161,18 +185,24 @@ export class RoomObject extends DurableObject<Env> {
           const who = this.host?.playing().find((player) => player.account === account);
           return who ? accounts.glyphs(who.account, who.slot) : [];
         },
+        tagOf,
       );
     };
+    const update = attendance({
+      clock: realClock,
+      there: () => this.host?.playing() ?? [],
+      tell,
+      // A close the page does not join again after, as it would only be let go again.
+      letGo: (gone) => this.host?.letGo(gone, CLOSES.elsewhere),
+    });
     this.host ??= new RoomHost(door(), {
       clock: realClock,
       ...((own || flies || name === COURT) && {
-        changed: attendance({
-          clock: realClock,
-          there: () => this.host?.playing() ?? [],
-          tell,
-          // A close the page does not join again after, as it would only be let go again.
-          letGo: (gone) => this.host?.letGo(gone, CLOSES.elsewhere),
-        }),
+        changed: (came: string | null) => {
+          // A new connection might be a different slot of the same account.
+          if (came) tags.delete(came);
+          update(came);
+        },
       }),
       signIn: (ticket) => accounts.redeem(ticket, name),
       saves,

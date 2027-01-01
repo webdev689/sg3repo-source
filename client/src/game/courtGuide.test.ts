@@ -8,7 +8,9 @@ import { courtSeats, standFrom } from '../gpu/courtAnnex.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { visibleCommanders } from './courtActors.ts';
 import { CommanderLens, courtClearance } from './commanderLens.ts';
-import { courtSeat, courtUse } from './courtUse.ts';
+import { courtSeat, courtUse, residentInReach } from './courtUse.ts';
+import { courtResident } from './courtResidents.ts';
+import { CourtCrowd } from './courtCrowd.ts';
 import { stopsOf } from './pilotCourt.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { onCourt } from '../../../shared/commanders.ts';
@@ -17,7 +19,8 @@ import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
 import { shopLane } from '../gpu/marketPlan.ts';
 import { terminals } from '../gpu/courtMonument.ts';
-import { destinations, memorialTarget } from './courtDirectory.ts';
+import { destinations, memorialTarget, unionTarget } from './courtDirectory.ts';
+import { unionmaster } from '../gpu/unionAvenue.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 
 test('all four gateways point into the correct avenue and the walls remain neutral', () => {
@@ -117,7 +120,7 @@ test('a wall inside arrival range still needs a walk around it', () => {
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
-  test('walking Sol Court from Arrivals leads to all nine stops and faces all four envoys', () => {
+  test('walking Sol Court from Arrivals reaches every stop and faces all four envoys and the Unionmaster', () => {
     const file = gunzipSync(readFileSync(join(stage, 'homecoming', 'scene.bin')));
     const length = file.readUInt32LE();
     const city = JSON.parse(file.toString('utf8', 4, length + 4)) as City;
@@ -129,6 +132,8 @@ if (stage)
       return [0, 0, 1, 1];
     });
     assert.ok(signs.has('TRADE / RECRUITS') && signs.size <= 32, 'direction signs fit the city atlas');
+    for (const name of ['UNION AVENUE', 'UNIONMASTER', 'AIRLOCK', 'GALACTIC MAP', 'FURNISH'])
+      assert.ok(signs.has(name), 'city atlas includes ' + name);
     assert.ok(!city.parts.some((part) => part.id.includes('Atelier')));
     assert.ok(!city.people.some((person) => person.id.startsWith('vendor-')));
     assert.ok(city.parts.find((part) => part.id === 'Sol memorial / Meridian')!.max[1] > 8);
@@ -144,7 +149,14 @@ if (stage)
       assert.ok(clear(city.blocks, -x, shopLane));
     }
     const sight = courtSight(city, [mesh]);
+    for (const x of [-1.75, 0, 1.75]) {
+      assert.equal(courtObstructed(sight, x, 22, x, 26.8), false, 'open Arrivals doors at eye level');
+      for (let z = 22; z <= 26.6; z += 0.08)
+        assert.ok(clear(city.blocks, x, z), 'no invisible wall across the doorway');
+    }
+    for (const x of [-4, 4]) assert.ok(!clear(city.blocks, x, 25.45), 'original side pier still solid');
     const guide = cityGuide(city);
+    const crowd = new CourtCrowd({ ...city, people: city.people.map(courtResident) });
     const paths = guide.pathsFrom({ x: 0, z: 20 });
     // Every stop an AI commander's tasks can send them to, for each faction and a few hundred of them.
     const errands = onCourt
@@ -228,8 +240,16 @@ if (stage)
         const camera = lens([player.x, 1.65, player.z], player.yaw, 0, 0, 1.095);
         assert.equal(courtUse(player, [], sight, camera, 16 / 9)?.kind, 'terminal');
       }
-      if (index >= 4) return;
-      const speaker = city.people.find(({ id }) => envoyIndex(id) === index)!;
+      if (index >= 4 && index !== unionTarget) return;
+      const speaker = city.people.find(({ id }) =>
+        index === unionTarget ? id === unionmaster : envoyIndex(id) === index,
+      )!;
+      const live = crowd.sample(91.6, sight, player);
+      assert.equal(residentInReach(player, live, sight)?.id, speaker.id);
+      if (index === unionTarget) {
+        assert.equal(residentInReach({ ...player, yaw: player.yaw + Math.PI }, live, sight), undefined);
+        assert.ok(player.z > 60, 'inside the registry beyond the doorway');
+      }
       const [x, z] = speaker.track[0]!;
       const range = Math.hypot(x - player.x, z - player.z);
       assert.ok(range < 3.9, speaker.id);

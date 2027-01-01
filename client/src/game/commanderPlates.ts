@@ -1,3 +1,4 @@
+import { unionSuffix } from '../platform/unionTags.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { titles } from '../../../shared/crew/titles.ts';
@@ -22,6 +23,7 @@ type Ink = OffscreenCanvasRenderingContext2D;
 export interface CommanderPresence {
   readonly id: string;
   readonly name: string;
+  readonly tag?: string;
   readonly level: number;
   readonly busy?: boolean;
   /** Equipped banner, if supplied with the account's presence. */
@@ -94,9 +96,9 @@ interface Line {
 }
 
 /** Keep names at reading size, even where long names and a three-digit level share a phone screen. */
-function fit(ctx: Ink, value: string, font: string, limit: number): Line {
+function fit(ctx: Ink, value: string, font: string, limit: number, suffix = ''): Line {
   ctx.font = font;
-  let text = value;
+  let text = value + suffix;
   let width = ctx.measureText(text).width;
   if (width > limit) {
     const letters = Array.from(graphemes.segment(value), (part) => part.segment);
@@ -104,11 +106,11 @@ function fit(ctx: Ink, value: string, font: string, limit: number): Line {
     let high = letters.length;
     while (low + 1 < high) {
       const mid = Math.floor((low + high) / 2);
-      const trial = letters.slice(0, mid).join('') + '…';
+      const trial = letters.slice(0, mid).join('') + '…' + suffix;
       if (ctx.measureText(trial).width <= limit) low = mid;
       else high = mid;
     }
-    text = letters.slice(0, low).join('') + '…';
+    text = letters.slice(0, low).join('') + '…' + suffix;
     width = ctx.measureText(text).width;
   }
   return { text, width, font };
@@ -122,13 +124,19 @@ interface Label {
   height: number;
 }
 
+// A room-supplied tag belongs to that exact account slot. A local
+// directory match is safe only where no authoritative tag was supplied.
+function suffix({ name, tag }: CommanderPresence) {
+  return tag === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(tag) ? ' [' + tag + ']' : '';
+}
+
 function label(ctx: Ink, person: CommanderPresence, size: number, limit: number): Label | undefined {
   // SG3's worker registers Barlow Condensed Bold Italic as Barlow, DM Mono as DM.
   const side = size + 7;
   const space = limit - side - 17;
   const clean = commanderName(person.name);
   if (!clean) return;
-  const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space);
+  const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space, suffix(person));
   // Earned titles use the same condensed face and authored case as Commander ID.
   // Vessel names share the tab but keep their instrument lettering.
   const award = person.title !== undefined;
@@ -301,9 +309,10 @@ export class CommanderPlates {
         continue;
       let cached = this.measured.get(person.id);
       const { title, vessel } = person;
+      const display = person.name + suffix(person);
       if (
         !cached ||
-        cached.name !== person.name ||
+        cached.name !== display ||
         cached.title !== title ||
         cached.vessel !== vessel ||
         cached.size !== size ||
@@ -311,7 +320,7 @@ export class CommanderPlates {
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title, vessel, size, limit, label: measured };
+        cached = { name: display, title, vessel, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;

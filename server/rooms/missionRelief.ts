@@ -67,6 +67,8 @@ export function reliefOf(value: unknown): Soldier[] {
     const current = 'issued' in entry || 'supplies' in entry ? issue?.issued : legacy(entry);
     if (!current || !current.gun || current.unfit || current.person?.faction !== pledge) continue;
     const { person, gun } = current;
+    const tag =
+      'union' in entry && typeof entry.union === 'string' ? / \[([A-Z]{4})\]$/.exec(entry.union)?.[1] : undefined;
     const soldier: Soldier = {
       name: person.name,
       call: `AI ${name}`,
@@ -76,6 +78,7 @@ export function reliefOf(value: unknown): Soldier[] {
       gun,
       field: fieldRecord(person),
       relief: {
+        ...(tag && { tag }),
         id,
         role,
         trait,

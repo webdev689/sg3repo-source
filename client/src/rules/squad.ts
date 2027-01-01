@@ -36,6 +36,8 @@ export interface Company {
   readonly airRoster?: readonly ({ id: string; reserve: boolean; style: string | undefined } | null)[];
   readonly seat: number;
   readonly names: readonly string[];
+  /** Optional authoritative Union tags, by the same seat as names. */
+  readonly tags?: readonly string[] | undefined;
   readonly owners: readonly number[];
   /** How hard the mission is, 0 for Easy to 4 for Grim. */
   readonly level: number;

@@ -1,3 +1,10 @@
+import type { Paused } from '../platform/messages.ts';
+import { unionName } from '../platform/unionTags.ts';
+import type { UnionRecord, UnionChoice } from '../platform/union.ts';
+import { factionGlyph } from './starfarerArt.ts';
+import { badge } from './unionArt.ts';
+import { metric, text } from './unionDesk.ts';
+
 import { activeControl } from './pageMotion.ts';
 // A vessel's name and paint, asked in one form: as it is first commissioned, and again on the large screen aboard it,
 // which asks for the color and the texture of its inside as well.
@@ -27,6 +34,7 @@ export function wireRegistry(
 ): () => void {
   const input = menus.part<HTMLInputElement>('hullName');
   const registry = menus.part<HTMLFormElement>('registry');
+  menus.unionNames?.();
   const { color, pattern } = splitLivery(now.livery);
   const room = splitInterior(now.interior);
   const config = { livery: color, pattern, interior: room.color, finish: room.finish };
@@ -194,4 +202,54 @@ export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' 
   menus.click('editLook', () => menus.choose({ kind: 'editLook' }));
   menus.click('go', () => menus.choose({ kind: 'confirmHistory' }));
   menus.drawPortrait();
+}
+
+/** Patch only these slots. The player may be in the middle of renaming a vessel
+ * or trying on their regular wardrobe when the registry replies. */
+function showProfile(panel: HTMLElement, record: UnionRecord | null, pledge?: string) {
+  const faction = record?.foundry ?? pledge;
+  const mark = record?.sigil ? badge(record.sigil) : '';
+  const foundry = panel.querySelector<HTMLElement>('[data-hull-foundry]');
+  if (foundry) foundry.innerHTML = faction ? factionGlyph(faction) + text(faction) : 'Foundry · No pledge';
+  const slot = panel.querySelector<HTMLButtonElement>('#unionGear');
+  if (slot) {
+    slot.disabled = !record?.owned || !record.sigil;
+    slot.innerHTML =
+      record?.equipped && record.sigil
+        ? mark + ' [' + text(record.tag) + ']'
+        : 'Union · ' + (record?.owned && record.sigil ? 'Equip' : 'Empty');
+    slot.title = !record?.sigil
+      ? 'Join a Union to display its insignia'
+      : !record.owned
+        ? 'Purchase a Vessel Insignia from the Unionmaster'
+        : 'Change Union equipment';
+  }
+  for (const wallet of panel.querySelectorAll<HTMLElement>('[data-writs]')) {
+    wallet.hidden = !record;
+    wallet.innerHTML = record ? mark + ' Writs <b>' + metric(record.writs) + '</b>' : '';
+  }
+  const outfit = panel.querySelector<HTMLButtonElement>('[data-union-outfit]');
+  if (outfit) {
+    outfit.hidden = !record?.sigil;
+    outfit.innerHTML = record?.outfit ? mark + ' Union outfit on' : 'Union equipment';
+  }
+}
+
+// Scope private balances to this page's menu and the authenticated slot.
+const profiles = new WeakMap<HTMLElement, UnionRecord>();
+export function unionFields(panel: HTMLElement, slot: number, run: Paused | null, update?: UnionRecord | null) {
+  if (update === null) profiles.delete(panel);
+  else if (update) profiles.set(panel, update);
+  const record = profiles.get(panel);
+  const own = record && record.slot === slot && !run?.anonymous ? record : null;
+  showProfile(panel, own, run?.pledge);
+  if (run)
+    for (const label of panel.querySelectorAll('[data-alias]'))
+      label.textContent = run.anonymous ? 'Commander' : unionName(run.alias, own?.tag);
+}
+
+export function unionChoice(target: Element): UnionChoice | undefined {
+  if (target.closest('#unionGear,[data-union-outfit]')) return { kind: 'union', action: 'equipment' };
+  if (target.closest('#unionOpen')) return { kind: 'union', action: 'social' };
+  return undefined;
 }

@@ -34,6 +34,7 @@ interface Player extends Whose {
 
 /** The commander's current file, squad and mission choices, before the launch manifest is frozen. */
 export interface AtPads extends Player {
+  readonly tag?: string;
   readonly name: string;
   file: Record<string, unknown>;
   crew: Muster | null;
@@ -120,6 +121,7 @@ export function rollOf(
     const { player, account, username, name, pledge, say, goers, review } = each;
     return {
       ...{ player, account: username, name, pledge, leads: account === leader },
+      ...(each.tag && { tag: each.tag }),
       ...{ at: say.at, ready: say.ready && (!review || player === viewing), down: !!say.down, mark: say.mark },
       ...(review && { review }),
       squad: goers.map(({ soldier }) => soldier),

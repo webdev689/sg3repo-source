@@ -15,6 +15,7 @@ const BOARD_MS = 8000;
 
 /** A friend, or one of the player's Company: whether they play now, and whether their city has a place left. */
 export interface Friend {
+  readonly tag?: string;
   readonly name: string;
   readonly online: boolean;
   readonly city: 'open' | 'full' | null;
@@ -43,9 +44,14 @@ const listOf = <Item>(raw: unknown, read: (item: unknown) => Item | null): Item[
   Array.isArray(raw) ? raw.map(read).filter((item) => item !== null) : [];
 const named = (raw: unknown): string | null => (typeof raw === 'string' && raw !== '' ? raw : null);
 const friendOf = (raw: unknown): Friend | null => {
-  const { name, online, city } = (raw ?? {}) as Record<string, unknown>;
+  const { name, online, city, tag } = (raw ?? {}) as Record<string, unknown>;
   if (typeof name !== 'string') return null;
-  return { name, online: online === true, city: city === 'open' || city === 'full' ? city : null };
+  return {
+    name,
+    ...(typeof tag === 'string' && /^[A-Z]{4}$/.test(tag) && { tag }),
+    online: online === true,
+    city: city === 'open' || city === 'full' ? city : null,
+  };
 };
 
 function readBoard(value: unknown): Board | null {

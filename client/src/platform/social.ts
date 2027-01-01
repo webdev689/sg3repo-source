@@ -15,6 +15,7 @@ export type SocialAction =
 export type SocialPlace = 'mission' | 'space' | 'orbit';
 export type SocialGroup = 'game' | 'friends' | 'union';
 export interface SocialPlayer {
+  readonly tag?: string;
   readonly service?: PublicService;
   readonly id: string;
   readonly name: string;

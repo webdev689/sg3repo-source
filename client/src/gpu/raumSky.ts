@@ -49,14 +49,15 @@ fn skWake(uv: vec2f, t: f32) -> vec3f {
 // horizon continuously as the camera moves from orbit toward the upper atmosphere.
 fn skHighOrbit(ray: vec3f, uv: vec2f, t: f32) -> vec3f {
   let scale = clamp(u.up.w * min(1., u.right.w * .5625), .30, .72);
-  let angle = atan(scale * (.562 + .089 * t / 12.));
-  let zen = -.076;
-  let az = 2.958;
+  let aboard = u.wards.w < -1.;
+  let angle = select(atan(scale * (.562 + .089 * t / 12.)),.505,aboard);
+  let zen = select(-.076,-.36,aboard);
+  let az = select(2.958,.09,aboard);
   let axis = vec3f(sin(az) * cos(zen), sin(zen), -cos(az) * cos(zen));
   let center = axis / sin(angle);
   let distanceAlong = dot(center, ray);
   let limb = length(cross(center, ray)) - 1.;
-  let sun = normalize(vec3f(.86,.47,-.22));
+  let sun = normalize(vec3f(.86,.47,select(-.22,.22,aboard)));
   let grazing = clamp(.22 + .88 * dot(normalize(ray - center), sun), 0., 1.);
   let air = mix(vec3f(.12,.16,.43), vec3f(.39,.8,.99), grazing);
   let stars = skBand(vec2f(skLongitude(ray), .5 - asin(clamp(ray.y,-1.,1.)) * .72), .25);
@@ -104,6 +105,7 @@ fn skHighOrbit(ray: vec3f, uv: vec2f, t: f32) -> vec3f {
     }
     out += air * (rim * (.25 + .51 * grazing));
   }
+  if(aboard && distanceAlong>0.) { return out*mix(vec3f(1.),u.wards.rgb,1.-smoothstep(.0,.18,limb)); }
   return out + skWake(uv,t) * mix(1., .17, u.fx.x);
 }
 
@@ -389,6 +391,9 @@ fn skDusk(ray: vec3f, t: f32) -> vec3f {
 
 fn sky(ray: vec3f, uv: vec2f) -> vec3f {
   let t = u.eye.w;
+  // No Court weather in space. The final ward lane carries a negative
+  // destination code, the other three the palette of its charted terrain.
+  if (u.wards.w < -1.) { return skHighOrbit(ray,uv,8.-u.wards.w*37.+select(t,0.,u.fx.x>.5)); }
   if (t < 12.) { return skHighOrbit(ray,uv,t); }
   if (t < 21.) { return skLowOrbit(ray,t); }
   if (t < 26.) { return skEntry(ray,t); }

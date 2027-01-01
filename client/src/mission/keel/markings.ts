@@ -1,3 +1,5 @@
+import { patch } from '../../platform/unionWear.ts';
+import type { Sigil } from '../../../../shared/union/types.ts';
 import type { patternOf } from '../../platform/liveries.ts';
 import { newCanvas, paper } from './ink.ts';
 import type { Materials } from './pixels.ts';
@@ -7,7 +9,7 @@ export type Pattern = ReturnType<typeof patternOf>['id'];
 /** One half-wrap, roof centreline to keel. X is distance aft, Y travels
  * down the shoulder and flank. The shader folds the strip onto both sides.
  * Leave the original paint bands, service hatches and portholes intact. */
-export function markings(colors: Materials['colors'], pattern: Pattern, emblem?: ImageBitmap | null) {
+export function markings(colors: Materials['colors'], pattern: Pattern, emblem?: ImageBitmap | null, sigil?: Sigil) {
   const c = paper(newCanvas(1024, 176));
   const paint = colors['paint']!,
     dark = colors['paintDark']!,
@@ -63,5 +65,6 @@ export function markings(colors: Materials['colors'], pattern: Pattern, emblem?:
   }
   c.restore();
   if (emblem) c.drawImage(emblem, 896, 0, 120, 120);
+  if (sigil) patch(c, sigil, 896, 124, 50);
   return { x: 0, y: 336, image: c.getImageData(0, 0, 1024, 176) };
 }

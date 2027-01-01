@@ -1,3 +1,5 @@
+import { unionMate, assignment, watchDawn, flight, watchRegister, saveRegister } from './unionWatch.ts';
+import type { Snapshot } from './unionStore.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
 import { archive, learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
@@ -6,7 +8,8 @@ import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
 import { challenges, onCourt, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
-import { FACTIONS } from '../../shared/war/territory.ts';
+import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
+export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
 import { begin, type Front, type War } from '../../shared/war/war.ts';
 import { campaign, type CampaignBook, policy, siteWeight } from './commandCampaign.ts';
@@ -39,62 +42,6 @@ import { brief, practiceRun, readDiscussions } from './commandLessons.ts';
 import { applyReceipt, pendingReceipts } from './commandReturns.ts';
 export { POPULATION, roll };
 
-const calls = [
-  'Harrow Mott Vale Pike Ward Locke Mercer Yates Reed Calder Roan Quinn Holt Ames Keene Hayes Crowe Finch Vega Shore',
-  'Voss Moss Boone Dyer Price Gray Rivers Hart Rowe North Wynn Ellis Hale Rook Carr Kane Mack Ford Nash Byrne',
-  'Frost Webb Kade Blair Lark Marr Wolf Dawes Doyle Fisk Finchley West Keel March Rios Flint Cross Hunt Day Sato',
-  'Mori Moon Park Chen Patel Ramos Wells Beck Yu Grant Flynn Singh Brooks Rhee Page Shaw Bell Diaz Monroe Kaur',
-  'Ash Raines Pratt Quinnell Wren Wellsley Dale Hayeson Mossley Lin Haigh Kent Doyleby Cox Walsh Dunn Oakes Lane Cole Young',
-].flatMap((group) => group.split(' '));
-const handles =
-  'Viper Glass Alloy Static Stone Soft Tin Red Pale Odd Wild Cold Milk Iron High Rust Echo Deep Low Neon'.split(' ');
-const tails = 'Fox Wire Moon Moss Finch Tide Bell Mile Sun Star Ice Ash Knife Sea Lark Dawn Hook Bolt Jack Radio'.split(
-  ' ',
-);
-
-function callsign(tag: number) {
-  const root = calls[tag % calls.length]!;
-  if (tag < 100) return root;
-  if (tag < 200) return root + (roll(tag) % 100);
-  if (tag < 300) return String.fromCharCode(65 + (roll(tag) % 26)) + '_' + root;
-  const index = ((tag - 300) * 137) % 400;
-  return handles[index % handles.length]! + tails[Math.floor(index / handles.length)]!;
-}
-// Let a chat poll recognize a call without projecting all 500 service records.
-export const pilotNames = new Set(Array.from({ length: POPULATION }, (_unused, tag) => callsign(tag).toLowerCase()));
-
-const first =
-  'Iron Red Black Cold White Far High Long Pale Last Lone Dry Silver Lost Quiet Blue Low Old Broken Late Deep Silent Bitter Open Loneward'.split(
-    ' ',
-  );
-const last =
-  'Dawn Road Bell Rain Light Shore Hand Mile Gate Sky Tide Signal Hill Run Watch Wake Star Post Salt Ash'.split(' ');
-const callsigns = 'Rook Lantern Weir Line Sable Archer Stone Gale Drift North Kite Lancer Hound Copper Timber'.split(
-  ' ',
-);
-const groups = [
-  'Salt Company',
-  'Home Guard',
-  'Third Watch',
-  'Night Freight',
-  'Nine Bells',
-  'The Ferrymen',
-  'Tern Volunteers',
-  'Heavy Weather',
-  'Long Patrol',
-  'Firebreak',
-  'Foundry Detail',
-  'Westbound',
-  'The Tenders',
-  'Dawn Shift',
-  'Signal Hill',
-  'Dead Reckoning',
-  'Northbound',
-  'Far Shore',
-  'Iron Line',
-  'First Light',
-];
-const jobs = ['Medic', 'Scout', 'Gunner', 'Engineer'] as const;
 const stops = ['raum', ...PLANETS.keys()];
 
 export interface RecordOfService extends MindRecord {
@@ -144,11 +91,7 @@ function enlisted(index: number): RecordOfService {
   };
 }
 
-const slotOf = (index: number) => Math.floor(index / 4);
-export const nameOf = (index: number) => callsign((index * 127 + 191) % POPULATION);
-const foundryOf = (index: number) => FACTIONS[slotOf(index) % FACTIONS.length]!;
 const station = (index: number) => stops[index % stops.length]!;
-const groupOf = (index: number) => groups[slotOf(index) % groups.length]!;
 const awake = (index: number, hour: number) =>
   (hour + roll(slotOf(index) + 7) + (index % 4)) % 24 < 12 + (seedOf(index) % 7);
 
@@ -158,6 +101,7 @@ export function posting(
   fronts: readonly Front[],
   lastSite: string,
   record: RecordOfService,
+  rally?: string,
 ) {
   const person = record.temper!;
   const plan = policy(record, hour);
@@ -172,7 +116,12 @@ export function posting(
     if (attacker && attacker !== 'Lattice' && attacker !== pledge && defender !== pledge) continue;
     const urgency = defender === pledge ? bar : 1 - bar;
     const defense = plan.defensive && defender === pledge ? 20 : 0;
-    const priority = defense + (front.council ? 14 : 0) + (lastSite === region ? 16 : 0) + urgency * 28;
+    const priority =
+      (rally && region.startsWith(rally + '/') ? 48 : 0) +
+      defense +
+      (front.council ? 14 : 0) +
+      (lastSite === region ? 16 : 0) +
+      urgency * 28;
     const history = familiarity(person, region) + siteWeight(plan, region);
     const continuity = last && last[2] && hour - last[0] <= 24 && last[1] === region ? 17 : 0;
     const choice =
@@ -223,18 +172,22 @@ function available(index: number, record: RecordOfService, hour: number, leave: 
   return false;
 }
 
-export function identity(index: number) {
-  return {
-    seed: seedOf(index),
-    name: nameOf(index),
-    pledge: foundryOf(index),
-    role: jobs[(index + roll(slotOf(index))) % 4]!,
-  };
-}
-
-function dispatch(records: RecordOfService[], hour: number, fronts: readonly Front[], group: number[]) {
+function dispatch(
+  records: RecordOfService[],
+  hour: number,
+  fronts: readonly Front[],
+  group: number[],
+  world?: Snapshot,
+) {
   const index = group[0]!;
-  const target = posting(index, hour, fronts, records[slotOf(index) * 4]!.front, records[index]!);
+  const target = posting(
+    index,
+    hour,
+    fronts,
+    records[slotOf(index) * 4]!.front,
+    records[index]!,
+    assignment(world, index),
+  );
   if (!target) return;
   const contest = target.attacker && target.attacker !== 'Lattice';
   const order = contest ? 'Conquest' : ['Defense', 'Operation', 'Expedition'][roll(slotOf(index) + hour) % 3]!;
@@ -265,6 +218,7 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
   }
   // Separate flights in one wing roll independently. Only a shared deployment shares the outcome.
   const won = roll(hour * 7919 + index) % 100 < chances / flights.length;
+  flight(world, hour, group, target.region, won, level);
   const payments = pilotSpoils(
     flights.map((row) => row.issued),
     { hour, region: target.region, order, level, won },
@@ -293,7 +247,7 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
   }
 }
 
-function planFlights(records: RecordOfService[], hour: number, ready: Set<number>) {
+function planFlights(records: RecordOfService[], hour: number, ready: Set<number>, world?: Snapshot) {
   const groups: number[][] = [];
   function launch(group: number[]) {
     groups.push(group);
@@ -303,7 +257,21 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
   for (const index of ready) {
     const record = records[index]!;
     const person = record.temper!;
-    const candidate = person.flight?.id ?? record.partner;
+    const union =
+      world && !person.flight
+        ? unionMate(
+            world,
+            index,
+            hour,
+            ready,
+            (id) =>
+              !records[id]!.temper!.flight &&
+              foundryOf(index) === foundryOf(id) &&
+              !rivals(records, index, id) &&
+              records[id]!.temper!.goal !== 'Regroup',
+          )
+        : undefined;
+    const candidate = person.flight?.id ?? union ?? record.partner;
     const mate = records[candidate]!;
     const other = mate.temper!;
     const pairing =
@@ -323,13 +291,13 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
       !other.flight &&
       mate.partner === index &&
       roll(hour * 313 + index) % 100 < 10 + record.trust * 3 + other.loyalty / 4;
-    const together = planned || (pairing && willing);
+    const together = planned || (pairing && (union !== undefined || willing));
     launch(together ? [index, candidate] : [index]);
   }
   return groups;
 }
 
-function schedule(records: RecordOfService[], hour: number, leave: Set<string>) {
+function schedule(records: RecordOfService[], hour: number, leave: Set<string>, world?: Snapshot) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
   const roster = [...records.keys()].filter((index) => awake(index, hour) && !leave.has('p' + index));
@@ -344,21 +312,28 @@ function schedule(records: RecordOfService[], hour: number, leave: Set<string>) 
     if (available(index, record, hour, leave)) ready.add(index);
   }
   organize(records, roster, hour, foundryOf);
-  return { roster, groups: planFlights(records, hour, ready) };
+  return { roster, groups: planFlights(records, hour, ready, world) };
 }
 function choices(
   records: RecordOfService[],
   hour: number,
   fronts: readonly Front[],
   plan: ReturnType<typeof schedule>,
+  world?: Snapshot,
 ) {
-  for (const group of plan.groups) dispatch(records, hour, fronts, group);
+  for (const group of plan.groups) dispatch(records, hour, fronts, group, world);
   confer(records, plan.roster, hour, foundryOf);
   return records;
 }
 
-export function advance(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
-  return choices(records, hour, fronts, schedule(records, hour, leave));
+export function advance(
+  records: RecordOfService[],
+  hour: number,
+  fronts: readonly Front[],
+  leave: Set<string>,
+  world?: Snapshot,
+) {
+  return choices(records, hour, fronts, schedule(records, hour, leave, world), world);
 }
 
 async function watchHour(
@@ -367,17 +342,22 @@ async function watchHour(
   hour: number,
   fronts: readonly Front[],
   leave: Set<string>,
+  world?: Snapshot,
 ) {
-  const plan = schedule(records, hour, leave);
+  await watchDawn(database, world, records, hour);
+  const plan = schedule(records, hour, leave, world);
   const damaged = await embark(database, records, plan.groups.flat());
-  for (const id of damaged) records[id]!.order = 'Refitting';
+  for (const id of damaged) {
+    world?.damaged?.add('p' + id);
+    records[id]!.order = 'Refitting';
+  }
   // A recovered archive or a just-landed live mission can already contain this
   // watch's pilot reports. Never launch the same crew into the same hour twice.
   plan.groups = plan.groups.filter(
     (group) =>
       !group.some((id) => damaged.has(id) || records[id]!.hold?.crew.reports.some(({ at }) => at >= hour * HOUR)),
   );
-  choices(records, hour, fronts, plan);
+  choices(records, hour, fronts, plan, world);
 }
 
 export const startWatch = () =>
@@ -420,6 +400,7 @@ export async function population(database: Db, now: number) {
         talks: number;
         equipped: number;
         deferred: number;
+        enabled: number;
       }>([
         database.prepare('SELECT body FROM war WHERE id = 1'),
         database
@@ -431,25 +412,29 @@ export async function population(database: Db, now: number) {
         database.prepare(`SELECT coalesce((SELECT max(seq) FROM command_sorties), 0) AS reports,
           coalesce((SELECT max(seq) FROM command_conversations), 0) AS talks,
           EXISTS(SELECT 1 FROM command_sorties WHERE deferred=1) AS deferred,
-          EXISTS(SELECT 1 FROM command_vessels) AS equipped`),
+          EXISTS(SELECT 1 FROM command_vessels) AS equipped,(SELECT enabled FROM union_clock) AS enabled`),
       ]);
       const war = map?.results[0]?.body;
       const fronts = war ? (JSON.parse(war) as War).fronts : begin(hour).fronts;
       const leave = new Set(attached?.results.map(({ pilot }) => pilot));
 
       const pending = queued!.results[0]!;
+      const world = pending.enabled
+        ? await watchRegister(database, records, Math.max(previous + 1, hour - 23), now)
+        : undefined;
       const previousSeq = row?.last_seq ?? 0;
       const { arrivals, lastSeq } = await pendingReceipts(database, previousSeq, pending.reports, !!pending.deferred);
       // Nobody can have flown a background run with a weapon still at the front.
       const lastTalk = await readDiscussions(database, records, row?.last_talk ?? 0, pending.talks, now);
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
       for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++)
-        await watchHour(database, records, tick, fronts, waiting);
+        await watchHour(database, records, tick, fronts, waiting, world);
       const damaged = await embark(
         database,
         records,
         arrivals.map((row) => Number(row.pilot.slice(1))),
       );
+      for (const id of damaged) world?.damaged?.add('p' + id);
       for (const report of arrivals) {
         const index = Number(report.pilot.slice(1));
         if (damaged.has(index)) continue;
@@ -485,7 +470,7 @@ export async function population(database: Db, now: number) {
       }
       // Empty installations can start directly. If only the public checkpoint is
       // missing, hydrate the surviving vessels before any first-watch purchase.
-      if (row || pending.equipped) await watchHour(database, records, hour, fronts, leave);
+      if (row || pending.equipped || world) await watchHour(database, records, hour, fronts, leave, world);
       else advance(records, hour, fronts, leave);
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.
@@ -506,13 +491,24 @@ export async function population(database: Db, now: number) {
             .bind(previousSeq, lastSeq, held, stamp),
         );
       }
+      if (world) saves.push(...saveRegister(database, world, records, stamp, now));
       const checkpoint = database
         .prepare(
-          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) VALUES(1,?1,?2,?4,?5,?6)
+          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR revision=?9))
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
-        .bind(hour, archive(records), row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null);
+        .bind(
+          hour,
+          archive(records),
+          row?.hour ?? null,
+          lastSeq,
+          lastTalk,
+          stamp,
+          row?.stamp ?? null,
+          pending.enabled,
+          world?.revision ?? null,
+        );
       const [write] = await database.batch([checkpoint, ...saves]);
       if (!write!.meta.changes) continue;
     }
@@ -529,7 +525,6 @@ const cycle = (seed: number, now: number) => Math.floor((now / 1000 + (seed % 24
 
 export function pilot(index: number, record: RecordOfService, now: number): Pilot {
   const seed = seedOf(index);
-  const tag = (index * 127 + 191) % POPULATION;
   const name = nameOf(index);
   const hour = Math.floor(now / HOUR);
   const level = careerOf(record.xp).level;
@@ -550,7 +545,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
     name,
     level,
     pledge: foundryOf(index),
-    vessel: first[tag % first.length]! + ' ' + last[Math.floor(tag / first.length)]!,
+    vessel: vesselName(index),
     role: identity(index).role,
     trait: trait(index, disposition(index, record)),
     mind: {

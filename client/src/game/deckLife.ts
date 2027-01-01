@@ -1,3 +1,4 @@
+import { dressedLook } from '../../../shared/union/uniform.ts';
 // An ambient watch is local to the commander, just like the crew console. The visited vessel supplies the
 // fittings. People in the Company's room always keep their own layers, names and movement.
 import { crewOwner } from '../../../shared/crew/crewOwner.ts';
@@ -30,7 +31,7 @@ const height = { bays: 32.5, bridge: 34, drives: 34 };
 
 function recruit(member: WatchMember) {
   const { seed, faction, call, id } = member;
-  const look = fieldLook(seed, faction);
+  const look = dressedLook(fieldLook(seed, faction), member.uniform);
   const person: Person & { seed: number } = {
     ...{ id: 'watch/' + id, seed, name: call, outfit: look.outfit },
     ...{ lines: [], role: '', track: [] },
@@ -52,7 +53,7 @@ function recruit(member: WatchMember) {
         key: station + sample,
         pose: () => consolePose(rig.bones.idle[frame]![facing]!, facing, sample / 10, height[station]),
       };
-      return { id: person.id, x, z, ...card(look, facing, clip, frame, working) };
+      return { id: person.id, x, z, ...card(look, facing, clip, frame, working, member.uniform?.sigil) };
     },
   };
 }
@@ -103,15 +104,20 @@ export class DeckLife {
       if (ready <= now) onDuty.set(person.id, person);
       else this.nextFit = Math.min(this.nextFit, ready);
     }
-    this.crew = this.crew.filter(({ member }) => {
+    this.crew = this.crew.flatMap((actor) => {
+      const { member } = actor;
       const fresh = onDuty.get(member.id);
-      return (
-        fresh &&
+      if (!fresh) return [];
+      onDuty.delete(member.id);
+      if (
         fresh.seed === member.seed &&
         fresh.faction === member.faction &&
         fresh.call === member.call &&
-        onDuty.delete(member.id)
-      );
+        JSON.stringify(fresh.uniform) === JSON.stringify(member.uniform)
+      )
+        return [actor];
+      // A change of clothes replaces just that actor, keeping the watch and speaking order.
+      return [recruit(fresh)];
     });
     for (const member of onDuty.values()) this.crew.push(recruit(member));
     this.fit = this.crew.map(({ member }) => member);

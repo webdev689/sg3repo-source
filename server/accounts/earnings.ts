@@ -1,3 +1,4 @@
+import { unionFlight } from './unionFlight.ts';
 /**
  * What missions have paid each commander, all told, and how far each of their titles' tasks is. The room that ran a
  * mission adds to it here (`server/rooms/`), so no page and no file has a say in it. A commander's file and crew each
@@ -206,6 +207,7 @@ export async function pay(database: Db, account: string, game: string, paid: str
               { alloy: said['alloy'], shards: said['shards'] },
             )
           : undefined,
+        deeds && times ? unionFlight(database, account, game, sortie, said, deeds, JSON.stringify(next)) : undefined,
       )
     )
       return true;

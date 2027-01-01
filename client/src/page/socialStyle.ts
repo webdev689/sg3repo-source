@@ -5,6 +5,7 @@ export const socialStyle = `
 #pause #pauseView2{grid-template-columns:repeat(3,minmax(0,1fr));gap:1.12em}
 @media(max-width:900px) and (max-aspect-ratio:1/1){#pause .pHerald .pLocation{display:none}}
 #pause .soColumn{display:flex;flex-direction:column;min-height:0;gap:.7em}
+#pause #unionOpen{min-height:max(42px,2.9em);background:var(--plate);border-color:var(--ice);box-shadow:var(--raised);font:1.02em Space;color:var(--ice)}
 #pause .soHeading{display:contents}
 #pause .soHeading .pLine{min-height:2em}
 #pause .soHeading h3{font-size:1.86em}

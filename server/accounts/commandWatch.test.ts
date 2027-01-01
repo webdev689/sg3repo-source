@@ -166,8 +166,9 @@ test('human Companies retain their seats while relief respects blocks and leader
   assert.equal(await rows('command_duty'), 0);
 });
 
-test('the AI Union roster and auxiliaries are private to the account and have no Company authority', async () => {
-  const { player, rows } = world();
+test('before the register opens, the old auxiliary roster is private and has no Company authority', async () => {
+  const { player, rows, database } = world();
+  await database.prepare('UPDATE union_clock SET enabled=0').run();
   const ada = await player('Ada');
   const ben = await player('Ben');
   const host = (await ada.read()).court[0]!;
@@ -369,8 +370,9 @@ test('the current file guides auto-fill and flight membership overrides deck lea
   assert.equal((await ada.read()).deployed, undefined);
 });
 
-test('concurrent automatic crews use distinct pilots and one Union must be left before another is joined', async () => {
-  const { player } = world();
+test('before the register opens, concurrent automatic crews use distinct pilots and enforce one affiliation', async () => {
+  const { player, database } = world();
+  await database.prepare('UPDATE union_clock SET enabled=0').run();
   const leaders = await Promise.all(['Ada', 'Ben', 'Cal', 'Dee'].map(player));
   const filled = await Promise.all(leaders.map((leader) => leader.fill(true)));
   assert.equal(new Set(filled.flatMap((view) => ids(view.party))).size, 12);
@@ -392,4 +394,15 @@ test('a broken watch cannot hide human friends or report an accepted invitation 
   assert.deepEqual(sent['asked'], ['Ben']);
   assert.deepEqual(accepted(await ben.roster())['asking'], ['Ada']);
   assert.equal(log.mock.callCount(), 2);
+});
+
+test('on a migrated account Social cannot bypass the Unionmaster to create or leave a Union', async () => {
+  const { player, rows } = world();
+  const ada = await player('Ada');
+  const first = await ada.read();
+  assert.equal(first.registered, true);
+  assert.equal((await ada.tryOrder('enlist', first.court[0]!.id)).status, 409);
+  assert.equal((await ada.tryOrder('leave')).status, 409);
+  assert.equal((await ada.read()).union, '');
+  assert.equal(await rows('union_handles'), 0);
 });

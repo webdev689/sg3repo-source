@@ -74,6 +74,7 @@ export const commanderLook = `${commanderXpStyle}
 }
 #pause .ccFunds{display:flex;align-items:center;flex-wrap:wrap;gap:.26em 1em}
 #pause .ccFunds>span{display:inline-flex;align-items:center;gap:.35em;white-space:nowrap;font-family:var(--label);text-transform:none}
+#pause .fundRoute [data-writs] svg{width:1.18em;vertical-align:middle}
 #pause .ccFunds svg{width:1.38em;flex:none}
 #pause .ccFunds b{color:var(--text);font:1.13em var(--reading);letter-spacing:0}
 #pause .ccBanner{position:relative;container-type:size;isolation:isolate;display:flex;align-items:center;gap:1.3em;flex:1;padding:1em 1.6em;min-height:5.2em;overflow:hidden;background:#0b1421;border-bottom:1px solid #4e6274}

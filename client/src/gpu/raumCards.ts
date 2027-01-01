@@ -258,6 +258,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     conversationStart = 0,
     crowd?: readonly ResidentFrame[],
     steady = false,
+    deck = false,
   ) {
     k = 0;
     const { eye, right, up, front } = cam,
@@ -278,7 +279,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         col,
       );
     }
-    if (ground) {
+    if (ground && !deck) {
       for (const a of city.movers) {
         const [first, n, fraction] = pair(a.track, t * 10);
         const centre = plus(first, scaled(diff(n, first), Math.hypot(...diff(first, n)) > 20 ? 0 : fraction));
@@ -438,7 +439,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         [x, x + w, layer],
       );
     }
-    if (ground) {
+    if (ground && !deck) {
       // The copper trees start on raised soil. Project both ends onto the street, even with the trunk offscreen.
       const [sunX, sunY, sunZ] = courtSun;
       const length = Math.hypot(sunX, sunZ);
@@ -464,10 +465,10 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       }
     }
     const rescue = poses.get(incoming);
-    if (ground && city.pulse && !steady) vapour(cam, t, city.pulse, rescue, inFrame, card);
+    if (ground && !deck && city.pulse && !steady) vapour(cam, t, city.pulse, rescue, inFrame, card);
     const shadow = k / 12;
     if (ground && crowd) arrivalBeam(crowd, cam, card, steady);
-    if (t >= 30.3 || cam.shuttle) {
+    if (!deck && (t >= 30.3 || cam.shuttle)) {
       for (const [loc, radius, col, strength, id] of city.glows) {
         if (!ground && id !== courierName && !id?.startsWith('Flight')) continue;
         const centre = localPoint(poses, loc, id);
@@ -552,11 +553,11 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       }
     }
     if (cam.shuttle) wake(cam, cam.shuttle, t, quad, glow);
-    if (ground && city.pulse) {
+    if (ground && !deck && city.pulse) {
       if (rescue) wake(cam, rescue, t, quad, glow, city.pulse.damage);
       shiftLights(cam, t, city.pulse, rescue, inFrame, card, glow, steady);
     }
-    if (ground) {
+    if (ground && !deck) {
       for (let j = 0; j < 130; j++) {
         const centre: V = [
           ((j * 37.61 + t * 0.25) % 50) - 25,

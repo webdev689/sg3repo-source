@@ -1,3 +1,4 @@
+import { updateUnionTags } from '../../platform/unionTags.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fall, SquadState } from '../../rules/squad.ts';
@@ -264,4 +265,22 @@ test('a relief player can only see other AI successors, never the host’s crew'
     successors(last.squad).map(({ slot }) => slot),
     [1],
   );
+});
+
+test('squad names on the field and compact roster follow current Union membership, not the borrowed crew slot', () => {
+  const company = { seat: 0, names: ['Harrow', 'Quill Rising'], owners: [0, 1, 1, 0], level: 1 };
+  const run = { ...sent(), company };
+  Object.assign(run.squad!.mates[0]!, { seat: 1 });
+  try {
+    updateUnionTags([
+      ['Quill Rising', 'DAWN'],
+      ['Pad 3', 'FAKE'],
+    ]);
+    assert.equal(callOf(run, 1), 'Quill Rising [DAWN]');
+    assert.equal(callOf(run, 1, true), 'Quill R… [DAWN]');
+    assert.equal(callOf(run, 2), 'Pad 3');
+  } finally {
+    updateUnionTags([]);
+  }
+  assert.equal(callOf(run, 1), 'Quill Rising');
 });

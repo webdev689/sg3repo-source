@@ -1,3 +1,4 @@
+import type { UnionChoice, UnionSaid } from './union.ts';
 import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { CustomKeys, KeyPreset, OrdnanceMode } from './keyBindings.ts';
 import type { MailSaid } from './mail.ts';
@@ -400,6 +401,7 @@ export type Loading = { readonly kind: 'signal' } | { readonly kind: 'failed'; r
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | UnionChoice
   | CourtReply
   | { readonly kind: 'welcome'; readonly guide: boolean }
   | ChatAsk
@@ -510,6 +512,7 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | UnionSaid
   | CourtRequest
   | MailSaid
   | ChatState

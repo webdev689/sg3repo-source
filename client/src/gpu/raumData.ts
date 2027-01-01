@@ -134,6 +134,7 @@ export function motion(part: Part, t: number, cam: View): Pose | null {
     return null;
   if (!part.track.length) return rest;
   const [a, b, fraction] = pair(part.track, t * 10);
+  if (part.id.startsWith('Union express /') && Math.abs(a[2] - b[2]) > 20) return null;
   const gate = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 80 ? 0 : fraction;
   const pose: Pose = [
     mix(a[0], b[0], gate),

@@ -1,3 +1,4 @@
+import { unionName } from '../platform/unionTags.ts';
 import { airRequests } from '../../../shared/commandAir.ts';
 import { CHAT_LENGTH, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
@@ -26,11 +27,17 @@ const clock = (stamp: number) => {
   return [date.getHours(), date.getMinutes()].map((value) => String(value).padStart(2, '0')).join(':');
 };
 
-export function chatRow({ id, name, text, at }: ChatLine, self: string) {
+// Human chat identities are usernames. Keep the transport name untouched
+// for mute, block, report and self comparisons.
+const senderName = (line: ChatLine) =>
+  unionName(line.pilot ? line.name.replace(/^\[AI\] /u, '') : line.name, line.tag ?? (line.pilot ? undefined : ''));
+export function chatRow(line: ChatLine, self: string) {
+  const { id, name, text, at } = line;
+  const display = plainText(senderName(line));
   const sender =
     name === self
-      ? `<strong>${plainText(name)}</strong>`
-      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${plainText(name)}">${plainText(name)}</button>`;
+      ? `<strong>${display}</strong>`
+      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${display}">${display}</button>`;
   return `<p><time>${clock(at)}</time><span>${sender} <bdi dir="auto">${plainText(text)}</bdi></span></p>`;
 }
 
@@ -321,7 +328,7 @@ export class ChatPanel {
     delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     const label = document.createElement('span');
-    label.textContent = line.name;
+    label.textContent = senderName(line);
     this.tools.replaceChildren(label);
     const finish = (action: 'block' | 'mute' | 'report') => {
       this.book.moderate(id, action);
@@ -333,8 +340,8 @@ export class ChatPanel {
       this.option(action, () => {
         label.textContent =
           action === 'report'
-            ? `Report this message from ${line.name}?`
-            : `Block ${line.name}? This ends any friendship.`;
+            ? `Report this message from ${senderName(line)}?`
+            : `Block ${senderName(line)}? This ends any friendship.`;
         this.tools.replaceChildren(label);
         this.option('Cancel', () => this.dismiss());
         this.option(action, () => finish(action), true);
