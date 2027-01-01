@@ -155,6 +155,8 @@ export function connection(tie: Tie | undefined, now: number): Connection | unde
     .map((note) => note.text);
   if (tie.memory && !stories.includes(tie.memory)) stories.push(tie.memory);
   const familiar = recognition(tie.veterans, tie.seen, now);
+  // Keep the strongest incident first when recognising a repeated flight.
+  if (familiar?.routine) stories.splice(1, 0, familiar.routine);
   return {
     ...familiar?.result,
     trust: Math.min(100, fade(tie.trust ?? 50, 50, 365) + (familiar?.bonus ?? 0)),

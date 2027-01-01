@@ -8,6 +8,9 @@ import type { Front } from '../../shared/war/war.ts';
 import { slotOf, foundryOf } from './commandNames.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { roll, seedOf } from './commandTemper.ts';
+import { greet, needRest } from './commandLife.ts';
+import { sessionBias } from './commandTelemetry.ts';
+import { rallyInterest } from './commandSociety.ts';
 import { HOUR } from './limits.ts';
 
 export type Session = [start: number, last: number, restUntil: number, boredom: number, catalogue?: number];
@@ -62,7 +65,7 @@ function interest(id: number, record: RecordOfService, hour: number, sky: Return
   const free = style === 'weekend';
   const long = style === 'dedicated' || (free && sky.weekend);
   const casual = style === 'casual' || (free && !sky.weekend);
-  const preferredLength = extra + (long ? 6 : casual ? 2 : 4) + (seed % 2);
+  const preferredLength = extra + sessionBias(record.losses > 0) + (long ? 6 : casual ? 2 : 4) + (seed % 2);
   const rally = sky.alert.some((front) => front.defender === foundryOf(id) || front.attacker === foundryOf(id));
   const goal = record.honours;
   const close = (!!goal && goal[4] > goal[3] && goal[4] - goal[3] <= 2) || almostSaved(record);
@@ -84,6 +87,13 @@ function interest(id: number, record: RecordOfService, hour: number, sky: Return
   score += long ? 10 : casual ? -8 : 0;
   score += free ? (sky.weekend ? 18 : -8) : 0;
   score += rally ? 12 : 0;
+  score += rallyInterest(record, hour);
+  // A shared appointment matters only if the captain and the pilot still
+  // serve together. It cannot displace a mission or shorten a break.
+  const life = person.life;
+  if (life?.meet?.[1] === hour && record.campaign?.leader === life.meet[0]) score += 58;
+  if (life?.restUntil && life.restUntil <= hour) score += 32;
+  if (life?.collector && close && !life.pause) score += 6;
   if (novel) score += recalled ? 45 : 10;
   score += repeating ? 12 : 0;
   score += Math.min(32, Math.floor(away / 12) * 7);
@@ -131,16 +141,29 @@ export function attendance(records: RecordOfService[], hour: number, leave: Set<
   const scores: number[] = [];
   const pool: number[] = [];
   let attached = 0;
+  // Stagger new absences. Even the initial roster needs enough pilots to
+  // cover stations, existing commitments and the evening peak.
+  let budget = Math.floor(records.length / 10);
+  for (const row of records) if ((row.temper?.life?.restUntil ?? 0) > hour) budget--;
   for (const [id, row] of records.entries()) {
     if (row.retired !== undefined) continue;
     if (leave.has('p' + id)) {
       attached++;
+      greet(id, row, hour);
       row.session = [row.session?.[1] === hour - 1 ? row.session[0] : hour, hour, 0, 0, sky.catalogue];
       continue;
     }
     if (retiring(id, row, hour)) {
       row.retired = hour;
       continue;
+    }
+    if ((row.temper?.life?.restUntil ?? 0) > hour) continue;
+    if (budget > 0) {
+      needRest(id, row, hour);
+      if ((row.temper?.life?.restUntil ?? 0) > hour) {
+        budget--;
+        continue;
+      }
     }
     pool.push(id);
     scores[id] = interest(id, row, hour, sky, extra);
@@ -158,6 +181,7 @@ export function attendance(records: RecordOfService[], hour: number, leave: Set<
   const selected = pool.slice(0, count);
   for (const id of selected) {
     const row = records[id]!;
+    greet(id, row, hour);
     const old = row.session;
     const back = old?.[1] === hour - 1;
     const grind =

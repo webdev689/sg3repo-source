@@ -2,7 +2,8 @@
 // while only available, consenting pilots can answer the leader's call to fly.
 import type { RecordOfService } from './commandPopulation.ts';
 import { ledger, policy, remember, supply, type CampaignBook } from './commandCampaign.ts';
-import { opinionOf, rivals, witnessed } from './commandPeers.ts';
+import { lifeOf } from './commandLife.ts';
+import { debrief, opinionOf, rivals, witnessed } from './commandPeers.ts';
 import { custom, sameUnion, standing } from './commandSociety.ts';
 import { pace, rating, roll } from './commandTemper.ts';
 
@@ -159,7 +160,15 @@ function answer(records: Fleet, index: number, hour: number, active: Set<number>
   appoint(records, [from, ...circle.partners, index], from, hour);
 }
 
-function invite(records: Fleet, index: number, hour: number, active: Set<number>, side: Side, waiting: Set<number>) {
+function invite(
+  records: Fleet,
+  index: number,
+  hour: number,
+  active: Set<number>,
+  side: Side,
+  waiting: Set<number>,
+  novices: readonly number[],
+) {
   const record = records[index]!;
   const book = ledger(record);
   const person = record.temper!;
@@ -189,6 +198,16 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
       if (mate.campaign?.leader === undefined && sameUnion(record, mate)) candidates.add(id);
     }
   }
+  // Experienced pilots can meet newcomers outside their own wing. A candidate
+  // still gets an ordinary invitation and can decline on the next watch.
+  const teaching = person.goal === 'Train the crew' || custom(record) === 'teaching';
+  if (teaching && record.sorties >= 24 && novices.length) {
+    const start = roll(index + hour * 991) % novices.length;
+    for (let slot = 0; slot < Math.min(3, novices.length); slot++) {
+      const newcomer = novices[(start + slot) % novices.length]!;
+      if (record.xp - records[newcomer]!.xp >= 500) candidates.add(newcomer);
+    }
+  }
   let chosen: number | undefined;
   let best = -Infinity;
   for (const id of candidates) {
@@ -207,6 +226,7 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
       (peer?.trust ?? 50) +
       (peer?.respect ?? 50) / 2 +
       opinionOf(record, id, hour) +
+      (teaching && mate.joined !== undefined && mate.sorties < 10 && record.xp - mate.xp >= 500 ? 16 : 0) +
       mate.temper!.reputation / 4 +
       (record.partner === id ? 12 : 0) +
       (sameUnion(record, mate) ? 3 : 0) +
@@ -246,7 +266,23 @@ export function organize(records: Fleet, roster: number[], hour: number, side: S
     const remaining = record.campaign!.invitation;
     if (remaining) waiting.add(remaining[0]);
   }
-  for (const id of active) invite(records, id, hour, active, side, waiting);
+  const novices = new Map<string, number[]>();
+  for (const id of active) {
+    const recruit = records[id]!;
+    if (recruit.joined === undefined || recruit.sorties >= 10 || recruit.campaign?.leader !== undefined) continue;
+    const channel = side(id);
+    const list = novices.get(channel) ?? [];
+    list.push(id);
+    novices.set(channel, list);
+  }
+  for (const id of active) invite(records, id, hour, active, side, waiting, novices.get(side(id)) ?? []);
+}
+
+// Shared plans are invitations to turn up together, never reservations. A
+// change of command, a dispute or another commitment can break a plan.
+function expected(record: RecordOfService, lead: number, hour: number) {
+  const meeting = record.temper?.life?.meet;
+  return meeting?.[0] === lead && meeting[1] === hour && record.campaign?.leader === lead;
 }
 
 export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
@@ -265,7 +301,11 @@ export function rendezvous(records: Fleet, ready: Set<number>, hour: number) {
     const captain = records[officer]!;
     const plan = policy(captain, hour);
     const threshold = pace(officer, captain.temper!) + plan.tempo + ledger(captain).leadership / 5;
-    if (roll(hour * 1019 + officer * 419) % 100 >= Math.max(6, threshold)) continue;
+    const arranged =
+      officer === lead &&
+      expected(captain, lead, hour) &&
+      willing.some((id) => id !== lead && expected(records[id]!, lead, hour) && !rivals(records, officer, id));
+    if (!arranged && roll(hour * 1019 + officer * 419) % 100 >= Math.max(6, threshold)) continue;
     const group = [officer];
     for (const id of willing) {
       if (id === officer) continue;
@@ -298,9 +338,49 @@ export function prepareFlight(records: Fleet, group: number[], hour: number) {
   }
 }
 
+function meetAgain(records: Fleet, group: number[], hour: number, won: boolean) {
+  const lead = group[0]!;
+  const captain = records[lead]!;
+  if (captain.campaign?.leader !== lead) return;
+  const regulars = group.filter(
+    (id) => id !== lead && records[id]!.campaign?.leader === lead && !rivals(records, lead, id),
+  );
+  if (!regulars.length) return;
+  const due = regulars.filter((id) => expected(records[id]!, lead, hour));
+  if (expected(captain, lead, hour) && due.length) {
+    for (const id of [lead, ...due]) {
+      const life = lifeOf(id, records[id]!);
+      life.joined = (life.joined ?? 0) + 1;
+      delete life.meet;
+    }
+  }
+  const previous = captain.campaign.last;
+  if (!won || !previous || previous[3] !== lead || previous[0] >= hour || hour - previous[0] > 7 * 24) return;
+  const available = lifeOf(lead, captain).meet;
+  if (available && available[1] > hour) return;
+  for (const id of regulars) {
+    const mate = records[id]!;
+    const last = mate.campaign!.last;
+    if (last?.[3] !== lead || last[0] !== previous[0]) continue;
+    if ((tie(mate, lead)?.trust ?? 0) < 60 || (tie(captain, id)?.trust ?? 0) < 60) continue;
+    lifeOf(lead, captain).meet = [lead, hour + 24];
+    lifeOf(id, mate).meet = [lead, hour + 24];
+  }
+}
+
 export function reportFlight(records: Fleet, group: number[], hour: number, won: boolean, level: number) {
   const officer = group[0]!;
   const lead = ledger(records[officer]!);
+  if (lead.last && lead.last[0] >= hour) return;
+  // The watch debriefs each pilot with the officer, and the officer with
+  // the first mate. The rest also witnessed one another on the same drop.
+  for (const id of group) {
+    const direct = id === officer ? group[1] : officer;
+    for (const other of group) {
+      if (id !== other && other !== direct) debrief(records, id, other, hour, true);
+    }
+  }
+  meetAgain(records, group, hour, won);
   const leader = records[officer]!.temper!;
   lead.leadership = rating(lead.leadership + (won ? 2 : -4));
   leader.reputation = rating(leader.reputation + (won ? 2 : -3));
@@ -323,6 +403,9 @@ export function coach(records: Fleet, id: number, group: number[], hour: number,
   const book = ledger(records[id]!);
   const teacher = book.mentor;
   if (teacher === undefined || !group.includes(teacher) || rivals(records, teacher, id)) return;
+  if (book.log.some(([stamp, event]) => stamp === hour && event === 'studied')) return;
+  const life = lifeOf(id, records[id]!);
+  life.trained = (life.trained ?? 0) + 1;
   soldier[1] += 1;
   remember(book, hour, 'studied', teacher);
   remember(ledger(records[teacher]!), hour, 'trained', id);

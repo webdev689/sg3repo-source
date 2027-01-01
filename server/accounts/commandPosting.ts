@@ -8,6 +8,7 @@ import { policy, siteWeight } from './commandCampaign.ts';
 import { familiarity } from './commandExperience.ts';
 import { opportunity } from './commandFronts.ts';
 import { soughtKind, challengeFloor } from './commandGoals.ts';
+import { missionInterest } from './commandTelemetry.ts';
 import { belief } from './commandLearning.ts';
 import { slotOf, foundryOf } from './commandNames.ts';
 import type { RecordOfService } from './commandPopulation.ts';
@@ -48,6 +49,7 @@ export function posting(
     const sought = soughtKind(record, kindsOf(front));
     const choice =
       priority +
+      missionInterest(kindsOf(front), record.losses > 0) +
       (sought ? 14 + opportunity(war, record, region, front.opened, pledge) : 0) +
       history +
       routeInterest(record, region, defender === pledge, urgency) +

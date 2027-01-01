@@ -242,6 +242,7 @@ export function land(index: number, record: RecordOfService, report: Manifest, h
       !soldier.injury && !soldier.dead && result.status !== 'left',
       junior,
       true,
+      result.order,
     );
   }
 }

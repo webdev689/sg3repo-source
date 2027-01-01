@@ -66,7 +66,13 @@ export function wishlist(record: RecordOfService, hour = record.scene?.seen?.[0]
     );
   };
   const choices = tastes(crew.commander);
-  const wanted = (local && choices.find((item) => seen(item) && available(item))) ?? choices.find(available);
+  // Completionists fill permanent collections first. A popular consumable
+  // finish cannot displace their missing permanent coat or banner.
+  const keepsake = record.temper?.life?.collector
+    ? choices.find((item) => item.kind !== 'skin' && available(item))
+    : undefined;
+  const wanted =
+    keepsake ?? (local && choices.find((item) => seen(item) && available(item))) ?? choices.find(available);
   const coat = local?.coat && coats.includes(local.coat) ? local.coat : (coats.at(-1) ?? 0);
   const banner = local?.glyph && banners.includes(local.glyph) ? local.glyph : (banners.at(-1) ?? 0);
   record.wishes = [wanted ? marketKey(wanted) : '', crew.shards ?? 0, coat, banner];
@@ -89,6 +95,8 @@ export function pursuit(record: RecordOfService, kind: 'title' | 'cosmetic') {
     const [earned, wanted, task, progress, target] = record.honours ?? [0, 0, '', 0, 0];
     const title = titleOf(wanted);
     const step = title?.tasks.find((t) => t.id === task);
+    if (title && step && paused(record))
+      return 'I’m taking a break from ' + title.name + '. I’ve got ' + progress + ' of ' + target + ' so far.';
     if (title && step)
       return 'I’m after ' + title.name + '. ' + step.name + ' is at ' + progress + ' of ' + target + '. ' + step.words;
     const current = titleOf(earned);
@@ -104,10 +112,15 @@ export function pursuit(record: RecordOfService, kind: 'title' | 'cosmetic') {
     : 'I’m saving for ' + target.name + '. I’ve got ' + saved + '. The regular price is ' + value + '.';
 }
 
+function paused(record: RecordOfService) {
+  const pause = record.temper?.life?.pause;
+  return !!pause && record.honours?.[1] === pause[0] && record.honours[2] === pause[1];
+}
+
 // A title can steer a vote among legal missions. The mission planner still checks
 // every player's ceiling, closed fronts and an agreed difficulty before launch.
 export function soughtKind(record: RecordOfService, choices: readonly MissionKind[]) {
-  const task = nextTask(record);
+  const task = paused(record) ? undefined : nextTask(record);
   if (!task) return;
   const title = titleOf(record.honours?.[1]);
   const kinds = task.when?.kind ?? title?.tasks.find((rule) => rule.when?.kind)?.when?.kind;
@@ -116,13 +129,13 @@ export function soughtKind(record: RecordOfService, choices: readonly MissionKin
 }
 
 export function challengeFloor(record: RecordOfService) {
-  const levels = nextTask(record)?.when?.level;
+  const levels = paused(record) ? undefined : nextTask(record)?.when?.level;
   if (!levels?.length || record.temper?.goal === 'Regroup' || record.losses || (record.temper?.fatigue ?? 0) > 55)
     return 0;
   return Math.min(...levels.map(Number));
 }
 
 export function jointTask(record: RecordOfService) {
-  const task = nextTask(record);
+  const task = paused(record) ? undefined : nextTask(record);
   return task?.moment === 'rescue' || task?.moment === 'stand' || !!task?.when?.home;
 }

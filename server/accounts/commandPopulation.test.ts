@@ -5,7 +5,7 @@ import { onCourt } from '../../shared/commanders.ts';
 import { sent, sortie, now } from '../../shared/crew/crewForTests.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
-import { begin } from '../../shared/war/war.ts';
+import { begin, step, type Result, type War } from '../../shared/war/war.ts';
 import { muster, standDown } from './commandFlights.ts';
 import { accounts } from './accountsForTests.ts';
 import type { Db, Statement } from './database.ts';
@@ -13,7 +13,8 @@ import { POPULATION, advance, locations, pilot, population, startWatch } from '.
 import { HOUR } from './limits.ts';
 import { keepSave } from './saves.ts';
 import { pay } from './earnings.ts';
-import { theWar } from './war.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
+import { count, roomWar, theWar } from './war.ts';
 import { watch, watchAction } from './commandWatch.ts';
 
 test('500 unique pilots rotate through a week of fronts and patrols without occupying two locations', () => {
@@ -67,21 +68,105 @@ test('a visitor to Sol Court goes back to their ship once, as the last thing the
   assert.ok(went > 20 && stayed > went * 3);
 });
 
-test('competing hourly workers advance once and leave faction tallies, ballots and player earnings alone', async () => {
+// These opening watches have no settlements. Only the bar and independent
+// support should change, including when there are real deliveries on a front.
+function checkPressure(before: War, after: War) {
+  assert.deepEqual(after.counted, before.counted);
+  assert.deepEqual(after.recent, before.recent);
+  assert.deepEqual(after.councils, before.councils);
+  assert.equal(after.fronts.length, before.fronts.length);
+  assert.ok(after.fronts.some((front, index) => front.support && front.bar !== before.fronts[index]!.bar));
+  for (const [index, front] of after.fronts.entries()) {
+    const prior = before.fronts[index]!;
+    assert.deepEqual(front.pushed, prior.pushed);
+    assert.deepEqual(front.freight, prior.freight);
+    assert.equal(front.steady, prior.steady);
+  }
+}
+
+test('competing hourly workers apply pressure once and leave faction tallies, ballots and player earnings alone', async () => {
   const {
     deps: { database },
     rows,
   } = accounts();
-  const map = await theWar(database, now);
+  const map = await roomWar(database, now);
   const [one, two] = await Promise.all([population(database, now), population(database, now)]);
   assert.deepEqual(one, two);
+  const first = await roomWar(database, now);
+  checkPressure(map, first);
+  assert.equal(first.version, map.version + 1);
   const [later, same] = await Promise.all([population(database, now + HOUR), population(database, now + HOUR)]);
   assert.deepEqual(later, same);
   assert.notDeepEqual(one, later);
+  const second = await roomWar(database, now + HOUR);
+  checkPressure(step(first, first.hour + 1), second);
+  assert.equal(second.version, first.version + 1);
+  // Compare both complete maps with a single worker’s results.
+  const sequential = sqliteForTests();
+  await theWar(sequential, now);
+  await population(sequential, now);
+  assert.deepEqual(first, await roomWar(sequential, now));
+  await population(sequential, now + HOUR);
+  assert.deepEqual(second, await roomWar(sequential, now + HOUR));
   assert.equal(await rows('command_population'), 1);
-  assert.equal(await rows('earnings'), 0);
-  assert.equal(await rows('accounts'), 0);
-  assert.deepEqual(await theWar(database, now), map);
+  for (const table of ['earnings', 'accounts', 'war_receipts', 'council_ballots', 'command_sorties'])
+    assert.equal(await rows(table), 0, table);
+});
+
+test('an intervening room result rejects the entire stale watch and the retry pays each flight once', async () => {
+  const database = sqliteForTests();
+  const sequential = sqliteForTests();
+  const next = now + HOUR;
+  const prepare = async (store: Db) => {
+    const before = await population(store, now);
+    await store
+      .prepare(`INSERT INTO command_flights(receipt,owner,pilots,until) VALUES('attached','guest','["p0"]',?1)`)
+      .bind(next + HOUR)
+      .run();
+    await store
+      .prepare("INSERT INTO command_sorties(receipt,pilot,at,won) VALUES('attached','p0',?1,1)")
+      .bind(now)
+      .run();
+    return before[0]!;
+  };
+  const prior = await prepare(database);
+  await prepare(sequential);
+  const { region, opened } = (await theWar(database, now)).fronts.find((front) => front.attacker === 'Lattice')!;
+  const live: Result = { id: 'live-mission', region, opened, level: 2, out: true, pledges: ['Dorset'] };
+  const debrief = await count(sequential, live, next);
+  assert.ok(debrief.moved < 0 && debrief.delivery);
+  const settled = await roomWar(sequential, next);
+  const expected = await population(sequential, next);
+  const expectedMap = await roomWar(sequential, next);
+  checkPressure(settled, expectedMap);
+  let attempts = 0;
+  const worker: Db = {
+    prepare: (sql) => database.prepare(sql),
+    async batch<Row>(statements: Statement[]) {
+      const writing = statements.some(
+        (item) => 'sql' in item && String(item.sql).includes('INSERT INTO command_population'),
+      );
+      if (!writing) return database.batch<Row>(statements);
+      // The simulation already read its front snapshot. A real mission lands
+      // before that worker can publish its checkpoint and private vessels.
+      if (++attempts === 1) assert.deepEqual(await count(database, live, next), debrief);
+      const saved = await database.batch<Row>(statements);
+      if (attempts === 1) {
+        assert.ok(saved.every((write) => write.meta.changes === 0));
+        assert.deepEqual(await roomWar(database, next), settled);
+      }
+      return saved;
+    },
+  };
+  const actual = await population(worker, next);
+  assert.equal(attempts, 2);
+  assert.equal(actual[0]!.sorties, prior.sorties + 1);
+  assert.equal(actual[0]!.xp, prior.xp + 207);
+  assert.deepEqual(actual, expected);
+  assert.deepEqual(await roomWar(database, next), expectedMap);
+  assert.deepEqual(await count(database, live, next), debrief);
+  assert.deepEqual(await roomWar(database, next), expectedMap);
+  assert.deepEqual(await database.prepare('SELECT id FROM war_receipts').all(), { results: [{ id: live.id }] });
 });
 
 test('adjacent cold watches cannot overwrite the first archive with a fresh population', async () => {
@@ -254,7 +339,10 @@ test('the first watch has departures before anyone requests the campaign map', a
   } = accounts();
   const records = await population(database, now);
   assert.ok(records.some((record, index) => pilot(index, record, now).listing));
-  assert.equal(await rows('war'), 0);
+  assert.equal(await rows('war'), 1);
+  const map = await roomWar(database, now);
+  assert.equal(map.version, 1);
+  checkPressure(begin(map.hour), map);
 });
 
 test('a late payment and two human witnesses advance one pilot once, including across a sweep', async () => {

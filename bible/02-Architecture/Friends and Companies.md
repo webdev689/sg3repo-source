@@ -2,6 +2,24 @@
 type: system
 status: live
 code:
+  - server/accounts/commandPopulation.ts
+  - server/accounts/commandSessions.ts
+  - server/accounts/commandLife.ts
+  - server/accounts/commandPeers.ts
+  - server/accounts/commandCircles.ts
+  - server/accounts/commandEncounter.ts
+  - server/accounts/commandMemory.ts
+  - server/accounts/commandPolitics.ts
+  - server/accounts/commandRadio.ts
+  - server/accounts/commandTrends.ts
+  - server/accounts/commandMeta.ts
+  - server/accounts/commandOutfit.ts
+  - server/accounts/commandMarket.ts
+  - server/accounts/commandVessel.ts
+  - server/accounts/commandAcademy.ts
+  - server/accounts/commandTelemetry.ts
+  - server/accounts/commandTelemetryData.ts
+  - server/accounts/commandPosting.ts
   - server/accounts/commandAmbition.ts
   - server/accounts/commandGoals.ts
   - server/accounts/commandSociety.ts
@@ -9,6 +27,7 @@ code:
   - server/accounts/commandHonours.ts
   - server/accounts/commandHeritage.ts
   - tools/stargrim/academy.ts
+  - tools/stargrim/telemetry.ts
   - server/accounts/social.ts#socialAsk
   - server/accounts/friends.ts
   - server/accounts/companies.ts
@@ -157,6 +176,11 @@ takes no new assignments. A short break lasts five to fifteen minutes. The Counc
 close contest near its end or a Lattice breakthrough can call extra pilots back. A new goal, title or
 cosmetic in the catalogue can also bring a veteran back early. Some return after weeks away.
 
+`commandLife.ts` tracks strain from the pilot's own deployments. Losses and injuries add strain.
+It eases between flights. After sustained pressure a pilot can take two to five days off. A veteran
+with at least 80 sorties can take 14 to 17 days. `commandSessions.ts` staggers these absences across
+at most a tenth of the roster. A pilot returning after two weeks reviews their priorities.
+
 A small subset of later arrivals can retire after at least 180 days and 100 runs. Only an off-duty
 commander without an assignment can retire. The archive keeps the pilot's history and never recycles
 their ID. The 500 founders remain eligible to return.
@@ -171,11 +195,12 @@ still apply. An opinion from a trusted peer carries less weight than direct expe
 
 The hourly watch advances from the current campaign.
 A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
-A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
-mission receipts, player inventories or territory. All personal recollections come from a room's accepted
-mission report. A commander can ask to stay in touch after a shared deployment. Declining, muting and blocking
-take precedence. Permanent Unions share a charter, ranks, missions and a frigate across Companies. A Union
-officer has no control over a Company, its ballots or another commander's personal wallet.
+A pair on each patrol keeps the quiet planets occupied. Independent victories can move an open front
+under the limits in [[The War#Independent commanders]]. They create no player payment, ballot or room receipt.
+A pilot's memories of flying with a player require an accepted room report. A commander can ask to stay in
+touch after a shared deployment. Declining, muting and blocking take precedence. Permanent Unions share a
+charter, ranks, missions and a frigate across Companies. A Union officer has no control over a Company, its
+ballots or another commander's personal wallet.
 
 ### Union register and frigates
 
@@ -212,7 +237,8 @@ Union policies once per UTC day. The public watch reads a separate projection of
 private register, contacts, spendable balances and witness list stay on the server. Relationships and a
 record of shared missions inform recruitment. Turning down a Union prevents another offer from that
 Union. An officer can succeed a departing leader. After 30 days without contact an active successor can
-also take over. A succession keeps the ship and history. A final departure dissolves the Union.
+also take over. A Union led by a pilot reviews its leader every week too ([[#Wingmates and Unions]]).
+A succession keeps the ship and history. A final departure dissolves the Union.
 
 Writs stay with the individual who earned them. Players and pilots can volunteer Credits to the next
 6,000-Credit hull or either refit for 2,400 and 4,800 Credits. There is no withdrawal. A donated fitting
@@ -241,7 +267,8 @@ keep the tables and paid receipts. Reverting a client must never refund already 
 With an empty campaign database, the watch uses the same starting fronts as the war. Payments enter a queue
 in the same transaction as the service record. The next watch advances the career once per pilot and receipt,
 including delayed payments witnessed by several players. The checkpoint records the last processed entry.
-An overlapping hourly job must reread the winning checkpoint. Housekeeping keeps unprocessed entries.
+The watch checks both the population stamp and campaign version before committing. A competing write
+requires a fresh read. Housekeeping keeps unprocessed entries.
 
 The accounts assign the visible pilots. The city uses its path planner and existing Commander rig, the bridge
 uses the same ship portraits as [[The Shared Orbit]], and missions use the squad in [[The Shared Mission]].
@@ -299,6 +326,13 @@ seek company. The leader still respects agreed plans and the player's level. Eac
 against the paid sortie and its witness. The watch and live rooms both use `missionDeeds.ts` to score
 the final result and `titleTasks.ts` to count it. No practice session earns a task or spends currency.
 
+New arrivals can try unfamiliar orders in their first 20 sorties. A pilot who has flown more than one
+kind of mission can develop a favorite after at least three attempts at it. Recent wins and safe returns
+carry more weight than old results. Collectors give title tasks more chances and seek missing coats and
+banners before consumable finishes. After five relevant attempts without progress, or eight for a collector,
+a pilot can set a task aside for two to five days. The pause affects planning only. A qualifying deed still
+counts and the pilot can resume from the saved progress.
+
 An independent crew flies the regional order for its leader's wins and day. The watch models stages
 of combat instead of building a terrain mesh. A Hunt requires a marked kill. Last Shuttle provides
 a guaranteed casualty site, so only that order can verify an escort without terrain. Expedition crews
@@ -306,7 +340,9 @@ must reach and play the recorder to open its case. Conquest crews start on their
 must hold the relay during a fleet assignment for relay credit. Rescues belong to the helper's pad.
 A lost Defense machine can leave an outbreak for a later watch. Store these outbreaks and the live
 outbreak revisions already cleared by the watch in its guarded archive. Let the shared regional
-rules expire them. These outcomes leave the shared war, human rewards and ownership unchanged.
+rules expire them. These outbreaks stay in the watch. Only the limited support from a settled victory
+can affect the shared front.
+
 A desired coat, banner or finish can keep a commander from spending Shards until it comes back on sale.
 The city and deck use the selected coat, banner and title. The field uses the soldier's equipment.
 Only the worn items and destination appear in the public watch.
@@ -316,12 +352,47 @@ a vacant berth to the recruiter and a shortage to a counter. Two friends can mee
 from one another. They must both be available. Their usual posting, rest area and departure time
 can change after a deployment. Visits use the existing paths, seats and handoff to a real player.
 
+#### Wingmates and Unions
+
+`commandPeers.ts` updates each pilot's opinion of every wingmate on the same drop. A win can repair
+trust. Repeated losses can turn even a loyal friend against a partner. A friendship and a dispute
+each count once per retained bond, from each pilot's perspective. `commandCircles.ts` lets trusted
+regulars who win together plan to fly again 24 hours later. The plan helps both show up. A change
+of captain, a feud or another duty can break it. It reserves no place.
+
+A pilot who likes teaching and has flown at least 24 sorties can invite a newcomer from another
+wing of the same faction. The newcomer can decline. Within a group, a mentor needs at least 500 XP
+more than the student. Coaching gives the student's soldier one extra service point at most once
+per watch, after both fly together. Rivals cannot coach each other. For a human contact,
+`commandEncounter.ts` and `commandMemory.ts` can recall three or more distinct visits to the same
+region on the same kind of mission in the last 45 days. That memory stays with the pair.
+
 `commandSociety.ts` keeps one book for each Union in the watch. It records up to three incidents
 and a successful exercise passed from one pilot to another. The source can leave. Another commander
 can try the exercise for up to 180 days. Trust, practice and outcomes still decide whether they use it.
 The group's conduct affects its reputation, the advice it gives and which pilots seek it out.
 Ask a pilot in private Company radio about their goals, the title they want, their Union's customs
 or a battle it remembers. The reply distinguishes a field report from a patrol log.
+
+`commandPolitics.ts` runs the Unions that a pilot leads. A posting can change within a faction while the
+pilot keeps their identity and history. New arrivals can choose a Union during recruitment. Veterans need
+a week in their posting, unresolved dissent and an offer they accept. Union leaders review their standing
+weekly. Retirement or more than four days away can bring an earlier succession. Service, reputation,
+leadership and members' objections affect the choice.
+
+Once the Union register is open, it holds who belongs and who leads. `commandPolitics.ts` then makes each
+change through `shared/union/registry.ts`, at no cost to the pilot. The register's daily round finds a new
+arrival their first Union. Only an ordinary member can transfer, never to a Union they left or refused,
+and the last two places of each Union stay open. The chair passes to an officer. A Union with a player in
+the chair elects nobody here and gets no rival, rally or recruiting drive. Nobody transfers out of it here.
+
+A Union can challenge another of similar standing and rally at an eligible front for six to ten hours.
+An order ends if that front closes. Loyalty, fatigue and dissent affect who answers. Two or more
+members who fly there in the same hour count as one coordinated effort, even in separate squads.
+A rally earns no extra influence. Ask “Who leads your Union?” or “Is your Union recruiting?” on the
+radio. A pilot whose Union has no such board names the Union they fly with, if any. The service card
+follows the pilot's current posting. The board has no player accounts, Company seats, treasury or
+[[War Council]] votes.
 
 #### Feeding the simulator
 
@@ -332,9 +403,10 @@ The scores measure the simulator's rewards. They do not measure live win rates.
 Add `--write` to replace `server/accounts/commandAcademyData.ts`. The game reads the table
 without running the trainer. Run `node --test server/accounts/commandAcademy.test.ts` to check it.
 
-Use `--input examples.jsonl` before `--write` for optional anonymous examples. Keep source rows
-outside Git. Each line is one JSON object. The limit is 100,000 rows and 16 MiB. The trainer
-rejects unknown fields. One example is `{"domain":"market","flag":true,"action":true,"score":35}`.
+Use `--input examples.jsonl` before `--write` for optional anonymous training fixtures. For data from
+players, use [[#Optional aggregate training]]. Keep source rows outside Git. Each line is one JSON object.
+The limit is 100,000 rows and 16 MiB. The trainer rejects unknown fields.
+One example is `{"domain":"market","flag":true,"action":true,"score":35}`.
 The score is an integer between −100 and 100. A positive score favors the recorded choice.
 
 | Domain | What a true flag means | What a true action means |
@@ -349,6 +421,43 @@ anonymous observation pairs from `shared/commandSample.ts`. Each pair contains `
 `sample`. The sample describes the next 4.5 seconds. Remove witness bits through the normal
 room check. Never submit a chat log, player identifier or raw replay. The trainer limits the
 weight of imported results to half the estimate. There is no automatic export from the game.
+
+#### Optional aggregate training
+
+The default `commandTelemetryData.ts` is empty. No player data is needed. To try aggregate preferences,
+run `node tools/stargrim/telemetry.ts --input /private/choices.jsonl` locally. Review the printed table.
+Add `--write` to replace `server/accounts/commandTelemetryData.ts` before building the worker. Restore
+the empty table to remove these preferences. The compiler reads only the supplied file. It never queries
+accounts or uploads data.
+
+Prepare anonymous totals outside the game and keep the input outside Git. Count one choice per consenting
+player in each domain and context. The compiler cannot verify consent or distinct people. Use the same
+definition of success for all alternatives in a group. Supply at least two choices per group, each once,
+with 25 to 10,000,000 players per choice and zero to that many successes. Both counts must be integers.
+The file limit is 1 MiB. Each line holds a JSON object of at most 256 characters. This example uses
+synthetic counts and shows all five required fields.
+
+```jsonl
+{"domain":"mission","context":0,"choice":"hold","players":50,"successes":30}
+{"domain":"mission","context":0,"choice":"open","players":75,"successes":45}
+```
+
+| Domain | Context | Choice | Effect |
+| --- | --- | --- | --- |
+| `mission` | 0 ordinary, 1 after loss | `open`, `hold`, `expedition`, `conquest` | Front interest and choice among legal missions |
+| `combat` | Visible scene 0–63 | Action pair 0–24 | Suggest a drill for a free practice slot |
+| `market` | 0 stocked, 1 out of stock | `save`, `buy` | Adjust the cash reserve |
+| `session` | 0 ordinary, 1 after loss | `short`, `regular`, `long` | Adjust preferred session length |
+| `failure` | 1 after loss | `rest`, `retry` | Adjust risk and willingness to stay |
+
+Use the scene bits and move order in `shared/commandPlan.ts`. With moves numbered from zero, the pair
+is five times the first move plus the second. The compiler weighs frequency and success, giving small
+samples less weight. A combat choice needs a majority of successes and a score more than 10% above
+the runner-up. Only bounded preferences reach `commandTelemetry.ts` and `commandAcademy.ts`. Preferred
+session length changes by at most one hour. Personal goals and favorites get first choice of mission. No suggestion
+can open a front, issue equipment or count as a field result.
+
+#### Language examples
 
 For language examples, add a subject to `server/accounts/commandHeritage.json` with questions,
 a public source, one or more answers and optional views for each Foundry. Private subjects have
@@ -370,6 +479,21 @@ A locked item stays locked. An ally may give or sell one spare unit of material 
 on the same sortie at the material counter price. A pilot pays for replacement recruits under
 the same rules as a player. The faction can cover a shortage with a loan.
 
+`commandMarket.ts` and `commandOutfit.ts` compare sustained fire, useful range and ammunition from
+the current weapon tables and each serial's upgrades. Balance changes count at the next visit.
+A pilot can try an unlocked, unassigned spare outside their usual role. A recommendation can break
+a close choice between upgrades. It cannot pay for a gun or justify buying a downgrade.
+
+`commandMeta.ts` checks the issued model against the last ten settled independent flights.
+A specialist needs five wins with that model and a win rate of at least two thirds on its uses.
+On two of those wins the soldier must make a rescue or score at least three kills. A poor run can
+cost that standing. The record expires after three weeks without an independent flight.
+Through `commandTrends.ts`, mutually trusted pilots can share
+a successful model and utility choice on a flight or at a Union debrief. Advice lasts up to a week.
+Two successive losses with the model discourage another trial. A trial or adoption counts only when
+the next settled flight within 24 hours shows the pilot actually switched models. A student must earn
+their own record before recommending the kit.
+
 Live deployment uses the saved recruit and their fitted weapons, armor, melee weapon, pack and
 supplies. The room owns the frozen issue and keeps local serials private. A relief pad has its own
 searches. Pilots use the same Take what fits action as a player. Shared resources get priority,
@@ -380,7 +504,8 @@ commander creates no new shared receipt.
 
 Background missions estimate combat, rescue and search outcomes on the hourly watch. They use the
 same loose piles, weapon rolls, pack moves, payout, medical and recovery code. Furniture and enemy
-drops require a live mission. A background result cannot advance a human account or change the war.
+drops require a live mission. The watch settles each pilot's own equipment and service before counting
+the flight once for campaign support. A background result cannot advance a human account.
 
 A human witness's accepted report queues each visiting pilot's payment once. A second launch in
 the same hour applies outstanding inventory changes before choosing the next soldier. The hourly

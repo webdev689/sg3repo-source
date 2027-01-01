@@ -4,6 +4,8 @@ import type { RecordOfService } from './commandPopulation.ts';
 import { inclination } from './commandAcademy.ts';
 import { fieldLoss } from './commandExperience.ts';
 import { roll, seedOf } from './commandTemper.ts';
+import { learnDeployment, reviewLife } from './commandLife.ts';
+import type { Assignment } from './commandEncounter.ts';
 import { society } from './commandSociety.ts';
 
 // Add an entry here to introduce a goal. Persist its identifier, never its position.
@@ -146,6 +148,7 @@ export function recentLoss(record: RecordOfService, hour: number) {
 }
 
 export function reviewAmbition(index: number, record: RecordOfService, hour: number) {
+  reviewLife(index, record, hour);
   const prev = record.pursuit;
   const previous = prev && objective(prev[0]);
   if (
@@ -196,9 +199,11 @@ export function rememberDeployment(
   safe: boolean,
   junior: boolean,
   together: boolean,
+  order?: Assignment,
 ) {
   const book = record.pursuit;
   if (!book || hour < book[1] || hour < book[13]) return;
+  learnDeployment(record, hour, won, safe, together, order);
   book[13] = hour;
   if (won && safe) {
     const world = region?.split('/')[0];
