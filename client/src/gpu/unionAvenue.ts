@@ -1,9 +1,7 @@
-// South, immediately behind Arrivals. The service tunnels hide both ends of
-// the moving carriageway. The public footway and all the doors stay at grade.
+// The pedestrian avenue runs south from Arrivals to the registry doors.
 import { DistrictMesh } from './districtMesh.ts';
 import type { City, Person, Rect } from './raumData.ts';
 import { postTrack } from './courtShift.ts';
-import { express, highway } from './unionTransit.ts';
 import { registry } from './unionRegistry.ts';
 
 export const unionmaster = 'unionmaster';
@@ -200,24 +198,24 @@ function paving(mesh: DistrictMesh) {
       mesh.box(0, 0.005, z, 8.91, 0.01, 1.414, i % 2 ? '#464857' : '#474757', 6);
       continue;
     }
-    mesh.box(1.925, 0.005, z, 5.012, 0.01, 1.41, '#40424a', 2);
-    for (let k = 0; k < 3; k++) {
-      const x = -0.948 - k * 0.804;
-      mesh.box(x, 0.005, z, 0.783, 0.012, 1.408, ['#565867', '#605e64', '#565966', '#565760'][(k + i * 3) % 4]!, 2);
+    // The same stone spans both rows of shops. Keep the drains under the awnings
+    // and centre the old wayfinding inlays on the doors and the carpet beyond.
+    for (let k = -1; k <= 1; k++) {
+      const stone = ['#565867', '#605e64', '#565966', '#565760'][(k + i * 3 + 1) % 4]!;
+      mesh.box(k * 1.608, 0.005, z, 1.587, 0.012, 1.408, stone, 2);
     }
-    mesh.box(-3.638, 0.005, z, 1.331, 0.012, 1.408, '#373e4b', 2);
-    mesh.box(-0.436, 0.016, z, 0.048, 0.012, 1.372, copper, 6);
-    mesh.box(-0.368, 0.016, z, 0.012, 0.012, 1.372, copper, 6);
-    if (i % 3 === 0) {
-      mesh.box(-0.204, 0.018, z, 0.189, 0.018, 0.888, ink);
-      for (let k = -2; k <= 2; k++) mesh.box(-0.204, 0.029, z + k * 0.16, 0.154, 0.023, 0.044, steel, 6);
+    for (const side of sides) {
+      mesh.box(side * 3.44, 0.005, z, 2.036, 0.012, 1.408, '#373e4b', 2);
+      mesh.box(side * 2.445, 0.016, z, 0.048, 0.012, 1.372, copper, 6);
+      if (i % 3 !== 0) continue;
+      const drain = side * 2.71;
+      mesh.box(drain, 0.018, z, 0.189, 0.018, 0.888, ink);
+      for (let k = -2; k <= 2; k++) mesh.box(drain, 0.029, z + k * 0.16, 0.154, 0.023, 0.044, steel, 6);
     }
-    if (i >= 22) continue;
-    mesh.box(-1.549, 0.018, z, 0.056, 0.013, 1.414, copper, 6);
     if (i % 3 === 0) {
-      mesh.box(-1.549, 0.028, z, 0.701, 0.013, 0.698, dark, 6, Math.PI / 4);
-      for (const signum of sides)
-        mesh.beam([-1.549 + signum * 0.216, 0.047, z + 0.111], [-1.549, 0.047, z - 0.112], 0.042, mint, 11);
+      mesh.box(0, 0.016, z, 0.738, 0.012, 0.738, copper, 6, Math.PI / 4);
+      mesh.box(0, 0.023, z, 0.67, 0.013, 0.67, dark, 6, Math.PI / 4);
+      for (const side of sides) mesh.beam([side * 0.216, 0.047, z + 0.111], [0, 0.047, z - 0.112], 0.042, mint, 11);
     }
   }
 }
@@ -246,11 +244,9 @@ export function buildAvenue(city: City, letter: Signs, install: Install) {
   mesh.box(0, 3.98, -24.22, 5.79, 0.85, 0.12, dark, 6);
   mesh.sign(0, 3.98, -24.148, 5.5, 0.62, 'UNION AVENUE', honey, true);
   mesh.sign(0, 4, -26.18, 4.3, 0.62, 'SOL COURT', mint);
-  highway(mesh);
   registry(mesh);
   mesh.block(counter.x, -counter.z, 0.55, 0.55);
   install(mesh, 'Union Avenue');
-  express(city, letter, install);
   if (!city.cutData.periods.idle) return;
   const master: Person = {
     id: unionmaster,
@@ -267,7 +263,7 @@ export function buildAvenue(city: City, letter: Signs, install: Install) {
     'Last convoy is leaving soon.',
     'I can see our berth from the window.',
   ].entries()) {
-    const x = i % 2 ? -0.68 : -2.45,
+    const x = i % 2 ? 2.2 : -2.2,
       z = i < 2 ? 29 : 44;
     city.people.push({
       id: 'avenue-' + i,

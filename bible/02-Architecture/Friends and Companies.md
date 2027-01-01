@@ -19,7 +19,7 @@ code:
   - client/src/page/solRelay.ts
   - server/accounts/departures.ts#departures
   - client/src/page/departureBoard.ts#departureBoard
-  - client/src/page/menuForms.ts#wireSocial
+  - client/src/page/socialControls.ts#wireSocial
   - server/rooms/attendance.ts
   - client/src/net/socialLink.ts#SocialLink
   - client/src/game/friendsDesk.ts#FriendsDesk
@@ -37,13 +37,21 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   the player's friends, Company, those who asked them and those they block. Company members appear first in green,
   below You in Game. Invitations and friend requests follow them in Friends. The tab keeps its gold mark while
   anyone waits for an answer.
+- **Select your own card** and choose Leave Company to leave the party and switch off Auto-fill. This keeps Union
+  membership and friends. A deployed squad stays together until its return.
+- **Select another card** and choose Inspect. Nearby accounts can share a service record in the same Sol Court or
+  orbit. Inspect shows the commander in their current clothes, their named vessel with its fitted modules and paint,
+  and their Union name, tag, sigil and rank. Turn the commander through eight angles with the arrows. Only equipped
+  Union items appear on the commander and hull. The Members list in the Union hall uses the same two views.
+  Commanders from the watch show their contact record. A block or departure clears the shared service record.
 - **In Sol Court and on missions**, Company members have green names and level squares. Both views check the same
   public usernames as Social whenever the roster changes. Two commanders can share a callsign, and an AI commander
   has no username, so neither is ever green for the other. Earned titles keep their ribbon colours.
 - **A friend is added** by typing their username, or from the card of a player in the city. The one asked accepts or
   declines. A guest is told to name their account in Settings first ([[Accounts]]).
 - **A Company** starts with an invite and has a leader, who alone invites, takes members out and hands the lead on. Its
-  members board the leader's vessel ([[The Shared Vessel]]).
+  members board the leader's vessel ([[The Shared Vessel]]). A fresh sign-in or the first personal run ticket on a
+  restored session releases previous AI visitors and flight plans. A socket reconnect keeps the current crew.
 - **Join game** on a friend's card goes to their city: from the bridge at Raum the commander goes down to it, and from
   another copy they move across. A full one is said to be full.
 - **While they play**, a card under the compass says who has asked something of them, once, and never over a screen that
@@ -81,7 +89,9 @@ The account service checks live attendance, the exact slot, leadership, seats, d
 also checks the local roster before showing a name. A current Court seat takes priority during a transfer.
 Changing rooms, changing commander, leaving, handing over command and expiry end a listing. On the vessel,
 the relay reads the visiting commander's records. A Company leader cannot read a guest’s private mail or crew.
-Inspect asks for the public record only while the player is still present.
+Inspect asks for the public record only while the player is still present. The account and occupied slot identify
+the save and Union handle. A matching callsign alone never grants access. If no crew record is available, Inspect can
+still show the commander and ship. The page requests pictures locally and releases them on close or a change of player.
 
 Apply accounts migration 0022 before serving this revision. It preserves current listings while changing the
 foreign keys to support orbit attendance and retains Company membership and invitation cleanup.

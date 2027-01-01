@@ -10,7 +10,7 @@ import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
 import { test } from 'node:test';
 import type { City } from '../gpu/raumData.ts';
-import { motion, resident } from '../gpu/raumData.ts';
+import { resident } from '../gpu/raumData.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { courtSight, courtObstructed } from '../gpu/courtSight.ts';
 import { buildAvenue, unionmaster, unionStop, counter } from '../gpu/unionAvenue.ts';
@@ -49,7 +49,7 @@ function city(): City {
 }
 const ship = (): Frigate => ({ level: 1, planet: 'raum', paint: 1, light: 2, props: [], foundry: 'Crimson' });
 
-test('A continuous signed avenue walks to a visible desk. Traffic, door jambs and counters block entry.', () => {
+test('Union Avenue is open from storefront to storefront and leads straight to the Unionmaster', () => {
   const site = city(),
     chunks: Float32Array[] = [];
   let first = 0;
@@ -77,7 +77,6 @@ test('A continuous signed avenue walks to a visible desk. Traffic, door jambs an
   assert.equal(courtObstructed(sight, unionStop.x, unionStop.z, counter.x, counter.z), false);
   assert.equal(courtObstructed(sight, 2.62, 57, 2.62, 60), true);
   for (const [x, z] of [
-    [2, 43],
     [2.76, 58.4],
     [0, 66.8],
     // The lit jambs and keypads beside the registry door.
@@ -85,6 +84,15 @@ test('A continuous signed avenue walks to a visible desk. Traffic, door jambs an
     [1.49, 57.7],
   ] as const)
     assert.equal(clear(site.blocks, x, z), false);
+  assert.ok(
+    site.parts.every((part) => !part.track.length),
+    'no vehicle tracks on the pedestrian avenue',
+  );
+  for (const x of [-2.5, 0, 2.5]) {
+    assert.ok(clear(site.blocks, x, 42, 0, 15), 'clear walk past the shops on both sides');
+    assert.equal(courtObstructed(sight, x, 27, x, 57), false);
+  }
+  assert.equal(courtObstructed(sight, 0, 20, counter.x, counter.z), false);
   const guide = cityGuide(site);
   assert.deepEqual(guide.goal(unionTarget), unionStop);
   const player = { x: 0, z: 20, yaw: Math.PI, pitch: 0, bob: 0 };
@@ -110,25 +118,13 @@ test('A continuous signed avenue walks to a visible desk. Traffic, door jambs an
     player.yaw += guidance.angle;
     courtWalk(player, frame, site.blocks, undefined, true);
     assert.ok(clear(site.blocks, player.x, player.z));
+    assert.ok(Math.abs(player.x) < 0.01, 'no detour from Arrivals to the registry');
   }
   assert.ok(guide.follow(player, unionTarget)?.arrived);
   assert.equal(wardAt(player.x, player.z), unionTarget);
-  const cam = lens([0, 1.65, 24], 0, 0, 0, 1);
-  const vehicles = site.parts.filter((item) => item.track.length);
-  assert.equal(vehicles.length, 6);
-  for (const part of vehicles) {
-    const frames = Array.from({ length: 112 }, (_unused, i) => motion(part, 60 + i * 0.05, cam));
-    assert.ok(frames.some((frame) => frame === null));
-    for (const [i, pose] of frames.entries()) {
-      if (!pose) continue;
-      assert.ok(!clear(site.blocks, pose[0], pose[2]));
-      const before = frames[i - 1];
-      if (before) assert.ok(Math.abs(pose[2] - before[2]) < 0.5);
-    }
-  }
   for (const item of site.people.slice(1)) {
     const route = item.track.map((_unused, i) => resident(item, i / 6));
-    assert.ok(route.every((pose) => clear(site.blocks, pose.x, pose.z)));
+    assert.ok(route.every((pose) => clear(site.blocks, pose.x, pose.z) && Math.abs(pose.x) >= 1.5));
     assert.ok(route.some((pose) => pose.action === 'walk'));
   }
 });

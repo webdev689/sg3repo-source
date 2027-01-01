@@ -453,6 +453,14 @@ test('focus follows a commander through roster changes, confirmation, refresh an
   show(1);
   assert.ok(hall.openTab('Members'));
   assert.match(page.find('[data-scope="member-second"]').getAttribute('aria-label') ?? '', /Echo/);
+  const inspect = () => page.find('[data-scope="member-second"] .uhInspect');
+  assert.equal(page.querySelector('.uhPerson .danger'), null);
+  inspect().focus();
+  inspect().click();
+  assert.ok(page.activeElement === inspect());
+  assert.equal(inspect().getAttribute('aria-expanded'), 'true');
+  assert.equal(page.querySelector('[data-scope="member-first"] .danger'), null);
+  assert.ok(page.find('[data-scope="member-second"] .uhMember'));
   page.press('PageDown');
   assert.equal(page.find('.uhPage').scrollTop, 72);
   remove().focus();

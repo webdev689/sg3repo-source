@@ -8,7 +8,16 @@ import { commandRecord } from '../../shared/crew/commandRecord.ts';
 import { mustered } from '../../shared/crew/muster.ts';
 import { recruitFile } from '../../shared/crew/recruitSave.ts';
 import { issuedThrow, throwables, utilities, utilityOf } from '../../shared/crew/supplies.ts';
-import { modes, type Board, type PublicService } from '../../shared/rooms/departures.ts';
+import {
+  commanderDisplay,
+  modes,
+  type Board,
+  type CommanderDisplay,
+  type PublicService,
+} from '../../shared/rooms/departures.ts';
+import { validSigil } from '../../shared/union/catalog.ts';
+import { has, type Registry } from '../../shared/union/state.ts';
+import { blocked, callsignOf, reserved } from './names.ts';
 import { savedGame, SLOTS } from '../../shared/rooms/roomNames.ts';
 import { COMPANY_MOST, INVITE_MS } from './companies.ts';
 import type { Db } from './database.ts';
@@ -156,19 +165,138 @@ export async function retract(database: Db, own: string, them: string): Promise<
   return null;
 }
 
-// Fetch on inspection only. No crew data, serials, credits, names of soldiers,
-// medical information, pack contents or raw save text cross this boundary.
+interface Inspection {
+  stamp: string;
+  name: string;
+  actor: string | null;
+  tag: string | null;
+  file: string;
+  body: string | null;
+}
+
+type Affiliation = NonNullable<CommanderDisplay['union']>;
+interface Roll {
+  stamp: string;
+  members: ReadonlyMap<string, Affiliation>;
+}
+
+// Both Union writers change the stamp in the batch that publishes the register.
+// Retain only public membership fields. Never cache seats, blocks, crews or saves.
+const rolls = new WeakMap<Db, Roll>();
+function publicRoll(stamp: string, pages: readonly Inspection[]): Roll | undefined {
+  if (!pages.length) return;
+  try {
+    const state = JSON.parse(pages.map(({ body }) => body).join('')) as Registry;
+    const members = new Map<string, Affiliation>();
+    for (const [actor, member] of Object.entries(state.members)) {
+      if (member?.ai !== false || member.id !== actor || !Array.isArray(member.equipped)) continue;
+      const { tag, rank } = member;
+      const house = has(state.unions, tag);
+      if (
+        !house ||
+        house.tag !== tag ||
+        !Array.isArray(house.ids) ||
+        !house.ids.includes(actor) ||
+        typeof house.name !== 'string' ||
+        typeof rank !== 'string' ||
+        !validSigil(house.sigil)
+      )
+        continue;
+      members.set(actor, {
+        name: house.name,
+        tag,
+        sigil: house.sigil,
+        rank,
+        outfit: member.equipped.includes('outfit'),
+        insignia: member.equipped.includes('insignia'),
+      });
+    }
+    return { stamp, members };
+  } catch {
+    // An unreadable register cannot establish independence or hide the commander's own record.
+    return;
+  }
+}
+
+// Resolve the handle for the exact visiting slot every time, even on a cache hit.
+function membership(
+  database: Db,
+  { actor, tag, stamp }: Inspection,
+  prior: Roll | undefined,
+  pages: readonly Inspection[],
+): CommanderDisplay['union'] {
+  if (!tag) return null;
+  if (!actor) return;
+  const roll = prior?.stamp === stamp ? prior : publicRoll(stamp, pages);
+  if (stamp && roll && prior !== roll && rolls.get(database) === prior) rolls.set(database, roll);
+  const member = roll?.members.get(actor);
+  return member?.tag === tag ? member : undefined;
+}
+
+const inspecting = `${peers}, target AS (
+  SELECT nearby.name, nearby.id, json_extract(?4,'$[' || nearby.slot || ']') AS game
+  FROM nearby WHERE nearby.name=?3 AND nearby.id!=?1
+), selected AS (
+  SELECT target.*, h.actor, h.tag FROM target LEFT JOIN union_handles h ON h.account_id=target.id AND h.game=target.game
+)`;
+
+// Fetch on inspection only. Check the seat, blocks and exact handle in the same
+// transaction as the Union pages. Only tagged peers require reading the register.
 export async function service(database: Db, own: string, name: string, now: number): Promise<PublicService | null> {
-  const row = await database
-    .prepare(
-      `${peers} SELECT nearby.name, CASE WHEN json_valid(saves.body) THEN json_extract(saves.body,'$.alias') END AS alias, crews.body AS body
-    FROM nearby JOIN saves ON saves.account_id=nearby.id AND saves.game=json_extract(?4,'$[' || nearby.slot || ']')
-    JOIN crews ON crews.account_id=saves.account_id AND crews.game=saves.game
-    WHERE nearby.name=?3 AND nearby.id!=?1`,
-    )
-    .bind(own, now, name, keys)
-    .first<{ name: string; alias: string; body: string }>();
-  if (!row || typeof row.alias !== 'string' || !row.alias) return null;
+  // Keep this exact reference through the await. A concurrent reader can install a newer roll.
+  const prior = rolls.get(database);
+  const [found, register] = await database.batch<Inspection>([
+    database
+      .prepare(
+        `${inspecting} SELECT selected.name, actor, tag, saves.body AS file, crews.body AS body,
+      (SELECT stamp FROM union_clock WHERE id=1) AS stamp
+    FROM selected JOIN saves ON saves.account_id=selected.id AND saves.game=selected.game
+    LEFT JOIN crews ON crews.account_id=saves.account_id AND crews.game=saves.game`,
+      )
+      .bind(own, now, name, keys),
+    database
+      .prepare(
+        `${inspecting} SELECT body FROM union_clock CROSS JOIN union_pages
+       WHERE union_clock.id=1 AND stamp IS NOT ?5 AND EXISTS(SELECT 1 FROM selected WHERE tag!='') ORDER BY page`,
+      )
+      .bind(own, now, name, keys, prior?.stamp ?? null),
+  ]);
+  const row = found?.results[0];
+  if (!row) return null;
+  let save: {
+    alias?: string;
+    cleared?: boolean;
+    pledge?: unknown;
+    look?: unknown;
+    intro?: { vessel?: unknown; modules?: unknown; livery?: unknown };
+    practice?: boolean;
+    drill?: boolean;
+  };
+  try {
+    save = JSON.parse(row.file) as typeof save;
+  } catch {
+    return null;
+  }
+  if (!save || typeof save.alias !== 'string' || !save.alias || save.practice || save.drill) return null;
+  const vessel = !save.intro && save.cleared === true ? 'Iron Vow' : save.intro?.vessel;
+  const commander = commanderDisplay({
+    alias: callsignOf(save.alias),
+    foundry: save.pledge ?? (save.cleared === true ? null : undefined),
+    look: save.look,
+    vessel: typeof vessel === 'string' && !blocked(vessel) && !reserved(vessel) ? vessel : '',
+    modules: save.intro?.modules ?? 0,
+    livery: save.intro?.livery ?? -1,
+    union: membership(database, row, prior, register?.results ?? []),
+  });
+  const appearance: PublicService | null = commander
+    ? {
+        name: row.name,
+        faction: commander.foundry === null ? 'Unpledged' : FACTION_NAMES[commander.foundry],
+        commander,
+        recordUnavailable: true,
+      }
+    : null;
+  if (!row.body || commander?.foundry === null) return appearance;
   try {
     const { crew } = recruitFile(
       () => ({
@@ -177,11 +305,12 @@ export async function service(database: Db, own: string, name: string, now: numb
           throw Error('Read only');
         },
       }),
-      row.alias,
+      save.alias,
     );
-    if (!crew?.faction) return null;
-    const record = commandRecord(crew, row.alias);
-    if (!record) return null;
+    if (!crew?.faction || (save.pledge !== null && save.pledge !== undefined && save.pledge !== crew.faction))
+      return appearance;
+    const record = commandRecord(crew, save.alias);
+    if (!record) return appearance;
     const { missions, wins, kills, rescues } = record;
     const roster = mustered(crew, now);
     const lead = roster?.crew.find((one) => one.person.id === roster.squad[0]);
@@ -204,8 +333,9 @@ export async function service(database: Db, own: string, name: string, now: numb
       kills,
       rescues,
       ...(kit && { kit }),
+      ...(commander && { commander }),
     };
   } catch {
-    return null;
+    return appearance;
   }
 }

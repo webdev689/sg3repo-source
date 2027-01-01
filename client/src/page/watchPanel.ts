@@ -1,3 +1,5 @@
+import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
+import { showcase } from './inspectionView.ts';
 import { unionName } from '../platform/unionTags.ts';
 // AI commanders share the Social and Relay surfaces, and nothing there says which they are. Their IDs and actions
 // stay out of account lookups.
@@ -19,9 +21,9 @@ const waiting = (row: Contact) => row.bond !== 'blocked' && !row.muted && (row.i
 export const watchRequests = (data: SocialView) =>
   data.account === 'named' && data.watch?.invites ? data.watch.contacts.filter(waiting).length : 0;
 
-function banner(row: Pilot, detail: string) {
+function banner(row: Pilot, detail: string, tag?: string) {
   const image = fabric(Math.abs(row.seed) % presets.length);
-  return `${image}<span class="soIdentity"><strong>${text(unionName(row.name))}</strong><small>${text(detail)}</small></span>${presence(row.online)}`;
+  return `${image}<span class="soIdentity"><strong>${text(unionName(row.name, tag))}</strong><small>${text(detail)}</small></span>${presence(row.online)}`;
 }
 
 function roster(row: Contact, detail: string) {
@@ -176,9 +178,18 @@ function channelFor(data: SocialView, row: Contact) {
   return undefined;
 }
 
-export function watchDetails(data: SocialView, row: Contact, connected: boolean, busy: boolean, message: string) {
+export function watchDetails(
+  data: SocialView,
+  row: Contact,
+  connected: boolean,
+  busy: boolean,
+  message: string,
+  control: string,
+  inspecting: boolean,
+  display?: CommanderDisplay,
+) {
   const watch = data.watch!;
-  const call = banner(row, row.role + ' · ' + row.trait);
+  const call = banner(row, row.role + ' · ' + row.trait, display ? (display.union?.tag ?? '') : undefined);
   const signedIn = connected && data.account === 'named';
   const controls = signedIn
     ? options(watch, row)
@@ -187,8 +198,8 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     : '';
   const service = [
     FACTION_NAMES[row.pledge] + ' · Level ' + row.level,
-    row.vessel + ' · ' + row.planet,
-    row.wing + (row.union ? ' · ' + row.union : ''),
+    display ? row.wing + ' · ' + row.planet : row.vessel + ' · ' + row.planet,
+    display ? '' : row.wing + (row.union ? ' · ' + row.union : ''),
     row.sorties + ' sorties · ' + row.wins + ' wins' + (signedIn ? ' · ' + row.shared + ' together' : ''),
     !signedIn || !row.assigned
       ? row.listing
@@ -218,7 +229,13 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     signedIn && row.line && !row.muted ? `<div class="soRecord"><b>Radio</b><span>${text(row.line)}</span></div>` : '';
   const profile = `<div class="soRecord"><b>${text(row.online ? row.task : 'Off duty')}</b>${report}</div>${radio}`;
   return `<div class="soBanner soHero">${call}</div>
-    ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : profile}
-    <p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>
-    <div class="soMore">${controls}</div>`;
+    ${control}
+    ${inspecting && display && row.bond !== 'blocked' ? showcase(display, row.union) : ''}
+    ${row.bond === 'blocked' ? '<p class="soStatus">Blocked</p>' : inspecting ? profile : radio}
+    ${
+      inspecting
+        ? ''
+        : `<p class="soStatus" role="status">${text(busy ? 'Working…' : notice)}</p>
+    <div class="soMore">${controls}</div>`
+    }`;
 }

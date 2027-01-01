@@ -107,3 +107,36 @@ test('two Unions never share a crew coat', () => {
     for (const other of coats.slice(i + 1))
       assert.ok(coat.filter((pixel, index) => pixel !== other[index]).length > 100);
 });
+
+test('the secondary dye is carried from a divided sigil onto the sleeves, skirts, vent and ID', () => {
+  const sample = (pattern: number, accent: number) => {
+    const mark = { ...anchor, pattern, accent };
+    const coat = unionCoat(mark);
+    const { image, bare, dressed, size } = figure(false);
+    tailor(image, mark, bare);
+    const recruit = (x: number, y: number) => dressed[(y - 23) * size + x + 26];
+    return {
+      sleeve: coat.sleeve(1, 3, 0, lit),
+      wrist: coat.forearm(1, 7, 0, lit),
+      skirt: coat.jacket(4, 48, true, lit, 0),
+      vent: coat.jacket(1, 50, false, lit, 0),
+      portrait: unionInks(mark).inlay,
+      recruitSleeve: recruit(10, 29),
+      recruitSkirt: recruit(4, 48),
+    };
+  };
+  assert.deepEqual(sample(0, 1), sample(0, 3), 'an unused accent cannot change the garment');
+  const first = sample(2, 1);
+  const other = sample(2, 3);
+  for (const key of Object.keys(first) as (keyof typeof first)[]) assert.notEqual(first[key], other[key], key);
+});
+
+test('the crew’s shoulder board and boot strap are cut from the same ramps as the moving uniform', () => {
+  const coat = unionCoat(anchor);
+  const { image, bare, dressed, size } = figure(false);
+  tailor(image, anchor, bare);
+  const recruit = (x: number, y: number) => dressed[(y - 23) * size + x + 26];
+  assert.ok(coat.boards.includes(recruit(6, 25)!));
+  assert.equal(recruit(5, 61), coat.trousers(1, 6, 0, 0, 1, true, (64 + 2 * 48 + 32) / 72));
+  assert.notEqual(recruit(5, 61), recruit(5, 60));
+});

@@ -160,7 +160,7 @@ export async function finishDiscord({ request, deps, now }: Asked, session: Sess
   if (owner && ask.link && owner.id !== session.account)
     return refused(409, 'That Discord is linked to another Stargrim account: sign in with Discord to play it.');
   if (owner) {
-    const token = await newSession(database, owner.id, now, true);
+    const token = await newSession(database, owner.id, now, 'discord');
     return json({ token, account: shown({ account: owner.id, username: owner.username, discord: true }) });
   }
   const linked = await database

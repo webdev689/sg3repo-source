@@ -35,7 +35,13 @@ export function serveThread(
   code: Promise<Code>,
   startRoom: () => RoomThread,
 ): void {
-  const send = (message: ToPage): void => thread.postMessage(message);
+  const send = (message: ToPage): void => {
+    if (message.kind !== 'inspection') return thread.postMessage(message);
+    const transfer: Transferable[] = [];
+    if (message.actor) transfer.push(message.actor.data.buffer);
+    if (message.vessel) transfer.push(message.vessel);
+    thread.postMessage(message, transfer);
+  };
   const link = new PageLink(send, thread.indexedDB);
   void device.catch(() => undefined);
   void code.catch(() => undefined);

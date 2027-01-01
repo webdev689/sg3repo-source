@@ -4,7 +4,8 @@
 
 import type { Watch } from '../../../shared/commanders.ts';
 import { readWatch } from './readWatch.ts';
-import { modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
+import { FACTION_NAMES } from '../../../shared/armory.ts';
+import { commanderDisplay, modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { AccountLink } from './accounts.ts';
 
@@ -82,18 +83,26 @@ function readBoard(value: unknown): Board | null {
 }
 function readService(value: unknown): PublicService | null {
   if (!value || typeof value !== 'object') return null;
-  const { name, faction, missions, wins, kills, rescues, kit } = value as PublicService;
-  if (
-    !named(name) ||
-    !named(faction) ||
-    ![missions, wins, kills, rescues].every((n) => Number.isSafeInteger(n) && n >= 0)
-  )
-    return null;
+  const row = value as PublicService;
+  const { name, faction } = row;
+  if (!named(name) || !named(faction)) return null;
+  const display = commanderDisplay(row.commander);
+  const commander =
+    display &&
+    (display.foundry === null
+      ? row.recordUnavailable && faction === 'Unpledged'
+      : FACTION_NAMES[display.foundry] === faction)
+      ? display
+      : undefined;
+  if (row.recordUnavailable === true) return commander ? { name, faction, commander, recordUnavailable: true } : null;
+  const { missions, wins, kills, rescues, kit } = row;
+  if (![missions, wins, kills, rescues].every((n) => Number.isSafeInteger(n) && n >= 0)) return null;
   if (kit && (!named(kit.weapon) || typeof kit.rarity !== 'string' || !named(kit.utility) || !named(kit.throwable)))
     return null;
   return {
     name,
     faction,
+    ...(commander && { commander }),
     missions,
     wins,
     kills,
@@ -151,7 +160,7 @@ export class SocialLink {
   }
 
   /** Only while browsing a city menu or recruiting in this Court. */
-  watchCourt(open: boolean, browsing = true) {
+  watchCourt(open: boolean, browsing = true, readingRecord = false) {
     const now = this.clock.now();
     if (this.watchingAs !== this.accounts.revision) {
       this.watchingAs = this.accounts.revision;
@@ -170,12 +179,15 @@ export class SocialLink {
     if (this.watching && now < this.refreshAt) return;
     this.watching = true;
     this.refreshAt = now + BOARD_MS;
-    if (!this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
+    // Opening a service record already sends a read for this copy.
+    if (!readingRecord && !this.hidden && (this.ties?.username !== null || this.ties.watch)) this.read();
   }
 
-  /** The newest ask made, and the newest answered: an older answer that comes after is no news. */
   private made = 0;
-  private heard = 0;
+  /** A successful change supersedes every read already sent, even a poll started
+   * after the change was requested. Other changes still have their own order. */
+  private readThrough = 0;
+  private changedThrough = 0;
 
   constructor(accounts: SocialLink['accounts'], clock: Clock) {
     [this.accounts, this.clock] = [accounts, clock];
@@ -236,8 +248,11 @@ export class SocialLink {
     const answer = await this.accounts.social(request, true);
     if (revision !== this.accounts.revision) return 'Account changed. Try again.';
     if (typeof answer === 'string') return answer;
-    if (mine > this.heard) {
-      [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
+    const change = ask !== undefined;
+    if (mine > (change ? this.changedThrough : this.readThrough)) {
+      if (change) this.changedThrough = mine;
+      this.readThrough = change ? this.made : mine;
+      [this.last, this.revision] = [tiesOf(answer), revision];
       if (this.last.board) {
         if (visit === this.visit && this.watching && this.last.username) {
           const { board, username } = this.last;
@@ -253,10 +268,9 @@ export class SocialLink {
           this.last.blocked.includes(this.selected))
       )
         this.last = { ...this.last, inspected: null };
-      if (ask !== undefined && this.watching) await this.ask().catch(() => undefined);
     }
-    // A read made after this ask was answered before it, and may not have what it did.
-    else if (ask !== undefined) await this.ask().catch(() => undefined);
+    // Refresh the board or any overlapping request from the committed roster.
+    if (change && (this.watching || mine < this.made)) await this.ask().catch(() => undefined);
     return null;
   }
 }

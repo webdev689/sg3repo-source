@@ -4,6 +4,8 @@
  * leaves hands it to the longest there. A member away from the game ten minutes leaves it.
  */
 
+import { releaseDuty } from './commandDuty.ts';
+import { closeHostEdits } from './hostRelief.ts';
 import type { Db, Statement } from './database.ts';
 import { type Refusal, blocks } from './friends.ts';
 
@@ -75,11 +77,25 @@ const afterLeaving = (database: Db, company: string) => [
     .bind(company),
 ];
 
-/** Takes a player out of their Company, if they are in one. */
-export async function leave(database: Db, account: string): Promise<Refusal> {
+/** A voluntary departure also releases the player's own reservations. An offline
+ * timeout or account deletion must never change a player's auto-fill setting. */
+export async function leave(database: Db, account: string, requestedAt?: number): Promise<Refusal> {
   const company = await companyOf(database, account);
+  if (requestedAt !== undefined && (!company || company.members.length === 1)) {
+    // A private party has no human seat. A host may also hold a single-seat Company.
+    // Check the flight inside the same transaction as the guarded edits.
+    const [flight] = await database.batch([
+      database
+        .prepare('SELECT 1 FROM command_flights WHERE owner = ?1 AND until > ?2 LIMIT 1')
+        .bind(account, requestedAt),
+      ...closeHostEdits(database, account, requestedAt),
+      ...releaseDuty(database, account, requestedAt, 'leaveSolo'),
+    ]);
+    return flight?.results.length ? 'Wait until your squad is back on deck.' : null;
+  }
   if (!company) return null;
   await database.batch([
+    ...(requestedAt === undefined ? [] : releaseDuty(database, account, requestedAt, 'leave')),
     database.prepare('DELETE FROM company_members WHERE account_id = ?1 AND company_id = ?2').bind(account, company.id),
     ...afterLeaving(database, company.id),
   ]);

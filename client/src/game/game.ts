@@ -202,7 +202,7 @@ export async function runGame(
       left: (words) => shell.commanders.again(words),
     });
   const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said), shell.commanders);
-  const hall = unionControls(accounts, platform, crew);
+  const hall = unionControls(accounts, platform, crew, device, layers.bridge.format);
   const friends =
     social &&
     new FriendsDesk(social, {

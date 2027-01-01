@@ -220,3 +220,31 @@ test('friends and Company carry validated Union tags separately from account ide
     ],
   );
 });
+
+test('a vessel card reads the nearby record without surfacing the terminal and leaves as self only', async () => {
+  const { friends, told, asked, state } = desk({ username: 'Kes', company: { leader: 'Rey', members: [rey(null)] } });
+  const vessel = { ...CITY, place: 'orbit' as const };
+  friends.opens(paused('vessel', vessel));
+  await settled();
+  friends.frame('open', vessel);
+  const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };
+  const inspected = { name: 'Rey', faction: 'Jovian Syndicate', missions: 7, wins: 4, kills: 25, rescues: 3 };
+  state.body = { username: 'Kes', board, inspected };
+  friends.take([{ kind: 'social', action: 'inspect', ask: 1, id: '@Rey' }]);
+  await settled();
+  const roster = () => told.flatMap((said) => (said.kind === 'roster' ? [said.social] : [])).at(-1)!;
+  assert.deepEqual(asked, [{ ask: 'court', name: 'Rey' }]);
+  assert.equal(roster().departures, undefined);
+  assert.deepEqual(roster().game[1]?.service, inspected);
+  friends.take([{ kind: 'social', action: 'inspect', ask: 2, id: '' }]);
+  await settled();
+  assert.equal(roster().game[1]?.service, undefined);
+  friends.take([{ kind: 'social', action: 'leave', ask: 3, id: '@Rey' }]);
+  assert.ok(told.some((said) => said.kind === 'socialAnswer' && said.ask === 3 && said.refused));
+  friends.take([{ kind: 'social', action: 'leave', ask: 4, id: vessel.selfId }]);
+  await settled();
+  assert.deepEqual(asked, [
+    { ask: 'court', name: 'Rey' },
+    { ask: 'leave', name: '' },
+  ]);
+});
