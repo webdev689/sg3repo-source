@@ -140,6 +140,11 @@ test('a rivalry or a rally in the public register is the one a board keeps and s
   sit(first + 3);
   assert.equal(politics(rows).find((board) => board.key === house.tag)!.rival, declared);
   assert.equal(say(first + 3, 'who is your rival'), line);
+  // Until a rally is called, the hall shows none: the board's own plan is where they are heading.
+  assert.equal(house.goal, '');
+  const plan = politics(rows).find((board) => board.target)!;
+  const chair = rows[Number(register.unions[plan.key]!.leader.slice(1))]!;
+  assert.match(unionBulletin(chair, first + 3, 'any union orders', register)!.text, / is heading for /);
   // A rally called in the hall sends the board's own to that planet, or nowhere.
   const planet = open.region.split('/')[0]!;
   for (const goal of [planet === 'raum' ? 'tern' : 'raum', planet]) {

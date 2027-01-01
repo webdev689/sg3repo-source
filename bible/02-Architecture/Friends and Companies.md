@@ -389,7 +389,8 @@ the chair elects nobody here and gets no rival, rally or recruiting drive. Nobod
 A rivalry declared in the Union hall comes before the board's own choice of the week, and an ally is never
 its rival. While a rally stands in the hall, the board picks a front on that planet or none. A pilot's answer
 on the radio reads the register at that moment, so it names the leader, the rival and the Union that a
-player's Union screen shows. `commandRegister.test.ts` compares the two.
+player's Union screen shows. They say their Union is rallying only where the hall shows a rally. Otherwise
+it is heading for the front the board picked. `commandRegister.test.ts` compares the two.
 
 A Union can challenge another of similar standing and rally at an eligible front for six to ten hours.
 An order ends if that front closes. Loyalty, fatigue and dissent affect who answers. Two or more

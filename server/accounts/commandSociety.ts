@@ -440,7 +440,8 @@ export function unionBulletin(
     const goal = house?.goal;
     const ours = board.until > hour && (!goal || board.target.startsWith(goal + '/'));
     const place = ours ? location(board.target) : goal && planetName(goal);
-    return { text: place ? key + ' is rallying at ' + place + '.' : 'No Union orders right now.' };
+    const does = register && !goal ? ' is heading for ' : ' is rallying at ';
+    return { text: place ? key + does + place + '.' : 'No Union orders right now.' };
   }
   if (asks.recruiting.test(prompt))
     return {
