@@ -218,13 +218,7 @@ export class AccountLink {
     const reply = await this.send('POST', '/v1/union', request, await this.token());
     heldToLimit(reply);
     const { view, revision, error } = reply.body;
-    if (
-      reply.status === 200 &&
-      reply.body['pulse'] === true &&
-      request.position &&
-      !request.action &&
-      revision === request.revision
-    )
+    if (reply.status === 200 && reply.body['pulse'] === true && !request.action && revision === request.revision)
       return reply.body as unknown as UnionPulse;
     if (view && typeof revision === 'number' && (reply.status === 200 || reply.status === 409))
       return reply.body as unknown as UnionAnswer;
