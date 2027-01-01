@@ -7,14 +7,6 @@ const faces = [9, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29
 const uniforms = [4, 36, 40, 44];
 export const factions = ['Crimson', 'Jovian', 'Saturnian', 'Dorset'] as const;
 
-// The orbital wire packs four patterns of twelve colors. Keep the same pilot's paint
-// in a public berth, an escort formation and the Members list.
-export function commanderPaint(value: number, foundry: (typeof factions)[number]) {
-  const seed = value >>> 0;
-  const color = seed % 3 ? factions.indexOf(foundry) : (seed >>> 8) % 12;
-  return color + 12 * ((seed >>> 16) % 4);
-}
-
 export function starfarerHead(seed: number, faction: string): number {
   const value = seed >>> 0;
   const index = factions.findIndex((name) => name === faction);

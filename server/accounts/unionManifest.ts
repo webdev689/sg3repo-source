@@ -1,5 +1,6 @@
 import { style, type Config } from '../../shared/crew/look.ts';
-import { commanderLook, commanderPaint } from '../../shared/crew/portrait.ts';
+import { commanderLook } from '../../shared/crew/portrait.ts';
+import { commanderPaint } from '../../shared/crew/vesselPaint.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import type { UnionView, Person } from '../../shared/union/types.ts';
 import { identity, vesselName } from './commandNames.ts';
