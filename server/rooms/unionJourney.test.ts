@@ -157,3 +157,15 @@ test('two registered commanders fly under one charter and spend their own Writs 
   );
   assert.equal(reloaded.formations[0]!.aboard.length, 2);
 });
+
+test('the room says who has no Union, so no page lends them the tag of another with their callsign', async () => {
+  const room = pads({}, { ada: { ...FILES.ada, alias: 'Ash' } });
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  const ben = await room.arrives('ben', { ready: true });
+  assert.deepEqual(
+    ada.rally?.commanders.map(({ tag }) => tag),
+    ['', ''],
+  );
+  room.pass(3.3);
+  assert.deepEqual(ben.rally?.start?.tags, ['', '']);
+});

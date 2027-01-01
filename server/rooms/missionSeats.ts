@@ -122,7 +122,8 @@ export function rollOf(
     const { player, account, username, name, pledge, say, goers, review } = each;
     return {
       ...{ player, account: username, name, pledge, leads: account === leader },
-      ...(each.tag && { tag: each.tag }),
+      // Said though it is empty: a page that hears of no tag looks the callsign up, which another may share.
+      tag: each.tag ?? '',
       ...{ at: say.at, ready: say.ready && (!review || player === viewing), down: !!say.down, mark: say.mark },
       ...(review && { review }),
       squad: goers.map(({ soldier }) => soldier),
