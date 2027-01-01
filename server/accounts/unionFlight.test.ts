@@ -7,6 +7,7 @@ import { now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
+import type { Db } from './database.ts';
 import { earningsOf, pay } from './earnings.ts';
 import { keepSave } from './saves.ts';
 
@@ -75,10 +76,9 @@ test("a crewmate's damaged save stops neither the pay nor the others' Union cred
 test('an outage that passes costs the crew no Union credit', async () => {
   const { database, lead, paid, credits, events } = await crewed();
   let failures = 1;
-  const flaky = {
-    ...database,
-    batch: (...asked: Parameters<typeof database.batch>) =>
-      failures-- > 0 ? Promise.reject(new Error('D1 is away')) : database.batch(...asked),
+  const flaky: Db = {
+    prepare: (sql) => database.prepare(sql),
+    batch: (asked) => (failures-- > 0 ? Promise.reject(new Error('D1 is away')) : database.batch(asked)),
   };
   assert.equal(await pay(flaky, lead.id, game, paid), true);
   assert.equal(await credits(), 90);
