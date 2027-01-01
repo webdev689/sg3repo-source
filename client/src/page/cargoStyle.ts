@@ -136,9 +136,9 @@ export const cargoStyle = `
 #cgCard .cgScroll{overflow:auto;scrollbar-color:#638799 #08111c;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
 #cgCard small{font:.94em/1.35 var(--label);color:var(--muted);letter-spacing:.02em}
 #cgCard .cgRail small{white-space:nowrap}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgGrid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));width:calc(var(--cols)*var(--cell));height:calc(var(--rows)*var(--cell));margin-inline:auto;
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgGrid{position:relative;display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));width:calc(var(--cols)*var(--cell));height:calc(var(--rows)*var(--cell));margin-inline:auto;
  background:linear-gradient(to right,#324658 1px,transparent 1px) 0 0/calc(100% / var(--cols)) 100%,linear-gradient(#324658 1px,transparent 1px) 0 0/100% calc(100% / var(--rows)),#060e17;box-shadow:inset -1px -1px #344858}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) :where(.cgGrid)>button.cgSlot{position:relative;min-width:0;min-height:0;height:auto;width:auto;margin:2px;border:1px solid color-mix(in srgb,var(--grade) 56%,#102233);
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) :where(.cgGrid)>button.cgSlot{position:relative;min-width:0;min-height:0;height:auto;width:auto;margin:2px;border:1px solid color-mix(in srgb,var(--grade) 56%,#102233);
  background:radial-gradient(ellipse at 46% 37%,color-mix(in srgb,var(--grade) 15%,#17293c),#101c2b 88%);padding:0;user-select:none;overflow:hidden;cursor:grab;display:block;box-shadow:var(--raised);border-radius:0;clip-path:none}
 #cgCard .cgBody .cgSlot[aria-pressed=true]{background:var(--grain),linear-gradient(120deg,${kit.slot[0]},${kit.slot[1]});border-color:var(--gold);outline:2px solid var(--gold);outline-offset:-2px;box-shadow:inset 0 0 1.5em #ffb33e33}
 #cgCard .cgBody:not(:has([data-do=confirm],[data-drag])) .cgSlot[data-receives]{outline:2px dashed var(--ice);outline-offset:-2px;background:radial-gradient(ellipse,#204d50,#112e35)}
@@ -149,26 +149,26 @@ export const cargoStyle = `
 #cgCard .cgSlot{touch-action:pan-x pan-y}
 #cgCard button.cgSlot[data-drag]{opacity:.5;cursor:grabbing}
 #cgCard [data-fixed] button.cgSlot{cursor:pointer}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot:is(:focus-visible,[aria-pressed=true]){outline:2px solid var(--gold);outline-offset:-2px;box-shadow:inset 0 0 .9em #ffcc6640,var(--raised)}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot :is(span,b){position:absolute;z-index:3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--grade);bottom:0;left:0;line-height:1.1;font:.83em var(--reading);background:#050a10da;padding:0 .3em;letter-spacing:.02em}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot b{right:0;left:auto;padding:0 1px;letter-spacing:0}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgArt{position:absolute;inset:2%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;pointer-events:none}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) :is(.cgSlot,.cgDrop){container-type:size}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgArt>svg,#cgCard .cgPhoto>svg{display:block;filter:drop-shadow(0 2px 1px #01081299)}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot[data-kind=weapon] .cgArt{inset:4%}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot:has(span) .cgArt{bottom:max(6%,calc(.3 * var(--cell)))}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot:not([data-kind=weapon]) .cgArt:not([data-turn]){bottom:10%}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot[data-kind=alloy] .cgArt:not([data-turn]){inset:-16% 8% -11% 0}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgSlot[data-kind=alloy] .cgArt[data-turn]{height:127cqw;width:90cqh;top:45%}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot:is(:focus-visible,[aria-pressed=true]){outline:2px solid var(--gold);outline-offset:-2px;box-shadow:inset 0 0 .9em #ffcc6640,var(--raised)}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot :is(span,b){position:absolute;z-index:3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--grade);bottom:0;left:0;line-height:1.1;font:.83em var(--reading);background:#050a10da;padding:0 .3em;letter-spacing:.02em}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot b{right:0;left:auto;padding:0 1px;letter-spacing:0}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgArt{position:absolute;inset:2%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;pointer-events:none}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) :is(.cgSlot,.cgDrop){container-type:size}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgArt>svg,#cgCard .cgPhoto>svg{display:block;filter:drop-shadow(0 2px 1px #01081299)}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot[data-kind=weapon] .cgArt{inset:4%}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot:has(span) .cgArt{bottom:max(6%,calc(.3 * var(--cell)))}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot:not([data-kind=weapon]) .cgArt:not([data-turn]){bottom:10%}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot[data-kind=alloy] .cgArt:not([data-turn]){inset:-16% 8% -11% 0}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgSlot[data-kind=alloy] .cgArt[data-turn]{height:127cqw;width:90cqh;top:45%}
 #cgCard .cgSlot:has(b) b{font-size:clamp(10px,.93em,21px);padding:.03em .16em;line-height:1.15;background:#050b13ed;color:var(--text);box-shadow:-1px -1px #99b6ce33}
 #cgCard .cgSlot[data-kind=weapon]{background:radial-gradient(ellipse,color-mix(in srgb,var(--grade) 22%,#273647),#162332 88%)}
 #cgCard .cgArt:has(.mkGun),#cgCard .cgPhoto:has(.mkGun){isolation:isolate}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgArt:has(.mkGun):before,#cgCard .cgPhoto:has(.mkGun):before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#94adbc33,transparent 76%)}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) :is(.cgSlot,.cgDrop) .cgArt[data-turn]{inset:50% auto auto 50%;width:94cqh;height:94cqw;transform:translate(-50%,-50%) rotate(90deg)}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .mkGun{display:block;image-rendering:pixelated;width:100%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgArt svg,#cgCard .cgPhoto svg{width:100%;height:100%;max-height:100%;max-width:100%;margin:0}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
-:is(#cgCard,#pause .cgMini,#envoy .fxHold) .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgArt:has(.mkGun):before,#cgCard .cgPhoto:has(.mkGun):before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#94adbc33,transparent 76%)}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) :is(.cgSlot,.cgDrop) .cgArt[data-turn]{inset:50% auto auto 50%;width:94cqh;height:94cqw;transform:translate(-50%,-50%) rotate(90deg)}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .mkGun{display:block;image-rendering:pixelated;width:100%;height:100%;background-size:contain;background-position:center;background-repeat:no-repeat}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgArt svg,#cgCard .cgPhoto svg{width:100%;height:100%;max-height:100%;max-width:100%;margin:0}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
+:is(#cgCard,#pause .cgMini,#envoy .fxHold,#unionHall .fxHold) .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
 #cgCard .cgGrid .cgArrival{display:none;pointer-events:none;margin:2px;min-width:0;min-height:0;font:clamp(10px,min(1.8dvh,1.24vw),1.1em)/1 var(--reading);color:var(--ice);overflow:hidden}
 #cgCard .cgBody:not(:has([data-do=confirm],[data-drag])) .cgArrival{display:grid;place-items:center;outline:2px dashed #8bdbd4;outline-offset:-2px;background:repeating-linear-gradient(135deg,#2b625d55 0 3px,#183f4255 3px 7px)}
 

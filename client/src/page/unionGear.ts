@@ -11,5 +11,5 @@ export function readings(item: Gear, foundry: Foundry) {
   const gun = reforge(item, foundry);
   if (!gun) return '';
   const stats = weaponStats(gun.variant, gun.archetype, gun.tuning);
-  return `<div class="uhWeapon">${weaponMeters(stats, baseReference, foundry === 'Crimson' ? 'Vent' : 'Reload')}</div>`;
+  return `<div class="sfNumbers">${weaponMeters(stats, baseReference, foundry === 'Crimson' ? 'Vent' : 'Reload')}</div>`;
 }

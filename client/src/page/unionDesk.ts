@@ -33,6 +33,8 @@ interface Options {
   css?: string;
   note?: string;
   hint?: string;
+  /** The rest of its attributes, such as the ink of a tile. */
+  more?: string;
 }
 const firstSigil: Sigil = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
 export class Desk {
@@ -89,6 +91,8 @@ export class Desk {
     this.sigil = next;
   }
   slot: Item = 'insignia';
+  /** Whether the card shows the commander's own `slot`, not the Unionmaster's. */
+  held = false;
   page = 0;
   filter = 'All';
   log = false;
@@ -152,6 +156,7 @@ export class Desk {
     this.page = 0;
     this.query = '';
     this.filter = 'All';
+    this.held = false;
     this.notice = '';
     const ship = this.view.union?.ship;
     if (ship && !this.dirty) {
@@ -162,8 +167,8 @@ export class Desk {
     this.planet = ship?.planet ?? this.view.union?.home ?? 'raum';
   }
   button(content: string, fire: () => void, options: Options = {}) {
-    const { label, disabled, selected, css, note, hint } = options;
-    return `<button type="button" data-act="${this.keys.push(fire) - 1}" class="${css ?? ''}"${label ? ` aria-label="${text(label)}"` : ''}${note ? ` data-stock="${text(note)}"` : ''}${hint ? ` title="${text(hint)}"` : ''}${disabled ? ' disabled' : ''}${selected !== undefined ? ` aria-pressed="${selected}"` : ''}>${content}</button>`;
+    const { label, disabled, selected, css, note, hint, more } = options;
+    return `<button type="button" data-act="${this.keys.push(fire) - 1}" class="${css ?? ''}"${label ? ` aria-label="${text(label)}"` : ''}${note ? ` data-stock="${text(note)}"` : ''}${hint ? ` title="${text(hint)}"` : ''}${disabled ? ' disabled' : ''}${selected !== undefined ? ` aria-pressed="${selected}"` : ''}${more ? ' ' + more : ''}>${content}</button>`;
   }
   link(tab: Tab, label: string = tab) {
     return this.button(label, () => this.select(tab));
