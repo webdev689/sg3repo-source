@@ -1,5 +1,6 @@
 // Human social records remain usable when an older service omits AI, or sends an incomplete watch.
 import { FACTION_NAMES } from '../../../shared/armory.ts';
+import { flightOf } from '../../../shared/rooms/rally.ts';
 import {
   challenges,
   conditions,
@@ -8,6 +9,7 @@ import {
   validTactics,
   type PilotMind,
   type Contact,
+  type Lead,
   type Pilot,
   type Watch,
 } from '../../../shared/commanders.ts';
@@ -120,6 +122,10 @@ function contact(value: unknown): value is Contact {
   );
 }
 
+const leads = (lead: Lead | undefined, party: readonly Pilot[]) =>
+  lead === undefined ||
+  (!!flightOf(lead) && party.some(({ id }) => id === lead.by) && count(lead.made) && typeof lead.ready === 'boolean');
+
 export function readWatch(value: unknown): Watch | undefined {
   if (!value || typeof value !== 'object') return;
   const data = value as Watch;
@@ -146,6 +152,6 @@ export function readWatch(value: unknown): Watch | undefined {
       seen.add(row.id);
     }
   }
-  if (data.party.length > 3 || (data.deployed?.length ?? 0) > 3) return;
+  if (!leads(data.lead, data.party) || data.party.length > 3 || (data.deployed?.length ?? 0) > 3) return;
   return data;
 }

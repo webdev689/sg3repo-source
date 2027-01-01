@@ -10,19 +10,20 @@ import type { Ties } from '../net/socialLink.ts';
 import type { Heard } from '../net/channels.ts';
 import { people, welcome } from '../net/roomForTests.ts';
 import { READ_MS } from '../net/socialLink.ts';
-import { fieldLook } from '../../../shared/crew/portrait.ts';
+import { options } from '../../../shared/crew/look.ts';
+import { commanderLook, fieldLook } from '../../../shared/crew/portrait.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { validLivery } from '../platform/liveries.ts';
 import { courtRoster } from './courtRoster.ts';
 import { withTies } from './friendsDesk.ts';
 import { assignedPilots, PilotBerths, pilotTraffic } from './pilotTraffic.ts';
-import { pilotWalk, separation } from './pilotWalk.ts';
+import { pilotWalk, separation, type Position } from './pilotWalk.ts';
 
 // Use the same no-paint canvas as the human Company and orbit tests.
 globalThis.OffscreenCanvas = class {
   readonly getContext = () => ({ createImageData: () => ({ data: [] }) });
 } as unknown as typeof OffscreenCanvas;
-const { PilotCourt } = await import('./pilotCourt.ts');
+const { musters, PilotCourt, stopsOf } = await import('./pilotCourt.ts');
 const { PilotDeck } = await import('./pilotDeck.ts');
 const { DeckCompany } = await import('./deckCompany.ts');
 const { Keel } = await import('../mission/keel/keel.ts');
@@ -87,26 +88,51 @@ test('first sample uses the accounts clock, minor poll jitter does not move feet
   assert.equal(sample()?.watch.court[0]?.id, 'p1');
 });
 
-test('a pilot spends time on the bench and walks the same route back, without stepping across the corner', () => {
+test('a pilot wears what they chose for themselves, not their faction’s uniform', () => {
+  const looks = Array.from({ length: 500 }, (_unused, index) => commanderLook(index * 5399));
+  assert.ok(new Set(looks.map((look) => JSON.stringify(look))).size > 450);
+  for (const field of ['face', 'skin', 'hair', 'beard', 'color'] as const)
+    assert.equal(new Set(looks.map((look) => look[field])).size, options[field].length, field);
+  // The Militia fatigues are a recruit's issue, and nobody buys a faction's own attire.
+  assert.deepEqual([...new Set(looks.map((look) => look.outfit))].sort(), [0, 1, 2, 5, 6, 7, 8]);
+  assert.ok(looks.every((look) => look.headset === 0 && !look.officer));
+});
+
+test('a pilot walks to the bench once, without stepping across the corner, and stays there', () => {
   const seat = { x: 4, z: 6, yaw: 0, sit: true };
-  const route = pilotWalk(pilot(0), [{ x: 0, z: 0 }, { x: 0, z: 6 }, seat], seat)!;
-  let seated = false;
+  const corner = [{ x: 0, z: 0 }, { x: 0, z: 6 }, seat];
+  const route = pilotWalk(pilot(0), corner, seat, 0)!;
   let prior = route(0);
-  for (let i = 1; i <= 900; i++) {
+  let arrived = false;
+  for (let i = 1; i <= 2400; i++) {
     const next = route(i / 20);
     assert.ok(Math.abs(next.x) < 1e-6 || Math.abs(next.z - 6) < 1e-6);
     assert.ok(separation(next, prior) <= 0.12);
-    if (next.gesture === 'sit') {
-      seated = true;
-      assert.equal(next.walking, false);
-      assert.equal(separation(next, seat), 0);
-    }
+    assert.ok(next.distance >= prior.distance);
+    if (arrived) assert.ok(!next.walking && separation(next, seat) === 0);
+    arrived ||= separation(next, seat) === 0;
     prior = next;
   }
-  assert.ok(seated);
-  const replay = pilotWalk(pilot(0), [{ x: 0, z: 0 }, { x: 0, z: 6 }, seat], seat)!;
-  assert.deepEqual(route(851.86), replay(851.86));
+  assert.equal(prior.gesture, 'sit');
+  assert.deepEqual(route(51.86), pilotWalk(pilot(0), corner, seat, 0)!(51.86));
 });
+
+const ARRIVALS = { x: 0, z: 20 };
+/** Each of `crew` comes in at Arrivals, one a frame, to a court where nobody was. */
+function landed(
+  court: InstanceType<typeof PilotCourt>,
+  traffic: ReturnType<typeof present>,
+  player: Position,
+  guide = cityGuide({ blocks: [], people: [] }),
+) {
+  const steps = () => court.frame(traffic, guide, [], [], { yaw: 0, ...player });
+  const { court: crew } = traffic.watch;
+  traffic.watch = { ...traffic.watch, court: [] };
+  steps();
+  traffic.watch = { ...traffic.watch, court: crew };
+  for (let i = 1; i < crew.length; i++) steps();
+  return steps;
+}
 
 test('a real city wall diverts AI without changing player guidance, and visitors yield the last human place', () => {
   const blocks = [{ x: 0, z: 13, c: 1, s: 0, w: 5, d: 1 }];
@@ -115,10 +141,11 @@ test('a real city wall diverts AI without changing player guidance, and visitors
   const initial = guide.follow(player, 4);
   const visitors = new PilotCourt();
   const traffic = present([pilot(0)]);
+  const steps = landed(visitors, traffic, player, guide);
   let detour = false;
   for (let i = 0; i < 600; i++) {
     traffic.seconds = i / 20;
-    const [peer] = visitors.frame(traffic, guide, [], [], player);
+    const [peer] = steps();
     assert.ok(peer);
     assert.ok(clear(blocks, peer.x, peer.z));
     if (peer.z > 12.8 && peer.z < 13.2 && Math.abs(peer.x) > 2.8) detour = true;
@@ -130,41 +157,77 @@ test('a real city wall diverts AI without changing player guidance, and visitors
   assert.equal(visitors.frame(undefined, guide, [], [], player).length, 0);
 });
 
-test('a commander recalled halfway home departs from the same footstep on both sides of a corner', () => {
+test('a commander called away halfway sets off from the same footstep, turning on the spot first', () => {
   const end = { x: 9, z: 4, yaw: 0 };
-  const walk = pilotWalk(pilot(0), [{ x: 0, z: 0 }, { x: 0, z: 4 }, end], end)!;
-  const lengths = new Set<number>();
-  for (let i = 0; i < 800; i++) {
-    const time = i / 20;
+  const walk = pilotWalk(pilot(0), [{ x: 0, z: 0 }, { x: 0, z: 4 }, end], end, 0)!;
+  for (const time of [1.2, 2.4, 3.6, 5]) {
     const pose = walk(time);
-    if (!pose.walking) continue;
-    const leave = walk.leave(pose, time);
-    const first = leave(time)!;
-    assert.ok(separation(pose, first) < 1e-6);
-    const later = leave(time + 0.75)!;
-    assert.ok(later.along <= first.along && later.distance >= first.distance);
-    if (pose.along < walk(time - 0.02).along) lengths.add(Number(pose.x > 0));
+    assert.ok(pose.walking);
+    const back = { x: 0, z: -20, yaw: 0 };
+    const away = pilotWalk(pilot(0), [pose, back], back, time, pose)!;
+    const first = away(time);
+    assert.ok(separation(pose, first) < 1e-6 && Math.abs(first.yaw - pose.yaw) < 1e-6);
+    assert.equal(first.distance, pose.distance);
+    assert.ok(away(time + 2).walking && away(time + 2).distance > pose.distance);
   }
-  assert.equal(lengths.size, 2);
+});
+
+test('a pilot goes from each stop straight on to the next, and never back to Arrivals until they leave', () => {
+  for (const task of ['Visiting the market', 'Checking Sol Relay', 'On leave', 'Meeting the squad']) {
+    const traffic = present([pilot(3, task)]);
+    const steps = landed(new PilotCourt(), traffic, { x: 0, z: 30 });
+    const stood: Position[] = [];
+    let away = false;
+    for (let i = 0; i < 6000; i++) {
+      traffic.seconds = i / 10;
+      const [peer] = steps();
+      assert.ok(peer && !peer.sprint);
+      away ||= separation(peer, ARRIVALS) > 5;
+      if (away) assert.ok(separation(peer, ARRIVALS) > 3, task + ' at ' + traffic.seconds);
+      if (!peer.walking && away && !stood.some((spot) => separation(spot, peer) < 0.5)) stood.push(peer);
+    }
+    assert.ok(stood.length >= Math.min(3, stopsOf(pilot(3, task)).length), task + ' ' + stood.length);
+  }
+});
+
+test('squads meet in different parts of the city, and the members of one stand together', () => {
+  const meeting = (index: number, wing: string) => stopsOf({ ...pilot(index, 'Meeting the squad'), wing })[0]!;
+  const wings = Array.from({ length: 30 }, (_unused, i) => 'Rook ' + (i + 1));
+  const places = new Set(wings.map((wing) => musters.findIndex((place) => separation(place, meeting(1, wing)) < 1.31)));
+  assert.ok(places.size > 4 && !places.has(-1));
+  assert.ok(separation(meeting(1, 'Rook 1'), meeting(2, 'Rook 1')) < 2.61);
+});
+
+test('one bound for their ship walks to Arrivals once and is gone', () => {
+  const traffic = present([pilot(0)]);
+  const steps = landed(new PilotCourt(), traffic, { x: 0, z: 30 });
+  for (traffic.seconds = 0; traffic.seconds < 40; traffic.seconds += 0.1) assert.equal(steps().length, 1);
+  traffic.watch = { ...traffic.watch, court: [pilot(0, 'Returning to ship')] };
+  let here = true;
+  for (; traffic.seconds < 240; traffic.seconds += 0.1) {
+    const [peer] = steps();
+    assert.ok(here || !peer, 'nobody comes back');
+    here = !!peer;
+  }
+  assert.ok(!here);
 });
 
 test('all visitors can queue for one counter and start at distinct landing marks', () => {
-  const guide = cityGuide({ blocks: [], people: [] });
   const court = new PilotCourt();
   const player = { x: 5, z: 19, yaw: 0 };
   const crew = Array.from({ length: COURT_PLACES - 1 }, (_entry, i) => ({ ...pilot(i, 'Recruiting'), seed: 1 }));
   const traffic = present(crew);
-  const steps = () => court.frame(traffic, guide, [], [], player);
-  for (let i = 0; i < crew.length; i++) steps();
-  const landed = steps();
-  assert.equal(landed.length, crew.length);
-  for (const [index, pilot] of landed.entries()) {
-    for (const other of landed.slice(index + 1)) assert.ok(separation(pilot, other) > 0.8);
+  const steps = landed(court, traffic, player);
+  const first = steps();
+  assert.equal(first.length, crew.length);
+  for (const [index, pilot] of first.entries()) {
+    assert.ok(separation(pilot, ARRIVALS) <= 3.2);
+    for (const other of first.slice(index + 1)) assert.ok(separation(pilot, other) > 0.8);
   }
   const atCounter = new Map<string, { x: number; z: number }>();
   for (let i = 0; i < 240 && atCounter.size !== crew.length; i++) {
     traffic.seconds = i / 2;
-    for (const peer of steps()) if (!peer.walking && peer.along > 0) atCounter.set(peer.id, peer);
+    for (const peer of steps()) if (!peer.walking && separation(peer, ARRIVALS) > 5) atCounter.set(peer.id, peer);
   }
   assert.equal(atCounter.size, crew.length);
   for (const [id, pose] of atCounter) {
@@ -180,7 +243,7 @@ test('Inspect opens an AI record, never a username, and one nearby visitor answe
   const camera = lens([0, 1.65, 9], 0, 0, 0, Math.PI / 2);
   const peers = visitors.frame(traffic, guide, [], [], player, 'wave');
   assert.equal(peers[0]?.account, null);
-  assert.deepEqual(peers[0]?.look, fieldLook(0, 'Dorset'));
+  assert.deepEqual(peers[0]?.look, commanderLook(0));
   assert.deepEqual(courtUse(player, peers, [], camera, 16 / 9), {
     kind: 'inspect',
     id: 'ai:p0',
@@ -229,29 +292,34 @@ test('a visitor stands and walks away when a player takes their bench, staying o
   const [standing] = court.frame(traffic, guide, [], [seated], player);
   assert.ok(standing && standing.id === seated.id && !standing.gesture);
   assert.ok(separation(standing, seated) < 1e-6);
-  traffic.seconds += 1.5;
+  traffic.seconds += 2.5;
   const [leaving] = court.frame(traffic, guide, [], [seated], player);
   assert.ok(leaving?.walking && leaving.id === seated.id && separation(leaving, seated) > 1);
+  for (; traffic.seconds < 300; traffic.seconds += 0.5) {
+    const [peer] = court.frame(traffic, guide, [], [seated], player);
+    assert.ok(peer && (peer.walking || separation(peer, seated) > 0.84), 'nobody sits on a player');
+  }
 });
 
-test('arrivals enter from the pads and outgoing pilots retrace their route and relinquish Inspect', () => {
+test('arrivals enter from the pads, outgoing pilots walk off from where they stand and relinquish Inspect', () => {
   const guide = cityGuide({ blocks: [], people: [] });
   const court = new PilotCourt();
   const player = { x: 0, z: 9, yaw: 0 };
   const camera = lens([0, 1.65, 9], 0, 0, 0, Math.PI / 2);
+  const frame = (seconds: number) => court.frame(present([pilot(1)], seconds), guide, [], [], player);
   const [presently] = court.frame(present([pilot(0)], 8), guide, [], [], player);
-  const [enter, leave] = court.frame(present([pilot(1)], 8.1), guide, [], [], player);
+  const [enter, leave] = frame(8.1);
   assert.ok(presently && enter && leave);
   assert.equal(enter.id, 'ai:p1');
   assert.deepEqual(assignedPilots([enter, leave]), ['p1']);
-  assert.ok(separation(enter, { x: 0, z: 20 }) <= 2.75);
+  assert.ok(separation(presently, ARRIVALS) > 5, 'one already here is at their task');
+  assert.ok(separation(enter, ARRIVALS) <= 2.75);
   assert.ok(separation(leave, presently) < 1e-6);
   assert.notEqual(courtUse(player, [leave], [], camera, 16 / 9)?.kind, 'inspect');
-  const [fresh, going] = court.frame(present([pilot(1)], 11), guide, [], [], player);
-  assert.ok(fresh && going && going.z > leave.z && fresh.walking);
-  const arrived = court.frame(present([pilot(1)], 19), guide, [], [], player);
+  const [fresh, going] = frame(12);
+  assert.ok(fresh && going && separation(going, ARRIVALS) < separation(leave, ARRIVALS) && fresh.walking);
   assert.deepEqual(
-    arrived.map((peer) => peer.id),
+    frame(30).map((peer) => peer.id),
     ['ai:p1'],
   );
 });
@@ -275,23 +343,37 @@ test('a block ends every projection including any pending departure without wait
 });
 
 test('deck movements clear the chart and narrow pressure jambs, Company places always take priority', () => {
+  const tasks = ['At the chart', 'Standing by', 'Checking equipment', 'At the pads'];
   const visitors = new PilotDeck();
-  for (const task of ['At the chart', 'Standing by', 'Checking equipment', 'At the pads']) {
-    const traffic = present(Array.from({ length: 4 }, (_unused, i) => pilot(i, task)));
-    for (let i = 0; i < 1500; i++) {
-      traffic.seconds = i / 20;
+  const crew = (task: string) => Array.from({ length: 4 }, (_unused, i) => pilot(i, task));
+  // Every task after every other, and the first of them from the door.
+  const order = tasks.flatMap((task) => tasks.flatMap((next) => (next === task ? [] : [task, next])));
+  const traffic = present(crew(order[0]!));
+  visitors.occupants({ ...traffic, watch: { ...traffic.watch, party: [] } }, [], 0);
+  let prior = new Map<string, Position>();
+  for (const [turn, task] of order.entries()) {
+    traffic.watch = { ...traffic.watch, party: crew(task) };
+    const walked = new Map<string, number>();
+    for (let i = 1; i <= 700; i++) {
+      traffic.seconds = turn * 35 + i / 20;
       const people = visitors.occupants(traffic, [], 0);
       assert.equal(people.length, 3);
-      for (const { x, z } of people) {
+      for (const { id, x, z } of people) {
         if (z < -6.6) {
           const radius = Math.hypot(x, z + 11.8);
-          assert.ok(radius >= 1.91 && radius <= 5.48);
+          assert.ok(radius >= 1.91 && radius <= 5.48, `${id} to ${task}: ${x},${z}`);
         } else if (z < -4.7) assert.ok(Math.abs(x) < 1.27);
+        const step = separation(prior.get(id) ?? { x, z }, { x, z });
+        assert.ok(step < 0.15, `${id} jumps to ${task}`);
+        walked.set(id, (walked.get(id) ?? 0) + step);
       }
+      prior = new Map(people.map((each) => [each.id, each]));
     }
-    assert.equal(visitors.occupants(traffic, [], 2).length, 1);
-    assert.equal(visitors.occupants(traffic, [], 3).length, 0);
+    for (const metres of walked.values()) assert.ok(metres < 25, 'one walk, not one after another');
+    for (const { walking } of visitors.occupants(traffic, [], 0)) assert.ok(!walking);
   }
+  assert.equal(visitors.occupants(traffic, [], 2).length, 1);
+  assert.equal(visitors.occupants(traffic, [], 3).length, 0);
 });
 
 test('a solo commander can host a pilot on deck without a Company socket or leadership transfer', () => {

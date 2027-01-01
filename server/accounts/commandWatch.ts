@@ -2,10 +2,18 @@ import { currentLessons } from './commandLessons.ts';
 import { issue } from './commandLaunch.ts';
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
-import { describePlan, type Connection, type Contact, type Pilot, type Watch } from '../../shared/commanders.ts';
+import {
+  describePlan,
+  type Connection,
+  type Contact,
+  type Lead,
+  type Pilot,
+  type Watch,
+} from '../../shared/commanders.ts';
 import { closeHost, hostRelief } from './hostRelief.ts';
 import { affinity, orders } from './commandOrders.ts';
 import { lease, reserve } from './commandDuty.ts';
+import { leading, leadOf, tellLead } from './commandLead.ts';
 import { references } from './commandReferences.ts';
 import { currentFlight } from './commandFlights.ts';
 import { companyOf } from './companies.ts';
@@ -13,6 +21,7 @@ import { aboard, locations, pilot, population, roll } from './commandPopulation.
 import { validPilot } from './commandRecords.ts';
 import { speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
+import type { Foundry } from '../../shared/armory.ts';
 import { COURT_PLACES, ORBIT_PLACES, savedGame, SLOTS } from '../../shared/rooms/roomNames.ts';
 import { HOUR, MINUTE } from './limits.ts';
 
@@ -41,19 +50,28 @@ interface Duty {
   automatic: number;
   since: number;
   until: number;
+  plan: string | null;
 }
 
 const defaults: Preferences = { fill: 0, radio: 1, invites: 1, regiment: '', asked: 0 };
 // Resolve these replies from the current agreement. A saved sentence can contradict a later
 // cancellation, a settled mission or the expiry of the plan.
 const planReply = '@agreement';
-function lastReply(tie: Tie | undefined, now: number) {
+const leadReply = '@lead';
+function lastReply(tie: Tie | undefined, now: number, lead?: Lead) {
   if (!tie || tie.muted || tie.bond === 'blocked' || (tie.invited && tie.invited <= now)) return '';
+  if (tie.line === leadReply) return lead?.by === tie.pilot ? tellLead(lead) : '';
   if (tie.line !== planReply) return tie.line;
   const plan = tie.feeling?.promise;
   return plan ? describePlan(plan) + '. ' + (tie.feeling?.outcome ?? 'Still up for it?') : '';
 }
 
+/** A part of the file of the commander the player is as, in the location query below. */
+const ofFile = (part: string) =>
+  `(SELECT CASE WHEN json_valid(body) THEN json_extract(body, '$.${part}') END FROM saves WHERE account_id = ?1
+     AND game = json_extract(?4, '$[' || coalesce(
+       (SELECT slot FROM places WHERE account_id = ?1 AND slot >= 0 AND until > ?2),
+       (SELECT slot FROM orbits WHERE account_id = ?1 AND slot >= 0 AND until > ?2), 0) || ']'))`;
 const slots = JSON.stringify(Array.from({ length: SLOTS }, (_unused, index) => savedGame(index)));
 
 export async function desk(database: Db, own: string, now: number) {
@@ -71,15 +89,16 @@ export async function desk(database: Db, own: string, now: number) {
         berths: number;
         excluded: string;
         deployed: string | null;
-        pledge: string | null;
+        pledge: Foundry | null;
+        credits: number | null;
       }
   >([
     database.prepare('SELECT * FROM command_preferences WHERE account_id = ?1').bind(own),
     database.prepare('SELECT * FROM command_contacts WHERE account_id = ?1').bind(own),
     database
       .prepare(
-        `SELECT pilot, owner, automatic, since, until FROM command_duty WHERE until > ?1
-       UNION ALL SELECT value AS pilot, '' AS owner, 0 AS automatic, 0 AS since, until
+        `SELECT pilot, owner, automatic, since, until, plan FROM command_duty WHERE until > ?1
+       UNION ALL SELECT value AS pilot, '' AS owner, 0 AS automatic, 0 AS since, until, NULL AS plan
          FROM command_flights, json_each(command_flights.pilots)
          WHERE until > ?1 AND value NOT IN (SELECT pilot FROM command_duty WHERE until > ?1)
        ORDER BY automatic, since, pilot`,
@@ -94,9 +113,7 @@ export async function desk(database: Db, own: string, now: number) {
            (SELECT copy FROM places WHERE account_id = ?1 AND until > ?2)) AS people,
         (SELECT count(DISTINCT place) FROM orbits WHERE until > ?2 AND (planet, copy) =
            (SELECT planet, copy FROM orbits WHERE account_id = ?1 AND until > ?2)) AS berths,
-        (SELECT CASE WHEN json_valid(body) THEN json_extract(body, '$.pledge') END FROM saves WHERE account_id = ?1 AND game = json_extract(?4, '$[' ||
-           coalesce((SELECT slot FROM places WHERE account_id = ?1 AND slot >= 0 AND until > ?2),
-           (SELECT slot FROM orbits WHERE account_id = ?1 AND slot >= 0 AND until > ?2), 0) || ']')) AS pledge,
+        ${ofFile('pledge')} AS pledge, ${ofFile('haul.bank.credits')} AS credits,
         (SELECT (SELECT json_group_array(value) FROM json_each(flight.pilots)
            WHERE value NOT IN (SELECT value FROM json_each(flight.inactive)))
            FROM command_flights AS flight WHERE ${currentFlight} ORDER BY flight.until DESC, flight.receipt DESC LIMIT 1) AS deployed,
@@ -281,7 +298,16 @@ export async function watch(database: Db, own: string, now: number, named = true
   // are present for everyone in a copy, including the speakers on its radio.
   const court = where.court.slice(0, Math.max(0, COURT_PLACES - here.people)).filter(visible);
   const orbit = where.orbit.slice(0, Math.max(0, ORBIT_PLACES - here.berths)).filter(visible);
-  const party = assigned.map((seat) => aboard(people[Number(seat.pilot.slice(1))]!, now, planet));
+  // In the field there is nothing to plan, and the next is planned once this one is settled.
+  const planner = { pledge: here.pledge, credits: here.credits ?? 0 };
+  const lead =
+    leader === own && here.deployed === null
+      ? await leadOf(database, own, planner, assigned, ties, records, now)
+      : undefined;
+  const party = assigned.map((seat) => {
+    const person = aboard(people[Number(seat.pilot.slice(1))]!, now, planet);
+    return seat.pilot === lead?.by ? { ...person, task: lead.ready ? 'At the pads' : 'At the chart' } : person;
+  });
   const deployed =
     here.deployed === null
       ? undefined
@@ -327,7 +353,7 @@ export async function watch(database: Db, own: string, now: number, named = true
       ...(tie?.feeling && { connection: tie.feeling }),
       ...(approach && { approach }),
       ...(report && { reference: report > 0 ? 'endorsed' : 'wary' }),
-      line: lastReply(tie, now),
+      line: lastReply(tie, now, lead),
       auxiliary: !!tie?.auxiliary,
       muted,
     };
@@ -338,6 +364,7 @@ export async function watch(database: Db, own: string, now: number, named = true
     court,
     orbit,
     party,
+    ...(lead && { lead }),
     ...(deployed && { deployed }),
     contacts,
     leader: leader === own,
@@ -461,6 +488,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         if (leader !== own) return 'Only the leader can dismiss a crew.';
         edits.push(release(), set("invited = 0, line = '', cooldown = ?3", now + HOUR));
         break;
+      case 'answer':
       case 'invite': {
         if (view.here.deployed !== null) return 'Wait until your squad is back on deck.';
         if (leader !== own || view.excluded.has(id)) return 'This crew cannot accept that invitation.';
@@ -469,7 +497,9 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         const replace = assigned.length >= free ? assigned.findLast((seat) => seat.automatic) : undefined;
         if (assigned.length >= free && !replace) return 'The Company is full.';
         const spot = edits.length;
-        edits.push(reserve(database, own, id, now, false, free, replace?.pilot));
+        // Their run, their plan.
+        const leads = verb === 'answer' || (tie?.invited ?? 0) > now;
+        edits.push(reserve(database, own, id, now, false, free, replace?.pilot, '', leads));
         const confirmed = 'EXISTS (SELECT 1 FROM command_duty WHERE owner = ?1 AND pilot = ?2 AND automatic = 0)';
         if (replace)
           edits.push(
@@ -480,10 +510,10 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
         edits.push(
           database
             .prepare(
-              "UPDATE command_contacts SET invited = 0, line = 'I’ll meet you at the pads.' WHERE account_id = ?1 AND pilot = ?2 AND " +
+              'UPDATE command_contacts SET invited = 0, line = ?3 WHERE account_id = ?1 AND pilot = ?2 AND ' +
                 confirmed,
             )
-            .bind(own, id),
+            .bind(own, id, leads ? leadReply : 'I’ll meet you at the pads.'),
         );
         const result = await database.batch(edits);
         return result[spot]?.meta.changes ? null : 'That spot has already been taken.';
@@ -509,7 +539,14 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
           const feeling = tie?.feeling;
           const plan = feeling?.promise;
           const memory = reminisce(feeling, tie?.line ?? '', tie?.memory ?? '');
-          const reply = person.online && verb === 'plan' && plan ? planReply : speak(person, verb, now, memory);
+          const reply =
+            verb !== 'plan' || !person.online
+              ? speak(person, verb, now, memory)
+              : leader === own && leading(assigned)?.pilot === id
+                ? leadReply
+                : plan
+                  ? planReply
+                  : speak(person, verb, now, memory);
           edits.push(set('line = ?3, invited = CASE WHEN invited <= ?4 THEN 0 ELSE invited END', reply, now));
         }
         break;

@@ -54,7 +54,7 @@ test('Voss brings the same soldier and kit through a contested issue, room pay, 
     .bind(hour, JSON.stringify(fleet))
     .run();
   await database
-    .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+    .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
     .bind(pilot, id, now, now + 2 * HOUR)
     .run();
   const read = async () => {
@@ -360,7 +360,7 @@ test('a damaged ship keeps its payment through a sweep, repairs and relaunches o
     .run();
   for (const pilot of ['p0', 'p1']) {
     await database
-      .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+      .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
       .bind(pilot, id, now, now + 5 * HOUR)
       .run();
   }

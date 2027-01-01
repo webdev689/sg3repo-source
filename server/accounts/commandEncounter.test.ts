@@ -80,7 +80,7 @@ test('paid room evidence builds the same personal history across a sweep without
   const file = { alias: 'Ada', pledge: 'Jovian', intro: { seed: 42 } };
   assert.ok(await keepSave(database, id, game, JSON.stringify(file), now, true));
   await database
-    .prepare("INSERT INTO command_duty VALUES('p7',?1,0,?2,?3)")
+    .prepare("INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES('p7',?1,0,?2,?3)")
     .bind(id, now, now + 60 * HOUR)
     .run();
   await population(database, now);

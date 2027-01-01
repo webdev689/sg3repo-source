@@ -36,7 +36,7 @@ async function crew() {
     .bind(hour, JSON.stringify(fleet))
     .run();
   await database
-    .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+    .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
     .bind(pilot, id, clock.now - 1, clock.now + 10 * HOUR)
     .run();
   const read = async (extra: object = {}) => {

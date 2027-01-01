@@ -4,7 +4,7 @@ import { archive, learnReturn, prepareDiscovery, rehearseFlight, rememberKit } f
 import type { PatternBook } from './commandHabits.ts';
 import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
-import { challenges, type Pilot, POPULATION } from '../../shared/commanders.ts';
+import { challenges, onCourt, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { FACTIONS } from '../../shared/war/territory.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
@@ -152,7 +152,13 @@ const groupOf = (index: number) => groups[slotOf(index) % groups.length]!;
 const awake = (index: number, hour: number) =>
   (hour + roll(slotOf(index) + 7) + (index % 4)) % 24 < 12 + (seedOf(index) % 7);
 
-function posting(index: number, hour: number, fronts: readonly Front[], lastSite: string, record: RecordOfService) {
+export function posting(
+  index: number,
+  hour: number,
+  fronts: readonly Front[],
+  lastSite: string,
+  record: RecordOfService,
+) {
   const person = record.temper!;
   const plan = policy(record, hour);
   const report = belief(record, hour);
@@ -180,7 +186,7 @@ function posting(index: number, hour: number, fronts: readonly Front[], lastSite
   return target;
 }
 
-function grade(index: number, record: RecordOfService, hour: number) {
+export function grade(index: number, record: RecordOfService, hour: number) {
   const ceiling = hardestAt(careerOf(record.xp).level);
   const danger = risk(disposition(index, record)) + policy(record, hour).danger;
   return Math.max(0, Math.min(ceiling, 1 + danger + Math.floor(record.kit / 2) - Number(record.losses > 0)));
@@ -518,15 +524,6 @@ export async function population(database: Db, now: number) {
   throw Error('Population changed during the watch.');
 }
 
-export const onCourt = [
-  'Visiting the market',
-  'Recruiting',
-  'Checking Sol Relay',
-  'On leave',
-  'Returning to ship',
-  'Meeting the squad',
-  'Paying respects',
-];
 const deck = ['Checking equipment', 'At the chart', 'Standing by', 'At the pads'];
 const cycle = (seed: number, now: number) => Math.floor((now / 1000 + (seed % 241)) / 117);
 
@@ -587,7 +584,9 @@ export function locations(people: Pilot[], planet: string, now: number, courtCop
     const shift = cycle(person.seed, now);
     const visit = roll(person.seed + Math.floor(shift / 6));
     if (person.task !== 'On station' && visit % 11 === 0) {
-      const task = onCourt[roll(person.seed + shift) % onCourt.length]!;
+      // They go back to their ship once, at the end of the visit.
+      const errands = onCourt.length - 1;
+      const task = onCourt[shift % 6 === 5 ? errands : roll(person.seed + shift) % errands]!;
       court.push({ ...person, task, planet: 'Raum', listing: '' });
     } else if (person.planet.toLowerCase() === port) {
       orbit.push({ ...person, planet });

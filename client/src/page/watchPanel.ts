@@ -6,6 +6,7 @@ import {
   describePlan,
   describeTactics,
   type Contact,
+  type Lead,
   type Pilot,
   type Watch,
 } from '../../../shared/commanders.ts';
@@ -35,12 +36,12 @@ function roster(row: Contact, detail: string) {
   return `<button class="soBanner${state}" type="button" data-player="ai:${text(row.id)}" aria-controls="soCard" aria-haspopup="dialog">${banner(row, detail)}</button>`;
 }
 
-function relation(row: Contact) {
+function relation(row: Contact, lead?: Lead) {
   if (row.bond === 'blocked') return 'Blocked';
   if (row.bond === 'request') return 'Friend request';
   if (row.invited) return 'Deployment invitation';
   if (row.task === 'In the field') return row.task;
-  if (row.assigned) return 'Assigned · ' + row.role;
+  if (row.assigned) return (row.id === lead?.by ? 'Leading · ' : 'Assigned · ') + row.role;
   if (row.auxiliary) return 'Union auxiliary';
   if (row.muted) return 'Muted';
   if (row.shared) return row.shared + ' together · ' + (row.online ? row.task : 'Off duty');
@@ -71,7 +72,13 @@ function options(data: Watch, row: Contact): Option[] {
   if (data.leader) {
     if (row.assigned) choices.push(['dismiss', 'Dismiss from squad']);
     else if (!data.deployed && (row.invited || (row.available ?? row.online)))
-      choices.push(['invite', row.invited ? 'Accept deployment' : row.listing ? 'Answer listing' : 'Invite to squad']);
+      choices.push(
+        row.invited
+          ? ['invite', 'Accept deployment']
+          : row.listing
+            ? ['answer', 'Answer listing']
+            : ['invite', 'Invite to squad'],
+      );
   }
   if (row.invited) choices.push(['pass', 'Decline deployment']);
   if (row.bond === 'request') choices.push(['friend', 'Accept friend request'], ['decline', 'Decline request']);
@@ -153,7 +160,7 @@ export function watchList(data: SocialView, key: SocialGroup) {
           : 'The leader manages AI assignments.';
     return (
       `${heading('AI contacts')}<div class="soBoard"><div class="soMore">${controls.join('')}</div><p>${hint}</p>${status}<p role="status" data-watch-status></p></div>` +
-      contacts.map((row) => roster(row, relation(row))).join('')
+      contacts.map((row) => roster(row, relation(row, watch.lead))).join('')
     );
   }
   const active = watch.contacts.filter((row) => row.bond !== 'blocked');
@@ -162,7 +169,7 @@ export function watchList(data: SocialView, key: SocialGroup) {
   const units = active.filter((row) => row.union === watch.union || row.auxiliary);
   const union = watch.union
     ? heading(watch.union + ' · AI Union') +
-      units.map((row) => roster(row, row.auxiliary ? 'Auxiliary' : relation(row))).join('')
+      units.map((row) => roster(row, row.auxiliary ? 'Auxiliary' : relation(row, watch.lead))).join('')
     : `${heading('AI Unions')}<div class="soBoard"><p>${named ? 'Select a commander to join their Union.' : 'Name your account in Settings to join.'}</p></div>`;
   const empty = '<div class="soBoard"><p>No AI wings recruiting.</p></div>';
   return heading('AI departures') + (offers.join('') || empty) + union;

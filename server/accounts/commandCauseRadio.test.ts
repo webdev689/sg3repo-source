@@ -46,7 +46,7 @@ test('the attached Company reads real paired evidence, keeps private reports sep
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   for (const person of ['p227', 'p226'])
     await database
-      .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+      .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
       .bind(person, id, clock.now - 1, clock.now + HOUR)
       .run();
   const poll = async (post: object = {}) => {

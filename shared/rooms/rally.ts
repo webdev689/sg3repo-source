@@ -281,7 +281,8 @@ const metres = (value: unknown): value is number => typeof value === 'number' &&
 const spotOf = (value: unknown): Spot | null =>
   crewRow(value) && metres(value['x']) && metres(value['z']) ? { x: value['x'], z: value['z'] } : null;
 
-function flightOf(value: unknown): Flight | null {
+/** A flight somebody could ask for, or null. */
+export function flightOf(value: unknown): Flight | null {
   if (!crewRow(value)) return null;
   const { at, kind, level, drop } = value;
   if (typeof at !== 'string' || !hasGround(at) || !KINDS.includes(kind) || !whole(level, 4)) return null;

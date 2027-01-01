@@ -305,25 +305,40 @@ export class CourtGuide {
     }
     return turns;
   }
-  /** One reverse tree serves the entire visiting watch. Use a separate guide so these lookups never
-   * change the player's active destination, cursor or last corner. The root belongs on a half-metre tile. */
+  /** The open half-metre tile nearest `from` that a body there can step to. */
+  private tile(from: CourtPoint) {
+    const open = this.occupancy(),
+      here = cell(from.x, from.z);
+    let [best, range] = [from, Infinity];
+    for (let x = -2; x <= 2; x++)
+      for (let z = -2; z <= 2; z++) {
+        const spot = point(here + x + z * width),
+          away = distance(from, spot);
+        if (open[here + x + z * width] && away < range && this.free(from, spot)) [best, range] = [spot, away];
+      }
+    return best;
+  }
+  /** One reverse tree from `origin` serves every walk that sets off there. Use a separate guide so these lookups never
+   * change the player's active destination, cursor or last corner. */
   pathsFrom(origin: CourtPoint) {
     const guide = new CourtGuide(this.clear, this.stops);
     guide.tiles = this.occupancy();
-    guide.prepare([origin]);
+    guide.prepare([this.tile(origin)]);
     return (goal: CourtPoint, start?: CourtPoint): CourtPoint[] => {
       if (!this.clear(goal.x, goal.z)) return [];
-      const path = guide.route(goal).reverse();
+      const path = guide.route(goal);
+      // The player's local step handles narrow obstacles. Visitors sample whole segments, so verify even the short
+      // edges between neighbouring grid centres, and in the route's own direction: grazing a rail can fail in reverse.
+      for (let i = 1; i < path.length; i++) if (!this.free(path[i - 1]!, path[i]!)) return [];
+      path.reverse();
       // Leave each landing mark in its own lane where the first corner is reachable. Otherwise
       // go by the tree root. Validate both alternatives with the same sweep used on the street.
       if (start && path.length) {
         if (!this.clear(start.x, start.z)) return [];
         if (path[1] && this.free(start, path[1])) path[0] = start;
-        else path.unshift(start);
+        else if (this.free(start, path[0]!)) path.unshift(start);
+        else return [];
       }
-      // The player's local step handles narrow obstacles. Visitors sample whole segments, so verify
-      // even the short edges between neighbouring grid centres before accepting a path.
-      for (let i = 1; i < path.length; i++) if (!this.free(path[i - 1]!, path[i]!)) return [];
       return path;
     };
   }

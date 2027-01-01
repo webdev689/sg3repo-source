@@ -23,7 +23,7 @@ async function company() {
       .bind(id, now - 1, JSON.stringify({ condition: 'medic', state: 'agreed', difficulty: 'Hard' }))
       .run();
     await database
-      .prepare("INSERT INTO command_duty VALUES(?1,'Ada',0,?2,?3)")
+      .prepare("INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,'Ada',0,?2,?3)")
       .bind(id, now - 1, now + HOUR)
       .run();
   }

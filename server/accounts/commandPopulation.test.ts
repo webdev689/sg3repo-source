@@ -1,6 +1,7 @@
 import { sweep } from './housekeeping.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { onCourt } from '../../shared/commanders.ts';
 import { sent, sortie, now } from '../../shared/crew/crewForTests.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
@@ -46,6 +47,24 @@ test('500 unique pilots rotate through a week of fronts and patrols without occu
   assert.ok(first.filter((row, index) => row.sorties > totals[index]!).length > 450);
   assert.ok(first.some((row) => row.crew.some(([due]) => due > 0)));
   assert.ok(first.some((row) => row.trust > 0));
+});
+
+test('a visitor to Sol Court goes back to their ship once, as the last thing they do there', () => {
+  const fleet = startWatch().map((record, index) => pilot(index, record, now));
+  const homeward = onCourt.at(-1);
+  let before = new Map<string, string>();
+  let went = 0;
+  let stayed = 0;
+  for (let time = now; time < now + 2 * HOUR; time += 117_000) {
+    const { court } = locations(fleet, 'Raum', time, 1, 0);
+    for (const { id, task } of court) {
+      went += Number(task === homeward);
+      stayed += Number(before.has(id) && before.get(id) !== homeward);
+      if (before.get(id) === homeward) assert.notEqual(task, homeward);
+    }
+    before = new Map(court.map((each) => [each.id, each.task]));
+  }
+  assert.ok(went > 20 && stayed > went * 3);
 });
 
 test('competing hourly workers advance once and leave faction tallies, ballots and player earnings alone', async () => {
@@ -234,7 +253,7 @@ test('a late payment and two human witnesses advance one pilot once, including a
   const ben = await account('Ben');
   const age = now + 10 * 24 * HOUR;
   await database
-    .prepare("INSERT INTO command_duty VALUES ('p7', ?1, 0, ?2, ?3)")
+    .prepare("INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES('p7', ?1, 0, ?2, ?3)")
     .bind(ada, now, age + 4 * HOUR)
     .run();
   const before = (await population(database, age))[7]!;

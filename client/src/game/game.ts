@@ -244,7 +244,7 @@ export async function runGame(
     ...{ platform, shell, guns: Arms.guns, squad, war, landed, line: lines.mission },
     load: () => startField(device, layers, stamps, !!squad, director),
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
-    ...{ chart: galaxy, rejoin: () => link.rejoin() },
+    ...{ chart: galaxy, rejoin: () => link.rejoin(), watch: () => social?.ties?.watch },
     settled,
     pending: (receipt) => settlement?.watch(slot(), receipt),
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },

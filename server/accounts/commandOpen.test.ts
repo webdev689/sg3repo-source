@@ -27,7 +27,7 @@ async function channel() {
     const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
     const join = async (pilot: number) => {
       await database
-        .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+        .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
         .bind('p' + pilot, id, clock.now - 1, clock.now + HOUR)
         .run();
     };

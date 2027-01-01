@@ -24,6 +24,7 @@ import { pilotNames, population, roll } from './commandPopulation.ts';
 import { activePilot } from './commandFlights.ts';
 import { recruit } from './commandRecruit.ts';
 import { reserve } from './commandDuty.ts';
+import { tellLead } from './commandLead.ts';
 import { watch } from './commandWatch.ts';
 import type { Db } from './database.ts';
 
@@ -205,7 +206,11 @@ export async function radio(
   const direct = target ? eligible.find((person) => person.name.toLowerCase() === target) : undefined;
   if (target && !direct && !spoken) return previous;
   const priorPilot = prior && eligible.find((person) => person.id === prior.pilot);
-  let speaker = direct ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
+  // Asked where the squad is going, whoever plans it answers.
+  const { lead } = roster;
+  const planner =
+    lead && answer && intent(answer.text) === 'place' ? eligible.find((person) => person.id === lead.by) : undefined;
+  let speaker = direct ?? planner ?? priorPilot ?? pool[roll(seed + window) % pool.length]!;
   let peer: Pilot | undefined;
   let phase: 0 | 1 | 2 | null = null;
   let pair: string | null = null;
@@ -276,8 +281,8 @@ export async function radio(
     if (personal && turn?.thread.topic === 'cancel' && !direct && !priorPilot && eligible.length > 1) {
       reply = 'Which pilot? Use @ and their callsign to cancel a plan.';
     } else {
-      reply = turn?.text ?? answerTo(speaker, now, intent(prompt), channel);
-      context = turn ? JSON.stringify(turn.thread) : null;
+      reply = speaker === planner ? tellLead(lead!) : (turn?.text ?? answerTo(speaker, now, intent(prompt), channel));
+      context = turn && speaker !== planner ? JSON.stringify(turn.thread) : null;
     }
   } else if (returning) {
     speaker = returning;
