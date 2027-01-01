@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readChatFeed } from '../../shared/chat.ts';
 import { encodePlan } from '../../shared/commandPlan.ts';
 import { accounts } from './accountsForTests.ts';
-import { startWatch } from './commandPopulation.ts';
+import { population, startWatch } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 import { causeBook, compareTrial } from './commandCause.ts';
 import { converse, notebook, validNotebook, initiate, exchange } from './commandOpen.ts';
@@ -40,8 +40,15 @@ test('the attached Company reads real paired evidence, keeps private reports sep
       alive: true,
     }));
   }
-  const original = JSON.stringify(fleet);
-  await database.prepare('INSERT INTO command_population(id,hour,body) VALUES(1,?1,?2)').bind(h, original).run();
+  await database
+    .prepare('INSERT INTO command_population(id,hour,body) VALUES(1,?1,?2)')
+    .bind(h, JSON.stringify(fleet))
+    .run();
+  const kept = async () =>
+    (await database.prepare('SELECT body FROM command_population').first<{ body: string }>())!.body;
+  // The first read opens the Unions' register with a round of its own. What is said after it changes nothing.
+  await population(database, clock.now);
+  const original = await kept();
   const token = await named('Quill');
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
   for (const person of ['p227', 'p226'])
@@ -99,10 +106,7 @@ test('the attached Company reads real paired evidence, keeps private reports sep
   await say('@Voss forget our chats');
   assert.equal(await rows('command_notebooks'), 0);
   for (const table of ['command_actions', 'command_conversations', 'earnings']) assert.equal(await rows(table), 0);
-  assert.equal(
-    (await database.prepare('SELECT body FROM command_population').first<{ body: string }>())!.body,
-    original,
-  );
+  assert.equal(await kept(), original);
 });
 test('a missing premise can open a private question once and no graph is shared as a lesson', () => {
   const book = notebook(),
