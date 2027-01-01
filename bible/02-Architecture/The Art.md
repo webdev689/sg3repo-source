@@ -84,9 +84,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
 - **The trees** are ChatGPT's: `tools/stargrim/tree_sheets.txt` holds four of each kind (green, dead and Axis) for the
   missions and four copper ones with lamps for Sol Court, and `derive_trees.py` unpacks them into two sheets. The
   herbarium still holds the other nine plants, and Sol Court's own sheet all else in it.
-- **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
-  `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
-  ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.
+- **The opening's film and score** ship together in `opening-pixel`. The film is silent VP9 at 384 × 216 and 25 fps,
+  with "PRESS START" drawn into the title ([[The Opening Film Always Plays]]). Take 2 is a separate Vorbis file.
+  The deploy can stage either file alone. The original `opening` pack still supplies the two fonts and their licences.
 - **Freesound's picks** are files of the table too, `freesound/<cue>`, which the `freesound` workflow puts into the
   bucket itself ([[Picking Sounds on Freesound]]).
 - **Kept though nothing shows them**, until the owner says otherwise: two fonts and the seals of the pause menu, and the
