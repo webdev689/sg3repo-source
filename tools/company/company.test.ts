@@ -121,7 +121,13 @@ test('a menu takes the player’s hands off their soldier and stops nothing, for
     intro = { seed: 7, vessel: 'Lark', livery: 12, rack: 0, commander: true };
   const file = fileOf({ alias: 'Quill', pledge: 'Jovian', intro, haul: { bank: balance, field: balance } });
   const play = shared(ben.link, ben.rules, start, 1, file);
-  assert.deepEqual(play.company, { seat: 1, names: ['Harrow', 'Quill'], owners: [0, 1], level: 1 });
+  assert.deepEqual(play.company, {
+    seat: 1,
+    names: ['Harrow', 'Quill'],
+    badges: [{ level: 1 }, { level: 1 }],
+    owners: [0, 1],
+    level: 1,
+  });
   ada.link.lands(ada.rules, land);
   assert.equal(play.land(land, { assist: false, story: false, steady: false }), 4242);
   ben.play = play;
