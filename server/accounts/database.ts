@@ -55,9 +55,17 @@ export async function keepBeside(
        ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
     .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion);
-  const kept =
-    together || mission
-      ? (await database.batch([write, ...(together ? [together] : []), ...(mission ? [mission] : [])]))[0]!
-      : await write.run();
-  return kept.meta.changes > 0;
+  const own = together ? [write, together] : [write];
+  const alone = async () => (together ? (await database.batch(own))[0]! : await write.run());
+  if (!mission) return (await alone()).meta.changes > 0;
+  try {
+    return (await database.batch([...own, mission]))[0]!.meta.changes > 0;
+  } catch (error) {
+    // The Union's record never holds up the pay, which is kept without it. The record is then tried once by itself, as
+    // an outage may have passed. Had the first batch gone in after all, nothing is written twice: `before` is stale.
+    console.error("A mission's Union record could not go in with its pay:", error);
+    const kept = (await alone()).meta.changes > 0;
+    if (kept) await mission.run().catch((again: unknown) => console.error('The Union record is let go:', again));
+    return kept;
+  }
 }
