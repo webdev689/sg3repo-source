@@ -1,7 +1,7 @@
 import type { Paused } from '../platform/messages.ts';
 import { unionName } from '../platform/unionTags.ts';
 import type { UnionRecord, UnionChoice } from '../platform/union.ts';
-import { factionGlyph } from './starfarerArt.ts';
+import { drawCommanderFace, factionGlyph } from './starfarerArt.ts';
 import { badge } from './unionArt.ts';
 import { metric, text } from './unionDesk.ts';
 
@@ -246,6 +246,11 @@ export function unionFields(panel: HTMLElement, slot: number, run: Paused | null
   if (run)
     for (const label of panel.querySelectorAll('[data-alias]'))
       label.textContent = run.anonymous ? 'Commander' : unionName(run.alias, own?.tag);
+  // The portrait beside the figure wears the coat the figure does.
+  const coat = own?.outfit ? own.sigil : undefined;
+  if (run?.commanderLook)
+    for (const face of panel.querySelectorAll<HTMLCanvasElement>('[data-command-face]'))
+      drawCommanderFace(face, run.commanderLook, coat).catch(() => undefined);
 }
 
 export function unionChoice(target: Element): UnionChoice | undefined {

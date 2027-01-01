@@ -1,7 +1,7 @@
 // Cut for the Commander rig. The jacket is in torso rows, the sleeves and trousers in joint space.
 import { courtCut } from '../../../../shared/crew/look.ts';
+import { colour, palette } from '../../platform/cloth.ts';
 import type { Garment } from './attire.ts';
-import { colour, palette } from './militia.ts';
 
 const { abs, round } = Math;
 const web = palette('080a0e 11151d 191f28 252b32 373e47 555d61 757c7b 9da2a0');

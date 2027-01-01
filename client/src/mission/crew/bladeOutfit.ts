@@ -1,3 +1,4 @@
+import type { Sigil } from '../../../../shared/union/types.ts';
 import type { Rig, Uniform, Vec } from './native.ts';
 import { ordnancePack } from './ordnancePack.ts';
 import { fabrics, type character } from './uniform.ts';
@@ -18,8 +19,14 @@ function equipmentEdge(pixels: Uint32Array, tags: Uint8Array, i: number) {
 /** Honorblade ships finished cels. The bake registers three independent
  * body landmarks against the standing cel, including the airborne frames.
  * Keep its limb silhouettes and grips, fitting the live coat between them. */
-export function bladeOutfit(rig: Rig, kit: Uniform, draw: ReturnType<typeof character>, heads: Uint32Array[]) {
-  const cloth = fabrics(rig, kit.outfit);
+export function bladeOutfit(
+  rig: Rig,
+  kit: Uniform,
+  draw: ReturnType<typeof character>,
+  heads: Uint32Array[],
+  mark?: Sigil,
+) {
+  const cloth = fabrics(rig, kit.outfit, mark);
   const visibleHead = new Uint8Array(96 * 80);
   const source = new Uint32Array(96 * 80);
   const spine = new Int16Array(6);
