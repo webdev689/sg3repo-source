@@ -75,6 +75,9 @@ test('A continuous signed avenue walks to a visible desk. Traffic, door jambs an
     [2, 43],
     [2.76, 58.4],
     [0, 66.8],
+    // The lit jambs and keypads beside the registry door.
+    [-1.8, 57.7],
+    [1.49, 57.7],
   ] as const)
     assert.equal(clear(site.blocks, x, z), false);
   const guide = cityGuide(site);

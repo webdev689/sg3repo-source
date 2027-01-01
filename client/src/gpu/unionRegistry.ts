@@ -75,6 +75,7 @@ function parapet(mesh: DistrictMesh) {
     );
     for (const offset of sides)
       mesh.beam([side * 2.86 + offset * 0.42, 0.84, -57.89], [side * 2.86, 0.58, -57.89], 0.042, brass);
+    mesh.block(side * 1.615, -57.9, 0.37, 0.47);
     mesh.box(side * 1.59, 1.43, -58.02, 0.32, 2.86, 0.49, steel, 6);
     mesh.box(side * 1.49, 1.36, -57.74, 0.064, 2.58, 0.076, jade, 11);
     mesh.beam([side * 1.48, 2.62, -57.77], [side * 1.03, 2.98, -57.77], 0.14, bronze);
