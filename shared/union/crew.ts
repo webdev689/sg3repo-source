@@ -34,12 +34,12 @@ export function found(state: Registry, member: Member, name: string, tag: string
   check(!member.tag && member.approved, 'Apply for a charter first.');
   check(typeof tag === 'string' && /^[A-Za-z]{4}$/.test(tag), 'Use a four-letter Union tag.');
   tag = tag.toUpperCase();
-  check(!has(state.unions, tag), 'Tag reserved.');
+  check(!has(state.unions, tag), 'Another Union has that tag.');
   check(typeof name === 'string', 'Please supply a name.');
   name = name.trim().replace(/ +/g, ' ');
   check(/^[A-Za-z][A-Za-z0-9 '-]{1,26}[A-Za-z0-9]$/.test(name), 'Choose a Union name of 3 to 28 characters.');
   const key = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
-  check(!Object.values(state.unions).some((row) => key(row.name) === key(name)), 'Name reserved.');
+  check(!Object.values(state.unions).some((row) => key(row.name) === key(name)), 'Another Union has that name.');
   const house: House = {
     tag,
     name,

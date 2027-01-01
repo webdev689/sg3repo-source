@@ -358,3 +358,12 @@ test('the log and the invitations name planets, ranks and duties as a player rea
   ])
     assert.ok(log.includes(line), line + ' is not in ' + log.join(' '));
 });
+test('a tag or name another Union has is refused in words that do not read as a reservation made', () => {
+  const state = createRegistry(0);
+  charter(state, 'Ada', 'LUNA');
+  add(state, 'Beck');
+  act(state, 'Beck', { type: 'apply' });
+  const found = (tag: string, name: string) => () => act(state, 'Beck', { type: 'found', tag, name, sigil });
+  assert.throws(found('luna', 'Tide Watch'), { message: 'Another Union has that tag.' });
+  assert.throws(found('TIDE', 'Luna-Watch'), { message: 'Another Union has that name.' });
+});
