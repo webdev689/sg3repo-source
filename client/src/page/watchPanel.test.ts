@@ -252,4 +252,6 @@ test('a listing is answered, an invitation is taken up, and whoever then leads i
     lead = { by: 'p15', at: 'kestrel/high-kite', kind: 'open', level: 1, made: 5, ready: true } as const;
   assert.match(groupList(service(taken, { party: [pilot] }), 'friends'), /Assigned · Medic/);
   assert.match(groupList(service(taken, { party: [pilot], lead }), 'friends'), /Leading · Medic/);
+  assert.match(playerDetails(service(taken, { party: [pilot] }), 'ai:p15', true, null, ''), /Assigned to your squad/);
+  assert.match(playerDetails(service(taken, { party: [pilot], lead }), 'ai:p15', true, null, ''), /Leads your squad/);
 });

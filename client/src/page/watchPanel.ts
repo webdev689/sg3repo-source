@@ -266,7 +266,11 @@ export function watchDetails(data: SocialView, row: Contact, connected: boolean,
     row.vessel + ' · ' + row.planet,
     row.wing + ' · ' + row.union,
     row.sorties + ' sorties · ' + row.wins + ' wins' + (signedIn ? ' · ' + row.shared + ' together' : ''),
-    signedIn && row.assigned ? 'Assigned to your squad' : row.listing,
+    !signedIn || !row.assigned
+      ? row.listing
+      : row.id === watch.lead?.by
+        ? 'Leads your squad'
+        : 'Assigned to your squad',
   ];
   const report = service
     .filter(Boolean)
