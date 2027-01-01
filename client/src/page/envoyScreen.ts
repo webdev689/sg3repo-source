@@ -272,6 +272,7 @@ export function openDesk(
       };
     prompt.showModal();
   }
+  let focusTrade = !!data.reviewTrade;
   function paint(index: number) {
     if (!board) return;
     selected = Math.max(0, index);
@@ -287,8 +288,10 @@ export function openDesk(
         if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
       };
     const person = board.candidates[selected];
+    const first = focusTrade && trade;
+    focusTrade = false;
     if (!person) {
-      (refresh && !refresh.disabled ? refresh : get('#evExit')).focus();
+      (first || (refresh && !refresh.disabled ? refresh : get('#evExit'))).focus();
       return;
     }
     const draw = (canvas: HTMLCanvasElement, who = person) => {
@@ -326,7 +329,7 @@ export function openDesk(
     if (pin) pin.onclick = () => commit({ kind: 'pin', revision: board!.revision, id: person.id });
     const main = root.querySelector<HTMLButtonElement>('#evHire');
     if (main) main.onclick = confirm;
-    tiles[selected]!.focus({ preventScroll: true });
+    (first || tiles[selected]!).focus({ preventScroll: true });
   }
   function move(direction: number, across = false, tab = false) {
     const modal = openModal();

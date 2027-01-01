@@ -61,7 +61,7 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
   return {
     lockers,
     ...(view.source && { canTake: quickCargo(view) !== null }),
-    ...(!run.shared && { notice: 'Your pack and wallet stay unchanged in training.' }),
+    training: !run.shared,
     ...(book && { book }),
     ...(run.pledge && { foundry: run.pledge }),
   };

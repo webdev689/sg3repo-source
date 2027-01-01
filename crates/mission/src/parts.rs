@@ -349,6 +349,21 @@ pub struct Trace {
     pub organic: bool,
 }
 
+impl Trace {
+    pub(crate) fn write(&self, out: &mut crate::json::Writer<'_>) {
+        out.open("trace", "{");
+        out.number("x", self.x);
+        out.number("y", self.y);
+        out.number("z", self.z);
+        out.number("born", self.born);
+        out.flag("beam", self.beam);
+        out.text("kind", self.kind.name());
+        out.flag("impact", self.impact);
+        out.flag("organic", self.organic);
+        out.close("}");
+    }
+}
+
 /// The Bulwark's strike landing: the volley it locked, when it landed, where it stood, the look and its mask then,
 /// and where its two middle claws met the deck.
 #[derive(Clone, Debug, PartialEq)]

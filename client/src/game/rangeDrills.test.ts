@@ -180,6 +180,45 @@ test('a short tap survives a high refresh frame. Partner reloads independently a
   session.attend(undefined);
   assert.equal(session.partner, undefined);
 });
+test('both lanes put the second round on the climbing bore before its next kick', () => {
+  const { session, drills } = bench('Dorset', true);
+  const partner = session.partner!;
+  for (let i = 0; i < 140 && partner.rounds < 2; ++i) partner.tick();
+  assert.equal(partner.rounds, 2);
+  const { kick, trace } = partner.snapshot();
+  assert.ok(kick && trace);
+  const depth = crewTarget.depth + neighbour.z;
+  assert.ok(Math.abs(trace.x - (neighbour.x + depth * Math.tan(kick.shotYaw))) < 1e-8);
+  assert.ok(Math.abs(trace.y - (EYE + (depth * Math.tan(kick.shotPitch)) / Math.cos(kick.shotYaw))) < 1e-8);
+  assert.ok(trace.y > EYE && trace.x < crewTarget.x);
+  assert.equal(partner.holes.count, 2);
+  assert.equal(drills.shots, 0);
+  partner.tick();
+  assert.deepEqual(partner.snapshot().trace, trace);
+  for (let i = 0; i < 100 && drills.shots < 2; ++i) session.frame(1 / 60, { ...blank(), fire: true });
+  assert.equal(drills.shots, 2);
+  const shot = session.gun.state.kick!;
+  const hit = drills.last!.hit!;
+  assert.ok(hit.x < 0 && hit.y > EYE);
+  assert.deepEqual(hit, strike(drills.plates, shot.shotYaw, shot.shotPitch));
+});
+
+test('drift into the crew lane inhibits fire until the trigger is released', () => {
+  const { session, drills } = bench('Dorset', true);
+  for (let i = 0; i < 6; i++) session.frame(0.1, blank());
+  const boundary = Math.atan2(crewTarget.x + crewTarget.radius, crewTarget.depth);
+  const trigger = { ...blank(), fire: true, yaw: boundary + 0.0001 };
+  session.frame(1 / 60, trigger);
+  assert.equal(drills.shots, 1);
+  session.frame(1 / 60, trigger);
+  assert.match(session.interlock, /disabled/);
+  for (let i = 0; i < 6; i++) session.frame(0.1, trigger);
+  assert.equal(drills.shots, 1);
+  assert.equal(session.interlock, 'Release trigger');
+  session.frame(0.05, blank());
+  session.frame(1 / 60, { ...blank(), tap: true });
+  assert.equal(drills.shots, 2);
+});
 test('a held trigger is not a fresh press at go, regardless of tick grouping', () => {
   for (const rate of [30, 60, 120]) {
     const { session } = bench();

@@ -299,3 +299,27 @@ test('changing the inside shows it, changing the hull shows that again, and both
   desk.update({ ...MENU, livery: 0, interior: 19 });
   assert.equal(said(), 'Your vessel is saved.');
 });
+
+test('a guided visit survives live room updates and points to the selected prerequisite without spending', () => {
+  const first = { ...MENU, online: true, brought: ['artillery', 'supply', 'gatling', 'boost'] };
+  const { desk, asked, part, chosen } = open({ ...first, reviewOrdnance: true });
+  const detail = () => String(part('opDetail')['innerHTML']) + String(part('opAdvice')['innerHTML']);
+  assert.match(detail(), /First Watch.*Slot 1 equipped/);
+  desk.update({ ...first, pad: true });
+  assert.deepEqual(part('pause')['dataset'], { by: 'pad' });
+  assert.match(detail(), /First Watch/);
+  desk.update({ ...first, brought: ['gatling', 'supply', 'artillery', 'boost'] });
+  assert.match(detail(), /First Watch.*Slot 3 equipped/);
+  desk.turn(1);
+  assert.match(detail(), /<h2>Bridge I<.*Rank 2.*Buy each rank in Ordnance.*To pack/);
+  const preview = chosen.at(-1);
+  assert.ok(preview?.kind === 'refit' && preview.part === 'bridge');
+  assert.deepEqual(asked(), []);
+  desk.turn(-1);
+  assert.match(detail(), /First Watch.*Slot 3 equipped/);
+  desk.dispose();
+  const regular = open(first);
+  regular.desk.turn(1);
+  assert.doesNotMatch(String(regular.part('opAdvice')['innerHTML']), /First Watch/);
+  regular.desk.dispose();
+});

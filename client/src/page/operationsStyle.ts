@@ -50,6 +50,25 @@ export const operationsStyle = `
 
 #pause .opName{border-left:3px solid var(--gold);padding:.05em 0 .05em .95em}
 #pause .opName h4{color:var(--ice)}
+#pause #opAdvice{grid-area:2/1;border-left:3px solid var(--ice);background:var(--hard);padding:.5em .7em;max-height:calc(100dvh - 140px);overflow:auto}
+#pause #opAdvice:empty{display:none}
+#pause #opView:has(#opAdvice:not(:empty)){grid-template-rows:minmax(0,1fr) auto}
+#pause #opView:has(#opAdvice:not(:empty)) .opMain{grid-row:1/3}
+@media(max-height:460px){
+ #pause #opAdvice{padding:.32em .54em}
+ #pause #opAdvice p{line-height:1.2}
+}
+@media(max-width:560px),(max-aspect-ratio:1/1){
+ #pause.opScreen #opView:has(#opAdvice:not(:empty)){overflow:auto}
+ #pause #opAdvice{flex:none}
+ #pause.opScreen #opView:has(#opAdvice:not(:empty)) #opList{min-height:12em}
+}
+#pause p.opLesson{font:1em/1.3 var(--label);color:var(--text)}
+#pause p+.opLesson{margin-top:.35em}
+#pause .opLesson b,#pause .opLesson strong{color:var(--gold)}
+#pause[data-by=keys] [data-hand]:not([data-hand=keys]),#pause[data-by=pad] [data-hand]:not([data-hand=pad]),#pause[data-by=touch] [data-hand]:not([data-hand=touch]){display:none}
+#pause #opView[data-tab=modules] .opMain{overflow:auto}
+#pause #opView[data-tab=modules] .opArt{min-height:6em}
 #pause .opName p{margin-top:.2em}
 #pause .opTwo{display:grid;grid-template-columns:1fr 1fr;gap:.75em}
 #pause .opTwo section{border:1px solid var(--line);background:#101c2a;padding:.65em .95em;min-height:8.6em}
@@ -160,11 +179,11 @@ export const operationsStyle = `
 }
 /* Held sideways, it shows the picture beside the name, and the ranks two by two. */
 @media(max-height:420px) and (min-aspect-ratio:4/5){
- #pause.opScreen [data-tab=modules] .opMain{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr) 38%}
+ #pause.opScreen [data-tab=modules] .opMain{display:grid;grid-template:minmax(min-content,1fr) auto auto auto/minmax(0,1fr) 38%}
  #pause.opScreen [data-tab=modules] #opDetail{display:contents}
  #pause [data-tab=modules] .opArt{grid-area:1/2}
  #pause [data-tab=modules] .opName{grid-area:1/1;align-self:center}
- #pause [data-tab=modules] :is(.opTwo,.opBrings,.opBuy){grid-column:1/-1}
+ #pause [data-tab=modules] :is(.opTwo,.opBrings,.opBuy,#opSaid){grid-column:1/-1}
  #pause .opTwo section{min-height:0}
  #pause.opScreen .opChips .opIcon{display:none}
 }

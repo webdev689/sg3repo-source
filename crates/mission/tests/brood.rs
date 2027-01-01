@@ -98,6 +98,13 @@ impl Vault {
     fn part(&mut self, j: usize) {
         let step = |vault: &mut Self| {
             vault.rig.aim_at_socket(j);
+            // Track the organ with the sight while the Gatling climbs. The player can see these
+            // offsets, and compensating with look input leaves the gun's own recovery intact.
+            if let Some(kick) = common::deployed::state(&vault.rig).get("kick") {
+                let offset = |axis| kick.get(axis).and_then(|angle| angle.number()).expect("sight offset");
+                vault.rig.run.player.yaw -= offset("yaw");
+                vault.rig.run.player.pitch -= offset("pitch");
+            }
             vault.tick(FIRE);
         };
         self.until(8.0, |vault| vault.boss().parts[j] == 0.0, step);

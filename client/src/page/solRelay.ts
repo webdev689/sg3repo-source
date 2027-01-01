@@ -187,7 +187,7 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
     if (page === -1) {
       root.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((button, i) => {
         button.onclick = () => show(i);
-        if (i === Math.max(0, before)) focus = button;
+        if (i === (before < 0 && run.terminal?.reviewShop ? 1 : Math.max(0, before))) focus = button;
       });
       count();
       parties();

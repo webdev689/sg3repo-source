@@ -12,11 +12,20 @@ import { stationButton } from './deckStation.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 
-// Importing the arms overlay allocates its wrist surface. The station tests do not render it.
-globalThis.OffscreenCanvas = class {
-  readonly getContext = () => ({ createImageData: () => ({ data: [] }) });
-} as unknown as typeof OffscreenCanvas;
-const { booking, FiringRange } = await import('./firingRange.ts');
+// Only the overlay import needs a wrist surface. Do not leave its stub for other renderers.
+async function loadRange() {
+  const canvas = Object.getOwnPropertyDescriptor(globalThis, 'OffscreenCanvas');
+  if (canvas) return import('./firingRange.ts');
+  globalThis.OffscreenCanvas = class {
+    readonly getContext = () => ({ createImageData: () => ({ data: [] }) });
+  } as unknown as typeof OffscreenCanvas;
+  try {
+    return await import('./firingRange.ts');
+  } finally {
+    Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
+  }
+}
+const { booking, FiringRange } = await loadRange();
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const middle = [REF_SCREEN.width / 2, REF_SCREEN.height / 2] as const;

@@ -46,6 +46,32 @@ export const commanderLook = `${commanderXpStyle}
 #pause :is(.ccSummary,#ccCard,#ccLogCard) small{display:block;font:.86em/1.3 var(--small);letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
 #pause .ccPlate{display:flex;flex-direction:column;min-height:0;flex:1}
 #pause .ccSummary .pLine:has(.ccFunds){flex-wrap:wrap;row-gap:.32em}
+#pause .ccSummary .pLine:has(#fundOpen){flex-wrap:wrap;row-gap:.35em}
+#pause #fundOpen{min-height:34px;background:var(--plate);border-color:var(--edge);color:var(--ice);box-shadow:var(--raised);padding:.48em .8em;font:1em var(--label)}
+#pause #fundOpen:active{box-shadow:var(--socket)}
+@media(max-width:960px),(max-height:520px){
+ #pause .ccSummary .pLine:has(#fundOpen)>h3{display:none}
+ #pause #fundOpen{order:-1}
+}
+#pause #fundCard{width:min(95vw,56em)}
+#pause .fundBody{display:grid;gap:.65em;padding:1em;background:var(--grain),#0b1726}
+#pause .fundBody section{display:grid;grid-template-columns:10em 1fr;align-items:center;border-left:.2em solid var(--coin);background:var(--plate);box-shadow:var(--raised);padding:1em;gap:1em}
+#pause .fundKind{display:flex;align-items:center;gap:.7em;color:var(--coin)}
+#pause .fundKind svg{width:2.5em;flex:none}
+#pause .fundKind h3{font:1.6em/1.1 var(--title);text-transform:uppercase}
+#pause .fundKind b{font:1.08em/1.45 var(--reading);overflow-wrap:anywhere}
+#pause .fundBody h4{font:1.45em/1.05 var(--title);letter-spacing:.025em;color:var(--text);text-transform:uppercase}
+#pause .fundBody p{font:1em/1.43 var(--label);color:#cfdee8;letter-spacing:0;text-transform:none;margin:.38em 0 0}
+#pause .fundBody p b{color:var(--gold)}
+#pause .fundBody .fundRoute{margin:0;padding:.68em 1em;background:#091421;box-shadow:var(--socket)}
+@media(max-height:460px),(max-width:680px){
+ #pause #fundCard{font-size:12px}
+ #pause .fundBody{padding:.6em;gap:.48em}
+ #pause .fundBody section{padding:.7em;grid-template-columns:8em 1fr;gap:.55em}
+ #pause .fundKind{gap:.35em}
+ #pause .fundKind svg{width:1.65em}
+ #pause .fundKind h3{font-size:1.4em}
+}
 #pause .ccFunds{display:flex;align-items:center;flex-wrap:wrap;gap:.26em 1em}
 #pause .ccFunds>span{display:inline-flex;align-items:center;gap:.35em;white-space:nowrap;font-family:var(--label);text-transform:none}
 #pause .ccFunds svg{width:1.38em;flex:none}
@@ -85,7 +111,7 @@ ${missionResultStyle}#pause #ccLogOpen{flex:none}
 #pause #ccCard .sfName .ccRibbon{background:linear-gradient(98deg,var(--cloth),#162435)}
 #pause #ccCard blockquote{color:#243848;font:1em/1.45 Space,sans-serif;margin:0;border-top:1px solid #58637680;padding:.92em 0 .14em;line-height:1.45}
 #pause #ccLogCard{width:min(95vw,45em);max-height:84dvh}
-#pause #ccLogTitle svg{color:var(--gold);width:.98em}
+#pause :is(#ccLogTitle,#fundTitle) svg{color:var(--gold);width:.98em}
 #pause .ccArchive{display:grid;gap:.72em;padding:.75em}
 #pause .ccReport{padding:.95em 1.24em}
 #pause .ccEvent .ccResult{margin-left:auto}

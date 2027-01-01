@@ -1,6 +1,6 @@
 // The player's shot in the wreck's axes. The room has already resolved the hit.
 // Light, shell sparks and cooling marks are purely visual, and nothing shows on the way.
-import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
+import { firedBy, ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import { arrivalOf, impactLight, impactSparks, lookOf, type Look } from '../arms/shotProjection.ts';
 import { LENS } from '../arms/ordnanceArt.ts';
 import { ordnancePort } from '../arms/ordnanceHeld.ts';
@@ -62,7 +62,7 @@ export function nozzle(): Nozzle | undefined {
 // follows lifts the gun off it.
 function ignite(a: Pulse, look: Look, age: number) {
   const burn = 0.083 * Math.sqrt(look.punch);
-  if (prefs.steady || run.gun !== a.kind || age >= burn) return;
+  if (prefs.steady || !firedBy(a, run.gun, run.armory) || age >= burn) return;
   const aimed = run.aim > 0.5;
   const [x, y] = muzzle(ignition(weaponState()));
   const ports = look.barrels.map((barrel) => {
@@ -129,7 +129,7 @@ export function discharges() {
   for (const a of shotsFor(run.fx)) {
     const age = run.t - a.born;
     if (age < 0) continue;
-    const look = lookOf(a.kind, run.armory);
+    const look = lookOf(a.kind, a.issue);
     ignite(a, look, age);
     if (hypot(a.x - run.p.x, a.z - run.p.z) < 42) contact(a, look, age - arrivalOf(a));
   }

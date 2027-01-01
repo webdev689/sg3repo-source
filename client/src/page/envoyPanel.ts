@@ -71,7 +71,7 @@ export function envoyStage(data: EnvoyMenu) {
  <div class="evDesk"><div class="evInner"><header class="evBanner">
  <div class="evFlag">${mark}</div>
  <div class="evOffice"><div class="evLabel">Raum &nbsp; / &nbsp; ${shop ? 'Town square' : 'Recruitment'}</div><h2>${name}</h2><div id="evAccess"></div></div>
- ${shop ? '' : '<button id="evTrade" type="button">Trade &amp; requests ' + chevron + '</button>'}
+ ${shop ? '' : '<button id="evTrade" type="button">' + (data.reviewTrade ? '<span class="fxNext">Gear shop</span>' : '') + 'Trade &amp; requests ' + chevron + '</button>'}
  <span class="evGhost"  aria-hidden="true">${mark}</span></header>
  <div id="evBoard"></div>
  </div></div>

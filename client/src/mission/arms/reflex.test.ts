@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ArmoryState } from '../../platform/armory.ts';
 import { active, loadFirearms, selectView } from './firearmAtlas.ts';
-import { drawFirearm } from './firearms.ts';
+import { drawFirearm, scopeGlass } from './firearms.ts';
 import type { SightOptions } from './sights.ts';
 
 // Use the mission's loader and its mapping from fitting numbers to views (including Rouge's reordered glass).
@@ -61,6 +61,7 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
   t.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json(table)));
   await loadFirearms();
   const transforms: number[][] = [],
+    offsets: number[][] = [],
     radii: number[] = [],
     scales: number[] = [],
     lines: number[][] = [];
@@ -72,7 +73,9 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
     scale(x: number) {
       scales.push(x);
     },
-    translate() {},
+    translate(x: number, y: number) {
+      offsets.push([x, y]);
+    },
     drawImage(from: unknown) {
       painted.push(from);
     },
@@ -102,7 +105,8 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
     const foundry = turns ? 'Dorset' : 'Crimson';
     selectView(weapon, 0);
     await new Promise((resolve) => setImmediate(resolve));
-    function draw(sight: number, action = 'idle', aim = 1, steady = false, options?: SightOptions) {
+    function draw(sight: number, action = 'idle', aim = 1, steady = false, options?: SightOptions, power?: number) {
+      offsets.length = 0;
       painted.length =
         transforms.length =
         radii.length =
@@ -132,7 +136,15 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
         range: 30,
         capacity: 60,
       };
-      drawFirearm(ctx, { gun: foundry, aim, action, armory, steady }, 0, 'Idle', 0, options);
+      drawFirearm(
+        ctx,
+        { gun: foundry, aim, action, armory, steady, ...(power !== undefined && { power }) },
+        0,
+        'Idle',
+        0,
+        options,
+      );
+      return armory;
     }
     const home = [96, turns ? 62 : 54];
     for (const sight of turns ? [0, 1, 2] : [0, 1, 2, 3]) {
@@ -157,6 +169,18 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
       const [a, b, , , x, y] = transforms[0]!;
       if (turns) assert.ok(a! > 1 && b! < 0 && x! < 96 && y! < 62, 'handgun tilts with the slide');
       else assert.deepEqual([a, b, x, y], [1, 0, 97, 51]);
+      const arm = draw(sight, 'fire', 1, false, undefined, 0.8);
+      const scale = scales[1]!;
+      assert.ok(scale > 1);
+      for (const i of [0, 1]) assert.ok(Math.abs(transforms[0]![4 + i]! * scale + offsets[1]![i]! - home[i]!) < 1e-8);
+      if (weapon === 'Rouge' && sight === 3) {
+        for (const height of [432, 502, 768]) {
+          const rest = scopeGlass(foundry, arm, height, 1)!;
+          const firing = scopeGlass(foundry, arm, height, 1, 0.8)!;
+          for (const i of [0, 1, 2]) assert.ok(Math.abs(firing[i]! - rest[i]! * scale) < 1e-8);
+          assert.equal(rest[3], firing[3]);
+        }
+      }
       draw(sight, 'fire', 1, true);
       assert.deepEqual(transforms[0]!.slice(4), home);
       draw(sight, 'idle', 1, false, { mark: 'ring', colour: '#ffe244', size: 1.25 });

@@ -263,6 +263,18 @@ test('a first-person salvo follows the range, preserving stronger damage shake a
   assert.deepEqual(model.p, aimBefore);
 });
 
+test('putting away a firing gun clears its camera kick without suppressing a separate hit', () => {
+  const fx: Run['fx'] = [];
+  const model = run({ fx, gun: 'Crimson', ammo: {}, action: 'equip', t: 1 / 60, shake: 0.073 - 1.28 / 60 });
+  const trace = { born: 0, kind: 'Gatling', beam: false, impact: true, organic: false, x: 0, y: 1, z: -20 } as const;
+  noteShot([], fx, { t: 0, trace, p: model.p, kick: { power: 1, shotYaw: model.p.yaw } }, false);
+  setFrame({ run: model, prefs: { steady: false }, screen: REF_SCREEN } as unknown as Frame);
+  assert.equal(camera().yaw, model.p.yaw);
+  assert.equal(camera().pitch, model.p.pitch);
+  model.shake += 0.2;
+  assert.notEqual(camera().yaw, model.p.yaw);
+});
+
 function expedition(s: Step, age: number, steady = false) {
   const profile = { intro: { seed: 83544, vessel: 'Silent Horizon', livery: 1, commander: false } };
   setFrame({ run: run({ step: s, age }), profile, prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);

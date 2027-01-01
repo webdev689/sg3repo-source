@@ -43,3 +43,20 @@ test('a spatial troop shot uses the equipped frame at soldier level while the pl
     ],
   );
 });
+
+test('starter and rotary rounds carry the firing clock, while the spin-down stays a regular effect', () => {
+  const { shell, score, clear } = shellAt('search');
+  const run = runAt('search');
+  shell.stepped(run, []);
+  clear();
+  const names = ['auto', 'plasma', 'gun', 'beam', 'gatling', 'gatlingCoast'];
+  const time = run.t + 0.15;
+  shell.stepped(
+    { ...run, t: time },
+    names.map((voice) => ({ kind: 'fx' as const, name: voice, voice, pan: 0 })),
+  );
+  assert.deepEqual(
+    score.filter((event) => event.kind === 'fx'),
+    names.map((voice) => ({ kind: 'fx', voice, pan: 0, ...(voice === 'gatlingCoast' ? {} : { shot: time }) })),
+  );
+});

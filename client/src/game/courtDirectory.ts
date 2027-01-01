@@ -16,7 +16,7 @@ export const destinations = [
   })),
   { title: 'Central square', role: 'Sol Court', light: '#ffcf84', target: 4 },
   { title: 'North lookout', role: 'Observation deck', light: '#8ce1e3', target: 5 },
-  { title: 'Sol Memorial', role: 'Holo terminals', light: '#8ce1e3', target: memorialTarget },
+  { title: 'Sol Memorial', role: 'Cosmetic Shop', light: '#8ce1e3', target: memorialTarget },
   { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: messTarget },
   { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: galleryTarget },
 ];
@@ -24,7 +24,7 @@ export const destinations = [
 const halls = districts.map((_ward, index) => index);
 const columns = [
   { title: 'SOL COURT', targets: [memorialTarget, 4, 5, messTarget, galleryTarget] },
-  { title: 'FACTIONS  /  TRADE', targets: halls },
+  { title: 'FACTION SHOPS', targets: halls },
 ];
 export const routeOrder = columns.flatMap(({ targets }) => targets);
 // Keep the same targets when the phone layout reflows.

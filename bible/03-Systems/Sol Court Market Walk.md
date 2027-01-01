@@ -15,6 +15,7 @@ code:
   - client/src/page/marketCounter.ts
   - client/src/page/operationsDesk.ts
   - client/src/page/welcome.ts
+  - client/src/page/resourceGuide.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/courtMonument.ts
   - client/src/game/courtGuide.ts
@@ -49,24 +50,32 @@ Court to show the welcome letter. Skipping the flight still leads to the letter.
 points back to Sol Court. Escape or B focuses Skip tutorial for confirmation.
 
 1. Track Sol Memorial in the directory or walk straight to the monument from Arrivals.
-2. Use any of the eight terminals. Opening the relay advances the guide to the pledged faction's
-   hall. Every service is optional. A player can close the relay without placing an order.
-3. Meet that faction's envoy. A commander without a pledge can pin any hall and meet its envoy.
-   ID & gear shows a recruit's kit before hiring. On this visit, choosing Trade & requests opens
-   Daily requests. Subsequent visits start on Trade.
-4. Hold the boarding control to leave from anywhere in the Court. Wait for the command deck.
-5. Open Crew in the passage. The guided visit explains what a Starfarer can equip and the risk
+2. Use any of the eight terminals. The Cosmetic Shop is in focus on this visit. The player can
+   preview outfits or leave the terminal immediately. The relay points to the pledged faction's hall.
+3. Meet that faction's envoy. A commander without a pledge can choose any hall. ID & gear shows a
+   recruit's kit before hiring.
+4. Choose Trade & requests. The guided visit opens Trade on an unlocked example if one is available.
+   The other two tabs explain how to turn in a Daily request and claim Rewards. Speaking, an empty
+   loading screen or leaving the desk early keeps the shop step open. Seeing stock is enough.
+5. Hold the boarding control to leave from anywhere in the Court. Wait for the command deck.
+6. Open Crew in the passage. The guided visit explains what a Starfarer can equip and the risk
    to worn gear and pack contents, including locked items. It distinguishes a loan from an
    empty roster. Commanders without a pledge skip this stop unless the foundry is still waiting
    for their answer. The guide waits for the confirmed pledge before deciding whether Crew is open.
-6. Optionally face the firing range door opposite Crew and use it to enter. Entering counts even
+7. Optionally face the firing range door opposite Crew and use it to enter. Entering counts even
    without finishing a round. Facing Operations shows the other option. Turning away restores
    the range bearing. Opening Operations directly also moves the tour forward.
-7. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
-8. Open the bridge map all the way from the passage side of the table.
-9. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify. The
+8. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
+   Read the controls for its slot. Modules points to the upgrade for that piece. A shortfall also
+   shows how to find, mine and pack Alloy on the next online mission.
+9. Open the bridge map all the way from the passage side of the table.
+10. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify. The
     report keeps the next step in view until it closes or the planet changes. This accounts for
     Company leadership, the leader's chosen site, faction access and the vessel's location.
+
+Under Pause, open Commander and choose **Shops & resources** to look up the current faction hall,
+wallet, controls, extraction rules and places to spend each currency. This works outside First Watch
+as well as during the tour. The opening mission keeps its original settings-only menu.
 
 The compass uses the same reach and facing checks as the desks. It points through the doors and
 around the bridge table. The readout gives the distance to the station. The map guide follows the
@@ -422,8 +431,9 @@ Approach the terminals from all four districts in both camera views. Verify all 
 on the ground and aboard. Try an unmarked hall before the pledged one and open Trade & requests.
 Board, check Crew, enter the firing range and return to Operations. Approach the table from the
 windows. Close the map early, reopen it, inspect Raum, then open Intel on Tern. Check that only
-the last action completes the tour and that no order was issued. Replay, boarding directly from
-the envoy and walking from Crew to Operations to check both optional stops.
+the last action completes the tour and that no order was issued. Replay, then leave before viewing stock.
+Check that the pin persists. Reopen the desk and browse without buying. Walk from Crew straight to
+Operations to skip the range.
 
 Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets, as
 GitHub does on each pull request that changes the client ([[Running the Checks]]).

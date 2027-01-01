@@ -19,6 +19,9 @@ const wrist = [
   { x: 96, y: 62, a: 1, b: 0 },
 ] as const;
 
+/** Resting centre on the same cel as the receiver and the flash. */
+export const sightRow = (pistol: boolean) => (pistol ? 62 : 54);
+
 /** Apply with transform(a, b, -b, a, x, y) in the gun's own 192 × 108 coordinates. */
 export function sightMotion(v: Pick<Firearm, 'turns'>, f: Pick<Firing, 'moving' | 'steady' | 'tick' | 'shift'>) {
   if (v.turns) {

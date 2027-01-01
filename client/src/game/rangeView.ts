@@ -1,3 +1,4 @@
+import { boreLook } from '../mission/bore.ts';
 import { drawPracticeArms } from '../mission/arms/overlay.ts';
 import { canSight } from '../mission/arms/firearmMotion.ts';
 import { scopeGlass, scopeZoom, firearmIcon } from '../mission/arms/firearms.ts';
@@ -38,7 +39,10 @@ export class RangeView {
     const { aim, t, action, act } = gun.state;
     const sighted = canSight(action, false);
     const fov = sightFov(aim, sighted ? scopeZoom(arm.foundry, arm) : 1);
-    const glass = sighted && aim > 0.5 ? scopeGlass(arm.foundry, arm, h, 2 * aim - 1) : undefined;
+    const glass =
+      sighted && aim > 0.5
+        ? scopeGlass(arm.foundry, arm, h, 2 * aim - 1, steady ? undefined : gun.state.kick?.power)
+        : undefined;
     const shots = shotsFor(gun.effects);
     const held = {
       gun: arm.foundry,
@@ -46,18 +50,20 @@ export class RangeView {
       age: act,
       action,
       time: t,
+      ...(gun.state.kick && { power: gun.state.kick.power }),
       ammo: arm.rounds,
       steady,
       aim,
       tone: session.tone,
       bloom: kickOf(shots, t, aim).bloom,
     };
-    const recoil = recoilLens(controls.pitch, fov, recoilPixels(held, shots, t, prefs.shake ?? 1));
+    const bore = boreLook(controls, gun.state.kick);
+    const recoil = recoilLens(bore.pitch, fov, recoilPixels(held, shots, t, prefs.shake ?? 1));
     const cam = {
       x: 0,
       y: EYE,
       z: 0,
-      yaw: controls.yaw + recoil.yaw,
+      yaw: bore.yaw + recoil.yaw,
       pitch: recoil.pitch,
       fov,
       drill: true,
@@ -79,7 +85,7 @@ export class RangeView {
     }
     if (partner) {
       const shot = partner.snapshot();
-      const impact = shot.trace ? { x: crewTarget.x, y: crewTarget.y, age: shot.t - shot.trace.born } : undefined;
+      const impact = shot.trace ? { x: shot.trace.x, y: shot.trace.y, age: shot.t - shot.trace.born } : undefined;
       rangePlate(world, crewTarget, impact, steady);
       (this.actor ??= laneActor())(world, partner.look, shot, steady);
     }

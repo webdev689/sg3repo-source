@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { artSight, type ArmoryState } from '../../platform/armory.ts';
 import type { Firearm, Tile } from './firearmAtlas.ts';
-import { clock, firearmPort, firing, frame, gait } from './firearmMotion.ts';
+import { clock, firearmPort, firing, frame, gait, receiverPose } from './firearmMotion.ts';
+import { sightMotion } from './sightMotion.ts';
 import { actorKey } from '../crew/actorPose.ts';
 import { ironView } from './kick.ts';
 import { pose } from './pose.ts';
@@ -176,6 +177,47 @@ test('the tracer leaves the muzzle where the kick has thrown it, and a steady vi
     );
     // A handgun's exposures hold their own turn. A long gun is moved whole.
     assert.deepEqual(firing(at(0.04), view).shift, turns ? [0, 0] : [2, -2]);
+  }
+});
+
+test('the stock seats on the room clock and only the room adjusts kick for a fitted grip', () => {
+  const view = gunView();
+  const rifle = { ...arm, variant: 0, weapon: 'Sentry', interval: 0.09 };
+  const at = (shot: number, power = 1, aim = 0) => ({ ...state, power, aim, armory: { ...rifle, shot } });
+  const peak = at(0.018);
+  const scale = (s: typeof peak) => firing(s, view).setback!;
+  assert.ok(scale(at(0)) > 1);
+  assert.ok(scale(peak) > scale(at(0)));
+  assert.ok(scale(peak) > scale(at(0.018, 1, 1)));
+  assert.ok(scale(peak) < scale({ ...peak, armory: { ...peak.armory, variant: 4, weapon: 'Longwatch' } }));
+  assert.ok(scale(at(0.088)) < 1.001);
+  assert.equal(scale(at(0.09)), undefined);
+  const tuned = at(0.018, 0.6);
+  assert.ok(Math.abs(scale(tuned) - 1 - 0.6 * (scale(peak) - 1)) < 1e-8);
+  assert.equal(firing({ ...tuned, armory: { ...tuned.armory, tuning: { recoil: 40 } } }, view).setback, scale(tuned));
+  assert.equal(firing({ ...peak, steady: true }, view).setback, undefined);
+  assert.equal(firing({ ...peak, action: 'reload' }, view).setback, undefined);
+  assert.equal(firing({ ...peak, action: 'equip' }, view).setback, undefined);
+});
+
+test('each moving sight stays on the central ray and its muzzle follows the very same pose', () => {
+  for (const turns of [false, true]) {
+    const view = gunView(turns);
+    for (const shot of [0, 0.025, 0.04, 0.08, 0.15, 0.23, 0.29]) {
+      const armory = turns ? { ...arm, shot } : { ...arm, shot, variant: 4, weapon: 'Longwatch' };
+      for (const aim of [0, 1]) {
+        const f = firing({ ...state, armory, aim, power: 1 }, view);
+        const { scale, x, y } = receiverPose(f, view)!;
+        if (aim) {
+          const sight = sightMotion(view, f);
+          assert.ok(Math.abs(sight.x * scale + x - 96) < 1e-8);
+          assert.ok(Math.abs(sight.y * scale + y - (turns ? 62 : 54)) < 1e-8);
+          assert.ok(108 * scale + y >= 108 - 1e-8);
+        }
+        const [mx, my] = view.port[aim]!;
+        assert.deepEqual(firearmPort(f, view), [(mx + f.thrown[0]) * scale + x, (my + f.thrown[1]) * scale + y]);
+      }
+    }
   }
 });
 

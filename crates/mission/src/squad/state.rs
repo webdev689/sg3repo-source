@@ -98,6 +98,7 @@ impl Own {
             out.whole("frags", self.frags);
             out.whole("kills", self.kills);
             self.loot.write(out);
+            self.firearm.write_recovery(out, t, "selectedKick");
             if let (Some(other), Some(kit)) = (self.other, self.profile.armory) {
                 self.firearm.write(out, "selected", kit, t, other.secondary_active);
                 other.write(out, t);

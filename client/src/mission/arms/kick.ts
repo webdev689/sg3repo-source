@@ -1,10 +1,11 @@
-// Use the authored exposure at the room's shot age. Hands and receiver already contain
-// recoilPx. Only the world takes sceneOffset and the firing impulse from the range.
+// The room controls the bore. Remember its impulse with each discharge, including
+// through skipped frames, for the brief camera vibration and reticle bloom.
 import { equip } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import type { Particle, Trace } from '../run.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import { cycle, frame } from './pose.ts';
+import { sightRow } from './sightMotion.ts';
 
 type Shot = Pick<WeaponState, 'armory' | 'gun' | 'age' | 'action' | 'ammo' | 'aim' | 'steady'>;
 
@@ -23,7 +24,19 @@ export function shotClock(s: Shot) {
   return { elapsed: Math.max(0, t - fire.atMs / 1000), offset: clip.sceneOffset?.[cel], cel };
 }
 
-export type Pulse = Trace & { seed: number; yaw: number; distance: number };
+type Issue = Pick<NonNullable<WeaponState['armory']>, 'foundry' | 'weapon' | 'variant' | 'secondaryActive'>;
+export type Pulse = Trace & { seed: number; yaw: number; distance: number; power?: number; issue?: Issue };
+
+/** Two issued weapons may be identical, even down to their foundry, model and cadence. */
+export function firedBy(shot: Pulse, gun: string | null, armory?: Issue) {
+  if (shot.kind !== gun) return false;
+  const issued = shot.issue;
+  return issued
+    ? armory?.foundry === gun &&
+        issued.variant === armory.variant &&
+        !!issued.secondaryActive === !!armory.secondaryActive
+    : true;
+}
 
 const history = new WeakMap<Particle[], Pulse[]>();
 const empty: readonly Pulse[] = [];
@@ -38,6 +51,8 @@ export function noteShot(
     t: number;
     trace: Trace | null;
     p: { x: number; y: number; z: number; yaw: number };
+    kick?: { power: number; shotYaw: number };
+    armory?: Issue;
   },
   clear: boolean,
 ) {
@@ -51,10 +66,22 @@ export function noteShot(
   while (shots.length && s.t - shots[0]!.born > 3.1) shots.shift();
   if (shots.at(-1)?.born !== a.born && s.t - a.born < 0.25) {
     const p = s.p;
+    const kit = s.armory;
+    // A round can strike after a weapon change. Retain its model without holding its entire state.
     shots.push({
       ...a,
+      ...(kit &&
+        kit.foundry === a.kind && {
+          issue: {
+            foundry: kit.foundry,
+            weapon: kit.weapon,
+            variant: kit.variant,
+            secondaryActive: !!kit.secondaryActive,
+          },
+        }),
       seed: Math.round(a.born * 60),
-      yaw: p.yaw,
+      yaw: s.kick?.shotYaw ?? p.yaw,
+      ...(s.kick && { power: s.kick.power }),
       distance: Math.hypot(a.x - p.x, a.y - p.y, a.z - p.z),
     });
     if (shots.length > 24) shots.shift();
@@ -71,7 +98,12 @@ function stray(seed: number, frame: number, axis: number) {
   return (((mixed >>> 0) % 2001) - 1000) / 1000;
 }
 
-export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
+export function kickOf(
+  shots: readonly Pulse[],
+  time: number,
+  aim: number,
+  source?: { gun: Shot['gun']; armory?: Issue },
+) {
   let pitch = 0,
     yaw = 0,
     bloom = 0;
@@ -80,6 +112,10 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
     const age = time - shot.born;
     if (age < 0) continue;
     if (age > 0.8) break;
+    if (source && !firedBy(shot, source.gun, source.armory)) continue;
+    bloom += 3 * (shot.power ?? 1) * Math.exp(-age / 0.12);
+    // Only old recordings need the range's simulated angular spring.
+    if (shot.power !== undefined) continue;
     const phase = age * 25,
       spring = 1.5 * degree * phase * Math.exp(1 - phase);
     const lean = (8 + 5 * stray(shot.seed, 0, 0)) * degree;
@@ -87,7 +123,6 @@ export function kickOf(shots: readonly Pulse[], time: number, aim: number) {
     const frame = Math.floor(age * 60);
     pitch += spring * Math.cos(lean) + shake * stray(shot.seed, frame, 1);
     yaw += spring * Math.sin(lean) + shake * stray(shot.seed, frame, 2);
-    bloom += 3 * Math.exp(-age / 0.12);
   }
   const share = aim > 0.5 ? 0.6 : 1;
   return { pitch: pitch * share, yaw: yaw * share, bloom: Math.min(9, bloom) };
@@ -125,6 +160,15 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
 /** Keep the same whole logical pixels for the range and the game. */
 export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
   if (s.steady || shake === 0) return { x: 0, y: 0 };
+  const last = shots.at(-1);
+  if (last && !firedBy(last, s.gun ?? null, s.armory)) return { x: 0, y: 0 };
+  if (last?.power !== undefined) {
+    // The room already raised the aim and applied the grip. A brief hip jolt
+    // clears before the next shot, leaving the sight on the exact firing ray.
+    const age = time - last.born;
+    if (s.aim > 0.5 || age < 0 || age >= 0.05) return { x: 0, y: 0 };
+    return { x: 0, y: Math.round(shake * Math.min(3, 2 * last.power) * (1 - age / 0.05)) };
+  }
   shake *= 1 - (equip(s.gun ?? null, s.armory)?.tuning?.recoil ?? 0) / 100;
   if (sustained(s)) return { x: 0, y: Math.round(shake * burstLift(s, shots, time)) };
   const kick = kickOf(shots, time, s.aim);
@@ -147,9 +191,6 @@ export function recoilLens(pitch: number, fov: number, offset: { x: number; y: n
   return { yaw, pitch: Math.atan2(Math.sin(pitch), horizontal * Math.cos(yaw)) + Math.atan(y) };
 }
 
-/** The row of the cel the four aimed pistols' sights stand on, lower than a long gun's. */
-const PISTOL_MARK = 62;
-
 /** The overlay is rasterised at two physical pixels per logical pixel. Fit iron
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
@@ -158,7 +199,7 @@ export function ironView(aim: boolean, h: number, gun: string | null, armory?: W
   // ladder's marks run to the reticle on every shape of screen.
   if (!isHeavy(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
   // Align the sight to the eye, while still covering the player-side edge of the view.
-  const mark = (equip(gun, armory)?.variant ?? 0) >= 8 ? PISTOL_MARK : 54;
+  const mark = sightRow((equip(gun, armory)?.variant ?? 0) >= 8);
   const unit = Math.ceil(h / (108 - mark)) / 2;
   return { scale: unit / 4, y: Math.round(h / 2) - mark * unit };
 }

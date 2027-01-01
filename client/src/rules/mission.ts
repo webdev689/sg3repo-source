@@ -461,6 +461,15 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly respawn: Step;
   readonly aim: number;
   readonly recoil: number;
+  /** From the simulation. The next bore relative to input, the last fired direction in world space
+   * and the same handling multiplier that the crew, attachments and weapon perks contributed. */
+  readonly kick?: {
+    readonly yaw: number;
+    readonly pitch: number;
+    readonly shotYaw: number;
+    readonly shotPitch: number;
+    readonly power: number;
+  };
   readonly walk: number;
   readonly door: number;
   readonly kills: number;
