@@ -6,11 +6,14 @@ import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { settled } from '../../../shared/rooms/hostForTests.ts';
+import type { UnionView } from '../../../shared/union/types.ts';
+import type { Registry } from '../mission/keel/keel.ts';
 import type { Profile } from '../mission/run.ts';
 import type { Dial, Heard } from '../net/channels.ts';
 import { people, welcome } from '../net/roomForTests.ts';
 import type { Ties } from '../net/socialLink.ts';
 import type { Paused } from '../platform/messages.ts';
+import { updateUniforms } from '../platform/unionWear.ts';
 
 // The crew's art makes a canvas as it is read; nothing here is painted on one.
 globalThis.OffscreenCanvas = class {
@@ -81,6 +84,29 @@ test('one aboard their leader’s vessel flies its name, colours and Foundry, an
   assert.equal(company.arrival(), null);
   await drawn();
   assert.equal(company.arrival(), null);
+});
+
+test('the leader’s hull wears the leader’s Union mark, never the guest’s, and keeps it over a mission', async () => {
+  const sigil = { base: 2, mark: 1, tint: 2 };
+  const member = (id: string, name: string, tag: string) => ({ id, name, tag, equipped: ['insignia'] });
+  updateUniforms({
+    me: { id: 'me' },
+    directory: [
+      { tag: 'LAKE', sigil },
+      { tag: 'DAWN', sigil: { base: 0, mark: 3, tint: 1 } },
+    ],
+    people: [member('me', 'Wren', 'DAWN'), member('ben', 'Harrow', 'LAKE')],
+  } as unknown as UnionView);
+  const { company, dials, boards, drawn } = deck('Ben');
+  const mark = (profile: Profile) => (profile as Registry).unionSigil;
+  await boards(HERON);
+  assert.equal(mark(company.fly(mine)), null);
+  dials[0]!.heard.message(people(20, [{ player: 7, name: 'Harrow [LAKE]', account: 'Ben', x: 1 }], HERON));
+  await drawn();
+  assert.deepEqual(mark(company.fly(mine)), sigil);
+  await drawn(null);
+  assert.deepEqual(mark(company.below(mine)), sigil);
+  updateUniforms();
 });
 
 test('Company deck storage and Pause send the same busy badge, and Social follows live insignia', async () => {

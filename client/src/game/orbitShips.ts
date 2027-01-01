@@ -1,4 +1,4 @@
-import { unionName } from '../platform/unionTags.ts';
+import { unionName, unionTag } from '../platform/unionTags.ts';
 import { hullFor } from '../platform/unionWear.ts';
 // The other players' vessels in the deck's windows, and over a mission: each in formation ahead of the player's, or
 // round the sky from the one the squad came down from, coming in from afar as its player arrives and gone the way it
@@ -148,7 +148,8 @@ export class OrbitShips {
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * drift), y + Math.sin(turn) * drift, z];
       const { name: vessel, livery, modules, pledge } = ship;
-      const stamp = ship.crew[0] && hullFor(ship.crew[0].name);
+      const [first] = ship.crew;
+      const stamp = first && hullFor(first.name, ship.pilot ? unionTag(first.name) : first.tag);
       return {
         id: (below ? SKY : SHIP) + ahead,
         at: drifted,

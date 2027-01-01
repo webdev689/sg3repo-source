@@ -7,6 +7,8 @@ import { type Neighbour, REACH } from '../mission/keel/hullPictures.ts';
 import type { Field } from '../mission/scene/frame.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { updateUnionTags } from '../platform/unionTags.ts';
+import { updateUniforms } from '../platform/unionWear.ts';
+import type { UnionView } from '../../../shared/union/types.ts';
 import { READ_MS } from '../net/socialLink.ts';
 
 // The hull's art makes a canvas as it is read; nothing here is painted on one.
@@ -382,4 +384,30 @@ test('orbit tags follow each crew slot when names collide and stay out of Social
       ['@Kim', 'Ash', undefined],
     ],
   );
+});
+
+test('a hull wears the mark of its commander’s own Union, not of another with the same callsign', async () => {
+  const sigil = { base: 2, mark: 1, tint: 2 };
+  updateUniforms({
+    me: { id: 'me' },
+    directory: [{ tag: 'LAKE', sigil }],
+    people: [{ id: 'h', name: 'Harrow', tag: 'LAKE', equipped: ['insignia'] }],
+  } as unknown as UnionView);
+  const { sky, after } = deck({
+    place: 0,
+    ships: [
+      ship(1, 'Ben', { crew: [{ account: 'Ben', name: 'Harrow', level: 1 }] }),
+      ship(2, 'Sol', { crew: [{ account: 'Sol', name: 'Harrow', tag: 'LAKE', level: 1 }] }),
+    ],
+  });
+  await after(17);
+  await after(17);
+  assert.deepEqual(
+    sky.ships.map(({ vessel, unionSigil }) => [vessel, unionSigil]),
+    [
+      ["Ben's", undefined],
+      ["Sol's", sigil],
+    ],
+  );
+  updateUniforms();
 });

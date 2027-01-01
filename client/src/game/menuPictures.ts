@@ -30,7 +30,7 @@ export function menuPictures(
           },
           (error: unknown) => platform.fault(error),
         );
-      const coat = profile.alias === shell.profile?.alias ? coatFor() : coatFor(profile.alias);
+      const coat = profile.alias === shell.profile?.alias ? coatFor() : undefined;
       const officer =
         profile.intro?.commander === false
           ? silhouette(Crew.body(Crew.commander))
