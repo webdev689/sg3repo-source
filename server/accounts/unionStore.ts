@@ -24,9 +24,11 @@ type Receipt = (UnionMission & { day?: number }) | { retired: string };
 export interface Snapshot {
   incoming?: { seq: number; body: string }[];
   damaged?: Set<string>;
+  newcomers: Map<string, string[]>;
   state: StoredRegistry;
   colours: Map<string, { tag: string; sigil?: string }>;
   revision: number;
+  frontier: number;
   pending: number;
   dirty: boolean;
   presence: Presence[];
@@ -34,6 +36,7 @@ export interface Snapshot {
 interface Row extends Presence {
   body: string;
   revision: number;
+  frontier: number;
   seq: number;
   other: string;
 }
@@ -45,7 +48,9 @@ export async function activate(database: Db) {
 // must throw, never start a new economy over a damaged register.
 export async function snapshot(database: Db, now: number, defer = false): Promise<Snapshot> {
   const [head, pages, events, present, blocked] = await database.batch<Row>([
-    database.prepare('SELECT revision FROM union_clock WHERE id=1'),
+    database.prepare(
+      'SELECT revision,coalesce((SELECT max(seq) FROM union_events),0) AS frontier FROM union_clock WHERE id=1',
+    ),
     database.prepare('SELECT body FROM union_pages ORDER BY page'),
     database.prepare('SELECT seq,body FROM union_events ORDER BY seq LIMIT 512'),
     database.prepare('SELECT actor,tag,x,z,yaw,until FROM union_positions WHERE until>?1').bind(now),
@@ -55,7 +60,7 @@ export async function snapshot(database: Db, now: number, defer = false): Promis
  UNION ALL SELECT a.actor,b.actor FROM blocks JOIN union_handles a ON a.account_id=blocker_id
  JOIN union_handles b ON b.account_id=blocked_id`),
   ]);
-  const { revision } = head!.results[0]!;
+  const { revision, frontier } = head!.results[0]!;
   const state = revision
     ? (JSON.parse(pages!.results.map((row) => row.body).join('')) as Registry)
     : createRegistry(Math.floor(now / DAY));
@@ -71,14 +76,23 @@ export async function snapshot(database: Db, now: number, defer = false): Promis
     delete member.muted;
     if (!member.ai && member.aboard && online.get(member.id) !== member.aboard) member.aboard = '';
   }
+  const newcomers = new Map<string, string[]>();
   for (const { actor, other } of blocked!.results) {
     const member = state.members[actor];
     if (member) (member.muted ??= []).push(other);
+    else {
+      // A newly assigned handle has no registry row yet. Its account's
+      // existing block list and invitation preference apply immediately.
+      if (!newcomers.has(actor)) newcomers.set(actor, []);
+      newcomers.get(actor)!.push(other);
+    }
   }
   const world: Snapshot = {
     state,
     colours,
+    newcomers,
     revision,
+    frontier,
     pending: 0,
     dirty: !revision,
     presence,

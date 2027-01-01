@@ -1,7 +1,8 @@
 import type { UnionAction, UnionView, Sigil, Item, Prop, RoomPlan } from '../../../shared/union/types.ts';
 import type { UnionPlace, Passenger } from '../platform/union.ts';
 import { plainText as text } from './starfarerService.ts';
-import { tints } from '../../../shared/union/catalog.ts';
+import { sigilKey } from '../platform/unionSigil.ts';
+import { enamels, tints } from '../../../shared/union/catalog.ts';
 export { text };
 export type Tab =
   | 'Orders'
@@ -32,6 +33,7 @@ interface Options {
   note?: string;
   hint?: string;
 }
+const firstSigil: Sigil = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
 export class Desk {
   view!: UnionView;
   place: UnionPlace = 'social';
@@ -42,7 +44,49 @@ export class Desk {
   tag = '';
   query = '';
   pledge = '';
-  sigil: Sigil = { base: 0, mark: 0, tint: 2 };
+  sigil: Sigil = firstSigil;
+  layer = 0;
+  code = '';
+  past: Sigil[] = [];
+  future: Sigil[] = [];
+  private registered = '';
+  private original = firstSigil;
+  get modified() {
+    return sigilKey(this.sigil) !== sigilKey(this.original);
+  }
+  // A changing roster, a different page or a delayed receipt must not replace
+  // the editor's local selections. Reset always targets the latest published mark.
+  followCharter() {
+    const current = this.view.union;
+    const tag = current?.tag ?? '';
+    const latest = current?.sigil ?? firstSigil;
+    const changed = this.registered !== tag;
+    if (changed || (!this.modified && sigilKey(this.original) !== sigilKey(latest))) {
+      this.sigil = latest;
+      this.past = [];
+      this.future = [];
+      if (changed) {
+        this.layer = 0;
+        this.code = '';
+        this.name = this.tag = '';
+      }
+    }
+    this.original = latest;
+    this.registered = tag;
+  }
+  revise(sigil: Sigil = this.original) {
+    if (sigilKey(sigil) === sigilKey(this.sigil)) return;
+    if (this.past.length >= 64) this.past.shift();
+    this.past.push(this.sigil);
+    this.sigil = sigil;
+    this.future = [];
+  }
+  undo(redo = false) {
+    const next = (redo ? this.future : this.past).pop();
+    if (!next) return;
+    (redo ? this.past : this.future).push(this.sigil);
+    this.sigil = next;
+  }
   slot: Item = 'insignia';
   page = 0;
   filter = 'All';
@@ -113,7 +157,7 @@ export class Desk {
       this.paint = ship.paint;
       this.light = ship.light;
     }
-    if (this.view.union) this.sigil = { ...this.view.union.sigil };
+    this.followCharter();
     this.planet = ship?.planet ?? this.view.union?.home ?? 'raum';
   }
   button(content: string, fire: () => void, options: Options = {}) {
@@ -137,7 +181,7 @@ export class Desk {
     return this.button(label, () => this.send(action, message), { disabled: disabled || this.busy, css });
   }
   colors(label: string, value: number, change: (n: number) => void) {
-    return `<fieldset><legend>${label}</legend><div class="uhSwatches">${tints.map((color, index) => this.button(`<i style="background:${color}"></i>`, () => change(index), { label: label + ' ' + ['Red', 'Blue', 'Gold', 'Green', 'Violet', 'Silver', 'Coral', 'Ice'][index], selected: value === index })).join('')}</div></fieldset>`;
+    return `<fieldset><legend>${label}</legend><div class="uhSwatches">${tints.map((color, index) => this.button(`<i style="background:${color}"></i>`, () => change(index), { label: label + ' ' + enamels[index], selected: value === index })).join('')}</div></fieldset>`;
   }
   who(id: string) {
     const person = this.view.people.find((entry) => entry.id === id);

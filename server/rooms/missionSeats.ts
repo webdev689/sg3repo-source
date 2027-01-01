@@ -291,22 +291,24 @@ export function leave({ door, seats }: Flight, seat: number): void {
   door.leave(seat);
 }
 
+// Bursts cannot buy time, nor an occasional turn buy a whole gap.
+// A heartbeat without real turns is never participation.
+export function participated({ seats, door, clock }: Flight, seat: number) {
+  const played = seats[seat]!.played;
+  return played > 0 && Math.min(played, door.received(seat)) * 2 >= clock;
+}
+
 /** The first pads are the commanders themselves. Their mates earn no votes. A player carried to extraction
  *  counts as much as one who could walk. Half the flight and present at the end tolerates a brief lag spike. */
-export function votersOf(
-  { seats, clock, door, left }: Flight,
-  result: Result,
-  present: readonly number[],
-  rate: number,
-): Voter[] {
+export function votersOf(flight: Flight, result: Result, present: readonly number[], rate: number): Voter[] {
+  const { seats, clock, left } = flight;
   const voters: Voter[] = [];
   if (!result.primary || !result.won) return voters;
-  for (const [seat, { account, slot, pledge, played, last, went }] of seats.entries()) {
+  for (const [seat, { account, slot, pledge, last, went }] of seats.entries()) {
     const status = result.team[seat]?.status;
     if (!pledge || (status !== 'standing' && status !== 'carried')) continue;
-    // Require both time in control and turns. Bursts cannot buy time, nor an occasional turn buy a whole gap.
     // Allow the two seconds before bot takeover plus one heartbeat for an in-flight packet.
-    if (last === null || clock - last > 3 * rate || Math.min(played, door.received(seat)) * 2 < clock) continue;
+    if (last === null || clock - last > 3 * rate || !participated(flight, seat)) continue;
     if (!left.has(seat) && present.includes(seat)) voters.push({ account, slot, faction: pledge, ...went });
   }
   return voters;

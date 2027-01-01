@@ -314,6 +314,7 @@ test('a solo bridge without a Company sees the local Union frigate, escorts and 
       {
         tag: 'HOME',
         name: 'Fireflies',
+        sigil,
         foundry: 'Jovian',
         level: 3,
         paint: 6,
@@ -343,6 +344,7 @@ test('a solo bridge without a Company sees the local Union frigate, escorts and 
     orbit.frame(berth, true, false, null, { planet: 'raum' });
     assert.equal(seen.length, 2);
     assert.equal(seen[0]?.capital, 'Jovian');
+    assert.deepEqual(seen[0]?.unionSigil, sigil);
     assert.equal(seen[1]?.vessel, 'Beetle');
     assert.deepEqual(seen[1]?.unionSigil, sigil);
     assert.deepEqual(

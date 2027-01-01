@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readSigil, sigilColors, sigilGrid, sigilKey } from '../platform/unionSigil.ts';
+import { accents, bases, frames, marks, metals, patterns, tints } from '../../../shared/union/catalog.ts';
+import { badge } from './unionArt.ts';
 import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
 import type { UnionChoice, UnionPlace } from '../platform/union.ts';
@@ -294,4 +298,133 @@ test('on a phone the hall and its tools in the 3D view keep clear of the notch a
     assert.match(phone, new RegExp(`#unionHall\\{[^}]*padding:[^}]*env\\(safe-area-inset-${side}\\)`));
     assert.match(arrangeStyle, new RegExp(`\\.uhArrange\\{[^}]*inset:[^}]*env\\(safe-area-inset-${side}\\)`));
   }
+});
+
+test('all 256 issued three-part designs keep their original pixels and accept a reversible code', () => {
+  const hash = createHash('sha256');
+  for (let base = 0; base < 4; base++)
+    for (let mark = 0; mark < 8; mark++)
+      for (let tint = 0; tint < 8; tint++) {
+        const sigil = { base, mark, tint };
+        const colors = sigilColors(sigil);
+        const grid = sigilGrid(sigil);
+        const restored = readSigil(sigilKey(sigil))!;
+        assert.deepEqual(sigilGrid(restored), grid);
+        assert.deepEqual(sigilColors(restored), colors);
+        for (const row of grid) hash.update([...row].map((index) => colors[Number(index)]).join(''));
+      }
+  // Recorded from the approved stencil at fd97c5d, including transparency and trim.
+  assert.equal(hash.digest('hex'), '9d7896f231d40e5cf61b941b7b23525521cfe1c1c047281d1825050ea78f0955');
+});
+
+test('each stencil has its own silhouette, visible inlay and frame, and the code accepts only catalogued layers', () => {
+  for (const code of ['0M2-D134', '6O2-D134', '6M2-Z134', '6M2-D904', '<script>', '6M2-D134X'])
+    assert.equal(readSigil(code), undefined);
+  const sigil = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
+  assert.deepEqual(readSigil(' 6m2-d134 '), sigil);
+  assert.equal(sigilKey(sigil), '6M2-D134');
+  const colors = new Set<string>();
+  for (const tint of tints.keys())
+    for (const metal of metals.keys())
+      for (const accent of accents.keys()) {
+        const mark = { ...sigil, tint, metal, accent };
+        assert.deepEqual(readSigil(sigilKey(mark)), mark);
+        const inks = sigilColors(mark);
+        assert.equal(inks[2], tints[tint]);
+        assert.equal(inks.length, 10);
+        for (const ink of inks.slice(1)) assert.match(ink, /^#[a-f0-9]{6}$/);
+        colors.add(inks.join(''));
+      }
+  assert.equal(colors.size, tints.length * metals.length * accents.length);
+  for (const base of bases.keys()) {
+    const devices = new Set<string>();
+    for (const mark of marks.keys()) {
+      const stamps = new Set<string>();
+      for (const frame of frames.keys())
+        for (const pattern of patterns.keys()) {
+          const stamp = { ...sigil, base, mark, frame, pattern };
+          const rows = sigilGrid(stamp);
+          assert.equal(rows.length, 19);
+          const ink = rows.join('');
+          assert.match(ink, /^\d{361}$/);
+          if (pattern) assert.ok(ink.includes('6'), sigilKey(stamp));
+          stamps.add(ink);
+          if (!pattern && !frame) devices.add(ink);
+        }
+      assert.equal(stamps.size, patterns.length * frames.length);
+    }
+    assert.equal(devices.size, marks.length);
+  }
+  assert.notEqual(badge(sigil), badge({ ...sigil, accent: 1 }));
+  assert.notEqual(badge(sigil), badge(sigil, true));
+});
+
+test('the charter edits published designs by layer and keeps the draft across tabs and competing revisions', () => {
+  const page = openPage();
+  Object.defineProperty(globalThis, 'HTMLInputElement', { configurable: true, value: class Input extends Piece {} });
+  Object.assign(Piece.prototype, { scrollTo: () => {} });
+  const state = createRegistry(1);
+  const pilot = register(state, { id: 's4', ai: false, name: 'Voss', foundry: 'Crimson', credits: 850 });
+  const sigil = { base: 0, mark: 0, tint: 0 };
+  act(state, pilot.id, { type: 'apply' });
+  act(state, pilot.id, { type: 'found', tag: 'LUNA', name: 'Luna Watch', sigil });
+  const choices: UnionChoice[] = [];
+  const hall = unionScreen(
+    (choice) => choices.push(choice),
+    () => {},
+    () => {},
+  );
+  const show = (revision: number) =>
+    hall.show({ kind: 'union', place: 'vendor', revision, view: view(state, pilot.id) });
+  const press = (label: string) => {
+    const button = page.body
+      .querySelectorAll('button')
+      .find((target) => (target.getAttribute('aria-label') ?? target.textContent) === label);
+    assert.ok(button, label);
+    assert.ok(!button.disabled, label);
+    button.click();
+  };
+  show(2);
+  press('Charter');
+  press('Hexagon');
+  press('Falcon');
+  press('Field');
+  press('Quarters');
+  press('Enamel Blue');
+  press('Trim');
+  press('Bevel');
+  press('Copper');
+  assert.match(page.body.textContent, /6M2-D134/);
+  press('Designs');
+  press('Harbor');
+  assert.match(page.body.textContent, /4J8-M144/);
+  press('Undo');
+  press('Redo');
+  press('Undo');
+  press('Members');
+  press('Charter');
+  press('Raise new sigil');
+  assert.ok(page.find('#uhPrompt'));
+  act(state, pilot.id, { type: 'sigil', sigil: { ...sigil, mark: 1 } });
+  show(3);
+  assert.equal(page.querySelector('#uhPrompt'), null);
+  assert.match(page.body.textContent, /6M2-D134/);
+  press('Reset');
+  assert.match(page.body.textContent, /1B1-A111/);
+  press('Undo');
+  press('Raise new sigil');
+  assert.equal(choices.length, 0);
+  press('Confirm');
+  assert.deepEqual(choices, [
+    {
+      kind: 'union',
+      revision: 3,
+      action: { type: 'sigil', sigil: { base: 5, mark: 11, tint: 1, pattern: 3, metal: 2, frame: 3 } },
+    },
+  ]);
+  act(state, pilot.id, choices[0]!.action);
+  hall.show({ kind: 'union', place: 'vendor', revision: 4, done: 'sigil', view: view(state, pilot.id) });
+  assert.match(page.body.textContent, /6M2-D134/);
+  assert.equal(state.unions['LUNA']!.sigil.mark, 11);
+  hall.dispose();
 });

@@ -12,7 +12,9 @@ import { unionFlight } from './unionOrbit.ts';
 export function escorts(city: City, view: UnionView, house: Union, now: number, steady: boolean) {
   const ship = house.ship;
   if (!ship) return;
-  const flight = unionFlight(view.formations, ship.planet, house.tag, now, steady, view.directory);
+  // Our window does not share the bridge's picture budget with other Unions.
+  const local = view.formations.filter((group) => group.tag === house.tag);
+  const flight = unionFlight(local, ship.planet, house.tag, now, steady, view.directory);
   const aboard = flight.filter((row) => row.id.startsWith('union:' + house.tag + ':'));
   if (!aboard.length) return;
   const mesh = new DistrictMesh(city, 'north', () => [0, 0, 0, 0]);
@@ -20,9 +22,11 @@ export function escorts(city: City, view: UnionView, house: Union, now: number, 
     const flank = index % 2 ? 1 : -1;
     const row = Math.floor(index / 2);
     const rank = Math.floor(row / 3);
-    const distance = 29 + 12 * rank;
-    const abeam = flank * (0.29 + 0.205 * (row % 3)) * distance;
-    const height = 1.6 + (0.111 - 0.043 * rank) * distance;
+    // Work in angles from the central aisle. Stagger distant flights between
+    // the first five rows instead of dropping them behind the sill.
+    const distance = 29 + 7 * rank;
+    const abeam = flank * (0.154 + 0.16 * (row % 3) + (rank >= 5 ? 0.08 : 0)) * distance;
+    const height = 1.65 + (0.053 + 0.038 * (rank % 5)) * distance;
     const hull = commandHull(factions.indexOf(member.pledge!), rank > 0, member.livery);
     const scale = 0.103;
     const point = ([x, y, z]: Point): Point => [
@@ -35,7 +39,13 @@ export function escorts(city: City, view: UnionView, house: Union, now: number, 
       mesh.sheet(point(face.a), point(face.b), tail, tail, face.color, 11);
     }
     if (member.unionSigil)
-      hanging(mesh, member.unionSigil, (x, y) => point([-9 + x / scale, 0.63 + y / scale, 3.4]), 0.49);
+      // Yard's broad forward plate, below the cold strip of bridge windows.
+      hanging(
+        mesh,
+        member.unionSigil,
+        (x, y) => point([10.2 + x / scale, -1.9 + y / scale, rank > 0 ? 3.14 : 3.33]),
+        0.206,
+      );
   }
   return mesh.finish();
 }

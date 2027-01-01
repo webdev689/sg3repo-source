@@ -1,5 +1,5 @@
 import type { Placement, Sigil } from '../../../shared/union/types.ts';
-import { sigilGrid, sigilColors } from '../platform/unionSigil.ts';
+import { bands } from './unionPaint.ts';
 import type { Seat } from './courtAnnex.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import type { V } from './raumPath.ts';
@@ -20,18 +20,9 @@ export interface UnionSeat extends Seat {
 /** Render the actual approved device, grouping adjacent pixels on each scanline.
  * The first edge points along local +X when facing the hanging from its front. */
 export function hanging(mesh: DistrictMesh, sigil: Sigil, locate: Local, size: number) {
-  const rows = sigilGrid(sigil),
-    colors = sigilColors(sigil);
   const corner = (x: number, y: number) => locate(((x - 9.5) * size) / 19, ((9.5 - y) * size) / 19, 0);
-  for (const [y, row] of rows.entries()) {
-    for (let x = 0; x < row.length;) {
-      let end = x + 1;
-      while (row[end] === row[x]) end++;
-      if (row[x] !== '0')
-        mesh.sheet(corner(x, y), corner(x, y + 1), corner(end, y + 1), corner(end, y), colors[Number(row[x])]!, 11);
-      x = end;
-    }
-  }
+  for (const [x, end, y, color] of bands(sigil))
+    mesh.sheet(corner(x, y), corner(x, y + 1), corner(end, y + 1), corner(end, y), color, 11);
 }
 
 /** Authored looking out to the window. One clockwise quarter turn moves

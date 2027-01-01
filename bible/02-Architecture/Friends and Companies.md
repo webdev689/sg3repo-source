@@ -148,6 +148,11 @@ save slot. Occupants of a replacement slot inherit no membership. The Union hall
 from the counter. During rollout the old pilot group remains readable until the first register is written.
 Old group settings never constitute a purchase, invitation, charter or accepted membership.
 
+The emblem stores only approved indices. The editor and world use the same stencil for the device, shape,
+field pattern, enamel, inlay, edge and metal. Missing layers preserve an older three-part badge. Design
+codes copy a drawing into the draft. Publishing it still requires an officer's authority and a current
+revision. Undo and redo affect the draft alone.
+
 The live route is POST `/v1/union`. It accepts a slot and, for a command, a nonce and the displayed revision.
 The server derives the actor, crew, money, invitations, rank and time. The current register, crew snapshot,
 seat at checkout and unused receipt must agree at commit. Pages, order receipts and the Credit debit
@@ -155,6 +160,14 @@ follow a single winning transaction stamp. A concurrent writer must reread. Crew
 private event with the verified flight receipt and eligible seats. The receipt survives draining the queue.
 If that event cannot go in with the pay, the pay goes in without it and the event is tried once more alone.
 Only the eligible commanders receive task progress. Union XP belongs to the shared charter.
+The room counts accepted control turns across at least half the run. Leaving voluntarily or holding
+a borrowed pad earns no Union progress. The register verifies who belonged to the charter at settlement.
+Personal Writs and shared XP come from that record. The returning player sees a notice only after their
+own lifetime earnings increase. The debrief credits the launch owner of a borrowed soldier by pad.
+
+`tools/company/unionFlight.test.ts` takes two pages through Buried Signal using the regular controls,
+including calling and holding extraction. `server/rooms/unionJourney.test.ts` separately exercises tickets,
+a controlled settlement, the two balances, a fitting purchase and persistence after signing in again.
 
 Both leaders use `shared/union/registry.ts`. The hourly campaign settles the active pilots and advances
 Union policies once per UTC day. The public watch reads a separate projection of memberships. The

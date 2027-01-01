@@ -25,6 +25,10 @@ import { fittings, validPlacement } from '../../../shared/union/catalog.ts';
 import type { Frigate, Formation } from '../../../shared/union/types.ts';
 import { unionFlight } from './unionOrbit.ts';
 import { UNION_PLACES } from '../mission/keel/neighbours.ts';
+import { unionPortrait } from './unionPortrait.ts';
+import { bands, frigateFaces } from '../gpu/unionPaint.ts';
+import { sigilGrid, sigilColors } from '../platform/unionSigil.ts';
+import { commandHull } from '../mission/keel/commandHull.ts';
 import { flagshipBuffer } from '../mission/keel/flagship.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 
@@ -229,6 +233,7 @@ test('Every Foundry hull keeps its original shape under Union paint and escorts 
     );
     assert.equal(ships[0]?.capital, faction);
     assert.equal(ships[0]?.paint, 3);
+    assert.deepEqual(ships[0]?.unionSigil, group.sigil);
     assert.equal(ships[1]?.vessel, 'Arrow');
     assert.equal(ships[1]?.modules, 7);
     assert.equal(ships[2]?.livery, 3);
@@ -335,6 +340,24 @@ test('the observation window tracks a commander arriving and leaving across a ju
   act(state, actor.id, { type: 'board' });
   const first = inspect()!;
   assert.ok(first.length > 0 && first.every(Number.isFinite));
+  const room = viewOf(state, actor.id);
+  const fleet = room.formations[0]!;
+  fleet.aboard = Array.from({ length: 48 }, (_unused, i) => ({ ...fleet.aboard[0]!, id: 'crew' + i }));
+  room.formations.push({ ...fleet, tag: 'ALLY' });
+  const full = escorts(city(), room, room.union!, 0, true)!;
+  assert.ok(full.every(Number.isFinite));
+  const faction = factions.indexOf(actor.foundry);
+  assert.equal(
+    full.length,
+    36 * (6 * commandHull(faction).faces.length + 42 * commandHull(faction, true).faces.length),
+  );
+  // From the centre aisle every flight clears the sill and sloping corners.
+  for (let i = 0; i < full.length; i += 12) {
+    const ratio = -12 / full[i + 2]!;
+    const height = 1.65 + (full[i + 1]! - 1.65) * ratio;
+    assert.ok(height > 1.02 && height < 6.47);
+    assert.ok(Math.abs(full[i]! * ratio) < 10.49);
+  }
   for (let i = 2; i < first.length; i += 12) assert.ok(first[i]! < -13);
   act(state, actor.id, { type: 'jump', planet: 'juniper' });
   assert.deepEqual(inspect(), first);
@@ -451,5 +474,40 @@ test('turning back from a frigate that will not load keeps the vessel, until the
     deck();
     assert.ok(home.active);
     home.stop();
+  }
+});
+
+test('An etched design reaches both sides of every Foundry frigate and its matching Unionmaster portrait', () => {
+  const crest = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
+  const altered = { ...crest, accent: 4 };
+  const inks = sigilColors(crest);
+  const colors = sigilGrid(crest).map((row) => Array.from(row, (digit) => inks[Number(digit)]!));
+  const woven = colors.map((row) => row.map(() => 'transparent'));
+  for (const [start, end, row, color] of bands(crest)) woven[row]!.fill(color, start, end);
+  assert.deepEqual(woven, colors);
+  assert.notDeepEqual(bands(crest), bands(altered));
+  for (const [index, foundry] of factions.entries()) {
+    const steel = frigateFaces(index);
+    const faces = frigateFaces(index, crest);
+    assert.equal(faces.length, steel.length + 4 * bands(crest).length);
+    for (const side of [-1, 1]) {
+      const sideFaces = faces.slice(steel.length).filter(({ a }) => Math.sign(a[2]) === side);
+      assert.equal(sideFaces.length, 2 * bands(crest).length);
+      for (const [i, run] of bands(crest).entries()) {
+        const face = sideFaces[i * 2]!;
+        assert.equal(face.color, run[3]);
+        assert.ok(face.a[1] > face.b[1]);
+        assert.ok((face.c[0] - face.a[0]) * side > 0);
+      }
+    }
+    const painted = new Uint8Array(flagshipBuffer(index, 2, crest));
+    const original = new Uint8Array(flagshipBuffer(index, 2));
+    assert.deepEqual(painted.subarray(0, original.length), original);
+    const model = unionPortrait(foundry, crest);
+    assert.equal(model.paths.length, faces.length * 7);
+    assert.equal(unionPortrait(foundry, { ...crest }), model);
+    const replaced = unionPortrait(foundry, altered);
+    assert.notEqual(model, replaced);
+    assert.ok(replaced.colors.some((row) => row.every((ink) => ink === sigilColors(altered)[6])));
   }
 });

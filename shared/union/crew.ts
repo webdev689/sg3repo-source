@@ -5,7 +5,7 @@ import type { Member, Sigil } from './types.ts';
 
 export function badge(sigil: Sigil) {
   check(validSigil(sigil), 'Pick an approved sigil.');
-  return { base: sigil.base, mark: sigil.mark, tint: sigil.tint };
+  return { ...sigil };
 }
 export function houseOf(state: Registry, member: Member) {
   const house = has(state.unions, member.tag);
@@ -13,7 +13,11 @@ export function houseOf(state: Registry, member: Member) {
   return house;
 }
 export function officer(member: Member) {
-  check(member.rank !== 'Member', 'Only the leader and officers may do that.');
+  check(member.rank === 'Officer' || member.rank === 'Leader', 'Only the leader and officers may do that.');
+}
+export function recall(state: Registry, sender: Member) {
+  for (const other of Object.values(state.members))
+    other.invites = other.invites.filter((invite) => invite.from !== sender.id);
 }
 function resetOffers(state: Registry, member: Member) {
   member.invites = [];
@@ -151,6 +155,7 @@ function dissolve(state: Registry, house: House) {
   }
   for (const member of Object.values(state.members)) {
     member.invites = member.invites.filter((row) => row.tag !== tag);
+    member.refused = member.refused.filter((value) => value !== tag);
     if (member.aboard === tag) member.aboard = '';
   }
   tally(state, 'dissolved');
@@ -158,6 +163,7 @@ function dissolve(state: Registry, house: House) {
 export function leave(state: Registry, house: House, member: Member) {
   check(member.tag === house.tag, 'Select a Union member.');
   if (house.size > 1 && member.rank === 'Leader') transfer(state, house, heir(state, house)!, 'on departure');
+  if (member.rank !== 'Member') recall(state, member);
   member.rank = 'Member';
   member.tag = '';
   member.aboard = '';

@@ -144,6 +144,12 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
   };
 }
 
+// An absent override means the active slot. Guests and other vessels pass
+// their own mark or explicit null, independent of the commander's callsign.
+export function vesselSigil(registry?: Registry) {
+  return registry?.unionSigil === null ? undefined : (registry?.unionSigil ?? hullFor());
+}
+
 // A keystroke repaints only two small engravings. A palette change also
 // updates the atlas’s pigment fields and signs. Structural steel stays in its yard finish.
 // Keep the original vertex buffer, atlas and bindings throughout the preview.
@@ -156,7 +162,7 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const modules = registry?.intro?.modules ?? 0;
   const paintChanged = palette !== scene.palette;
   const interior = scene.ext ? 0 : (registry?.intro?.interior ?? 0);
-  const sigil = registry?.unionSigil === null ? undefined : (registry?.unionSigil ?? hullFor());
+  const sigil = vesselSigil(registry);
   const mark = sigil ? JSON.stringify(sigil) : '';
   const markingsChanged =
     (scene.mark ?? '') !== mark || scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;
@@ -240,7 +246,7 @@ function picture(ships: readonly Neighbour[], rests = 0): void {
     (ship, into) => {
       const [, hull, paint] = drawn();
       if (ship.capital !== undefined) {
-        paint(flagship(factions.indexOf(ship.capital), ship.paint), sitting(ship), {}, into);
+        paint(flagship(factions.indexOf(ship.capital), ship.paint, ship.unionSigil), sitting(ship), {}, into);
         return;
       }
       const { vessel, livery, modules, pledge } = ship;

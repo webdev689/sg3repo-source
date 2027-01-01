@@ -1,3 +1,4 @@
+import { sigilKey } from '../../platform/unionSigil.ts';
 import type { Sigil } from '../../../../shared/union/types.ts';
 // The pictures of other vessels in a sky: each is drawn once, as the hull is anywhere else, from where it is seen, into
 // a picture of its own, and again only as its owner repaints it. So fifty cost little more than one, and none of them
@@ -78,9 +79,13 @@ export class HullPictures {
     const fit = kept.fit;
     if (fit.capital !== ship.capital || fit.paint !== ship.paint) return;
     if (
+      fit.unionSigil !== ship.unionSigil &&
+      (!fit.unionSigil || !ship.unionSigil || sigilKey(fit.unionSigil) !== sigilKey(ship.unionSigil))
+    )
+      return;
+    if (
       ship.capital ||
       (fit.vessel === ship.vessel &&
-        JSON.stringify(fit.unionSigil) === JSON.stringify(ship.unionSigil) &&
         fit.livery === ship.livery &&
         fit.modules === ship.modules &&
         fit.pledge === ship.pledge)

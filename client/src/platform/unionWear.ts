@@ -6,12 +6,14 @@ import { unionName } from './unionTags.ts';
 
 const coats = new Map<string, Sigil>();
 const hulls = new Map<string, Sigil>();
+const passengers = new Map<string, Sigil>();
 let own: Sigil | undefined;
 let ship: Sigil | undefined;
 const wearer = (name: string, tag = '') => unionName(name.replace(/^(?:\[AI\]|AI)\s+/u, ''), tag);
 export function updateUniforms(view?: UnionView) {
   coats.clear();
   hulls.clear();
+  passengers.clear();
   own = ship = undefined;
   if (!view) return;
   const marks = new Map(view.directory.map((row) => [row.tag, row.sigil]));
@@ -24,6 +26,7 @@ export function updateUniforms(view?: UnionView) {
       own = outfit;
       ship = hull;
     }
+    if (outfit && person.aboard) passengers.set(person.id, outfit);
     const known = wearer(person.name, person.tag);
     if (seen.has(known)) {
       coats.delete(known);
@@ -38,6 +41,10 @@ export function updateUniforms(view?: UnionView) {
 /** The coat of the commander `name` in the Union `tag`: a callsign alone may be a stranger's. Unnamed, the player's. */
 export function coatFor(name?: string, tag?: string) {
   return name === undefined ? own : coats.get(wearer(name, tag));
+}
+/** On a Union's deck everyone is known by their handle, so two of one callsign keep their own coats. */
+export function passengerCoat(id: string) {
+  return passengers.get(id);
 }
 export function hullFor(name?: string, tag?: string) {
   return name === undefined ? ship : hulls.get(wearer(name, tag));

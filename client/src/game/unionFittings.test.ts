@@ -8,7 +8,7 @@ import { courtObstructed } from '../gpu/courtSight.ts';
 import type { City } from '../gpu/raumData.ts';
 import { buildUnionDeck, deckStations, type UnionDeck } from '../gpu/unionDeck.ts';
 import { clear } from './courtGuide.ts';
-import { deckStation, dutyAt } from './unionRoom.ts';
+import { deckArrival, deckStation, dutyAt, passengerPose } from './unionRoom.ts';
 
 const sigil = { mark: 4, base: 3, tint: 7 };
 const site: City = {
@@ -109,4 +109,24 @@ test('a fitting preview hides its old location locally and keeps the saved deck 
   assert.ok(occupied.vertices.length < trial.vertices.length);
   assert.deepEqual(snapshot, ship);
   preview.clear();
+});
+
+test('A room reconnect retains a seat and camera only while the registered layout allows that pose', () => {
+  const prop = { kind: 'sofa' as const, id: 1, turn: 1, by: 'host', x: 2, z: 2 };
+  const deck = furnish([prop]);
+  const seat = deck.seats[0]!;
+  const gaze = { x: seat.x, z: seat.z, yaw: -1.1, pitch: 0.3 };
+  const recall = { ...gaze, seat: seat.yaw };
+  const resumed = deckArrival(deck, recall);
+  assert.equal(resumed.seated, seat);
+  const visitor = { ...seat, walking: false };
+  assert.deepEqual(passengerPose(visitor, deck.seats), { ...visitor, ...seatedAt(seat), gesture: 'sit' });
+  const walking = { ...visitor, walking: true };
+  assert.equal(passengerPose(walking, deck.seats), walking);
+  assert.deepEqual(resumed.player, { ...gaze, bob: 0 });
+  const empty = deckArrival(furnish([]), recall);
+  assert.equal(empty.seated, undefined);
+  assert.deepEqual(empty.player, resumed.player);
+  // A sofa has now been installed where the commander was standing.
+  assert.deepEqual(deckArrival(deck, { ...gaze, x: 4, z: 4 }), deckArrival(deck));
 });

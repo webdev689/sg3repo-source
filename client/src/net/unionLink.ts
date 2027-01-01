@@ -1,4 +1,6 @@
+import { sigilKey } from '../platform/unionSigil.ts';
 import { updateUniforms } from '../platform/unionWear.ts';
+import { uniform } from '../../../shared/union/uniform.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import type { UnionAction, UnionView, Sigil } from '../../../shared/union/types.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
@@ -15,7 +17,17 @@ import type {
 import { knownTags, unionTag, updateUnionTags } from '../platform/unionTags.ts';
 import type { AccountLink } from './accounts.ts';
 
+// Kept locally for the current crossing only. A room reconnect tears down its
+// scene even while the accounts service still has the commander aboard.
+interface Gaze {
+  yaw: number;
+  pitch: number;
+  seat?: number;
+}
+export type DeckRecall = UnionPosition & Gaze;
+
 type Accounts = Pick<AccountLink, 'unions' | 'revision'>;
+const kitOf = ({ me, union }: UnionView) => JSON.stringify(uniform(me, union?.sigil));
 const disconnected = 'Reconnect to the accounts service to reach the Unionmaster.';
 
 /** What an order rests on, but for the wallet, which the register checks itself. The register has one revision for
@@ -41,6 +53,7 @@ export class UnionLink {
   private due = 0;
   private moved = 0;
   private here: UnionPosition | undefined;
+  private gaze: Gaze | undefined;
   private sent: UnionPosition | undefined;
   private actors: Record<string, UnionPosition> = {};
   private view: UnionView | undefined;
@@ -49,20 +62,21 @@ export class UnionLink {
   private invitation = '';
   private crew: Passenger[] = [];
   private docked = false;
-  portrait: ((foundry: Foundry) => HullPortrait) | undefined;
+  portrait: ((foundry: Foundry, sigil: Sigil) => HullPortrait) | undefined;
   uniform: ((sigil: Sigil) => ImageData | undefined) | undefined;
   private known = '';
   private coat = '';
   private summary = '';
+  private earnings: { id: string; total: number } | undefined;
   private model() {
     const union = this.view?.union;
     const pictures: Pick<UnionSaid, 'uniform' | 'model'> = {};
     if (!this.place || !union) return pictures;
-    if (this.portrait && this.known !== union.foundry) {
-      pictures.model = this.portrait(union.foundry);
-      this.known = union.foundry;
+    const key = union.foundry + '/' + sigilKey(union.sigil);
+    if (this.portrait && this.known !== key) {
+      pictures.model = this.portrait(union.foundry, union.sigil);
+      this.known = key;
     }
-    const key = JSON.stringify([union.tag, union.sigil]);
     if (key !== this.coat) {
       const uniform = this.uniform?.(union.sigil);
       if (uniform) {
@@ -104,10 +118,11 @@ export class UnionLink {
     this.slot = slot;
     this.account = this.accounts?.revision ?? -1;
     this.view = undefined;
+    this.earnings = undefined;
     this.crew = [];
     this.revision = this.since = -1;
     this.ground = '';
-    this.here = this.sent = this.pending = this.departure = undefined;
+    this.gaze = this.here = this.sent = this.pending = this.departure = undefined;
     this.actors = {};
     this.busy = false;
     this.moved = this.due = 0;
@@ -124,14 +139,25 @@ export class UnionLink {
   current() {
     return this.view;
   }
+  returned() {
+    if (this.view?.me.tag) this.due = 0;
+  }
   get active() {
     return this.place !== null;
   }
   positions(): Readonly<Record<string, UnionPosition>> {
     return this.actors;
   }
-  stand(position: UnionPosition) {
+  stand(position: UnionPosition, gaze?: Gaze) {
     this.here = position;
+    this.gaze = gaze;
+  }
+  returning(passenger: string, tag: string): DeckRecall | undefined {
+    if (!tag || this.view?.me.id !== passenger || this.view.me.aboard !== tag) return;
+    // A reloaded worker has no local camera. Use only the account's own
+    // current position confirmed by this deck's presence response.
+    const feet = this.here ?? this.actors[passenger];
+    return feet ? { ...feet, pitch: 0.03, ...this.gaze } : undefined;
   }
   open(place: UnionPlace) {
     this.place = place;
@@ -233,15 +259,28 @@ export class UnionLink {
       }
       if (recovering) this.departure = undefined;
       const refused = recovering ? null : answer.refused;
-      if (this.view?.me.aboard !== view.me.aboard) this.here = this.sent = undefined;
+      if (this.view?.me.aboard !== view.me.aboard || this.view.me.id !== view.me.id)
+        this.gaze = this.here = this.sent = undefined;
+      // An officer can change another member's issued kit in the original
+      // transaction. Their next passive read will not carry a crew write.
+      const redress = this.view?.me.id === view.me.id && kitOf(this.view) !== kitOf(view);
       const changed =
         !this.view ||
+        redress ||
         this.retry ||
         revision !== this.revision ||
         view.me.credits !== this.view.me.credits ||
         view.me.aboard !== this.view.me.aboard ||
         JSON.stringify(this.crew) !== JSON.stringify(answer.starfarers ?? []) ||
         view.day !== this.view.day;
+      // Compare personal lifetime earnings, not the spendable balance. A
+      // concurrent purchase or an already-acknowledged return cannot pay twice.
+      const { id, earned } = view.me;
+      if (Number.isSafeInteger(earned) && revision >= this.revision) {
+        const before = this.earnings?.id === id ? this.earnings.total : earned;
+        this.earnings = { id, total: Math.max(earned, before) };
+        if (earned > before) this.menus({ kind: 'news', text: `Union tasks complete · +${earned - before} Writs` });
+      }
       this.retry = false;
       this.view = view;
       if (changed || type) updateUniforms(view);
@@ -253,7 +292,7 @@ export class UnionLink {
       if (!same) [this.ground, this.since] = [ground, revision];
       this.actors = answer.positions ?? {};
       this.crew = answer.starfarers ?? [];
-      if (answer.crew !== undefined) this.refresh(request.slot);
+      if (answer.crew !== undefined || redress) this.refresh(request.slot);
       again = !!type && !!refused && held && same && request.revision !== revision;
       if (again) {
         request.revision = revision;
@@ -296,7 +335,7 @@ export class UnionLink {
       if (!valid()) return;
       if (type === 'exit' && this.view?.me.aboard) {
         this.departure = { request, tag: this.view.me.aboard };
-        this.view = this.here = this.sent = undefined;
+        this.view = this.gaze = this.here = this.sent = undefined;
         this.actors = {};
         this.resume = this.place === 'social';
         this.close();

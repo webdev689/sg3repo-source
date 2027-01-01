@@ -367,3 +367,67 @@ test('a tag or name another Union has is refused in words that do not read as a 
   assert.throws(found('luna', 'Tide Watch'), { message: 'Another Union has that tag.' });
   assert.throws(found('TIDE', 'Luna-Watch'), { message: 'Another Union has that name.' });
 });
+
+test('a withdrawn office cannot leave live invitations behind or revive them when reappointed', () => {
+  for (const automated of [true, false]) {
+    const state = createRegistry(1);
+    const leader = charter(state, 'Ada', 'LUNA');
+    const deputy = join(state, 'Beck', 'LUNA', automated);
+    const recruit = add(state, 'Cass');
+    const promote = { type: 'promote', id: deputy.id };
+    refused(state, leader.id, { type: 'demote', id: deputy.id });
+    act(state, leader.id, promote);
+    refused(state, leader.id, promote);
+    act(state, deputy.id, { type: 'invite', id: recruit.id });
+    act(state, leader.id, { type: 'demote', id: deputy.id });
+    act(state, leader.id, promote);
+    refused(state, recruit.id, { type: 'accept', tag: 'LUNA' });
+    act(state, deputy.id, { type: 'invite', id: recruit.id });
+    act(state, deputy.id, { type: 'leave' });
+    assert.equal(recruit.invites.length, 0);
+    act(state, leader.id, { type: 'invite', id: recruit.id });
+    act(state, recruit.id, { type: 'decline', tag: 'LUNA' });
+    refused(state, leader.id, { type: 'invite', id: recruit.id });
+    act(state, leader.id, { type: 'leave' });
+    const replacement = charter(state, 'NewCaptain', 'LUNA');
+    act(state, replacement.id, { type: 'invite', id: recruit.id });
+    assert.deepEqual(
+      recruit.invites.map((offer) => offer.from),
+      [replacement.id],
+    );
+  }
+});
+
+test('only catalogue layers enter a charter and a raised sigil is shared, never charged', () => {
+  const state = createRegistry(0);
+  const leader = add(state, 'Ada');
+  const design = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
+  const found = { type: 'found', tag: 'LUNA', name: 'Luna Watch', sigil: design };
+  act(state, leader.id, { type: 'apply' });
+  const balance = leader.credits;
+  for (const bad of [
+    { pattern: 12 },
+    { metal: 6 },
+    { frame: -1 },
+    { accent: 8 },
+    { base: 8 },
+    { mark: 24 },
+    { metal: 0.5 },
+    { frame: null },
+    { pattern: '3' },
+    { accent: {} },
+    { pattern: [0] },
+    { glyph: '<svg/>' },
+  ])
+    refused(state, leader.id, { ...found, sigil: { ...design, ...bad } });
+  act(state, leader.id, found);
+  const member = join(state, 'Beck', 'LUNA');
+  const mine = view(state, member.id);
+  assert.deepEqual(mine.union?.sigil, design);
+  assert.deepEqual(mine.directory[0]?.sigil, design);
+  refused(state, member.id, { type: 'sigil', sigil });
+  refused(state, leader.id, { type: 'sigil', sigil: { ...design, mark: 999 } });
+  act(state, leader.id, { type: 'sigil', sigil });
+  assert.deepEqual(view(state, member.id).union?.sigil, sigil);
+  assert.equal(leader.credits, balance);
+});

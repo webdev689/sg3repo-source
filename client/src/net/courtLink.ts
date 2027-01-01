@@ -135,6 +135,12 @@ export class CourtLink {
     this.alone();
   }
 
+  /** Resolve only the account named by the Company, without advancing anyone's glide. */
+  commander(account: string): Pick<Visitor, 'name' | 'tag'> | undefined {
+    const present = this.others.find(({ person }) => person.account === account);
+    return present && callsign(present.person.name);
+  }
+
   /** Everyone else in the city, where to draw them now. */
   roster(): readonly Visitor[] {
     const now = this.clock.now();

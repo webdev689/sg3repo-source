@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Person, UnionView } from '../../../shared/union/types.ts';
-import { coatFor, hullFor, updateUniforms } from './unionWear.ts';
+import { coatFor, hullFor, passengerCoat, updateUniforms } from './unionWear.ts';
 
 const lake = { base: 2, mark: 1, tint: 2 } as const;
 const dawn = { base: 0, mark: 3, tint: 1 } as const;
@@ -13,7 +13,9 @@ function register(...people: [id: string, name: string, tag: string][]) {
       { tag: 'LAKE', sigil: lake },
       { tag: 'DAWN', sigil: dawn },
     ],
-    people: people.map(([id, name, tag]) => ({ id, name, tag, equipped: ['outfit', 'insignia'] }) as unknown as Person),
+    people: people.map(
+      ([id, name, tag]) => ({ id, name, tag, aboard: tag, equipped: ['outfit', 'insignia'] }) as unknown as Person,
+    ),
   } as unknown as UnionView;
   updateUniforms(view);
 }
@@ -37,4 +39,14 @@ test('a callsign shared inside one Union is no one’s, and the commander’s ow
   }
   updateUniforms();
   assert.equal(coatFor(), undefined);
+});
+
+test('on a Union’s deck the passenger’s handle tells two of one callsign apart', () => {
+  register(['one', 'Harrow', 'LAKE'], ['two', 'Harrow', 'LAKE'], ['three', 'Wren', '']);
+  assert.equal(coatFor('Harrow', 'LAKE'), undefined);
+  assert.deepEqual(passengerCoat('one'), lake);
+  assert.deepEqual(passengerCoat('two'), lake);
+  assert.equal(passengerCoat('three'), undefined);
+  updateUniforms();
+  assert.equal(passengerCoat('one'), undefined);
 });

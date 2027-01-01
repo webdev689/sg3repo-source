@@ -10,6 +10,11 @@ export interface Sigil {
   base: number;
   mark: number;
   tint: number;
+  // A missing layer keeps the issued three-part insignia intact on old charters.
+  pattern?: number;
+  accent?: number;
+  metal?: number;
+  frame?: number;
 }
 export interface Placement {
   id: number;

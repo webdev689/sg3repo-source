@@ -1,4 +1,4 @@
-import { unionMate, assignment, firstWatch, watchDawn, flight, watchRegister, saveRegister } from './unionWatch.ts';
+import * as unions from './unionWatch.ts';
 import type { Snapshot } from './unionStore.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
@@ -186,7 +186,7 @@ function dispatch(
     fronts,
     records[slotOf(index) * 4]!.front,
     records[index]!,
-    assignment(world, index),
+    unions.assignment(world, index),
   );
   if (!target) return;
   const contest = target.attacker && target.attacker !== 'Lattice';
@@ -218,7 +218,7 @@ function dispatch(
   }
   // Separate flights in one wing roll independently. Only a shared deployment shares the outcome.
   const won = roll(hour * 7919 + index) % 100 < chances / flights.length;
-  flight(world, hour, group, target.region, won, level);
+  unions.flight(world, hour, group, target.region, won, level);
   const payments = pilotSpoils(
     flights.map((row) => row.issued),
     { hour, region: target.region, order, level, won },
@@ -259,7 +259,7 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
     const person = record.temper!;
     const union =
       world && !person.flight
-        ? unionMate(
+        ? unions.unionMate(
             world,
             index,
             hour,
@@ -344,7 +344,7 @@ async function watchHour(
   leave: Set<string>,
   world?: Snapshot,
 ) {
-  await watchDawn(database, world, records, hour);
+  await unions.watchDawn(database, world, records, hour);
   const plan = schedule(records, hour, leave, world);
   const damaged = await embark(database, records, plan.groups.flat());
   for (const id of damaged) {
@@ -367,24 +367,14 @@ export const startWatch = () =>
     return record;
   });
 
-interface Archive {
-  stamp: string;
-  last_seq: number;
-  last_talk: number;
-  hour: number;
-  body: string;
-}
-
 // A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
-export async function population(database: Db, requested: number) {
+export async function population(database: Db, requested: number, opening = false) {
   const target = Math.floor(requested / HOUR);
-  if (cache?.database === database && cache.hour >= target) return cache.records;
+  if (!opening && cache?.database === database && cache.hour >= target) return cache.records;
   for (let attempt = 0; attempt < 4; attempt++) {
-    const row = await database
-      .prepare('SELECT hour, body, last_seq, last_talk, stamp FROM command_population WHERE id = 1')
-      .first<Archive>();
-    const now = row ? requested : await firstWatch(database, requested);
+    const row = await unions.currentWatch(database);
+    const now = row ? requested : await unions.firstWatch(database, requested);
     if (now === undefined) continue;
     const hour = Math.floor(now / HOUR);
     const records = row ? (JSON.parse(row.body) as RecordOfService[]) : startWatch();
@@ -394,7 +384,9 @@ export async function population(database: Db, requested: number) {
         delete record.hold;
         disposition(index, record);
       });
-    if (!row || row.hour < hour) {
+    if (row?.opening && row.hour >= hour) {
+      if (!(await unions.installed(database, records, row, now))) continue;
+    } else if (!row || row.hour < hour) {
       const previous = row?.hour ?? hour - 1;
       const [map, attached, queued] = await database.batch<{
         body: string;
@@ -423,7 +415,7 @@ export async function population(database: Db, requested: number) {
 
       const pending = queued!.results[0]!;
       const world = pending.enabled
-        ? await watchRegister(database, records, Math.max(previous + 1, hour - 23), now)
+        ? await unions.watchRegister(database, records, Math.max(previous + 1, hour - 23), now)
         : undefined;
       const previousSeq = row?.last_seq ?? 0;
       const { arrivals, lastSeq } = await pendingReceipts(database, previousSeq, pending.reports, !!pending.deferred);
@@ -475,6 +467,10 @@ export async function population(database: Db, requested: number) {
       // missing, hydrate the surviving vessels before any first-watch purchase.
       if (row || pending.equipped || world) await watchHour(database, records, hour, fronts, leave, world);
       else advance(records, hour, fronts, leave);
+      // The first board also needs a recruiting round. Do it after this
+      // watch's flights so a new charter earns no retroactive mission credit.
+      if (world && !world.revision && Math.floor(Math.max(previous + 1, hour - 23) / 24) === Math.floor(hour / 24))
+        await unions.watchDawn(database, world, records, hour, true);
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.
       const stamp = crypto.randomUUID();
@@ -494,10 +490,10 @@ export async function population(database: Db, requested: number) {
             .bind(previousSeq, lastSeq, held, stamp),
         );
       }
-      if (world) saves.push(...saveRegister(database, world, records, stamp, now));
+      if (world) saves.push(...unions.saveRegister(database, world, records, stamp, now));
       const checkpoint = database
         .prepare(
-          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR revision=?9))
+          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR (revision=?9 AND coalesce((SELECT max(seq) FROM union_events),0)=?10)))
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
@@ -511,6 +507,7 @@ export async function population(database: Db, requested: number) {
           row?.stamp ?? null,
           pending.enabled,
           world?.revision ?? null,
+          world?.frontier ?? null,
         );
       const [write] = await database.batch([checkpoint, ...saves]);
       if (!write!.meta.changes || hour < target) continue;

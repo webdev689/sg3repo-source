@@ -1,6 +1,6 @@
 // Draws the vessel into the window the large screen has on it, as the player tries it there.
 import { Inspection } from '../mission/keel/inspection.ts';
-import { Keel, type Registry } from '../mission/keel/keel.ts';
+import { Keel, type Registry, vesselSigil } from '../mission/keel/keel.ts';
 import type { ShipShown, ShipWindow } from '../platform/operations.ts';
 
 /** Where the window stands in Operations to show the vessel's inside, looking forward along it, and how far and how
@@ -34,7 +34,7 @@ export class ShipPainter {
   draw(
     window: ShipWindow | null | undefined,
     shown: ShipShown | null,
-    { pledge = null, planet = 'Raum' }: Pick<Registry, 'pledge'> & { readonly planet?: string },
+    profile: Pick<Registry, 'pledge' | 'unionSigil'> & { readonly planet?: string },
     now: number,
     steady: boolean,
   ): void {
@@ -43,13 +43,15 @@ export class ShipPainter {
     if (!window?.width || !window.height || !shown || !this.context) return;
     const { canvas, width, height } = window;
     const { part, vessel, livery, interior, modules } = shown;
-    const picture = JSON.stringify([shown, pledge, width, height]);
+    const { pledge = null, planet = 'Raum' } = profile;
+    const unionSigil = vesselSigil(profile) ?? null;
+    const picture = JSON.stringify([shown, pledge, unionSigil, planet, width, height]);
     if (steady && picture === this.drawn) return;
     this.drawn = picture;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     const [registry, target] = [
-      { intro: { vessel, livery, interior, modules }, pledge },
+      { intro: { vessel, livery, interior, modules }, pledge, unionSigil },
       this.context.getCurrentTexture(),
     ];
     if (part === 'inside') {

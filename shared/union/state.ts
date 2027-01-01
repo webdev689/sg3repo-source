@@ -122,7 +122,7 @@ export function activeInvite(state: Registry, person: Member, tag: string) {
     !!recruiter &&
     !(recruiter.ai && person.muted?.includes('*')) &&
     recruiter.tag === tag &&
-    recruiter.rank !== 'Member' &&
+    (recruiter.rank === 'Officer' || recruiter.rank === 'Leader') &&
     canReach(person, recruiter)
   );
 }

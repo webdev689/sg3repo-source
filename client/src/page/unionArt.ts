@@ -1,17 +1,29 @@
 import type { Item, Sigil, Prop } from '../../../shared/union/types.ts';
-import { sigilColors, sigilGrid } from '../platform/unionSigil.ts';
+import { sigilColors, sigilGrid, sigilKey } from '../platform/unionSigil.ts';
 import type { HullPortrait } from '../platform/union.ts';
 import { tints } from '../../../shared/union/catalog.ts';
 
-export function badge(sigil: Sigil) {
+// Cache the finished paths by the complete design, including all dyes. A name
+// keystroke need not rebuild dozens of identical miniature stencils.
+const badges = new Map<string, string>();
+export function badge(sigil: Sigil, blank = false) {
+  const design = sigilKey(sigil) + (blank ? '*' : '');
+  const saved = badges.get(design);
+  if (saved) return saved;
   const inks = sigilColors(sigil);
   const ink = inks.map(() => '');
-  for (const [y, row] of sigilGrid(sigil).entries())
-    for (let x = 0; x < 19; x++) {
+  for (const [y, row] of sigilGrid(sigil, blank).entries())
+    for (let x = 0; x < row.length;) {
+      let end = x + 1;
+      while (row[end] === row[x]) end++;
       const key = Number(row[x]);
-      if (key) ink[key] += 'M' + x + ' ' + y + 'h1v1h-1z';
+      if (key) ink[key] += 'M' + x + ' ' + y + 'h' + (end - x) + 'v1H' + x + 'z';
+      x = end;
     }
-  return `<svg class="uhBadge" aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 19 19">${ink.map((path, index) => (path ? `<path fill="${inks[index]}" d="${path}"/>` : '')).join('')}</svg>`;
+  const svg = `<svg class="uhBadge" aria-hidden="true" shape-rendering="crispEdges" viewBox="0 0 19 19">${ink.map((path, index) => (path ? `<path fill="${inks[index]}" d="${path}"/>` : '')).join('')}</svg>`;
+  if (badges.size >= 112) badges.delete(badges.keys().next().value!);
+  badges.set(design, svg);
+  return svg;
 }
 
 // Small, two-tone silhouettes for the market and the deck plan. The heavier
@@ -54,7 +66,7 @@ export function art(item: Item, sigil?: Sigil) {
  <path fill="#040d18" transform="translate(0 1)" stroke="#040d18" stroke-width="1.7" d="${body}"/>
  <path fill="${ink}" stroke="#c1d3d9" stroke-width=".45" d="${body}"/>
  <path fill-rule="evenodd" fill="#fff0c6" d="${details}"/>
- ${item === 'banner' && sigil ? badge(sigil).replace('<svg ', '<svg width="14" x="9" y="8" ') : ''}</svg>`;
+ ${item === 'banner' && sigil ? badge(sigil).replace('<svg ', '<svg width="14" height="14" x="9" y="8" ') : ''}</svg>`;
 }
 const prints = new WeakMap<HullPortrait, Map<number, HTMLCanvasElement>>();
 export function printHull(canvas: HTMLCanvasElement, model: HullPortrait, paint: number) {

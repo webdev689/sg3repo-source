@@ -2,12 +2,50 @@ import { register, type Registry } from '../../shared/union/state.ts';
 import { advance, fitCrew } from '../../shared/union/pilots.ts';
 import { report } from '../../shared/union/registry.ts';
 import { identity } from './commandNames.ts';
+import { archive } from './commandRehearsal.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import type { Db, Statement } from './database.ts';
 import { closeBoard, settleEvents, committed, DAY, pagesFor, snapshot, type Snapshot } from './unionStore.ts';
 import { embark } from './commandStores.ts';
 import { clearWatch, stageWatch } from './commandVessel.ts';
 import { uniform } from '../../shared/union/uniform.ts';
+
+interface Archive {
+  opening: number;
+  stamp: string;
+  last_seq: number;
+  last_talk: number;
+  hour: number;
+  body: string;
+}
+
+export function currentWatch(database: Db) {
+  return database
+    .prepare(
+      `SELECT hour, body, last_seq, last_talk, stamp,
+        EXISTS(SELECT 1 FROM union_clock WHERE enabled=1 AND revision=0) AS opening FROM command_population WHERE id = 1`,
+    )
+    .first<Archive>();
+}
+
+// An existing campaign can receive Unions between departures. Open the
+// register at its current hour with the private balances, without replaying
+// any sorties, pay or conversations. Only the caller holding both stamps wins.
+export async function installed(database: Db, records: RecordOfService[], row: Archive, now: number) {
+  const world = await watchRegister(database, records, row.hour, now);
+  if (world.revision) return false;
+  await watchDawn(database, world, records, row.hour, true);
+  const stamp = crypto.randomUUID();
+  const checkpoint = database
+    .prepare(
+      `UPDATE command_population SET body=?1,stamp=?2 WHERE id=1 AND stamp=?3 AND hour=?4
+     AND EXISTS(SELECT 1 FROM union_clock WHERE enabled=1 AND revision=0)
+     AND coalesce((SELECT max(seq) FROM union_events),0)=?5`,
+    )
+    .bind(archive(records), stamp, row.stamp, row.hour, world.frontier);
+  const [write] = await database.batch([checkpoint, ...saveRegister(database, world, records, stamp, now)]);
+  return !!write!.meta.changes;
+}
 
 // Fix the first turn before the size of the launch party can reorder two cold
 // workers. Either worker can finish the reserved turn, even after a crash.
@@ -52,7 +90,7 @@ export async function watchRegister(database: Db, records: RecordOfService[], ho
   return world;
 }
 
-function decisions(state: Registry, records: RecordOfService[], day: number, damaged?: Set<string>) {
+function decisions(state: Registry, records: RecordOfService[], day: number, damaged?: Set<string>, opening = false) {
   enroll(state, records);
   // Never use a public estimate to fund a charter or a pledge for an
   // unreadable private save. A later repair restores the real balance.
@@ -64,7 +102,7 @@ function decisions(state: Registry, records: RecordOfService[], day: number, dam
     member.writs = 0;
   }
   state.day = Math.max(state.day, day - 1);
-  advance(state, day);
+  advance(state, day, opening);
   for (const [pilot, writs] of unavailable) {
     const member = state.members[pilot]!;
     member.credits = records[Number(pilot.slice(1))]!.bank;
@@ -101,15 +139,21 @@ export function dawn(world: Snapshot | undefined, records: RecordOfService[], ho
 // bounded batches, without changing crew, service history or flight plans.
 // If a debit fails validation, recalculate the day so other volunteers can
 // cover it. Every retry removes at least one pilot from the eligible pool.
-export async function watchDawn(database: Db, world: Snapshot | undefined, records: RecordOfService[], hour: number) {
+export async function watchDawn(
+  database: Db,
+  world: Snapshot | undefined,
+  records: RecordOfService[],
+  hour: number,
+  opening = false,
+) {
   const day = Math.floor(hour / 24);
-  if (!world || world.state.day >= day) return;
+  if (!world || world.state.day > day || (world.state.day === day && !opening)) return;
   const damaged = (world.damaged ??= new Set<string>());
   const checked = new Set<number>();
   while (true) {
     const before = damaged.size;
     const preview = structuredClone(world.state);
-    decisions(preview, records, day, damaged);
+    decisions(preview, records, day, damaged, opening);
     const donors = records.flatMap((record, index) => {
       if (record.hold || checked.has(index)) return [];
       const pilot = 'p' + index;
@@ -127,7 +171,7 @@ export async function watchDawn(database: Db, world: Snapshot | undefined, recor
       for (const index of invalid) damaged.add('p' + index);
     }
     if (damaged.size !== before) continue;
-    closeBoard(world.state, preview);
+    if (!opening) closeBoard(world.state, preview);
     world.state = preview;
     applyDawn(world, records);
     settleEvents(world);
