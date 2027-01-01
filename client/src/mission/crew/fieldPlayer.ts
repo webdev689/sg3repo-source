@@ -93,7 +93,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
       // The pack hangs from the exposure's own spine.
       dress = (pose, dir, sprint) => cloth((joints = pose), dir, sprint);
       heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
-      melee = bladeOutfit(rig, kit, body, heads);
+      melee = bladeOutfit(rig, kit, body, heads, mark);
       dressed = key;
     }
     if (run.blade && f.bladeHeld) {

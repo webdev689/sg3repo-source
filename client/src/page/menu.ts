@@ -502,7 +502,7 @@ export class Menus implements Panel {
     // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
     const wear = (choice: Choice, worn: Partial<Paused>) => {
       this.choose(choice);
-      if (this.paused) this.paused = { ...this.paused, ...worn };
+      if (this.paused) this.unionNames((this.paused = { ...this.paused, ...worn }));
     };
     const sendGlyph = (glyph: number) => wear({ kind: 'wearGlyph', glyph }, { glyph });
     const banner = pausedBanner(run, crew, () => this.commanderKept(), sendGlyph);

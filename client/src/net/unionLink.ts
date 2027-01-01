@@ -211,6 +211,11 @@ export class UnionLink {
         };
       }
     }
+    // The hall can open before the crew's rig has loaded. Its coat follows as soon as it can be drawn.
+    if (this.place && !this.coat) {
+      const pictures = this.model();
+      if (pictures.uniform) this.menus({ kind: 'union', place: this.place, ...pictures });
+    }
     if (this.accounts && slot !== null && !this.busy) {
       const here = this.view?.me.aboard ? this.here : undefined;
       const walking =

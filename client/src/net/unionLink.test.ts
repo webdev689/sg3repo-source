@@ -267,7 +267,9 @@ test('one slot supplies background Writ and equipment updates, fresh mirror pixe
   const link = new UnionLink();
   const uniforms: (typeof mark)[] = [];
   const pilot = state.members['one']!;
+  let rigged = false;
   link.uniform = (sigil) => {
+    if (!rigged) return;
     uniforms.push(sigil);
     return { width: 48, height: 64 } as ImageData;
   };
@@ -305,7 +307,11 @@ test('one slot supplies background Writ and equipment updates, fresh mirror pixe
   });
   assert.equal(last().view, undefined);
   link.open('vendor');
-  assert.equal(last().uniform?.height, 64);
+  assert.equal(last().uniform, undefined, 'nothing can be drawn before the rig has loaded');
+  rigged = true;
+  link.take([], 2, 1);
+  assert.equal(last().uniform?.height, 64, 'and the coat follows once it can');
+  await Promise.resolve();
   link.take([{ kind: 'union', action: { type: 'purchase', item: 'insignia' } }], 2, 10);
   await Promise.resolve();
   assert.equal(last().record?.owned, true);

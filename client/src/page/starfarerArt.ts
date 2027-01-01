@@ -1,5 +1,7 @@
-import { dressedLook, type Dress } from '../../../shared/union/uniform.ts';
-import { tailor, patch } from '../platform/unionWear.ts';
+import type { Sigil } from '../../../shared/union/types.ts';
+import type { Dress } from '../../../shared/union/uniform.ts';
+import { worn } from '../platform/uniformIdentity.ts';
+import { tailor } from '../platform/unionTailor.ts';
 // Sol Court's roster and field ID use the same face, faction uniform and fitted limbs.
 import { load, rig, skins } from '../platform/portrait/atlas.ts';
 import { badgeHeight, badgeWidth, badgeState, drawPortraitBadge } from '../platform/portrait/badge.ts';
@@ -48,9 +50,10 @@ export function* starfarerStrips(bytes: Uint8ClampedArray<ArrayBuffer>) {
 const channels = (color: string) => [1, 3, 5].map((from) => parseInt(color.slice(from, from + 2), 16));
 
 /** The skin a uniform leaves bare, its neck and a Crimson's arms, is painted in one tone of the crew's, `drawn`. Each
- *  texel on that ramp takes the same place on the recruit's own, `worn`; cloth is on neither. */
-export function toned(rgba: Uint8ClampedArray, drawn: Ramp, worn: Ramp): void {
+ *  texel on that ramp takes the same place on the recruit's own, `worn`; cloth is on neither. Says which were skin. */
+export function toned(rgba: Uint8ClampedArray, drawn: Ramp, worn: Ramp): Uint8Array {
   const [from, onto] = [drawn.map(channels), worn.map(channels)];
+  const bare = new Uint8Array(rgba.length / 4);
   for (let i = 0; i < rgba.length; i += 4) {
     const red = rgba[i]!,
       above = from.findIndex((color, index) => index > 1 && color[0]! >= red);
@@ -62,7 +65,9 @@ export function toned(rgba: Uint8ClampedArray, drawn: Ramp, worn: Ramp): void {
       ramp[above - 1]![channel]! + part * (ramp[above]![channel]! - ramp[above - 1]![channel]!);
     if ([1, 2].some((channel) => Math.abs(along(from, channel) - rgba[i + channel]!) > 10)) continue;
     for (const channel of [0, 1, 2]) rgba[i + channel] = along(onto, channel);
+    bare[i / 4] = 1;
   }
+  return bare;
 }
 
 async function loadSheet(): Promise<OffscreenCanvas> {
@@ -117,7 +122,7 @@ async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: Portr
     maxHp = 100,
   } = run;
   const face = portrait(
-    dressedLook(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform),
+    worn(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform),
     time,
     false,
     undefined,
@@ -140,10 +145,15 @@ async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: Portr
   );
 }
 
-// The owner has a saved look and no field rank or damage state.
-export async function drawCommanderFace(canvas: HTMLCanvasElement, look: Readonly<Record<string, number>>) {
+// The owner has a saved look and no field rank or damage state. `sigil` is on the Union coat they wear over it.
+export async function drawCommanderFace(
+  canvas: HTMLCanvasElement,
+  look: Readonly<Record<string, number>>,
+  sigil?: Sigil,
+) {
   await load();
-  framePortrait(canvas, { portrait: portrait(look, 0, false) }, C.gold);
+  const shown = sigil ? worn(style(look), { outfit: true, headgear: 0, sigil }) : look;
+  framePortrait(canvas, { portrait: portrait(shown, 0, false) }, C.gold);
 }
 
 function framePortrait(canvas: HTMLCanvasElement, identity: Parameters<typeof drawPortraitBadge>[4], accent: string) {
@@ -185,7 +195,7 @@ export async function drawStarfarer(
   const ctx = canvas.getContext('2d');
   if (!ctx || faction < 0) return;
   const [sheet] = await Promise.all([spriteSheet(), load()]);
-  const look = dressedLook(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform);
+  const look = worn(style(starfarerLook(soldier.seed, soldier.faction)), soldier.uniform);
   const texels = nativeHead(rig, wardrobe(look), 0);
   const head = new OffscreenCanvas(headWidth, headHeight);
   head.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(texels.buffer), headWidth, headHeight), 0, 0);
@@ -202,15 +212,17 @@ export async function drawStarfarer(
   };
   layer(faction, 0, 15, width, height - 15);
   const uniform = ctx.getImageData(0, 15, width, height - 15);
-  toned(uniform.data, skins[uniformTone]!, skins[look.skin]!);
-  if (soldier.uniform?.outfit) tailor(uniform, soldier.uniform.sigil);
+  const bare = toned(uniform.data, skins[uniformTone]!, skins[look.skin]!);
+  const crest = soldier.uniform?.outfit ? soldier.uniform.sigil : undefined;
+  if (crest) tailor(uniform, crest, bare);
   ctx.putImageData(uniform, 0, 15);
-  if (soldier.uniform?.outfit && soldier.uniform.sigil) patch(ctx, soldier.uniform.sigil, 27, 22, 8);
   ctx.drawImage(head, ...headAt);
   // The front-facing actor’s left is on screen right.
   for (const limb of soldier.bionics) {
     if (limb === 'left arm' || limb === 'right arm') layer(4, 34, 22, 7, 15, limb === 'right arm');
-    if (limb === 'left leg' || limb === 'right leg') layer(41, 15, 42, 11, 22, limb === 'left leg');
+    // A fitted leg goes on under the Union coat's skirts.
+    const top = crest ? 46 : 42;
+    if (limb === 'left leg' || limb === 'right leg') layer(41, 15, top, 11, 64 - top, limb === 'left leg');
   }
   ctx.restore();
 }

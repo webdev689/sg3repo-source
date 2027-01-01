@@ -10,6 +10,7 @@ import { actorIndex, decodeActor } from './actorBank.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { combatBank, fieldAtlas } from './fieldAtlas.ts';
 import { courtCut } from '../../../../shared/crew/look.ts';
+import type { Sigil } from '../../../../shared/union/types.ts';
 import { attireFrom, style, type Ramp } from './look.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
 import { combatWords, dressing, garment } from './outfit.ts';
@@ -96,15 +97,43 @@ if (stage) {
   const inflate = (name: ArtName) => new Uint8Array(inflateSync(read(name))).buffer;
   const rig = validateRig(JSON.parse(read('mission/crew/rig').toString()) as Rig);
   const skin = (JSON.parse(read('mission/crew/skin').toString()) as Ramp[])[2]!;
-  // All distinct Commander cuts and each faction's attire.
-  const uniforms = [0, 1, 2, 4, ...Object.values(courtCut), ...[0, 1, 2, 3].map((faction) => attireFrom + faction)].map(
-    (outfit) => {
+  // All distinct Commander cuts, each faction's attire and the coat of a Union.
+  const outfits = [0, 1, 2, 4, ...Object.values(courtCut), ...[0, 1, 2, 3].map((faction) => attireFrom + faction)];
+  const mark = { base: 3, mark: 8, tint: 0, pattern: 2, accent: 4, metal: 1, frame: 2 };
+  const uniforms = [...outfits.map((outfit) => ({ outfit })), { outfit: courtCut.reach, mark }].map(
+    ({ outfit, mark }: { outfit: number; mark?: Sigil }) => {
       const kit = wardrobe(style({ outfit, skin: 2, headset: 1 }));
-      const draw = character(rig, kit);
+      const draw = character(rig, kit, mark);
       const heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
-      return { draw, heads, dress: dressing(rig, draw), melee: bladeOutfit(rig, kit, draw, heads) };
+      return { draw, heads, dress: dressing(rig, draw), melee: bladeOutfit(rig, kit, draw, heads, mark) };
     },
   );
+
+  test('a Union’s coat leaves the face and hands of its wearer alone and stays inside the cell', () => {
+    const plain = uniforms[outfits.indexOf(courtCut.reach)]!;
+    const tones = new Set(rig.skin[2]!.map(([r, g, b]) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0));
+    const { draw } = uniforms.at(-1)!;
+    let seen = 0;
+    for (const clip of ['idle', 'walk', 'sprint', 'salute', 'talk', 'wave'] as const)
+      for (let dir = 0; dir < 8; dir++) {
+        const frame = Math.min(3, rig.timing[clip].frames - 1);
+        const coat = draw(clip, frame, dir),
+          other = plain.draw(clip, frame, dir);
+        const edge = coat.filter((_, i) => i < 96 || i >= 96 * 79 || i % 96 === 0 || i % 96 === 95);
+        assert.ok(edge.every((pixel) => !pixel));
+        let skin = 0,
+          kept = 0;
+        for (const [i, pixel] of other.entries())
+          if (tones.has(pixel)) {
+            skin++;
+            kept += Number(coat[i] === pixel);
+          }
+        // The turned cuff lies over the edge of each wrist, and never over the hand.
+        assert.ok(skin - kept < 8, `${clip} ${dir}: ${kept} of ${skin}`);
+        seen += kept;
+      }
+    assert.ok(seen > 700, String(seen));
+  });
   const distinct = (sample: (uniform: (typeof uniforms)[number]) => Uint32Array) => {
     const frames = uniforms.map(sample);
     for (const [i, frame] of frames.entries())

@@ -2,6 +2,9 @@
 import { rig, skins } from './atlas.ts';
 import { courtCut, defaults, hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
 import type { Config, Hair, Look, Ramp } from '../../../../shared/crew/look.ts';
+import type { Sigil } from '../../../../shared/union/types.ts';
+import { embroideryOf } from '../uniformIdentity.ts';
+import { unionInks } from '../unionCoat.ts';
 import { coarsen, eye } from './coarse.ts';
 import { draw, slot } from './pen.ts';
 import type { Pen, Rect, Slot } from './pen.ts';
@@ -14,8 +17,9 @@ type Brush = ReturnType<typeof draw>;
 // Shoulders stay in place when the head dips. Use the uniform's silhouette and insignia
 // to identify it even when the canvas is reduced to the small radio inset.
 // prettier-ignore
-function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
+function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair, crest?: Sigil) {
  const [r, , p]=brush, [ink,dark,base,edge,light,badge,metal]=(suits[o.outfit]??suits[defaults.outfit]!);
+ const union=crest&&unionInks(crest);
  const field=o.outfit===defaults.outfit||o.outfit>=suits.length, fleet=o.outfit===0;
  if(o.hair===5) {
   p(h[0],11,20,22,20,22,47,8,48,13,35);
@@ -31,7 +35,15 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
   p(right?dark:base,0,50,10,45,15,44,14,50,10,56,0,56);
   p(right?base:edge,0,50,10,45,15,44,13,47,0,52);
   p(right?dark:base,15,42,16,35,19,35,20,41,27,48,26,51);
-  if(o.outfit===courtCut.breach){
+  if(union){
+   // The cape falls from a stand collar and opens on the plastron, each edge in the sigil's metal.
+   const {cape,metal:[dim,lit]}=union;
+   p(cape[right?0:1]!,0,50,10,44,14,43,20,47,20,57,0,57);
+   p(cape[right?1:2]!,0,50,10,44,14,43,15,45,10,47,0,53);
+   p(cape[1]!,18,47,28,51,28,57,18,57);
+   p(right?dim!:lit!,14,42,17,42,28,49,28,51,16,46);
+   r(right?dim!:lit!,16,48,2,9);
+  }else if(o.outfit===courtCut.breach){
    // Rescue webbing and its reflector run over the shoulder.
    p(badge,7,45,15,42,21,56,13,56);
    p(ink,9,46,11,45,17,56,15,56);
@@ -64,7 +76,9 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
   }
   g.restore();
  }
- if(o.outfit===courtCut.breach){
+ if(union){
+  r(union.device,26,50,4,4);
+ }else if(o.outfit===courtCut.breach){
   p(badge,16,41,28,45,40,41,38,47,28,51,18,47);
   r(ink,27,48,2,8);
  }else if(o.outfit===courtCut.guard){
@@ -318,7 +332,8 @@ export function portrait(config: Config, time = 0, talking = false, spoken?: num
   const mood = condition ? portraitMood(condition) : 'ready';
   const o = style(config),
     t = Math.max(0, Math.floor(time * 16) / 16);
-  const out = slot(faces, o, 56, 56);
+  const crest = embroideryOf(config);
+  const out = slot(faces, crest ? { ...o, crest } : o, 56, 56);
   const idle = expression(t, talking);
   if (t === 0 && !talking) idle.gaze = 0;
   const speech = spoken ?? idle.mouth;
@@ -348,7 +363,7 @@ export function portrait(config: Config, time = 0, talking = false, spoken?: num
   g.clearRect(0, 0, 56, 56);
   g.save();
   g.translate(0, lift);
-  collar(g, brush, o, s, h);
+  collar(g, brush, o, s, h, crest);
   g.translate(t !== 0 && mood === 'hit' ? -1 : 0, dip);
   skull(brush, o, s, h);
   eyes(g, brush, o, s, h, mood, idle);

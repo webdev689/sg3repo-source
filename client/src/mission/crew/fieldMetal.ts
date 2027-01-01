@@ -5,8 +5,8 @@ import { fieldSkins, FOUNDRY_MODELS, type MovingSkin, type WeaponSkin } from '..
 import { skinned } from '../../platform/armory.ts';
 import { metalColour, metalKeys } from '../../platform/weaponEnamel.ts';
 import { movingMetal } from '../../platform/weaponMotion.ts';
+import { palette } from '../../platform/cloth.ts';
 import type { FieldCell } from './fieldAtlas.ts';
-import { palette } from './militia.ts';
 
 export type Coatings = Map<WeaponSkin | undefined, Map<number, number>>;
 const finishes = new Map<string, Coatings>();

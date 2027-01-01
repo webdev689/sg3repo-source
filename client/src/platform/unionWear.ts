@@ -70,25 +70,3 @@ export function patch(ctx: Ink, mark: Sigil, x: number, y: number, size: number)
   }
   ctx.restore();
 }
-
-// Dye the fabric in the actual posed cell. Preserve lightness, silhouettes,
-// rank trim, hands and the face. A thin band uses the Union's own colour.
-export function tailor(image: ImageData, mark?: Sigil) {
-  const { width, height, data } = image;
-  const ink = sigilColors(mark ?? { base: 0, mark: 0, tint: 1 })[2]!;
-  const tint = [1, 3, 5].map((offset) => parseInt(ink.slice(offset, offset + 2), 16));
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      if (!data[i + 3]) continue;
-      const red = data[i]!,
-        green = data[i + 1]!,
-        b = data[i + 2]!;
-      if (red > green * 1.24 && red > b * 1.36 && red > 90) continue;
-      const lum = (red + 2 * green + b) / 4;
-      if (lum < 19 || lum > 200) continue;
-      const stripe = (y >= 3 && y < 6) || (y >= 16 && y < 18) || x === Math.floor(width / 2);
-      for (let k = 0; k < 3; k++)
-        data[i + k] = stripe ? tint[k]! * (0.5 + lum / 220) : lum * [0.47, 0.66, 0.86][k]! + 6;
-    }
-}

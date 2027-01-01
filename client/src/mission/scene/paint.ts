@@ -7,7 +7,9 @@
 import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
 import { uiEnvelope, uiPaint } from '../../platform/uiMotion.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
-import { fieldIdentity as dressedIdentity } from '../../platform/uniformIdentity.ts';
+import { fieldIdentity as dressedIdentity, worn } from '../../platform/uniformIdentity.ts';
+import { coatFor } from '../../platform/unionWear.ts';
+import { style } from '../../../../shared/crew/look.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { deploymentTop } from './deploymentHud.ts';
@@ -115,7 +117,9 @@ export function title() {
 /** The channel is audio only until the survivor meets the commander. */
 function comlink(mouth: number) {
   if (profile.intro && !profile.intro.commander) return Crew.anonymous();
-  return Crew.portrait(profile.intro ? profile.look : Crew.commander, run.t, true, mouth);
+  const sigil = coatFor();
+  const own = sigil ? worn(style(profile.look), { outfit: true, headgear: 0, sigil }) : profile.look;
+  return Crew.portrait(profile.intro ? own : Crew.commander, run.t, true, mouth);
 }
 
 // Fit the actual safe viewport, leaving the compass, quick calls, pickup feed

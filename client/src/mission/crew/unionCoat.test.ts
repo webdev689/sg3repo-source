@@ -5,12 +5,12 @@ import { test } from 'node:test';
 import { style } from '../../../../shared/crew/look.ts';
 import type { Starfarer } from '../../../../shared/crew/starfarer.ts';
 import { memberIdentity } from '../../platform/uniformIdentity.ts';
+import { unionCoat } from '../../platform/unionCoat.ts';
 import type { G } from '../render/g.ts';
 import { garmentOf } from './attire.ts';
 import { Paper, standIn } from './figuresForTests.ts';
 import type { Rig } from './native.ts';
 import { fieldWear } from './rescueFit.ts';
-import { unionCoat } from './unionCoat.ts';
 
 /** The crest each figure was cut with, as its tailor is asked for it. */
 const cut: unknown[] = [];
