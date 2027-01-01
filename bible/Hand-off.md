@@ -237,6 +237,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Making a mission's ground takes about twice as long as before the later terrain, some two seconds
   ([[The Shared Mission]]).
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
+- A Union's officer can still fill another Union's log by declaring a rival and calling a truce in turns
+  ([[Friends and Companies]]).
+- `Flags.Mend` in `crates/protocol/to_room.fbs` is carried with every input and read by nothing. Taking it out moves the
+  protocol, so it goes with the next change to the messages ([[Messages]]).
 
 ## Not yet known from play
 
@@ -278,6 +282,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - Whether a weapon skin bought with Shards is still used once and lost with its gun, before Shards are sold
   ([[The Economy Is a Grind, but Still Manageable]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
+- Whether to release the desktop app for its parts alone. Its updater reads the release feed with a `js-yaml` that has a
+  published fault, and Electron has later releases than the 45.3.0 it is packed with. Any change in `desktop/` releases
+  the app to every player ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
   notes, and puts the new words into the posts already there.
 - How it should play: whether a Starfarer gets stamina back while riding in a vehicle; whether friendly strikes hurt an
