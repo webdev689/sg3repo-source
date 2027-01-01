@@ -108,6 +108,7 @@ test('one who steps off the pad, or whose soldiers cannot go now, does not go do
 
 const start: Start = {
   ...{ number: 3, planned, seed: 9, manifest: '{}', ground: '', names: ['Pilot 1', 'Pilot 2'] },
+  badges: [{ level: 41, title: 'Signal Keeper' }, { level: 3 }],
   soldiers: [
     { ...soldier, seat: 0 },
     { ...soldier, seat: 1 },
@@ -135,12 +136,13 @@ test('a Company goes down as its room begins the mission, on the ground of it, a
   assert.equal(made.start, start);
   assert.equal(made.director, shared.director);
   assert.ok(ground.land.length > 1000);
-  assert.deepEqual(made.company, { seat: 1, names: start.names, owners: [0, 1, 0], level: 2 });
+  assert.deepEqual(made.company, { seat: 1, names: start.names, badges: start.badges, owners: [0, 1, 0], level: 2 });
   assert.deepEqual([made.members.length, made.sent.at], [3, site.at]);
   // Back aboard while the others are still down.
   departure.follows(room);
   assert.equal(room.bounds.length, 2);
   assert.equal(down[1]!.made.director, shared.director);
+  assert.deepEqual(down[1]!.made.company?.badges, start.badges);
 });
 
 test('one who never opened the map goes under the scan at once: its ground is made there, its troops asked for before', () => {

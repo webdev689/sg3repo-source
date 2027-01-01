@@ -39,8 +39,11 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **At the pads** each is ready with a press. Once all there are ready, they wait up to 30 s for whoever is elsewhere,
   and then there is a count of three that anyone can call off. A mission changed after that closes the pads and asks
   everyone again.
-- **On the mission** every other commander has their name over them and on the squad's rows, with their health, how far
-  off they are and whether they are away. Each gives orders to their own crew alone. Whoever is down is revived or
+- **On the mission** other players wear the Sol Court nameplate with their commander level and equipped, earned title.
+  The room sends the badge and public username by seat. Social colours the name and level square green while that
+  account belongs to your Company. The badge follows control in Last Stand and clears when an AI takes a
+  borrowed seat back. Unpiloted soldiers keep their callsigns. The squad rows show names, health, distance and
+  who is away. Each gives orders to their own crew alone. Whoever is down is revived or
   carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
   the others see, hear and are hurt by ([[Ordnance]]).
 - **The pause menu** takes the player's hands off their soldier and stops nothing: it says the mission is live. One who

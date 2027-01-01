@@ -1,10 +1,11 @@
 /** The humans at launch and what the room itself can attest to when the mission comes home. */
 
 import type { Foundry } from '../../shared/armory.ts';
-import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
+import { hardestAt } from '../../shared/crew/commanderCareer.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
+import { badgeOf, levelOf } from './commanderBadge.ts';
 import type { Result, Went } from './missionPay.ts';
 import { assignIssue, issueFor } from './missionIssue.ts';
 import { reserves } from './missionRelief.ts';
@@ -35,6 +36,7 @@ interface Player extends Whose {
 /** The commander's current file, squad and mission choices, before the launch manifest is frozen. */
 export interface AtPads extends Player {
   readonly name: string;
+  readonly username?: string | null;
   file: Record<string, unknown>;
   crew: Muster | null;
   wins: number;
@@ -47,8 +49,7 @@ export interface AtPads extends Player {
 
 /** The hardest difficulty a commander's own level opens. */
 export function hardestFor({ file }: AtPads): number {
-  const haul = file['haul'] as { readonly bank?: { readonly credits?: unknown } } | null | undefined;
-  return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
+  return hardestAt(levelOf(file.haul));
 }
 
 /** Pings borrow the Company's authenticated transport, never the authority of its mission.
@@ -240,7 +241,8 @@ export function rosterOf(
   // dormant channels for AI bodies. Only the room can later put an account at one.
   const guests = reinforce ? team.filter(({ soldier }) => soldier.relief) : [];
   const names = all.map(({ name }) => name);
-  if (!guests.length) return { manifest: manifestOf(all, team, drawn, level, perks), team, names };
+  const badges = [...all.map(({ file, username }) => badgeOf(file, username)), ...guests.map(() => null)];
+  if (!guests.length) return { manifest: manifestOf(all, team, drawn, level, perks), team, names, badges };
   const deployed = [
     ...team.slice(0, all.length),
     ...guests.map((guest, index) => ({ ...guest, seat: all.length + index })),
@@ -252,7 +254,7 @@ export function rosterOf(
     options: 0,
   }));
   const manifest = manifestOf([...all, ...profiles], deployed, drawn, level, perks);
-  return { manifest, team: deployed, names: [...names, ...guests.map(({ soldier }) => soldier.call)] };
+  return { manifest, team: deployed, badges, names: [...names, ...guests.map(({ soldier }) => soldier.call)] };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

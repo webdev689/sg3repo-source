@@ -127,7 +127,7 @@ test('Display data cannot create markup or inject a banner preset', () => {
   assert.doesNotMatch(playerDetails(roster, 'a"b', true, null, '<message>'), /<message>|<Sol>/);
 });
 
-test('those who wait for an answer come first, and no one is called offline whom the accounts say nothing of', () => {
+test('the Company precedes requests and only known absences are called offline', () => {
   const row = (id: string, change: Partial<SocialPlayer>) => ({ id: `@${id}`, name: id, online: false, ...change });
   const roster = socialView({
     ...home,
@@ -143,17 +143,61 @@ test('those who wait for an answer come first, and no one is called offline whom
   });
   assert.deepEqual(
     roster.friends.map(({ name }) => name),
-    ['Eli', 'Cal', 'Tor', 'Rey', 'Ada', 'Vex', 'Sol'],
+    ['Tor', 'Eli', 'Cal', 'Rey', 'Ada', 'Vex', 'Sol'],
   );
   assert.match(groupHeading(roster, 'friends'), /1 \/ 3 online/, 'friends only');
   const html = groupList(roster, 'friends').split('<button').slice(1);
-  const says = ['Invites you to their Company', 'Wants to be friends', 'Company · Online', 'Sol Court'];
+  const says = ['Company · Online', 'Invites you to their Company', 'Wants to be friends', 'Sol Court'];
   for (const [index, words] of [...says, 'Offline', 'Blocked', 'Request sent'].entries())
     assert.match(html[index]!, new RegExp(`<small>${words}</small>`));
   assert.deepEqual(
     html.map((button) => button.includes('aria-label="Offline"')),
-    [true, false, false, false, true, false, false],
+    [false, true, false, false, true, false, false],
   );
+});
+
+test('Game pins You then the Company by account, keeping titles and room order as membership changes', () => {
+  const mate = { ...online, id: '@Rey', title: 'Signal Keeper' };
+  const other = { ...online, id: '@Vex', inviting: true };
+  const game = (company: boolean) =>
+    equippedRoster({ ...home, game: [online, other, { ...mate, company }, ...home.game] });
+  const current = game(true);
+  assert.deepEqual(
+    current.game.map(({ id }) => id),
+    ['self', '@Rey', '1', '@Vex'],
+  );
+  const html = groupList(current, 'game');
+  assert.equal(html.match(/soCompany/g)?.length, 1);
+  assert.match(html, /soCompany" data-player="@Rey".*?Signal Keeper[\s\S]*?>Company<\/b>/);
+  assert.match(playerDetails(current, mate.id, true, null, ''), /soHero soCompany/);
+  const left = game(false);
+  assert.deepEqual(
+    left.game.map(({ id }) => id),
+    ['self', '1', '@Vex', '@Rey'],
+  );
+  assert.doesNotMatch(groupList(left, 'game') + playerDetails(left, mate.id, true, null, ''), /soCompany/);
+});
+
+test('online and offline Company members outrank invitations without hiding pending actions', () => {
+  const members = [
+    { ...online, id: '@Eli', inviting: true },
+    { ...offline, company: true, friend: false, asking: true },
+    { ...online, company: true },
+  ];
+  const roster = equippedRoster({ ...home, account: 'named', friends: members, union: members });
+  for (const key of ['friends', 'union'] as const) {
+    assert.deepEqual(
+      roster[key]?.map(({ id }) => id),
+      ['1', '2', '@Eli'],
+    );
+    const rows = groupList(roster, key).split('<button').slice(1);
+    assert.match(rows[0]!, /soCompany" data-player="1"/);
+    assert.match(rows[1]!, /soCompany soWaits soOffline/);
+    assert.match(rows[1]!, /Company · Wants to be friends/);
+    assert.match(rows[1]!, /aria-label="Offline"/);
+    assert.doesNotMatch(rows[2]!, /soCompany/);
+  }
+  assert.match(playerDetails(roster, '2', true, null, ''), /soHero soCompany soOffline[\s\S]*Accept friend request/);
 });
 
 test('what more can be asked of a player is only what applies, and nothing of a guest or by one', () => {

@@ -3,6 +3,7 @@
 export const kit = {
   gold: '#ffd18a',
   ice: '#79ead6',
+  company: '#8bf3a5',
   text: '#f5f4e9',
   muted: '#a7bdce',
   line: '#35495d',

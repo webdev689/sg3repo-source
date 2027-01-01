@@ -129,7 +129,11 @@ test('an AI never displaces selected crew or gains a human seat, cargo, vote or 
 });
 
 test('a human joins during countdown and retakes their own seat after disconnect with the same relief', async () => {
-  const { arrives, pass, gone, restarts } = pads({}, {}, undefined, undefined, relief);
+  const files = {
+    ada: { ...FILES.ada, haul: { bank: { credits: 435 } }, title: 9, titles: [15, 9] },
+    ben: { ...FILES.ben, haul: { bank: { credits: 150 } }, title: 12, titles: [9] },
+  };
+  const { arrives, pass, gone, restarts } = pads({}, files, undefined, undefined, relief);
   const ada = await arrives('ada', { flight: HOLD, ready: true });
   pass(1);
   assert.ok(ada.rally!.count);
@@ -140,6 +144,10 @@ test('a human joins during countdown and retakes their own seat after disconnect
   pass(3.3);
   const start = ada.rally!.start!;
   assert.deepEqual(start.names, ['Harrow', 'Quill']);
+  assert.deepEqual(start.badges, [
+    { level: 3, title: 'Signal Keeper', account: 'ada' },
+    { level: 2, account: 'ben' },
+  ]);
   assert.deepEqual(
     start.soldiers.map((one) => one.relief?.id),
     [undefined, undefined, medic.id, scout.id],
@@ -151,6 +159,7 @@ test('a human joins during countdown and retakes their own seat after disconnect
   const back = await arrives('ben');
   assert.equal(back.rally!.seat, 1);
   assert.equal(back.rally!.start!.receipt, start.receipt);
+  assert.deepEqual(back.rally!.start!.badges, start.badges);
   assert.deepEqual(back.rally!.start!.soldiers, start.soldiers);
   back.lands();
   pass(1);
@@ -177,7 +186,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   const updates: [string, string[]][] = [];
   const room = pads(
     { ada: crew },
-    {},
+    { ben: { ...FILES.ben, haul: { bank: { credits: 435 } }, title: 15, titles: [15] } },
     undefined,
     undefined,
     relief,
@@ -190,6 +199,7 @@ test('an authenticated Company member can take a live AI body and reconnect with
   const start = ada.rally!.start!;
   assert.equal(start.reserveFrom, 1);
   assert.deepEqual(start.names, ['Harrow', 'Ash', 'Reed']);
+  assert.deepEqual(start.badges, [{ level: 1, account: 'ada' }, null, null]);
   assert.deepEqual(
     start.soldiers.map((soldier) => soldier.seat),
     [0, 1, 2, 0],
@@ -212,6 +222,8 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(0.1);
   assert.equal(ben.rally!.seat, 1);
   assert.equal(ada.rally!.start!.names[1], 'Quill');
+  const occupied = [{ level: 1, account: 'ada' }, { level: 3, title: 'Dust Walker', account: 'ben' }, null];
+  assert.deepEqual(ada.rally!.start!.badges, occupied);
   assert.equal(ben.rally!.start!.manifest, start.manifest, 'the replay still starts with the same soldiers');
   ben.lands();
   pass(1);
@@ -223,14 +235,17 @@ test('an authenticated Company member can take a live AI body and reconnect with
   pass(2.5);
   assert.ok(borrowed().automated);
   assert.deepEqual(ada.rally!.start!.names, start.names, 'the AI takes the controls while the link is lost');
+  assert.deepEqual(ada.rally!.start!.badges, start.badges);
   const back = await arrives('ben');
   assert.equal(back.rally!.seat, 1);
   assert.deepEqual(back.rally!.start!.names, start.names, 'the AI stays in control until the guest boards');
+  assert.deepEqual(back.rally!.start!.badges, start.badges);
   back.lands();
   pass(1);
   assert.equal(back.state().squad.me, 1);
   assert.equal(borrowed().away, false);
   assert.equal(ada.rally!.start!.names[1], 'Quill');
+  assert.deepEqual(ada.rally!.start!.badges, occupied);
   assert.deepEqual(updates, [
     [start.receipt, [medic.id]],
     [start.receipt, []],
@@ -482,7 +497,7 @@ for (const kind of ['open', 'conquest', 'expedition'] as const) {
 
 test('an unboarded, disconnected or stalled guest cannot hold a place forever with heartbeats alone', async () => {
   const fresh = arrivedOf(JSON.stringify({ slot: 0, file: JSON.stringify(FILES.ben) }), 0);
-  const guest = { ...fresh, account: 'ben', options: 0, say: SILENT, goers: goersOf(fresh, []) };
+  const guest = { ...fresh, account: 'ben', username: 'Briar', options: 0, say: SILENT, goers: goersOf(fresh, []) };
   const receipt = crypto.randomUUID();
   let turns = 0;
   const loans = new Loans();
@@ -515,9 +530,11 @@ test('an unboarded, disconnected or stalled guest cannot hold a place forever wi
     );
   advance(1);
   assert.ok(await claim());
+  assert.equal(flight.start.badges?.[1]?.account, 'Briar', 'only the public username follows a borrowed seat');
   advance(60);
   assert.equal(loans.seatOf(flight, guest), -1);
   assert.deepEqual(flight.start.names, ['Harrow', 'Ash']);
+  assert.equal(flight.start.badges?.[1], null);
   assert.ok(await claim());
   loans.board(flight, 1);
   turns++;
