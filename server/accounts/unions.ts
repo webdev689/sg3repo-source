@@ -277,11 +277,13 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
   return refused(409, 'The register is busy. Please reopen it.');
 }
 
-// A page with no deck or hall open asks all session long. Only a change is worth the whole register.
+// A page with no deck or hall open asks all session long. Only a change is worth the whole register, or a mission's
+// rewards not settled yet: the read that finds them settles them.
+const SETTLED = 'NOT EXISTS(SELECT 1 FROM union_events)';
 async function idle(database: Db, account: string, game: string, now: number, revision: number) {
   const same = await database
     .prepare(
-      `SELECT 1 FROM union_handles JOIN union_clock ON revision=?4 WHERE account_id=?1 AND game=?2
+      `SELECT 1 FROM union_handles JOIN union_clock ON revision=?4 WHERE account_id=?1 AND game=?2 AND ${SETTLED}
  AND NOT EXISTS(SELECT 1 FROM union_positions WHERE union_positions.actor=union_handles.actor AND until>?3)`,
     )
     .bind(account, game, now, revision)
@@ -297,7 +299,7 @@ async function move(database: Db, account: string, game: string, now: number, po
     database
       .prepare(
         `UPDATE union_positions SET x=?3,z=?4,yaw=?5,until=?6 WHERE actor=${actor}
- AND until>?7 AND until<=?6 AND EXISTS(SELECT 1 FROM union_clock WHERE revision=?8)`,
+ AND until>?7 AND until<=?6 AND EXISTS(SELECT 1 FROM union_clock WHERE revision=?8) AND ${SETTLED}`,
       )
       .bind(account, game, point.x, point.z, point.yaw, now + 100000, now, revision),
     database

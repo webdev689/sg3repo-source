@@ -119,6 +119,25 @@ test('an idle page with the current register gets a short answer, and the whole 
   assert.ok((await stranger.ask({ revision })).view.me);
   assert.equal((await a.ask({ revision })).view.people.length, 503);
 });
+test('the first read after a mission settles its rewards, for a page at rest and for one on a deck', async () => {
+  const { visitor, database, made } = world();
+  const a = await visitor('Mariner', 9);
+  await a.enter();
+  await a.run({ type: 'apply' });
+  await a.run(found);
+  await a.run({ type: 'pledge', credits: 6000 });
+  await a.run({ type: 'frigate' });
+  const back = async (key: string, body: object) => {
+    const { view, revision } = await a.ask();
+    const run = { key, members: [view.me.id], planet: 'raum', won: true, hard: false };
+    await database.prepare('INSERT INTO union_events(receipt,body) VALUES(?1,?2)').bind(key, JSON.stringify(run)).run();
+    assert.ok((await a.ask({ revision, ...body })).view, key);
+    assert.equal(await made.rows('union_events'), 0);
+  };
+  await back('first', {});
+  await a.run({ type: 'board' });
+  await back('second', { position: { x: 1, z: 2, yaw: 0 } });
+});
 test('two authenticated commanders, shared mission, personal Writs, ship, cabin, transfer and deletion', async () => {
   const { visitor, database, made } = world();
   const a = await visitor('Mariner', 9),
