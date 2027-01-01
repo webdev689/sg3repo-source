@@ -54,7 +54,7 @@ function teamOf({ squad, members = [], company, p, kills, profile }: Over, how: 
       return {
         ...{ record, name, call, kills, you: slot === own },
         status: !out ? 'left' : up ? 'standing' : 'carried',
-        of: company && owner !== company.seat && company.names[owner] !== call ? company.names[owner]! : '',
+        of: company?.airRoster?.[slot]?.name ?? (company && owner !== company.seat ? company.names[owner]! : ''),
       };
     });
 }

@@ -414,7 +414,7 @@ test('the briefing shows an equipped box stack or one drone per soldier', () => 
   }
 });
 
-test('an AI is labeled on an open pad and remains replaceable by a selected soldier', () => {
+test('a pad an AI commander fills is titled with their callsign, and a selected soldier still replaces them', () => {
   const guest = {
     name: 'Tessa Reed',
     call: 'Gale',
@@ -423,7 +423,7 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
     points: 4,
     gun: { foundry: 'Jovian', variant: 5, sight: 1, tuning: {} },
     field: null,
-    relief: { id: 'p42', role: 'Scout', trait: 'Bold', kit: 3 },
+    relief: { id: 'p42', name: 'Ash', role: 'Scout', trait: 'Bold', level: 17, kit: 3 },
   } as const;
   const owner: Mate = {
     ...{ name: 'Mariner', leads: true, down: false, ready: false, mark: null, squad: [], relief: [guest] },
@@ -433,9 +433,10 @@ test('an AI is labeled on an open pad and remains replaceable by a selected sold
   const crew = crewOf(['a']);
   const show = (pads: Pads) => squadPanel(menu, crew, pads, { spots: spotsOf(company) });
   const open = padsOf(crew);
-  assert.match(show(open), /Pad <\/span>2 \/ Scout.*Gale.*Legendary/s);
+  assert.match(show(open), /Pad <\/span>2 \/ Ash<.*<h2>Gale.*Tessa Reed.*Legendary/s);
+  assert.doesNotMatch(show(open), /Scout/);
   const placed = put(open, 'd');
-  assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ Scout/s);
-  assert.equal(show(placed).match(/\/ Scout/g)?.length, 1);
-  assert.doesNotMatch(show(padsOf(crew, ['a', 'd', 'e', 'f'])), /\/ Scout/);
+  assert.match(show(placed), /Pad <\/span>2<.*Call d.*Pad <\/span>3 \/ Ash/s);
+  assert.equal(show(placed).match(/\/ Ash/g)?.length, 1);
+  assert.doesNotMatch(show(padsOf(crew, ['a', 'd', 'e', 'f'])), /\/ Ash/);
 });

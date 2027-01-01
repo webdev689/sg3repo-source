@@ -78,8 +78,8 @@ test('orders never grant a withdrawn reservation or invent tactics for a legacy 
   member.relief = [];
   assert.deepEqual(pilotsOf(all), ['p7']);
   const legacy = leader.relief.map((soldier) => {
-    const { id, role, trait } = soldier.relief!;
-    return { ...soldier, relief: { id, role, trait } };
+    const { id, name, role, trait, level } = soldier.relief!;
+    return { ...soldier, relief: { id, name, role, trait, level } };
   });
   member.relief = legacy;
   leader.relief = legacy;

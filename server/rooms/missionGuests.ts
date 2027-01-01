@@ -4,6 +4,7 @@ import type { Foundry } from '../../shared/armory.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import type { FlownGround, Start } from '../../shared/rooms/rally.ts';
+import { badgeOf } from './commanderBadge.ts';
 import { accountReply } from './missionOrders.ts';
 import type { Gone, Result } from './missionPay.ts';
 import type { Reservations } from './missionReservations.ts';
@@ -41,6 +42,7 @@ export interface Flown {
 interface Guest {
   readonly owner: Seat;
   readonly name: string;
+  readonly badge: ReturnType<typeof badgeOf>;
   /** A guest has a limited time to board or reclaim a lost link. Only fresh turns extend a loan. */
   seen: number;
   received: number;
@@ -78,16 +80,22 @@ export class Loans {
     const { names, soldiers, reserveFrom, receipt } = flight.start;
     if (reserveFrom === undefined) return;
     const next = names.slice();
+    const badges = flight.start.badges?.slice() ?? [];
     const inactive: string[] = [];
     for (let seat = reserveFrom; seat < names.length; seat++) {
       const guest = this.issued.get(seat);
       const soldier = soldiers[seat]!;
       if (guest && !guest.away) {
         next[seat] = guest.name;
+        badges[seat] = guest.badge;
         inactive.push(soldier.relief!.id);
-      } else next[seat] = soldier.call;
+      } else {
+        const { name, level } = soldier.relief!;
+        next[seat] = name;
+        badges[seat] = { level };
+      }
     }
-    flight.start = { ...flight.start, names: next };
+    flight.start = { ...flight.start, names: next, badges };
     if (receipt && this.seated) {
       this.pending = inactive;
       void this.report(receipt);
@@ -192,6 +200,7 @@ export class Loans {
     this.issued.set(seat, {
       owner: seatsOf([each], began)[0]!,
       name: each.name,
+      badge: badgeOf(each.file, each.username),
       seen: flight.clock,
       received: flight.door.received(seat),
       away: false,
