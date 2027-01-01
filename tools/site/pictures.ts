@@ -1,11 +1,13 @@
 // Gives each picture of the website's press library a thumbnail of its own, in the folder a deploy has staged the
 // website in, and names it in the staged list, so that opening the library does not fetch the files themselves. The
 // files a visitor saves stay as ChatGPT's packs bring them.
+// Stages the field guide’s procedural Shrikes alongside the pack’s sprite sheets.
 //
 //     node tools/site/pictures.ts <the staged website>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { stageShrikes } from './shrikes.ts';
 
 /** Where the thumbnails go: under the pictures' folder, whose files a browser keeps. */
 export const THUMBNAILS = 'images/thumbnails';
@@ -46,6 +48,7 @@ if (import.meta.main) {
     process.stderr.write('usage: node tools/site/pictures.ts <the staged website>\n');
     process.exitCode = 2;
   } else {
+    await stageShrikes(site);
     process.stdout.write(`the press library: ${await lightenPressKit(site)} files with a small picture each\n`);
   }
 }

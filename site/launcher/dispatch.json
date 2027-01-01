@@ -1,6 +1,18 @@
 {
-  "revision": "2026-12-30.3",
+  "revision": "2027-01-01.1",
   "coverage": {
+    "pr-487": ["Join an AI commander’s mission", "pilots"],
+    "pr-480": ["First Watch, recoil and gunfire", "deploy"],
+    "pr-478": ["Shrikes in the wreck and open country", "hollow"],
+    "pr-477": ["Faster searches and vessel storage", "gear"],
+    "pr-479": ["Drones at your shoulder", "gear"],
+    "pr-473": ["Med Drones, Support Drones and Ammo Boxes", "gear"],
+    "pr-475": ["Utility names in storage", "gear"],
+    "pr-472": ["Squad orders and battlefield rescues", "rescue"],
+    "pr-474": ["Carrying casualties and calling supplies", "rescue"],
+    "pr-469": ["One sight for each vehicle gun", "vehicles"],
+    "pr-467": ["Custom keys for missions", "deploy"],
+    "pr-470": ["Movement after a transmat", "deploy"],
     "pr-441": ["The Last Shift", "ice"],
     "pr-438": ["Reconnects and late mission pay", "return"],
     "pr-436": ["Vehicle sights and crews", "vehicles"],
@@ -20,7 +32,7 @@
     "title": ["Beyond", "Sol"],
     "short": "Beyond Sol",
     "image": "orbit.png",
-    "text": "Meet the Starfarers of Sol Court and see why four Foundries built four very different rifles.",
+    "text": "See how humanity lost Sol. Meet the four Foundries in Sol Court, then follow a squad into Conquest.",
     "action": "Watch devlog",
     "article": "court",
     "media": "film",
@@ -33,7 +45,7 @@
       "title": ["The Last", "Shift"],
       "short": "The Last Shift",
       "image": "corridor.jpg",
-      "text": "Every clock stopped at 04:10. Bring the names home to Sol Court. The Ice House film shows an earlier story.",
+      "text": "Three clocks stopped at 04:10. Take the crew rolls back to Sol Court. The Ice House film shows an earlier story.",
       "action": "Watch preview",
       "article": "ice",
       "media": "film",
@@ -46,7 +58,7 @@
       "title": ["From ship", "to field"],
       "short": "Game tour",
       "image": "orbit.png",
-      "text": "Meet Brink in Sol Court. Take a rifle to the range, fit it in the workshop and fight for a post at Black Lens.",
+      "text": "Recruit Brink in Sol Court, try a rifle on the range and fight for a command post at Black Lens.",
       "action": "Watch tour",
       "article": "deploy",
       "media": "film",
@@ -58,11 +70,11 @@
       "title": ["Cold", "Harbor"],
       "short": "Cold Harbor",
       "image": "front.jpg",
-      "text": "One minute to prepare. Five to hold the line. Three new recruits are counting on Iles to get them out of Cold Harbor.",
+      "text": "Iles has a minute to prepare and five to hold the line. All three recruits are on their first drop.",
       "action": "Watch film",
       "article": "return",
       "media": "film",
-      "guide": "Crew guide"
+      "guide": "Company guide"
     },
     {
       "id": "search",
@@ -70,7 +82,7 @@
       "title": ["Search", "Four"],
       "short": "Search Four",
       "image": "bulwark.png",
-      "text": "Search Team 04 finds a way into a sealed Deep Reach wreck on Raum. Venn tries to reach them on the radio.",
+      "text": "Search Four finds a way into a sealed Deep Reach wreck on Raum. Venn tries to raise the team on the radio.",
       "action": "Watch trailer",
       "article": "hollow",
       "media": "film",
@@ -79,12 +91,394 @@
   ],
   "stories": [
     {
+      "id": "deploy",
+      "tag": "Field guide",
+      "title": "Your first mission",
+      "image": "orbit.png",
+      "lead": "Play The Hollow Orbit solo as a soldier on Raum. Once you reach Sol Court, you can invite friends or fly with your own crew.",
+      "sections": [
+        [
+          "Start your campaign",
+          "On the Commanders screen, choose an empty slot and select Create. If the online account screen appears, create an account, sign in or use Discord. Your username is your callsign."
+        ],
+        [
+          "Play on another device",
+          "Sign in with the same account to see your commanders. You can also link Discord under Account in the game’s Settings. A local solo campaign stays in its original browser."
+        ],
+        [
+          "Controls and custom keys",
+          "Select Controls below for keyboard, controller and touch actions. To change a key for an action on foot, select Key bindings in the game’s Settings. Each keyboard preset saves its own changes."
+        ],
+        [
+          "Pledge to a Foundry",
+          "Back in orbit, create your commander and name your vessel. Preview each Foundry’s weapons before you commit. The pledge is permanent for that commander. Each of the four slots has its own crew."
+        ],
+        [
+          "Start First Watch",
+          "Open the welcome letter in Sol Court. Follow the pin to the Cosmetic Shop at Sol Memorial, then visit your envoy and open Trade & requests. You can leave without buying anything. Replay the tour under Gameplay in Settings."
+        ],
+        [
+          "Board your vessel",
+          "From anywhere in Sol Court, hold N on keyboard, Y on a controller or Vessel on touch. Find Crew in the passage. Try your Foundry’s guns and sights at the firing range opposite."
+        ],
+        [
+          "Choose four orbital calls",
+          "At Operations beside the hangar, pick your ordnance. Your starting options include a Gatling, a Boost pack, Field supplies and an Artillery Strike."
+        ],
+        [
+          "Find a landing site",
+          "Use the bridge table to open the galaxy map. Choose a planet with an active ground front and open Intel. Warp there, pick a region and select Plan mission."
+        ],
+        [
+          "Open the pads",
+          "Choose your landing and squad. Lock in the mission, then step onto a transmat pad and select Ready. If you joined a Company, the leader locks in the plan."
+        ]
+      ],
+      "related": "pack",
+      "still": "support"
+    },
+    {
+      "id": "hollow",
+      "tag": "Survival guide",
+      "title": "The Hollow Orbit",
+      "image": "bulwark.png",
+      "lead": "You wake inside a Deep Reach frigate on Raum. Answer the radio and follow the signal to Hale. You’ll have to get him to cover unarmed.",
+      "sections": [
+        [
+          "Get Hale to cover",
+          "Press Interact to pick Hale up. Put him down in the shelter and hold Interact to try to revive him. Find his Honorblade by the conduit. Look for the amber light on the deck."
+        ],
+        [
+          "Cut through the ward",
+          "Move close to the red seam and face it before you cut. Slice through both membranes and follow the distress call. With the blade drawn, hold the attack to chain strikes."
+        ],
+        [
+          "Open the armory",
+          "Blast the weld at the intake with a grenade. Take a gun from either wall. If you swap it, your first gun goes back to its own rack."
+        ],
+        [
+          "Copy both recordings",
+          "Reset the breakers. At the archive, break the Flicker’s line of sight between shots. Climb to the west recorder and keep pace with the east one as it moves."
+        ],
+        [
+          "Look up at the torn roof",
+          "A Shrike attacks after you copy both recordings. Hit it while it aims to interrupt the shot. If it locks on, step sideways or get behind cover. Open the Codex for the current objective."
+        ],
+        [
+          "Face the Bulwark",
+          "Sheathe your blade in the amber lane. Call the Gatling and pick it up before you cross the pressure ring. Dodge the charge, break both shoulders and shoot the exposed core."
+        ],
+        [
+          "Take the turret",
+          "Link the relays and defend the ring until Fletcher arrives. Use the Repair Tool on the Panther. From the turret, shoot cracked bridge supports to cut off the pursuit."
+        ]
+      ],
+      "related": "wreck",
+      "still": "rescue"
+    },
+    {
+      "id": "court",
+      "tag": "Trading guide",
+      "title": "Sol Court exchanges",
+      "image": "court.jpg",
+      "still": "recruit",
+      "lead": "Need a shop or a way to earn Credits, Alloy or Shards? Open Commander and select Shops & resources. It points you to your own Foundry’s hall.",
+      "sections": [
+        [
+          "Find your envoy",
+          "Use the city directory to mark a hall. Trade at any faction counter. Only your Foundry sells you its guns and lets you hire from its six recruits."
+        ],
+        [
+          "Check before you sell",
+          "Under Trade & requests, look for a diamond beside an item. An envoy wants it. Move one unlocked unit into vessel storage before you deliver it."
+        ],
+        [
+          "Build standing",
+          "Each envoy posts two Daily requests. Deliveries earn standing and a sealed crate. Higher faction levels open better stock. Buying and selling leave standing unchanged. Requests reset at midnight UTC."
+        ],
+        [
+          "Open Rewards",
+          "Each crate holds Materials, an attachment or protection, and a Badge of Honor. Give the badge to a permanent recruit below Veteran for up to five service points."
+        ],
+        [
+          "Spend Shards on cosmetics",
+          "Select Cosmetic Shop at a Sol Memorial terminal or the Sol Relay aboard your vessel. The Shard Atelier rotates outfits, banner glyphs and weapon finishes daily."
+        ],
+        [
+          "Try a finish",
+          "Preview a tin on your own gun in the Weapon workshop. Applying it uses the tin and replaces that gun’s previous finish."
+        ]
+      ],
+      "related": "company"
+    },
+    {
+      "id": "return",
+      "tag": "Company guide",
+      "title": "Play with friends",
+      "image": "raum.png",
+      "lead": "A Company has room for four commanders. Each of you brings a Starfarer from your own crew. The leader picks the mission.",
+      "sections": [
+        [
+          "Invite a friend",
+          "Once you both have usernames, open Social in Sol Court. Add a friend by username or from their card in the city. When they accept, invite them to your Company."
+        ],
+        [
+          "Use Group Finder",
+          "Open Sol Relay at Sol Memorial or in the forward passage aboard your vessel. Post a mission and difficulty for ten minutes, or select Interested on a local listing. Wait for an invitation from the leader."
+        ],
+        [
+          "Check your pledges",
+          "Commanders from different Foundries can fight the Lattice together. For Conquest, everyone must belong to the same Foundry and that Foundry must be fighting on the chosen front."
+        ],
+        [
+          "Board together",
+          "Board the leader’s vessel. Each commander can equip soldiers at Crew and choose ordnance at Operations. Mark a landing spot on the bridge map for the leader to consider."
+        ],
+        [
+          "Share the pads",
+          "Each commander gets a pad. Spare pads are shared out in turn, starting with the leader. Fill yours with your own recruits. Choose your soldiers, then ready up once the leader locks in the mission."
+        ],
+        [
+          "Stay in touch",
+          "Select Company in Chat to talk across locations. Shared missions keep running while you pause. If you disconnect, the game tries to reconnect. You can also rejoin from the pads while the mission is live."
+        ]
+      ],
+      "related": "company",
+      "still": "defense"
+    },
+    {
+      "id": "pilots",
+      "tag": "Social guide",
+      "title": "AI commanders",
+      "image": "bridge.jpg",
+      "still": "orbit",
+      "lead": "Meet them in Social. Each of the 500 AI commanders has a vessel, a crew and a service record that carries over between missions.",
+      "sections": [
+        [
+          "Lead your own mission",
+          "You need a username to invite a commander. As leader, open an available commander’s card in Social and choose Invite to squad. They bring a soldier from their own crew and follow your plan."
+        ],
+        [
+          "Join their mission",
+          "Choose Answer listing on a commander’s posting or accept their deployment invitation. They set a course, choose a mission within your unlocked difficulty and open the pads. Locking in your own mission at the bridge table replaces their plan."
+        ],
+        [
+          "Fill empty pads",
+          "Auto-fill is off by default. The leader can turn it on under Friends in Social. Players and their selected recruits get seats first. Use Dismiss from squad to free an assigned seat."
+        ],
+        [
+          "Make room for a late friend",
+          "Flying solo with an AI commander? Under Friends, select Host reinforcements and invite your friend before launch. They can take an available AI seat in the field with borrowed gear and no personal pay or loot."
+        ],
+        [
+          "Find someone again",
+          "After a shared flight, check Friends for the commander’s card. Use Ask about orders or Recall a mission. Commander requests and Commander radio have separate switches. Turning off Commander radio leaves player chat on."
+        ]
+      ],
+      "related": "company"
+    },
+    {
+      "id": "crew",
+      "tag": "Crew guide",
+      "title": "Your Starfarers",
+      "image": "raum.png",
+      "still": "crew",
+      "lead": "You command the vessel. On a mission, you fight as one soldier from its crew. You can deploy alone or take up to three more Starfarers with you.",
+      "sections": [
+        [
+          "Check a recruit",
+          "At your Foundry’s hall, open ID & gear before you hire. Check traits, weapon, armor and pack size. Some recruits arrive with an empty Utility slot."
+        ],
+        [
+          "Equip the squad",
+          "Open Crew aboard your vessel. Choose a Starfarer, then select an item in Loadout to open its slot. Check who carries a Medpatch and who can repair a vehicle."
+        ],
+        [
+          "Train a recruit",
+          "Under Training, pair a Veteran with a Recruit or Trooper. The first time both extract after completing the objective, the junior earns five extra service points. A soldier can earn this bonus once."
+        ],
+        [
+          "Choose drills",
+          "Corporal opens a drill slot at 30 service points. Veteran opens the second at 100. Pick from Rescue, Equipment and Movement. You can change drills aboard for free."
+        ],
+        [
+          "Check injuries and recovery",
+          "Check Records at Crew for casualties. Lost limbs get free bionic replacements. Recovery takes an hour. Each mission another soldier finishes cuts up to 15 minutes off the wait."
+        ],
+        [
+          "Earn a title",
+          "Open Titles under Commander. Choose a seal to see its tasks. Finish them all to wear the title above your callsign."
+        ]
+      ],
+      "related": "company"
+    },
+    {
+      "id": "gear",
+      "tag": "Loadout guide",
+      "title": "Weapons, drones & loot",
+      "image": "beacon.jpg",
+      "still": "crimson",
+      "lead": "Your Utility slot can hold a Medpatch, a Repair Tool, an Ammo Box or a drone. Check it at Crew before you leave the vessel.",
+      "sections": [
+        [
+          "Choose a utility",
+          "Every crew starts with the Common Ammo Box. It refills both personal weapons. Buy drones and better boxes at faction counters in Sol Court, then equip each soldier at Crew."
+        ],
+        [
+          "Launch a drone",
+          "The Med Drone heals you. The Support Drone fires at enemies within 22 meters when it has a clear shot. Both fly for up to 45 seconds. Riding in a vehicle stops their work while the timer keeps running."
+        ],
+        [
+          "Practice on the range",
+          "The door opposite Crew leads to the firing range. Try your Foundry’s carbine, heavy carbine, shotgun, sniper rifle and handgun. Each has its own recoil pattern. In combat, crouch and aim down the sights to steady your shots."
+        ],
+        [
+          "Refit a weapon",
+          "Open Weapon workshop to fit attachments or upgrade a gun with enough XP and Materials. Upgrade melee weapons, armor and headgear to +10 in storage."
+        ],
+        [
+          "Choose a blade",
+          "Equip an Honorblade in the Melee slot for balanced attacks. The Shank recovers fastest, the Estoc reaches farthest and the Cleaver hits hardest."
+        ],
+        [
+          "Search and mine",
+          "Silver hexagons in the Codex mark nearby Alloy deposits. Hold Interact at a rock, case or satchel. Keep holding after the search to take what fits. Release and open Starfarer to choose individual finds with To pack."
+        ],
+        [
+          "Share the haul",
+          "If anyone extracts, the squad shares packed Alloy and Shards. Get your own soldier out after completing the objective to keep personal finds. Offline missions and training pay no rewards."
+        ],
+        [
+          "Clear a pack",
+          "Open Vessel storage from any Crew section. Use Stack all to combine supplies and Stow unlocked to move unlocked items aboard. Locks prevent accidental use or disposal. A lost pack costs you even the locked items."
+        ]
+      ],
+      "related": "pack"
+    },
+    {
+      "id": "rescue",
+      "tag": "Squad guide",
+      "title": "Orders & rescue",
+      "image": "extract.jpg",
+      "still": "ring",
+      "lead": "Everyone draws from the same pool of revives. You can carry a wounded soldier to cover even when you have revives left.",
+      "sections": [
+        [
+          "Revive or carry",
+          "Hold Interact to revive. To lift someone instead, hold Aim and press Interact, or tap Carry on touch. With no revives left, Interact alone lifts them. Press Interact to put them down."
+        ],
+        [
+          "Cover the carrier",
+          "The carrier walks, cannot call ordnance and drops the casualty if they fire. Order your own recruits to Move and hold near cover or use Focus fire on an enemy in sight."
+        ],
+        [
+          "Send a rescuer",
+          "Choose Revive to send a helper. Choose Carry to save a charge. A recruit carrying someone follows you until extraction starts, then heads for the ring. Follow, Hold position and Regroup interrupt the rescue."
+        ],
+        [
+          "Ask for support",
+          "Aim at an enemy and choose Support to request a strike. Aim clear to request supplies when short. Your recruits have their own reserve of your equipped strikes and Field supplies."
+        ],
+        [
+          "Take a Last Stand",
+          "If every player is down and no revives remain, take control of a standing recruit. If nobody is standing, the mission ends."
+        ],
+        [
+          "Get into the ring",
+          "Finish the objective and call the transmat. Once it arrives, you have 15 seconds. Stay on the pad until the timer ends. Carrying a casualty out saves their pack, but they can still die of their wounds."
+        ]
+      ],
+      "related": "field"
+    },
+    {
+      "id": "front",
+      "tag": "Mission types",
+      "title": "Active fronts",
+      "image": "front.jpg",
+      "lead": "Four Foundries and the Lattice fight over 164 ground regions across 31 planets. Pick an active front on the bridge map. Every enemy is computer controlled.",
+      "sections": [
+        [
+          "Operation",
+          "The usual sweep gives you three jobs in any order. Seven other assignments rotate in. Patrols travel between sites and can attack friendly outposts. On Normal and above, watch for Shrikes overhead."
+        ],
+        [
+          "Defense",
+          "You have a minute to prepare and five to keep the machine running. Save repair kits for the gates and the core. If the power trips, reset the breaker for free."
+        ],
+        [
+          "Expedition",
+          "Explore a hospital ship, mine or freighter. Track the assignment in the Codex. In Dead Freight, stay near the load as it crosses the rails. In Blackwater, drain one side and cross to reverse the pumps."
+        ],
+        [
+          "Conquest",
+          "Fight alongside your Foundry’s army for five command posts. Some orders require a squad member inside a marked circle during a hold."
+        ],
+        [
+          "What changes next",
+          "In an Operation, escort an engineer to the pad and extract. The next squad defending that region can start with braced inner gates and two extra repair kits. Check the Mailbox at Sol Relay for news from the front."
+        ],
+        [
+          "War Council",
+          "Back a proposal on the galaxy map before launch. Fight for your Foundry for at least half the mission, complete the objective and extract to confirm your vote. Each account gets one vote per UTC day."
+        ],
+        [
+          "Difficulty",
+          "Easy and Normal are open from the start. Hard unlocks at commander level 5, Brutal at 9 and Grim at 12. In a Company, the leader’s level counts."
+        ]
+      ],
+      "related": "field",
+      "still": "front"
+    },
+    {
+      "id": "conquest",
+      "tag": "Conquest guide",
+      "title": "Hold the posts",
+      "image": "front.jpg",
+      "still": "ember",
+      "lead": "Drain the enemy’s reinforcements or hold all five command posts for 20 seconds. From Normal up, the briefing can give you special orders.",
+      "sections": [
+        [
+          "Keep the timer running",
+          "For special orders, a standing squad member must stay in a marked circle during each timed hold. A recruit counts. Losing control, letting enemies into a required circle or leaving all marked positions resets that hold."
+        ],
+        [
+          "Breakthrough",
+          "Take B, C and D in order. Hold each for eight seconds. Expect a counterattack. Defend C and D for 20 seconds with a squad member at either post."
+        ],
+        [
+          "Siege",
+          "Hold B and D together for ten seconds with a squad member at either. Once E opens, defend D and E for 20 seconds. Keep a squad member at E."
+        ],
+        [
+          "Invasion",
+          "Secure B on attack or C on defense within 90 seconds to save reinforcements. Hold B, C and D for 12 seconds. Then hold C, D and E for 20 seconds from D or E."
+        ],
+        [
+          "Encirclement",
+          "Hold A, B and C for 15 seconds from C. Then hold A through D for 20 seconds with a squad member at B or D."
+        ],
+        [
+          "Total War and Three-Way War",
+          "In Total War, wear down the larger enemy reserves. In Three-Way War, clear Lattice creatures from the circles. A single creature can stop either side capturing a post."
+        ],
+        [
+          "Call for support",
+          "Open Orbitals. Slots 1–4 hold your own choices. Slots 5–8 hold extra support for this battle. Save a call for extraction."
+        ]
+      ],
+      "related": "field"
+    },
+    {
       "id": "ice",
       "image": "corridor.jpg",
       "title": "The Last Shift",
       "tag": "Expedition guide",
       "lead": "The clocks on the Mercy of Kestrel stopped at 04:10. So did the clocks at Nine Bell Mine and aboard The Ice House. Each site tells its own story.",
       "sections": [
+        [
+          "Pack for the trip",
+          "Orbital support is offline inside an Expedition. Check your Utility slot before you leave. Look for a satchel by the boarding ring and lit lockers along the route."
+        ],
         [
           "Read the roll",
           "Read the log when the power comes on. Check the names on the crew roll. At Nine Bell, someone crossed out a name and wrote in another."
@@ -113,226 +507,36 @@
       "related": "preview"
     },
     {
-      "id": "deploy",
-      "tag": "Field guide",
-      "title": "Your first mission",
-      "image": "orbit.png",
-      "lead": "Start The Hollow Orbit solo as a guest. You play a soldier on Raum before you meet your commander aboard the ship.",
-      "sections": [
-        [
-          "Choose a Foundry",
-          "Name your vessel and see each Foundry’s weapons in action. Your pledge is permanent for this commander."
-        ],
-        [
-          "Take First Watch",
-          "Start the tour from the welcome letter in Sol Court. Follow the compass to the Sol Memorial and your envoy. You can replay the tour under Gameplay in Settings."
-        ],
-        [
-          "Equip the squad",
-          "Board your vessel and open Crew in the passage. Check each soldier’s gear. Choose four pieces of ordnance at Operations by the hangar."
-        ],
-        [
-          "Find a landing site",
-          "Open the galaxy map on the bridge. Select a planet with an active ground front and open Intel. Check the orders before you choose a landing site."
-        ],
-        [
-          "Bring the packs home",
-          "Finish the objective and call for extraction. Defend the transmat until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
-        ]
-      ],
-      "related": "pack",
-      "still": "support"
-    },
-    {
-      "id": "hollow",
-      "tag": "Survival guide",
-      "title": "The Hollow Orbit",
-      "image": "bulwark.png",
-      "lead": "You wake inside a Deep Reach frigate on Raum. Check the radio, lift Hale and follow the signal to cover.",
-      "sections": [
-        [
-          "Reach the armory",
-          "Set Hale down in the shelter and try to revive him. At the intake, blast the weld. Take a weapon from either wall or swap it for another."
-        ],
-        [
-          "Watch the glass",
-          "Restore power and copy both recordings in the archive. Break the Flicker’s line of sight between shots. Watch for it to reappear at a new angle."
-        ],
-        [
-          "Face the Bulwark",
-          "Call in the Gatling before you cross the pressure ring. Watch the Bulwark turn, then move out of its path. Break both shoulders and shoot the exposed core."
-        ],
-        [
-          "Take the turret",
-          "Link the relays and defend the ring until Fletcher arrives. Use the Repair Tool on the Panther. From the turret, aim for cracked bridge supports to cut off the pursuit."
-        ]
-      ],
-      "related": "wreck",
-      "still": "rescue"
-    },
-    {
-      "id": "court",
-      "tag": "Trading guide",
-      "title": "Sol Court exchanges",
-      "image": "court.jpg",
-      "still": "recruit",
-      "lead": "Before selling a find, look for a diamond beside it at the trade counter. An envoy may offer a crate for it.",
-      "sections": [
-        [
-          "Find your envoy",
-          "Follow the painted paths to the four faction halls. Trade at any counter. Visit your pledged Foundry to buy its weapons or hire from its six daily recruits."
-        ],
-        [
-          "Daily requests",
-          "Each envoy asks for two deliveries a day. Put the item in vessel storage and unlock it before you deliver. Requests change at midnight UTC."
-        ],
-        [
-          "Build standing",
-          "Each delivery earns you a sealed crate and builds standing with that faction. Higher standing unlocks better gear. Buying and selling leave your standing unchanged."
-        ],
-        [
-          "Open Rewards",
-          "Each crate holds Materials, a piece of gear and a Badge of Honor. Give the badge to a permanent recruit below Veteran for up to five service points."
-        ],
-        [
-          "Compare armor and headgear",
-          "A Common Siege vest adds 12 HP but costs 8 stamina. Reinforce armor and headgear with Materials aboard your vessel. Each piece can reach +10."
-        ],
-        [
-          "Spend Shards",
-          "Open Cosmetic Shop at a Sol Memorial terminal or aboard your vessel. The Shard Atelier sells outfits, banner glyphs and weapon finishes."
-        ]
-      ],
-      "related": "company"
-    },
-    {
-      "id": "return",
-      "tag": "Crew guide",
-      "title": "Your Company",
-      "image": "raum.png",
-      "lead": "A Company brings commanders together. Your crew is made up of the soldiers you recruit.",
-      "sections": [
-        [
-          "Find your friends",
-          "Choose a username in Settings. Open Social in Sol Court. Add a friend by username or from their card in the city. Invite up to three friends to your Company."
-        ],
-        [
-          "Find an open seat",
-          "Open Group Finder at the Sol Memorial or aboard your vessel. Post a mission type and difficulty or volunteer for a seat. The leader sends the invitation."
-        ],
-        [
-          "Board the vessel",
-          "The leader picks the destination and mission. Each commander can equip their own soldiers at Crew and choose ordnance at Operations."
-        ],
-        [
-          "Pick a side",
-          "A Company from different Foundries can fight the Lattice together. For Conquest, everyone must belong to the same Foundry on that front."
-        ],
-        [
-          "Train a recruit",
-          "Pair a Veteran with a Recruit or Trooper. The first time both extract with the objective complete, the junior soldier earns five extra service points."
-        ],
-        [
-          "Go solo",
-          "Choose your soldier and bring up to three more from your crew. Give orders, revive a squadmate or carry them to cover. In Last Stand, take control of a survivor."
-        ],
-        [
-          "After the fight",
-          "Check Crew for promotions, injuries and bionic limbs. Recovery takes an hour. Each mission you finish with another soldier cuts up to 15 minutes off that time."
-        ],
-        [
-          "Wear a title",
-          "Open Titles on the Commander tab to see the tasks on each seal. Complete them all to wear that title above your callsign."
-        ]
-      ],
-      "related": "company",
-      "still": "crew"
-    },
-    {
-      "id": "front",
-      "tag": "Mission types",
-      "title": "Active fronts",
-      "image": "front.jpg",
-      "lead": "Four factions and the Lattice fight over 164 regions on 31 planets. Look for an active front on the galaxy map. Every enemy soldier is under computer control.",
-      "sections": [
-        [
-          "Operation",
-          "The usual sweep has three jobs you can tackle in any order. Seven other assignments rotate in. On Missing garrison, read the watch log before you play the tape or you’ll raise the alarm."
-        ],
-        [
-          "Defense",
-          "You have a minute to prepare and five to keep the machine running. Save repair kits for the gates and the core. If the power trips, reset the breaker for free."
-        ],
-        [
-          "Expedition",
-          "Search a hospital ship, a mine or a freighter. Follow your assignment in the Codex. In Dead Freight, stay close to the load as it crosses the rails. Return to the landing pad to extract."
-        ],
-        [
-          "Conquest",
-          "Fight beside your Foundry’s army for five command posts. Watch the marked circles. Some orders need a member of your squad on the ground to finish a hold."
-        ],
-        [
-          "What changes next",
-          "Escort an engineer to the pad and extract. The next squad defending that region can start with braced gates and two extra repair kits."
-        ],
-        [
-          "Difficulty",
-          "Easy and Normal are open from the start. Hard opens at commander level 5, Brutal at 9 and Grim at 12. In a Company, the leader’s level counts."
-        ]
-      ],
-      "related": "field",
-      "still": "front"
-    },
-    {
-      "id": "conquest",
-      "tag": "Conquest guide",
-      "title": "Hold the posts",
-      "image": "front.jpg",
-      "still": "ember",
-      "lead": "On Easy, drain the enemy’s reinforcements or hold all five posts for 20 seconds. On Normal and above, check the briefing for special orders.",
-      "sections": [
-        [
-          "Follow the markers",
-          "In Breakthrough, Siege, Invasion and Encirclement, keep a squad member in a marked circle during a hold. A recruit counts. If you leave every marked circle, the timer resets."
-        ],
-        [
-          "Win a Breakthrough",
-          "Take B, then C, then D. Hold each for eight seconds. Expect a counterattack. Defend C and D for 20 seconds with a squad member at either post."
-        ],
-        [
-          "Clear the circle",
-          "In Three-Way War the Lattice attack both armies. A creature inside the circle stops either side from capturing the post. Clear it before you move on."
-        ],
-        [
-          "Call for support",
-          "Open your orbitals. You have four extra calls for this battle alongside the four you chose aboard. Keep one ready for extraction."
-        ]
-      ],
-      "related": "field"
-    },
-    {
       "id": "vehicles",
       "tag": "Vehicle guide",
-      "title": "Vehicle crews",
+      "title": "Vehicles & orbitals",
       "image": "engines.jpg",
       "still": "panther",
-      "lead": "A Panther carries the whole squad. A Meerkat tank or a Mastiff walker puts one soldier in charge of movement and fire.",
+      "lead": "Choose vehicles and equipment at Operations beside the hangar. Spend Alloy on ship modules to unlock higher ordnance ranks. Expeditions have no orbital support.",
       "sections": [
         [
-          "Pick a loadout",
-          "Choose the armed Panther for a roof gun or the supply version for its rack. Pick a Mastiff with a machine gun, autocannon, siege gun or grenade launcher before you deploy."
+          "Pick a hull",
+          "An armed Panther carries four, including a roof gunner. Panther Supply trades the gun for a rack of supplies. One soldier drives and fires a Meerkat tank or a Mastiff walker."
+        ],
+        [
+          "Call a drop",
+          "Open Orbitals. Hold the slot to aim and release to throw the beacon. Pick level ground for a vehicle. Hold Interact beside it to board."
         ],
         [
           "Assign a driver",
-          "On foot, aim down sights at your empty, parked vehicle from within 8 meters. Issue Regroup. A free recruit takes the controls. A second can take the Panther’s gun."
+          "On foot, aim down sights at your own empty, parked vehicle within 8 meters. Issue Regroup. A free recruit takes the controls. A second can take the armed Panther’s gun."
         ],
         [
-          "Switch views",
-          "You start inside the vehicle. Press V, D-pad right or VIEW to see the whole hull. Use the same control to return to your seat."
+          "Read the sight",
+          "Switch views with V, D-pad right or VIEW. In a Meerkat or Mastiff, SHORT warns that the round will fall short. Stop and brace the Mastiff for a steadier shot."
         ],
         [
           "Repair on foot",
-          "Bring a Repair Tool in place of Medpatches. Get out and use the tool on the vehicle. Repairs restore the hull and running gear. Vehicle ammo has to last the mission."
+          "Equip a Repair Tool in the Utility slot before launch. Get out, draw it and hold fire on the vehicle to repair the hull and running gear. Repairs and supplies leave the ammo count unchanged."
+        ],
+        [
+          "Choose a pack",
+          "Call a Boost pack and pick it up, then jump again in midair to fire the jets. An Ordnance Pack refills heavy weapons such as the Gatling. Picking up one pack replaces the other."
         ]
       ],
       "related": "pack"

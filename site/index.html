@@ -7,14 +7,14 @@
     <meta name="theme-color" content="#070911" />
     <meta
       name="description"
-      content="A co-op shooter for 1–4 players. Recruit a crew in Sol Court, uncover The Last Shift and fight for 164 regions across 31 planets. Play in your browser or on desktop."
+      content="Stargrim is a co-op PvE shooter for 1–4 players. Recruit a crew, fight across 31 planets and bring your wounded home. Play in a WebGPU browser or on desktop."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://stargrim.com/" />
     <meta property="og:title" content="Stargrim | Vestige Studios" />
     <meta
       property="og:description"
-      content="Lead a crew from orbit. Fight as one of them on the ground. Explore abandoned ships and mines in The Last Shift, solo or with up to three friends."
+      content="Lead a vessel in orbit and fight as one of your recruits on the ground. Take your crew into the shared war alone or form a Company with up to three friends."
     />
     <meta property="og:image" content="https://stargrim.com/film/hold-the-signal.jpg" />
     <meta property="og:image:width" content="1672" />
@@ -120,11 +120,11 @@
         <canvas class="embers" aria-hidden="true"></canvas>
         <div class="hero-inner wide">
           <div class="lead">
-            <div class="kicker">1–4 players · Co-op FPS <a href="#last-shift">The Last Shift ↓</a></div>
+            <div class="kicker">1–4 players · Co-op FPS <a href="#field-guides">Field guides ↓</a></div>
             <h1>
               <img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" width="1720" height="616" fetchpriority="high" />
             </h1>
-            <p>Choose a crew in orbit. Fight as one of them. Get your people home.</p>
+            <p>Command a vessel in orbit. Fight as one of your recruits. Bring them home.</p>
             <div class="actions">
               <button class="btn primary" data-film="beyond-sol" aria-label="Watch Beyond Sol, Devlog 01, 3:19">
                 <svg><use href="#play" /></svg>
@@ -187,37 +187,6 @@
           <div id="marquee" role="group" aria-label="Featured Stargrim films"></div>
         </div>
       </section>
-      <section class="shift" id="last-shift" aria-labelledby="shiftTitle">
-        <img src="film/ice-r1.jpg" loading="lazy" alt="" />
-        <div class="wrap">
-          <div class="shift-copy">
-            <div class="kicker">Expedition</div>
-            <h2 id="shiftTitle">The Last Shift</h2>
-            <p>
-              Three clocks stopped at 04:10. Find the crew rolls and bring their names back to the memorial in Sol
-              Court.
-            </p>
-            <div class="tabline" id="shiftSites" role="group" aria-label="Read a site log"></div>
-            <div class="logs" aria-live="polite">
-              <figure data-site="The Ice House">
-                <figcaption class="micro">Ship log</figcaption>
-                <blockquote>At 04:10 the cold store was sealed from the outside.</blockquote>
-              </figure>
-              <figure data-site="Mercy of Kestrel" hidden>
-                <figcaption class="micro">Ward log</figcaption>
-                <blockquote>At 04:10 the ward went dark with nine patients still in bed.</blockquote>
-              </figure>
-              <figure data-site="Nine Bell Mine" hidden>
-                <figcaption class="micro">Winch log</figcaption>
-                <blockquote>At 04:10 the cage went down with the brake held by hand.</blockquote>
-              </figure>
-            </div>
-            <a class="timeLink" href="/launcher/#guide/ice"
-              >Read the Expedition guide <span aria-hidden="true">→</span></a
-            >
-          </div>
-        </div>
-      </section>
       <section id="gameplay" class="section gameplay">
         <div class="wrap">
           <div class="section-intro">
@@ -226,8 +195,8 @@
               <h2>From ship to field</h2>
             </div>
             <p>
-              Escape a wreck on Raum in The Hollow Orbit, the solo opening. Then take up to three recruits on a mission
-              or form a Company with friends.
+              Escape a Deep Reach wreck in The Hollow Orbit, the solo opening. Then lead up to three AI squadmates or
+              form a Company with friends. Each player fights as one soldier.
             </p>
           </div>
           <div class="game-grid">
@@ -235,37 +204,50 @@
               <details open data-img="crew">
                 <summary>Choose your crew</summary>
                 <p>
-                  Pledge to a Foundry. Meet its envoy in Sol Court and check the day’s recruits. At the crew console,
-                  choose a Starfarer and fit their weapon, armor and headgear.
+                  Meet your Foundry’s envoy in Sol Court. Before hiring a Starfarer, check their traits and pack size in
+                  ID &amp; gear. Back aboard, equip them at Crew and try your Foundry’s guns across the hall.
                 </p>
+                <a class="timeLink" href="/launcher/#guide/crew"
+                  >Meet your Starfarers <span aria-hidden="true">→</span></a
+                >
               </details>
               <details data-img="defense">
                 <summary>Hold Cold Harbor</summary>
                 <p>
-                  One minute to set up. Five to keep the machine running. Close the gates, check the lockers and leave
-                  room in your pack for what you find.
+                  You have a minute to prepare and five to protect the machine. Gates and the core share a supply of
+                  repair kits. If the power trips, reset the breaker to save a kit.
                 </p>
+                <a class="timeLink" href="/launcher/#guide/gear">Choose a utility <span aria-hidden="true">→</span></a>
               </details>
               <details data-img="frontline">
                 <summary>Take the post</summary>
                 <p>
-                  At Black Lens, two armies fight over five posts. Move inside the capture line and watch the road. A
-                  fresh section can arrive while you’re still taking the post.
+                  Two armies fight over five posts at Black Lens. For a timed hold, keep a squad member standing inside
+                  a marked circle. Send a recruit to hold it while you cover the road.
                 </p>
+                <a class="timeLink" href="/launcher/#guide/conquest"
+                  >Read the battle orders <span aria-hidden="true">→</span></a
+                >
               </details>
               <details data-img="support">
                 <summary>Call for support</summary>
                 <p>
-                  Pick four pieces of ordnance before you drop. Call in a Panther for the squad, take the Gatling or
-                  mark a landing spot for a Boost Pack.
+                  Fill four ordnance slots at Operations beside the hangar. Call down a Panther, a Gatling or a Boost
+                  pack. Heading into an Expedition? Pack supplies first. Orbitals can’t reach you inside.
                 </p>
+                <a class="timeLink" href="/launcher/#guide/vehicles"
+                  >Vehicles and orbitals <span aria-hidden="true">→</span></a
+                >
               </details>
               <details data-img="carry">
                 <summary>Bring them back</summary>
                 <p>
-                  Brink has Sable on his shoulders. The squad shares revives. Get them both inside the ring before the
-                  transmat leaves and you keep both packs.
+                  Brink carries Sable to the ring. That saves a shared revive but puts the rifle away. Give a squadmate
+                  the Carry order and cover them both. Complete the objective and extract together to keep both packs.
                 </p>
+                <a class="timeLink" href="/launcher/#guide/rescue"
+                  >Squad orders and rescue <span aria-hidden="true">→</span></a
+                >
               </details>
             </div>
             <figure class="feature">
@@ -299,8 +281,9 @@
             <div>
               <h3 id="squad-title">Looking for a squad?</h3>
               <p>
-                Set a username in Settings and open Group Finder at the Sol Memorial in Sol Court. Mark the mission you
-                want to play so a Company leader can invite you. You can also find a crew on Discord.
+                In Sol Court, invite friends through Social or open Group Finder at Sol Memorial. If an AI commander has
+                posted a mission, choose Answer listing on their card to fly it. Otherwise, choose Invite to squad to
+                lead your own.
               </p>
             </div>
             <a class="btn discord" href="https://discord.gg/mdfRMu9RdN" target="_blank" rel="noopener">
@@ -317,8 +300,8 @@
               <h2>Fight for Andromeda</h2>
             </div>
             <p>
-              Four Foundries fight for 164 regions across 31 planets. What you bring back from one mission can change
-              the next for everyone in that region.
+              Four Foundries compete for 164 regions across 31 planets. Every enemy is computer controlled. Your mission
+              can change the ground the next squad fights on.
             </p>
           </div>
           <div id="atlas" class="atlas" hidden>
@@ -339,35 +322,66 @@
             <div>
               <h3>Operation</h3>
               <p>
-                Clear nests on a sweep or take one of seven rotating orders. Rescue an engineer and the next Defense can
-                start with braced gates and two extra repair kits.
+                Hunt nests, escort a survivor or recover a convoy’s log. Rescue the engineers and the next squad
+                defending that region gets braced inner gates and two extra repair kits.
               </p>
               <a class="timeLink" href="/launcher/#guide/front">Mission guide <span aria-hidden="true">→</span></a>
             </div>
             <div>
               <h3>Defense</h3>
               <p>
-                One minute to prepare. Five to protect the machine. Lose it and the Lattice can turn up in a Conquest
-                battle here on Normal or higher.
+                Hold the gates against the Lattice. If they break through and destroy the machine, the next Conquest
+                battle here can draw Lattice attacks on Normal or higher.
               </p>
-              <a class="timeLink" href="/launcher/#guide/vehicles">Vehicle guide <span aria-hidden="true">→</span></a>
+              <a class="timeLink" href="/launcher/#guide/rescue">Squad orders <span aria-hidden="true">→</span></a>
             </div>
             <div>
               <h3>Conquest</h3>
               <p>
-                Face rival Foundry armies across seven battle plans. Take command posts, cut off reinforcements and stay
-                for the counterattack.
+                Cut supply routes and capture command posts. Get your squad out after a win to leave defenses behind. A
+                damaged crossing can stay closed for the next battle.
               </p>
               <a class="timeLink" href="/launcher/#guide/conquest">Conquest guide <span aria-hidden="true">→</span></a>
             </div>
             <div>
               <h3>Expedition</h3>
               <p>
-                Restore power below ground or aboard a wreck. Recover a recorder and your region can gain a new
-                Operation called Blood trail.
+                Restore power in a mine or aboard a wreck. Bring a recorder home and you can open Blood trail, a hunt
+                for one marked creature in the region.
               </p>
-              <a class="timeLink" href="#last-shift">The Last Shift <span aria-hidden="true">↑</span></a>
+              <a class="timeLink" href="#last-shift">The Last Shift <span aria-hidden="true">↓</span></a>
             </div>
+          </div>
+        </div>
+      </section>
+      <section class="shift" id="last-shift" aria-labelledby="shiftTitle">
+        <img src="film/ice-r1.jpg" loading="lazy" alt="" />
+        <div class="wrap">
+          <div class="shift-copy">
+            <div class="kicker">Expedition</div>
+            <h2 id="shiftTitle">The Last Shift</h2>
+            <p>
+              Three clocks stopped at 04:10. Find the crew rolls and bring their names back to the memorial in Sol
+              Court.
+            </p>
+            <div class="tabline" id="shiftSites" role="group" aria-label="Read a site log"></div>
+            <div class="logs" aria-live="polite">
+              <figure data-site="The Ice House">
+                <figcaption class="micro">Ship log</figcaption>
+                <blockquote>At 04:10 the cold store was sealed from the outside.</blockquote>
+              </figure>
+              <figure data-site="Mercy of Kestrel" hidden>
+                <figcaption class="micro">Ward log</figcaption>
+                <blockquote>At 04:10 the ward went dark with nine patients still in bed.</blockquote>
+              </figure>
+              <figure data-site="Nine Bell Mine" hidden>
+                <figcaption class="micro">Winch log</figcaption>
+                <blockquote>At 04:10 the cage went down with the brake held by hand.</blockquote>
+              </figure>
+            </div>
+            <a class="timeLink" href="/launcher/#guide/ice"
+              >Read the Expedition guide <span aria-hidden="true">→</span></a
+            >
           </div>
         </div>
       </section>
@@ -395,8 +409,12 @@
               <div class="kicker">Field guide</div>
               <h2>The Lattice</h2>
               <p>
-                The Axis remakes everything caught in its wake. On Raum, even the insects have grown teeth of crystal.
+                The Axis grows crystal through living tissue. Watch the floor for Skitterlings and the open roof for a
+                Shrike. Learn each attack before you enter the wreck.
               </p>
+              <a class="timeLink" href="/launcher/#guide/hollow"
+                >Wreck survival guide <span aria-hidden="true">→</span></a
+              >
               <div class="tabline" id="species" role="group" aria-label="Choose an enemy"></div>
               <div id="creatureText" aria-live="polite"></div>
               <div class="forms">
@@ -435,8 +453,8 @@
               <h2>Choose your allegiance</h2>
             </div>
             <p>
-              Choose a Foundry when you create your commander. Friends from different factions can fight the Lattice
-              together. In Conquest, your Company must pledge to the same side.
+              Your pledge is permanent for that commander. Each of your four slots has its own crew and pledge. Mixed
+              Companies can fight the Lattice together. In Conquest, everyone must back the same Foundry.
             </p>
           </div>
           <div id="teams" role="group" aria-label="Select a faction"></div>
@@ -524,82 +542,80 @@
           <div id="updates"><p>See the launcher for the latest build notes.</p></div>
           <a class="timeLink" href="/launcher/#archive">Search all updates <span aria-hidden="true">→</span></a>
         </div>
-        <div class="wrap split">
+        <div class="wrap split" id="field-guides">
           <div>
             <div class="kicker">Getting started</div>
-            <h2>What’s playable</h2>
+            <h2>Your first drop</h2>
             <p>
-              Start The Hollow Orbit as a guest. After the escape, First Watch takes you through Sol Court and onto your
-              vessel. Open the bridge map to plan your first drop.
+              Play the early build in a WebGPU browser or on desktop. On supported phones and tablets, turn the screen
+              sideways. The launcher checks your graphics device before you play.
+            </p>
+            <p>
+              After the solo opening, First Watch guides you through Sol Court, the crew station and Operations. On the
+              bridge, pick a planet with a landing site and open Intel.
             </p>
             <div class="actions">
               <a class="btn primary" href="/play/">Play early build</a>
-              <a class="btn ghost" href="/launcher/#guides">Field guides</a>
+              <a class="btn ghost" href="/launcher/#guides">All field guides</a>
             </div>
           </div>
-          <div class="chapters">
+          <div class="chapters" id="handbook">
             <details open>
-              <summary>Playing with friends</summary>
+              <summary>Keep your crew across devices</summary>
               <p>
-                Pick a username in Settings. In Sol Court, open Social to invite friends or use Group Finder at the Sol
-                Memorial to find a Company. Board the leader’s vessel and choose the soldier you’ll play.
+                On the Online account screen, choose Create account, Sign in or Use Discord. Your username is your
+                callsign. Sign in with the same account on another device to continue with your crew.
               </p>
-              <p>
-                Friends from different Foundries can fight the Lattice together. For Conquest, everyone needs to back
-                the same Foundry on that front.
-              </p>
+              <a class="timeLink" href="/launcher/#guide/deploy"
+                >First mission guide <span aria-hidden="true">→</span></a
+              >
             </details>
-            <details>
-              <summary>Trade and recruits in Sol Court</summary>
+            <details data-guide-preview>
+              <summary>Playing with friends</summary>
+              <p>Open Social in Sol Court to invite friends. Board the leader’s vessel and choose your soldier.</p>
+              <a class="timeLink" href="/launcher/#guide/return">Company guide <span aria-hidden="true">→</span></a>
+            </details>
+            <details data-guide-preview>
+              <summary>Flying with AI commanders</summary>
+              <p>Join an AI commander’s run through Social or invite one to fill a place on your vessel.</p>
+              <a class="timeLink" href="/launcher/#guide/pilots"
+                >AI commander guide <span aria-hidden="true">→</span></a
+              >
+            </details>
+            <details data-guide-preview>
+              <summary>Trading in Sol Court</summary>
               <p>
-                Trade at any of the four faction desks. Your own envoy also offers guns and daily recruits. Each
-                district has two daily requests. Make a delivery for standing and a crate.
-              </p>
-              <p>
-                Give a Badge of Honor to a soldier for service XP. Spend Shards on cosmetics in the Shard Atelier, at
-                any Sol Memorial terminal or aboard your vessel.
+                Open Shops &amp; resources on the Commander screen to find your faction hall or check currency sources.
               </p>
               <a class="timeLink" href="/launcher/#guide/court">Sol Court guide <span aria-hidden="true">→</span></a>
             </details>
-            <details>
-              <summary>What comes home</summary>
+            <details data-guide-preview>
+              <summary>Weapons, drones and field loot</summary>
               <p>
-                Mine Alloy, search cases for guns and check satchels for loose gear. A tougher mission improves your
-                chances of finding rare equipment. Get your pack into the ring before the transmat leaves.
+                Check your Utility slot at Crew. Choose a Medpatch, a Repair Tool, an Ammo Box or a drone you’ve bought.
               </p>
-              <p>
-                Move gear between packs and vessel storage. Fit a utility and a grenade, compare armor and headgear, or
-                give a Cross-Trained soldier a second gun.
-              </p>
+              <a class="timeLink" href="/launcher/#guide/gear">Equipment guide <span aria-hidden="true">→</span></a>
             </details>
             <details>
-              <summary>Life aboard the vessel</summary>
+              <summary>What happens after extraction</summary>
               <p>
-                Each of your four commander slots has its own crew, pledge and campaign. Veterans can mentor recruits.
-                Injured soldiers need time to recover and may return with a bionic limb.
+                If you fail to extract, you can lose worn gear and everything in your pack, even locked items. Wounded
+                Starfarers may need time off or a bionic limb. Those who die leave your roster for the memorial.
               </p>
-              <p>
-                Check promotions, commander levels and weapon upgrades after the mission. Visit the hangar to plan your
-                next four ordnance calls.
-              </p>
+              <a class="timeLink" href="/launcher/#guide/crew">Crew guide <span aria-hidden="true">→</span></a>
             </details>
             <details>
-              <summary>Vehicles and repairs</summary>
+              <summary>How the game runs</summary>
               <p>
-                Drive with your crew in view, or switch to a chase camera with V, D-pad right or View. The Mastiff has
-                four guns to choose from. To repair a vehicle, get out and use the Repair Tool on foot.
-              </p>
-            </details>
-            <details>
-              <summary>How it runs</summary>
-              <p>
-                Play in a browser with WebGPU or use the desktop app. You can start as a guest. On a phone or tablet,
-                turn the screen sideways.
+                Stargrim draws the world with WebGPU. The game runs on a separate thread from the page, with combat
+                rules written in Rust and compiled to WebAssembly. The server confirms mission results and updates the
+                war.
               </p>
               <p>
-                The launcher checks your graphics device before you play. If you lose the connection at extraction, a
-                delayed mission payment can still reach you aboard your vessel.
+                In Settings, use Key bindings to change controls on foot. Each keyboard preset keeps its own changes.
+                The launcher shows the keys you saved in this browser.
               </p>
+              <a class="timeLink" href="/launcher/">Open launcher <span aria-hidden="true">→</span></a>
             </details>
           </div>
         </div>
@@ -610,8 +626,9 @@
             <div class="kicker">Desktop app</div>
             <h2>Install Stargrim</h2>
             <p>
-              The desktop app opens the launcher and runs the same build as your browser. Windows and macOS may warn you
-              about unsigned installers. On Mac, download each update here.
+              The app opens the launcher and connects to the same online game as your browser. Windows and Linux
+              download app updates automatically. On Mac, get each update here. Windows and macOS may warn you about
+              unsigned installers.
             </p>
           </div>
           <div class="actions">
@@ -634,6 +651,7 @@
             <a href="#factions">Factions</a>
             <a href="#media">Films &amp; art</a>
             <a href="#development">Updates</a>
+            <a href="#field-guides">Field guides</a>
             <a href="#download">Download</a>
             <a href="https://discord.gg/mdfRMu9RdN" target="_blank" rel="noopener">Discord</a>
             <a href="/panel/">Discord bot</a>

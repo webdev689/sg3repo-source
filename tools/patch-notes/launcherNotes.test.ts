@@ -118,7 +118,9 @@ test('it runs as a program on the two files, writing the feed in place', () => {
     const notesPath = join(dir, 'patch-notes.json');
     const feedPath = join(dir, 'dispatch.json');
     writeFileSync(notesPath, JSON.stringify({ notes: [note(80, '2026-12-31T10:00:00Z')] }));
-    writeFileSync(feedPath, readFileSync(FEED_URL));
+    // Pin both dates in this fixture. A new field guide must not move the simulated release into the past.
+    const fixture = { ...dispatch(), revision: '2026-12-30.3', notes: [] };
+    writeFileSync(feedPath, JSON.stringify(fixture));
     const script = fileURLToPath(new URL('./launcherNotes.ts', import.meta.url));
     const run = spawnSync(process.execPath, [script, notesPath, feedPath], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);

@@ -5,7 +5,7 @@
 //
 //     node tools/patch-notes/steNotes.ts <description.md> [<title.txt>]   (or - for stdin)
 import { readFileSync } from 'node:fs';
-import { LINES_MOST, LINE_MOST } from '../../shared/patchNoteFile.ts';
+import { LINES_MOST, LINE_MOST, TITLE_MOST } from '../../shared/patchNoteFile.ts';
 import { LIST_MARK, plainOf, sectionOf } from './patchNotes.ts';
 
 /** STE: the most words in a sentence that describes. */
@@ -169,6 +169,12 @@ export function steFindings(description: string | null, pulled = ''): SteFinding
     find('cut', `an item of ${line.length} characters, the launcher cuts it at ${LINE_MOST}: "${start}…"`);
   }
   const title = plainOf(section.title) ? section.title : pulled;
+  const length = plainOf(title).length;
+  if (length > TITLE_MOST)
+    find(
+      'cut',
+      `the title has ${length} characters, the launcher shows ${TITLE_MOST}: give the patch notes a short title`,
+    );
   const paragraphs = [
     ...(title ? [{ title: true, text: title }] : []),
     ...section.lines.map((line) => ({ title: false, text: line.replace(LIST_MARK, '') })),
