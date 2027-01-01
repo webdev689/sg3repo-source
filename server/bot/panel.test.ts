@@ -191,6 +191,27 @@ test("panel: a role named in the settings is held to Discord's rule for giving i
   assert.deepEqual([lowered.status, (await bodyOf(lowered)).role], [403, ADMIN_ROLE], 'a reward moved lower is asked');
 });
 
+test('panel: turning a module on is held to the same rule for each role its settings already give', async () => {
+  const bot = await standWorker();
+  await bot.dispatcher.dispatch('GUILD_CREATE', guildWithRanks());
+  const owner = await signInPanel(bot, OWNER);
+  const mod = await signInPanel(bot, MOD);
+  await save(bot, owner, 'core', CORE, 0);
+  const welcome = { ...(await configOf(bot, owner, 'welcome')), joinRoles: [ADMIN_ROLE] };
+  assert.equal((await save(bot, owner, 'welcome', welcome, 0, false)).status, 200);
+  const woken = await save(bot, mod, 'welcome', welcome, 1);
+  assert.deepEqual([woken.status, (await bodyOf(woken)).role], [403, ADMIN_ROLE], 'it would start giving the role');
+  assert.equal((await save(bot, mod, 'welcome', { ...welcome, delayMinutes: 5 }, 1, false)).status, 200, 'left off');
+  assert.equal((await save(bot, owner, 'welcome', welcome, 2)).status, 200, 'the owner turns it on');
+  assert.equal((await save(bot, mod, 'welcome', welcome, 3, false)).status, 200, 'a manager turns it off');
+  // a role deleted since gives nothing, so it does not keep the module off
+  bot.database.raw
+    .prepare("UPDATE guild_config SET config = json_set(config, '$.joinRoles[0]', ?) WHERE module = 'welcome'")
+    .run('900000000000000777');
+  const gone = { ...welcome, joinRoles: ['900000000000000777'] };
+  assert.equal((await save(bot, mod, 'welcome', gone, 4)).status, 200);
+});
+
 test("panel: a mention of everyone needs Discord's Mention Everyone; one the owner set is kept", async () => {
   const bot = await standWorker();
   await bot.dispatcher.dispatch('GUILD_CREATE', guildWithRanks());

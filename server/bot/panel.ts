@@ -236,7 +236,8 @@ async function overview(context: PanelContext, snapshot: Snapshot, level: Level)
  * setting says which), so the panel never lets anyone hand out a role they could not hand out in Discord, nor move one
  * the owner only named (no experience, say) into a setting that gives it out (a reward, a welcome). Whether a role
  * lets anyone mention it is asked of Discord, as a snapshot may not say. A mention of everyone set here is the saver's
- * own, as in Discord: it needs Mention Everyone. Answers the refusal, or null.
+ * own, as in Discord: it needs Mention Everyone. Turning a module on (`woken`) starts it handing out each role its
+ * settings already give, so those are held to the same rule. Answers the refusal, or null.
  */
 async function refusedRoles(
   context: PanelContext,
@@ -246,16 +247,23 @@ async function refusedRoles(
   after: unknown,
   level: Level,
   user: PanelUser,
+  woken: boolean,
 ): Promise<Response | null> {
+  const owner = level === 'owner';
+  const rolesAt = (spots: readonly string[]) => [
+    ...new Set(spots.map((spot) => spot.slice(spot.lastIndexOf('=') + 1))),
+  ];
   const added = (use: RoleUse) => {
     const held = new Set(before ? roleSpots(shape.schema, before, use) : []);
-    const fresh = roleSpots(shape.schema, after, use).filter((spot) => !held.has(spot));
-    return [...new Set(fresh.map((spot) => spot.slice(spot.lastIndexOf('=') + 1)))];
+    return rolesAt(roleSpots(shape.schema, after, use).filter((spot) => !held.has(spot)));
   };
-  const [given, opened, named, mentioned] = [added('give'), added('open'), added('name'), added('mention')];
+  // a role deleted since gives nothing, so one in the settings never keeps the module from being turned on
+  const standing = new Set(snapshot.roles.map((role) => role.id));
+  const begun = woken && !owner ? rolesAt(roleSpots(shape.schema, after, 'give')).filter((id) => standing.has(id)) : [];
+  const given = [...new Set([...added('give'), ...begun])];
+  const [opened, named, mentioned] = [added('open'), added('name'), added('mention')];
   const loud = new Set(before ? everyoneSpots(shape.schema, before) : []);
   const louder = everyoneSpots(shape.schema, after).some((spot) => !loud.has(spot));
-  const owner = level === 'owner';
   if (![...given, ...opened, ...named, ...mentioned].length && (!louder || owner)) return null;
   const held = await memberIn(context, snapshot.guildId, user.id);
   const member = { user_id: user.id, roles: held === 'down' ? [] : (held.roles ?? []) };
@@ -300,7 +308,8 @@ async function saveModule(
   // checked against
   const before = await readConfig(database, guildId, shape.id);
   if (rev !== (before?.rev ?? 0)) return stale(before?.rev ?? 0);
-  const refused = await refusedRoles(context, snapshot, shape, before?.config, checked.value, level, user);
+  const woken = enabled && before?.enabled === false;
+  const refused = await refusedRoles(context, snapshot, shape, before?.config, checked.value, level, user, woken);
   if (refused) return refused;
   const named = referencedIds(shape.schema, checked.value);
   const foreign = channelOutside(snapshot, named.channels);

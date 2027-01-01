@@ -128,6 +128,37 @@ test('birthdays: a wish Discord did not answer for is made the next minute, and 
   assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE]);
 });
 
+test('birthdays: a role Discord did not answer for is given the next minute, with the one wish', async () => {
+  const bot = await stand({ channel: TEXT_CHANNEL, role: CAKE, hour: 9 });
+  await set(bot, 11, 18);
+  bot.clock.now = Date.UTC(2026, 10, 18, 9, 1);
+  const down: RestResult = { ok: false, status: 503, code: 0, down: true, message: 'down' };
+  await birthdaysModule.minute?.({ ...bot.context, rest: { ...bot.context.rest, put: () => Promise.resolve(down) } });
+  for (let minute = 0; minute < 2; minute++) {
+    bot.clock.now += 60_000;
+    await birthdaysModule.minute?.(bot.context);
+  }
+  assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE]);
+  assert.equal(bot.world.posts(TEXT_CHANNEL).length, 1);
+});
+
+test('birthdays: the role taken back is the one given, though the settings name another or none by then', async () => {
+  for (const role of ['900000000000000045', '']) {
+    const bot = await stand({ channel: TEXT_CHANNEL, role: CAKE, hour: 9 });
+    await set(bot, 11, 18);
+    bot.clock.now = Date.UTC(2026, 10, 18, 9, 1);
+    await birthdaysModule.minute?.(bot.context);
+    assert.deepEqual(bot.world.state.members.get(TARGET), [CAKE]);
+    bot.clock.now = Date.UTC(2026, 10, 19, 0, 1);
+    const named = async (...asked: Parameters<typeof bot.context.config>) => {
+      const held = await bot.context.config(...asked);
+      return held && { ...held, config: { ...held.config, role } };
+    };
+    await birthdaysModule.minute?.({ ...bot.context, config: named });
+    assert.deepEqual(bot.world.state.members.get(TARGET), [], `the settings name ${role || 'none'}`);
+  }
+});
+
 test('birthdays: a day removed and set again on the day is not wished twice', async () => {
   const bot = await stand({ channel: TEXT_CHANNEL, hour: 9 });
   await set(bot, 11, 18);
