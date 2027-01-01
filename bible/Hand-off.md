@@ -36,6 +36,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Adaptive Navigation]]). From Normal up a battle has more reserves, and four of its orders need one of the squad at
   a marked post and end on a counterattack. Not yet known: how long such a battle lasts and how it goes with commanders
   in it, how the two vehicles feel in a person's hands, and how any of it runs on a phone.
+- **The first film is drawn in pixels, Mars and the Sun falling into the black hole, with The Fifth Light, Take 2, from
+  the Vestige mark on** ([[The Opening]]). Not yet known: how it plays on a real phone.
 - **Dirt roads have ruts, stones and standing water that the sun lights**, by each planet's climate ([[Operations]]).
   Not yet known: how they run on a phone, where each reads its paint twice.
 - **The commander is seen from behind on the vessel and in Sol Court**, with V, R3 or VIEW to change
@@ -69,6 +71,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   plans the mission for a player who answers their listing
   ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]), sends a starfarer of their own on missions
   ([[An AI Commander Sends a Starfarer, as a Player Does]]), and answers questions about the mission in Company chat.
+  Each works toward a title, saves for a coat, a banner or a finish, keeps memories with its Union and meets friends in
+  Sol Court ([[Friends and Companies]]). On a mission its crew goes to the objectives by itself: orders reach a player's
+  own recruits alone ([[The Shared Mission]], [[Operations]]).
   Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
   panel feels on a real phone. Practice no longer moves their mood
