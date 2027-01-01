@@ -37,6 +37,7 @@ interface Tie extends Experience {
   auxiliary: number;
   invited: number;
   cooldown: number;
+  refill_after: number;
 }
 
 interface Preferences {
@@ -185,7 +186,8 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         volunteer(person) &&
         !excluded.has(person.id) &&
         !busy.has(person.id) &&
-        (ties.get(person.id)?.cooldown ?? 0) <= now,
+        (ties.get(person.id)?.cooldown ?? 0) <= now &&
+        (ties.get(person.id)?.refill_after ?? 0) <= now,
     );
     // Break otherwise identical ties differently across leaders arriving on the same watch.
     const rotation = Array.from(own).reduce((seed, char) => roll(seed + char.charCodeAt(0)), Math.floor(now / HOUR));

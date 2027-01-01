@@ -6,6 +6,7 @@ code:
   - client/src/net/address.ts#DEPLOYED
   - server/accounts/wrangler.jsonc
   - server/accounts/migrations/0032_command_pages.sql
+  - server/accounts/migrations/0033_command_refill.sql
   - server/accounts/commandArchive.ts
   - server/rooms/wrangler.jsonc
   - server/rooms/build.ts
@@ -122,6 +123,10 @@ To check the change on a local copy, run `node --test server/accounts/commandArc
 from a second worker. Check that the manifest's count matches the restored pilots and that only one page generation
 remains. The offline simulation's full JSON export can exceed the size of a D1 row. Once a manifest exists, keep
 the page reader in any rollback build. Older array-only workers cannot read it.
+
+Step 6 also applies `0033_command_refill.sql` before the accounts Worker changes. Existing contacts start with
+no wait for auto-fill. Only a released manual seat sets the new deadline. The social request timer stays intact.
+An earlier Worker can ignore the added column.
 
 ## Getting the players' saves back
 
