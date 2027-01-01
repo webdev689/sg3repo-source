@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
+import { act, createRegistry, register, report, view } from '../../../shared/union/registry.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { UnionAnswer, UnionRequest } from '../platform/union.ts';
-import { coatFor, hullFor } from '../platform/unionWear.ts';
+import { coatFor, hullFor, passengerCoat, updateUniforms } from '../platform/unionWear.ts';
 import { UnionLink } from './unionLink.ts';
 
 const mark = { base: 2, mark: 1, tint: 2 };
@@ -68,11 +68,16 @@ test('a real charter, cosmetic equipment, boarding and physical presence flow th
   }
   assert.deepEqual(coatFor('Arden'), mark);
   assert.deepEqual(hullFor(), mark);
-  assert.deepEqual(refreshes, [1]);
+  // Each equipment change and the pledge debit refresh the portable crew once.
+  assert.deepEqual(refreshes, [1, 1, 1]);
   assert.equal(link.active, false);
   assert.equal(link.current()?.me.aboard, 'LAKE');
   const here = { x: 2, z: 3, yaw: 1 };
-  link.stand(here);
+  const gaze = { yaw: -1, pitch: 0.4, seat: 0 };
+  link.stand(here, gaze);
+  assert.deepEqual(link.returning('one', 'LAKE'), { ...here, ...gaze });
+  assert.equal(link.returning('other', 'LAKE'), undefined);
+  assert.equal(link.returning('one', 'ROSE'), undefined);
   link.take([], 1, 500);
   assert.equal(requests.at(-1)?.position, undefined);
   link.take([], 1, 1500);
@@ -83,6 +88,7 @@ test('a real charter, cosmetic equipment, boarding and physical presence flow th
   assert.equal(requests.length, count);
   assert.ok(messages.some((message) => message.kind === 'union' && message.done === 'equip'));
   link.take([], null, 3001);
+  assert.equal(link.returning('one', 'LAKE'), undefined);
   assert.equal(link.current(), undefined);
   assert.equal(coatFor(), undefined);
   assert.equal(link.tag('Arden'), '');
@@ -141,7 +147,7 @@ test('transfers discard the old pose, and a failed exit releases local controls 
         view: result,
         revision: exits >= 2 ? 4 : 3,
         refused: exits === 2 ? 'Register changed' : null,
-        positions: {},
+        positions: tag === 'LAKE' ? { one: { x: 1, z: 0, yaw: 3 } } : {},
       });
     },
   };
@@ -152,12 +158,14 @@ test('transfers discard the old pose, and a failed exit releases local controls 
   );
   link.take([], 1, 0);
   await Promise.resolve();
+  assert.deepEqual(link.returning('one', 'LAKE'), { x: 1, z: 0, yaw: 3, pitch: 0.03 });
   link.stand({ x: 4, z: 3, yaw: 1 });
   link.open('social');
   link.take([{ kind: 'union', action: { type: 'visit', tag: 'WAVE' } }], 1, 1100);
   await Promise.resolve();
   assert.equal(requests.at(-1)?.position, undefined);
   assert.equal(link.current()?.me.aboard, 'WAVE');
+  assert.equal(link.returning('one', 'WAVE'), undefined);
   link.take([], 1, 2450);
   await Promise.resolve();
   assert.equal(requests.length, 2);
@@ -359,4 +367,118 @@ test('a purchase keeps its confirmation revision through a failed in-flight read
   assert.equal(orders.length, 1);
   assert.equal(orders[0]?.revision, 4);
   link.take([], null, 4);
+});
+
+test('Duplicate callsigns use the passenger handle on deck and matching tags in Court and orbit', () => {
+  const data = view(fixture(), 'one');
+  const pilot = data.people[0]!;
+  pilot.aboard = pilot.tag;
+  pilot.equipped = ['insignia', 'outfit'];
+  data.people.push({ ...pilot, id: 'two', tag: 'ROSE', equipped: [] });
+  try {
+    updateUniforms(data);
+    assert.equal(hullFor(pilot.name), undefined);
+    assert.equal(coatFor(pilot.name), undefined);
+    assert.deepEqual(hullFor(pilot.name, pilot.tag), mark);
+    assert.deepEqual(coatFor(pilot.name, pilot.tag), mark);
+    assert.equal(coatFor(pilot.name, 'ROSE'), undefined);
+    data.people.push({ ...pilot, id: 'three', equipped: [] });
+    updateUniforms(data);
+    assert.equal(coatFor(pilot.name, pilot.tag), undefined);
+    assert.deepEqual(passengerCoat(pilot.id), mark);
+    assert.equal(passengerCoat('three'), undefined);
+  } finally {
+    updateUniforms();
+  }
+  assert.equal(passengerCoat(pilot.id), undefined);
+});
+
+test('A settled debrief announces only new Writs once, even when spending during a return', async () => {
+  const state = fixture();
+  const news: string[] = [];
+  const link = new UnionLink();
+  let revision = 0;
+  const accounts = {
+    revision: 0,
+    unions() {
+      return Promise.resolve({ view: view(state, 'one'), revision, refused: null, positions: {} });
+    },
+  };
+  link.connect(
+    accounts,
+    (said) => {
+      if (said.kind === 'news') news.push(said.text);
+    },
+    () => {},
+  );
+  async function read(slot: number) {
+    link.returned();
+    link.take([], slot, revision + 1);
+    await Promise.resolve();
+  }
+  await read(1);
+  assert.deepEqual(news, []);
+  const result = { key: 'launch', members: ['one'], won: true, hard: true, planet: 'raum' };
+  assert.ok(report(state, result));
+  act(state, 'one', { type: 'purchase', item: 'insignia' });
+  revision++;
+  await read(1);
+  assert.deepEqual(news, ['Union tasks complete · +9 Writs']);
+  assert.equal(link.current()?.me.writs, 85);
+  assert.equal(report(state, result), false);
+  await read(1);
+  report(state, { ...result, key: 'second' });
+  report(state, { ...result, key: 'third' });
+  revision++;
+  await read(2);
+  await read(2);
+  assert.equal(news.length, 1);
+  link.take([], null, 9000);
+});
+
+test('A passive read refreshes an issued kit once for an officer’s new sigil and once on removal', async () => {
+  const state = fixture();
+  const pilot = register(state, { id: 'two', name: 'Cato', foundry: 'Crimson', credits: 0, ai: false });
+  pilot.earned = pilot.writs = 100;
+  act(state, 'one', { type: 'invite', id: pilot.id });
+  act(state, pilot.id, { type: 'accept', tag: 'LAKE' });
+  act(state, pilot.id, { type: 'purchase', item: 'starfarer' });
+  act(state, pilot.id, { type: 'equip', item: 'starfarer' });
+  const refreshes: number[] = [];
+  const link = new UnionLink();
+  let revision = 1;
+  link.connect(
+    {
+      revision: 0,
+      unions(request) {
+        assert.equal(request.action, undefined);
+        return Promise.resolve({ view: view(state, pilot.id), positions: {}, revision, refused: null });
+      },
+    },
+    () => {},
+    (slot) => refreshes.push(slot),
+  );
+  let now = 0;
+  async function poll(slot = 2) {
+    link.take([], slot, now);
+    now += 31000;
+    await Promise.resolve();
+  }
+  await poll();
+  assert.equal(refreshes.length, 0);
+  act(state, 'one', { type: 'sigil', sigil: { ...mark, metal: 2 } });
+  revision++;
+  await poll();
+  await poll();
+  assert.deepEqual(refreshes, [2]);
+  act(state, 'one', { type: 'pledge', credits: 1 });
+  revision++;
+  await poll();
+  assert.deepEqual(refreshes, [2]);
+  act(state, 'one', { type: 'remove', id: pilot.id });
+  revision++;
+  await poll();
+  await poll();
+  assert.deepEqual(refreshes, [2, 2]);
+  link.take([], null, now);
 });

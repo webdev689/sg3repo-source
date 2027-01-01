@@ -1,7 +1,7 @@
 // Only the authenticated handle and an untrusted action enter here. No client-supplied
 // rewards, mission outcomes, role, day, or balance. Validate before changing state.
 import { capacity, charterCost, destinations, slot } from './catalog.ts';
-import { badge, found, houseOf, invitation, join, leave, officer, transfer } from './crew.ts';
+import { badge, found, houseOf, invitation, join, leave, officer, recall, transfer } from './crew.ts';
 import { activeInvite, canReach, check, has, remember, tally, type House, type Registry } from './state.ts';
 import { buy, commission, equip, furnish, give, pledge, refit } from './yard.ts';
 import type { Member, UnionAction } from './types.ts';
@@ -149,7 +149,10 @@ function perform(state: Registry, member: Member, action: UnionAction): number {
       if (action.type === 'transfer') transfer(state, house, target, 'by appointment');
       else if (action.type === 'remove') leave(state, house, target);
       else {
-        target.rank = action.type === 'promote' ? 'Officer' : 'Member';
+        const promote = action.type === 'promote';
+        check(target.rank === (promote ? 'Member' : 'Officer'), 'That office has already changed.');
+        if (!promote) recall(state, target);
+        target.rank = promote ? 'Officer' : 'Member';
         remember(state, house, member.name + ' appointed ' + target.name + ' as ' + target.rank + '.');
       }
       break;

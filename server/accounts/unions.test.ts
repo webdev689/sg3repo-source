@@ -15,6 +15,7 @@ import { deleteSave, keepSave } from './saves.ts';
 import { stay } from './places.ts';
 import { population } from './commandPopulation.ts';
 import { snapshot, DAY } from './unionStore.ts';
+import type { Statement } from './database.ts';
 
 const game = savedGame(0);
 const sigil = { base: 0, mark: 2, tint: 3 };
@@ -73,6 +74,8 @@ test('account, counter, command replay and concurrency share one wallet', async 
   const a = await visitor('Mariner', 9);
   const initial = await a.ask();
   assert.equal(initial.view.people.length, 501);
+  assert.ok(initial.view.directory.length > 0);
+  assert.ok(initial.view.people.some((one) => one.ai && one.rank === 'Member' && one.tag));
   const roster = await a.crew();
   const [person] = squadFirst(roster).filter(({ loan }) => !loan);
   assert.ok(person);
@@ -196,7 +199,7 @@ test('two authenticated commanders, shared mission, personal Writs, ship, cabin,
   await a.run({ type: 'purchase', item: 'insignia' });
   await a.run({ type: 'equip', item: 'insignia' });
   await a.run({ type: 'transfer', id: guest.id });
-  const updated = { ...sigil, mark: 1 };
+  const updated = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
   await b.run({ type: 'sigil', sigil: updated });
   assert.deepEqual((await a.crew()).unionKit?.sigil, updated);
   await b.run({ type: 'remove', id: cabin.view.me.id });
@@ -340,4 +343,90 @@ test('allied guests see the deck without private logs or building rights and los
   assert.equal(after.view.me.aboard, '');
   assert.equal(after.view.visiting, null);
   assert.equal((await owner.ask()).positions[id], undefined);
+});
+
+test('a paid run racing a dismissal settles on the old roster before the leader changes it', async () => {
+  const { visitor, database, made } = world();
+  const a = await visitor('Glacier', 3),
+    b = await visitor('Fjord', 4);
+  await a.enter();
+  await a.run({ type: 'apply' });
+  const captain = (await a.run(found)).view.me;
+  const mate = (await b.ask()).view.me;
+  await a.run({ type: 'invite', id: mate.id });
+  const { revision } = await b.run({ type: 'accept', tag: 'GLAS' });
+  const batch = database.batch.bind(database);
+  let injected = false;
+  database.batch = async function <Row>(statements: Statement[]) {
+    if (
+      !injected &&
+      statements.some((one) => 'sql' in one && String(one.sql).includes('UPDATE union_clock SET revision'))
+    ) {
+      injected = true;
+      const run = { key: 'live-racing', members: [captain.id, mate.id], planet: 'raum', won: true, hard: true };
+      await database
+        .prepare('INSERT INTO union_events(receipt,body) VALUES(?1,?2)')
+        .bind(run.key, JSON.stringify(run))
+        .run();
+    }
+    return batch<Row>(statements);
+  };
+  const result = await a.order({ type: 'remove', id: mate.id }, revision);
+  assert.equal(result.refused, null);
+  assert.ok(injected);
+  assert.equal(result.view.union!.missions, 1);
+  assert.equal(result.view.me.writs, 17);
+  const left = (await b.ask()).view.me;
+  assert.equal(left.tag, '');
+  assert.equal(left.writs, 17);
+  assert.equal(await made.rows('union_events'), 0);
+});
+
+test('a mid-watch install runs one recruiting round against real balances without repeating departures', async () => {
+  const { visitor, database } = world();
+  const captain = await visitor('Admin', 52);
+  await database.prepare('UPDATE union_clock SET enabled=0').run();
+  const before = await population(database, now);
+  await Promise.all([captain.ask(), captain.ask()]);
+  const after = await population(database, now);
+  const { state } = await snapshot(database, now);
+  assert.ok(state.count['charter']! > 0);
+  assert.ok(state.count['pledged']! > 0);
+  assert.equal((await captain.ask()).view.me.name, 'Commander');
+  assert.equal(Object.keys(state.unions).length, state.count['founded']);
+  assert.deepEqual(
+    after.map((row) => row.sorties),
+    before.map((row) => row.sorties),
+  );
+  let debited = 0;
+  after.forEach((record, index) => {
+    assert.equal(record.bank, state.members['p' + index]!.credits);
+    debited += before[index]!.bank - record.bank;
+  });
+  assert.equal(debited, state.count['charter']! + state.count['pledged']!);
+});
+
+test('the first visit can bring one ordinary AI invitation, never auto-joining or ignoring a pre-existing opt-out', async () => {
+  const { visitor, database } = world();
+  const a = await visitor('Hearth', 91);
+  const b = await visitor('Quiet', 92);
+  await database.prepare('INSERT INTO command_preferences(account_id, invites) VALUES(?1,0)').bind(b.id).run();
+  assert.deepEqual((await b.ask()).view.me.invites, []);
+  const initial = (await a.ask()).view;
+  assert.equal(initial.me.tag, '');
+  assert.equal(initial.me.invites.length, 1);
+  const [offer] = initial.me.invites;
+  assert.ok(
+    offer && initial.people.some((person) => person.ai && person.id === offer.from && person.tag === offer.tag),
+  );
+  assert.deepEqual((await a.ask()).view.me.invites, initial.me.invites);
+  const accepted = await a.run({ type: 'accept', tag: offer.tag });
+  assert.equal(accepted.view.me.tag, offer.tag);
+  assert.deepEqual(accepted.view.me.invites, []);
+  await a.run({ type: 'leave' });
+  assert.deepEqual((await a.ask()).view.me.invites, []);
+  const quill = await visitor('Quill', 93);
+  const candidate = (await quill.ask()).view.me.invites[0]!;
+  await quill.run({ type: 'decline', tag: candidate.tag });
+  assert.deepEqual((await quill.ask()).view.me.invites, []);
 });

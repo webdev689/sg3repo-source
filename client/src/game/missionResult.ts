@@ -5,6 +5,7 @@ import { creditsFor } from '../../../shared/missionPay.ts';
 import { siteAt } from '../../../shared/rooms/rally.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import { stepOf } from '../platform/operationOrders.ts';
+import { unionName } from '../platform/unionTags.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
@@ -50,11 +51,18 @@ function teamOf({ squad, members = [], company, p, kills, profile }: Over, how: 
     .map(({ slot, kills, out, up }) => {
       const record = members[slot] ?? null,
         { name, call } = record ?? fieldIdentity(profile),
-        owner = company?.owners[slot] ?? 0;
+        owner = company?.owners[slot] ?? 0,
+        pilot = company?.airRoster?.[slot];
+      // The launch owner keeps credit through Last Stand and relief.
+      const commander = pilot
+        ? unionName(pilot.name, pilot.tag ?? '')
+        : company && owner !== company.seat && company.names[owner]
+          ? unionName(company.names[owner], company.tags?.[owner] ?? '')
+          : '';
       return {
         ...{ record, name, call, kills, you: slot === own },
         status: !out ? 'left' : up ? 'standing' : 'carried',
-        of: company?.airRoster?.[slot]?.name ?? (company && owner !== company.seat ? company.names[owner]! : ''),
+        of: commander,
       };
     });
 }

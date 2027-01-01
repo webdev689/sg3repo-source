@@ -25,10 +25,10 @@ export async function manifest(database: Db, view: UnionView, records: RecordOfS
         await database
           .prepare(
             `SELECT h.actor,json_extract(s.body,'$.intro.vessel') AS name,
- json_extract(s.body,'$.look') AS look,json_extract(s.body,'$.intro.modules') AS modules,
+ CASE WHEN json_type(s.body,'$.look')='object' THEN json_extract(s.body,'$.look') END AS look,json_extract(s.body,'$.intro.modules') AS modules,
  json_extract(s.body,'$.intro.livery') AS livery,coalesce(json_extract(c.body,'$.banked'),0) AS earned
  FROM union_handles h JOIN saves s USING(account_id,game) JOIN crews c USING(account_id,game)
- WHERE actor IN (SELECT value FROM json_each(?1))`,
+ WHERE actor IN (SELECT value FROM json_each(?1)) AND json_valid(s.body) AND json_valid(c.body)`,
           )
           .bind(JSON.stringify(actors))
           .all<Hull>()
@@ -48,10 +48,13 @@ export async function manifest(database: Db, view: UnionView, records: RecordOfS
       const hull = ships.get(person.id);
       if (!hull) return;
       person.modules = hull.modules ?? 0;
-      person.vessel = hull.name && !blocked(hull.name) && !reserved(hull.name) ? hull.name : 'Iron Vow';
+      person.vessel =
+        typeof hull.name === 'string' && hull.name && !blocked(hull.name) && !reserved(hull.name)
+          ? hull.name
+          : 'Iron Vow';
       person.livery = hull.livery ?? -1;
       person.level = careerOf(hull.earned).level;
-      if (hull.look?.startsWith('{')) person.look = style(JSON.parse(hull.look) as Config);
+      if (hull.look) person.look = style(JSON.parse(hull.look) as Config);
     }
   }
   for (const person of roster) dress(person);

@@ -148,7 +148,7 @@ export class OrbitShips {
       const turn = steady ? 0 : (now / DRIFT_MS + part(place, 0.618, 0)) * 2 * Math.PI;
       const drifted: Point = [x + (steady ? 0 : Math.cos(turn) * drift), y + Math.sin(turn) * drift, z];
       const { name: vessel, livery, modules, pledge } = ship;
-      const stamp = ship.crew[0] && hullFor(ship.crew[0].name);
+      const stamp = ship.crew[0] && hullFor(ship.crew[0].name, ship.crew[0].tag);
       return {
         id: (below ? SKY : SHIP) + ahead,
         at: drifted,

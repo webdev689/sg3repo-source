@@ -3,16 +3,16 @@
 import { act, register, view } from '../../shared/union/registry.ts';
 import type { UnionAction } from '../../shared/union/types.ts';
 import { uniform } from '../../shared/union/uniform.ts';
+import { welcome } from '../../shared/union/recruit.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { squadFirst } from '../../shared/crew/gearDesk.ts';
 import { crewOf, CREW_MOST } from './crews.ts';
 import { population } from './commandPopulation.ts';
-import { enroll } from './unionWatch.ts';
 import { manifest } from './unionManifest.ts';
 import { activate, committed, pagesFor, snapshot } from './unionStore.ts';
 import { bodyOf, refused, json } from './http.ts';
-import { blocked, reserved } from './names.ts';
+import { blocked, callsignOf, reserved } from './names.ts';
 import { inCity } from './places.ts';
 import type { Db } from './database.ts';
 import type { Asked } from './routes.ts';
@@ -22,7 +22,7 @@ type Point = { x: number; z: number; yaw: number };
 function position(raw: unknown): Point | null {
   if (!raw || typeof raw !== 'object') return null;
   const { x, z, yaw } = raw as Point;
-  if (![x, z, yaw].every(Number.isFinite) || Math.abs(x) > 32 || Math.abs(z) > 32) return null;
+  if (![x, z, yaw].every(Number.isFinite) || Math.abs(x) > 16 || Math.abs(z) > 12.5) return null;
   return { x, z, yaw: yaw % (Math.PI * 2) };
 }
 
@@ -65,9 +65,11 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
     const quick = await move(database, account, game, now, point, revision as number);
     if (quick) return quick;
   }
-  const enabled = await database.prepare('SELECT enabled FROM union_clock WHERE id=1').first<{ enabled: number }>();
+  const enabled = await database
+    .prepare('SELECT enabled,revision FROM union_clock WHERE id=1')
+    .first<{ enabled: number; revision: number }>();
   if (!enabled?.enabled) await activate(database);
-  const records = await population(database, now);
+  const records = await population(database, now, !enabled?.revision);
   for (let tries = 0; tries < 4; tries++) {
     let save = '',
       paid: string | null = null;
@@ -78,21 +80,36 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
     if (failed) return refused(409, failed);
     if (!crew) return refused(409, 'Pledge to a foundry before opening the register.');
     const roster = JSON.parse(crew) as Roster;
-    const { commander: name, faction: foundry, credits } = roster;
+    const { faction: foundry, credits } = roster;
+    const name = callsignOf(roster.commander);
     if (!foundry) return refused(409, 'Choose a foundry.');
     const actor = await handle(database, account, game);
     if (!actor) return refused(409, 'The save changed. Reopen the register.');
     const world = await snapshot(database, now);
     const { state } = world;
-    if (!world.revision) enroll(state, records);
+    if (!world.revision) return refused(409, 'The first watch has not settled yet.');
     const previous = state.members[actor];
     if (!previous || previous.name !== name || previous.foundry !== foundry || previous.seen !== state.day)
       world.dirty = true;
     const member = register(state, { id: actor, name, foundry, credits, ai: false });
+    if (!previous) {
+      const muted = world.newcomers.get(actor);
+      if (muted) member.muted = muted;
+      if (!action) welcome(state, member);
+    }
     const before = member.aboard;
     const active = new Map(
       roster.soldiers.filter((person) => person.status === 'active').map(({ id, serial }) => [id, serial]),
     );
+    if (member.dress) {
+      const serials = new Set(active.values());
+      for (const key of Object.keys(member.dress)) {
+        if (serials.has(Number(key))) continue;
+        delete member.dress[Number(key)];
+        world.dirty = true;
+      }
+      if (!Object.keys(member.dress).length) delete member.dress;
+    }
     const starfarers = squadFirst(roster).flatMap(({ id, name, seed, faction, bionics, points }) => {
       const serial = active.get(id);
       return serial === undefined ? [] : [{ serial, name, seed, faction, bionics, points }];
@@ -110,7 +127,10 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
     if (repeated) {
       if (repeated.action !== JSON.stringify(action)) problem = 'That receipt was used for another order.';
     } else if (action) {
-      if (world.revision !== revision) problem = 'Review the updated register before confirming again.';
+      // A mission queued before a transfer, admission or expulsion must
+      // settle against the old roster. Never jump over a full page of receipts.
+      if (world.pending < world.frontier) problem = 'Reopen the register once mission rewards settle.';
+      else if (world.revision !== revision) problem = 'Review the updated register before confirming again.';
       else {
         atDesk = action.type === 'apply' || action.type === 'found' || (action.type === 'purchase' && !member.aboard);
         if (atDesk && !(await inCity(database, account, slot, now))) problem = 'Visit the Unionmaster in Sol Court.';
@@ -176,7 +196,8 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
  AND (?7=0 OR EXISTS(SELECT 1 FROM places WHERE account_id=?5 AND slot=?8 AND until>?9))
  AND NOT EXISTS(SELECT 1 FROM union_commands WHERE actor=?3 AND nonce=?10)
  AND EXISTS(SELECT 1 FROM saves WHERE account_id=?5 AND game=?6 AND body=?11)
- AND (SELECT body FROM earnings WHERE account_id=?5 AND game=?6) IS ?12`,
+ AND (SELECT body FROM earnings WHERE account_id=?5 AND game=?6) IS ?12
+ AND coalesce((SELECT max(seq) FROM union_events),0)=?13`,
           )
           .bind(
             stamp,
@@ -191,6 +212,7 @@ export async function unions({ request, deps, now }: Asked, { account }: Session
             executed ? (nonce as string) : null,
             save,
             paid,
+            world.frontier,
           ),
       );
       writes.push(...pagesFor(database, world, stamp));

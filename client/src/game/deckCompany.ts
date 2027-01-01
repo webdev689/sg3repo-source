@@ -5,7 +5,8 @@ import { behindSeal, throughDoors, type Gaps } from '../mission/keel/pressureDoo
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
-import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
+import { hullFor } from '../platform/unionWear.ts';
+import { type Camera, type Registry, deckBlocks } from '../mission/keel/keel.ts';
 import { noTitle } from '../../../shared/crew/titles.ts';
 import type { Profile } from '../mission/run.ts';
 import type { MissionFile } from '../rules/mission.ts';
@@ -77,10 +78,15 @@ export function inSight(eye: Point, head: Point): boolean {
   return (1 - deckClearance(from, till, deckBlocks())) * far < BESIDE;
 }
 
-/** `profile` as the commander stands aboard the vessel `flown`. */
-export const hosted = (profile: Profile, flown: Flown): Profile =>
+type Flight = Profile & Pick<Registry, 'unionSigil'>;
+type Owner = ReturnType<CourtLink['commander']>;
+
+/** Keep the visitor's alias for their own body. A guest never supplies the host's
+ * markings, including while the leader or their wardrobe is unavailable. */
+export const hosted = (profile: Profile, flown: Flown, owner?: Owner): Flight =>
   ({
     ...profile,
+    unionSigil: owner?.tag ? (hullFor(owner.name, owner.tag) ?? null) : null,
     pledge: flown.pledge,
     planet: flown.planet,
     // A commander from before the vessels were named has no registry of their own to lay it over.
@@ -89,7 +95,7 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
       ...{ vessel: flown.name, livery: flown.livery, modules: flown.modules, hangar: flown.hangar },
       interior: flown.interior,
     },
-  }) as Profile;
+  }) as Flight;
 
 export class DeckCompany {
   set glyph(id: number) {
@@ -106,6 +112,7 @@ export class DeckCompany {
   /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
   private leader: string | null = null;
   private flown: Flown | null = null;
+  private owner: Owner;
   /** Where the player stands aboard with a Company, or null, whether they are on the deck, and when they last moved. */
   private stood: Place | null = null;
   private onDeck = false;
@@ -135,6 +142,7 @@ export class DeckCompany {
     }
     if (leader !== this.leader) {
       this.link.leave();
+      this.owner = undefined;
       [this.leader, this.flown, this.named] = [leader, null, false];
     }
     const before = this.stood;
@@ -156,6 +164,7 @@ export class DeckCompany {
     });
     this.link.frame(still || busy, busy);
     this.flown = this.link.vessel ?? this.flown;
+    this.owner = leader && this.link.vessel ? this.link.commander(leader) : undefined;
     // The room let the player go, or the link dropped: whether they are still in the Company is read now, as its
     // vessel is theirs to see only while they are.
     if (this.joined && !this.link.selfId) this.social.read();
@@ -192,14 +201,14 @@ export class DeckCompany {
   }
 
   /** `profile` with the vessel the commander is aboard for its own. */
-  fly(profile: Profile): Profile {
-    return this.host ? hosted(profile, this.host) : profile;
+  fly(profile: Profile): Flight {
+    return this.host ? hosted(profile, this.host, this.owner) : profile;
   }
 
   /** `profile` with the vessel the commander went down to a mission from for its own. */
-  below(profile: Profile): Profile {
+  below(profile: Profile): Flight {
     const guest = this.leader !== null && this.leader !== this.social.ties?.username;
-    return guest && this.flown ? hosted(profile, this.flown) : profile;
+    return guest && this.flown ? hosted(profile, this.flown, this.owner) : profile;
   }
 
   /** The pause menu opened on the deck, naming the vessel they are aboard. */

@@ -4,11 +4,12 @@ import { aboard } from './unionTravel.ts';
 import type { Person, Union, UnionView } from '../../../shared/union/types.ts';
 import { buildUnionDeck, deckStations, type UnionDeck } from '../gpu/unionDeck.ts';
 import type { Seat } from '../gpu/courtAnnex.ts';
-import { standFrom } from '../gpu/courtAnnex.ts';
+import { seatedAt, standFrom } from '../gpu/courtAnnex.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import type { raumDraw } from '../gpu/raumDraw.ts';
 import type { UnionPosition } from '../platform/union.ts';
-import { unionLink } from '../net/unionLink.ts';
+import { unionLink, type DeckRecall } from '../net/unionLink.ts';
+import { UNION_PLACES } from '../mission/keel/neighbours.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { CourtActors, gestureDuration } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
@@ -25,6 +26,31 @@ type Scene = Awaited<ReturnType<typeof raumDraw>>;
 type Ink = OffscreenCanvasRenderingContext2D;
 type Station = (typeof deckStations)[number];
 const entrance = () => ({ x: 0, z: 9.6, yaw: 0, pitch: 0.03, bob: 0 });
+
+/** A furniture edit can seal off a clear tile or move a seat.
+ * Also check the path back to the airlock before resuming a crossing. */
+export function deckArrival(deck: UnionDeck, recall?: DeckRecall) {
+  const player = entrance();
+  let seated: Seat | undefined;
+  if (
+    recall &&
+    Math.abs(recall.x) < 15.5 &&
+    Math.abs(recall.z) < 12 &&
+    ((recall.x === player.x && recall.z === player.z) || cityGuide(deck.city).pathsFrom(player)(recall).length)
+  ) {
+    const { x, z, yaw, pitch, seat } = recall;
+    Object.assign(player, { x, z, yaw, pitch });
+    seated = deck.seats.find((spot) => spot.x === x && spot.z === z && spot.yaw === seat);
+  }
+  return { player, seated };
+}
+
+// Remote positions are feet, as in Sol Court. Only an exact registration
+// at a seat anchor with the correct heading puts a body on the cushion.
+export function passengerPose<T extends UnionPosition & { walking: boolean }>(pose: T, seats: readonly Seat[]) {
+  const seat = !pose.walking && seats.find((spot) => spot.x === pose.x && spot.z === pose.z && spot.yaw === pose.yaw);
+  return seat ? { ...pose, ...seatedAt(seat), gesture: 'sit' as const } : pose;
+}
 
 export function deckStation(player: UnionPosition, deck: UnionDeck, guest = false): Station | undefined {
   let best = 3.3,
@@ -127,6 +153,7 @@ export class UnionRoom {
   private scene: Scene;
   private wing: Float32Array | undefined;
   private watch = -1;
+  private manifest = '';
   private preview = new FittingPreview();
   private actors = new CourtActors(false);
   private plates = new CommanderPlates();
@@ -145,6 +172,8 @@ export class UnionRoom {
   reset() {
     this.preview.clear();
     this.wing = undefined;
+    this.watch = -1;
+    this.manifest = '';
     this.previous = this.deck = this.seated = this.gesture = undefined;
     this.player = entrance();
     this.signature = '';
@@ -155,22 +184,32 @@ export class UnionRoom {
     if (house === this.previous) return;
     if (this.previous?.tag !== house.tag) this.reset();
     this.previous = house;
-    this.watch = -1;
-    this.members = (
+    const aboard =
       view.formations.find((formation) => formation.tag === house.tag)?.aboard ??
-      house.roster.filter((member) => member.aboard === house.tag)
-    )
-      .filter((member) => member.id !== view.me.id)
-      .sort((a, b) => a.id.localeCompare(b.id));
+      house.roster.filter((member) => member.aboard === house.tag);
+    const manifest = JSON.stringify([
+      house.ship!.planet,
+      aboard.map((member) => [
+        member.id,
+        member.foundry,
+        member.livery,
+        member.equipped?.includes('insignia') && view.directory.find((entry) => entry.tag === member.tag)?.sigil,
+      ]),
+    ]);
+    if (this.manifest !== manifest) {
+      this.watch = -1;
+      this.manifest = manifest;
+    }
+    this.members = aboard.filter((member) => member.id !== view.me.id).sort((a, b) => a.id.localeCompare(b.id));
     const live = new Set(this.members.map((member) => member.id));
     for (const id of this.last.keys()) if (!live.has(id)) this.last.delete(id);
     const key = JSON.stringify([house.ship, house.sigil]);
     if (key === this.signature) return;
     this.signature = key;
-    this.seated = undefined;
     const deck = buildUnionDeck(this.scene.city, house.ship!, house.sigil);
-    // Editing underneath a guest must never strand them behind new partitions.
-    if (this.deck && !cityGuide(deck.city).pathsFrom(entrance())(this.player).length) this.player = entrance();
+    const { player, seated } = deckArrival(deck, unionLink.returning(view.me.id, house.tag));
+    this.player = player;
+    this.seated = seated;
     this.deck = deck;
   }
   private others(frame: HomeFrame, deck: UnionDeck) {
@@ -198,12 +237,18 @@ export class UnionRoom {
       return {
         ...current,
         id: member.id,
+        passenger: member.id,
         name: member.name,
         tag: member.tag,
         level: member.level ?? 1,
         look: member.look ?? { outfit: 1 + (i % 7) },
       };
     });
+  }
+  private stand(seat: Seat, deck: UnionDeck) {
+    const point = standFrom(seat);
+    if (clear(deck.city.blocks, point.x, point.z)) Object.assign(this.player, point);
+    this.seated = undefined;
   }
   draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, view: CommanderView) {
     const snapshot = unionLink.current(),
@@ -226,11 +271,7 @@ export class UnionRoom {
     frame.speech?.stop();
     const self = snapshot.me.id,
       others = this.others(frame, deck);
-    if (this.seated && (frame.x || frame.z || frame.back)) {
-      const point = standFrom(this.seated);
-      if (clear(deck.city.blocks, point.x, point.z)) Object.assign(player, point);
-      this.seated = undefined;
-    }
+    if (this.seated && (frame.x || frame.z || frame.back)) this.stand(this.seated, deck);
     if (this.gesture && (t - this.began >= gestureDuration(this.gesture) || frame.x || frame.z))
       this.gesture = undefined;
     if (frame.gesture && !this.seated && !frame.x && !frame.z) {
@@ -246,18 +287,34 @@ export class UnionRoom {
         this.seated = seat.seat;
         Object.assign(player, this.seated, { pitch: 0, bob: 0 });
         this.gesture = undefined;
-      } else if (seat?.kind === 'stand') this.seated = undefined;
+      } else if (seat?.kind === 'stand' && this.seated) this.stand(this.seated, deck);
     }
     const walking = view.court(player, frame, this.seated, this.gesture, this.began, deck.city, deck.sight, w / h);
     const { cam, figure } = walking;
-    unionLink.stand({ x: player.x, z: player.z, yaw: walking.yaw });
-    const guests = this.actors.figures(others, self, t, cam.eye, cam, w / h, deck.sight, !!figure);
+    unionLink.stand(
+      { x: player.x, z: player.z, yaw: walking.yaw },
+      {
+        yaw: player.yaw,
+        pitch: player.pitch,
+        ...(this.seated && { seat: this.seated.yaw }),
+      },
+    );
+    const guests = this.actors.figures(
+      others.map((pose) => passengerPose(pose, deck.seats)),
+      self,
+      t,
+      cam.eye,
+      cam,
+      w / h,
+      deck.sight,
+      !!figure,
+    );
     const cast = figure ? [figure, ...guests] : guests;
     const staff = {
       person: deck.vendor,
       pose: { x: -14.8, z: 0, yaw: Math.PI / 2, action: t % 9 < 3 ? 'read' : 'idle', age: t % 3 },
     };
-    const watch = Math.floor(t / 45);
+    const watch = this.members.length + 2 > UNION_PLACES ? Math.floor(t / 45) : 0;
     if (watch !== this.watch) {
       this.wing = escorts(deck.city, snapshot, house, t * 1000, steady);
       this.watch = watch;

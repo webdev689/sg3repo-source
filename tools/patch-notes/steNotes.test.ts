@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { LINES_MOST, LINE_MOST } from '../../shared/patchNoteFile.ts';
+import { LINES_MOST, LINE_MOST, TITLE_MOST } from '../../shared/patchNoteFile.ts';
 import {
   NOT_A_VERB,
   STE_INSTRUCTION_MOST,
@@ -73,6 +73,18 @@ test('no more items, and none longer, than the launcher shows', () => {
   assert.deepEqual([rules(items(LINES_MOST)), rules(items(LINES_MOST + 1))], [[], ['cut']]);
   const long = (count: number) => `- ${'Ships sail. '.repeat(3)}**${'x'.repeat(count - 36)}**`;
   assert.deepEqual([rules(long(LINE_MOST)), rules(long(LINE_MOST + 1))], [[], ['cut']]);
+});
+
+test('the title shown on both pages fits before the feed cuts it, including the pull request fallback', () => {
+  const exact = 'A'.repeat(TITLE_MOST);
+  const long = exact + 'B';
+  const check = (heading: string, title = long) =>
+    steFindings(`## Patch notes${heading}\n\n- Ships sail.`, title).map((finding) => finding.rule);
+  assert.deepEqual(check('', exact), []);
+  assert.deepEqual(check(''), ['cut']);
+  assert.deepEqual(check(': **' + exact + '**'), []);
+  assert.deepEqual(check(': ' + long, 'Short'), ['cut']);
+  assert.deepEqual(check(': [](x)'), ['cut']);
 });
 
 test('no semicolon: STE writes two sentences', () => {

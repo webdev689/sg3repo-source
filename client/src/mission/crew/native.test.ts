@@ -71,6 +71,22 @@ if (stage) {
     }
   });
 
+  test('Union alloy trim wraps the same native service coat across all directions', () => {
+    const kit = wardrobe(style({ outfit: courtCut.reach, hair: 2, beard: 2, headset: 1 }));
+    const crest = { base: 5, mark: 11, tint: 1, pattern: 3, accent: 0, metal: 2, frame: 3 };
+    const copper = character(rig, kit, crest);
+    const silver = character(rig, kit, { ...crest, metal: 1 });
+    for (let dir = 0; dir < 8; dir++) {
+      const before = copper('idle', 0, dir),
+        after = silver('idle', 0, dir);
+      assert.ok(before.every((pixel, index) => !!pixel === !!after[index]));
+      assert.ok(
+        before.some((pixel, index) => pixel !== after[index]),
+        'alloy ' + dir,
+      );
+    }
+  });
+
   test('the Atelier cuts keep the same head on every view, with their own front, back, profile and moving hems', () => {
     const draw = (outfit: number) => character(rig, wardrobe(style({ outfit, hair: 2, beard: 2, headset: 1 })));
     const newCuts = Object.values(courtCut).map(draw);

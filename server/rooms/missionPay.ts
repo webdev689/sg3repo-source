@@ -1,4 +1,5 @@
 import type { Flown } from './missionGuests.ts';
+import { participated } from './missionSeats.ts';
 // What a mission leaves each commander who went on it with, once it is over: the Credits it pays and those they picked
 // up, the contents of each recovered pack, what became of everyone, and what they did toward their titles, for the
 // accounts to keep (`server/accounts/earnings.ts`).
@@ -243,21 +244,23 @@ export async function countFor(
 // These witnesses only travel from the room to the accounts service. Loans,
 // disconnected seats beyond the grace period and abandoned missions earn no Writs.
 export function paymentsFor(
-  { seats, clock, last, start, team, heard }: Flown,
+  flight: Flown,
   result: Result,
   ended: boolean,
   done: { id: string; at: number },
   grace: number,
 ) {
+  const { seats, clock, last, start, team, heard, left } = flight;
   const present = (seat: number) => clock - last[seat]! <= grace;
+  const serving = (seat: number) => ended && present(seat) && !left.has(seat) && participated(flight, seat);
   const witnesses = seats.flatMap(({ account, slot, went }, seat) =>
-    ended && present(seat) ? [{ account, slot, seed: went.seed, alias: went.alias }] : [],
+    serving(seat) ? [{ account, slot, seed: went.seed, alias: went.alias }] : [],
   );
   return seats.map((whose, seat) => {
     const there = present(seat);
     const went = { ...whose.went, until: heard[seat]! };
     const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, went }, done);
-    const award = ended && there ? { ...owed, witnesses, front: start.planned.at } : owed;
+    const award = serving(seat) ? { ...owed, witnesses, front: start.planned.at } : owed;
     return { seat: whose, award };
   });
 }

@@ -92,7 +92,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Sol Relay': 'game/relayStation page/relayFace page/relayReader page/solRelay platform/relay',
       'Mailbox': 'game/campaignMail page/mailbox platform/mail accounts/deliveries',
       'Union charter and membership':
-        'page/unionDesk page/unionSocial page/unionScreen page/unionArt union/crew union/registry union/state union/view',
+        'page/unionDesk page/unionSocial page/unionScreen page/unionArt platform/unionSigil union/crew union/registry union/state union/view',
       'Unionmaster and equipment': 'page/unionMarket page/unionGear union/catalog union/yard accounts/union*',
       'Union frigates and patrols':
         'game/union* page/unionFrigate page/unionArrange union/drill union/pilots union/report union/*',

@@ -1,46 +1,119 @@
-import { bases, capacity, charterCost, marks, tasks } from '../../../shared/union/catalog.ts';
+import type { Sigil } from '../../../shared/union/types.ts';
+import {
+  accents,
+  bases,
+  capacity,
+  charterCost,
+  enamels,
+  frames,
+  marks,
+  metals,
+  patterns,
+  tasks,
+} from '../../../shared/union/catalog.ts';
 import { chartLabel } from '../platform/skyCatalog.ts';
-import { badge } from './unionArt.ts';
+import { readSigil, sigilKey, sigilColors } from '../platform/unionSigil.ts';
+import { art, badge } from './unionArt.ts';
 import { marketMark } from './marketArt.ts';
 import { type Desk, text, metric, heading, info, progress, placeName } from './unionDesk.ts';
 
+const layers = ['Device', 'Field', 'Trim', 'Designs'];
+const designs = [
+  ['Kestrel', '6M2-D134'],
+  ['Warden', '1W1-E212'],
+  ['Cinder', '2S7-J531'],
+  ['Lancer', '8N6-C153'],
+  ['Harbor', '4J8-M144'],
+  ['Eclipse', '3K5-G465'],
+  ['Beacon', '7L4-F324'],
+  ['Garrison', '5X3-L516'],
+] as const;
+function layerChoices(desk: Desk) {
+  const { sigil } = desk;
+  function choices(key: keyof Sigil, title: string, items: string[]) {
+    const selected = sigil[key] ?? 0;
+    const color = key === 'accent' ? 6 : key === 'tint' ? 2 : 0;
+    const inactive = key === 'accent' && !sigil.pattern && sigil.frame !== 5;
+    return `<fieldset class="${color ? 'uhDyes' : ''}"><legend>${title} <em>${items[selected]}</em>${inactive ? ' · Select a pattern to show inlay' : ''}</legend><div class="uhChoices" style="--across:${items.length % 8 === 0 ? 8 : 6}">${items
+      .map((item, index) => {
+        const next = { ...sigil, [key]: index };
+        const label = color ? title + ' ' + item : item;
+        const preview = color
+          ? `<i style="background:${sigilColors(next)[color]}"></i>`
+          : badge(next, key === 'base' || key === 'pattern' || key === 'frame');
+        return desk.button(preview, () => desk.revise(next), { label, hint: label, selected: index === selected });
+      })
+      .join('')}</div></fieldset>`;
+  }
+  if (desk.layer === 0) return choices('base', 'Shape', bases) + choices('mark', 'Device', marks);
+  if (desk.layer === 1)
+    return (
+      choices('pattern', 'Pattern', patterns) + choices('tint', 'Enamel', enamels) + choices('accent', 'Inlay', accents)
+    );
+  if (desk.layer === 2) return choices('frame', 'Edge', frames) + choices('metal', 'Metal', metals);
+  const loaded = readSigil(desk.code);
+  return `<fieldset><legend>Starting designs</legend><div class="uhChoices uhDesigns">${designs.map(([name, code]) => desk.button(badge(readSigil(code)!) + name, () => desk.revise(readSigil(code)), { selected: sigilKey(sigil) === code })).join('')}</div></fieldset>
+  <p>Keep the code below your sigil to use this design again. Paste any design code to preview it.</p>
+  <div class="uhActions"><input aria-label="Design code" autocomplete="off" spellcheck="false" data-model="code" value="${text(desk.code)}" placeholder="6M2-D134" maxlength="12">${desk.button(
+    'Load design',
+    () => {
+      if (loaded) desk.revise(loaded);
+    },
+    { disabled: !loaded },
+  )}</div>
+  ${desk.code && !loaded ? '<small class="uhAlert">Check the design code.</small>' : ''}`;
+}
+function editor(desk: Desk) {
+  const { union, me } = desk.view;
+  const { sigil } = desk;
+  const name = desk.name.trim().replace(/ +/g, ' ');
+  const tag = desk.tag.toUpperCase();
+  const publish = union
+    ? desk.action(
+        'Raise new sigil',
+        { type: 'sigil', sigil: { ...sigil } },
+        'Change the sigil for every member?',
+        !desk.modified,
+        'primary',
+      )
+    : desk.action(
+        'Reserve & found',
+        { type: 'found', name, tag, sigil: { ...sigil } },
+        'Found ' + name + ' [' + tag + ']?',
+        !/^[A-Za-z][A-Za-z0-9 '-]{1,26}[A-Za-z0-9]$/.test(name) || !/^[A-Z]{4}$/.test(tag),
+        'primary',
+      );
+  return `<div class="uhEditor">
+  <section class="uhField">
+  <div class="uhFlag">${badge(sigil)}</div>
+  <h2 data-preview="name">${text(union?.name || name || 'Union charter')}</h2>
+  <small data-preview="tag">[${text(union?.tag || tag || '‒‒‒‒')}] · ${union?.foundry ?? me.foundry}</small>
+  <div class="uhSamples">${union ? `<div>${badge(union.sigil)}<small>Current</small></div>` : ''}<div>${art('banner', sigil)}<small>Banner</small></div><div>${badge(sigil)}<small>Insignia</small></div><div>${badge(sigil)}<small>Patch</small></div></div>
+  <small>Design code <em>${sigilKey(sigil)}</em></small>
+  </section>
+  <section class="uhAssembly" aria-label="Sigil editor"${desk.busy ? ' inert' : ''}>
+  <div class="uhModes">${layers.map((title, index) => desk.button(title, () => (desk.layer = index), { selected: desk.layer === index })).join('')}</div>
+  <div data-scroll="layer${desk.layer}" class="uhLayers">
+  ${union ? '' : `<div class="uhNames"><label>Union name<input data-model="name" aria-label="Union name" value="${text(desk.name)}" maxlength="28" autocomplete="off" placeholder="3–28 characters"></label><label>Tag<input data-model="tag" value="${text(tag)}" maxlength="4" aria-label="Tag" autocapitalize="characters" placeholder="ABCD"></label></div>`}
+  ${layerChoices(desk)}
+  </div>
+  <div class="uhEdits">${desk.button('Undo', () => desk.undo(), { disabled: !desk.past.length })}${desk.button('Redo', () => desk.undo(true), { disabled: !desk.future.length })}${desk.button('Reset', () => desk.revise(), { disabled: !desk.modified })}${publish}</div>
+  </section></div>`;
+}
 export function charter(desk: Desk) {
   const { me, union } = desk.view;
   const sigil = desk.sigil;
   const locked = !desk.counter && !union;
   const approved = me.approved || !!union;
   const preview = `<div class="uhField"><div class="uhFlag">${badge(sigil)}</div><h2 data-preview="name">${text(union?.name || desk.name || 'Union charter')}</h2><small data-preview="tag">[${text(union?.tag || desk.tag.toUpperCase() || '‒‒‒‒')}] · ${union?.foundry ?? me.foundry}</small></div>`;
+  if (!locked && approved) return editor(desk);
   const price = `${charterCost} Credits`;
-  const name = desk.name.trim().replace(/ +/g, ' ');
-  const tag = desk.tag.toUpperCase();
   const controls = locked
     ? '<p>Follow the path from Sol Court to the city district. Speak to the Unionmaster inside the registry to start your charter.</p>'
-    : !approved
-      ? `<p>The charter fee is charged once, upon approval. Then reserve your Union name and four-letter tag together.</p>
+    : `<p>The charter fee is charged once, upon approval. Then reserve your Union name and four-letter tag together.</p>
  <p>Your Union will commission a ${me.foundry} frigate. Invite other commanders to help fund it.</p>
- ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${charterCost - me.credits} more Credits to apply.</p>` : ''}`
-      : `${union ? '' : `<div class="uhNames"><label>Union name<input data-model="name" aria-label="Union name" value="${text(desk.name)}" maxlength="28" autocomplete="off" placeholder="3–28 characters"></label><label>Tag<input data-model="tag" value="${text(tag)}" maxlength="4" aria-label="Tag" autocapitalize="characters" placeholder="ABCD"></label></div>`}
- <fieldset><legend>Ground · ${bases[sigil.base]}</legend><div class="uhSwatches">${bases.map((base, index) => desk.button(badge({ ...sigil, base: index }), () => (sigil.base = index), { label: base, selected: index === sigil.base })).join('')}</div></fieldset>
- <fieldset><legend>Device · ${marks[sigil.mark]}</legend><div class="uhSwatches">${marks.map((mark, index) => desk.button(badge({ ...sigil, mark: index }), () => (sigil.mark = index), { label: mark, selected: index === sigil.mark })).join('')}</div></fieldset>
- ${desk.colors('Enamel', sigil.tint, (n) => (sigil.tint = n))}
- ${
-   union
-     ? desk.action(
-         'Raise new sigil',
-         { type: 'sigil', sigil: { ...sigil } },
-         'Change the sigil for every member?',
-         false,
-         'primary',
-       )
-     : desk.action(
-         'Reserve & found',
-         { type: 'found', name, tag, sigil: { ...sigil } },
-         'Found ' + name + ' [' + tag + ']?',
-         !/^[A-Za-z][A-Za-z0-9 '-]{1,26}[A-Za-z0-9]$/.test(name) || !/^[A-Z]{4}$/.test(tag),
-         'primary',
-       )
- }`;
-  return `<div class="uhPair">${preview}<section>${heading(union ? 'Sigil editor' : approved ? 'Reserve your charter' : 'Found a Union', approved ? 'Approved' : price)}${controls}</section></div>`;
+ ${desk.action('Apply · ' + price, { type: 'apply' }, 'Pay ' + price + ' for a Union charter?', me.credits < charterCost, 'primary')}${me.credits < charterCost ? `<p>Earn ${charterCost - me.credits} more Credits to apply.</p>` : ''}`;
+  return `<div class="uhPair">${preview}<section>${heading('Found a Union', price)}${controls}</section></div>`;
 }
 
 export function orders(desk: Desk) {

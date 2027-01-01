@@ -305,6 +305,9 @@ export function unionScreen(
           case 'name':
             desk.name = target.value;
             break;
+          case 'code':
+            desk.code = target.value;
+            break;
           case 'tag':
             desk.tag = target.value;
             break;
@@ -385,6 +388,7 @@ export function unionScreen(
     if (said.view) {
       const changed = desk.view?.me.tag !== said.view.me.tag;
       desk.view = said.view;
+      desk.followCharter();
       if (desk.moving && !said.view.union?.ship?.props.some((row) => row.id === desk.moving)) desk.moving = 0;
       desk.crew = said.starfarers ?? desk.crew;
       desk.docked = said.docked ?? desk.docked;
@@ -483,7 +487,7 @@ function traverse(root: HTMLElement, step: number, vertical: boolean) {
   const current = document.activeElement as HTMLElement;
   const index = nodes.indexOf(current);
   let next = index + step;
-  const grid = vertical && current?.closest('.uhDeck,.uhInventory,.uhSystems');
+  const grid = vertical && current?.closest('.uhDeck,.uhInventory,.uhSystems,.uhChoices');
   if (vertical && step > 0 && current?.closest('nav')) {
     const content = root.querySelector<HTMLElement>('.uhPage button:enabled,.uhPage input');
     if (content) next = nodes.indexOf(content);

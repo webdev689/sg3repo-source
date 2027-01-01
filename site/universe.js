@@ -9,20 +9,20 @@ const lore = [
   [
     'Raum',
     'city',
-    'A city under the stars',
-    'The settlers named their new home after Mateo Raum, the lost leader of the Crimson Foundry. Today their descendants gather in Sol Court. Beyond its walls, crystal growths reach across the planet.',
+    'A name from Mars',
+    'Mateo Raum led the Crimson Foundry. He vanished when Mars fell. The survivors named their new planet after him. Today, the four Foundries share one city on Raum. Each has a district of its own in Sol Court.',
   ],
   [
     'Deep Reach',
     'ruin',
     'The empty fleet',
-    'Deep Reach vessels fell out of hyperspace over Raum. Search parties heard a low hum inside the empty hulls. Then the searchers started dying. The wrecks were sealed until Search Four went in.',
+    'Deep Reach vessels tore out of hyperspace, struck ships in orbit and crashed on Raum. Every crew was missing. Searchers heard a low hum inside the wrecks. When they began to die, the Foundries sealed the ships.',
   ],
   [
     'Axis',
     'spires',
     'A world remade',
-    'The Axis is remaking Raum. Crystals grow through the roots of trees, through bone and muscle. Survivors call the creatures that emerge from this process the Lattice.',
+    'A wave spreads out from the Axis. It changes everything in its path, from the roots of trees to the people sheltering under them. Survivors call these creatures the Lattice. Deep Reach calls it judgment.',
   ],
 ];
 options(
@@ -42,31 +42,41 @@ const specimens = [
     'bulwark',
     'Bulwark',
     'Break both shoulders',
-    'Two armored growths shield its heart. Break one and be ready for the brood pods that follow. Destroy both to expose the core.',
+    'Shoot the amber growths on its shoulders. Break the brood pods before Skitterlings hatch. Once both shoulders are down, aim for the exposed core in its chest.',
   ],
   [
     'husk',
     'Husk',
-    'Keep your distance',
-    'Some of the uniforms are still recognizable. A Husk can stagger down a corridor or close the gap at a run. Check the corners before moving in to help a fallen soldier.',
+    'Break its grip',
+    'Some still wear scraps of uniform. A Husk can charge, climb after you and grab you. Jump to break free, even when you’re out of stamina. If it grabs a squadmate, shoot the Husk.',
   ],
   [
     'skitter',
     'Skitterling',
-    'Watch the floor',
-    'The smallest Lattice can slip under a rifle sight. Watch for the moment its legs bunch beneath it. That low silhouette becomes a leap at close range.',
+    'Check the vents',
+    'Skitterlings can leap across a corridor or drop from a vent. They can climb the same ledges you can. If one latches on, jump to shake it loose.',
   ],
   [
     'flicker',
     'Flicker',
     'Interrupt the beam',
-    'Watch the aiming line. Hit a Flicker repeatedly as it charges to stop the shot. If the line turns solid, move.',
+    'A dashed line follows you while this ranged Husk charges its beam. Three hits in one charge stop the first Flicker in the wreck. If the line goes solid, step aside or get behind cover.',
+  ],
+  [
+    'shrike',
+    'Shrike',
+    'Aim between the wings',
+    'Look up at the torn roof of the wreck. One hit to a Shrike’s body while it aims cancels the shot. If its eye flashes gold, step sideways. In open country, Shrikes hunt from Normal difficulty up.',
   ],
 ];
 const pictureCache = {};
 function sheet(key) {
   if (!pictureCache[key]) {
     const im = new Image();
+    im.onload = loop;
+    im.onerror = () => {
+      if (key === atlasName()) showSpecimen();
+    };
     im.src = 'sprites/' + key + '.png';
     pictureCache[key] = im;
   }
@@ -76,6 +86,10 @@ const creature = $('#creature'),
   cc = creature.getContext('2d'),
   soldier = $('#soldier'),
   sc = soldier.getContext('2d');
+const missing = document.createElement('p');
+missing.textContent = 'Animation unavailable. Reload to try again.';
+missing.hidden = true;
+creature.after(missing);
 cc.imageSmoothingEnabled = false;
 sc.imageSmoothingEnabled = false;
 let variant = 0,
@@ -83,6 +97,7 @@ let variant = 0,
   action = 0,
   monsterStart = 0,
   book,
+  requested = false,
   awake = false,
   atTeam = false,
   team = 0,
@@ -100,15 +115,15 @@ function atlasName() {
 function clip() {
   const anims = book[atlasName()].anims;
   const main = anims[variant + '_' + ['idle', 'walk', 'attack'][action] + '_0'];
-  if (action !== 2 || monster !== 'bulwark') return main;
   // A windup and a strike occupy adjacent cells. Respect both original clocks.
   const wind = anims[variant + '_windup_0'];
+  if (action !== 2 || !wind) return main;
   return { base: wind.base, count: wind.count + main.count, duration: wind.duration + main.duration, wind, main };
 }
 function animate() {
   if (document.hidden || $('dialog[open]')) return;
   let now = performance.now();
-  if (awake && book && monster !== 'flicker') {
+  if (awake && !creature.hidden && book?.[atlasName()]) {
     const name = atlasName(),
       m = book[name],
       im = sheet(name),
@@ -125,7 +140,7 @@ function animate() {
             Math.min(a.main.count - 1, Math.floor(((t - a.wind.duration) * a.main.count) / a.main.duration));
     }
     if (im.naturalWidth && lastMonster !== name + n) {
-      const k = monster === 'bulwark' ? 1.8 : monster === 'husk' ? 2.95 : 3.6;
+      const k = monster === 'bulwark' ? 1.8 : monster === 'husk' ? 2.95 : monster === 'shrike' ? 2.75 : 3.6;
       cc.clearRect(0, 0, 440, 324);
       cc.drawImage(
         im,
@@ -170,20 +185,23 @@ function loop() {
   clearInterval(animTimer);
   if ((awake || atTeam) && !document.hidden && !$('dialog[open]')) {
     animate();
-    animTimer = setInterval(animate, atTeam && stance === 2 ? 20 : 33);
+    if ((awake && !creature.hidden && !paused && book) || (atTeam && stance))
+      animTimer = setInterval(animate, atTeam && stance === 2 ? 20 : 33);
   }
 }
 onView(
   $('#creatureScope'),
   (v) => {
     awake = v;
-    if (v) {
-      if (monster !== 'flicker') sheet(atlasName());
-      if (!book)
-        fetch('sprites/anim.json')
-          .then((r) => r.json())
-          .then((j) => (book = j))
-          .catch(() => notify('Reload to restore the field guide.'));
+    if (v && !requested) {
+      requested = true;
+      fetch('sprites/anim.json')
+        .then((r) => r.json())
+        .catch(() => ({}))
+        .then((j) => {
+          book = j ?? {};
+          showSpecimen();
+        });
     }
     loop();
   },
@@ -217,7 +235,7 @@ function pauseButton() {
 }
 pauseButton();
 $('.spritePause').onclick = () => {
-  const a = book && monster !== 'flicker' ? clip() : null;
+  const a = book?.[atlasName()] ? clip() : null;
   if (a) {
     if (!paused)
       manualFrame = Math.min(
@@ -228,6 +246,7 @@ $('.spritePause').onclick = () => {
   }
   paused = !paused;
   pauseButton();
+  loop();
 };
 function labelForm() {
   const boss = monster === 'bulwark';
@@ -235,21 +254,36 @@ function labelForm() {
   $('#variation').innerHTML =
     icon(boss ? 'sight' : 'turn') +
     (boss ? (variant === 0 ? 'Break armor' : variant === 3 ? 'Restore armor' : 'Expose core') : 'Next variant');
+  const page = book?.[atlasName()];
   $('#variantLabel').textContent = boss
     ? labels[variant]
-    : 'Variant ' + (variant + 1) + ' / ' + (monster === 'husk' ? 4 : 3);
+    : (page?.forms?.[variant] ?? (page ? 'Variant ' + (variant + 1) + ' / ' + page.n : ''));
   creature.setAttribute(
     'aria-label',
     specimens.find((s) => s[0] === monster)[1] + ' · ' + $('#variantLabel').textContent,
   );
 }
+function showSpecimen() {
+  const still = monster === 'flicker';
+  const page = book?.[atlasName()];
+  const image = pictureCache[atlasName()];
+  const unavailable = !still && ((book !== undefined && !page) || (image?.complete && !image.naturalWidth));
+  missing.hidden = !unavailable;
+  creature.hidden = $('#creatureScope .modes').hidden = $('.forms').hidden = still || !!unavailable;
+  $('#flickerImage').hidden = !still;
+  if (!creature.hidden) {
+    $('#variation').disabled = !page;
+    $('#mode button:nth-child(2)').textContent = monster === 'shrike' ? 'Fly' : 'Walk';
+    labelForm();
+  }
+  loop();
+}
 $('#variation').onclick = () => {
-  if (!book) return;
+  if (!book?.[atlasName()]) return;
   variant = monster === 'bulwark' ? (variant === 0 ? 1 : variant === 1 ? 3 : 0) : (variant + 1) % book[monster].n;
   monsterStart = performance.now();
   manualFrame = 0;
-  labelForm();
-  animate();
+  showSpecimen();
 };
 options(
   '#species',
@@ -262,13 +296,9 @@ options(
     manualFrame = 0;
     creature.setAttribute('aria-label', name + ' game sprite');
     $('#creatureText').innerHTML = '<h3>' + title + '</h3><p>' + copy + '</p>';
-    const still = key === 'flicker';
-    creature.hidden = $('#creatureScope .modes').hidden = $('.forms').hidden = still;
-    $('#flickerImage').hidden = !still;
-    if (!still) {
-      labelForm();
-      if (awake) animate();
-    }
+    cc.clearRect(0, 0, creature.width, creature.height);
+    lastMonster = '';
+    showSpecimen();
   },
 );
 $$('#mode button').forEach(
@@ -291,7 +321,7 @@ const teams = [
     'Photonic energy',
     'Claret',
     'Strength through unity. Survival through control.',
-    'Under Mateo Raum, the forges of Mars supplied the most powerful colony in Sol. The Foundry still runs its factories and its armies under the same strict chain of command.',
+    'Under Mateo Raum, the forges of Mars supplied the most powerful colony in Sol. Today, the twin presses of Cinder Ward mark the way to Irena Kade’s recruitment desk.',
     '#ff7461',
     '191,43,28',
   ],
@@ -303,7 +333,7 @@ const teams = [
     'Fluid mechanics',
     'Horizon',
     'Everything has a price. Even survival.',
-    'The Syndicate built its fortune refining fuel, mining deep space and trading across the colonies. Ambassador Yuki Tanaka’s descendants still hold influence on its corporate council.',
+    'Fuel refineries, deep-space mines and trade made the Syndicate rich. In Sol Court, follow the rows of pumps to the Slip Exchange. Ren Ishii handles recruitment there.',
     '#69baff',
     '25,99,198',
   ],
@@ -315,7 +345,7 @@ const teams = [
     'Beam technology',
     'Furrow',
     'We grow together, or we starve alone.',
-    'The orbital farms of Saturn once fed the colonies of Sol. The agricultural councils that ran them still govern the Collective, where every harvest belongs to the community.',
+    'Saturn’s orbital farms once fed the colonies of Sol. The growers’ councils still govern the Collective. Look for Mara Solis by the seed trays in The Terraces.',
     '#7adb9b',
     '34,146,83',
   ],
@@ -327,7 +357,7 @@ const teams = [
     'Projectiles',
     'Sentry',
     'Trust no one. Defend everything.',
-    'Dorset troops guarded the old colonies. Today the descendants of Commander Elise Voss keep those forces close, defending the Consortium’s independence under a single military command.',
+    'Dorset troops guarded the colonies of Sol. The descendants of Commander Elise Voss still hold command. Meet Orin Vale in Bastion Row, where recruits train under the watchtowers.',
     '#c3a2ff',
     '125,78,175',
   ],
@@ -335,10 +365,16 @@ const teams = [
 const rifles = ['crimsonRifle', 'jovianRifle', 'saturnRifle', 'dorsetRifle'];
 const rangeTimes = [123.067, 131.267, 139.5, 147.667];
 const tactics = [
-  'Crimson sends two sections to one post. Watch for the second group.',
-  'Jovian troops go around the front. Keep an eye on your flanks.',
-  'Saturnian troops reinforce a post that comes under attack.',
-  'Dorset sends troops to investigate when a patrol reports a crossing.',
+  'Crimson favors the center. When the first section reaches a post, watch for a second one close behind.',
+  'Jovian troops push along both flanks. Watch the outer posts while the center is quiet.',
+  'Saturnian troops turn back to reinforce a post that’s slipping out of their hands.',
+  'Dorset favors batteries, motor pools and orbital uplinks. Its air support rearms faster.',
+];
+const rangeTips = [
+  'Vent the Claret between bursts to cool the core. Watch your reserve. Venting won’t replace the charge you’ve spent.',
+  'Pause between shots to let hydraulic pressure build. At full pressure the Horizon kicks less and fires a tighter group.',
+  'Keep the beam on one target. Repeated hits build resonance and recover some of the damage the Furrow loses at range.',
+  'Line up two unarmored targets. A round from the Sentry can pass through the first and hit the one behind it.',
 ];
 options(
   '#teams',
@@ -368,6 +404,7 @@ options(
     soldier.setAttribute('aria-label', name + ' soldier');
     $('#rifleImage').src = assets[rifles[i]][2];
     $('#rifleImage').alt = $('#rifleName').textContent = weapon;
+    $('#rifleName + p').textContent = rangeTips[i];
     $('#rifleStill').setAttribute('aria-label', 'Expand ' + weapon);
     $('#rifleStill').onclick = () => display(rifles, i);
     tourButton($('#compareRifle'), rangeTimes[i], 'Watch ' + weapon);

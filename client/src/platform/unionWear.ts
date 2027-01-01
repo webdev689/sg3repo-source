@@ -5,11 +5,13 @@ import { sigilColors, sigilGrid } from './unionSigil.ts';
 
 const coats = new Map<string, Sigil | null>();
 const hulls = new Map<string, Sigil | null>();
+const passengers = new Map<string, Sigil>();
 let own: Sigil | undefined;
 let ship: Sigil | undefined;
 export function updateUniforms(view?: UnionView) {
   coats.clear();
   hulls.clear();
+  passengers.clear();
   own = ship = undefined;
   if (!view) return;
   const marks = new Map(view.directory.map((row) => [row.tag, row.sigil]));
@@ -22,22 +24,31 @@ export function updateUniforms(view?: UnionView) {
       own = outfit;
       ship = hull;
     }
-    if (seen.has(person.name)) {
-      coats.set(person.name, null);
-      hulls.set(person.name, null);
-    } else {
-      if (outfit) coats.set(person.name, outfit);
-      if (hull) hulls.set(person.name, hull);
-      seen.add(person.name);
+    if (outfit && person.aboard) passengers.set(person.id, outfit);
+    // Court and orbit carry a tag. Other scenes may only carry the name.
+    // Suppress shared names independently at each level of precision.
+    for (const key of person.tag ? [person.name, person.tag + '/' + person.name] : [person.name]) {
+      if (seen.has(key)) {
+        coats.set(key, null);
+        hulls.set(key, null);
+      } else {
+        if (outfit) coats.set(key, outfit);
+        if (hull) hulls.set(key, hull);
+        seen.add(key);
+      }
     }
   }
 }
 const bare = (name: string) => name.replace(/^(?:\[AI\]|AI)\s+/u, '');
-export function coatFor(name?: string) {
-  return name === undefined ? own : (coats.get(bare(name)) ?? undefined);
+const identity = (name: string, tag?: string) => (tag ? tag + '/' : '') + bare(name);
+export function coatFor(name?: string, tag?: string) {
+  return name === undefined ? own : (coats.get(identity(name, tag)) ?? undefined);
 }
-export function hullFor(name?: string) {
-  return name === undefined ? ship : (hulls.get(bare(name)) ?? undefined);
+export function passengerCoat(id: string) {
+  return passengers.get(id);
+}
+export function hullFor(name?: string, tag?: string) {
+  return name === undefined ? ship : (hulls.get(identity(name, tag)) ?? undefined);
 }
 type Ink = Pick<OffscreenCanvasRenderingContext2D, 'fillStyle' | 'fillRect' | 'save' | 'restore'>;
 export function patch(ctx: Ink, mark: Sigil, x: number, y: number, size: number) {

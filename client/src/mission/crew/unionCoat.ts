@@ -9,7 +9,7 @@ import { courtWear } from './courtWear.ts';
 import { colour, palette } from './militia.ts';
 
 const seam = palette('0e1824 12202e 203748 29495c 436576 648696 96b6c3 c1dada');
-const braid = palette('523521 754b29 a57342 d3a465 f4d18d fff3c4');
+const brass = palette('523521 754b29 a57342 d3a465 f4d18d fff3c4');
 
 export function unionCoat(mark: Sigil): Garment {
   const cut = courtWear[courtCut.reach]!;
@@ -25,6 +25,10 @@ export function unionCoat(mark: Sigil): Garment {
     ),
   ];
   const enamel = thread[2]!;
+  const inlay = mark.pattern ? thread[6]! : enamel;
+  // Reflect the chosen metal along raised piping on both cuffs, even in a
+  // profile view where the chest and back are hidden. Keep the original gold.
+  const braid = mark.metal ? [1, 7, 4, 8, 3, 5].map((index) => thread[index]!) : brass;
   // Sample the full approved stencil once per outfit, never once per frame.
   const embroidery = (size: number) => {
     const sample = (i: number) => Math.floor(((i + 0.5) * 19) / size);
@@ -52,7 +56,8 @@ export function unionCoat(mark: Sigil): Garment {
       }
       const shade = tone + fold;
       if (y <= 26 || y === 40 || y === 41) return cut.jacket(x, y, front, tone, fold);
-      if (y === 27 || (edge === 6 && y < 39) || y === 51) return enamel;
+      if (y === 51) return inlay;
+      if (y === 27 || (edge === 6 && y < 39)) return enamel;
       if (y === 39 || (edge === 5 && y >= 42) || y === 52) return colour(braid, shade - 0.7);
       if (y >= 42 && edge < 2) return cut.jacket(x, y, front, tone, fold);
       return colour(seam, shade - (edge > 6 ? 1.2 : 0.3));
@@ -60,6 +65,6 @@ export function unionCoat(mark: Sigil): Garment {
     sleeve: (side, row, across, tone, skin) =>
       row === 4 ? enamel : row === 5 ? colour(braid, tone - 1) : cut.sleeve(side, row, across, tone, skin),
     forearm: (side, row, across, tone, skin) =>
-      row === 6 ? enamel : row === 7 ? colour(braid, tone - 1) : cut.forearm(side, row, across, tone, skin),
+      row === 6 ? inlay : row === 7 ? colour(braid, tone - 1) : cut.forearm(side, row, across, tone, skin),
   };
 }

@@ -1,7 +1,7 @@
 // Match on witnessed operations first, then the shared foundry and the strength
 // of the watch. The individual still decides whether to accept the best offer.
 import { roll } from '../crew/recruitIdentity.ts';
-import { bases, capacity, charterCost, marks, tints } from './catalog.ts';
+import { accents, bases, capacity, charterCost, frames, marks, metals, patterns, tints } from './catalog.ts';
 import { activeInvite, canReach, type House, type Registry } from './state.ts';
 import { act } from './registry.ts';
 import type { Member } from './types.ts';
@@ -37,6 +37,10 @@ function establish(state: Registry, member: Member) {
         base: index(bases.length, 'base'),
         mark: index(marks.length, 'mark'),
         tint: index(tints.length, 'tint'),
+        pattern: index(patterns.length, 'pattern'),
+        accent: index(accents.length, 'accent'),
+        metal: index(metals.length, 'metal'),
+        frame: index(frames.length, 'frame'),
       },
     });
     return;
@@ -91,6 +95,24 @@ function approach(state: Registry, house: House, people: Member[]) {
     if (++offers >= Math.min(spare, 4)) break;
   }
 }
+// A pilot visiting the register for the first time may arrive just after the
+// daily recruiting round. Give one compatible AI crew the same chance to
+// approach them. An invitation never chooses a Union on the pilot's behalf.
+export function welcome(state: Registry, person: Member) {
+  if (person.ai || person.tag || person.invites.length || !person.open || person.muted?.includes('*')) return;
+  const candidates = Object.values(state.unions)
+    .filter((house) => house.size < capacity && state.members[house.leader]!.ai)
+    .map((house) => ({
+      house,
+      score: Number(house.foundry === person.foundry) + roll(person.id, house.tag, 'welcome'),
+    }))
+    .sort((a, b) => b.score - a.score);
+  for (const { house } of candidates) {
+    approach(state, house, [person]);
+    if (person.invites.length) return;
+  }
+}
+
 function answer(state: Registry, person: Member) {
   if (!person.ai || person.rank !== 'Member' || !person.invites.length) return;
   let best = -1,

@@ -56,6 +56,7 @@ export function unionFlight(
       vessel: formation.name,
       pledge: formation.foundry,
       paint: formation.paint,
+      unionSigil: formation.sigil,
       modules: 0,
       livery: 0,
       label: formation.name,
@@ -80,7 +81,8 @@ export function unionFlight(
         tag: member.tag,
         level: member.level ?? 1,
         unionSigil: member.equipped?.includes('insignia')
-          ? directory.find((house) => house.tag === member.tag)?.sigil
+          ? (directory.find((house) => house.tag === member.tag)?.sigil ??
+            (member.tag === formation.tag ? formation.sigil : undefined))
           : undefined,
         vessel: member.vessel ?? member.name,
         livery: member.livery ?? livery[factions.indexOf(member.foundry)]!,

@@ -6,7 +6,7 @@ import { groundFor, makeGround, survey } from '../../client/src/mission/operatio
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/input.ts';
-import { openMissionDoor } from '../../server/rooms/mission.ts';
+import { type MissionRoom, openMissionDoor } from '../../server/rooms/mission.ts';
 import { MissionOrders } from '../../server/rooms/missionOrders.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { STEP_MS, SavesForTests, hosted, settled } from '../../shared/rooms/hostForTests.ts';
@@ -36,7 +36,11 @@ export interface Page {
 const WAR = warWith({ region: flight.at, attacker: 'Lattice', defender: 'Jovian' });
 
 /** Ada, who leads, and Ben at their Company's pads, or Ada at her own. */
-export async function pads(alone = false, order: Flight = flight) {
+export async function pads(
+  alone = false,
+  order: Flight = flight,
+  campaign?: { day: number; tags: Readonly<Record<string, string>>; pay: MissionRoom['pay'] },
+) {
   const saves = new SavesForTests(),
     paid: string[] = [];
   for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill', cy: 'Dunn', di: 'Oakes' }))
@@ -44,10 +48,12 @@ export async function pads(alone = false, order: Flight = flight) {
       account,
       JSON.stringify({
         ...{ slot: 0, crew: null },
+        tag: campaign?.tags[account],
         file: JSON.stringify({ version: 3, alias, save: 'pad', starter: 'Jovian' }),
       }),
     );
-  const orders = new MissionOrders(() => Promise.resolve(WAR));
+  const front = campaign ? warWith({ region: order.at, attacker: 'Lattice', defender: 'Jovian' }) : WAR;
+  const orders = new MissionOrders(() => Promise.resolve(front));
   await orders.refresh();
   const door = openMissionDoor({
     orders,
@@ -56,10 +62,10 @@ export async function pads(alone = false, order: Flight = flight) {
     ...{
       ground: order === flight ? () => land : makeGround,
       leader: () => 'ada',
-      today: () => 20_000,
+      today: () => campaign?.day ?? 20_000,
       seed: () => 4242,
     },
-    pay: ({ account }) => Promise.resolve(paid.push(account) > 0),
+    pay: campaign?.pay ?? (({ account }) => Promise.resolve(paid.push(account) > 0)),
     ...{ load: (whose) => saves.load(whose), after: (millis, fire) => clock.after(millis, fire) },
   });
   const { host, clock } = hosted((account) => Promise.resolve({ account, name: account, slot: 0 }), door, saves);

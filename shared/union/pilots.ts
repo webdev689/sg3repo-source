@@ -116,9 +116,9 @@ function decay(state: Registry, house: House) {
   scoreLevel(house);
   if (state.day >= house.until) house.goal = '';
 }
-export function advance(state: Registry, day: number) {
+export function advance(state: Registry, day: number, opening = false) {
   check(Number.isSafeInteger(day) && day >= state.day, 'Invalid decision day.');
-  if (day === state.day) return;
+  if (day === state.day && !opening) return;
   // Do not multiply unattended spending or invent activities during downtime.
   state.day = day;
   const people = Object.values(state.members);

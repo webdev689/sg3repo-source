@@ -35,8 +35,12 @@ async function probeGPU() {
     const requiredFeatures = adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
     deviceRequest = adapter.requestDevice({ requiredFeatures });
     const device = await timed(deviceRequest);
-    device.destroy();
-    return 'ready';
+    try {
+      // As in the game, WebGPU can return a device it has already lost.
+      return (await Promise.race([device.lost, null])) ? 'device' : 'ready';
+    } finally {
+      device.destroy();
+    }
   } catch (err) {
     if (err.message === 'late' && deviceRequest) deviceRequest.then((d) => d.destroy()).catch(() => {});
     return err.message === 'late' ? 'late' : deviceRequest ? 'device' : 'adapter';
@@ -75,26 +79,12 @@ async function refresh(manual = false) {
     if (!res.ok) throw Error();
     const data = await res.json();
     if (!validFeed(data)) throw Error();
-    if (data.revision > feed.revision) {
-      await Promise.all(
-        featuresOf(data).map(async (item) => {
-          const plate = new Image();
-          plate.src = imageSource(item);
-          try {
-            await plate.decode();
-          } catch {
-            plate.src = 'art/' + item.image;
-            await plate.decode();
-          }
-        }),
-      );
-    }
+    // A missing poster must not hold back current guides. Each image has its own fallback in launcher.js.
     failedCheck = false;
     verifiedAt = Date.now();
     if (data.revision > feed.revision) {
       feed = data;
       put(CACHE, feed);
-      if (view !== 'notes') selectedNote = data.notes[0].id;
       const previous = $('.tile[aria-selected=true]')?.id.slice(4);
       const focus = document.activeElement.id;
       slide = Math.max(
@@ -105,14 +95,7 @@ async function refresh(manual = false) {
       if (focus && !document.querySelector('dialog[open]') && ['primary', 'extra', 'tab-' + previous].includes(focus))
         document.getElementById(focus)?.focus({ preventScroll: true });
       badgeCount();
-      if (view === 'notes') {
-        const offset = $('#note').scrollTop;
-        renderNotes();
-        $('#note').scrollTop = offset;
-      }
-      if (view === 'archive') renderArchive();
-      if (view === 'guides') renderGuides();
-      toast('New updates available in Update notes');
+      refreshReading();
     } else if (manual) toast('You have the latest launcher news.');
   } catch {
     failedCheck = true;
@@ -174,14 +157,16 @@ $('#launch').onclick = (e) => {
     const message =
       gpuState === 'checking'
         ? 'The graphics check is still in progress.'
-        : 'This window could not start WebGPU. Try the game in a browser with hardware acceleration enabled.';
+        : 'Try a browser with hardware acceleration enabled or copy the game link to another device.';
     d.innerHTML =
       modalHead('compat-title', 'Graphics check') +
       '<div class="article-body"><div class="kicker">' +
       gpuReport[gpuState] +
       '</div><p>' +
       message +
-      ' You can also copy the game link to another device.</p><div class="actions"><a class="solid" id="anyway" href="https://stargrim.com/play/" target="_blank" rel="noopener noreferrer">Open game</a><button class="minor" id="copy-game">Copy link</button></div><p class="hint" id="game-link" hidden></p></div>';
+      '</p><div class="actions"><a class="solid" id="anyway" href="https://stargrim.com/play/" target="_blank" rel="noopener noreferrer">Open game</a><button class="minor" id="copy-game">Copy link</button>' +
+      '<a class="minor" href="https://stargrim.com/#download" target="_blank" rel="noopener noreferrer">Desktop downloads</a></div><p class="hint" id="game-link" hidden></p>' +
+      '<p class="hint">The desktop app also requires WebGPU.</p></div>';
     $('#copy-game').onclick = async () => {
       const address = $('#launch').href;
       try {
@@ -209,5 +194,8 @@ applyMotion();
 renderFeatures();
 checkGraphics();
 badgeCount();
-openRoute();
-refresh();
+const requestedRoute = location.hash;
+const waitingForRoute = openRoute(true) === false;
+refresh().then(() => {
+  if (waitingForRoute && location.hash === requestedRoute) openRoute();
+});

@@ -99,6 +99,9 @@ export class DistrictMesh {
     this.vertex(a, n, tint, 0, 0, mat);
     this.vertex(b, n, tint, w, 0, mat);
     this.vertex(farCorner, n, tint, w, h, mat);
+    // Foundry models already consist of triangles. Repeating their last
+    // corner should not upload another three vertices per face.
+    if (farCorner === hem) return;
     this.vertex(a, n, tint, 0, 0, mat);
     this.vertex(farCorner, n, tint, w, h, mat);
     this.vertex(hem, n, tint, 0, h, mat);
