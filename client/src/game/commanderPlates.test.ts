@@ -450,6 +450,11 @@ test('a player leaving the Company stays on the mission without green, even in a
   assert.notEqual(reserve.text[0]!.ink, kit.company);
 });
 
+test('a recruit’s callsign is measured once, not again on every frame', () => {
+  assert.deepEqual(fieldTags([{}]).words, ['Pad 2']);
+  assert.equal(fieldTags([{}]).measurements.size, 0);
+});
+
 test('a wall removes the plate immediately but keeps rescue signals, and vehicle occupants stack outside our ride', () => {
   const down = [{ seat: 1, fall: { state: 'down', by: null } }];
   assert.deepEqual(fieldTags(down).words, ['Signal Keeper', 'Rey', '100']);

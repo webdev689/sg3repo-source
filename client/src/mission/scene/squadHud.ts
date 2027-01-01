@@ -279,6 +279,8 @@ export function nameRow(run: Seats, mate: Occupant) {
 }
 
 const plates = new CommanderLabels();
+/** How wide each callsign without a plate is drawn, measured once. */
+const widths = new Map<string, number>();
 
 /** Each of them named over their head, and whoever is down marked wherever the player looks. */
 export function drawMates(run: Run, mark: (x: number, y: number, z: number, color: string) => void) {
@@ -343,7 +345,8 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     ctx.strokeText(call, x, y);
     ctx.fillText(call, x, y);
     if (company?.badges) {
-      const w = ctx.measureText(call).width + 4;
+      const w = widths.get(call) ?? ctx.measureText(call).width + 4;
+      widths.set(call, w);
       avoid.push({ x: x - w / 2, y: y - 10, w, h: 13 });
     }
     ctx.restore();
