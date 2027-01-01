@@ -4,6 +4,7 @@
 // the transmat pads are open to it (`departure.ts`). Online the mission is a room's (`net/squadLink.ts`), the
 // Company's or, for a player in none, their own: whoever leads there chooses, and the rest have the same mission from
 // it.
+import type { Lead } from '../../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import {
   type Flight,
@@ -84,6 +85,8 @@ export class Briefing {
    *  for the mission of whoever leads them. */
   private kept: Locked | undefined;
   private own: Own | undefined;
+  /** What the AI commander who leads the player's party plans, for a player who has locked in nothing of their own. */
+  orders: Lead | undefined;
   /** The room while a mission is planned, what it last said, and who stands on the player's pads, by id. */
   private squad: Room | null = null;
   private heard: Rally | null | undefined;
@@ -131,9 +134,13 @@ export class Briefing {
   /** What the player says of a mission once they are done planning it: the one they locked in, or who they take on the
    *  one whoever leads chose, and where they would land. */
   tells(rally: Rally | null): Pick<Say, 'flight' | 'locked' | 'squad' | 'mark'> {
-    const { locked, own } = this,
+    const { locked, own, orders } = this,
       planned = rally?.planned;
     if (locked) return { flight: locked.flight, locked: true, squad: locked.squad, mark: null };
+    if (orders) {
+      const { at, kind, level, ready } = orders;
+      return { flight: { at, kind, level, drop: null }, locked: ready, squad: [], mark: null };
+    }
     const squad = own && planned && sameAssignment(own.named, planned) ? own.squad : [];
     const mark = own && planned && sameField(own.named, planned) ? own.mark : null;
     return { flight: null, locked: false, squad, mark };

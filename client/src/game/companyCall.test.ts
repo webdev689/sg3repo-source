@@ -23,6 +23,12 @@ test('one who is elsewhere is called to the mission whoever leads chose, and who
   assert.equal(callOf(rallyOf(2, { planned: null })), null);
   assert.equal(callOf(rallyOf(2, { refused: 'quiet' })), null, 'nobody is called to a mission that cannot begin');
   assert.equal(callOf(null), null);
+  assert.equal(callOf(rallyOf(1), 'Pike')?.by, 'Pike', 'an AI whose party it is calls the player who leads the room');
+  assert.equal(callOf(rallyOf(2), 'Pike')?.by, 'Harrow');
+  const news = new CompanyNews(),
+    planning = 'Pike is planning a mission at High Kite, Kestrel.';
+  assert.equal(news.hears(rallyOf(1, { locked: false }), 'vessel', false, 'Pike'), planning);
+  assert.match(news.hears(rallyOf(1), 'vessel', false, 'Pike')!, /^Pike chose High Kite, Kestrel, on Brutal\. Go to/);
 });
 
 test('one whose leader is still planning is told where, and called once it is locked in', () => {

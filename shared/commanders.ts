@@ -1,5 +1,6 @@
 import { validPlan } from './commandPlan.ts';
 import type { Foundry } from './armory.ts';
+import type { Flight } from './rooms/rally.ts';
 
 export const POPULATION = 500;
 export function validPilot(value: unknown): value is string {
@@ -159,6 +160,17 @@ export interface Connection {
   outcome?: string;
 }
 
+/** What brings a commander to Sol Court. The last is how they leave it. */
+export const onCourt = [
+  'Visiting the market',
+  'Recruiting',
+  'Checking Sol Relay',
+  'On leave',
+  'Meeting the squad',
+  'Paying respects',
+  'Returning to ship',
+];
+
 export interface Pilot {
   mind?: PilotMind;
   id: string;
@@ -196,12 +208,23 @@ export interface Contact extends Pilot {
   auxiliary: boolean;
 }
 
+/** The mission an AI commander plans, for the player who answered their listing. */
+export interface Lead extends Omit<Flight, 'drop'> {
+  /** The pilot, and when they made it, milliseconds. */
+  by: string;
+  made: number;
+  /** They have chosen: the pads are open to it. */
+  ready: boolean;
+}
+
 export interface Watch {
   now: number;
   court: Pilot[];
   orbit: Pilot[];
   planet: string;
   party: Pilot[];
+  /** Who of the party plans its mission, for the player who leads the Company. */
+  lead?: Lead;
   /** Absent between flights. An empty array means people took every deployed AI seat. */
   deployed?: Pilot[];
   contacts: Contact[];

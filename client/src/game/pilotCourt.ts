@@ -1,4 +1,4 @@
-import type { Pilot } from '../../../shared/commanders.ts';
+import { onCourt, type Pilot } from '../../../shared/commanders.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { COURT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { courtSeats } from '../gpu/courtAnnex.ts';
@@ -12,12 +12,13 @@ import { absentPilots, type Traffic } from './pilotTraffic.ts';
 import { pilotWalk, separation, toward, type Position, type Stop, type Walker } from './pilotWalk.ts';
 
 interface Errand {
+  pilot: Pilot;
   task: string;
+  /** Which stop of the task it is, by the clock. */
+  leg: number;
   dock: Position;
   end: Stop;
   walk: NonNullable<ReturnType<typeof pilotWalk>>;
-  joined?: number;
-  returning?: (seconds: number) => Walker | undefined;
   last?: Walker;
   greeting?: { at: number; kind: 'wave' | 'salute'; yaw: number };
 }
@@ -25,24 +26,57 @@ interface Errand {
 type Paths = ReturnType<CourtGuide['pathsFrom']>;
 type Player = Position & { yaw: number };
 
-// Use the same counter, bench, terminal and arrival marks as the player's guide and camera.
-function destination(pilot: Pilot): Stop {
-  const seed = pilot.seed >>> 0;
-  const vendor = goals[factions.indexOf(pilot.pledge)]!;
-  if (pilot.task === 'Recruiting' || pilot.task === 'Visiting the market') {
-    return { ...vendor, yaw: vendor.z < 0 ? 0 : Math.PI };
+/** Seconds at most at one stop, the walk there included, before a pilot goes on to the next. */
+const LEG = 53;
+const HOMEWARD = onCourt.at(-1);
+const counter = (index: number): Stop => {
+  const { x, z } = goals[index]!;
+  return { x, z, yaw: z < 0 ? 0 : Math.PI };
+};
+const faces = (radius: number) => terminals.map(({ nx, nz, yaw }): Stop => ({ x: nx * radius, z: nz * radius, yaw }));
+const relay = faces(6.65),
+  memorial = faces(8.75);
+const benches = (near: (seat: Position) => boolean) =>
+  courtSeats.filter(near).map((seat): Stop => ({ ...seat, sit: true }));
+/** Where somebody on leave spends it: on one side of the square, in either gallery or at the lookout's rail. */
+const quiet = [
+  benches(({ x, z }) => x < 0 && z > -74),
+  benches(({ x, z }) => x > 0 && z > -74),
+  benches(({ x, z }) => x < 0 && z < -74),
+  benches(({ x, z }) => x > 0 && z < -74),
+  [-6, 6, -2, 2].map((x): Stop => ({ x, z: goals[5]!.z, yaw: 0 })),
+];
+/** Where a squad meets, each squad at its own: the square, the four streets, the galleries and the lookout. */
+export const musters: readonly Position[] = [
+  ...[-6, 6].map((x) => ({ x, z: 11 })),
+  ...[-15.5, 15.5].flatMap((x) => [-36, 36].map((z) => ({ x, z }))),
+  ...[-21.7, 21.7].map((x) => ({ x, z: -76.8 })),
+  { x: 0, z: -77 },
+];
+
+/** The stops of a pilot's task: the same counters, benches, terminals and rails that a player's guide and camera go
+ *  by. One who sees to it at several goes on from each to the next. */
+export function stopsOf(pilot: Pick<Pilot, 'id' | 'seed' | 'task' | 'pledge' | 'wing'>): readonly Stop[] {
+  const seed = pilot.seed >>> 0,
+    own = factions.indexOf(pilot.pledge);
+  switch (pilot.task) {
+    case 'Recruiting':
+      return [counter(own)];
+    case 'Visiting the market':
+      return [counter(own), counter(own ^ 1)];
+    case 'On leave':
+      return quiet[(seed >>> 5) % quiet.length]!;
+    case 'Paying respects':
+      return [memorial[(seed >>> 7) % memorial.length]!];
+    case 'Meeting the squad': {
+      const squad = Array.from(pilot.wing || pilot.id).reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7);
+      const { x, z } = musters[Math.abs(squad | 0) % musters.length]!;
+      const yaw = ((seed % 12) * Math.PI) / 6;
+      return [{ x: x + 1.3 * Math.sin(yaw), z: z - 1.3 * Math.cos(yaw), yaw: yaw + Math.PI }];
+    }
+    default:
+      return relay;
   }
-  if (pilot.task === 'On leave') {
-    const bench = courtSeats[(seed >>> 5) % 4]!;
-    return { ...bench, sit: true };
-  }
-  if (pilot.task === 'Meeting the squad') {
-    const yaw = ((seed % 30) * Math.PI) / 15;
-    return { x: 2 * Math.sin(yaw) + (seed % 2 ? 6 : -6), z: 11 - 2 * Math.cos(yaw), yaw: yaw + Math.PI };
-  }
-  const face = terminals[(seed >>> 7) % terminals.length]!;
-  const radius = pilot.task === 'Checking Sol Relay' ? 6.65 : 8.75;
-  return { x: face.nx * radius, z: face.nz * radius, yaw: face.yaw };
 }
 
 function dockFor(pilot: Pilot, origin: Position, reserved: readonly Errand[]) {
@@ -55,12 +89,16 @@ function dockFor(pilot: Pilot, origin: Position, reserved: readonly Errand[]) {
   return;
 }
 
-function* destinations(pilot: Pilot): Generator<Stop> {
-  const stop = destination(pilot);
-  yield stop;
-  if (stop.sit) {
-    for (const seat of courtSeats) if (separation(seat, stop) > 0.8) yield { ...seat, sit: true };
+function* destinations(pilot: Pilot, leg: number, dock: Position): Generator<Stop> {
+  if (pilot.task === HOMEWARD) {
+    yield { ...dock, yaw: 0 };
+    return;
   }
+  const stops = stopsOf(pilot);
+  const first = ((pilot.seed >>> 0) + leg) % stops.length;
+  for (let i = 0; i < stops.length; i++) yield stops[(first + i) % stops.length]!;
+  const stop = stops[first]!;
+  if (stop.sit) for (const seat of courtSeats) yield { ...seat, sit: true };
   // Each row of the queue stands a little farther from the counter.
   const { x, z, yaw } = stop;
   const sine = Math.sin(yaw);
@@ -73,17 +111,8 @@ function* destinations(pilot: Pilot): Generator<Stop> {
   }
 }
 
-function plan(paths: Paths, pilot: Pilot, reserved: readonly Errand[], dock: Position) {
-  for (const end of destinations(pilot)) {
-    if (reserved.some((other) => separation(other.end, end) < 0.9)) continue;
-    const points = paths(end, dock);
-    if (!points.length) continue;
-    const walk = pilotWalk(pilot, points, end);
-    if (walk) return { walk, end, dock };
-  }
-  return undefined;
-}
-
+/** The pilots in Sol Court: each goes about their task from one stop straight on to the next, and is at Arrivals only
+ *  as they come and as they go. */
 export class PilotCourt {
   private readonly origin = arrival();
   private paths: Paths | undefined;
@@ -92,6 +121,47 @@ export class PilotCourt {
   private readonly retry = new Map<string, number>();
   private readonly leaving = new Map<string, (seconds: number) => Walker | undefined>();
   private initial: Set<string> | undefined;
+
+  /** Sends a pilot from `pose`, or from their landing mark, to the first stop of their task nobody has. */
+  private send(
+    pilot: Pilot,
+    leg: number,
+    seconds: number,
+    guide: CourtGuide,
+    people: readonly Position[],
+    errand?: Errand,
+    pose?: Walker,
+  ): Errand | undefined {
+    const reserved = [...this.active.values()].filter((each) => each !== errand);
+    const dock = errand?.dock ?? dockFor(pilot, this.origin, reserved);
+    if (!dock) return;
+    const paths = pose ? guide.pathsFrom(pose) : (this.paths ??= guide.pathsFrom(this.origin));
+    // Whoever is here as the player comes is already about their business. Others arrive on their own landing marks,
+    // a few steps apart even if Social brought a whole squad.
+    const prior = !pose && this.initial?.delete(pilot.id);
+    const began = prior ? seconds - 3600 : pose ? seconds : seconds + ((pilot.seed >>> 6) % 19) / 10;
+    for (const end of destinations(pilot, leg, dock)) {
+      if (errand && separation(errand.end, end) < 0.01 && !people.some((each) => separation(each, end) < 0.85))
+        return { ...errand, pilot, task: pilot.task, leg };
+      if (reserved.some((other) => separation(other.end, end) < 0.9)) continue;
+      if (people.some((each) => separation(each, end) < 0.85)) continue;
+      const points = paths(end, pose ?? dock);
+      const walk = points.length ? pilotWalk(pilot, points, end, began, pose) : undefined;
+      if (walk) return { pilot, task: pilot.task, leg, dock, end, walk };
+    }
+    return;
+  }
+
+  /** Out by Arrivals from wherever they stand. Nobody can speak to them any more. */
+  private departs({ pilot, dock, last }: Errand, seconds: number) {
+    const points = last && this.paths?.(last, dock).reverse();
+    const walk = points?.length && pilotWalk(pilot, points, { ...dock, yaw: 0 }, seconds, last);
+    if (!walk) return;
+    this.leaving.set(pilot.id, (now) => {
+      const pose = walk(now);
+      return separation(pose, dock) < 0.01 ? undefined : { ...pose, id: 'departing:' + pilot.id };
+    });
+  }
 
   frame(
     traffic: ReturnType<Traffic>,
@@ -113,10 +183,11 @@ export class PilotCourt {
     const absent = absentPilots(watch);
     const visiting = watch.court.filter((pilot) => pilot.online && !absent.has(pilot.id)).slice(0, capacity);
     const here = new Set(visiting.map((pilot) => pilot.id));
+    const people = [player, ...humans];
     this.initial ??= new Set(here);
     for (const [id, errand] of this.active) {
       if (here.has(id)) continue;
-      if (errand.last) this.leaving.set(id, errand.walk.leave(errand.last, seconds));
+      this.departs(errand, seconds);
       this.active.delete(id);
     }
     for (const id of this.initial) if (!here.has(id)) this.initial.delete(id);
@@ -130,55 +201,37 @@ export class PilotCourt {
     let reply;
     for (const pilot of visiting) {
       let errand = this.active.get(pilot.id);
-      let pose = errand?.walk(seconds, errand.joined);
-      // Bake at most one itinerary per frame. Keep walking to Arrivals before changing a route.
-      const changed =
-        errand && !errand.returning && !errand.greeting && pilot.task !== errand.task && pose?.along === 0;
-      if (available && !this.retry.has(pilot.id) && (!errand || changed)) {
+      let pose = errand?.walk(seconds);
+      const leg = Math.floor((seconds + ((pilot.seed >>> 0) % LEG)) / LEG);
+      const arrived = !!errand && !!pose && separation(errand.end, pose) < 0.01;
+      // A person can claim a bench at any time. The pilot gets up for them and finds another.
+      const claimed =
+        !!errand?.end.sit &&
+        !!pose &&
+        separation(errand.end, pose) < 1.6 &&
+        people.some((each) => separation(each, errand!.end) < 0.85);
+      const due = claimed || (arrived && (pilot.task !== errand!.task || leg !== errand!.leg));
+      // Bake at most one itinerary per frame.
+      if (available && !this.retry.has(pilot.id) && (!errand || (due && !errand.greeting))) {
         available = false;
-        this.paths ??= guide.pathsFrom(this.origin);
-        const reserved = [...this.active.values()].filter((each) => each !== errand);
-        const dock = errand?.dock ?? dockFor(pilot, this.origin, reserved);
-        const trip = dock && plan(this.paths, pilot, reserved, dock);
-        if (trip) {
-          // People present when we arrived are already going about their business. Fresh arrivals
-          // start on their own landing marks, a few steps apart even if Social delivered a whole squad.
-          const prior = this.initial.delete(pilot.id);
-          const delay = errand ? 0 : ((pilot.seed >>> 6) % 19) / 10;
-          errand = { ...trip, task: pilot.task, ...(!prior && { joined: seconds + delay }) };
-          this.active.set(pilot.id, errand);
-          pose = errand.walk(seconds, errand.joined);
+        const next = this.send(pilot, leg, seconds, guide, people, errand, pose);
+        if (next) {
+          this.active.set(pilot.id, (errand = next));
+          pose = errand.walk(seconds);
         } else this.retry.set(pilot.id, seconds + 10);
       }
       if (!pose || !errand) continue;
-      // A person can claim a bench at any time. Turn and walk back from the real pose,
-      // keeping this visitor on the local roster throughout.
-      const { end } = errand;
-      if (
-        end.sit &&
-        !errand.returning &&
-        !errand.greeting &&
-        separation(end, pose) < 1.6 &&
-        (separation(player, end) < 0.85 || humans.some((each) => separation(each, end) < 0.85))
-      )
-        errand.returning = errand.walk.leave(pose, seconds);
-      if (errand.returning) {
-        const returning = errand.returning(seconds);
-        if (returning) {
-          errand.last = { ...returning, id: pose.id, level: pilot.level };
-          output.push(errand.last);
-          continue;
-        }
-        delete errand.returning;
-        errand.joined = seconds;
-        pose = errand.walk(seconds, seconds);
+      // Back at Arrivals they have gone to their ship.
+      if (errand.task === HOMEWARD && separation(errand.end, pose) < 0.01) {
+        errand.last = pose;
+        continue;
       }
       const { x, z } = pose;
       const range = separation(player, pose);
       const hello = errand.greeting;
       const age = hello ? seconds - hello.at : Infinity;
       if (hello && age >= 0 && age < 2.35) {
-        const frozen = errand.walk(hello.at, errand.joined);
+        const frozen = errand.walk(hello.at);
         const ease = Math.min(1, age * 3.5, (2.35 - age) * 3.5);
         errand.last = {
           ...frozen,
@@ -193,11 +246,11 @@ export class PilotCourt {
       if (hello && age >= 2.35) {
         // Resume from the same step after the acknowledgement instead of snapping down the street.
         const held = Math.max(0, 2.35 - (age - 2.35) * 0.2);
-        if (held) pose = errand.walk(seconds - held, errand.joined);
+        if (held) pose = errand.walk(seconds - held);
         else delete errand.greeting;
       }
-      errand.last = { ...pose, level: pilot.level };
-      output.push(errand.last);
+      errand.last = pose;
+      output.push(pose);
       if (!gesture || pose.gesture || hello || seconds - this.answered < 3 || range < 0.8 || range > closest) continue;
       if (Math.cos(toward(player, pose) - player.yaw) < 0.8 || courtObstructed(sight, player.x, player.z, x, z))
         continue;

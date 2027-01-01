@@ -239,3 +239,19 @@ test('the inspection card identifies the actual order and the alternate triggers
   assert.match(screen, /Alternative · extracting → hold position, then push forward/);
   assert.match(screen, /Alternative · hurt badly → flank, then give cover/);
 });
+
+test('a listing is answered, an invitation is taken up, and whoever then leads is told from the rest', () => {
+  const offers = service({ invited: false, bond: 'none' });
+  assert.equal(watchOrder(offers, 'ai:p15', 'answer'), 'answer:p15');
+  assert.equal(watchOrder(offers, 'ai:p15', 'invite'), undefined);
+  assert.match(playerDetails(offers, 'ai:p15', true, null, ''), /data-watch="answer"[^>]*><b>Answer listing/);
+  const idle = service({ invited: false, bond: 'none', listing: '' });
+  assert.equal(watchOrder(idle, 'ai:p15', 'answer'), undefined);
+  assert.equal(watchOrder(idle, 'ai:p15', 'invite'), 'invite:p15');
+  const taken = { invited: false, bond: 'none', listing: '', assigned: true } as const,
+    lead = { by: 'p15', at: 'kestrel/high-kite', kind: 'open', level: 1, made: 5, ready: true } as const;
+  assert.match(groupList(service(taken, { party: [pilot] }), 'friends'), /Assigned · Medic/);
+  assert.match(groupList(service(taken, { party: [pilot], lead }), 'friends'), /Leading · Medic/);
+  assert.match(playerDetails(service(taken, { party: [pilot] }), 'ai:p15', true, null, ''), /Assigned to your squad/);
+  assert.match(playerDetails(service(taken, { party: [pilot], lead }), 'ai:p15', true, null, ''), /Leads your squad/);
+});

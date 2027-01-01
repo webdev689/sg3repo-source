@@ -1,7 +1,7 @@
 // Interpolate only what the accounts placed here. These names never enter human attendance, Company tickets,
 // mission ownership or the presence messages sent by this page.
 import type { Pilot, Watch } from '../../../shared/commanders.ts';
-import { factions, fieldLook } from '../../../shared/crew/portrait.ts';
+import { commanderLook, factions } from '../../../shared/crew/portrait.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { Visitor } from '../net/courtLink.ts';
@@ -57,7 +57,7 @@ export function visiting(pilot: Pilot): Pick<Visitor, 'id' | 'name' | 'level' | 
     account: null,
     name: label(pilot),
     level: pilot.level,
-    look: fieldLook(pilot.seed, pilot.pledge),
+    look: commanderLook(pilot.seed),
   };
 }
 

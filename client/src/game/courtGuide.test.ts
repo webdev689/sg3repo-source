@@ -9,6 +9,9 @@ import { lens } from '../gpu/raumPath.ts';
 import { visibleCommanders } from './courtActors.ts';
 import { CommanderLens, courtClearance } from './commanderLens.ts';
 import { courtSeat, courtUse } from './courtUse.ts';
+import { stopsOf } from './pilotCourt.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
+import { onCourt } from '../../../shared/commanders.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -143,8 +146,16 @@ if (stage)
     const sight = courtSight(city, [mesh]);
     const guide = cityGuide(city);
     const paths = guide.pathsFrom({ x: 0, z: 20 });
-    const relay = terminals.map(({ nx, nz }) => ({ x: 6.65 * nx, z: 6.65 * nz }));
-    const patrol = [...goals.slice(0, 4), ...relay, ...courtSeats.slice(0, 4)];
+    // Every stop an AI commander's tasks can send them to, for each faction and a few hundred of them.
+    const errands = onCourt
+      .slice(0, -1)
+      .flatMap((task) =>
+        Array.from({ length: 400 }, (_unused, i) =>
+          stopsOf({ task, seed: i * 5399, pledge: factions[i % 4]!, wing: 'Rook ' + i, id: 'p' + i }),
+        ).flat(),
+      );
+    const patrol = [...new Map(errands.map((stop) => [`${stop.x.toFixed(1)} ${stop.z.toFixed(1)}`, stop])).values()];
+    assert.ok(patrol.length > 60);
     for (const goal of patrol) {
       const trail = paths(goal);
       assert.ok(trail.length > 1, 'visitor has a route to ' + JSON.stringify(goal));
@@ -159,6 +170,12 @@ if (stage)
           assert.ok(clear(city.blocks, x, z), 'visitor clears ' + [x, z].join(','));
         }
       }
+    }
+    // They go from any one of them to any other.
+    for (const [index, start] of patrol.entries()) {
+      const onward = guide.pathsFrom(start);
+      for (const end of patrol.slice(index % 7).filter((_stop, each) => each % 7 === 0))
+        if (end !== start) assert.ok(onward(end, start).length > 1, JSON.stringify([start, end]));
     }
     assert.ok(clear(city.blocks, 3, 7.5), 'former board site is public floor');
     for (const { x, z, nx, nz, yaw } of terminals) {

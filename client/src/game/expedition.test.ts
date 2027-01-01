@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { TRANSFER } from '../gpu/passage.ts';
 import { type Planned, type Rally, siteAt, type Told } from '../../../shared/rooms/rally.ts';
 import { warWith } from '../../../shared/war/warForTests.ts';
+import type { Lead, Watch } from '../../../shared/commanders.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -86,6 +87,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
 function aboard(leads: boolean, gathered = true) {
   const { shell } = shellAt('orbit');
   const seen = { watched: [] as unknown[], left: 0, news: [] as string[], line: null as unknown };
+  const led: { watch?: Watch } = {};
   const stands = { where: 'vessel' as 'vessel' | 'city' | null, whose: 'harrow' };
   const chart = chartOf();
   const squad = {
@@ -106,7 +108,7 @@ function aboard(leads: boolean, gathered = true) {
     ...{ chart, line: (line) => void (seen.line = line), landed: () => undefined },
     ...{ news: (words) => void seen.news.push(words) },
     ...{ where: () => stands.where, war: null },
-    company: () => ({ gathered, leads, flies: stands.whose }),
+    ...{ company: () => ({ gathered, leads, flies: stands.whose }), watch: () => led.watch },
     ...{ left: () => undefined, rejoin: () => undefined, aboard: () => true },
   });
   /** Locks in a mission, as the planning screen does. */
@@ -116,7 +118,7 @@ function aboard(leads: boolean, gathered = true) {
     chart.settle(site);
     (missions.briefing as unknown as { kept: Locked }).kept = { site, flight, squad: ['a'] } as unknown as Locked;
   };
-  return { missions, squad, seen, stands, chart, lock };
+  return { missions, squad, seen, stands, chart, lock, shell, led };
 }
 const high: Planned = {
   ...{ at: 'kestrel/high-kite', kind: 'open', level: 4, drop: null, day: 1, won: 0, cause: null },
@@ -209,6 +211,66 @@ test('a Company is heard from aboard and from the city, and whoever leads says w
   stands.where = null;
   missions.frame(true, 0, []);
   assert.equal(seen.left, 2);
+});
+
+test('an AI whose party the player joined takes the vessel there, plans the mission and opens the pads', () => {
+  const { missions, squad, seen, led, shell, lock } = aboard(true, false);
+  const profile = shell.run!.profile as { planet: string };
+  profile.planet = 'Raum';
+  const none = { flight: null, locked: false, squad: [], mark: null },
+    flight = { at: high.at, kind: 'open', level: 1, drop: null };
+  /** What the accounts tell next: `by` leads, among those of the party. */
+  const plans = (more: Partial<Lead> | null, ...party: string[]) => {
+    const lead = more && { by: 'p7', at: high.at, kind: 'open', level: 1, made: 5, ready: false, ...more };
+    led.watch = { party: party.map((id) => ({ id, name: id === 'p7' ? 'Pike' : 'Rook' })), lead } as unknown as Watch;
+  };
+  const passes = () => {
+    missions.frame(true, 0, []);
+    return [...(shell.take().acts ?? [])];
+  };
+  lock();
+  passes();
+  assert.equal(missions.called, true, 'the player had a mission of their own');
+  seen.news.length = 0;
+  plans({}, 'p7');
+  shell.route = 'paused';
+  assert.deepEqual(passes(), [], 'nothing moves behind an open menu');
+  shell.route = '';
+  assert.deepEqual(passes(), [{ warp: 'Kestrel' }]);
+  assert.deepEqual(seen.news, ['Pike set a course for Kestrel.']);
+  assert.deepEqual(passes(), [], 'once');
+  assert.deepEqual([seen.watched, missions.called], [['vessel', none], false], 'nobody lands from another planet');
+  profile.planet = 'Kestrel';
+  passes();
+  assert.deepEqual(seen.watched, ['vessel', { flight, locked: false, squad: [], mark: null }]);
+  const commanders = [{ name: 'Quill', player: 1, leads: true, at: 'vessel' }];
+  const hears = (locked: boolean) => {
+    squad.rally = { player: 1, seat: null, commanders, planned: { ...high, level: 1 }, locked, wait: null } as never;
+    passes();
+    return [missions.pads.plate.label, missions.pads.plate.detail];
+  };
+  assert.deepEqual(hears(false), ['PADS CLOSED', 'LEADER CHOOSING']);
+  plans({ ready: true }, 'p7');
+  assert.deepEqual(hears(true), ['TRANSMAT PAD', 'PREPARING']);
+  assert.deepEqual(seen.watched, ['vessel', { flight, locked: true, squad: [], mark: null }]);
+  assert.deepEqual(seen.news.slice(1), [
+    'Pike is planning a mission at High Kite, Kestrel.',
+    'Pike chose High Kite, Kestrel, on Normal. Go to a transmat pad to join.',
+  ]);
+
+  lock();
+  passes();
+  const own = missions.briefing.tells(null);
+  assert.deepEqual(own, { flight, locked: true, squad: ['a'], mark: null }, 'the player may choose still');
+  plans({ made: 6, at: 'raum/iron-steps' }, 'p7');
+  assert.deepEqual(passes(), [], 'and then goes nowhere else for them');
+  missions.briefing.unlock();
+  assert.deepEqual(passes(), [{ warp: 'Raum' }]);
+  plans(null);
+  squad.rally = null;
+  passes();
+  assert.deepEqual(missions.briefing.tells(null), none);
+  assert.equal(missions.called, false, 'dismissed, they plan no more');
 });
 
 test('a player who hides the page while ready tells the room at once, as a hidden page has no more frames', () => {

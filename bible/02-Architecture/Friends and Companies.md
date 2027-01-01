@@ -110,6 +110,19 @@ Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off b
 unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an
 assignment. An invited commander can replace an automatic assignment.
 
+**An AI commander plans for their own party** ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]).
+A player who answers a listing, or takes up an invitation, joins that commander's run. `commandLead.ts` keeps the plan
+with the reservation (`command_duty.plan`, migration 0030): null for one who follows, empty until they have chosen. It
+is made from a front both may fly to, no harder than the player's level opens, and made anew once the two have flown it
+or its front closes. Social carries it to the leader of the Company alone. On the deck `pilotLead.ts` takes the vessel
+to its planet, once for each plan, and the Expedition says the plan to the player's own room, which checks it as any
+leader's (`briefing.ts`). The others in the Company hear of it as the human leader's choice. A mission the player locks
+in at the galaxy map comes first. In the squad's own chat, whoever plans answers where they are going.
+
+**In Sol Court and aboard** each pilot has a look of their own (`commanderLook`), and on a mission their faction's
+attire. In the city `pilotCourt.ts` gives each an errand and a stop, 53 seconds at a time. They walk from one to the
+next by the city's own paths, and back to their ship once, as the last thing they do there.
+
 The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
 A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
 A pair on each patrol keeps the quiet planets occupied. A background operation has no access to ballots,
@@ -145,7 +158,7 @@ expiry and private audience that hide a question hide the reply. A player can re
 radio without silencing people. A change of pilots cancels a pending Company reply.
 The radio does not send player text to another service.
 
-Apply accounts migrations 0023 through 0028 before updating the accounts, rooms and client together.
+Apply accounts migrations 0023 through 0030 before updating the accounts, rooms and client together.
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
@@ -197,7 +210,8 @@ contacts can show private ties or agreements. The radio and invitation controls 
 
 In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
 to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation
-does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that.
+does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that, or the
+plan of an AI commander whose party it is, which talk does not change either.
 Use Company with just your AI squad to ask about trust, previous drops and personal agreements. A human
 Company, a hosted flight, orbit and Sol Court use shared subject matter. AI labels and the answer to an
 identity question stay explicit.

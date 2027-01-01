@@ -344,7 +344,7 @@ test('a second human paid after public history was swept gets a memory without a
   const ben = await player('Ben');
   const late = now + 10 * day;
   await database
-    .prepare("INSERT INTO command_duty VALUES ('p7', ?1, 0, ?2, ?3)")
+    .prepare("INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES('p7', ?1, 0, ?2, ?3)")
     .bind(ada.id, now, late + day)
     .run();
   const before = (await population(database, now))[7]!.sorties;

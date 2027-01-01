@@ -234,7 +234,7 @@ test('real Company chat hides a cited teacher on mute and cannot turn a discussi
     .bind(hour, JSON.stringify(fleet))
     .run();
   await database
-    .prepare('INSERT INTO command_duty VALUES(?1,?2,0,?3,?4)')
+    .prepare('INSERT INTO command_duty (pilot, owner, automatic, since, until) VALUES(?1,?2,0,?3,?4)')
     .bind('p' + wren, id, clock.now - 1, clock.now + 3600000)
     .run();
   const read = async (extra: object = {}) => {

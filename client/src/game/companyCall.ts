@@ -21,17 +21,26 @@ export interface Call {
   readonly only: Foundry | null;
 }
 
-/** Null where no mission is chosen, or none that can begin, one is under way, or the player leads, who chose it. */
-export function callOf(rally: Rally | null): Call | null {
+/** Null where no mission is chosen, or none that can begin, one is under way, or the player leads, who chose it: unless
+ *  the AI commander `pilot` did, in whose party they are. */
+export function callOf(rally: Rally | null, pilot?: string): Call | null {
   if (!rally?.planned || rally.refused || rally.start) return null;
   const { commanders, player, planned } = rally,
     leader = commanders.find(({ leads }) => leads);
-  if (!leader || leader.player === player) return null;
+  if (!leader || (leader.player === player && !pilot)) return null;
   const { world, site } = siteAt(planned.at),
     ours = planned.cause?.sides?.ours ?? null,
     own = commanders.find((each) => each.player === player)?.pledge;
   const only = ours === own ? null : ours;
-  return { by: leader.name, at: planned.at, locked: rally.locked, world, site, level: planned.level, only };
+  return {
+    by: (leader.player === player && pilot) || leader.name,
+    at: planned.at,
+    locked: rally.locked,
+    world,
+    site,
+    level: planned.level,
+    only,
+  };
 }
 
 const way: Readonly<Record<Elsewhere, string>> = {
@@ -76,10 +85,10 @@ export class CompanyNews {
   private called = '';
 
   /** The words for what is new of `rally` to one who is `where`, or null; `lost` where their own squad is on the
-   *  mission still, and they lost it. */
-  hears(rally: Rally | null, where: Elsewhere, lost = false): string | null {
+   *  mission still, and they lost it; `pilot` as in `callOf`. */
+  hears(rally: Rally | null, where: Elsewhere, lost = false, pilot?: string): string | null {
     if (!rally) return null;
-    const [about, words] = this.reads(rally, where, lost);
+    const [about, words] = this.reads(rally, where, lost, pilot);
     if (!about || about === this.told) return null;
     this.told = about;
     const { start } = rally,
@@ -94,9 +103,9 @@ export class CompanyNews {
   }
 
   /** What it is about, by which it is told once, and the words for it. */
-  private reads(rally: Rally, where: Elsewhere, lost: boolean): [about: string, words: string] {
+  private reads(rally: Rally, where: Elsewhere, lost: boolean, pilot?: string): [about: string, words: string] {
     const { commanders, planned, wait, start, seat } = rally,
-      call = callOf(rally),
+      call = callOf(rally, pilot),
       joins = way[where],
       how = call?.only ? `Only ${call.only} commanders can fight there.` : joins;
     if (start) {
@@ -111,7 +120,7 @@ export class CompanyNews {
     if (call) {
       const { by, at, locked, site, world, level } = call;
       if (locked) return [`call ${at} ${level}`, `${by} chose ${site}, ${world}, on ${difficulties[level]}. ${how}`];
-      return [`plan ${at}`, `${by} is planning a mission at ${site}, ${world}.${looks[where]}`];
+      return [`plan ${at}`, `${by} is planning a mission at ${site}, ${world}.${pilot ? '' : looks[where]}`];
     }
     const waits = planned ? undefined : commanders.find((each) => each.at === 'pads' && !each.down);
     const leads = commanders.some((each) => each.leads && each.player === rally.player);
