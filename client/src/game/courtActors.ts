@@ -1,4 +1,5 @@
 import { coatFor } from '../platform/unionWear.ts';
+import { unionTag } from '../platform/unionTags.ts';
 import type { Sigil } from '../../../shared/union/types.ts';
 import type { CourtGesture } from '../../../shared/rooms/courtGestures.ts';
 import { courtHeight, courtSeats, seatedAt } from '../gpu/courtAnnex.ts';
@@ -17,6 +18,7 @@ import { blocked, commanderName, type CommanderPresence } from './commanderPlate
 type Presence = CommanderPresence & CommanderPose & { account?: string | null };
 export interface CommanderPose {
   name?: string;
+  tag?: string;
   x: number;
   z: number;
   gesture?: CourtGesture;
@@ -134,7 +136,9 @@ export function commanderCard() {
   const card = actorCard();
   return (id: string, person: CommanderPose, time: number, eye: V): CourtFigure => {
     const { x, z, yaw } = person;
-    const sigil = id === 'local/commander' ? coatFor() : person.name ? coatFor(person.name) : undefined;
+    const { name, tag } = person;
+    const own = id === 'local/commander';
+    const sigil = own ? coatFor() : name ? coatFor(name, id.startsWith('ai:') ? unionTag(name) : tag) : undefined;
     const look = sigil ? { ...person.look, outfit: 7 } : person.look;
     const facing = courtFacing(yaw, x, z, eye);
     const { clip, frame } = peerMotion(person, time, eye);

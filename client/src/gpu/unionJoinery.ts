@@ -72,8 +72,8 @@ export function library(mesh: DistrictMesh, side: number, paint: string) {
   box(0, 1.79, 0.2, 4.1, 3.58, 0.51, dark);
   box(0, 0.4, -0.15, 4.05, 0.78, 0.56, oak);
   for (let i = -2; i <= 2; i++) {
-    box(i, 0.42, -0.445, 0.96, 0.64, 0.047, iron);
-    box(i, 0.58, -0.481, 0.36, 0.044, 0.049, gold, 6);
+    box(i * 0.81, 0.42, -0.445, 0.78, 0.64, 0.047, iron);
+    box(i * 0.81, 0.58, -0.481, 0.36, 0.044, 0.049, gold, 6);
     box(i, 2.16, -0.133, 0.076, 2.8, 0.49, oak);
     if (i === 2) break;
     for (let row = 0; row < 5; row++) {

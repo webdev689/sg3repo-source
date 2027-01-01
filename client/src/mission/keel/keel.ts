@@ -59,8 +59,8 @@ type Scene = Parts &
     interior: number;
   };
 export interface Registry {
+  /** The Union mark on the hull, null for none; absent, the player's own. */
   readonly unionSigil?: Sigil | null;
-  readonly alias?: string;
   readonly pledge?: RecruitFaction | null;
   readonly intro?: {
     readonly vessel: string;
@@ -156,7 +156,7 @@ function fitted(scene: Scene, registry?: Registry): Scene {
   const modules = registry?.intro?.modules ?? 0;
   const paintChanged = palette !== scene.palette;
   const interior = scene.ext ? 0 : (registry?.intro?.interior ?? 0);
-  const sigil = registry?.unionSigil === null ? undefined : (registry?.unionSigil ?? hullFor(registry?.alias));
+  const sigil = registry?.unionSigil === null ? undefined : (registry?.unionSigil ?? hullFor());
   const mark = sigil ? JSON.stringify(sigil) : '';
   const markingsChanged =
     (scene.mark ?? '') !== mark || scene.pattern !== pattern || scene.pledge !== pledge || paintChanged;

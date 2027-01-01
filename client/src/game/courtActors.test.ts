@@ -13,6 +13,9 @@ import { COURT_LIMIT } from '../gpu/courtFigures.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { load } from '../mission/crew/atlas.ts';
 import { artAt, ART } from '../platform/art.ts';
+import { updateUnionTags } from '../platform/unionTags.ts';
+import { updateUniforms } from '../platform/unionWear.ts';
+import type { UnionView } from '../../../shared/union/types.ts';
 
 // Only the staged rig test replaces raster I/O. Restore the surrounding suite's canvas afterwards.
 let canvases = 0;
@@ -155,6 +158,40 @@ if (stage)
     const stood = terrace.figures([{ ...person, x: 21, z: -80 }], 'me', 0, [21, 3.8, -75])[0]!;
     assert.equal(stood.person.y, 2.45 + 1.85);
     assert.notEqual(seated.revision, stood.revision);
+    const named = (id: string, tag?: string) => ({
+      ...person,
+      id,
+      name: 'Harrow',
+      look: { outfit: 4 },
+      ...(tag && { tag }),
+    });
+    const dressed = new CourtActors();
+    const coats = () =>
+      dressed
+        .figures([named('7'), named('8', 'LAKE'), named('ai:9')], 'me', 0, view.eye, view)
+        .map(({ id, revision }) => [id, revision]);
+    assert.deepEqual(coats(), [
+      ['7', 1],
+      ['8', 1],
+      ['ai:9', 1],
+    ]);
+    updateUnionTags([['Harrow', 'LAKE']]);
+    updateUniforms({
+      me: { id: 'me' },
+      directory: [{ tag: 'LAKE', sigil: { base: 2, mark: 1, tint: 2 } }],
+      people: [{ id: 'h', name: 'Harrow', tag: 'LAKE', equipped: ['outfit'] }],
+    } as unknown as UnionView);
+    assert.deepEqual(
+      coats(),
+      [
+        ['7', 1],
+        ['8', 2],
+        ['ai:9', 2],
+      ],
+      'a visitor of no Union keeps their own coat',
+    );
+    updateUniforms();
+    updateUnionTags([]);
     const next = { ...person, yaw: 0, walking: false, look: { face: 0, outfit: 4 } };
     const start = canvases;
     const render = (time = 0) => cache.figures([next], 'me', time, view.eye, view)[0]!;

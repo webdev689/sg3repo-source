@@ -2,11 +2,13 @@
 // authority for an order. Ambiguous visitors keep their normal insignia.
 import type { UnionView, Sigil } from '../../../shared/union/types.ts';
 import { sigilColors, sigilGrid } from './unionSigil.ts';
+import { unionName } from './unionTags.ts';
 
-const coats = new Map<string, Sigil | null>();
-const hulls = new Map<string, Sigil | null>();
+const coats = new Map<string, Sigil>();
+const hulls = new Map<string, Sigil>();
 let own: Sigil | undefined;
 let ship: Sigil | undefined;
+const wearer = (name: string, tag = '') => unionName(name.replace(/^(?:\[AI\]|AI)\s+/u, ''), tag);
 export function updateUniforms(view?: UnionView) {
   coats.clear();
   hulls.clear();
@@ -22,22 +24,23 @@ export function updateUniforms(view?: UnionView) {
       own = outfit;
       ship = hull;
     }
-    if (seen.has(person.name)) {
-      coats.set(person.name, null);
-      hulls.set(person.name, null);
+    const known = wearer(person.name, person.tag);
+    if (seen.has(known)) {
+      coats.delete(known);
+      hulls.delete(known);
     } else {
-      if (outfit) coats.set(person.name, outfit);
-      if (hull) hulls.set(person.name, hull);
-      seen.add(person.name);
+      if (outfit) coats.set(known, outfit);
+      if (hull) hulls.set(known, hull);
+      seen.add(known);
     }
   }
 }
-const bare = (name: string) => name.replace(/^(?:\[AI\]|AI)\s+/u, '');
-export function coatFor(name?: string) {
-  return name === undefined ? own : (coats.get(bare(name)) ?? undefined);
+/** The coat of the commander `name` in the Union `tag`: a callsign alone may be a stranger's. Unnamed, the player's. */
+export function coatFor(name?: string, tag?: string) {
+  return name === undefined ? own : coats.get(wearer(name, tag));
 }
-export function hullFor(name?: string) {
-  return name === undefined ? ship : (hulls.get(bare(name)) ?? undefined);
+export function hullFor(name?: string, tag?: string) {
+  return name === undefined ? ship : hulls.get(wearer(name, tag));
 }
 type Ink = Pick<OffscreenCanvasRenderingContext2D, 'fillStyle' | 'fillRect' | 'save' | 'restore'>;
 export function patch(ctx: Ink, mark: Sigil, x: number, y: number, size: number) {

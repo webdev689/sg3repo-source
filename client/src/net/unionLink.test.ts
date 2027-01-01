@@ -66,7 +66,7 @@ test('a real charter, cosmetic equipment, boarding and physical presence flow th
     link.take([{ kind: 'union', action }], 1, now++);
     await Promise.resolve();
   }
-  assert.deepEqual(coatFor('Arden'), mark);
+  assert.deepEqual(coatFor('Arden', 'LAKE'), mark);
   assert.deepEqual(hullFor(), mark);
   assert.deepEqual(refreshes, [1]);
   assert.equal(link.active, false);

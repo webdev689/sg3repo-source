@@ -127,6 +127,7 @@ export class UnionRoom {
   private scene: Scene;
   private wing: Float32Array | undefined;
   private watch = -1;
+  private flight = '';
   private preview = new FittingPreview();
   private actors = new CourtActors(false);
   private plates = new CommanderPlates();
@@ -135,7 +136,6 @@ export class UnionRoom {
   private seated: Seat | undefined;
   private previous: Union | undefined;
   private signature = '';
-  private flights = '';
   private members: Person[] = [];
   private gesture: HomeFrame['gesture'];
   private began = 0;
@@ -148,7 +148,7 @@ export class UnionRoom {
     this.wing = undefined;
     this.previous = this.deck = this.seated = this.gesture = undefined;
     this.player = entrance();
-    this.signature = this.flights = '';
+    this.signature = this.flight = '';
     this.members = [];
     this.last.clear();
   }
@@ -156,10 +156,9 @@ export class UnionRoom {
     if (house === this.previous) return;
     if (this.previous?.tag !== house.tag) this.reset();
     this.previous = house;
-    // Each read of the register brings the same flights again, every four seconds aboard.
-    const flights = JSON.stringify([view.formations, house.ship?.planet]);
-    if (flights !== this.flights) this.watch = -1;
-    this.flights = flights;
+    // The register is read every few seconds. Build the escorts again only for a flight that changed.
+    const flight = JSON.stringify(view.formations.filter((formation) => formation.planet === house.ship?.planet));
+    if (flight !== this.flight) [this.flight, this.watch] = [flight, -1];
     this.members = (
       view.formations.find((formation) => formation.tag === house.tag)?.aboard ??
       house.roster.filter((member) => member.aboard === house.tag)
