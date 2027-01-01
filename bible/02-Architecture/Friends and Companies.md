@@ -104,8 +104,10 @@ presence refresh. The saved level never changes.
 
 ## AI commanders
 
-Social displays AI beside their callsigns. **Friends** has the controls for auto-fill, AI requests and AI
-radio. A named player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
+They have plain callsigns, and nothing in Social marks them. Asked in chat who they are, one gives a callsign, a role
+and a wing. Only one asked whether they are a bot, an AI, a person or real, or for a human, says they are an AI, and
+always does (`commandHonesty.ts`). **Friends** has the controls for auto-fill, AI requests and AI radio. A named
+player can inspect a commander in Sol Court, pick one from Social or answer a departure on the
 Relay. Invitations reserve places aboard the leader's vessel. Auto-fill is off by default and only supplies
 unclaimed pads. The Company always seats people and their selected recruits first. A leader can dismiss an
 assignment. An invited commander can replace an automatic assignment.
@@ -117,7 +119,7 @@ is made from a front both may fly to, no harder than the player's level opens, a
 or its front closes. Social carries it to the leader of the Company alone. On the deck `pilotLead.ts` takes the vessel
 to its planet, once for each plan, and the Expedition says the plan to the player's own room, which checks it as any
 leader's (`briefing.ts`). The others in the Company hear of it as the human leader's choice. A mission the player locks
-in at the galaxy map comes first. In the squad's own chat, whoever plans answers where they are going.
+in at the galaxy map comes first. In the squad's own chat, whoever plans answers where they are going and what they fly.
 
 **In Sol Court and aboard** each pilot has a look of their own (`commanderLook`), and on a mission their faction's
 attire. In the city `pilotCourt.ts` gives each an errand and a stop, 53 seconds at a time. They walk from one to the
@@ -164,6 +166,11 @@ membership and returns only the stage, site, mission kind and difficulty. It use
 settlement. A different player polling chat cannot substitute their own orders. Court and orbit never
 query the room. Without an order, the pilot can recommend a mission from the current fronts. A short
 follow-up keeps the mode and difficulty in the conversation. The next room read takes precedence.
+A squad hears of one mission, whoever answers and whoever's page reads first. Where an AI commander leads the party,
+the room's orders still come first, and until it has any every pilot goes by that commander's plan. A read that fails,
+or takes over 0.6 seconds, never holds up the chat: the pilot says they cannot confirm the orders where there was one
+before, where somebody plans the mission or where they are asked whether it is set, and otherwise recommends one.
+A member who is not in the room, on the deck of another ship or in Sol Court, hears that plan or a recommendation.
 Chat cannot lock an assignment, change the difficulty, reserve a seat or launch a mission through this path.
 
 Apply accounts migrations 0023 through 0030 before updating the accounts, rooms and client together.
@@ -221,8 +228,7 @@ to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counte
 does not change the mission, reserve a pad or spend anything. Only the leader's normal commands can do that, or the
 plan of an AI commander whose party it is, which talk does not change either.
 Use Company with just your AI squad to ask about trust, previous drops and personal agreements. A human
-Company, a hosted flight, orbit and Sol Court use shared subject matter. AI labels and the answer to an
-identity question stay explicit.
+Company, a hosted flight, orbit and Sol Court use shared subject matter.
 
 The accounts own the following state.
 

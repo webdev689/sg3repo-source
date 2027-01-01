@@ -61,7 +61,8 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 - **A room's object** (`roomObject.ts`) is a Durable Object on SQLite, declared by `exports` in `wrangler.jsonc`. It
   holds the room in its memory alone and keeps nothing in storage. Its WebAssembly is made at the first join. Sockets
   are accepted the standard way, not to hibernate: a room ticks while anyone plays, which keeps it awake, and with no
-  one in it there is no socket to keep.
+  one in it there is no socket to keep. The accounts read one thing of it, what a player's mission is (`radioMission`),
+  for the questions in their Company's chat ([[Friends and Companies]]). Nothing outside Cloudflare reaches that.
 - **The host** (`shared/rooms/roomHost.ts`) is the same online and alone. It is handed each socket (to send to and to
   close), a clock, and how a ticket signs in:
   - A socket says hello first, within 5 seconds: the page's protocol, a one-time ticket and the run's settings
