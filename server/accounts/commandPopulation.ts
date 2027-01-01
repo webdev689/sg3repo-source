@@ -3,7 +3,9 @@ import { reservedGear } from '../../shared/crew/recruitRoster.ts';
 import type { Honours } from './commandHonours.ts';
 import { kindsOf } from '../../shared/war/cause.ts';
 import { objectives } from '../../shared/crew/commandPayment.ts';
-import { type Wishlist, regalia, soughtKind, jointTask } from './commandGoals.ts';
+import { learnedMission } from './commandTelemetry.ts';
+import { preferredMission } from './commandLife.ts';
+import { type Wishlist, regalia, jointTask } from './commandGoals.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
 import { packArchive, readArchive } from './commandArchive.ts';
@@ -19,7 +21,14 @@ import { careerOf } from '../../shared/crew/commanderCareer.ts';
 import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
 export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
 import { motivation, type Ambition, reviewAmbition, routinePace, rememberDeployment } from './commandAmbition.ts';
-import { type UnionBook, linkUnions, rememberUnions } from './commandSociety.ts';
+import {
+  type UnionBook,
+  linkUnions,
+  rememberUnions,
+  type UnionSeat,
+  unionName,
+  musterUnions,
+} from './commandSociety.ts';
 import { posted, scheduleFarewell } from './commandVisits.ts';
 export { locations } from './commandVisits.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
@@ -55,6 +64,7 @@ export interface RecordOfService extends MindRecord {
   retired?: number;
   causes?: CauseBook;
   society?: UnionBook;
+  membership?: UnionSeat;
   honours?: Honours;
   wishes?: Wishlist;
   pursuit?: Ambition;
@@ -137,8 +147,8 @@ export function dispatch(records: RecordOfService[], hour: number, map: MissionW
   if (!target) return;
   const choices = kindsOf(target);
   const choice = roll(slotOf(index) + hour);
-  const preferred = choice % 5 < 3 ? soughtKind(records[index]!, choices) : undefined;
-  const kind = preferred ?? choices[choice % choices.length]!;
+  const preferred = preferredMission(records[index]!, choices, choice);
+  const kind = preferred ?? learnedMission(choices, choice, records[index]!.losses > 0);
   const order = objectives[kind];
   const level = Math.min(...group.map((id) => grade(id, records[id]!, hour)));
   const plan = map.order(target.region, kind, level, records[index]!.wins, group.map(foundryOf));
@@ -209,6 +219,7 @@ export function dispatch(records: RecordOfService[], hour: number, map: MissionW
     project(record);
   }
   map.resolve(plan, report);
+  map.flew(plan, group.map(foundryOf), won);
   noticeFlight(
     records,
     group,
@@ -263,7 +274,7 @@ function planFlights(records: RecordOfService[], hour: number, ready: Set<number
 function schedule(records: RecordOfService[], hour: number, leave: Set<string>, fronts: readonly Front[]) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
-  linkUnions(records, groupOf);
+  musterUnions(records, hour, fronts, leave);
   const roster = attendance(records, hour, leave, fronts);
   const active = new Set(roster);
   // IDs arrive in contiguous wings. Do not send an entire intake to guard duty
@@ -288,7 +299,7 @@ function choices(records: RecordOfService[], hour: number, map: MissionWatch, pl
   for (const group of plan.groups) dispatch(records, hour, map, group);
   confer(records, plan.roster, hour, foundryOf);
   rememberUnions(records, hour, groupOf);
-  watchTrends(records, hour, plan.roster, groupOf);
+  watchTrends(records, hour, plan.roster, (id) => unionName(id, records[id]!));
   for (const record of records) scheduleFarewell(record, hour);
   return records;
 }
@@ -350,12 +361,13 @@ export async function population(database: Db, now: number) {
       const [map, attached, queued] = await database.batch<{
         body: string;
         pilot: string;
+        version: number;
         reports: number;
         talks: number;
         equipped: number;
         deferred: number;
       }>([
-        database.prepare('SELECT body FROM war WHERE id = 1'),
+        database.prepare('SELECT version, body FROM war WHERE id = 1'),
         database
           .prepare(
             `SELECT pilot FROM command_duty WHERE until > ?1 UNION
@@ -368,6 +380,7 @@ export async function population(database: Db, now: number) {
           EXISTS(SELECT 1 FROM command_vessels) AS equipped`),
       ]);
       const war = map?.results[0]?.body;
+      const version = map?.results[0]?.version ?? null;
       const source = war ? (JSON.parse(war) as War) : undefined;
       const incidents: Incidents = saved?.incidents ?? { serial: 0, sites: {} };
       const watchAt = (tick: number) => missionWatch(campaignAt(source, tick, founded), incidents);
@@ -439,6 +452,7 @@ export async function population(database: Db, now: number) {
             !soldier.injury && !soldier.dead && result.status !== 'left',
             junior,
             true,
+            result.order,
           );
         }
       }
@@ -466,14 +480,29 @@ export async function population(database: Db, now: number) {
             .bind(previousSeq, lastSeq, held, stamp),
         );
       }
+      // Only the current watch can influence a front. A delayed job never
+      // replays past victories against today's map.
+      const supported = current.close();
+      if (!source || (source.hour <= hour && source !== supported)) {
+        saves.push(
+          database
+            .prepare(
+              `INSERT INTO war(id,version,body)
+          SELECT 1,?1,?2 WHERE EXISTS(SELECT 1 FROM command_population WHERE id=1 AND stamp=?3)
+          ON CONFLICT(id) DO UPDATE SET version=excluded.version,body=excluded.body`,
+            )
+            .bind((version ?? 0) + 1, JSON.stringify(supported), stamp),
+        );
+      }
       const packed = packArchive(database, records, stamp, founded, incidents);
       const checkpoint = database
         .prepare(
-          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) VALUES(1,?1,?2,?4,?5,?6)
+          `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp)
+        SELECT 1,?1,?2,?4,?5,?6 WHERE (SELECT version FROM war WHERE id=1) IS ?8
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
-        .bind(hour, packed.body, row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null);
+        .bind(hour, packed.body, row?.hour ?? null, lastSeq, lastTalk, stamp, row?.stamp ?? null, version);
       const [write] = await database.batch([checkpoint, ...packed.writes, ...saves]);
       if (!write!.meta.changes) continue;
     }
@@ -524,7 +553,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
         field,
         campaign: campaign(index, record, hour, nameOf),
       },
-      union: groupOf(index),
+      union: unionName(index, record),
       task,
       planet: port[0]!.toUpperCase() + port.slice(1),
       online,

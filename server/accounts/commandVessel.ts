@@ -1,4 +1,4 @@
-import { popular } from './commandTrends.ts';
+import { kitAdvice } from './commandTrends.ts';
 import { wishlist } from './commandGoals.ts';
 import { motivation, spending, tradeHistory } from './commandAmbition.ts';
 // The public watch only needs readiness and the pilot's career. Serial numbers, purchases,
@@ -159,7 +159,7 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   }
   if (!frozen) keepManned(crew, now);
   const preferred = ready()[0]?.id;
-  const tastes = () => ({ ...habits(record, hour), fashion: popular(record, hour).frame });
+  const tastes = () => ({ ...habits(record, hour), ...kitAdvice(record, hour, pilot.role) });
   if (!frozen && day > vessel.day) {
     const before = crew.credits;
     provision(

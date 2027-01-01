@@ -1,6 +1,10 @@
 // A Union's book belongs to its whole roster. Keep one copy in the watch, not
 // 25 copies or a second transaction. Lookups belong to this particular snapshot.
 import { describeSteps, matchesPlan, validPlan } from '../../shared/commandPlan.ts';
+import type { Front } from '../../shared/war/war.ts';
+import { groupOf as originalRoster, nameOf } from './commandNames.ts';
+import { type Council, debriefUnion, deliberate, soundBoard, unionName, willingness } from './commandPolitics.ts';
+export { type UnionSeat, unionName } from './commandPolitics.ts';
 import { location } from './commandEncounter.ts';
 import { familiarRoute } from './commandTrends.ts';
 import { discoveries } from './commandDiscovery.ts';
@@ -28,6 +32,7 @@ export interface UnionBook {
   focus: Value;
   memories: Account[];
   exercise?: Exercise;
+  council?: Council;
 }
 type UnionOf = (id: number) => string;
 const membership = new WeakMap<RecordOfService, UnionBook>();
@@ -105,7 +110,7 @@ function groups(records: RecordOfService[], groupOf: UnionOf) {
     if (book && valid(book)) books.set(book.key, book);
   }
   for (const [id, row] of records.entries()) {
-    const key = groupOf(id);
+    const key = groupOf === originalRoster ? unionName(id, row) : groupOf(id);
     const book = books.get(key) ?? newBook(key);
     books.set(key, book);
     membership.set(row, book);
@@ -187,6 +192,7 @@ function chronicle(book: UnionBook, entries: Account[], hour: number) {
 
 function evolve(records: RecordOfService[], ids: number[], book: UnionBook, hour: number) {
   if (book.at >= hour) return;
+  debriefUnion(records, ids, book, hour);
   const elapsed = book.at < 0 ? 0 : hour - book.at;
   const growth: Record<Value, number> = { care: 0, teaching: 0, peace: 0, boldness: 0, supply: 0 };
   const highlights: Account[] = [];
@@ -315,7 +321,9 @@ function chosen(row: RecordOfService, hour: number) {
 }
 
 export function unionWeight(record: RecordOfService, hour: number, region: string, squad?: readonly number[]) {
-  const regular = familiarRoute(record, hour, region, squad);
+  const board = membership.get(record)?.council;
+  const rally = board?.target === region ? 7 * willingness(record, hour, board) : 0;
+  const regular = familiarRoute(record, hour, region, squad) + rally;
   const report = chosen(record, hour);
   if (!report || report[1] !== region || !record.temper) return regular;
   const age = Math.max(0, 1 - (hour - report[0]) / (30 * day));
@@ -351,4 +359,55 @@ export function society(record: RecordOfService, hour: number) {
     ...(companion !== undefined && { companion }),
     focus: book.focus,
   };
+}
+
+export function rallyInterest(record: RecordOfService, hour: number) {
+  return willingness(record, hour, membership.get(record)?.council);
+}
+
+// Publish the appointment and any transfers before the attendance and squad
+// decisions. The whole transaction is still guarded by the watch's stamp.
+export function musterUnions(records: RecordOfService[], hour: number, fronts: readonly Front[], leave: Set<string>) {
+  const rolls = groups(records, originalRoster);
+  if (!deliberate(records, rolls, hour, fronts, leave)) return;
+  for (const row of records) if (row.society) delete row.society;
+  for (const [book, ids] of rolls) records[ids[0]!]!.society = book;
+  linkUnions(records, originalRoster);
+}
+
+export function politics(records: RecordOfService[]) {
+  const rolls = groups(records, originalRoster);
+  return [...rolls].flatMap(([book, ids]) => {
+    const board = book.council;
+    if (!board || !soundBoard(board)) return [];
+    return [{ ...board, key: book.key, members: ids.filter((id) => records[id]!.retired === undefined).length }];
+  });
+}
+
+export function unionBulletin(
+  row: RecordOfService,
+  hour: number,
+  prompt: string,
+): { text: string; citation?: string } | undefined {
+  const book = membership.get(row);
+  const board = book?.council;
+  if (!book || !board || board.watch !== hour || !soundBoard(board)) return;
+  const key = book.key;
+  if (/\b(?:leader|leads|runs|command)\b/.test(prompt))
+    return { text: nameOf(board.leader) + ' leads ' + key + '.', citation: 'p' + board.leader };
+  if (/\b(?:rivals?|prestige|competition)\b/.test(prompt))
+    return {
+      text: board.rival ? key + ' is out to beat ' + board.rival + ' this week.' : 'We haven’t picked a rival yet.',
+    };
+  if (/\b(?:campaign|offensive|rally|orders)\b/.test(prompt)) {
+    const place = location(board.target);
+    return {
+      text: place && board.until > hour ? key + ' is rallying at ' + place + '.' : 'No Union orders right now.',
+    };
+  }
+  if (/\b(?:recruiting|recruits?)\b/.test(prompt))
+    return {
+      text: board.accepting > hour ? key + ' is looking for new pilots.' : 'Our last recruitment drive is over.',
+    };
+  return;
 }

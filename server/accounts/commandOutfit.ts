@@ -1,5 +1,7 @@
 // These are preferences, not item grants. The same desk operations perform every change of ownership,
 // storage position and equipment. A gun's fittings, service and identity travel with its serial.
+import { weaponStats } from '../../shared/armory.ts';
+import { usualFrame } from './commandMeta.ts';
 import type { Habits } from './commandHabits.ts';
 import { isSupplyKind, splitBlocked, transferFit, type CargoItem } from '../../shared/cargo.ts';
 import type { Pilot } from '../../shared/commanders.ts';
@@ -35,12 +37,11 @@ import {
   type Throwable,
   type Utility,
 } from '../../shared/crew/supplies.ts';
-import { compatible } from '../../shared/crew/weaponKit.ts';
+import { compatible, tuningOf } from '../../shared/crew/weaponKit.ts';
 import { modifyGear, upgradePlan } from '../../shared/crew/workshop.ts';
 
-export type Preferences = Habits & { fashion?: number };
+export type Preferences = Habits & { fashion?: number; alternative?: number; device?: number; specialist?: number };
 export type Role = Pilot['role'];
-const model = { Medic: 0, Scout: 2, Gunner: 1, Engineer: 3 };
 const preferredBlade: Record<Role, MeleeId> = {
   Medic: 'honorblade',
   Scout: 'shiv',
@@ -68,10 +69,22 @@ export function readyCrew(crew: Roster, preferred?: string) {
     .sort((a, b) => place(a.id) - place(b.id));
 }
 
+// Compute output from the current weapon table and the actual serial upgrades.
+// A balance patch changes both purchase and equipment scores on the next visit.
+export function fitScore(role: Role, stats: ReturnType<typeof weaponStats>) {
+  const sustained = (stats.damage * stats.mag) / ((60 * stats.mag) / stats.rpm + stats.reload);
+  const range = Math.min(stats.range, role === 'Scout' ? 90 : 40);
+  const reserve = Math.min(1, (stats.capacity * stats.damage) / 6000);
+  return Math.min(8, sustained / 50 + range / (role === 'Scout' ? 24 : 42) + reserve);
+}
+
 export function gunScore(role: Role, gun: MarketWeapon, secondary = false) {
   const frame = (gun.variant ?? 0) >> 1;
-  const match = secondary ? frame === 4 : frame === model[role];
+  const match = secondary ? frame === 4 : frame + 1 === usualFrame[role];
+  const balance =
+    gun.variant === undefined ? 0 : fitScore(role, weaponStats(gun.variant, gun.archetype, tuningOf(gun)));
   return (
+    balance +
     gun.tier * 12 +
     gun.level +
     (gun.plus ?? 0) * 3 +
@@ -95,15 +108,15 @@ export function wornScore(role: Role, kind: MeleeId | Protection, tier: number, 
 
 // A primary goes to a permanent soldier before any spare is considered for a second slot.
 function arm(crew: Roster, role: Role, people: Applicant[], habits?: Preferences) {
-  const rate = (gun: MarketWeapon, secondary: boolean) =>
-    gunScore(role, gun, secondary) +
-    (!secondary && gun.variant !== undefined
-      ? habits?.frame === 1 + (gun.variant >> 1)
-        ? 6
-        : habits?.fashion === 1 + (gun.variant >> 1)
-          ? 3
-          : 0
-      : 0);
+  const rate = (gun: MarketWeapon, secondary: boolean) => {
+    const base = gunScore(role, gun, secondary);
+    if (secondary || gun.variant === undefined) return base;
+    const frame = 1 + (gun.variant >> 1);
+    if (habits?.alternative === frame) return base + 12;
+    if (habits?.frame === frame) return base + 6;
+    if (habits?.specialist === frame) return base + 5;
+    return base + (habits?.fashion === frame ? 3 : 0);
+  };
   const used = new Set(
     people.flatMap((person) => (person.secondary ? [person.weapon, person.secondary] : [person.weapon])),
   );
@@ -169,8 +182,8 @@ function supplies(crew: Roster, role: Role, person: Applicant, habits?: Preferen
   const stores = suppliesOf(crew.market);
   const preferred = utilityChoice[role];
   const fitted = crew.guns.find((item) => item.id === person.weapon && !item.lost);
-  const pair =
-    fitted && typeof fitted.type === 'number' && habits?.frame === 1 + (fitted.type >> 1) ? habits.utility : undefined;
+  const frame = fitted && typeof fitted.type === 'number' ? 1 + (fitted.type >> 1) : 0;
+  const pair = habits?.alternative === frame ? habits.device : habits?.frame === frame ? habits.utility : undefined;
   const utility =
     pair === 1
       ? 'medkit'
