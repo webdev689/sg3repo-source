@@ -19,7 +19,8 @@ import { canAddress, courtResident } from './courtResidents.ts';
 import { unionTarget } from './courtDirectory.ts';
 import { clear, cityGuide, wardAt } from './courtGuide.ts';
 import { courtWalk } from './courtWalk.ts';
-import { deckStation, dutyAt } from './unionRoom.ts';
+import type { CommanderView } from './commanderView.ts';
+import { deckStation, dutyAt, UnionRoom } from './unionRoom.ts';
 import { fittings, validPlacement } from '../../../shared/union/catalog.ts';
 import type { Frigate, Formation } from '../../../shared/union/types.ts';
 import { unionFlight } from './unionOrbit.ts';
@@ -336,6 +337,36 @@ test('the observation window tracks a commander arriving and leaving across a ju
   assert.deepEqual(inspect(), first);
   act(state, actor.id, { type: 'exit' });
   assert.equal(inspect(), undefined);
+});
+
+test('each read of the register keeps the escorts already drawn, until someone aboard changes', (context) => {
+  const state = createRegistry(1);
+  const actor = register(state, { id: 'pilot', name: 'River', ai: false, credits: 6800, foundry: 'Jovian' });
+  act(state, actor.id, { type: 'apply' });
+  act(state, actor.id, { type: 'found', name: 'High Tide', tag: 'TIDE', sigil });
+  act(state, actor.id, { type: 'pledge', credits: 6000 });
+  act(state, actor.id, { type: 'frigate' });
+  act(state, actor.id, { type: 'board' });
+  let snapshot = viewOf(state, actor.id);
+  context.mock.method(unionLink, 'current', () => snapshot);
+  const wings: (Float32Array | undefined)[] = [];
+  const draw = (...args: unknown[]) => void wings.push(args[11] as Float32Array | undefined);
+  const room = new UnionRoom({ city: city(), draw } as unknown as ConstructorParameters<typeof UnionRoom>[0]);
+  const cam = lens([0, 1.65, 9.6], 0, 0, 0, 1.1);
+  const frame = { time: 60, dt: 0, steady: true, turn: 0, tilt: 0, x: 0, z: 0 } as HomeFrame;
+  const view = { third: false, court: () => ({ cam, yaw: 0 }) } as unknown as CommanderView;
+  const pen = { save() {}, restore() {} } as unknown as OffscreenCanvasRenderingContext2D;
+  const look = () => {
+    room.draw({ width: 1280, height: 720 } as GPUTexture, pen, frame, view);
+    return wings.at(-1);
+  };
+  const first = look();
+  assert.ok(first);
+  snapshot = viewOf(state, actor.id);
+  assert.equal(look(), first);
+  actor.equipped = ['insignia'];
+  snapshot = viewOf(state, actor.id);
+  assert.notEqual(look(), first);
 });
 
 test('the furnishing editor updates the live camera on each draft change without playing held input', async () => {
