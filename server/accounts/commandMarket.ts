@@ -214,13 +214,14 @@ function tidy(crew: Roster, preferred?: string) {
   if (waste) assignGear(crew, { id: first.id, cargo: { action: 'dismantle', item: waste.id, from: vessel } });
 }
 
-function atelier(crew: Roster, now: number) {
+function atelier(crew: Roster, now: number, goal?: string) {
   if (!crew.shards) return false;
   const issued = new Set(readyCrew(crew).flatMap((member) => [member.weapon, member.secondary]));
   const canFinish = crew.guns.some((gun) => issued.has(gun.id) && !gun.loan && !gun.lost && !gun.locked && !gun.skin);
   return visitMarket(crew, 'atelier', now, (board) => {
     const wanted = board.items.find(
       ({ item, price, storageFull, owned, remaining }) =>
+        (goal === undefined || marketKey(item) === goal) &&
         !storageFull &&
         !owned &&
         remaining !== 0 &&
@@ -249,7 +250,15 @@ function hasSurplus(crew: Roster) {
 }
 
 /** A bounded visit to the Court. Try owned gear first, then bid only on real improvements. */
-export function provision(crew: Roster, role: Role, now: number, preferred?: string, reserve = 0, habits?: Habits) {
+export function provision(
+  crew: Roster,
+  role: Role,
+  now: number,
+  preferred?: string,
+  reserve = 0,
+  habits?: Habits,
+  cosmetic?: string,
+) {
   if (!crew.faction || now < (crew.market?.lastPurchase ?? 0)) return;
   const floor = Math.max(0, reserve);
   equipCrew(crew, role, preferred, habits);
@@ -264,7 +273,7 @@ export function provision(crew: Roster, role: Role, now: number, preferred?: str
     if (crew.credits <= floor && !exchange && !hasSurplus(crew)) break;
     if (!visitMarket(crew, crew.faction, now, choose)) break;
   }
-  const purchased = atelier(crew, now);
+  const purchased = atelier(crew, now, cosmetic);
   if (
     opened ||
     purchased ||

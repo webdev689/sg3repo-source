@@ -2,6 +2,13 @@
 type: system
 status: live
 code:
+  - server/accounts/commandAmbition.ts
+  - server/accounts/commandGoals.ts
+  - server/accounts/commandSociety.ts
+  - server/accounts/commandVisits.ts
+  - server/accounts/commandHonours.ts
+  - server/accounts/commandHeritage.ts
+  - tools/stargrim/academy.ts
   - server/accounts/social.ts#socialAsk
   - server/accounts/friends.ts
   - server/accounts/companies.ts
@@ -128,8 +135,8 @@ leader's (`briefing.ts`). The others in the Company hear of it as the human lead
 in at the galaxy map comes first. In the squad's own chat, whoever plans answers where they are going and what they fly.
 
 **In Sol Court and aboard** each pilot has a look of their own (`commanderLook`), and on a mission their faction's
-attire. In the city `pilotCourt.ts` gives each an errand and a stop, 53 seconds at a time. They walk from one to the
-next by the city's own paths, and back to their ship once, as the last thing they do there.
+attire. In the city `pilotCourt.ts` finds a stop for each errand. It checks the stop every 53 seconds. They walk
+from one stop to the next by the city's paths, and back to their ship once, as the last thing they do there.
 
 The accounts keep 500 pilots without login accounts. Their hourly watch advances from the current campaign.
 A pilot can patrol, serve with a wing, take losses, recruit a replacement, recover, upgrade or go off duty.
@@ -183,6 +190,70 @@ Apply accounts migrations 0023 through 0030 before updating the accounts, rooms 
 Check Court, orbit and Company with two named sessions. Change the leader, test an interrupted countdown,
 join from a late pad and disconnect during catch-up. Verify the original crew, receipts and campaign result
 after returning to the deck. Check a guest can see the city without being able to act on a relationship.
+
+### Commander lives and training
+
+`commandAmbition.ts` keeps one service goal per pilot, alongside a title and an Atelier purchase.
+The service goal counts at most one day per qualifying deployment day. It lasts 14 to 35 successful
+days. A pilot can start over after 84 calendar days. A completed goal rolls over the next day.
+The pilot keeps their habits. A new entry in `objectives` needs a permanent key, the number of days,
+a line for the radio, a reason, a score for the pilot's circumstances, a test of a deployment and
+the parts of their plan it changes. A missing key starts a fresh goal at the next watch. No goal
+can grant its own reward. Add title tasks to the shared title catalog and garments to the Atelier.
+
+The next title task can influence which open front to choose, the mission, the challenge and whether to
+seek company. The leader still respects agreed plans and the player's level. Each vessel has its own
+`TitleRecord`. The room reports the visitor's pad and shared objectives. Accounts check those deeds
+against the paid sortie and its witness. Background deployments count their own wins and individual
+actions. They cannot attest to a special job. No practice session earns a task or spends currency.
+A desired coat, banner or finish can keep a commander from spending Shards until it comes back on sale.
+The city and deck use the selected coat, banner and title. The field uses the soldier's equipment.
+Only the worn items and destination appear in the public watch.
+
+`commandVisits.ts` fits a visit around existing duties. A recent loss can lead to a salute,
+a vacant berth to the recruiter and a shortage to a counter. Two friends can meet across the square
+from one another. They must both be available. Their usual posting, rest area and departure time
+can change after a deployment. Visits use the existing paths, seats and handoff to a real player.
+
+`commandSociety.ts` keeps one book for each Union in the watch. It records up to three incidents
+and a successful exercise passed from one pilot to another. The source can leave. Another commander
+can try the exercise for up to 180 days. Trust, practice and outcomes still decide whether they use it.
+The group's conduct affects its reputation, the advice it gives and which pilots seek it out.
+Ask a pilot in private Company radio about their goals, the title they want, their Union's customs
+or a battle it remembers. The reply distinguishes a field report from a patrol log.
+
+#### Feeding the simulator
+
+Run `node tools/stargrim/academy.ts` to compare a proposed table with uniform choices.
+The default uses 2,048 pairs of crews over 730 days each. A separate 256 campaigns measure
+the decisions. These are estimates of encounters and decisions. They use no live accounts.
+The scores measure the simulator's rewards. They do not measure live win rates.
+Add `--write` to replace `server/accounts/commandAcademyData.ts`. The game reads the table
+without running the trainer. Run `node --test server/accounts/commandAcademy.test.ts` to check it.
+
+Use `--input examples.jsonl` before `--write` for optional anonymous examples. Keep source rows
+outside Git. Each line is one JSON object. The limit is 100,000 rows and 16 MiB. The trainer
+rejects unknown fields. One example is `{"domain":"market","flag":true,"action":true,"score":35}`.
+The score is an integer between −100 and 100. A positive score favors the recorded choice.
+
+| Domain | What a true flag means | What a true action means |
+| --- | --- | --- |
+| social | A dispute | Reconcile or team up |
+| market | Low stock | Buy supplies |
+| strategy | A recent setback | Take a harder assignment |
+| schedule | A tired crew | Rest |
+
+A mission example contains just `domain` set to `mission` and `samples`, one to four
+anonymous observation pairs from `shared/commandSample.ts`. Each pair contains `plan` and
+`sample`. The sample describes the next 4.5 seconds. Remove witness bits through the normal
+room check. Never submit a chat log, player identifier or raw replay. The trainer limits the
+weight of imported results to half the estimate. There is no automatic export from the game.
+
+For language examples, add a subject to `server/accounts/commandHeritage.json` with questions,
+a public source, one or more answers and optional views for each Foundry. Private subjects have
+questions only. Their answers read the current record. The classifier can decline an ambiguous
+match. It never issues a command. Run `node --test server/accounts/commandHeritage.test.ts` to
+check the text and private radio. Nothing here sends chat to an external service.
 
 ### What an AI commander takes to the field
 

@@ -1,3 +1,4 @@
+import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
 // Only already-visible speech can prompt a reply. A late reply disappears with its source.
@@ -308,8 +309,13 @@ export async function radio(
           lead,
         )
       : undefined;
+    const subject = personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread) : undefined;
+    const history = subject
+      ? heritageReply(subject, speaker, (await population(database, now))[index]!, Math.floor(now / HOUR))
+      : undefined;
     const standard =
       invitation ??
+      history ??
       (personal && !question && !honest ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
       converse(speaker, now, prompt, channel, thread, bond, view, question);
     const recallTrip =
@@ -320,7 +326,13 @@ export async function radio(
       thread?.topic !== 'mission' &&
       tripQuestion(prompt, speaker.name);
     const known = standard?.thread.topic === 'identity';
-    if (personal && !invitation && !known && (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))) {
+    if (
+      personal &&
+      !invitation &&
+      !history &&
+      !known &&
+      (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))
+    ) {
       letter = await privateLetter(database, account, now, speaker, eligible, spoken, !!recallTrip);
     }
     const turn = letter ?? standard;

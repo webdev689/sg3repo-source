@@ -56,7 +56,7 @@ export const musters: readonly Position[] = [
 
 /** The stops of a pilot's task: the same counters, benches, terminals and rails that a player's guide and camera go
  *  by. One who sees to it at several goes on from each to the next. */
-export function stopsOf(pilot: Pick<Pilot, 'id' | 'seed' | 'task' | 'pledge' | 'wing'>): readonly Stop[] {
+export function stopsOf(pilot: Pick<Pilot, 'id' | 'seed' | 'task' | 'pledge' | 'wing' | 'courtStop'>): readonly Stop[] {
   const seed = pilot.seed >>> 0,
     own = factions.indexOf(pilot.pledge);
   switch (pilot.task) {
@@ -65,13 +65,14 @@ export function stopsOf(pilot: Pick<Pilot, 'id' | 'seed' | 'task' | 'pledge' | '
     case 'Visiting the market':
       return [counter(own), counter(own ^ 1)];
     case 'On leave':
-      return quiet[(seed >>> 5) % quiet.length]!;
+      return quiet[(pilot.courtStop ?? seed >>> 5) % quiet.length]!;
     case 'Paying respects':
       return [memorial[(seed >>> 7) % memorial.length]!];
     case 'Meeting the squad': {
       const squad = Array.from(pilot.wing || pilot.id).reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7);
-      const { x, z } = musters[Math.abs(squad | 0) % musters.length]!;
-      const yaw = ((seed % 12) * Math.PI) / 6;
+      const place = pilot.courtStop === undefined ? Math.abs(squad | 0) : Math.floor(pilot.courtStop / 2);
+      const { x, z } = musters[place % musters.length]!;
+      const yaw = pilot.courtStop === undefined ? ((seed % 12) * Math.PI) / 6 : (pilot.courtStop % 2) * Math.PI;
       return [{ x: x + 1.3 * Math.sin(yaw), z: z - 1.3 * Math.cos(yaw), yaw: yaw + Math.PI }];
     }
     default:

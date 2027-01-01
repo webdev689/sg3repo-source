@@ -1,4 +1,7 @@
 // Human social records remain usable when an older service omits AI, or sends an incomplete watch.
+import { titleOf } from '../../../shared/crew/titles.ts';
+import { presetId } from '../../../shared/crew/marketBanners.ts';
+import { outfitReceipt } from '../../../shared/crew/look.ts';
 import { FACTION_NAMES } from '../../../shared/armory.ts';
 import { flightOf } from '../../../shared/rooms/rally.ts';
 import { POPULATION, validPilot, type Contact, type Lead, type Pilot, type Watch } from '../../../shared/commanders.ts';
@@ -13,6 +16,10 @@ function pilot(value: unknown): value is Pilot {
   const row = value as Pilot;
   return (
     validPilot(row.id) &&
+    (row.courtStop === undefined || (count(row.courtStop) && row.courtStop < 18)) &&
+    (row.title === undefined || !!titleOf(row.title)) &&
+    (row.outfit === undefined || outfitReceipt(row.outfit)) &&
+    (row.glyph === undefined || !!presetId(row.glyph)) &&
     words(row.name) &&
     !!row.name &&
     Object.hasOwn(FACTION_NAMES, row.pledge) &&

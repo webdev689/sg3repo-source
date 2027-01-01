@@ -1,3 +1,5 @@
+import { suggestion } from './commandAcademy.ts';
+import { archiveExercise } from './commandSociety.ts';
 import { fieldResult } from './commandCause.ts';
 import { owned, studyMove } from './commandCauseFlight.ts';
 import { mind8 } from './commandCognition.ts';
@@ -107,7 +109,8 @@ export function rehearseFlight(
   let context =
     16 + Number(fire) + Number(spread) * 2 + (event === 0 ? 8 : event === 1 && size > 1 ? 4 : event === 2 ? 32 : 0);
   // Bring a report or a witnessed action to the range before it can become a regular move.
-  const prompt = discoveries(id, record, hour).find(
+  const known = discoveries(id, record, hour);
+  const prompt = known.find(
     (view) =>
       view.trials < 3 &&
       (view.observed || view.teacher !== undefined) &&
@@ -118,7 +121,16 @@ export function rehearseFlight(
   if (prompt) context = prompt.last?.context ?? (prompt.plan >>> 6) & 63;
   else if (question) context = question.scene;
   const challenge = question && (question.reason === 'disagreement' || question.reason === 'untested report');
-  const opening = prompt?.plan ?? (challenge ? question.plan : undefined);
+  // Occasionally try a population suggestion in a free slot. A personal discovery,
+  // a field rejection or a pending investigation takes precedence over it.
+  const slot = roll(seed + 373);
+  // Rotate in combinations the ordinary encounter generator rarely sees, including
+  // rescues without contact. These scenes still need two good personal attempts.
+  if (!prompt && !question && slot % 9 === 0) context = roll(seed + 503) & 63;
+  const inherited = !prompt && !question && slot % 8 === 0 ? archiveExercise(id, record, hour, context) : undefined;
+  const hint = inherited ?? (!prompt && !question && slot % 3 === 0 ? suggestion(context) : undefined);
+  const fresh = hint && !known.some((entry) => entry.plan === hint) ? hint : undefined;
+  const opening = prompt?.plan ?? (challenge ? question.plan : fresh);
   const skill = Math.min(12, issued.person.points) + (issued.grade?.tier ?? 0) * 2;
   let first = 0;
   for (let pass = 0; pass < 3; pass++) {

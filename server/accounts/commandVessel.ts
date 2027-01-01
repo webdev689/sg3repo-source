@@ -1,9 +1,13 @@
+import { wishlist } from './commandGoals.ts';
+import { motivation, spending, tradeHistory } from './commandAmbition.ts';
 // The public watch only needs readiness and the pilot's career. Serial numbers, purchases,
 // balances, packs and medical histories stay in the vessel, including across worker restarts.
 import { habits } from './commandHabits.ts';
 import type { Pilot } from '../../shared/commanders.ts';
 import { addCurrency } from '../../shared/loot.ts';
 import { LEVEL_ALLOY } from '../../shared/modulePrices.ts';
+import type { Deeds, TitleRecord } from '../../shared/crew/titleTasks.ts';
+import { earn, projectHonours } from './commandHonours.ts';
 import type { PilotPayment } from '../../shared/crew/commandPayment.ts';
 import { spareCargo } from '../../shared/crew/cargo.ts';
 import { grantService } from '../../shared/crew/debrief.ts';
@@ -27,6 +31,7 @@ import type { RecordOfService } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 
 export interface Vessel {
+  titles?: TitleRecord;
   crew: Roster;
   alloy: number;
   day: number;
@@ -106,6 +111,8 @@ export function project(record: RecordOfService) {
     if (typeof gun?.rarity === 'number') record.kit = Math.max(record.kit, gun.rarity);
   }
   ledger(record).stock = Math.min(3, spareCargo(crew, 'material'));
+  projectHonours(record);
+  wishlist(record);
   const mind = record.temper?.field;
   if (mind) {
     mind.bonds = mind.bonds.filter(([serial]) => onboard.some((member) => member.serial === serial));
@@ -124,7 +131,7 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   const day = utcDay(pilot.name, pilot.pledge, now);
   const plan = policy(record, Math.floor(now / HOUR));
   const training =
-    (record.temper!.goal === 'Train the crew' || record.campaign?.mentor !== undefined) &&
+    (record.temper!.goal === 'Train the crew' || motivation(record).recruit || record.campaign?.mentor !== undefined) &&
     level !== undefined &&
     level < 3 &&
     plan.danger >= 0;
@@ -151,7 +158,17 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   if (!frozen) keepManned(crew, now);
   const preferred = ready()[0]?.id;
   if (!frozen && day > vessel.day) {
-    provision(crew, pilot.role, now, preferred, plan.reserve, habits(record, Math.floor(now / HOUR)));
+    const before = crew.credits;
+    provision(
+      crew,
+      pilot.role,
+      now,
+      preferred,
+      Math.max(0, plan.reserve + spending(record)),
+      habits(record, Math.floor(now / HOUR)),
+      wishlist(record),
+    );
+    tradeHistory(record, before, crew.credits, spareCargo(crew, 'material'));
     vessel.day = day;
   } else if (hired) equipCrew(crew, pilot.role, preferred, habits(record, Math.floor(now / HOUR)));
   if (!frozen) project(record);
@@ -164,11 +181,12 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   return { issued, supplies: lineup.supplies, member };
 }
 
-export function settle(record: RecordOfService, payment: PilotPayment) {
+export function settle(record: RecordOfService, payment: PilotPayment & { deeds?: Deeds }) {
   const vessel = record.hold!;
   const { crew } = vessel;
   const member = crew.soldiers.find((person) => payment.sortie.team.some((sent) => sent.id === person.id));
   if (!member || !settlePilot(crew, payment)) return;
+  earn(record, payment.sortie, payment.deeds);
   vessel.alloy = addCurrency(vessel.alloy, payment.alloy);
   // The pilot alternates bays, drives and bridge. Each level uses the same Alloy price as the ship screen.
   const price = LEVEL_ALLOY[Math.floor(vessel.modules / 3)];

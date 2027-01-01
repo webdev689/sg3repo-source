@@ -3,6 +3,7 @@
 import type { RecordOfService } from './commandPopulation.ts';
 import { ledger, policy, remember, supply, type CampaignBook } from './commandCampaign.ts';
 import { rivals, witnessed } from './commandPeers.ts';
+import { custom, sameUnion, standing } from './commandSociety.ts';
 import { pace, rating, roll } from './commandTemper.ts';
 
 type Fleet = RecordOfService[];
@@ -20,7 +21,10 @@ function accept(record: RecordOfService, captain: RecordOfService, id: number, h
   if (person.goal === 'Regroup' || (peer?.trust ?? 50) < 40) return false;
   const warning = person.heard?.story.id === id && person.heard.story.kind === 'argued' ? 12 : 0;
   const risk = policy(record, hour).danger < 0 && policy(captain, hour).danger > 0 ? 15 : 0;
-  return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 >= 82 + warning + risk;
+  // A Union's standing can help an unfamiliar captain get a hearing.
+  // Direct experience, refusal, rivalries and the size limit still come first.
+  const recommendation = peer ? 0 : (standing(captain) - 50) / 10;
+  return (peer?.respect ?? 50) + score(captain) / 2 + person.warmth / 4 + recommendation >= 82 + warning + risk;
 }
 
 function leave(book: CampaignBook) {
@@ -173,6 +177,8 @@ function invite(records: Fleet, index: number, hour: number, active: Set<number>
       (peer?.respect ?? 50) / 2 +
       mate.temper!.reputation / 4 +
       (record.partner === id ? 12 : 0) +
+      (sameUnion(record, mate) ? 3 : 0) +
+      (custom(record) === 'teaching' && record.xp - mate.xp >= 500 ? 5 : 0) +
       (person.goal === 'Train the crew' && record.xp > mate.xp ? 9 : 0);
     if (priority > best) {
       chosen = id;

@@ -60,6 +60,7 @@ export interface Paid extends Went, PilotPayment {
   readonly credits: number;
   readonly reliefPay?: readonly (PilotPayment & {
     readonly pilot: string;
+    readonly deeds: Deeds;
     readonly pad: number;
     readonly regrouped?: boolean;
     readonly samples?: Observation[];
@@ -116,6 +117,7 @@ export function payOf(
               typeof regrouped === 'boolean' && { regrouped }),
           }),
         ...payment,
+        deeds: deedsAt(planned, team, result, seat),
         sortie: { ...payment.sortie, team: own },
       },
     ];
