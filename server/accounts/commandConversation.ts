@@ -353,3 +353,38 @@ export function discussion(
       return undefined;
   }
 }
+
+// A short reply such as “and who?” refers only to a known latest sortie, never an older
+// highlight that happens to mention a soldier. Read the verified contact on every turn.
+const recentFlight =
+  /\b(?:we (?:last|previously) (?:drop|fly|go|meet|fight|deploy|land|play)|last time (?:we|you and i)|our (?:last|previous|latest|most recent) (?:mission|op|operation|expedition|flight|run|sortie|drop|deployment|fight)|we (?:flew|deployed|fought|met) last)\b/;
+const whoWent =
+  /\b(?:who (?:came|went|was|flew|did|got|joined|deployed)|which (?:recruit|soldier|starfarer)|who did i (?:take|bring)|who (?:else )?(?:was |went )?(?:with (?:me|us)|there)|who came along)\b/;
+const there =
+  /^(?:no[, ]+|and |but |sorry[, ]+|i (?:mean|meant) )*(?:who|when|where|how long ago|what happened)(?: (?:was it|was that|exactly|there|then|again|did we land|was there|went with me|after that|did i bring|else))?[?!. ]*$/;
+export function asksForReturn(line: string) {
+  return recentFlight.test(line) && (/\b(?:where|when|how long ago)\b/.test(line) || whoWent.test(line));
+}
+
+export function flightDetails(
+  line: string,
+  previous: Thread | undefined,
+  now: number,
+  bond: Connection | undefined,
+  depth: number,
+) {
+  const fromLast =
+    previous && (previous.recent || ['where', 'lastCrew', 'gap', 'sharedFlight'].includes(previous.topic));
+  if (!asksForReturn(line) && !(fromLast && there.test(line))) return;
+  if (!bond) return answer('private', silence, depth);
+  const wantsName = /\bwho\b/.test(line) || whoWent.test(line);
+  const wantsWhen = /\b(?:when|how long ago)\b/.test(line);
+  const wantsSite = /\bwhere\b/.test(line);
+  const details: string[] = [];
+  const elapsed = since(now, bond);
+  if (wantsName) details.push(bond.lastSoldier ? bond.lastSoldier + ' flew with us.' : 'I can’t place the name.');
+  if (wantsSite) details.push(bond.missionSite ? bond.missionSite + '.' : 'I can’t place the site.');
+  if (wantsWhen) details.push(elapsed ? elapsed + ' ago.' : 'I don’t have a date.');
+  if (!details.length) details.push(bond.latest ?? 'I don’t have that report.');
+  return answer('sharedFlight', serviceLine(details.join(' '), details[0]!), depth);
+}

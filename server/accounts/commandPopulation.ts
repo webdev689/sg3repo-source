@@ -1,5 +1,10 @@
+import type { CauseBook } from './commandCause.ts';
+import type { MindRecord } from './commandCognition.ts';
+import { learnReturn, prepareDiscovery, rehearseFlight, rememberKit } from './commandRehearsal.ts';
+import type { PatternBook } from './commandHabits.ts';
+import type { Notebook } from './commandDiscovery.ts';
 // A watch is an hour of campaign time. Crews that nobody is watching use this clock, never a room or a login.
-import { challenges, type Pilot, POPULATION, validPilot } from '../../shared/commanders.ts';
+import { challenges, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { FACTIONS } from '../../shared/war/territory.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
@@ -8,7 +13,7 @@ import { campaign, type CampaignBook, policy, siteWeight } from './commandCampai
 import { coach, organize, prepareFlight, rendezvous, reportFlight } from './commandCircles.ts';
 import { doctrine, familiarity, fieldReport, fieldRun } from './commandExperience.ts';
 import { pilotResult } from './commandMemory.ts';
-import { agePeers, confer, debrief, heardRadio, outlook, rivals } from './commandPeers.ts';
+import { agePeers, confer, debrief, outlook, rivals } from './commandPeers.ts';
 import {
   disposition,
   learned,
@@ -29,7 +34,9 @@ import { addCurrency } from '../../shared/loot.ts';
 import { embark, unload } from './commandStores.ts';
 import { type Vessel, prepare, project, settle } from './commandVessel.ts';
 import { pilotSpoils } from './commandSpoils.ts';
-import { applyReceipt, pendingReceipts, replay } from './commandReturns.ts';
+import { belief, reflect, study, type School } from './commandLearning.ts';
+import { brief, practiceRun, readDiscussions } from './commandLessons.ts';
+import { applyReceipt, pendingReceipts } from './commandReturns.ts';
 export { POPULATION, roll };
 
 const calls = [
@@ -90,7 +97,11 @@ const groups = [
 const jobs = ['Medic', 'Scout', 'Gunner', 'Engineer'] as const;
 const stops = ['raum', ...PLANETS.keys()];
 
-export interface RecordOfService {
+export interface RecordOfService extends MindRecord {
+  causes?: CauseBook;
+  patterns?: PatternBook;
+  research?: Notebook;
+  school?: School;
   // Hydrated only while acting. unload() moves this into its own row before committing.
   hold?: Vessel;
   temper?: Temper;
@@ -144,6 +155,7 @@ const awake = (index: number, hour: number) =>
 function posting(index: number, hour: number, fronts: readonly Front[], lastSite: string, record: RecordOfService) {
   const person = record.temper!;
   const plan = policy(record, hour);
+  const report = belief(record, hour);
   const last = record.campaign?.last;
   const pledge = foundryOf(index);
   const wing = slotOf(index);
@@ -157,7 +169,12 @@ function posting(index: number, hour: number, fronts: readonly Front[], lastSite
     const priority = defense + (front.council ? 14 : 0) + (lastSite === region ? 16 : 0) + urgency * 28;
     const history = familiarity(person, region) + siteWeight(plan, region);
     const continuity = last && last[2] && hour - last[0] <= 24 && last[1] === region ? 17 : 0;
-    const choice = priority + history + continuity + (roll(wing * 31 + Math.floor(hour / 3) * 73 + site * 281) % 75);
+    const choice =
+      priority +
+      history +
+      continuity +
+      (report && region.startsWith(report.site + '/') ? report.weight : 0) +
+      (roll(wing * 31 + Math.floor(hour / 3) * 73 + site * 281) % 75);
     if (choice > best) [best, target] = [choice, front];
   }
   return target;
@@ -223,13 +240,14 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
       record.order = 'Refitting';
       return [];
     }
-    return [{ id, record, ...fit }];
+    const trial = practiceRun(id, record, hour, level, group.length, index);
+    return [{ id, record, trial, ...fit }];
   });
   // Do not award a joint mission, training or supplies to an absent soldier.
   if (flights.length !== group.length) return;
   if (group.length > 1) prepareFlight(records, group, hour);
   let chances = 0;
-  for (const { record, id, issued, supplies } of flights) {
+  for (const { record, id, issued, supplies, trial } of flights) {
     record.front = target.region;
     record.order = order;
     record.acted = hour;
@@ -237,7 +255,7 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     const advantage = mate === undefined ? 0 : 5 + (mate === record.partner ? Math.min(record.trust, 6) : 0);
     const skill = Math.min(15, issued.person.points) + (issued.grade?.tier ?? 0) * 3;
     const prepared = supplies.patch + Number(supplies.pouch);
-    chances += 63 + advantage + skill + prepared - level * 9;
+    chances += 63 + advantage + skill + prepared - level * 9 + (trial?.effect ?? 0);
   }
   // Separate flights in one wing roll independently. Only a shared deployment shares the outcome.
   const won = roll(hour * 7919 + index) % 100 < chances / flights.length;
@@ -245,10 +263,13 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
     flights.map((row) => row.issued),
     { hour, region: target.region, order, level, won },
   );
-  for (const [pad, { record, id, member }] of flights.entries()) {
+  for (const [pad, { record, id, member, trial }] of flights.entries()) {
     const payment = payments[pad]!;
     const result = settle(record, payment);
     if (!result) throw Error('The background mission has no matching crew.');
+    rehearseFlight(id, record, hour, flights[pad]!.issued, level, group, won, result);
+    rememberKit(record, hour, flights[pad]!.issued, won, result.injury);
+    if (trial) reflect(id, record, hour, { drill: trial.drill, won, injury: result.injury, simulated: true });
     fieldRun(id, record, hour, level, won, member.serial, result.injury, result.dead, member.call);
     develop(record, won, level, payment.sortie.credits, result.injury);
     const slot = record.crew.find((entry) => entry[2] === member.serial);
@@ -262,6 +283,7 @@ function dispatch(records: RecordOfService[], hour: number, fronts: readonly Fro
   if (group.length > 1) {
     for (const id of group) debrief(records, id, id === index ? group[1]! : index, hour);
     reportFlight(records, group, hour, won, level);
+    for (const [i, a] of group.entries()) for (const b of group.slice(i + 1)) study(records, a, b, hour);
   }
 }
 
@@ -367,14 +389,6 @@ interface Archive {
   body: string;
 }
 
-interface Exchange {
-  seq: number;
-  pilot: string;
-  peer: string;
-  topic: string;
-  at: number;
-}
-
 // A cold worker reads one compact checkpoint. Only the first read after the turn of the hour writes it.
 let cache: { database: Db; hour: number; records: RecordOfService[] } | undefined;
 export async function population(database: Db, now: number) {
@@ -421,6 +435,7 @@ export async function population(database: Db, now: number) {
       const previousSeq = row?.last_seq ?? 0;
       const { arrivals, lastSeq } = await pendingReceipts(database, previousSeq, pending.reports, !!pending.deferred);
       // Nobody can have flown a background run with a weapon still at the front.
+      const lastTalk = await readDiscussions(database, records, row?.last_talk ?? 0, pending.talks, now);
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
       for (let tick = Math.max(previous + 1, hour - 23); tick < hour; tick++)
         await watchHour(database, records, tick, fronts, waiting);
@@ -449,21 +464,19 @@ export async function population(database: Db, now: number) {
         develop(record, !!report.won, result?.level ?? 1, pay, actual?.soldier?.injury);
         if (result) {
           returned(record.temper!, result);
+          if (actual) learnReturn(index, record, Math.floor(report.at / HOUR), result.samples);
+          if (actual && result.drill)
+            reflect(index, record, Math.floor(report.at / HOUR), {
+              drill: result.drill,
+              won: result.regrouped ?? !!report.won,
+              injury: actual.soldier?.injury ?? false,
+              left: result.regrouped === undefined && result.status === 'left',
+              aid: result.aid,
+            });
           fieldReport(index, record, Math.floor(report.at / HOUR), !!report.won, result, hour, actual?.soldier);
         }
         if (record.hold) project(record);
       }
-      const lastTalk = await replay<Exchange>(
-        database.prepare(
-          'SELECT seq, pilot, peer, topic, at FROM command_conversations WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3',
-        ),
-        row?.last_talk ?? 0,
-        pending.talks,
-        ({ pilot, peer, topic, at }) => {
-          if (validPilot(pilot) && validPilot(peer) && pilot !== peer)
-            heardRadio(records, Number(pilot.slice(1)), Number(peer.slice(1)), topic, Math.floor(at / HOUR));
-        },
-      );
       // Empty installations can start directly. If only the public checkpoint is
       // missing, hydrate the surviving vessels before any first-watch purchase.
       if (row || pending.equipped) await watchHour(database, records, hour, fronts, leave);
@@ -523,6 +536,10 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
   const name = nameOf(index);
   const hour = Math.floor(now / HOUR);
   const level = careerOf(record.xp).level;
+  const field = doctrine(index, record, hour);
+  const drill = brief(index, record, hour);
+  if (drill) field.drill = drill;
+  prepareDiscovery(index, record, hour, field);
   const wing = slotOf(index);
   const home = index % 5 === 0 ? 'raum' : station(index);
   const port = (record.patrol || record.front.split('/')[0] || home).toLowerCase();
@@ -541,7 +558,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
     trait: trait(index, disposition(index, record)),
     mind: {
       ...outlook(record.temper!, nameOf, hour),
-      field: doctrine(index, record, hour),
+      field,
       campaign: campaign(index, record, hour, nameOf),
     },
     union: groupOf(index),

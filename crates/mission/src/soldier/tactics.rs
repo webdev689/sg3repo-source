@@ -12,13 +12,92 @@ pub(crate) enum Style {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Signal {
+    Down,
+    Pinned,
+    Separated,
+    Extract,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Response {
+    Rescue,
+    Cover,
+    Regroup,
+    Flank,
+    Hold,
+    Push,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Responder {
+    Any,
+    Nearest,
+    Medic,
+}
+
+/// Only instructions the field can carry out. Keep the grammar in validDrill in step with this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Drill {
+    pub when: Signal,
+    pub act: Response,
+    pub by: Responder,
+    pub first: Option<Response>,
+}
+
+impl Drill {
+    fn read(raw: &Value) -> Option<Self> {
+        let Value::Object(pairs) = raw else { return None };
+        if pairs.len() != 4 {
+            return None;
+        }
+        let when = match raw.get("when")?.text()? {
+            "down" => Signal::Down,
+            "pinned" => Signal::Pinned,
+            "separated" => Signal::Separated,
+            "extract" => Signal::Extract,
+            _ => return None,
+        };
+        let act = match raw.get("act")?.text()? {
+            "rescue" if when == Signal::Down => Response::Rescue,
+            "cover" => Response::Cover,
+            "regroup" => Response::Regroup,
+            "flank" if when != Signal::Down => Response::Flank,
+            "hold" => Response::Hold,
+            "push" if when != Signal::Down => Response::Push,
+            _ => return None,
+        };
+        let by = match raw.get("by")?.text()? {
+            "any" => Responder::Any,
+            "nearest" if act == Response::Rescue => Responder::Nearest,
+            "medic" if act == Response::Rescue => Responder::Medic,
+            _ => return None,
+        };
+        let first = match raw.get("then")?.text()? {
+            "none" => None,
+            "cover" if act == Response::Rescue => Some(Response::Cover),
+            "regroup" if act == Response::Rescue => Some(Response::Regroup),
+            _ => return None,
+        };
+        Some(Self { when, act, by, first })
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Tactics {
     pub style: Style,
     pub resolve: u8,
     pub caution: u8,
     pub rescue: u8,
     pub focus: u8,
+    pub drill: Option<Drill>,
+    /// First matching gate wins. Zero marks the end of the eligible rules.
+    pub plans: [u32; 3],
+    /// A tie-breaker for already eligible targets.
+    pub priority: u8,
 }
+
+const PLANS: [&str; 3] = ["plan", "backup", "reserve"];
 
 impl Tactics {
     pub(super) fn read(raw: &Value) -> Option<Self> {
@@ -30,13 +109,38 @@ impl Tactics {
             "Steady" => Style::Steady,
             _ => return None,
         };
+        let mut plans = [0; 3];
+        for (slot, key) in PLANS.iter().enumerate() {
+            let Some(encoded) = raw.get(key) else { continue };
+            let rule = crate::events::whole(Some(encoded), (1 << 18) - 1)?;
+            let mask = rule & 63;
+            if mask == 0
+                || (rule >> 6) & 63 & !mask != 0
+                || !(1..=5).contains(&((rule >> 12) & 7))
+                || !(1..=5).contains(&(rule >> 15))
+                || raw.get("drill").is_some()
+                || plans[..slot].iter().any(|&prior| prior == 0 || (prior ^ rule) & 4095 == 0)
+            {
+                return None;
+            }
+            plans[slot] = rule;
+        }
         let score = |key| u8::try_from(crate::events::whole(raw.get(key), 100)?).ok();
         Some(Self {
             style,
+            plans,
+            priority: match raw.get("priority") {
+                None => 0,
+                raw => crate::events::whole(raw, 7).filter(|&index| index != 0)? as u8,
+            },
             resolve: score("resolve")?,
             caution: score("caution")?,
             rescue: score("rescue")?,
             focus: score("focus")?,
+            drill: match raw.get("drill") {
+                Some(raw) => Some(Drill::read(raw)?),
+                None => None,
+            },
         })
     }
 
@@ -46,6 +150,22 @@ impl Tactics {
         out.whole("caution", self.caution.into());
         out.whole("rescue", self.rescue.into());
         out.whole("focus", self.focus.into());
+        if self.priority != 0 {
+            out.whole("priority", self.priority.into());
+        }
+        for (key, plan) in PLANS.iter().zip(self.plans) {
+            if plan != 0 {
+                out.whole(key, plan);
+            }
+        }
+        if let Some(rule) = self.drill {
+            out.whole("when", rule.when as u32);
+            out.whole("act", rule.act as u32);
+            out.whole("by", rule.by as u32);
+            if let Some(first) = rule.first {
+                out.whole("first", first as u32);
+            }
+        }
     }
 
     /// Offset from the assigned file. Try the usual file next if the ground isn't clear.

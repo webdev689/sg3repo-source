@@ -1,10 +1,11 @@
 // These receipts only enter through the accounts worker's room binding. Require an exact pad,
 // end time and receipt. A pilot never needs another account's name or private equipment.
+import { observations, type Observation } from '../../shared/commandSample.ts';
 import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import type { PilotPayment } from '../../shared/crew/commandPayment.ts';
 import { REPORTS_MOST } from '../../shared/crew/debrief.ts';
 import { crewRow } from '../../shared/crew/starfarer.ts';
-import { validPilot } from '../../shared/commanders.ts';
+import { type Drill, validDrill, validPilot } from '../../shared/commanders.ts';
 import type { Db, Statement } from './database.ts';
 import { pilotResult } from './commandMemory.ts';
 import { validMissionPay } from '../../shared/missionPay.ts';
@@ -12,7 +13,12 @@ import { type RecordOfService } from './commandPopulation.ts';
 import type { Manifest } from './commandStores.ts';
 import { settle } from './commandVessel.ts';
 
-export function returnedPay(pilot: string, pad: number, flight: Sortie, list: unknown): PilotPayment | null {
+export function returnedPay(
+  pilot: string,
+  pad: number,
+  flight: Sortie,
+  list: unknown,
+): (PilotPayment & { drill?: Drill; samples?: Observation[]; regrouped?: boolean }) | null {
   if (!Array.isArray(list) || list.length > 3) return null;
   const rows = (list as Record<string, unknown>[]).filter((one) => one?.pilot === pilot || one?.pad === pad);
   if (rows.length !== 1 || rows[0]!.pilot !== pilot || rows[0]!.pad !== pad) return null;
@@ -65,7 +71,19 @@ export function returnedPay(pilot: string, pad: number, flight: Sortie, list: un
     )
       return null;
   }
-  return { alloy, shards, sortie };
+  const { drill } = rows[0]!;
+  const regrouped = rows[0]!.regrouped;
+  const samples = observations(rows[0]!.samples);
+  return {
+    alloy,
+    shards,
+    sortie,
+    ...(samples && { samples }),
+    ...(validDrill(drill) && {
+      drill,
+      ...(drill.when === 'separated' && drill.act === 'regroup' && typeof regrouped === 'boolean' && { regrouped }),
+    }),
+  };
 }
 
 // An immediate re-launch may consume a receipt ahead of the hourly campaign. The vessel

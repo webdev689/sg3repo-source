@@ -1,6 +1,14 @@
 // AI commanders share the Social and Relay surfaces. Their IDs and actions stay out of account lookups.
+import { describePlanRule } from '../../../shared/commandPlan.ts';
 import { FACTION_NAMES } from '../../../shared/armory.ts';
-import { describePlan, describeTactics, type Contact, type Pilot, type Watch } from '../../../shared/commanders.ts';
+import {
+  describeDrill,
+  describePlan,
+  describeTactics,
+  type Contact,
+  type Pilot,
+  type Watch,
+} from '../../../shared/commanders.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import type { SocialGroup, SocialView } from '../platform/social.ts';
@@ -202,6 +210,12 @@ function historyOf(row: Contact, connected: boolean) {
   const orders = field
     ? section('Field tactics', [
         describeTactics(field) + ' · ' + field.reason,
+        field.plan && 'Field discovery · ' + describePlanRule(field.plan),
+        field.backup && 'Alternative · ' + describePlanRule(field.backup),
+        field.reserve && 'Alternative · ' + describePlanRule(field.reserve),
+        field.drill && 'Field drill · ' + describeDrill(field.drill),
+        row.assigned && !row.muted && 'Private Company chat · Try “When pinned, flank.” or “What have you learned?”',
+        row.assigned && !row.muted && 'Ask “What have you discovered?” or “How sure are you?”',
         field.veteran && 'Veteran · ' + field.veteran,
         field.landmark,
         next && 'With you · ' + describeTactics(next, true),

@@ -2,6 +2,8 @@
 // up, the contents of each recovered pack, what became of everyone, and what they did toward their titles, for the
 // accounts to keep (`server/accounts/earnings.ts`).
 
+import { acceptSample, type Observation } from '../../shared/commandSample.ts';
+import { type Drill, validDrill } from '../../shared/commanders.ts';
 import { After, type Evidence } from '../../shared/war/aftermath.ts';
 import { pilotPayment, type PilotPayment, type PilotResult, type PilotPad } from '../../shared/crew/commandPayment.ts';
 import { returnedPack } from './missionIssue.ts';
@@ -17,6 +19,8 @@ import { type Planned, RELAY_POST, type Start, type Told } from '../../shared/ro
 export interface Result extends PilotResult {
   /** Mask of AI seats the rules can currently hand to a player. */
   readonly joinable?: number;
+  /** Autonomous pads that actually used a drill, never a human controller. */
+  readonly drilled?: number;
   /** A completed hunt in the actual sortie. An older or fallback sweep supplies no confirmation. */
   readonly targetKilled?: boolean;
   readonly engineers?: boolean;
@@ -33,6 +37,10 @@ export interface Result extends PilotResult {
 export interface Gone extends PilotPad {
   readonly relief?: string;
   readonly cargoKeys?: readonly string[];
+  readonly plan?: number;
+  readonly backup?: number;
+  readonly reserve?: number;
+  readonly drill?: Drill;
 }
 /** Who a commander was as they went down, and when they were there. */
 export interface Went {
@@ -50,7 +58,13 @@ export interface Paid extends Went, PilotPayment {
   /** Same order as relief. The room can distinguish a visitor's soldier from every other foreign pad. */
   readonly reliefPads?: readonly number[];
   readonly credits: number;
-  readonly reliefPay?: readonly (PilotPayment & { readonly pilot: string; readonly pad: number })[];
+  readonly reliefPay?: readonly (PilotPayment & {
+    readonly pilot: string;
+    readonly pad: number;
+    readonly regrouped?: boolean;
+    readonly samples?: Observation[];
+    readonly drill?: Drill;
+  })[];
   /** What they did there, where they were there for its end. */
   readonly deeds?: Deeds;
 }
@@ -79,7 +93,32 @@ export function payOf(
       const label = 'Squadmate ' + (index + 1);
       return { ...one, name: label, call: label };
     });
-    return [{ pilot, pad, ...payment, sortie: { ...payment.sortie, team: own } }];
+    // A bit only attests that this specific pad triggered its rule. Look the rule up in the
+    // frozen launch roster, not today's briefing or a player's own debrief.
+    const { drill, plan, backup, reserve } = team[pad]!;
+    const samples = result.team.flatMap(({ sample }, actor) => {
+      const observation = acceptSample(sample, pad, actor, plan, backup, reserve);
+      return observation ? [observation] : [];
+    });
+    const regrouped = result.team[pad]?.regrouped;
+    const mask = result.drilled ?? 0;
+    const used = Number.isSafeInteger(mask) && mask > 0 && mask < 1 << team.length && (mask & (1 << pad)) !== 0;
+    return [
+      {
+        pilot,
+        pad,
+        ...(samples.length && { samples }),
+        ...(used &&
+          validDrill(drill) && {
+            drill,
+            ...(drill.when === 'separated' &&
+              drill.act === 'regroup' &&
+              typeof regrouped === 'boolean' && { regrouped }),
+          }),
+        ...payment,
+        sortie: { ...payment.sortie, team: own },
+      },
+    ];
   });
   return {
     ...went,

@@ -292,3 +292,24 @@ test('radio opt-out prunes delayed AI lines while preserving human messages and 
     pilot: 'p9',
   });
 });
+
+test('local radio controls use the active Company channel without consuming the text draft', () => {
+  const { book, asks } = start({ ...court, here: 'mission', session: 9 });
+  const line = { ...one, name: '[AI] Voss', pilot: 'p1' };
+  book.heard({ kind: 'chatAnswer', ask: 1, answer: { ...crew, lines: [line] } });
+  book.room.draft = 'Keep this draft';
+  book.radio('report');
+  assert.deepEqual(asks.at(-1), { kind: 'chat', ask: 2, channel: 'company', scope: 'company', localAir: 'report' });
+  book.heard({ kind: 'chatAnswer', ask: 2, answer: 'Radio check queued locally.' });
+  assert.equal(book.room.draft, 'Keep this draft');
+  assert.equal(book.room.message, 'Radio check queued locally.');
+  book.moderate('one', 'mute');
+  assert.deepEqual(asks.at(-1)?.airMute, { name: '[AI] Voss', muted: true, session: 9 });
+  book.airMute(line.name, false);
+  assert.deepEqual(asks.at(-1)?.airMute, { name: '[AI] Voss', muted: false, session: 9 });
+  const old = asks.length;
+  book.changed(court);
+  book.radio('report');
+  assert.equal(asks.length, old);
+  assert.ok(asks.every((ask) => !ask.text));
+});

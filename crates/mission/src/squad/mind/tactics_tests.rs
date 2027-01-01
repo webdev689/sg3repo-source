@@ -340,7 +340,16 @@ fn memory_changes_fire_and_formation_but_never_overrides_a_mark_or_hold() {
     before.mates[0].soldier.role = Some(Role::Scout);
     assert_eq!(pick(&run), Some(near));
     let mut squad = run.squad.take().unwrap();
-    let orders = Tactics { style: Style::Guard, caution: 80, resolve: 42, rescue: 90, focus: 50 };
+    let orders = Tactics {
+        priority: 0,
+        plans: [0; 3],
+        style: Style::Guard,
+        caution: 80,
+        resolve: 42,
+        rescue: 90,
+        focus: 50,
+        drill: None,
+    };
     squad.mates[0].soldier.tactics = Some(orders);
     assert_eq!(squad.pick(&run, 0), Some(danger));
     let guard = squad.goal(&run, 0, None);
@@ -365,10 +374,23 @@ fn two_equally_trained_volunteers_change_places_after_a_loss() {
         for mate in &mut squad.mates {
             mate.soldier.role = Some(Role::Scout);
         }
-        squad.mates[1].soldier.tactics =
-            Some(Tactics { style: Style::Support, caution: 50, resolve: 50, rescue, focus: 50 });
+        squad.mates[1].soldier.tactics = Some(Tactics {
+            priority: 0,
+            plans: [0; 3],
+            style: Style::Support,
+            caution: 50,
+            resolve: 50,
+            rescue,
+            focus: 50,
+            drill: None,
+        });
         run.drop_player();
         step(&mut run, 1);
         assert_eq!(run.squad.as_ref().unwrap().mates[expected].errand, Some(0));
     }
 }
+
+#[path = "drill_tests.rs"]
+mod drill_tests;
+#[path = "learning_tests.rs"]
+mod learning_tests;

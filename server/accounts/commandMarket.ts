@@ -1,5 +1,6 @@
 // All orders are chosen on the server from the crew's own current board. Daily offers, quotas, standing,
 // currencies, registered serials and storage are the same ones the Court checks for a human commander.
+import type { Habits } from './commandHabits.ts';
 import { isSupplyKind, gearLimit } from '../../shared/cargo.ts';
 import { isPart, isScrap, resale, spareCargo, vessel, type Material } from '../../shared/crew/cargo.ts';
 import { crateKey, requests } from '../../shared/crew/factionDesk.ts';
@@ -248,10 +249,10 @@ function hasSurplus(crew: Roster) {
 }
 
 /** A bounded visit to the Court. Try owned gear first, then bid only on real improvements. */
-export function provision(crew: Roster, role: Role, now: number, preferred?: string, reserve = 0) {
+export function provision(crew: Roster, role: Role, now: number, preferred?: string, reserve = 0, habits?: Habits) {
   if (!crew.faction || now < (crew.market?.lastPurchase ?? 0)) return;
   const floor = Math.max(0, reserve);
-  equipCrew(crew, role, preferred);
+  equipCrew(crew, role, preferred, habits);
   const opened = deliveries(crew, now);
   tidy(crew, preferred);
   improveCrew(crew, floor, preferred);
@@ -269,5 +270,5 @@ export function provision(crew: Roster, role: Role, now: number, preferred?: str
     purchased ||
     [...ordered].some((kind) => !['sale', 'exchange', 'material', 'throwable', 'reserve'].includes(kind))
   )
-    equipCrew(crew, role, preferred);
+    equipCrew(crew, role, preferred, habits);
 }

@@ -56,7 +56,8 @@ export function comradeReport(
         pilot,
         ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
         ...note,
-        ...(payment !== undefined && note.result && { result: { ...note.result, payment } }),
+        ...(payment &&
+          note.result && { result: { ...note.result, ...(payment.drill && { drill: payment.drill }), payment } }),
         encounter: encounter(game, sortie, visitor),
       },
     ];

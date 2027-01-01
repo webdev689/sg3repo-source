@@ -338,6 +338,7 @@ impl Run {
                 return;
             }
         };
+        let before = self.host[index].hp;
         if let Some(shot) = shot {
             let Some(power) = self.armory_hit(shot, index, best.dist) else {
                 self.hit = 0.;
@@ -371,6 +372,7 @@ impl Run {
             };
             self.bullet_hit(index, gun, dmg, best.part, [x, y, z]);
         }
+        self.record_contact(index, before);
     }
 
     /// Find the nearest hull before choosing the length of an empty tracer. Check the entire

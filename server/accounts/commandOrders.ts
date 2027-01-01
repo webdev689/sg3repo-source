@@ -28,7 +28,18 @@ export function orders(person: Pilot, bond?: Connection): Tactics | undefined {
     else if (resolve < 65 || caution > 45) style = 'Steady';
   } else if (trust >= 22 && rescue >= 65) style = 'Support';
   else if (resolve >= 75 && caution < 45) style = 'Press';
-  return { style, resolve, caution, rescue, focus };
+  return {
+    style,
+    resolve,
+    caution,
+    rescue,
+    focus,
+    ...(field.priority && { priority: field.priority }),
+    ...(field.drill && { drill: field.drill }),
+    ...(!field.drill && field.backup && { backup: field.backup }),
+    ...(!field.drill && field.reserve && { reserve: field.reserve }),
+    ...(!field.drill && field.plan && { plan: field.plan }),
+  };
 }
 
 // Recruitment uses the current party, including the last reservation in this same pass.

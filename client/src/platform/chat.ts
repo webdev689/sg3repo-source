@@ -11,6 +11,7 @@ export interface ChatState {
   readonly session?: number;
   readonly company: boolean;
   readonly radio?: boolean;
+  readonly deployedRadio?: boolean;
   readonly blocked: readonly string[];
 }
 
@@ -19,6 +20,8 @@ export interface ChatAsk {
   readonly ask: number;
   readonly channel: ChatChannel;
   readonly scope?: string;
+  readonly localAir?: string;
+  readonly airMute?: { name: string; muted: boolean; session: number };
   readonly text?: string;
   readonly id?: string;
   readonly block?: string;

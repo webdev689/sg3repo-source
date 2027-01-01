@@ -1,0 +1,205 @@
+import { mechanismLine } from './commandMechanism.ts';
+// Account-private Company. These notes follow a specific player and a specific
+// pilot across watches. The public career never sees this state.
+import type { Pilot } from '../../shared/commanders.ts';
+import type { Thread } from './commandDialogue.ts';
+import type { Db } from './database.ts';
+import {
+  attributed,
+  converse,
+  exchange,
+  initiate,
+  notebook,
+  validNotebook,
+  type Notebook,
+  type Thought,
+} from './commandOpen.ts';
+import { preferCasual } from './commandCasual.ts';
+import { messageFor } from './reasoning/memory12.ts';
+import { HOUR } from './limits.ts';
+
+const DAY = HOUR * 24;
+const factQuestion =
+  /^(?:(?:hey|wait|so|and|but|ok|actually|no|nah|tell me|remind me)[, ]+)*(?:what (?:is|are|does|can|do you know about)|what's|can |is (?:a |an |the |it )|are |does |which |who told you|where did you (?:learn|hear)|what do you call|if i say|when i say|by |forget our (?:conversation|chats)|clear (?:your |our )?(?:notebook|chat memory))\b/;
+const field =
+  /\b(?:mission|recruit|deployment|drill|alloy|stratagem|ordnance|extract(?:ion)?|revive|combat|planet|crew|ship|vessel|front|squad|hard|brutal|grim|medic|pinned|rally|wingmate|foundry|weapon|faction|gear|credits|armor|discovery|last (?:run|drop)|our plan|lesson|who are you|who do you trust|what have you learned|your (?:role|specialty|career|rank|plans?|level|record|stats|job)|are you (?:real|human|a (?:bot|player|commander)|an? ai))\b/;
+const promptOnly =
+  /^(?:yes|no|no thanks|deal|i agree|accept|decline|cancel|i promise|i will|agreed|sure|do it|nevermind|never mind)[ .?!]*$/;
+export const clearNotebook =
+  /^(?:forget (?:everything|me|all (?:of )?(?:this|it)|our (?:conversations?|chats?)|what i told you)|clear (?:my |our |your )?(?:chat memory|notebook|memory|chat history|history|chat))[.! ]*$/;
+export function privateChoice(line: string, previous: Thread | undefined, topic: string | undefined) {
+  if (clearNotebook.test(line)) return true;
+  if (previous?.draft || previous?.invite || previous?.plan?.state === 'asked') return false;
+  if (previous?.topic !== 'open' && promptOnly.test(line)) return false;
+  if (topic === 'trials') return false;
+  // A valid, explicit handoff can include field vocabulary such as "wingmate".
+  if (messageFor(line)) return true;
+  if (
+    /^(?:(?:a |leave a )?(?:message|memo|note) for (?:the )?(?:next |other )?(?:crew|team|pilot|commander|wingmate|squad)\b|(?:who|what|where|did|was|is|someone) .{0,85}\b(?:message|memo|crew note)\b)/.test(
+      line,
+    )
+  )
+    return true;
+  if (!topic || mechanismLine(line)) return true;
+  if (
+    previous?.topic === 'open' &&
+    /^(?:(?:but|and|ok|then|so) )?(why|who told you|how come|what else|tell me more|what about (it|that|you)|you sure|who taught you that|what did i say|where did you hear that)[.?! ]*$/.test(
+      line,
+    )
+  )
+    return true;
+  if (
+    previous?.topic !== 'open' &&
+    previous &&
+    /^(why|how come|what else|what about you|who told you|tell me more|go on|what if|yes|no|instead)\b/.test(line)
+  )
+    return false;
+  if (field.test(line)) return false;
+  if (
+    [
+      'instruction',
+      'learned',
+      'recruit',
+      'plan',
+      'cancel',
+      'recap',
+      'reviewRisk',
+      'reviewMood',
+      'reviewSource',
+      'roster',
+      'lesson',
+      'discovery',
+      'rescueReview',
+      'influence',
+      'intel',
+      'habit',
+      'observed',
+    ].includes(topic)
+  )
+    return false;
+  return (
+    /^(?:where (?:is|are|was|were|did)|where's|where'd|who (?:has|had|took|holds|moved|owns)|what happened to|what became of) (?:the |an? |that |those |my )/.test(
+      line,
+    ) ||
+    /^(?:compare |(?:what|how) .*(?:have in common|corresponds to|same role|point of failure|weak point)|tell me a story|let's roleplay|continue (?:the |our )?story|give me an analogy)/.test(
+      line,
+    ) ||
+    preferCasual(line) ||
+    factQuestion.test(line) ||
+    previous?.topic === 'open' ||
+    /\b(?:means|is a|are a|can be|used to|i mean|i call|joke|made up|made-up)\b/.test(line)
+  );
+}
+type Row = { pilot: string; body: string; revision: string; updated: number };
+interface Page {
+  pilot: string;
+  revision: string | null;
+  book: Notebook;
+}
+interface Change {
+  page: Page;
+  erase: boolean;
+}
+export interface Letter {
+  text: string;
+  thread: Thread;
+  changes: Change[];
+  peer: string | null;
+}
+async function read(database: Db, account: string, pilot: string, now: number): Promise<Page> {
+  const record = await database
+    .prepare('SELECT pilot,body,revision,updated FROM command_notebooks WHERE account_id=?1 AND pilot=?2')
+    .bind(account, pilot)
+    .first<Row>();
+  const revision = record?.revision ?? null;
+  if (record && record.updated > now - 180 * DAY && record.updated <= now) {
+    const body: unknown = JSON.parse(record.body);
+    if (validNotebook(body) && body.pilot === Number(pilot.slice(1))) return { pilot, revision, book: body };
+  }
+  return { pilot, revision, book: notebook() };
+}
+export async function privateLetter(
+  database: Db,
+  account: string,
+  now: number,
+  pilot: Pilot,
+  group: Pilot[],
+  prompt?: string,
+): Promise<Letter | undefined> {
+  const day = Math.floor(now / DAY),
+    id = Number(pilot.id.slice(1));
+  const page = await read(database, account, pilot.id, now);
+  if (prompt === undefined && (!page.revision || (!page.book.turns && !page.book.facts.facts.length))) return;
+  const opening = prompt === undefined ? initiate(page.book, id, day) : undefined;
+  if (prompt === undefined && !opening) return;
+  const response: Thought = opening ? { kind: 'question', text: opening } : converse(page.book, id, day, prompt!);
+  const allowed = (n: number) => group.some((person) => person.id === 'p' + n);
+  const changes: Change[] = [{ page, erase: response.kind === 'forgot' }];
+  let peer: string | null = null;
+  // A private attachment is the only audience. Pass one structured proposition
+  // to one present wingmate. Never relay expressions, preferences or a transcript.
+  if (
+    prompt !== undefined &&
+    (response.kind === 'dispatch' ||
+      (page.book.domain === 'concept' && ['learn', 'correction'].includes(response.kind)))
+  ) {
+    const others = group.filter((person) => person.id !== pilot.id);
+    const target = others[(day + id + page.book.turns) % Math.max(1, others.length)];
+    if (target) {
+      const second = await read(database, account, target.id, now);
+      if (exchange(page.book, second.book, id, Number(target.id.slice(1)), day)) {
+        peer = target.id;
+        changes.push({ page: second, erase: false });
+      }
+    }
+  }
+  // A delivery receipt also names a pilot. Apply the same contact filter on
+  // future polls as we do when a wingmate names the source of a message.
+  const citation =
+    response.kind === 'dispatch'
+      ? peer
+      : response.source !== undefined && allowed(response.source)
+        ? 'p' + response.source
+        : undefined;
+  return {
+    text:
+      response.kind === 'dispatch'
+        ? peer
+          ? 'I passed your message to ' + group.find((person) => person.id === peer)!.name + '.'
+          : 'I kept the message in my notes. No copy went out.'
+        : attributed(response, allowed),
+    thread: { topic: 'open', depth: 1, ...(citation && { citation }) },
+    changes,
+    peer,
+  };
+}
+
+// Guard both notebook versions in the same write as the source, active seats,
+// preferences and audience. A losing poll must earn a new transmission before
+// it can advance memory. A note never lives on the visible radio row.
+export const unchangedNotes = `AND json_extract(?4,'$[0]')='attachment' AND json_extract(?4,'$[1]')=?1 AND ?5 IS NULL
+ AND NOT EXISTS (SELECT 1 FROM json_each(?19) AS saved
+    WHERE (SELECT revision FROM command_notebooks WHERE account_id=?1 AND pilot=saved.key) IS NOT saved.value
+       OR EXISTS (SELECT 1 FROM command_notebooks WHERE account_id=?1 AND pilot=saved.key AND updated>?2))
+ AND (?20 IS NULL OR (NOT EXISTS (SELECT 1 FROM command_contacts WHERE account_id=?1 AND pilot=?20 AND (bond='blocked' OR muted=1))
+    AND EXISTS (SELECT 1 FROM json_each(json_extract(?4,'$[2]')) WHERE json_extract(value,'$[0]')=?20)))`;
+export function revisions(letter: Letter) {
+  return JSON.stringify(Object.fromEntries(letter.changes.map(({ page }) => [page.pilot, page.revision])));
+}
+export function storeLetter(database: Db, account: string, now: number, radio: string, letter: Letter) {
+  return letter.changes.map(({ page, erase }) =>
+    erase
+      ? database
+          .prepare(
+            'DELETE FROM command_notebooks WHERE account_id=?1 AND pilot=?2 AND EXISTS (SELECT 1 FROM command_radio WHERE id=?3)',
+          )
+          .bind(account, page.pilot, radio)
+      : database
+          .prepare(
+            `INSERT INTO command_notebooks(account_id,pilot,revision,updated,body)
+ SELECT ?1,?2,?3,?4,?5 WHERE EXISTS (SELECT 1 FROM command_radio WHERE id=?3)
+ ON CONFLICT (account_id,pilot) DO UPDATE SET revision=excluded.revision,updated=excluded.updated,body=excluded.body`,
+          )
+          .bind(account, page.pilot, radio, now, JSON.stringify(page.book)),
+  );
+}

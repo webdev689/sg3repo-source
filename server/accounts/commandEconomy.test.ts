@@ -10,6 +10,7 @@ import { sweep } from './housekeeping.ts';
 import { HOUR } from './limits.ts';
 import { pay } from './earnings.ts';
 import { identity, population, startWatch, nameOf } from './commandPopulation.ts';
+import { decide, teach } from './commandLearning.ts';
 import { issue } from './commandLaunch.ts';
 import { returnedPay } from './commandReturns.ts';
 import { comradeReport } from './commandRecords.ts';
@@ -46,6 +47,8 @@ test('Voss brings the same soldier and kit through a contested issue, room pay, 
   const index = fleet.findIndex((_unused, id) => nameOf(id) === 'Voss');
   const pilot = 'p' + index;
   const hour = Math.floor(now / HOUR);
+  const drill = { when: 'pinned', act: 'flank', by: 'any', then: 'none' } as const;
+  teach(index, fleet[index]!, drill, hour);
   await database
     .prepare('INSERT INTO command_population(id,hour,body) VALUES (1,?1,?2)')
     .bind(hour, JSON.stringify(fleet))
@@ -63,6 +66,7 @@ test('Voss brings the same soldier and kit through a contested issue, room pay, 
   };
   const [first, second] = await Promise.all([relief(database, id, now), relief(database, id, now)]);
   assert.equal(first.length, 1);
+  assert.deepEqual(first[0]!.tactics?.drill, drill);
   assert.deepEqual(first[0]!.issued, second[0]!.issued);
   assert.equal(await rows('command_vessels'), 1);
   const before = await read();
@@ -112,6 +116,7 @@ test('Voss brings the same soldier and kit through a contested issue, room pay, 
   const visitor = {
     ...own,
     pilot,
+    drill,
     pad: 1,
     sortie: {
       ...own.sortie,
@@ -200,6 +205,7 @@ test('Voss brings the same soldier and kit through a contested issue, room pay, 
   delete landed.intake;
   assert.deepEqual(await read(), landed);
   assert.equal(next[index]!.bank, landed.crew.credits);
+  assert.equal(decide(index, next[index]!, hour + 1)?.wins, 1);
   assert.equal(next[index]!.xp, fleet[index]!.xp + own.sortie.credits);
   assert.equal(next[index]!.sorties, fleet[index]!.sorties + 1);
   assert.equal(next[index]!.hold, undefined);

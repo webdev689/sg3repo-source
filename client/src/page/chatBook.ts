@@ -30,7 +30,7 @@ export class ChatRoom {
   }
   get busy() {
     const ask = this.pending;
-    return !!(ask?.text || ask?.block || ask?.id);
+    return !!(ask?.text || ask?.localAir !== undefined || ask?.block || ask?.id);
   }
 }
 
@@ -125,6 +125,7 @@ export class ChatBook {
     if (!line || line.name === this.state?.self || !this.visible(line)) return;
     if (action === 'mute') {
       this.muted.add(line.name);
+      this.airMute(line.name, true);
       this.prune();
       this.room.message = `Muted ${line.name} for this session.`;
       return;
@@ -132,7 +133,21 @@ export class ChatBook {
     this.act(action === 'block' ? { block: line.name, ...(line.pilot && { pilot: line.pilot }) } : { id });
   }
 
-  private act(action: { text: string } | { id: string } | { block: string; pilot?: string }) {
+  radio(verb: string) {
+    if (this.channel !== 'company' || this.state?.here !== 'mission') {
+      this.room.message = 'Radio requires an active Company mission.';
+      return;
+    }
+    this.act({ localAir: verb });
+  }
+
+  airMute(name: string, muted: boolean) {
+    const session = this.state?.session;
+    if (session === undefined || !name.startsWith('[AI] ')) return;
+    this.post({ kind: 'chat', ask: 0, channel: this.channel, airMute: { name, muted, session } });
+  }
+
+  private act(action: { localAir: string } | { text: string } | { id: string } | { block: string; pilot?: string }) {
     const { room, channel } = this;
     if (room.busy || !room.feed || channelReason(this.state, channel)) return;
     // A write supersedes a read in flight, so a delayed poll cannot remove a sent message.
@@ -157,7 +172,7 @@ export class ChatBook {
     if (typeof answer === 'string') {
       if (expired) return this.expire(answer);
       if (reset) this.rooms[channel] = new ChatRoom();
-      if (sent.text || sent.block || sent.id) this.rooms[channel].message = answer;
+      if (sent.text || sent.localAir !== undefined || sent.block || sent.id) this.rooms[channel].message = answer;
       else this.rooms[channel].readError = answer;
     } else if (answer === true) {
       if (sent.block && this.state) this.state = { ...this.state, blocked: [...this.state.blocked, sent.block] };

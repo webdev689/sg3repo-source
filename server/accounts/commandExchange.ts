@@ -1,6 +1,7 @@
 // A local exchange has at most three turns. Carry the subject across room polls, never another
 // player's message. Both ends are pilots the room can still see. No personal records enter here.
-import type { Pilot } from '../../shared/commanders.ts';
+import { readProcedure } from './commandLearning.ts';
+import { describeDrill, sameDrill, type Pilot, type Drill } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { roll } from './commandPopulation.ts';
 import { inclination, openQuestion, stance, type Issue } from './commandDeliberation.ts';
@@ -26,7 +27,11 @@ function debate(first: Pilot, second: Pilot, issue: Issue): Lines {
   return [openQuestion(first, issue), reply, ending];
 }
 
-function dialogue(first: Pilot, second: Pilot, channel: ChatChannel) {
+function sentence(rule: Drill) {
+  const phrase = describeDrill(rule);
+  return phrase[0]!.toUpperCase() + phrase.slice(1) + '.';
+}
+function dialogue(first: Pilot, second: Pilot, channel: ChatChannel, topic?: string) {
   const quiet = second.trait === 'Quiet';
   const bold = (second.mind?.nerve ?? (second.trait === 'Bold' ? 75 : 45)) >= 60;
   const close = first.mind?.friend === second.name || second.mind?.friend === first.name;
@@ -155,6 +160,36 @@ function dialogue(first: Pilot, second: Pilot, channel: ChatChannel) {
     ],
   };
   const pool = ['trade', 'route', 'pace', 'count', 'spare', 'run', 'nerves', 'debrief', 'tactics', 'lead', 'rescue'];
+  const saved = topic?.startsWith('drill/') ? readProcedure(topic.slice(6)) : undefined;
+  const drill = saved ?? first.mind?.field?.drill;
+  if (drill && (saved || !rival)) {
+    const subject = saved && topic ? topic : 'drill/' + JSON.stringify(drill);
+    const theirs = second.mind?.field?.drill;
+    const agree = theirs && sameDrill(theirs, drill);
+    choices[subject] = [
+      'try this. ' + sentence(drill),
+      agree
+        ? 'That’s how I’d do it.'
+        : theirs
+          ? 'My drill’s different. ' + sentence(theirs)
+          : 'What if we’re under fire?',
+      agree
+        ? 'Good. We’ll stick with that.'
+        : drill.act === 'rescue' && drill.then === 'cover'
+          ? 'We pin them down before anyone moves.'
+          : drill.act === 'rescue' && drill.then === 'regroup'
+            ? 'We close up before we go for them.'
+            : {
+                rescue: 'The rest of us keep firing while one goes in.',
+                hold: 'Make them come through our sights.',
+                cover: 'Keep them busy until the crew can move.',
+                flank: 'Make them turn. That gives the others a chance.',
+                regroup: 'No one gets cut off if we can help it.',
+                push: 'If we wait here they can keep us pinned.',
+              }[drill.act],
+    ];
+    pool.push(subject, subject, subject);
+  }
   if (giving || receiving) pool.push('mentor', 'mentor', 'mentor', 'mentor');
   if (sameWing || first.mind?.campaign?.circle === second.name || second.mind?.campaign?.circle === first.name)
     pool.push('strategy', 'lead', 'tactics');
@@ -182,7 +217,7 @@ export function exchange(
   topic?: string,
 ): { text: string; topic: string } {
   const [first, second] = phase === 1 ? [other, speaker] : [speaker, other];
-  const { choices, pool, close, rival } = dialogue(first, second, channel);
+  const { choices, pool, close, rival } = dialogue(first, second, channel, topic);
   const draw = roll(first.seed + second.seed * 11 + Math.floor(now / 60000));
   const usual = pool[draw % pool.length]!;
   const personal = rival ? (draw % 2 ? 'truce' : 'race') : close ? 'trust' : usual;

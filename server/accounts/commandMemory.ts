@@ -1,4 +1,5 @@
-import { challenges, type Connection } from '../../shared/commanders.ts';
+import { observations, type Observation } from '../../shared/commandSample.ts';
+import { challenges, type Connection, type Drill, validDrill } from '../../shared/commanders.ts';
 import type { Sent, Sortie } from '../../shared/crew/sortie.ts';
 import { crewRow } from '../../shared/crew/starfarer.ts';
 import { type Assignment, assignment, battlefield, location, recognition } from './commandEncounter.ts';
@@ -8,6 +9,9 @@ const day = 24 * HOUR;
 
 /** Only anonymized observations about that specific AI pad can affect a public career. */
 export interface PilotResult {
+  samples?: Observation[];
+  regrouped?: boolean;
+  drill?: Drill;
   level?: number;
   status: Sent['status'];
   aid: boolean;
@@ -32,11 +36,19 @@ export function pilotResult(raw: string | null): PilotResult | undefined {
   if (typeof aid !== 'boolean' || typeof rescued !== 'boolean' || typeof lastStand !== 'boolean') return;
   const order = assignment(report.order);
   const { region, primary } = report;
+  const samples = crewRow(report.payment) && observations(report.payment.samples);
   return {
     ...(order &&
       typeof region === 'string' &&
       location(region) &&
       typeof primary === 'boolean' && { order, region, primary }),
+    ...(samples && { samples }),
+    ...(crewRow(report.payment) &&
+      typeof report.payment.regrouped === 'boolean' &&
+      validDrill(report.drill) &&
+      report.drill.act === 'regroup' &&
+      report.drill.when === 'separated' && { regrouped: report.payment.regrouped }),
+    ...(validDrill(report.drill) && { drill: report.drill }),
     status,
     aid,
     rescued,

@@ -10,6 +10,9 @@ import { nameOf, type RecordOfService } from './commandPopulation.ts';
 import { disposition, rating, seedOf, type Temper } from './commandTemper.ts';
 
 const won = 1;
+export function fieldWon(flags: number) {
+  return !!(flags & won);
+}
 const wounded = 2;
 const replaced = 4;
 const left = 8;

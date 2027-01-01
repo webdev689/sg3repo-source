@@ -33,6 +33,12 @@ function hasCompany(ties: Ties | null) {
 
 /** One post per change of place or ties, never one per frame. Blocking here also updates Social. */
 export class ChatDesk {
+  localAir?: (verb: string) => string;
+  private readonly airMutes = new Set<string>();
+  hearAir(name: string) {
+    const label = '[AI] ' + name;
+    return this.revision === this.accounts.revision && !this.airMutes.has(label) && !this.ties?.blocked.includes(label);
+  }
   private readonly accounts: Pick<AccountLink, 'chat' | 'revision'>;
   private readonly social: Pick<SocialLink, 'ties' | 'ask'>;
   private readonly menus: (said: ChatState | ChatAnswer) => void;
@@ -52,6 +58,7 @@ export class ChatDesk {
     const { ties } = this.social;
     const same = this.here === here && this.location === location && this.below === below;
     if (same && this.revision === revision && this.ties === ties) return;
+    if (this.revision !== revision) this.airMutes.clear();
     if (this.revision !== -1 && this.revision !== revision) this.stale = this.ties;
     [this.here, this.location, this.below, this.revision, this.ties] = [here, location, below, revision, ties];
     const current = ties === this.stale ? null : ties;
@@ -68,6 +75,9 @@ export class ChatDesk {
       self: current?.username ?? '',
       company: hasCompany(current),
       ...(current?.watch?.radio === false && { radio: false }),
+      ...(here === 'mission' &&
+        current?.watch?.radio &&
+        current.watch.deployed?.some((pilot) => !blocked.includes('[AI] ' + pilot.name)) && { deployedRadio: true }),
       blocked,
     });
   }
@@ -82,6 +92,14 @@ export class ChatDesk {
   }
 
   private async answer(choice: ChatAsk): Promise<void> {
+    if (choice.airMute !== undefined) {
+      const { name, muted, session } = choice.airMute;
+      if (session === this.accounts.revision && name.startsWith('[AI] ')) {
+        if (muted) this.airMutes.add(name);
+        else this.airMutes.delete(name);
+      }
+      return;
+    }
     const { ask, block } = choice;
     const { revision } = this.accounts;
     const reject = (answer: string, reset = false): ChatAnswer => ({ kind: 'chatAnswer', ask, answer, reset });
@@ -89,6 +107,13 @@ export class ChatDesk {
       return this.menus(reject('Open chat again after signing in.', true));
     if (choice.channel === 'company' ? !hasCompany(this.ties) : choice.channel !== this.here)
       return this.menus(reject('This channel is unavailable here.', true));
+    if (choice.localAir !== undefined) {
+      const answer =
+        this.here === 'mission' && choice.channel === 'company' && this.localAir
+          ? this.localAir(choice.localAir)
+          : 'Radio requires an active Company mission.';
+      return this.menus(reject(answer));
+    }
     try {
       const target = block?.startsWith('[AI] ') ? choice.pilot : undefined;
       if (block?.startsWith('[AI] ') && !target) return this.menus(reject('Commander no longer present.'));

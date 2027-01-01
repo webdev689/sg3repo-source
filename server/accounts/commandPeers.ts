@@ -1,3 +1,4 @@
+import { readProcedure, study, teachPeer } from './commandLearning.ts';
 import type { PilotMind } from '../../shared/commanders.ts';
 import type { RecordOfService } from './commandPopulation.ts';
 import { feeling, rating, roll, type Temper } from './commandTemper.ts';
@@ -135,10 +136,16 @@ function passAlong(from: Temper, source: number, listener: Temper, other: number
   if (listener.heard) return;
   const story = from.stories.find(
     (item) =>
-      item.id !== other && hour - item.at <= 72 && ['won', 'helped', 'argued', 'reconciled'].includes(item.kind),
+      item.id !== other &&
+      item.id !== source &&
+      item.at <= hour &&
+      (item.kind !== 'lost' || !!item.site) &&
+      hour - item.at <= 72 &&
+      ['won', 'lost', 'helped', 'argued', 'reconciled'].includes(item.kind),
   );
   if (!story) return;
   listener.heard = { source, story };
+  if (story.kind === 'lost') return;
   const impression = bond(listener, story.id, hour);
   impression.respect = rating(impression.respect + (story.kind === 'argued' ? -3 : 3));
 }
@@ -196,6 +203,7 @@ export function witnessed(
     event === 'settled' ? 'reconciled' : event === 'objected' ? 'argued' : event === 'supplied' ? 'stocked' : 'drilled';
   recall(first, { at: hour, kind, id: other });
   recall(second, { at: hour, kind, id: index });
+  if (event === 'trained') study(records, index, other, hour);
 }
 
 // Each side evaluates the proposal. An agreement reserves the next watch both can fly,
@@ -260,6 +268,7 @@ function talk(records: RecordOfService[], index: number, other: number, hour: nu
   recall(first, { at: hour, kind, id: other });
   recall(second, { at: hour, kind, id: index });
   if (kind !== 'argued') {
+    study(records, index, other, hour);
     if (left.trust >= 50) passAlong(second, other, first, index, hour);
     if (right.trust >= 50) passAlong(first, index, second, other, hour);
   }
@@ -294,6 +303,7 @@ export function confer(records: RecordOfService[], roster: number[], hour: numbe
 }
 
 const radioSubjects = {
+  drill: 'compared field drills',
   mentor: 'talked about training the crew',
   debrief: 'compared notes after a run',
   strategy: 'weighed our options for the campaign',
@@ -322,7 +332,14 @@ const radioSubjects = {
 
 // Only the completion trigger supplies these events. Persist a known subject code, never a chat line.
 export function heardRadio(records: RecordOfService[], index: number, other: number, topic: string, hour: number) {
+  if (topic.startsWith('drill/')) {
+    const drill = readProcedure(topic.slice(6));
+    if (!drill) return;
+    teachPeer(records, index, other, hour, drill);
+    topic = 'drill';
+  } else if (topic === 'drill') study(records, index, other, hour);
   if (!Object.hasOwn(radioSubjects, topic)) return;
+  if (topic === 'mentor' || topic === 'tactics' || topic === 'rescue') study(records, index, other, hour);
   for (const [speaker, listener] of [
     [index, other],
     [other, index],
@@ -413,7 +430,9 @@ export function outlook(person: Temper, nameOf: (id: number) => string, hour: nu
           ? ' settled their differences.'
           : heard.story.kind === 'won'
             ? ' finished a run together.'
-            : ' talked through a rough patch.';
+            : heard.story.kind === 'lost'
+              ? ' had a rough run.'
+              : ' talked through a rough patch.';
     mind.rumor = 'I heard ' + nameOf(heard.source) + ' and ' + nameOf(heard.story.id) + news;
   }
   return mind;

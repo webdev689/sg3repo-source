@@ -552,6 +552,7 @@ impl Run {
                 squad.heading[squad.me as usize] = libm::atan2(me.vx, -me.vz);
             }
             squad.said = squad.said.filter(|line| run.t - line.born < SAYS);
+            squad.observe(run);
             squad.alert(run);
             squad.muster(run);
             squad.mates.len()

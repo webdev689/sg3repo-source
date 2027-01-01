@@ -1,5 +1,6 @@
 // These are preferences, not item grants. The same desk operations perform every change of ownership,
 // storage position and equipment. A gun's fittings, service and identity travel with its serial.
+import type { Habits } from './commandHabits.ts';
 import { isSupplyKind, splitBlocked, transferFit, type CargoItem } from '../../shared/cargo.ts';
 import type { Pilot } from '../../shared/commanders.ts';
 import {
@@ -92,7 +93,9 @@ export function wornScore(role: Role, kind: MeleeId | Protection, tier: number, 
 }
 
 // A primary goes to a permanent soldier before any spare is considered for a second slot.
-function arm(crew: Roster, role: Role, people: Applicant[]) {
+function arm(crew: Roster, role: Role, people: Applicant[], habits?: Habits) {
+  const rate = (gun: MarketWeapon, secondary: boolean) =>
+    gunScore(role, gun, secondary) + (!secondary && habits?.frame === 1 + ((gun.variant ?? 0) >> 1) ? 6 : 0);
   const used = new Set(
     people.flatMap((person) => (person.secondary ? [person.weapon, person.secondary] : [person.weapon])),
   );
@@ -107,11 +110,11 @@ function arm(crew: Roster, role: Role, people: Applicant[]) {
       const current = secondary ? person.secondary : person.weapon;
       const equipped = guns.find(({ weapon }) => weapon.id === current);
       if (equipped?.locked) continue;
-      let score = equipped ? gunScore(role, equipped.weapon, secondary) : -1;
+      let score = equipped ? rate(equipped.weapon, secondary) : -1;
       let selected: string | undefined;
       for (const { weapon, locked } of guns) {
         if (locked || used.has(weapon.id)) continue;
-        const value = gunScore(role, weapon, secondary);
+        const value = rate(weapon, secondary);
         if (value > score) {
           score = value;
           selected = weapon.id;
@@ -153,18 +156,25 @@ function wear(crew: Roster, role: Role, id: string) {
   }
 }
 
-function supplies(crew: Roster, role: Role, person: Applicant) {
+function supplies(crew: Roster, role: Role, person: Applicant, habits?: Habits) {
   const { id } = person;
   const stores = suppliesOf(crew.market);
   const preferred = utilityChoice[role];
+  const fitted = crew.guns.find((item) => item.id === person.weapon && !item.lost);
+  const pair =
+    fitted && typeof fitted.type === 'number' && habits?.frame === 1 + (fitted.type >> 1) ? habits.utility : undefined;
   const utility =
-    preferred === 'ammoCrate' ||
-    (preferred === 'medDrone' && stores.medDrone !== undefined) ||
-    (preferred === 'supportDrone' && stores.supportDrone !== undefined)
-      ? preferred
-      : role === 'Engineer'
+    pair === 1
+      ? 'medkit'
+      : pair === 2
         ? 'repairTool'
-        : 'medkit';
+        : preferred === 'ammoCrate' ||
+            (preferred === 'medDrone' && stores.medDrone !== undefined) ||
+            (preferred === 'supportDrone' && stores.supportDrone !== undefined)
+          ? preferred
+          : role === 'Engineer'
+            ? 'repairTool'
+            : 'medkit';
   if (utilityOf(person) !== utility) assignGear(crew, { id, utility });
   let best = throwableOf(person);
   let grade = gradeOf(person, stores, best) ?? -1;
@@ -234,9 +244,9 @@ function fit(crew: Roster, gun: string) {
   if (finish && isSkin(finish.kind)) modifyGear(crew, { kind: 'skin', gun, skin: finish.kind });
 }
 
-export function equipCrew(crew: Roster, role: Role, preferred?: string) {
+export function equipCrew(crew: Roster, role: Role, preferred?: string, habits?: Habits) {
   const people = readyCrew(crew, preferred);
-  arm(crew, role, people);
+  arm(crew, role, people, habits);
   const dress = crew.goods?.some(
     ({ kind, where, locked }) =>
       !locked &&
@@ -246,7 +256,7 @@ export function equipCrew(crew: Roster, role: Role, preferred?: string) {
   const modify = crew.goods?.some(({ kind, locked }) => !locked && (isPart(kind) || isSkin(kind)));
   for (const person of people) {
     if (dress) wear(crew, role, person.id);
-    supplies(crew, role, person);
+    supplies(crew, role, person, habits);
     pack(crew, person);
     if (!modify) continue;
     fit(crew, person.weapon);

@@ -4,7 +4,7 @@
 
 mod field;
 mod tactics;
-pub(crate) use tactics::{Style, Tactics};
+pub(crate) use tactics::{Drill, Responder, Response, Signal, Style, Tactics};
 
 use crate::json::{Value, Writer};
 use crate::maths::clamp;

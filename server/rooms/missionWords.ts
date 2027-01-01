@@ -162,6 +162,10 @@ export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly S
           ...(secondaryHeld && { secondaryHeld }),
           ...(down && { down }),
           cargoKeys: pack?.items.map(({ id }) => id) ?? [],
+          ...(soldier.relief.tactics?.backup && { backup: soldier.relief.tactics.backup }),
+          ...(soldier.relief.tactics?.reserve && { reserve: soldier.relief.tactics.reserve }),
+          ...(soldier.relief.tactics?.plan && { plan: soldier.relief.tactics.plan }),
+          ...(soldier.relief.tactics?.drill && { drill: { ...soldier.relief.tactics.drill } }),
           relief: soldier.relief.id,
         };
       }

@@ -1,3 +1,4 @@
+import { validPlan } from './commandPlan.ts';
 import type { Foundry } from './armory.ts';
 
 export const POPULATION = 500;
@@ -5,8 +6,19 @@ export function validPilot(value: unknown): value is string {
   return typeof value === 'string' && /^p(?:0|[1-9]\d{0,2})$/.test(value) && Number(value.slice(1)) < POPULATION;
 }
 
+// Mission calls use the deployed doctrine first. A later refit must not
+// rewrite the tactics a pilot took into this mission.
+export function fieldStyleOf(deployed: { style?: string | undefined } | undefined, pilot?: Contact) {
+  return deployed?.style ?? pilot?.approach?.style ?? pilot?.mind?.field?.style;
+}
+
 export const fieldStyles = ['Guard', 'Flank', 'Support', 'Press', 'Steady'] as const;
 export interface FieldDoctrine {
+  plan?: number;
+  backup?: number;
+  reserve?: number;
+  priority?: number;
+  drill?: Drill;
   style: (typeof fieldStyles)[number];
   reason: string;
   resolve: number;
@@ -18,13 +30,52 @@ export interface FieldDoctrine {
   history?: string[];
 }
 
-export type Tactics = Pick<FieldDoctrine, 'style' | 'resolve' | 'caution' | 'rescue' | 'focus'>;
+// The room needs the agreed rule, never the speaker or the conversation that taught it.
+export interface Drill {
+  when: 'down' | 'pinned' | 'separated' | 'extract';
+  act: 'rescue' | 'cover' | 'regroup' | 'flank' | 'hold' | 'push';
+  by: 'nearest' | 'medic' | 'any';
+  then: 'cover' | 'regroup' | 'none';
+}
+
+export function validDrill(value: unknown): value is Drill {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length !== 4) return false;
+  const { when, act, by, then } = value as Drill;
+  if (!['down', 'pinned', 'separated', 'extract'].includes(when)) return false;
+  if (act === 'rescue')
+    return when === 'down' && ['nearest', 'medic', 'any'].includes(by) && ['cover', 'regroup', 'none'].includes(then);
+  return (
+    by === 'any' &&
+    then === 'none' &&
+    (['cover', 'regroup', 'hold'].includes(act) || (when !== 'down' && (act === 'flank' || act === 'push')))
+  );
+}
+
+export function sameDrill(first: Drill, second: Drill) {
+  return first.when === second.when && first.act === second.act && first.by === second.by && first.then === second.then;
+}
+
+export type Tactics = Pick<
+  FieldDoctrine,
+  'style' | 'resolve' | 'caution' | 'rescue' | 'focus' | 'drill' | 'plan' | 'priority' | 'backup' | 'reserve'
+>;
 
 export function validTactics(value: unknown): value is Tactics {
   if (!value || typeof value !== 'object') return false;
   const plan = value as Tactics;
   return (
     fieldStyles.includes(plan.style) &&
+    (plan.priority === undefined || (Number.isInteger(plan.priority) && plan.priority >= 1 && plan.priority <= 7)) &&
+    (plan.plan === undefined || (validPlan(plan.plan) && plan.drill === undefined)) &&
+    (plan.backup === undefined ||
+      (plan.plan !== undefined && validPlan(plan.backup) && (plan.plan & 4095) !== (plan.backup & 4095))) &&
+    (plan.reserve === undefined ||
+      (plan.plan !== undefined &&
+        plan.backup !== undefined &&
+        validPlan(plan.reserve) &&
+        (plan.plan & 4095) !== (plan.reserve & 4095) &&
+        (plan.backup & 4095) !== (plan.reserve & 4095))) &&
+    (plan.drill === undefined || validDrill(plan.drill)) &&
     [plan.resolve, plan.caution, plan.rescue, plan.focus].every((n) => Number.isInteger(n) && n >= 0 && n <= 100)
   );
 }
@@ -161,4 +212,20 @@ export interface Watch {
   leader: boolean;
   hosted?: boolean;
   note: string;
+}
+
+const occasions = {
+  down: 'when someone goes down',
+  pinned: 'when pinned',
+  separated: 'when separated',
+  extract: 'at extraction',
+};
+const moves = { cover: 'give cover', regroup: 'regroup', flank: 'flank', hold: 'hold position', push: 'push forward' };
+const roles = { nearest: 'nearest', medic: 'medic', any: 'one of us' };
+const backup = { cover: 'suppress first', regroup: 'regroup first', none: 'go straight in' };
+
+export function describeDrill(drill: Drill) {
+  if (drill.act !== 'rescue') return moves[drill.act] + ' ' + occasions[drill.when];
+  const pinned = drill.then === 'none' ? '' : ', ' + backup[drill.then] + ' if pinned';
+  return roles[drill.by] + ' rescues, others cover' + pinned;
 }

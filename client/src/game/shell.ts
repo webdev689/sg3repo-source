@@ -1,5 +1,5 @@
 // Maps controls, menus and sound hooks to the mission clock. controls.ts reads input, and the room applies changes.
-import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
+import { turnView } from './seatControls.ts';
 import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
@@ -8,13 +8,13 @@ import { CLOSE_CARGO } from '../../../shared/fieldCargo.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
 import { CommanderSelect } from './commanderSelect.ts';
+import { MissionAir } from './missionAir.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
 import { mountOf } from '../mission/mount.ts';
 import { Wrist, type WristKey } from '../mission/wrist.ts';
 import { turn } from '../mission/crew/native.ts';
 import type { Finger } from '../mission/scene/frame.ts';
-import { angle, clamp } from '../mission/scene/shared.ts';
 import { fieldEffects } from '../platform/fieldEffects.ts';
 import { handOf } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -42,6 +42,7 @@ type Route = Menu['kind'];
 type Opened = Exclude<Route, 'commanders' | 'outcome'>;
 
 export class Shell {
+  readonly air = new MissionAir();
   private dialogue = new OrbitDialogue();
   private music = new ThreatMusic();
   private readonly tracks = new SoundTracks((command) => this.out.score(command));
@@ -173,6 +174,7 @@ export class Shell {
     this.resetInput();
     this.speech.stop();
     this.dialogue = new OrbitDialogue();
+    this.air.reset();
     this.music = new ThreatMusic();
     this.wrist.reset();
     this.mapButtons.clear();
@@ -194,7 +196,10 @@ export class Shell {
     }
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const finished = events.some((event) => event.kind === 'finish');
-    const said = finished ? null : this.dialogue.read(run, this.wrist.active, events, behind);
+    const field = finished ? null : this.dialogue.read(run, this.wrist.active, events, behind);
+    if (finished || behind) this.air.reset();
+    const extra = finished || behind ? null : this.air.read(run, !!field?.note || this.wrist.active || !!this.route);
+    const said = extra ?? field;
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
     if (cue && !run.dead && !run.paused) this.tracks.effect(this.run, cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
@@ -590,10 +595,6 @@ export class Shell {
   }
 
   turn(yaw: number, pitch: number): void {
-    const phase = this.run && rescueStep(this.run);
-    const facing = this.facing();
-    if (!facing || (phase && !rescueCanMove(phase))) return;
-    const [down, up] = (this.run && mountOf(this.run)?.tilt) ?? [-1.28, 1.26];
-    this.look = [angle(facing.yaw + yaw), clamp(facing.pitch - pitch, down, up)];
+    turnView(this, yaw, pitch);
   }
 }

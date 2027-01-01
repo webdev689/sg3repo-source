@@ -77,7 +77,7 @@ export interface SeenState {
       readonly seat?: number;
       readonly away?: boolean;
       readonly automated?: boolean;
-      readonly p: { readonly x: number; readonly most: number };
+      readonly p: { readonly x: number; readonly z: number; readonly most: number };
     }[];
   };
 }

@@ -431,6 +431,23 @@ test('each visiting pilot recovers only their pack, rescues and gun history on a
   assert.equal(payOf(flight, { ...viewer, there: false }, done).reliefPay, undefined);
 });
 
+test('only a confirmed pad returns its frozen procedure and none enters the human sortie', () => {
+  const drill = { when: 'down', act: 'rescue', by: 'nearest', then: 'cover' } as const;
+  const crew = team.map((one, pad) =>
+    pad % 2 ? { ...one, seat: -2 - pad, relief: 'p' + pad, cargoKeys: [], drill } : one,
+  );
+  const seen = (drilled: number) => {
+    const flight = { ...flown, team: crew, result: { ...result, drilled } };
+    const receipt = payOf(flight, { seat: 0, there: true, went }, done);
+    assert.doesNotMatch(JSON.stringify(receipt.sortie), /drill|nearest/);
+    return receipt.reliefPay!.map((record) => record.drill);
+  };
+  assert.deepEqual(seen(2), [drill, undefined]);
+  assert.deepEqual(seen(8), [undefined, drill]);
+  assert.deepEqual(seen(10), [drill, drill]);
+  for (const mask of [0, -1, 1, 4, 2.5, 18, 2 ** 32 + 2]) assert.deepEqual(seen(mask), [undefined, undefined]);
+});
+
 test('a field breakdown follows its original serial even when two visitors both carried aboard-0', () => {
   const crew = team.map((one, pad) =>
     pad % 2
@@ -455,4 +472,33 @@ test('a field breakdown follows its original serial even when two visitors both 
     assert.deepEqual(pack.items, [{ ...item, id: 'field-scrap0-i' + pad }]);
   }
   assert.equal(item.id, 'field-scrap0-aboard-0');
+});
+
+test('witnessed human moves and local AI results reach only an eligible paid pilot, separately from mission success', () => {
+  const plan = 19 * 64 + 63 + (2 << 12) + (3 << 15);
+  const drill = { when: 'separated', act: 'regroup', by: 'any', then: 'none' } as const;
+  const crew = team.map((one, pad) =>
+    pad % 2 ? { ...one, seat: -2 - pad, relief: 'p' + pad, cargoKeys: [], ...(pad === 1 ? { plan } : { drill }) } : one,
+  );
+  const steps = 19 + (2 << 6) + (3 << 9);
+  const scores = result.team.map((one, pad) => ({
+    ...one,
+    ...(pad === 0
+      ? { sample: steps + (2 << 17) }
+      : pad === 1
+        ? { sample: steps + 4096 }
+        : pad === 3
+          ? { regrouped: true }
+          : {}),
+  }));
+  const issue = { ...flown, team: crew, result: { ...result, won: false, drilled: 8, team: scores } };
+  const receipt = payOf(issue, { seat: 0, there: true, went }, done);
+  assert.doesNotMatch(JSON.stringify(receipt.sortie), /sample|regrouped/);
+  assert.deepEqual(receipt.reliefPay![0]!.samples, [
+    { plan, sample: steps },
+    { plan, sample: steps + 4096 },
+  ]);
+  assert.equal(receipt.reliefPay![1]!.samples, undefined);
+  assert.equal(receipt.reliefPay![1]!.regrouped, true);
+  assert.equal(payOf({ ...issue, ended: false }, { seat: 0, there: true, went }, done).reliefPay, undefined);
 });

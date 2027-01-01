@@ -1,10 +1,14 @@
-import { challenges, type Connection, type Pilot, type Plan } from '../../shared/commanders.ts';
+import { challenges, type Connection, type Drill, type Pilot, type Plan } from '../../shared/commanders.ts';
 import type { ChatChannel } from '../../shared/chat.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
+import { asksToStay, weighReturn, type Exit } from './commandDeliberation.ts';
+import { refer, reflection, startsReflection } from './commandInference.ts';
+import { instruction } from './commandInstruction.ts';
+import { beginsInstruction } from './commandGrammar.ts';
 import { answerTo, intent } from './commandVoice.ts';
 import { ambition, chooseLine, confidence, detail, offer, proposed, reasonFor, recap, settle } from './commandTalk.ts';
 import { asksForCrew, cooperation, openCrew } from './commandCooperation.ts';
-import { discussion, returning, startsDiscussion } from './commandConversation.ts';
+import { asksForReturn, discussion, flightDetails, returning, startsDiscussion } from './commandConversation.ts';
 export { checkIn } from './commandConversation.ts';
 export { cooperation, type Cooperation } from './commandCooperation.ts';
 export { exchange } from './commandExchange.ts';
@@ -18,7 +22,17 @@ export interface Thread {
   seen?: number;
   plan?: Plan;
   invite?: string;
+  /** Pilot named as a source or a student. Recheck silence at both write and read. */
+  citation?: string;
   question?: string;
+  draft?: Partial<Drill>;
+  recent?: boolean;
+  exit?: Exit;
+  subject?: number;
+  when?: Drill['when'];
+  learn?: Drill;
+  /** An idea has a stable number. A hypothetical can specify just part of its situation. */
+  finding?: { plan: number; mask: number; value: number };
 }
 
 const subjects = [
@@ -79,7 +93,11 @@ const difficulty = (words: string) => {
 
 function subject(words: string) {
   const basic = intent(words);
-  if (basic === 'identity') return basic;
+  if (
+    basic === 'identity' ||
+    /^(?:hey[ ,]+)?(?:who (?:are|r) (?:you|u)|who(?:'s| is) (?:this|there)|introduce yourself)[?! .]*$/.test(words)
+  )
+    return 'identity';
   const extra = subjects.find(([, expression]) => expression.test(words))?.[0];
   if (extra) return extra;
   if (basic === 'remember' || basic === 'wait' || basic === 'bye') return basic;
@@ -88,7 +106,15 @@ function subject(words: string) {
 
 export const recognizes = (words: string) => {
   const line = normal(words);
-  return !!subject(line) || asksForCrew(line) || startsDiscussion(line);
+  return (
+    !!subject(line) ||
+    asksForCrew(line) ||
+    startsDiscussion(line) ||
+    beginsInstruction(line) ||
+    startsReflection(line) ||
+    asksForReturn(line) ||
+    asksToStay(line)
+  );
 };
 
 const explain =
@@ -131,12 +157,54 @@ export function converse(
   const line = normal(words);
   const bond = channel === 'company' ? connection : undefined;
   const depth = Math.min(99, (previous?.depth ?? 0) + 1);
+  const kind = subject(line);
+  if (kind !== 'identity') {
+    const lesson = instruction(person, line, previous, !!bond, depth);
+    if (lesson) return lesson;
+  }
+  const thought =
+    kind === 'identity'
+      ? undefined
+      : (weighReturn(person, line, previous, bond, depth) ??
+        flightDetails(line, previous, now, bond, depth) ??
+        reflection(person, now, line, previous, bond, depth));
+  const reply: { text: string; thread: Thread } | undefined =
+    thought ?? respond(person, now, line, channel, depth, kind, previous, bond);
+  if (reply && bond && reply.thread.subject === undefined) {
+    const index = refer(person, reply.thread.topic, reply.thread.episode);
+    if (index !== undefined) reply.thread.subject = index;
+  }
+  // A detour can keep the unfinished idea. Resuming always requires a new readback.
+  if (
+    reply &&
+    previous?.draft &&
+    bond &&
+    !reply.thread.plan &&
+    !['cancel', 'bye', 'pause', 'roster'].includes(reply.thread.topic)
+  )
+    reply.thread.draft = previous.draft;
+  return reply;
+}
+
+function respond(
+  person: Pilot,
+  now: number,
+  line: string,
+  channel: ChatChannel,
+  depth: number,
+  kind: ReturnType<typeof subject>,
+  previous?: Thread,
+  bond?: Connection,
+): { text: string; thread: Thread } | undefined {
   const pick = chooseLine(person, now, depth);
-  const say = (topic: string, text: string, extra: Partial<Pick<Thread, 'plan' | 'episode' | 'seen'>> = {}) => ({
+  const say = (
+    topic: string,
+    text: string,
+    extra: Partial<Pick<Thread, 'plan' | 'episode' | 'seen' | 'recent'>> = {},
+  ) => ({
     text,
     thread: { topic, depth, ...extra },
   });
-  const kind = subject(line);
   const more = !!previous && (explain.test(line) || next.test(line));
   const closed = bond?.outcome && previous?.plan?.state !== 'asked';
   const plan = closed ? undefined : (previous?.plan ?? bond?.promise);
@@ -226,7 +294,12 @@ export function converse(
           ? episodes.indexOf(bond.latest)
           : episodes.findIndex((text, index) => (!seek || seek.test(text)) && !(seen & (1 << index)));
       const memory = episodes[episode];
-      if (memory) return say(topic, memory, { episode, seen: seen | (1 << episode) });
+      if (memory)
+        return say(topic, memory, {
+          episode,
+          seen: seen | (1 << episode),
+          ...(memory === bond.latest && { recent: true }),
+        });
       if (seek) return say(topic, 'I don’t recall that happening on our runs.', { seen });
       if (!episodes.length)
         return say(

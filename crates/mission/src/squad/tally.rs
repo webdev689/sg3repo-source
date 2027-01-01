@@ -49,10 +49,10 @@ impl Cause {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Tally {
     /// All the health they lost, healed since or not, and how often they went down.
-    damage: f64,
+    pub(super) damage: f64,
     downs: u32,
-    shots: u32,
-    secondary_shots: u32,
+    pub(super) shots: u32,
+    pub(super) secondary_shots: u32,
     /// What last hit them.
     cause: Option<Cause>,
     /// Whom they brought back to their feet, a bit for each pad.
@@ -61,6 +61,13 @@ pub(super) struct Tally {
     bearer: Option<u32>,
     /// Whether they were for a time the only one on their feet.
     alone: bool,
+    /// A rule was selected while this pad was under autonomous control.
+    pub(super) drilled: bool,
+    pub(super) trial: super::mind::Trial,
+    pub(super) sample: u32,
+    pub(super) contact: (u32, f64),
+    pub(super) regrouped: Option<bool>,
+    pub(super) regroup: (u32, f64),
 }
 
 impl Squad {
@@ -116,6 +123,12 @@ impl Run {
     pub(super) fn count_fall(&mut self, slot: u32) {
         let stands = !self.fallen() && self.player.hp > 0.;
         if let Some(squad) = &mut self.squad {
+            let autonomous = if squad.me == slot {
+                squad.is_away(self.seat)
+            } else {
+                squad.mate(slot).is_some_and(|mate| !squad.played(mate))
+            };
+            squad.tally(slot).interrupted(self.t, autonomous);
             squad.count_down(slot, stands);
         }
     }
@@ -151,6 +164,15 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
+        let mut drilled = 0;
+        for (pad, tally) in squad.tallies.iter().enumerate() {
+            if tally.drilled {
+                drilled |= 1 << pad;
+            }
+        }
+        if drilled != 0 {
+            out.whole("drilled", drilled);
+        }
         if ended.is_none() && operation.exit().phase == Exit::Locked && !squad.last_stand() {
             let mut joinable = 0;
             for mate in &squad.mates {
@@ -216,6 +238,12 @@ impl Run {
 impl Squad {
     fn write_tally(&self, out: &mut Writer<'_>, slot: u32, kills: u32) {
         let tally = &self.tallies[slot as usize];
+        if let Some(success) = tally.regrouped {
+            out.flag("regrouped", success);
+        }
+        if tally.sample != 0 {
+            out.whole("sample", tally.sample);
+        }
         out.number("damage", tally.damage);
         out.whole("downs", tally.downs);
         out.whole("kills", kills);

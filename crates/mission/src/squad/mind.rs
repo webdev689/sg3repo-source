@@ -12,12 +12,15 @@ use crate::run::Run;
 use crate::tables::Kind;
 use alloc::vec::Vec;
 
+mod drills;
 mod goals;
+mod learning;
 mod steer;
 mod tactics;
 #[cfg(test)]
 mod tactics_tests;
 
+pub(super) use learning::Trial;
 use tactics::{Bound, Purpose};
 
 pub(super) use goals::beside;
@@ -92,6 +95,8 @@ pub(super) struct Mind {
     /// seconds since they got any nearer by either.
     nearest: [f64; 2],
     pub(super) balked: f64,
+    /// One short response to being pinned upon dispatch, never renewed by another hit.
+    pub(super) first: Option<(crate::soldier::Response, f64)>,
 }
 
 impl Mind {
@@ -120,6 +125,7 @@ impl Mind {
             patch_grade: 0,
             nearest: [f64::INFINITY; 2],
             balked: 0.,
+            first: None,
         }
     }
 
@@ -128,6 +134,7 @@ impl Mind {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
         self.bound = None;
+        self.first = None;
         self.trail.clear();
         (self.nearest, self.balked) = ([f64::INFINITY; 2], 0.);
     }
@@ -182,6 +189,10 @@ impl Mind {
             out.number("nearest", self.nearest[0]);
             out.number("nearestWay", self.nearest[1]);
             out.number("balked", self.balked);
+            if let Some((first, until)) = self.first {
+                out.whole("first", first as u32);
+                out.number("firstUntil", until);
+            }
         });
     }
 }

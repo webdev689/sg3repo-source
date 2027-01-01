@@ -1,7 +1,7 @@
 //! Short moves during a fight. Leave the actual order and navigation trail intact so that dodging a
 //! strike never cancels a position. Only test alternatives on a soldier's staggered observation tick.
 
-use super::{BACKS, ELBOW, Goal, LEASH, Mate, Order, RADIUS, Squad, apart};
+use super::{BACKS, ELBOW, Goal, LEASH, Mate, RADIUS, Squad, apart};
 use crate::conquest::{Conquest, Side};
 use crate::maths::{hypot, max};
 use crate::operation::Operation;
@@ -90,7 +90,7 @@ impl Squad {
         laden: bool,
     ) -> Option<Bound> {
         let mate = &self.mates[at];
-        let hold = matches!(mate.order, Order::Hold(_)) && goal.pad == Some(mate.slot);
+        let hold = goal.pad == Some(mate.slot);
         let here = mate.at();
         let distance = apart(here, goal.at);
         let existing = mate.mind.bound;

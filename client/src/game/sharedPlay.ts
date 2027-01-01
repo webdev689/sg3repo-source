@@ -1,6 +1,7 @@
 // A mission a room runs, as a page plays it. A Company's goes on whatever one player does, so the pause menu only takes
 // the player's hands off their soldier, and only leaving is leaving. One who is on it alone stops it: the room takes no
 // tick without them.
+import { fieldStyleOf } from '../../../shared/commanders.ts';
 import { type Start, toldOf } from '../../../shared/rooms/rally.ts';
 import type { SquadLink } from '../net/squadLink.ts';
 import type { SharedMission } from '../rules/company.ts';
@@ -41,7 +42,18 @@ export function together(link: Link, rules: SharedMission, start: Start, seat: n
     company: {
       seat,
       ...(start.reserveFrom !== undefined && seat >= start.reserveFrom && { borrowed: true }),
-      ...(relief.length && { relief }),
+      ...(relief.length && {
+        relief,
+        airRoster: start.soldiers.map(({ seat, relief: pilot }) =>
+          pilot
+            ? {
+                id: pilot.id,
+                reserve: start.reserveFrom !== undefined && seat >= start.reserveFrom,
+                style: fieldStyleOf(pilot.tactics),
+              }
+            : null,
+        ),
+      }),
       owners: start.soldiers.map((soldier) => soldier.seat),
       get names() {
         const current = link.rally?.start;

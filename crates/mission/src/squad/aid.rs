@@ -4,6 +4,7 @@
 //! one of the squadmates still standing.
 
 mod contact;
+mod responders;
 
 use super::mind::LADEN;
 use super::{FRESH, HEARS, MOST, Mate, Order, Squad, WAKES, apart};
@@ -14,7 +15,7 @@ use crate::maths::{hypot, max, min};
 use crate::operation::Operation;
 use crate::parts::Action;
 use crate::run::Run;
-use crate::soldier::Role;
+
 use alloc::vec::Vec;
 use core::mem::swap;
 use rules::recovery::{Event, Helper, LIFT_TICKS, REACH, REVIVE_TICKS, Recovery, State, Treatment};
@@ -125,31 +126,6 @@ impl Squad {
         needs < exit.left()
     }
 
-    /// The squadmate with free hands who is nearest to a place, of those a commander leads.
-    fn free_hand(&self, run: &Run, to: [f64; 2]) -> Option<usize> {
-        let free = |mate: &Mate| {
-            let idle =
-                mate.up() && !mate.out && mate.errand.is_none() && !self.busy(mate.slot) && !self.carries(mate.slot);
-            idle && self.leads(run.seat, mate) && !run.held_slot(mate.slot)
-        };
-        let hands = self.mates.iter().enumerate().filter(|(_, mate)| free(mate));
-        let riding = |mate: &Mate| mate.seat.is_some() || mate.escort.is_some();
-        // Prefer the medic within a step of the nearest helper. Never wait for one across the map.
-        let cost = |mate: &Mate| {
-            let gap = apart(mate.at(), to);
-            if gap >= 10. {
-                return gap;
-            }
-            let role = if mate.soldier.role == Some(Role::Medic) { 0.8 } else { 1. };
-            // At most a step or two between volunteers. Never veto a sole responder.
-            let volunteer = mate.soldier.tactics.map_or(1., |orders| 1.15 - f64::from(orders.rescue) * 0.003);
-            gap * role * volunteer
-        };
-        hands
-            .min_by(|(_, a), (_, b)| riding(a).cmp(&riding(b)).then_with(|| cost(a).total_cmp(&cost(b))))
-            .map(|(at, _)| at)
-    }
-
     /// Whether anyone is on somebody already, or on their way.
     pub(super) fn attended(&self, slot: u32) -> bool {
         self.fall(slot).is_some_and(|fall| fall.helper().is_some())
@@ -204,7 +180,8 @@ impl Squad {
                 self.relieve(run, slot, place);
                 continue;
             }
-            let Some(at) = self.free_hand(run, place) else {
+            let trained = self.responder(run, slot);
+            let Some(at) = trained.map(|(at, ..)| at).or_else(|| self.free_hand(run, place)) else {
                 if slot == self.me && !self.last_stand() {
                     self.call_back(run, place);
                 }
@@ -223,6 +200,13 @@ impl Squad {
                 self.mates[at].evacuate = false;
                 self.mates[at].errand = Some(slot);
                 self.mates[at].mind.forget();
+                if let Some((_, author, rule)) = trained {
+                    self.tallies[author as usize].drilled = true;
+                    let mate = &mut self.mates[at];
+                    if exit.is_none() && mate.pinned() && apart(mate.at(), place) > REACH {
+                        mate.mind.first = rule.first.map(|action| (action, run.t + 1.1));
+                    }
+                }
             }
         }
     }

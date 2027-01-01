@@ -32,6 +32,8 @@ export interface PilotResult {
   readonly shards: number;
   readonly cargo: readonly Pick<ReturnedPack, 'deployed' | 'items'>[];
   readonly team: readonly {
+    readonly sample?: number;
+    readonly regrouped?: boolean;
     readonly status: Extraction;
     readonly maxHp: number;
     readonly damage: number;
@@ -99,19 +101,21 @@ export function pilotPayment(
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
       level: planned.level,
       cargo,
-      team: result.team.map(({ rescued, shots, secondaryShots, ...fate }, pad) => {
-        const { name, call, held, secondaryHeld, seat: whose } = team[pad]!;
-        return {
-          ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
-          shots: there && ended && whose === seat && held !== null ? (shots ?? 0) : 0,
-          ...(whose === seat && held !== null && { gun: held }),
-          ...(whose === seat &&
-            secondaryHeld && {
-              secondary: secondaryHeld,
-              secondaryShots: there && ended ? (secondaryShots ?? 0) : 0,
-            }),
-        };
-      }),
+      team: result.team.map(
+        ({ sample: _sample, regrouped: _regrouped, rescued, shots, secondaryShots, ...fate }, pad) => {
+          const { name, call, held, secondaryHeld, seat: whose } = team[pad]!;
+          return {
+            ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },
+            shots: there && ended && whose === seat && held !== null ? (shots ?? 0) : 0,
+            ...(whose === seat && held !== null && { gun: held }),
+            ...(whose === seat &&
+              secondaryHeld && {
+                secondary: secondaryHeld,
+                secondaryShots: there && ended ? (secondaryShots ?? 0) : 0,
+              }),
+          };
+        },
+      ),
     },
   };
 }

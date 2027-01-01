@@ -37,7 +37,13 @@ pub(in crate::squad) fn beside(run: &Run, origin: [f64; 3], heading: f64, n: usi
     formation(run, origin, heading, n, None)
 }
 
-fn formation(run: &Run, [x, feet, z]: [f64; 3], heading: f64, n: usize, tactics: Option<Tactics>) -> Option<[f64; 2]> {
+pub(super) fn formation(
+    run: &Run,
+    [x, feet, z]: [f64; 3],
+    heading: f64,
+    n: usize,
+    tactics: Option<Tactics>,
+) -> Option<[f64; 2]> {
     let land = run.land.as_deref()?;
     let file = &PLACES[n.min(MOST - 1)];
     // Try the pilot's preferred offset first. Every candidate uses the same clearance checks.
@@ -139,6 +145,11 @@ impl Squad {
         if let Some(patient) = self.mates[at].errand
             && let Some(place) = self.place(run, patient)
         {
+            if called.is_none()
+                && let Some(goal) = self.before_aid(run, at)
+            {
+                return goal;
+            }
             // Even a few centimetres of wall between us means we have not arrived.
             let slack = if self.aid_gap(run, slot, patient).is_infinite() { 0. } else { 1.1 };
             return Goal { pad: Some(patient), at: place, slack, hurry: true, bent: true, feet: None };
@@ -160,6 +171,9 @@ impl Squad {
                 Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true, feet: None }
             }
             _ => {
+                if let Some(goal) = self.drill_goal(run, at, pad, me, gap) {
+                    return goal;
+                }
                 if self.mates[at].order == Order::Follow
                     && let Some(goal) = self.support_goal(run, at, me)
                 {

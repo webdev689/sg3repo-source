@@ -1,6 +1,7 @@
 // Two crews can use all the same serials. The human, each visitor, and a late
 // controller must each see and settle only what they actually brought.
 import assert from 'node:assert/strict';
+import { encodePlan } from '../../shared/commandPlan.ts';
 import { test } from 'node:test';
 import { crewOf, now } from '../../shared/crew/crewForTests.ts';
 import { mustered } from '../../shared/crew/muster.ts';
@@ -172,3 +173,73 @@ for (const reinforce of [false, true]) {
     },
   );
 }
+
+test('the room reports the drill that actually fired after the hold order was lifted', async () => {
+  const drill = { when: 'separated', act: 'regroup', by: 'any', then: 'none' } as const;
+  const tactics = { style: 'Steady', focus: 50, resolve: 50, caution: 50, rescue: 50, drill } as const;
+  const pilots = [
+    { ...visitor('p42', 'Ash'), tactics },
+    { ...visitor('p43', 'Reed'), tactics: { ...tactics, drill: { ...drill, when: 'extract' as const } } },
+  ];
+  const room = pads({}, {}, undefined, undefined, pilots);
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  room.pass(3.3);
+  const start = ada.rally!.start!;
+  assert.deepEqual(start.soldiers[1]!.relief!.tactics?.drill, drill);
+  ada.lands();
+  room.pass(0.5);
+  room.pass(0.1, () => ({ acts: ['holdPosition'] }));
+  room.pass(4, () => ({ x: 1, sprint: true }));
+  const { p, squad } = ada.state();
+  assert.ok(Math.abs(p.x - squad.mates[0]!.p.x) > 8);
+  room.pass(0.1, () => ({ acts: ['follow'] }));
+  room.pass(0.5);
+  room.over.how = room.over.done = true;
+  room.pass(0.5);
+  const human = room.paid[0]!;
+  assert.deepEqual(
+    human.reliefPay?.map((receipt) => receipt.drill),
+    [drill, undefined],
+  );
+  assert.deepEqual(returnedPay('p42', 1, human.sortie, human.reliefPay)?.drill, drill);
+  assert.doesNotMatch(JSON.stringify(human.sortie), /drill|regroup/);
+});
+
+test('a trained visitor selects the first applicable backup in the live room and returns only local evidence', async () => {
+  const plan = encodePlan(8, 8, 4, 1);
+  const backup = encodePlan(8, 0, 2, 3);
+  const reserve = encodePlan(32, 0, 4, 5);
+  const tactics = {
+    style: 'Steady',
+    focus: 50,
+    resolve: 50,
+    caution: 50,
+    rescue: 50,
+    priority: 2,
+    plan,
+    backup,
+    reserve,
+  } as const;
+  const pilots = [
+    { ...visitor('p42', 'Ash'), tactics },
+    { ...visitor('p43', 'Reed'), tactics: { ...tactics, backup: plan } },
+  ];
+  const room = pads({}, {}, undefined, undefined, pilots);
+  const ada = await room.arrives('ada', { flight: HOLD, ready: true });
+  room.pass(3.3);
+  const start = ada.rally!.start!;
+  assert.deepEqual(start.soldiers[1]!.relief?.tactics, tactics);
+  assert.equal(start.soldiers[2]!.relief?.tactics, undefined);
+  ada.lands();
+  room.pass(7);
+  room.over.how = room.over.done = true;
+  room.pass(0.5);
+  const human = room.paid[0]!;
+  const own = returnedPay('p42', 1, human.sortie, human.reliefPay);
+  assert.deepEqual(
+    own?.samples?.filter((note) => note.sample & 4096).map((note) => note.plan),
+    [backup],
+  );
+  assert.equal(human.reliefPay?.[1]?.samples?.some((note) => note.sample & 4096) ?? false, false);
+  assert.doesNotMatch(JSON.stringify(human.sortie), /sample|regrouped/);
+});

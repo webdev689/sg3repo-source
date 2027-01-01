@@ -1,3 +1,4 @@
+import { encodePlan } from '../../../shared/commandPlan.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Contact, Watch } from '../../../shared/commanders.ts';
@@ -159,7 +160,15 @@ test('active flights hide unavailable actions and retain recent squadmates in Fr
 test('the service card shows real branch data, shared memories and plans only to the owner', () => {
   const data = service({
     mind: {
-      field: { style: 'Flank', resolve: 70, caution: 10, focus: 67, rescue: 56, reason: 'I watch the left.' },
+      field: {
+        drill: { when: 'down', act: 'rescue', by: 'nearest', then: 'cover' },
+        style: 'Flank',
+        resolve: 70,
+        caution: 10,
+        focus: 67,
+        rescue: 56,
+        reason: 'I watch the left.',
+      },
       campaign: { mentor: 'Pike', standing: 'Trainee', history: ['I trained with Pike.'] },
       mood: 'Weary',
       goal: 'Regroup',
@@ -184,6 +193,7 @@ test('the service card shows real branch data, shared memories and plans only to
   const panel = (connected: boolean) => playerDetails(data, 'ai:p15', connected, null, '');
   assert.match(panel(true), /Field tactics.*Flank.*With you · Guard.*Campaign.*Trainee.*Mentor · Pike/s);
   assert.match(panel(true), /Wick helped/);
+  assert.match(panel(true), /Field drill · nearest rescues, others cover, suppress first if pinned/);
   assert.doesNotMatch(panel(false), /Wick helped|With you · Guard/);
   assert.match(panel(true), /Weary · Regroup.*Wingmate · Pike.*Rival · Voss/s);
   assert.match(panel(true), /Trust 65 · Respect 57 · Resentment 0/);
@@ -193,8 +203,39 @@ test('the service card shows real branch data, shared memories and plans only to
   assert.equal(panel(true).split('Held the hill.').length, 2);
   assert.doesNotMatch(panel(false), /Between you|Brutal|Held the hill|Meet &lt;me&gt;/);
   const row = data.watch!.contacts[0]!;
+  row.assigned = true;
+  assert.match(panel(true), /What have you learned/);
   row.muted = true;
+  assert.doesNotMatch(panel(true), /What have you learned/);
   assert.doesNotMatch(panel(true), /cleared the air|Recall another run|Meet &lt;me&gt;/);
   row.bond = 'blocked';
   assert.doesNotMatch(panel(true), /Weary|Between you|Held the hill/);
+});
+
+test('the inspection card identifies the actual order and the alternate triggers', () => {
+  const data = service({
+    mind: {
+      field: {
+        plan: encodePlan(2, 2, 2, 3),
+        backup: encodePlan(8, 8, 1, 5),
+        reserve: encodePlan(32, 32, 4, 2),
+        style: 'Guard',
+        resolve: 60,
+        caution: 35,
+        rescue: 50,
+        focus: 50,
+        reason: 'Waiting.',
+      },
+      mood: 'Ready',
+      goal: 'Train the crew',
+      nerve: 50,
+      warmth: 50,
+      loyalty: 50,
+      reputation: 50,
+    },
+  });
+  const screen = playerDetails(data, 'ai:p15', true, null, '');
+  assert.match(screen, /Field discovery · split up → give cover, then regroup/);
+  assert.match(screen, /Alternative · extracting → hold position, then push forward/);
+  assert.match(screen, /Alternative · hurt badly → flank, then give cover/);
 });

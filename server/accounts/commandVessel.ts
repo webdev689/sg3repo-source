@@ -1,5 +1,6 @@
 // The public watch only needs readiness and the pilot's career. Serial numbers, purchases,
 // balances, packs and medical histories stay in the vessel, including across worker restarts.
+import { habits } from './commandHabits.ts';
 import type { Pilot } from '../../shared/commanders.ts';
 import { addCurrency } from '../../shared/loot.ts';
 import { LEVEL_ALLOY } from '../../shared/modulePrices.ts';
@@ -150,9 +151,9 @@ export function prepare(record: RecordOfService, pilot: Identity, now: number, l
   if (!frozen) keepManned(crew, now);
   const preferred = ready()[0]?.id;
   if (!frozen && day > vessel.day) {
-    provision(crew, pilot.role, now, preferred, plan.reserve);
+    provision(crew, pilot.role, now, preferred, plan.reserve, habits(record, Math.floor(now / HOUR)));
     vessel.day = day;
-  } else if (hired) equipCrew(crew, pilot.role, preferred);
+  } else if (hired) equipCrew(crew, pilot.role, preferred, habits(record, Math.floor(now / HOUR)));
   if (!frozen) project(record);
   const lineup = mustered(crew, now);
   if (!lineup) return;

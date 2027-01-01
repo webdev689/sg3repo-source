@@ -135,7 +135,15 @@ impl Run {
             None => out.null("said"),
         }
         squad.write_aid(out, self);
-        out.unseen(|out| squad.radio.write(out, self.t));
+        out.unseen(|out| {
+            squad.radio.write(out, self.t);
+            for (pad, tally) in squad.tallies.iter().enumerate() {
+                tally.write_trial(out, pad as u32);
+                if tally.drilled {
+                    out.whole("drilled", pad as u32);
+                }
+            }
+        });
         out.open("mates", "[");
         for mate in &squad.mates {
             let away = mate.own.is_some() && !squad.played(mate);

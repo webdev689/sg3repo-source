@@ -10,9 +10,9 @@ use std::process::Command;
 /// Keep about 5 KB above each measured release to catch unexpected growth.
 /// Both include the mission rules. Squad orders, rescue, orbital support, drone and resupply
 /// accounted for about 59 KB per module before Shrike flight and the roof encounter.
-/// Including independent pilot searches, supplies and shared quick loot, the room measures
-/// 2,192,091 bytes and the mission 2,224,034 bytes. Director inspection builds separately.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_197_000), ("mission-wasm", "mission", 2_229_000)];
+/// Conditional squad maneuvers and local observations add about 6.4 KB per module.
+/// The room measures 2,201,746 bytes and the mission 2,233,439 bytes. Director inspection builds separately.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_207_000), ("mission-wasm", "mission", 2_238_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

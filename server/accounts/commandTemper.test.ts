@@ -81,7 +81,13 @@ test('empty-room plans become joint operations, never two deployments or credit 
         assert.notEqual(person.heard.story.id, index);
         assert.notEqual(person.heard.source, index);
         assert.notEqual(person.heard.source, person.heard.story.id);
-        assert.ok(['won', 'helped', 'argued', 'reconciled'].includes(person.heard.story.kind));
+        const { story } = person.heard;
+        if (story.kind === 'lost') {
+          // A first-hand warning can change the listener's outlook on the front.
+          assert.ok(story.site);
+          assert.ok(story.at <= hour && hour - story.at <= 72);
+          assert.match(pilot(index, row, hour * HOUR).mind!.rumor!, /had a rough run/);
+        } else assert.ok(['won', 'helped', 'argued', 'reconciled'].includes(story.kind));
       }
     }
   }

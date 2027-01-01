@@ -123,7 +123,8 @@ impl Squad {
                     _ => 1.,
                 };
                 let concentrate = if shared > 0 || wounded { 1.25 - f64::from(orders.focus) * 0.005 } else { 1. };
-                preference * concentrate
+                let target = if orders.priority != 0 && orders.priority == foe.contact_class() { 0.84 } else { 1. };
+                preference * concentrate * target
             });
             let score = priority * 100. + min(99., weight * bias * lesson);
             let direction = if dx.abs() > dz.abs() { usize::from(dx > 0.) } else { 2 + usize::from(dz > 0.) };

@@ -157,6 +157,7 @@ function stageAt(step: string): MissionStage {
     mounted: one(step, 'chase', 'tank'),
     inPerson: one(step, 'boarding', 'foundries', 'meeting'),
     squadRadio: one(step, 'survey', 'descent'),
+    commanderRadio: step === 'operation',
     homeward: homeward.includes(step),
   };
 }

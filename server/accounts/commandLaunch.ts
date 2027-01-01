@@ -1,3 +1,4 @@
+import { currentLessons } from './commandLessons.ts';
 import { validPilot } from '../../shared/commanders.ts';
 import { identity, population, type RecordOfService } from './commandPopulation.ts';
 import { applyReceipt } from './commandReturns.ts';
@@ -12,7 +13,7 @@ export async function issue(database: Db, ids: string[], now: number) {
   const requested = JSON.stringify(ids);
   const indices = ids.map((id) => Number(id.slice(1)));
   for (let attempt = 0; attempt < 5; attempt++) {
-    const records = await population(database, now);
+    const records = await currentLessons(database, await population(database, now), ids, now);
     const cursor = await database
       .prepare(
         `SELECT stamp,last_seq,coalesce((SELECT max(seq) FROM command_sorties

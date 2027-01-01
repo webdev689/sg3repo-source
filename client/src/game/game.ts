@@ -37,7 +37,7 @@ import { WarLink } from '../net/warLink.ts';
 import { gameMenu } from './gameMenus.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { MissionInput } from '../rules/input.ts';
-import { fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
+import { fileIn, filmOf, FIRST_PREFS, FRAME_MOST_S, optionsOf } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
@@ -74,9 +74,6 @@ import { holderOf, WalkingKeys } from './walkingKeys.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 export { preload } from './bootParts.ts';
-
-/** The longest frame the reference steps whole, seconds: a longer one is let go. */
-const FRAME_MOST_S = 0.14;
 
 /** Starts the game on `device`, drawing into `canvas`, with what it has of the page in `platform`; alone, its room
  *  runs on a thread `startRoom` starts. Done once the run is made and its first frame asked for. */
@@ -195,6 +192,7 @@ export async function runGame(
     { guns: Arms.guns, options: Crew.options },
   );
   shell.commanders.note = came;
+  if (chat && social) shell.air.connect(chat, social);
   const desk =
     accounts &&
     new AccountDesk(accounts, {
@@ -232,6 +230,8 @@ export async function runGame(
   const landed = ({ run, events }: Step, odds: number) => {
     sparks = [];
     Hostiles.beginRun(odds);
+    // Fetch the actual deployed IDs once on landing. The deck party can differ.
+    if (run.company?.relief?.length) refresh();
     shell.made(run, events);
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */

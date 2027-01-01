@@ -33,6 +33,7 @@ export interface Company {
   readonly borrowed?: boolean;
   /** Visiting AI can take a player's orders in a private squad but never bring back personal cargo. */
   readonly relief?: readonly number[];
+  readonly airRoster?: readonly ({ id: string; reserve: boolean; style: string | undefined } | null)[];
   readonly seat: number;
   readonly names: readonly string[];
   readonly owners: readonly number[];

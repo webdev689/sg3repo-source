@@ -1,3 +1,4 @@
+import { currentLessons } from './commandLessons.ts';
 import { issue } from './commandLaunch.ts';
 // Accounts own a relationship. Only the leader holds reservations, and human membership always wins.
 import { type Experience, experience, respectSilence, willingness, reminisce } from './commandTrust.ts';
@@ -254,8 +255,8 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
 }
 
 export async function watch(database: Db, own: string, now: number, named = true, note = ''): Promise<Watch> {
-  const records = await population(database, now);
-  const people = records.map((record, index) => pilot(index, record, now));
+  const saved = await population(database, now);
+  const people = saved.map((record, index) => pilot(index, record, now));
   let view = await desk(database, own, now);
   for (let attempt = 0; named && attempt < 3; attempt++) {
     if (!(await staff(database, own, view, people, now))) break;
@@ -264,6 +265,13 @@ export async function watch(database: Db, own: string, now: number, named = true
   }
   if (named && (await approach(database, own, view, people, now)) === false) view = await desk(database, own, now);
   const { preferences, here, assigned, ties, busy, leader } = view;
+  const ready = assigned.map((seat) => seat.pilot);
+  const records = await currentLessons(database, saved, ready, now);
+  if (records !== saved)
+    for (const id of ready) {
+      const index = Number(id.slice(1));
+      people[index] = pilot(index, records[index]!, now);
+    }
   respectSilence(people, ties.values());
   const planet = here.planet ?? 'Raum';
   const available = people.filter((person) => !busy.has(person.id));
@@ -306,7 +314,8 @@ export async function watch(database: Db, own: string, now: number, named = true
     const assigned = party.some((other) => other.id === person.id);
     const muted = !!tie?.muted;
     const report = reports.get(person.id);
-    const approach = tie?.feeling && orders(person, tie.feeling);
+    const approach =
+      (tie?.feeling || person.mind?.field?.drill || person.mind?.field?.plan) && orders(person, tie?.feeling);
     return {
       ...person,
       bond: tie?.bond ?? 'none',
