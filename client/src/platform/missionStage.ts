@@ -69,8 +69,6 @@ export interface MissionStage {
   readonly inPerson: boolean;
   /** The squad's voices come over the radio here. */
   readonly squadRadio: boolean;
-  /** Live calls from attached commanders are allowed during a deployed mission. */
-  readonly commanderRadio: boolean;
   /** The run heads home: the home's scene is made ready. */
   readonly homeward: boolean;
 }

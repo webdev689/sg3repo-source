@@ -67,6 +67,9 @@ export type Step =
   | 'orbit'
   | 'operation';
 
+/** A deployed mission owns the field only after the opening and outside the ship. */
+export const onOperation = (step: Step) => step === 'operation';
+
 /** A gun: the four on the wreck's wall, one a Foundry, and those a commander calls down. */
 export type Gun = 'Crimson' | 'Jovian' | 'Saturnian' | 'Dorset' | HeavyGun;
 
