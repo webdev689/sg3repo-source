@@ -117,6 +117,24 @@ test('the plants leave with the planters that Union Avenue cuts away', () => {
   assert.deepEqual(city.flora, kept);
 });
 
+test('the lift sign over the old Arrivals doors leaves with them, and the header behind it stays', () => {
+  const city = court();
+  const vertex = (x: number, y: number, z: number) => [x, y, z, 0, 0, -1, 1, 1, 1, x, y, 12];
+  const face = (x: number, low: number, high: number, z: number) => [
+    ...vertex(-x, low, z),
+    ...vertex(x, low, z),
+    ...vertex(x, high, z),
+  ];
+  const [header, hall] = [face(2.87, 4.02, 6.8, 24.805), face(5.3, 5.4, 6.7, 20.35)];
+  const vertices = new Float32Array([...face(2.62, 4.24, 4.96, 24.77), ...header, ...hall]);
+  const box = { track: [], min: [-9, 0, 20], max: [9, 7, 26] } satisfies Partial<City['parts'][number]>;
+  city.parts.push({ id: 'Lookout', first: 0, count: 0, ...box }, { id: 'Arrivals', first: 0, count: 9, ...box });
+  cutDistrictPaths(city, vertices);
+  assert.equal(city.parts[1]!.count, 6);
+  const depths = new Set([0, 1].map((n) => vertices[n * 36 + 2]));
+  assert.deepEqual(depths, new Set([24.805, 20.35].map(Math.fround)));
+});
+
 test('train clears the north walking lanes and the courier keeps its plumes during relocation', () => {
   const city = court();
   const shape = (name: string, y: number, z: number): City['movers'][number] => ({

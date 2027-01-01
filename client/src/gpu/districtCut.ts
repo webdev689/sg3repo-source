@@ -32,6 +32,9 @@ cuts.push(opening(0, 1, 24.8, 72, 4.8));
 // independent of the perimeter. Keep the header, side piers and padded jambs.
 const doorway = opening(0, 1, 24.26, 26.34, 2.87);
 doorway.planes.push([1, 4.02, -1]);
+// The label of the lift those doors served. The avenue's own header hangs across its lower half.
+const liftSign = opening(0, 1, 24.76, 24.78, 2.7);
+liftSign.planes.push([1, 4.2, 1], [1, 5, -1]);
 function openArrivals(city: City) {
   const wall = city.blocks.find(
     ({ x, z, w, d }) =>
@@ -96,7 +99,7 @@ export function cutDistrictPaths(city: City, vertices: Float32Array): void {
     const arrivals = avenue && part.id === 'Arrivals';
     if (!arrivals && part.id !== 'Perimeter' && !part.id.endsWith(' / gallery bridges')) continue;
     if (arrivals) openArrivals(city);
-    const openings = arrivals ? [doorway] : cuts;
+    const openings = arrivals ? [doorway, liftSign] : cuts;
     const start = part.first * stride;
     const end = start + part.count * stride;
     let write = start;
