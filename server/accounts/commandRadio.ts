@@ -312,7 +312,8 @@ export async function radio(
           lead,
         )
       : undefined;
-    const subject = personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread) : undefined;
+    const subject =
+      personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread, speaker.union) : undefined;
     const history = subject
       ? heritageReply(subject, speaker, (await population(database, now))[index]!, Math.floor(now / HOUR))
       : undefined;

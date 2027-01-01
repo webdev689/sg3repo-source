@@ -96,6 +96,25 @@ test('invalid ship saves sit out a deployment without replacing inventories or b
   }
 });
 
+test('a title or a region that is gone costs a pilot their title progress, and never their ship', async () => {
+  const database = sqliteForTests();
+  const hold = enlist(startWatch()[0]!, identity(0), now);
+  for (const titles of [
+    { earned: [999], tasks: {} },
+    { earned: [], tasks: { gone: 3 } },
+    { earned: [], tasks: { 'operation-regions': ['gone/place'] } },
+  ]) {
+    await database
+      .prepare("INSERT OR REPLACE INTO command_vessels(pilot,body) VALUES('p0',?1)")
+      .bind(JSON.stringify({ ...hold, titles }))
+      .run();
+    const fleet = startWatch();
+    assert.equal((await embark(database, fleet, [0])).size, 0);
+    assert.equal(fleet[0]!.hold!.titles, undefined);
+    assert.equal(fleet[0]!.hold!.crew.credits, hold.crew.credits);
+  }
+});
+
 test('the first berth and legacy room recruit carry one bond through repeated intake loads', () => {
   const record = startWatch()[0]!;
   record.temper!.field = {

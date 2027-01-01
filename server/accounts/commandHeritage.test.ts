@@ -64,6 +64,24 @@ test('the editor can extend the vocabulary and add history without writing a new
     assert.throws(() => studyHeritage({ ...examples, ...lesson }));
 });
 
+test('a question about which Union a pilot is in gets an answer, and one in none tells no customs of theirs', () => {
+  for (const line of ['are you in a union?', 'what union are you in?', 'what is your union?', 'who is in your union?'])
+    assert.equal(heritageQuestion(line), undefined, line);
+  for (const line of ['what is your union known for?', 'what do you think about your union?']) {
+    assert.equal(heritageQuestion(line, undefined, 'SOSI')?.name, 'tradition', line);
+    assert.equal(heritageQuestion(line, undefined, ''), undefined, line);
+  }
+});
+
+test('no sentence of the history a pilot tells is longer than one breath', () => {
+  for (const [topic, { answers = [], views = {} }] of Object.entries<{
+    answers?: string[];
+    views?: Record<string, string>;
+  }>(examples))
+    for (const sentence of [...answers, ...Object.values(views)].flatMap((line) => line.split(/(?<=[.?!]) /)))
+      assert.ok(sentence.split(' ').length <= 14, topic + ': ' + sentence);
+});
+
 const hour = 504000;
 const index = 227;
 test('history keeps the same public events and a distinct interpretation for each pledge', () => {
@@ -148,6 +166,7 @@ test('private Company answers from the actual Union archive and current goal wit
   assert.equal(await say('What memory sticks with you?'), group.history);
   assert.equal(await say('What do you think?'), group.opinion);
   assert.match(await say('How do you know?'), /field report/);
+  assert.match(await say('What Union are you in?'), new RegExp('with ' + groupOf(index)));
   assert.match(await say('What happened to Sol?'), /black hole/);
   assert.match(await say('Tell me more.'), /Andromeda/);
   assert.match(await say('Are you a bot?'), /AI/);

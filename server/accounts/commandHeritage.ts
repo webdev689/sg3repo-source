@@ -26,7 +26,12 @@ const source =
 const progress =
   /^(?:how close|how far|how close are you|how far along are you|how's it going|any progress|how is that going)$/;
 
-export function heritageQuestion(prompt: string, previous?: Thread) {
+const belongs = new Set(
+  "a an any are do have in is of part union what what's which who who's with you your".split(' '),
+);
+
+/** What a line asks of a pilot's own past. `union` is the pilot's Union, empty for none. */
+export function heritageQuestion(prompt: string, previous?: Thread, union?: string) {
   if (
     previous?.draft ||
     previous?.invite ||
@@ -53,7 +58,8 @@ export function heritageQuestion(prompt: string, previous?: Thread) {
     }
   }
   const name = school.classify(prompt);
-  if (!name) return;
+  // Which Union a pilot is in, or that they have none, is ordinary talk.
+  if (!name || line.split(' ').every((word) => belongs.has(word)) || (union === '' && /\bunion\b/.test(line))) return;
   const mode = /\bmotto\b/.test(line)
     ? 'motto'
     : /\b(?:think|feel|like about|why did you pledge)\b/.test(line)

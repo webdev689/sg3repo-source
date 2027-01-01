@@ -22,7 +22,9 @@ function readVessel(body: string, index: number) {
   } catch {
     return;
   }
-  if (!hold?.crew || (hold.titles !== undefined && !validHonours(hold.titles))) return;
+  if (!hold?.crew) return;
+  // A title or a region the game no longer has costs the pilot their title progress, never their ship.
+  if (hold.titles !== undefined && !validHonours(hold.titles)) delete hold.titles;
   const { name, pledge } = identity(index);
   const { alloy, day, through, modules, intake } = hold;
   if (

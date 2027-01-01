@@ -204,7 +204,7 @@
     ],
     "views": {
       "Crimson": "Mars was the strongest colony we had. I think about that when someone tells me a position is secure.",
-      "Jovian": "I wonder what I’d have asked for a tank of fuel on the last day. I hope I’d have given it away.",
+      "Jovian": "I wonder what I’d have asked for a tank of fuel that last day. I hope I’d have given it away.",
       "Saturnian": "When I picture Sol, I picture the farms over Saturn. All those people feeding colonies they’d never see.",
       "Dorset": "I wonder how long the guards on Mercury kept their posts once they knew."
     }
@@ -222,7 +222,7 @@
       "Who is the planet Raum named after?"
     ],
     "answers": [
-      "The survivors of Sol found a home in Andromeda and named it after Mateo Raum. He led Crimson and disappeared when Mars was lost.",
+      "Sol’s survivors found a home in Andromeda and named it after Mateo Raum. He led Crimson and disappeared when Mars was lost.",
       "The Deep Reach ships came much later. People had already lived here for a long time."
     ]
   },
@@ -243,7 +243,7 @@
       "What was in those ships?"
     ],
     "answers": [
-      "Deep Reach ships came out of hyperspace, hit ships in orbit and fell to Raum. They were empty. Nobody’s accounted for the crews.",
+      "Deep Reach ships left hyperspace, hit ships in orbit and fell to Raum. They were empty. Nobody’s accounted for the crews.",
       "The wrecks hummed. People who went near that sound were corrupted and died. That’s why the wrecks are off limits.",
       "I don’t know if the hum had anything to do with the Axis. The timing alone doesn’t settle it."
     ],
@@ -290,7 +290,7 @@
       "Crimson": "It scares me how fast the ground can change under a whole unit.",
       "Jovian": "How do you bargain with a thing that changes the ground you stand on?",
       "Saturnian": "I always think about the farms. One wave could take a whole harvest.",
-      "Dorset": "If I could post a lookout anywhere, it’d be somewhere high enough to see that wave coming."
+      "Dorset": "I’d post a lookout somewhere high enough to see that wave coming."
     }
   },
   "crimson": {
@@ -331,7 +331,7 @@
     ],
     "views": {
       "Crimson": "I want fuel on the pad before the order comes down. I’d rather settle the price later.",
-      "Jovian": "Give me a chance to bargain and there’s usually a way to get everybody home.",
+      "Jovian": "Let me bargain and there’s usually a way to get everybody home.",
       "Saturnian": "I’d hate to be the one putting a price on the last seat out.",
       "Dorset": "I’d read the terms twice, especially if they sounded generous."
     }
@@ -354,7 +354,7 @@
     "views": {
       "Crimson": "I’d trust anyone who could keep all those farms running on schedule.",
       "Jovian": "You can move fuel without a harvest. You won’t find many crews willing to fly the next load hungry.",
-      "Saturnian": "I like the idea that if I’m eating, the person beside me is eating too.",
+      "Saturnian": "I like knowing that if I’m eating, the person beside me is eating too.",
       "Dorset": "All that food in orbit. I wonder what it cost to keep it safe."
     }
   },

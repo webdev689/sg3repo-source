@@ -260,7 +260,7 @@ export function ambition(record: RecordOfService, hour: number) {
       why === 1
         ? task.why
         : why === 2
-          ? 'It’s what the wing has been working on.'
+          ? 'It’s what my Union has been working on.'
           : why === 3 && task.interest
             ? task.interest.words
             : 'I wanted a change of pace.',
