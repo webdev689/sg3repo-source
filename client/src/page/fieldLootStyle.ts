@@ -79,7 +79,7 @@ export const fieldLootStyle = `
  .view-loot #cgCard .sfTop{padding:.15em var(--gap);gap:.55em}
  .view-loot #cgCard .sfTop h2{font-size:1.44em}
  .view-loot #cgCard .cgBody :is(.cgBay,.cgInfo){gap:.35em}
- .view-loot #cgCard .cgBay>.cgRail strong{font-size:1.25em}
+ .view-loot #cgCard .cgBay>.cgRail strong{font-size:1.25em;white-space:normal}
  .view-loot #cgCard .cgReading .cgPhoto{float:right;width:33%;height:3.75em;margin:0 .08em .4em .28em}
  .view-loot #cgCard .cgReading .cgLocation{font-size:.81em;letter-spacing:.025em;margin-bottom:.2em}
  .view-loot #cgCard .cgReading .cgPhoto span{display:none}

@@ -387,8 +387,8 @@ export function inspectCargo(
   return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${from.fixed ? 'Equipped' : width + ' × ' + height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>
-    ${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
-    ${plan}${info}${locked ? `<p class="cgLockNote">${lockAdvice}</p>` : ''}</div><div class="cgActions"${confirm ? ' data-confirm' : ''}>${buttons}</div>`;
+    ${transfer ? '' : plan}${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
+    ${transfer ? plan : ''}${info}${locked ? `<p class="cgLockNote">${lockAdvice}</p>` : ''}</div><div class="cgActions"${confirm ? ' data-confirm' : ''}>${buttons}</div>`;
 }
 
 export function cargoDialog(aboard: boolean) {
