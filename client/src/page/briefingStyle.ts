@@ -182,9 +182,10 @@ ${rarityStyle}
 #briefing .brPad[data-chosen]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 #briefing .brPad{position:relative;display:flex;flex-direction:column;min-height:0;border:1px solid;border-color:var(--edge);box-shadow:var(--raised);background:var(--plate)}
 #briefing .brPad h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:.88em/1.3 var(--small);letter-spacing:.08em;color:var(--gold)}
+#briefing .brPad h4:has(sg-pilot){display:flex;align-items:baseline;gap:.35em}
 #briefing .brWho{flex:none;display:flex;align-items:center;gap:.85em;padding:.65em .95em}
 #briefing .brWho>span{flex:none;width:3em}
-#briefing .brWho svg{display:block;width:100%;height:auto}
+#briefing .brWho>span svg{display:block;width:100%;height:auto}
 #briefing .brWho :is(h2,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #briefing .brDock{position:relative;isolation:isolate;flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-block:1px solid #476071;box-shadow:var(--socket)}
 #briefing .brDock:before{content:'';position:absolute;inset:0;z-index:-2;background:linear-gradient(0deg,#08192922,transparent 70%,#08142075),#0b1828 url(${artAt('pause/hangar')}) center bottom / cover;image-rendering:pixelated}

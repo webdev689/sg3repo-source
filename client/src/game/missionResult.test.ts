@@ -106,6 +106,11 @@ test('the debrief identifies the owner by seat even after Last Stand or a relief
     resultOf(over('out', { company: { ...company, ...more } }))!.team.map((each) => each.of);
   assert.deepEqual(owners({}), ['Ash [AURA]', '', 'Ash [FIRE]']);
   const airRoster = [null, null, { id: 'p42', name: 'Vale', tag: 'MOON' }];
+  const report = resultOf(over('out', { company: { ...company, relief: [2], airRoster } }))!;
+  assert.deepEqual(
+    report.team.map((member) => member.pilot),
+    [undefined, undefined, 'p42'],
+  );
   assert.deepEqual(owners({ relief: [2], airRoster }), ['Ash [AURA]', '', 'Vale [MOON]']);
   assert.deepEqual(owners({ tags: ['bad', 'DAWN', ''] }), ['Ash', '', 'Ash']);
 });

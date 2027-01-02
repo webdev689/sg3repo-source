@@ -322,6 +322,7 @@ test('a solo bridge without a Company sees the local Union frigate, escorts and 
         aboard: [
           {
             id: 'captain',
+            ai: true,
             name: 'Ada',
             tag: 'HOME',
             foundry: 'Jovian',
@@ -346,6 +347,10 @@ test('a solo bridge without a Company sees the local Union frigate, escorts and 
     assert.equal(seen[0]?.capital, 'Jovian');
     assert.deepEqual(seen[0]?.unionSigil, sigil);
     assert.equal(seen[1]?.vessel, 'Beetle');
+    assert.deepEqual(
+      orbit.names([0, 1.6, 0]).map((peer) => !!peer.ai),
+      [false, true],
+    );
     assert.deepEqual(seen[1]?.unionSigil, sigil);
     assert.deepEqual(
       orbit.names([0, 1.6, 0]).map(({ name, tag, vessel }) => [name, tag, vessel]),

@@ -4,6 +4,7 @@ import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { lootColor, lootIcon } from '../platform/loot.ts';
 import type { Outcome, Returned } from '../platform/outcome.ts';
+import { pilotName } from '../platform/pilotGlyph.ts';
 import { STYLE } from './menuLook.ts';
 import { outcomeCard, outcomeFirst, outcomeFront } from './menuOutcome.ts';
 import { plates } from './missionPlates.ts';
@@ -364,4 +365,20 @@ test('relief duty discloses the loan in place of pay and returns to the vessel',
   assert.match(card, /Borrowed kit\. No pay, loot or career credit\./);
   assert.match(card, /Return to vessel/);
   assert.doesNotMatch(card, />Paid<|>Go again</);
+});
+
+test('the debrief marks the credited commander even after Last Stand, never a human with the same name', () => {
+  const borrowed = { ...you, of: 'Quill', pilot: 'p42' };
+  const card = outcomeCard({ ...held('out'), team: [borrowed, mate] });
+  assert.ok(card.includes('You · ' + pilotName('Quill') + '’s crew'));
+  assert.match(card, /Osei<em>Quill<\/em>/);
+  assert.equal(card.match(/<sg-pilot/g)?.length, 1);
+  const absent = outcomeCard({
+    ...held('out'),
+    team: [
+      { ...borrowed, of: '' },
+      { ...mate, pilot: 'p1500' },
+    ],
+  });
+  assert.doesNotMatch(absent, /<sg-pilot/);
 });

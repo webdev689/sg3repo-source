@@ -1,3 +1,4 @@
+import type { AmendNews, PlayerNews } from './playerNews.ts';
 import type { InspectionRequest, InspectionPicture } from './inspection.ts';
 import type { UnionChoice, UnionSaid } from './union.ts';
 import type { MeleeId } from '../../../shared/crew/melee.ts';
@@ -543,7 +544,8 @@ export type MenuSaid =
   /** What the Social tab's ask numbered `ask` came to: null once done, else why not, in words for the player. */
   | { readonly kind: 'socialAnswer'; readonly ask: number; readonly refused: string | null }
   /** A line for the player while they play, shown a while; empty takes it away. */
-  | { readonly kind: 'news'; readonly text: string; readonly front?: FrontNews }
+  | { readonly kind: 'news'; readonly text: string; readonly front?: FrontNews; readonly player?: PlayerNews }
+  | AmendNews
   /** The player's account as it is now, and what was just done to it, in words, where something was. */
   | { readonly kind: 'account'; readonly account: AccountSaid; readonly done: string }
   /** The accounts refused what the player asked of them, or the browser to keep a save, in words for the player. */

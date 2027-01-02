@@ -497,6 +497,59 @@ test('news of another commander never stops an order, and a change to the Union 
   assert.notEqual(shown(), old.revision);
 });
 
+test('Union invitations use public sender and charter details and leave with the offer or account', async () => {
+  const state = fixture();
+  register(state, { id: 'two', name: 'Beck', ai: false, credits: 9000, foundry: 'Dorset' });
+  register(state, { id: 'three', name: 'Remy', ai: false, credits: 9000, foundry: 'Dorset' });
+  act(state, 'three', { type: 'apply' });
+  act(state, 'three', { type: 'found', name: 'Tide Watch', tag: 'TIDE', sigil: mark });
+  const link = new UnionLink();
+  const messages: MenuSaid[] = [];
+  let now = 0;
+  const accounts = {
+    revision: 0,
+    unions: () => Promise.resolve({ view: view(state, 'two'), revision: now, refused: null, positions: {} }),
+  };
+  link.connect(
+    accounts,
+    (said) => {
+      if (said.kind === 'news' || said.kind === 'amendNews') messages.push(said);
+    },
+    () => {},
+  );
+  const poll = async () => {
+    link.take([], 1, now);
+    now += 30_000;
+    await Promise.resolve();
+    return messages.splice(0);
+  };
+  const clear = { kind: 'amendNews', slot: 'union', player: null };
+  act(state, 'one', { type: 'invite', id: 'two' });
+  const lake = {
+    kind: 'news',
+    text: '[LAKE] invited you to join. Open Social → Union hall.',
+    player: { kind: 'union', tag: 'LAKE', house: 'Lake Patrol', by: 'Arden', sigil: mark },
+  };
+  const tide = {
+    kind: 'news',
+    text: '[TIDE] invited you to join. Open Social → Union hall.',
+    player: { kind: 'union', tag: 'TIDE', house: 'Tide Watch', by: 'Remy', sigil: mark },
+  };
+  assert.deepEqual(await poll(), [lake]);
+  assert.deepEqual(await poll(), []);
+  act(state, 'three', { type: 'invite', id: 'two' });
+  assert.deepEqual(await poll(), [tide], 'an existing offer can still be on screen');
+  accounts.revision++;
+  assert.deepEqual(await poll(), [clear, lake, tide], 'all offers on a fresh account arrive in one poll');
+  act(state, 'two', { type: 'decline', tag: 'TIDE' });
+  assert.deepEqual(await poll(), [{ ...clear, tag: 'TIDE' }], 'only the declined offer leaves');
+  assert.deepEqual(await poll(), []);
+  accounts.revision++;
+  assert.deepEqual(await poll(), [clear, lake]);
+  link.take([], null, now);
+  assert.deepEqual(messages, [clear]);
+});
+
 test('A settled debrief announces only new Writs once, even when spending during a return', async () => {
   const state = fixture();
   const news: string[] = [];

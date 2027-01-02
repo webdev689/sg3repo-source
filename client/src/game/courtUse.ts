@@ -6,12 +6,13 @@ import type { City, ResidentFrame } from '../gpu/raumData.ts';
 import { canAddress } from './courtResidents.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { commanderName } from './commanderPlates.ts';
+import { isPilotId } from '../platform/pilotGlyph.ts';
 import type { CourtPresence } from './homecoming.ts';
 
 type Player = { x: number; z: number; yaw: number };
 type Roster = ReturnType<CourtPresence['roster']>;
 type Seating = { name: string; kind: 'seat'; seat: Seat } | { name: string; kind: 'stand' };
-type Visit = { name: string; kind: 'terminal' } | { name: string; kind: 'inspect'; id: string };
+type Visit = { name: string; kind: 'terminal' } | { name: string; kind: 'inspect'; id: string; ai?: boolean };
 
 function face({ x, z, yaw }: Player, a: number, b: number, range: number, aim: number) {
   const distance = Math.hypot(a - x, b - z);
@@ -112,9 +113,10 @@ export function courtUse(
   let nearest: Visit | undefined;
   let best = 3.45;
   for (const peer of visible) {
-    const id = peer.account ? '@' + peer.account : peer.id.startsWith('ai:') ? peer.id : null;
+    const isPilot = !peer.account && peer.id.startsWith('ai:') && isPilotId(peer.id.slice(3));
+    const id = peer.account ? '@' + peer.account : isPilot ? peer.id : null;
     if (!id || !face(player, peer.x, peer.z, best, 0.97) || courtObstructed(sight, x, z, peer.x, peer.z)) continue;
-    nearest = { name: 'Inspect ' + commanderName(peer.name), kind: 'inspect', id };
+    nearest = { name: 'Inspect ' + commanderName(peer.name), kind: 'inspect', id, ...(isPilot && { ai: true }) };
     best = Math.hypot(x - peer.x, z - peer.z);
   }
   if (nearest) return nearest;

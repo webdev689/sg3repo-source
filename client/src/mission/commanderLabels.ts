@@ -1,4 +1,5 @@
 import { unionSuffix } from '../platform/unionTags.ts';
+import { drawPilotGlyph } from '../platform/pilotGlyph.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { inCompany, type CompanyMembers } from '../platform/social.ts';
@@ -10,6 +11,8 @@ type Ink = OffscreenCanvasRenderingContext2D;
 /** Public commander identity, independent of the camera or the soldier they control. */
 export interface CommanderLabel {
   readonly id: string;
+  /** Set by the watch or active deployment, independent of the equipped banner. */
+  readonly ai?: boolean;
   /** Public username, separate from the callsign and the room's transient ID. */
   readonly account?: string | null;
   readonly name: string;
@@ -88,6 +91,7 @@ export function fitName(ctx: Ink, value: string, font: string, limit: number, su
 
 interface Label {
   name: Line;
+  mark: number;
   title?: Line;
   side: number;
   width: number;
@@ -98,13 +102,14 @@ function suffix({ name, tag }: CommanderLabel) {
   return tag === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(tag) ? ' [' + tag + ']' : '';
 }
 
-function label(ctx: Ink, person: CommanderLabel, size: number, limit: number): Label | undefined {
+function label(ctx: Ink, person: CommanderLabel, size: number, limit: number, mark: number): Label | undefined {
   // SG3's worker registers Barlow Condensed Bold Italic as Barlow, DM Mono as DM.
   const side = size + 7;
   const space = limit - side - 17;
   const clean = commanderName(person.name);
   if (!clean) return;
-  const name = fitName(ctx, clean, size + 'px Barlow, sans-serif', space, suffix(person));
+  const reserve = mark ? mark + 3 : 0;
+  const name = fitName(ctx, clean, size + 'px Barlow, sans-serif', space - reserve, suffix(person));
   // Earned titles use the same condensed face and authored case as Commander ID.
   // Vessel names share the tab but keep their instrument lettering.
   const award = person.title !== undefined;
@@ -112,9 +117,9 @@ function label(ctx: Ink, person: CommanderLabel, size: number, limit: number): L
   const caption = commanderName(person.title ?? person.vessel);
   const face = award ? 'px Barlow, sans-serif' : 'px DM, monospace';
   const title = caption ? fitName(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
-  const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
+  const width = side + 17 + Math.ceil(Math.max(name.width + reserve, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
-  return { name, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };
+  return { name, mark, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };
 }
 
 interface Spot extends Label {
@@ -172,6 +177,7 @@ function paint(ctx: Ink, spot: Spot, members: CompanyMembers) {
   ctx.font = name.font;
   ctx.fillStyle = member ? kit.company : '#fff5df';
   ctx.fillText(name.text, words, middle);
+  if (spot.mark) drawPilotGlyph(ctx, words + Math.ceil(name.width) + 3, top + 1, spot.mark);
   ctx.fillStyle = accent;
   ctx.fillRect(left + 1, top + 1, side - 2, side - 2);
   ctx.font = Math.floor(side * (level === 100 ? 0.47 : 0.57)) + 'px DM, monospace';
@@ -206,6 +212,7 @@ function byDistance(spots: Spot[], previous: Map<string, number>) {
 
 /** Keep the measured name and title while only position, relationship or level changes. */
 interface Measured {
+  ai: boolean;
   name: string;
   title: string | undefined;
   vessel: string | undefined;
@@ -245,7 +252,7 @@ export class CommanderLabels {
     const span = width - left - right - 2 * MARGIN;
     const base = Math.max(width < height ? 16 : 13, Math.min(20, Math.round(Math.min(height, (width * 9) / 16) / 30)));
     const size = Math.round(base * Math.max(1, Math.min(2, hud.textScale || 1)));
-    const limit = Math.min(span, Math.max(106, size * 8, Math.round(span * 0.24)));
+    const minimum = Math.max(106, size * 8);
     const floor = height - bottom - Math.min(58, height * 0.2);
     const ceiling = top + Math.max(MARGIN, Math.min(20, height * 0.05));
     const guard = [...(hud.avoid ?? [])];
@@ -264,19 +271,23 @@ export class CommanderLabels {
       if (!(x >= left && x <= width - right && y >= ceiling && y <= floor + 5)) continue;
       if ((spots.get(person.id)?.distance ?? Infinity) <= distance) continue;
       let cached = this.measured.get(person.id);
-      const { title, vessel } = person;
+      const { title, vessel, ai = false } = person;
+      // Leave the same minimum room for a tagged callsign on a narrow screen.
+      const mark = ai ? Math.max(12, Math.round(size * 0.78)) : 0;
+      const limit = Math.min(span, Math.max(minimum + (mark ? mark + 3 : 0), Math.round(span * 0.24)));
       const display = person.name + suffix(person);
       if (
         !cached ||
+        cached.ai !== ai ||
         cached.name !== display ||
         cached.title !== title ||
         cached.vessel !== vessel ||
         cached.size !== size ||
         cached.limit !== limit
       ) {
-        const measured = label(ctx, person, size, limit);
+        const measured = label(ctx, person, size, limit, mark);
         if (!measured) continue;
-        cached = { name: display, title, vessel, size, limit, label: measured };
+        cached = { name: display, title, vessel, ai, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;

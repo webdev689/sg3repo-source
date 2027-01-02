@@ -29,6 +29,8 @@ export interface Returned {
   readonly you: boolean;
   /** The commander whose soldier they are, where it is another one's. */
   readonly of: string;
+  /** Public ID of the commander credited at launch, even during a relief loan. */
+  readonly pilot?: string;
 }
 export const homecomings: Readonly<Record<Extraction, string>> = {
   standing: 'Walked out',

@@ -1,3 +1,4 @@
+import { pilotName } from '../platform/pilotGlyph.ts';
 import type { UnionAction, UnionView, Sigil, Item, Prop, RoomPlan } from '../../../shared/union/types.ts';
 import type { UnionPlace, Passenger } from '../platform/union.ts';
 import { plainText as text } from './starfarerService.ts';
@@ -25,6 +26,8 @@ export const info = (title: string, detail: string, numeric = true) =>
 export const placeName = (name: string) => text(name ? name.charAt(0).toUpperCase() + name.slice(1) : 'None');
 export const progress = (n: number, goal: number, label: string) =>
   `<progress aria-label="${text(label)}" value="${Math.min(n, goal)}" max="${goal}">${n} / ${goal}</progress>`;
+// Keep the target ID in a member prompt. Two commanders in the same Union can share a callsign.
+type Prompt = string | readonly [before: string, member: string, after: string];
 interface Options {
   label?: string;
   disabled?: boolean;
@@ -111,7 +114,7 @@ export class Desk {
   busy = false;
   notice = '';
   failed = false;
-  confirm: { message: string; action: UnionAction } | undefined;
+  confirm: { message: Prompt; action: UnionAction } | undefined;
   run: (action: UnionAction) => void = () => {};
   get foreman() {
     return this.view.me.rank !== 'Member';
@@ -172,7 +175,7 @@ export class Desk {
   link(tab: Tab, label: string = tab) {
     return this.button(label, () => this.select(tab));
   }
-  send(action: UnionAction, message?: string) {
+  send(action: UnionAction, message?: Prompt) {
     if (this.busy) return;
     if (message) this.confirm = { action, message };
     else {
@@ -182,7 +185,7 @@ export class Desk {
       this.run(action);
     }
   }
-  action(label: string, action: UnionAction, message?: string, disabled = false, css = '') {
+  action(label: string, action: UnionAction, message?: Prompt, disabled = false, css = '') {
     return this.button(label, () => this.send(action, message), { disabled: disabled || this.busy, css });
   }
   colors(label: string, value: number, change: (n: number) => void) {
@@ -190,7 +193,14 @@ export class Desk {
   }
   who(id: string) {
     const person = this.view.people.find((entry) => entry.id === id);
-    return person ? text(person.name) + (person.tag ? ` <em>[${text(person.tag)}]</em>` : '') : 'Former member';
+    if (!person) return 'Former member';
+    const name = text(person.name) + (person.tag ? ` <em>[${text(person.tag)}]</em>` : '');
+    return person.ai ? pilotName(name) : name;
+  }
+  confirmationText(message: Prompt) {
+    if (typeof message === 'string') return text(message);
+    const [before, member, after] = message;
+    return text(before) + this.who(member) + text(after);
   }
   search(what: string) {
     return `<input data-model="query" type="search" autocomplete="off" aria-label="Find ${what}" value="${text(this.query)}" placeholder="Find ${what}" size="${what.length + 5}">`;

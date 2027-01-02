@@ -295,6 +295,7 @@ export class UnionRoom {
         ...current,
         id: member.id,
         passenger: member.id,
+        ai: member.ai,
         name: member.name,
         tag: member.tag,
         level: member.level ?? 1,

@@ -87,7 +87,7 @@ export const unionStyle = `
 #unionHall :is(article,.uhRow,.uhRecord,.uhTask){background:var(--plate);border:1px solid;border-color:var(--edge);box-shadow:var(--raised);margin:.5em 0;padding:.85em 1.1em}
 #unionHall .uhRow{gap:1em;padding:.65em .95em}
 #unionHall .uhRow>div:first-of-type{flex:1}
-#unionHall .uhRow svg{width:3em;flex:none}
+#unionHall .uhRow svg:not(.sgCore){width:3em;flex:none}
 #unionHall .uhRow .uhActions{margin:0;justify-content:end;max-width:65%}
 #unionHall .uhRow small{margin-top:.26em}
 #unionHall :is(.uhRow,.uhActions) p{margin:.26em 0 0}
@@ -102,7 +102,7 @@ export const unionStyle = `
 #unionHall .uhRow .uhActions:empty{display:none}
 #unionHall .uhRow.uhPerson{display:grid;grid-template-columns:minmax(0,1fr);gap:.55em;padding:.32em}
 #unionHall .uhPerson button.uhInspect{justify-content:start;gap:.92em;padding:.38em .68em;text-align:left;min-height:44px}
-#unionHall .uhInspect em{margin-left:auto;padding:0 .6em;font:1em var(--label)}
+#unionHall .uhInspect>em{flex:none;margin-left:auto;padding:0 .6em;font:1em var(--label)}
 #unionHall .uhInspect[aria-expanded=true]{border-color:var(--gold)}
 #unionHall .uhPerson .uhMember,#unionHall .uhPerson .uhActions{max-width:100%;margin:.25em .5em .55em;flex-wrap:wrap}
 #unionHall .uhMember .soShowcase{flex:0 0 100%;order:-1}

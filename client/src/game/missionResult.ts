@@ -63,6 +63,7 @@ function teamOf({ squad, members = [], company, p, kills, profile }: Over, how: 
         ...{ record, name, call, kills, you: slot === own },
         status: !out ? 'left' : up ? 'standing' : 'carried',
         of: commander,
+        ...(pilot && { pilot: pilot.id }),
       };
     });
 }
