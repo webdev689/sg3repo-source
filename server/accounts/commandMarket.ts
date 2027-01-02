@@ -56,7 +56,14 @@ function offerScore(offer: MarketOffer) {
   return item.kind === 'sale' ? item.tier * 10 + (item.plus ?? 0) + (weapon?.level ?? 0) : Infinity;
 }
 
-function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>, preferred?: string, fashion?: number) {
+function select(
+  crew: Roster,
+  role: Role,
+  reserve: number,
+  ordered: Set<string>,
+  preferred?: string,
+  preferences?: Preferences,
+) {
   const people = readyCrew(crew, preferred);
   const primaries = people.flatMap((person) => {
     const copy = crew.guns.find((gun) => gun.id === person.weapon);
@@ -95,7 +102,10 @@ function select(crew: Roster, role: Role, reserve: number, ordered: Set<string>,
         const gain = gunScore(role, weapon) - floor;
         // Popularity breaks a close choice between upgrades. It never justifies
         // paying for a downgrade, going into debt or displacing an issued serial.
-        const familiar = weapon.variant !== undefined && fashion === 1 + (weapon.variant >> 1);
+        const frame = weapon.variant === undefined ? 0 : 1 + (weapon.variant >> 1);
+        const familiar =
+          frame &&
+          (preferences?.fashion === frame || preferences?.specialist === frame || preferences?.alternative === frame);
         return gain > 0 ? 79 + gain + (familiar ? 3 : 0) : 0;
       }
       case 'protection':
@@ -272,7 +282,7 @@ export function provision(
   for (let visit = 0; visit < 3; visit++) {
     // A refinery exchange can satisfy an upgrade without spending any Credits.
     // Reassess the remaining shortage before considering another paid order.
-    const { choose, exchange } = select(crew, role, floor, ordered, preferred, habits?.fashion);
+    const { choose, exchange } = select(crew, role, floor, ordered, preferred, habits);
     if (crew.credits <= floor && !exchange && !hasSurplus(crew)) break;
     if (!visitMarket(crew, crew.faction, now, choose)) break;
   }

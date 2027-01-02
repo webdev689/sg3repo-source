@@ -1,5 +1,6 @@
 // A lost machine can create a later defense even if no human is playing.
-// Keep only those outbreaks in the watch. No write to the shared war, fleet or map.
+// Outbreaks stay private. Only settled mission pressure reaches the war.
+import { commandSupport, type DispatchDay, validDays } from './commandSupport.ts';
 import { type Foundry } from '../../shared/armory.ts';
 import type { Planned, MissionKind } from '../../shared/rooms/rally.ts';
 import {
@@ -20,6 +21,7 @@ import type { RecordOfService } from './commandPopulation.ts';
 export interface Incidents {
   serial: number;
   sites: Aftermath;
+  days?: DispatchDay[];
   // Remember which live outbreaks the pilots already cleared on their own watch.
   cleared?: Record<string, number>;
 }
@@ -30,6 +32,7 @@ export function validIncidents(row: Incidents, hour: number) {
     Number.isSafeInteger(row.serial) &&
     row.serial >= 0 &&
     validAftermath(row.sites, hour) &&
+    (row.days === undefined || validDays(row.days, hour)) &&
     (row.cleared === undefined ||
       (!!row.cleared &&
         typeof row.cleared === 'object' &&
@@ -108,7 +111,7 @@ export function missionWatch(source: War, book: Incidents) {
     book.sites = own.aftermath ?? {};
     book.serial = own.siteSerial ?? 0;
   }
-  return { war, order, resolve };
+  return { war, order, resolve, ...commandSupport(source, book) };
 }
 export type MissionWatch = ReturnType<typeof missionWatch>;
 

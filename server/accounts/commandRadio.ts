@@ -1,3 +1,6 @@
+import { asksForWar, warRecap } from './commandSupport.ts';
+import { asksBoard, unionBulletin } from './commandSociety.ts';
+import { snapshot } from './unionStore.ts';
 import { heritageQuestion, heritageReply } from './commandHeritage.ts';
 import { tripQuestion } from './commandExercise.ts';
 // Chat attendance, session, send limits and audience are checked by chat.ts before this is called.
@@ -156,6 +159,15 @@ export function radioTarget(line: string) {
   return target && !pilotNames.has(target) ? null : target;
 }
 
+// The register may have moved a pilot since the watch. They then have no news of the Union they left.
+async function boardNews(database: Db, now: number, index: number, prompt: string) {
+  const record = (await population(database, now))[index]!;
+  const hour = Math.floor(now / HOUR);
+  const { revision, state } = await snapshot(database, now);
+  if (!revision) return unionBulletin(record, hour, prompt);
+  return state.members['p' + index]?.tag === record.union ? unionBulletin(record, hour, prompt, state) : undefined;
+}
+
 export async function radio(
   database: Db,
   account: string,
@@ -209,7 +221,7 @@ export async function radio(
     heard.find(
       (row) => row.id === place.thread && row.context && (!target || spoken || row.name.toLowerCase() === target),
     );
-  if (answer && !target && !prior && !recognizes(line) && !personal) return previous;
+  if (answer && !target && !prior && !recognizes(line) && !asksForWar(line) && !personal) return previous;
   const roster = await watch(database, account, now, false);
   const group =
     channel === 'company' ? (roster.deployed ?? roster.party) : channel === 'court' ? roster.court : roster.orbit;
@@ -310,13 +322,38 @@ export async function radio(
           lead,
         )
       : undefined;
+    // A public Union question can contain words like “leads” that otherwise
+    // sound like a discussion of personal tactics. Keep the cited pilot in
+    // the cursor so the normal write and read guards both recheck mutes.
+    const bulletin =
+      !question &&
+      !honest &&
+      !invitation &&
+      !thread?.draft &&
+      !clears(prompt) &&
+      intent(prompt) === 'union' &&
+      asksBoard(prompt)
+        ? ((await boardNews(database, now, index, prompt)) ?? {
+            text: answerTo(speaker, now, 'union', channel),
+            citation: undefined,
+          })
+        : undefined;
     const subject =
       personal && !question && !honest && !invitation ? heritageQuestion(prompt, thread, speaker.union) : undefined;
     const history = subject
       ? heritageReply(subject, speaker, (await population(database, now))[index]!, Math.floor(now / HOUR))
       : undefined;
+    const news =
+      !question && !honest && !invitation && !thread?.draft && !clears(prompt) && asksForWar(prompt)
+        ? await warRecap(database, Math.floor(now / HOUR), prompt)
+        : undefined;
     const standard =
       invitation ??
+      news ??
+      (bulletin && {
+        text: bulletin.text,
+        thread: { topic: 'union', depth: 1, ...(bulletin.citation && { citation: bulletin.citation }) },
+      }) ??
       history ??
       (personal && !question && !honest ? await inquire(database, now, speaker, roster, prompt, thread) : undefined) ??
       converse(speaker, now, prompt, channel, thread, bond, view, question);
@@ -331,6 +368,8 @@ export async function radio(
     if (
       personal &&
       !invitation &&
+      !news &&
+      !bulletin &&
       !history &&
       !known &&
       (recallTrip || privateChoice(prompt, thread, standard?.thread.topic))

@@ -45,6 +45,8 @@ export interface Front {
   readonly steady: number;
   /** What each faction's commanders did there, in influence. */
   readonly pushed: Tally;
+  /** Independent victories count toward control only where no live crew has contributed. */
+  readonly support?: Tally;
   /** Keep the origin of a Council operation after the next ballot replaces its verdict. */
   readonly council?: true;
   /** Stores waiting for their faction to win the region. */
@@ -229,15 +231,25 @@ const noted = (war: War, news: Omit<News, 'at'>): War => ({
 const leading = (pushed: Tally) =>
   FACTIONS.reduce((best, faction) => (pushed[faction] > pushed[best] ? faction : best));
 
+// Unaffiliated crews hold the tide too, but leave no faction points.
+const live = (front: Front) => front.steady > 0 || total(front.pushed) > 0;
+
+function claim(front: Front): Tally {
+  return live(front) || !front.support ? front.pushed : front.support;
+}
+
 /** Who stands to inherit a region if a joint force takes it back. This army sends the relief column. */
-export function relief(war: War, { region, pushed }: Front): Foundry {
+export function relief(war: War, front: Front): Foundry {
+  const pushed = claim(front);
+  const { region } = front;
   const first = leading(pushed);
   return pushed[first] ? first : heir(war, region);
 }
 
 /** A front that has come to its end, by its bar: whoever has the region now, and what becomes of the front. */
 function settle(war: War, front: Front, won: boolean): War {
-  const { region, attacker, defender, pushed } = front;
+  const { region, attacker, defender } = front;
+  const pushed = claim(front);
   let winner = defender;
   if (won) winner = attacker ?? relief(war, front);
   else if (attacker === 'Lattice' && defender && defender !== 'Lattice')
@@ -411,6 +423,43 @@ function hourOn(war: War): War {
   }
   now = restore(now);
   return dispatch(openCouncils(muster(closeCouncils(reconnect(finishAxis(now))))));
+}
+
+// Resolve both sides of an hourly watch together. Use the normal front
+// capacity, ownership, rest, field and Axis settlement rules. Independent
+// crews cannot buy votes or supplies, issue receipts or freeze the tide.
+export function reinforce(war: War, front: Front, points: Tally): War {
+  if (!war.fronts.includes(front) || front.opened > war.hour || (front.ends !== null && front.ends <= war.hour))
+    return war;
+  const contest = isContest(front);
+  if (
+    FACTIONS.some(
+      (team) =>
+        !Number.isFinite(points[team]) ||
+        points[team] < 0 ||
+        (contest && team !== front.attacker && team !== front.defender && points[team] !== 0),
+    )
+  )
+    return war;
+  const whole = total(points);
+  if (!(whole > 0) || !Number.isFinite(whole)) return war;
+  const contested = live(front);
+  const forward =
+    front.attacker === null ? whole : front.attacker === 'Lattice' ? -whole : 2 * points[front.attacker] - whole;
+  // 1/80 of live influence, up to 2.5 percentage points across the entire
+  // watch. Once a live squad has fought here the watch has a fifth of that
+  // force and leaves the final five points at either edge to the live war.
+  const capacity = carries(war, front);
+  const scale = Math.min(1 / 80, (0.025 * capacity) / whole) * (contested ? 0.2 : 1);
+  const change = (forward * scale) / capacity;
+  const edge = contested ? 0.05 : 0;
+  const bar = clamp(front.bar + change, Math.min(edge, front.bar), Math.max(front.bar, 1 - edge));
+  if (bar === front.bar) return war;
+  const support = { ...(front.support ?? none()) };
+  for (const team of FACTIONS) support[team] += points[team] * scale;
+  const moved = { ...front, bar, support };
+  const next = { ...war, fronts: war.fronts.map((one) => (one === front ? moved : one)) };
+  return bar === 1 || (bar === 0 && front.attacker !== null) ? finishAxis(settle(next, moved, bar === 1)) : next;
 }
 
 /** The most hours it is brought on by at once: one left for longer goes on from where it was. */

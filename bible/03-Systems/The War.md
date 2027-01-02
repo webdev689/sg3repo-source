@@ -4,6 +4,12 @@ status: live
 code:
   - shared/war
   - server/accounts/war.ts
+  - server/accounts/commandPopulation.ts
+  - server/accounts/commandFronts.ts
+  - server/accounts/commandSupport.ts
+  - server/accounts/commandArchive.ts
+  - server/accounts/sqliteForTests.ts
+  - tools/stargrim/month.ts
   - server/accounts/migrations/0012_war.sql
   - server/accounts/migrations/0015_war_receipts.sql
   - server/accounts/migrations/0016_war_writes.sql
@@ -27,15 +33,16 @@ code:
 ---
 # The War
 
-One war for the whole galaxy, shared by every player: four factions and the Lattice over the 164 regions that have
-ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whether or not anyone plays.
+Four factions and the Lattice fight over the 164 regions that have ground. Every player shares one war
+([[The War Has a Few Live Fronts, and Is Strictly PvE]]). The clock and independent commanders can both
+change the map while no players are present.
 
 ## What survives a change of mission
 
 The room freezes conditions when it flies. A change to the assignment during readiness returns the
-squad to review. Only the final simulation can send evidence. The accounts apply it with the mission
-receipt and the debrief shows the accepted changes. Another squad in the field keeps its original
-orders. Reports from the wrong front and repeat submissions cannot change a later assignment.
+squad to review. Only the room's final simulation can send evidence of these events. Accounts apply it
+with the mission receipt and the debrief shows the accepted changes. Another squad in the field keeps
+its original orders. Reports from the wrong front and repeat submissions cannot change a later assignment.
 
 | Recorded event in this region | Effect on a later landing | Limit |
 | --- | --- | --- |
@@ -80,37 +87,69 @@ when extraction fails. Personnel and the recorder must come home.
 | Front | Who may fight | Missions | How it ends |
 | --- | --- | --- | --- |
 | A faction attacks another | Commanders of those two, each for their own | [[Conquest]] | 48 h, or the bar full or empty |
-| The Lattice comes for a region | Anyone, together | Defense, Operation | 48 h, or the bar full or empty |
+| The Lattice comes for a region | Anyone, together | Defense, Operation, Expedition | 48 h, or the bar full or empty |
 | The Axis stands over a planet | Anyone, together | As above, at three of its regions | 72 h, or the bar full or empty |
-| A lost region to take back | Anyone, together | Operation, Defense | The bar full, or 72 h with nobody there unless it is coming free |
+| A lost region to take back | Anyone, together | Operation, Defense, Expedition | The bar full, or 72 h without live support unless it is coming free |
 
 - **The bar** runs from 0, beaten off, to 1, taken. A fight between factions starts in the middle, nearer 0 on a planet
   its defender controls and nearer still on one they dominate.
 - **An attack comes from next door**: another region of the planet, or a planet it borders on the chart.
-- **Nobody there**: the Lattice takes a region in about 24 hours, and one mission holds it where it is for up to 8.
-  Between two factions the smaller gains a little. What the Lattice holds comes free by itself only while it has more
-  than 18% of the ground.
-- **Who gets a saved region**: its holder, if they did a fifth of the work, else whoever did the most. Commanders of no
-  faction may fight the Lattice too, and count for nobody.
+- **The hourly tide** lets the Lattice take an undefended region in about 24 hours. A live mission can
+  hold the tide for up to eight hours. Between two factions the smaller gains a little. What the Lattice
+  holds comes free by itself only while it has more than 18% of the ground.
+- **A saved region** stays with its holder if they did a fifth of the work. Otherwise it goes to whoever
+  did the most. Commanders of no faction may fight the Lattice too, and count for nobody.
 - **Reserve eight ground regions for each faction.** Subtract every threatened holding when choosing ordinary,
   Lattice and Axis targets. A [[War Council]] order leaves twelve. Count new threats as they open in the same hour.
 - **The Axis attempts an incursion every Friday.** It needs three eligible targets together. It prefers a planet
   free of other Lattice attacks. While it stands there, the Lattice opens no other attack on that planet. The Axis is
   driven off if it got no more than one of the three regions it came for. The last front ends the incursion
   immediately, even between hourly ticks.
-- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it had
-  about a third at the most in a simulated year, whether nobody played or a thousand missions a day were flown.
+- **The Lattice comes for no more by itself** once it has 30% of the ground. The Axis can still take regions.
 
 ## What a mission is worth
 
-- **Influence** is 60, 100, 150, 210 or 280 by difficulty, once for a mission however many flew it, split among the
-  commanders' factions, and halved where the work is done but nobody gets out, as the [[Game Design]] has it. A mission
-  lost moves nothing.
+- **A live mission** earns 60, 100, 150, 210 or 280 influence by difficulty. Split it among the commanders'
+  factions once per mission and halve it where the work is done but nobody gets out, as in [[Game Design]].
+  A lost mission moves nothing.
 - **A bar takes 1,000**, or more on a day when more than that comes in, so the war turns at much the same speed however
   many play. One mission moves it by a quarter at most.
 - **The outnumbered count for more**: up to four times, by how much influence each faction's commanders brought in over
   the last three days.
 - **Control** is more than half of a planet's regions, and Dominated all of them, at once and only for as long.
+
+## Independent commanders
+
+The hourly watch in [[Friends and Companies#AI commanders]] uses the current campaign. Every squad leaves
+on the same map. `commandFronts.ts` checks the region, opening hour, mission and side. After the crews settle,
+`commandSupport.ts` counts a flight once, even with four pilots. A win earns the ordinary difficulty shares
+without any bonus for being outnumbered. A loss, patrol, practice session or missed launch adds no support.
+
+`reinforce` in `shared/war/war.ts` compares the two sides once per front per hour. Opposing victories cancel.
+All victories against the Lattice pull the same way. The cap applies to the combined shares before taking
+the difference, using the same bar capacity as a live mission.
+
+| Activity on this front | Share of ordinary influence | Most the watch can move the bar in one hour |
+| --- | --- | --- |
+| Independent crews alone | 1/80 | 2.5 percentage points |
+| A live mission has contributed influence | 1/400 | 0.5 percentage points |
+
+Independent crews can finish a front on their own. After a live contribution, the watch cannot push
+further into the last five percentage points at either end.
+A bar already in that range can move back towards the middle. Live results, the tide and expiry still apply.
+For relief and ownership, the watch's support counts only on fronts with no live influence. Even an
+unaffiliated crew can establish live priority without earning shares for any faction. Settlement uses
+the same rules for ownership, regional rest, the battlefield, posts, fleets, news and the Axis.
+
+A watch victory cannot cast a ballot, deliver supplies, complete a fleet task or create a room receipt.
+It leaves the tide timer and recent live influence unchanged. A lost Defense machine can affect a later
+independent flight. Those outbreaks and the watch's record of cleared outbreaks stay in its own archive.
+The watch never copies that survey over a live region.
+
+Ask for a “war recap” on the radio to hear how many flights independent crews won, which site saw
+the most traffic and how many fronts they settled. The reply draws on up to seven UTC dates in the
+saved watch. Add “today” for the current UTC date or “month” for the latest 31 UTC dates. There is
+no estimate for any date without records.
 
 ## What a region remembers
 
@@ -154,10 +193,14 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 
 ## How it works
 
-- **One value**: `War` in `shared/war/war.ts`, changed by an hour going by (`step`), a mission come home
-  (`report`) and votes it earns (`addVote`). Each answers a new one with no clock or chance of its own.
-- **One versioned row** holds the shared campaign. The first request after an hour advances it. A writer
-  that loses a race reads the new state and retries.
+- **The campaign** lives in `War` in `shared/war/war.ts`. An hour passing (`step`), a room result
+  (`report`), a vote (`addVote`) and independent victories (`reinforce`) each return the next state.
+- **One versioned row** holds the shared campaign. The first request after an hour advances it.
+  `commandPopulation.ts` checks the war version and the population hour and stamp in the same transaction.
+  The winning stamp guards the archive pages, vessel changes, receipt cursors and campaign write.
+  If a live result changes the version first, the watch rereads the map and retries. When results land through
+  three tries, the fourth saves the hour and adds no support. An overlapping watch
+  cannot pay twice. Only the current hour contributes support. Catch-up never applies old wins to a new front.
 - **Private receipts** keep the original answer by mission ID beyond the recent history. Accounts save the
   result, the campaign change and any votes together. The hourly sweep reviews up to 4,096 due receipts.
   Review starts after 72 hours. Keep the receipt another day while the original front remains open.
@@ -166,18 +209,34 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
 - **Map updates.** Pages and rooms compare the campaign hour and the committed version, including two reports
   from the same hour. A damaged ground report cannot replace the chart. Missing optional fleet or Council data
   leaves usable ground orders in place. Signing out clears personal voting information.
-- **Only a room can report.** The room that ran a mission sends its region, front, difficulty, outcome and the
-  commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
-  counts once, however often it is told.
+- **Only a room can report a live mission.** The room sends its region, front, difficulty, outcome and
+  commanders' pledges over its own binding ([[The Shared Mission]]). Each mission counts once, however
+  often it is reported. A page can submit neither a mission result nor independent support.
 - **A front that closed while a mission flew** is moved by nothing, and the page says so.
 - **The page** asks for the war in Court, on deck, at the galaxy map and on a mission, each minute, and again
   after a mission.
   Until it is heard, or signed out, the map says there is no report, every landing site has missions, and nothing
   counts.
 
+## A month without players
+
+Run `node tools/stargrim/month.ts` with the default empty `commandTelemetryData.ts`. The run starts at
+midnight on January 1, 2027 in New York and covers all 744 hours of January, Eastern time. It uses
+`sqliteForTests` to create a fresh in-memory database with the accounts migrations. Each hour runs
+housekeeping, reads the campaign, advances the population and reads the campaign again. A separate
+copy starts from the same opening map and runs only `step`. No player signs in or sends orders.
+
+Read the JSON Lines output by hour. `passive` records ownership changes before the watch and `direct`
+records changes on its settlement. Compare the daily maps with the clock alone. Earlier victories can
+alter which fronts open later, so a difference at month's end need not be a direct capture. The archive
+keeps up to 31 UTC days of flight totals. The runner uses hourly differences across these boundaries.
+Count flights separately from pilot deployments. A coordinated Union effort can include several flights.
+The final check covers stored titles and verifies that player accounts, earnings, ballots, live receipts,
+visitor payments and radio exchanges remain empty.
+
 ## Limits
 
-- The numbers are Claude's, tried in simulated months and never with players.
+- The month exercises the accounts service locally. It cannot measure how real players will respond.
 - A gas giant has no ground, so no front opens there and its regions keep their first holders.
 - The war is not told outside the game: neither the site nor Discord shows it.
 - One battle won in a local browser on a software GPU, with local rooms and accounts, moved its front.

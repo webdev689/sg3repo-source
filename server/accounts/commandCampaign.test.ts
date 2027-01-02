@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { packArchive, readArchive } from './commandArchive.ts';
+import { sqliteForTests } from './sqliteForTests.ts';
 import { fieldStyles } from '../../shared/commanders.ts';
 import { begin } from '../../shared/war/war.ts';
 import { advance, identity, nameOf, pilot, POPULATION, startWatch } from './commandPopulation.ts';
@@ -253,7 +255,8 @@ test('trade uses live wallets, respects locked materials and leaves both vessels
   assert.equal(from.goods!.find((item) => item.locked && item.kind === 'material')?.count, 3);
 });
 
-test('a week of saved watches keeps each squad reciprocal and produces witnessed changes across all 500 pilots', () => {
+test('voluntary squads stay reciprocal through nine saved days, including pilots who decline for a week', async () => {
+  const database = sqliteForTests();
   const { fronts } = begin(1);
   let records = startWatch();
   const circles = new Set<number>();
@@ -261,11 +264,18 @@ test('a week of saved watches keeps each squad reciprocal and produces witnessed
   const kinds = new Set<string>();
   const sizes = new Set<number>();
   const names = records.map((row, id) => pilot(id, row, 0).pledge);
-  for (let hour = 1; hour <= 168; hour++) {
+  const declined = new Set<number>();
+  // Allow the first two days of the next week for a late invitation and a
+  // flight together. The founder who turns down six offers is free to do so.
+  const end = 9 * 24;
+  for (let hour = 1; hour <= end; hour++) {
     advance(records, hour, fronts, new Set());
     for (const [id, record] of records.entries()) {
       const book = ledger(record);
-      for (const entry of book.log) kinds.add(entry[1]);
+      for (const [when, event] of book.log) {
+        kinds.add(event);
+        if (event === 'declined' && when === hour) declined.add(id);
+      }
       assert.ok(record.bank >= 0 && book.stock >= 0 && book.stock <= 3);
       assert.ok(book.log.length <= 6 && book.partners.length <= 3);
       assert.ok(book.leadership >= 0 && book.leadership <= 100);
@@ -293,11 +303,35 @@ test('a week of saved watches keeps each squad reciprocal and produces witnessed
         sizes.add(size);
       }
     }
+    if (hour === 7 * 24) {
+      // Nobody should be isolated by the matcher. A pilot still outside
+      // a circle must actually have had a chance to join one.
+      for (const id of records.keys()) assert.ok(circles.has(id) || declined.has(id), nameOf(id));
+    }
     if (hour % 24 === 0) {
       const vessels = records.map((row) => row.hold && JSON.stringify(row.hold));
-      const bytes = JSON.stringify(records.map(({ hold: _hold, ...row }) => row));
-      assert.ok(Buffer.byteLength(bytes) < 1_850_000);
-      records = JSON.parse(bytes) as typeof records;
+      // The watch is paged. Exercise the actual save and restore on every day,
+      // including all the relationships and goals the next watch will use.
+      const fleet = records.map(({ hold: _hold, ...row }) => row);
+      assert.ok(Buffer.byteLength(JSON.stringify(fleet)) < 1_850_000);
+      const stamp = 'day-' + hour;
+      const { body, writes } = packArchive(database, fleet, stamp, 0);
+      await database.batch([
+        database
+          .prepare(
+            `INSERT INTO command_population(id,hour,body,stamp) VALUES(1,?1,?2,?3)
+          ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,stamp=?3`,
+          )
+          .bind(hour, body, stamp),
+        ...writes,
+      ]);
+      const size = await database
+        .prepare('SELECT max(length(CAST(body AS BLOB))) AS bytes FROM command_pages')
+        .first<{ bytes: number }>();
+      assert.ok(size && size.bytes > 0 && size.bytes <= 720_000);
+      assert.ok(Buffer.byteLength(body) < 720_000);
+      records = (await readArchive(database, { body, hour }))!.records;
+      assert.equal(JSON.stringify(records), JSON.stringify(fleet));
       for (const [id, raw] of vessels.entries())
         if (raw) {
           assert.ok(Buffer.byteLength(raw) < 450000);
@@ -307,7 +341,7 @@ test('a week of saved watches keeps each squad reciprocal and produces witnessed
   }
   // Veteran crews should still have a reason to hold formation. Practice and concern
   // for the wounded cannot permanently override every other consideration.
-  const fields = records.map((record, index) => pilot(index, record, 168 * HOUR).mind!.field!);
+  const fields = records.map((record, index) => pilot(index, record, end * HOUR).mind!.field!);
   assert.deepEqual(new Set(fields.map((field) => field.style)), new Set(fieldStyles));
   const middle = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]!;
   assert.ok(middle(fields.map((field) => field.focus)) < 80);
