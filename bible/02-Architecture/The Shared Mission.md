@@ -49,7 +49,9 @@ and every page plays the same. A player in no Company has a room of their own fo
   badge follows control in Last Stand, and goes back to the AI commander who takes a borrowed seat back. A player's own
   recruits keep the plain callsign. The squad rows show names, health, distance and who is away, with a rank mark by
   every commander and a plain bar by a recruit. Each gives orders to their own crew alone. A visiting commander's
-  soldier on a spare pad keeps their autonomy. The room assigns them a turn, even when they have no separate seat.
+  soldier works, searches and calls the way out by themselves, in a commander's place for that part of the tick
+  (`as_visitor` in `squad/company/turns.rs`), even on a spare pad with no seat of its own
+  ([[AI Commanders Play for Real Whenever a Player Is With Them]]).
   The HUD reads the visiting roster and shows their distance. Whoever is down is revived
   or carried by any of them, for one of the mission's shared revives, and each has their own orbital support, which
   the others see, hear and are hurt by ([[Ordnance]]).

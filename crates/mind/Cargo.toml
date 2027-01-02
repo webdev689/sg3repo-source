@@ -1,0 +1,13 @@
+[package]
+name = "mind"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "One mind, and the one law it lives by: guess what comes next, be surprised, change."
+
+[dependencies]
+roots = { path = "../roots" }
+
+[lints]
+workspace = true

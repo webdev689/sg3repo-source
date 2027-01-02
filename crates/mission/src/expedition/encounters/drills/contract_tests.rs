@@ -50,6 +50,7 @@ fn simultaneous_armory_holds_pay_only_the_operator_and_share_one_crate() {
         mates: Vec::new(),
         soldiers: Vec::new(),
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     let land = *field.land.take().expect("court");
     let mut run =

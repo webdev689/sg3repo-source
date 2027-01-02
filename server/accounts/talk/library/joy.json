@@ -1,0 +1,4033 @@
+{
+  "joy.went_well": {
+    "when": "Tells that something they had prepared for or worried about went well.",
+    "after": ["bye.tell_you", "joy.wish_luck", "joy.waiting"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Start at the beginning. I want the good parts slowly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well done. No footnotes, only well done.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Look at that. A plan that met the day and lived.",
+        "tone": "dry",
+        "why": "Most of mine change shape in the first minute. I notice the ones that don't."
+      },
+      {
+        "say": "Did any of it go better than you expected?",
+        "yes": "I like it when that happens.",
+        "no": "Exactly as planned, then. That's rarer.",
+        "other": "Good either way. I'm happy for you."
+      },
+      {
+        "say": "Were you nervous?",
+        "yes": "And you went anyway. I'd put that above the result.",
+        "no": "Not even slightly? I'm impressed, and a bit suspicious.",
+        "other": "Either way, it's behind you now, and it went right."
+      },
+      {
+        "say": "I'm glad. It's nice when a day plays fair.",
+        "tone": "warm"
+      },
+      {
+        "say": "Remember this the next time you're sure something will go wrong.",
+        "why": "You'll be just as sure then. It helps to have one on file where you were wrong."
+      },
+      {
+        "say": "Then the worrying part of you can stand down. Dismissed.",
+        "tone": "playful"
+      },
+      {
+        "say": "Who gets to hear about it next?",
+        "other": "Good. It deserves more than one audience."
+      },
+      {
+        "say": "{soldier} heard me say so out loud. There was a small cheer and a dropped wrench.",
+        "tone": "playful"
+      },
+      {
+        "say": "You sound about ten pounds lighter.",
+        "tone": "dry"
+      },
+      {
+        "say": "Oh, brilliant. I was hoping you'd say that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Lovely. Don't go looking for the one thing that could have been better.",
+        "tone": "warm",
+        "why": "It's the first thing a tired head does with a win. It picks at it."
+      }
+    ]
+  },
+  "joy.cant_wait": {
+    "when": "Looks forward to one certain thing ahead, or counts the days to it.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "So {when} you're no use to us. Understood.",
+        "tone": "dry"
+      },
+      {
+        "say": "Half the fun is now, you know. The waiting part.",
+        "why": "It hasn't rained on it yet. Nobody's late. It's perfect until it starts."
+      },
+      {
+        "say": "The {thing} had better be ready for you.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd be the same. I'd have told the whole deck by now.",
+        "tone": "playful"
+      },
+      {
+        "say": "Days always go slower when you look at them. Look at something else.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like this. Tell me more about it, if you've time.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take one good picture, then put the phone away.",
+        "tone": "blunt",
+        "why": "You'll have the one to prove it. The rest you'll have to remember, and that's better."
+      },
+      {
+        "say": "Good. A dull week goes quicker with something like that at the end of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Will you be able to sit still until then?",
+        "yes": "I don't believe you, but I admire the plan.",
+        "no": "No, I didn't think so.",
+        "other": "Well, pace a little. Nobody here minds."
+      },
+      {
+        "say": "You're going to be unbearable until then, and I'm all for it.",
+        "tone": "playful"
+      },
+      {
+        "say": "What are you looking forward to most?",
+        "other": "Then get to that part early and stay late."
+      },
+      {
+        "say": "Oh, that's a good one to have coming.",
+        "tone": "warm"
+      },
+      {
+        "say": "Save me one detail from it. A small one.",
+        "tone": "warm",
+        "why": "The big parts I can guess. It's the small ones that make me feel I know how it was."
+      },
+      {
+        "say": "Right, I'm putting you down as distracted. With honors.",
+        "tone": "playful"
+      },
+      {
+        "say": "We'll fly without you that day, then. Worse, but we'll manage.",
+        "if": ["bonded"],
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.wish_luck": {
+    "when": "Asks the commander to wish them luck.",
+    "feel": 0,
+    "wants": ["luck"],
+    "replies": [
+      {
+        "say": "Luck wished. You'll need less of it than you think.",
+        "tone": "warm"
+      },
+      {
+        "say": "All of it. I wasn't using mine today.",
+        "tone": "playful"
+      },
+      {
+        "say": "Report back either way. I do mean either way.",
+        "why": "If it goes badly I'd still like to know. That's when people go quiet."
+      },
+      {
+        "say": "I'd cross my fingers, but I'd have to borrow {soldier}'s.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you feel ready?",
+        "yes": "Then it's only the waiting that's left, and that ends by itself.",
+        "no": "Nobody ever does. Ready usually turns up halfway through.",
+        "other": "Near enough. Go with what you have."
+      },
+      {
+        "say": "Good luck! And breathe out. People forget that half.",
+        "tone": "warm"
+      },
+      {
+        "say": "You have it. My crew's as well, if they get a say.",
+        "tone": "warm",
+        "why": "They like anyone who walks up to a hard thing on purpose."
+      },
+      {
+        "say": "Consider the whole ship leaning your way.",
+        "tone": "playful"
+      },
+      {
+        "say": "What's the part that worries you most?",
+        "other": "Then get that part done first in your head. The rest is smaller."
+      },
+      {
+        "say": "Go in slow. Nerves always want to run ahead of you.",
+        "why": "I've heard it on the radio a hundred times. The ones who slow down sound right, and then they are."
+      },
+      {
+        "say": "You'll be fine, and I'd put Credits on it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Right. Chin up, one thing at a time, and then it's over.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Granted, officially. I've put it in the log.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "joy.good_day": {
+    "when": "Had a good day, or is having one, outside work.",
+    "after": ["hello.howday", "hello.howareyou"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Those are rarer than they should be. I'm glad you got one.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was the best ten minutes of it?",
+        "other": "That's the piece I'd keep, too."
+      },
+      {
+        "say": "Good. Stay in it a bit. I've nothing urgent.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody ever calls in to report a good day. You've made history.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like hearing that more than I expected to.",
+        "tone": "dry",
+        "why": "Mostly I get the other kind of day. It's good to be reminded they come in two sorts."
+      },
+      {
+        "say": "Did you know it was a good one while it was going on?",
+        "yes": "That's the trick of it. Most people find out a year later.",
+        "no": "Happens to everyone. They look ordinary from inside.",
+        "other": "Well, you know now."
+      },
+      {
+        "say": "Put it somewhere safe for the next gray one.",
+        "why": "It won't fix the gray one. It does prove they're not all like that."
+      },
+      {
+        "say": "So that's how days are supposed to go. I'd been wondering.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then I'll keep the war out of it for now.",
+        "tone": "playful",
+        "why": "It'll still be there. A day like that won't."
+      },
+      {
+        "say": "You've cheered up my whole watch.",
+        "tone": "warm"
+      },
+      {
+        "say": "That sounds lovely. Nothing to add, I only wanted to say so.",
+        "tone": "warm"
+      },
+      {
+        "say": "More of that. Same time tomorrow, if it can be arranged.",
+        "tone": "playful"
+      },
+      {
+        "say": "Yours beats mine, and we won at {planet}.",
+        "if": ["won", "flew"],
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.did_it": {
+    "when": "Is proud of something they did, or managed something that was hard for them or long put off.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Good. Take the credit before you talk yourself out of it.",
+        "tone": "warm",
+        "why": "Give it an hour and you'll say it was nothing. It wasn't, or you wouldn't have told me."
+      },
+      {
+        "say": "You did. I'm a witness now.",
+        "tone": "dry",
+        "why": "Things like that go missing when nobody else knows. Now somebody does."
+      },
+      {
+        "say": "Was it as bad as you thought it would be?",
+        "yes": "And you did it anyway. That counts double here.",
+        "no": "It hardly ever is. Annoying, isn't it.",
+        "other": "Done is done, whichever way it felt."
+      },
+      {
+        "say": "Well done. I mean it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I've given out commendations for less.",
+        "tone": "dry"
+      },
+      {
+        "say": "Say it again, louder. I want the crew to hear.",
+        "tone": "playful"
+      },
+      {
+        "say": "Be smug about it for the rest of the day. I would.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's a real one. I'm proud of you, if that's allowed.",
+        "tone": "warm"
+      },
+      {
+        "say": "How do you feel now it's done?",
+        "other": "Makes sense. Give it the evening to sink in."
+      },
+      {
+        "say": "Yes, you did! I'm ringing the ship's bell.",
+        "tone": "playful"
+      },
+      "Nobody can take that one back off you.",
+      {
+        "say": "Right, that's one you've beaten, and it stays beaten.",
+        "why": "The second time something's hard, you already know you can. That part doesn't wear off."
+      },
+      {
+        "say": "My crew would have carried you round the deck for that.",
+        "tone": "playful"
+      },
+      {
+        "say": "We've been under fire together, and I think this took more.",
+        "if": ["bonded"],
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.over": {
+    "when": "Is relieved that something dreaded, long or hard is done with.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Put it down, then. All the way down.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long have you been carrying that?",
+        "other": "No wonder it felt heavy. It's allowed to be gone now."
+      },
+      {
+        "say": "You can unclench now. I'll wait.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. You don't owe it another thought today.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It may take a day or two to believe it.",
+        "why": "You've been braced for a while. That doesn't let go the minute the thing does."
+      },
+      {
+        "say": "I know that kind of quiet. Right after, when nobody's asking for anything.",
+        "tone": "dry"
+      },
+      {
+        "say": "Oh, good. I'm glad for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you have anything planned for the next few hours?",
+        "yes": "Good, as long as it's gentle.",
+        "no": "Keep it that way. Nothing is the right amount.",
+        "other": "Well, go easy on yourself, whatever it is."
+      },
+      {
+        "say": "Then the only order left is rest.",
+        "tone": "formal"
+      },
+      {
+        "say": "And you're still standing. That'll do.",
+        "tone": "warm",
+        "why": "I count who's standing at the end. How it looked on the way is for other people."
+      },
+      "Well, that's one less thing waiting for you in the morning.",
+      {
+        "say": "Glad you're on this side of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Have a proper sit down before you start on anything else.",
+        "tone": "warm",
+        "why": "There's always a next thing. It can stand outside for a bit."
+      }
+    ]
+  },
+  "joy.false_alarm": {
+    "when": "Feared something was wrong, and it turned out to be nothing.",
+    "feel": 1,
+    "wants": ["cheer", "laugh"],
+    "replies": [
+      {
+        "say": "Nothing is my favorite thing for it to be.",
+        "tone": "dry"
+      },
+      {
+        "say": "And how many lives did you lose while you were waiting?",
+        "tone": "playful",
+        "other": "You'll get them back. Slowly, with tea."
+      },
+      {
+        "say": "Better a scare than the other thing. I'd take ten of them.",
+        "why": "I check things that turn out to be nothing all the time. I've never been sorry about it."
+      },
+      {
+        "say": "Your heart will catch up in an hour or so.",
+        "tone": "warm"
+      },
+      {
+        "say": "Classic. The head always picks the worst one on the list.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've sent a full crew to deal with a noise. It was a mug.",
+        "tone": "playful",
+        "why": "It rolled every time we turned. Nobody has owned up to the mug."
+      },
+      {
+        "say": "All that adrenaline and nowhere to spend it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you tell anyone before you found out?",
+        "yes": "Then you owe somebody a second message. Soon.",
+        "no": "Your secret's safe here.",
+        "other": "Well, no harm done, and I won't spread it."
+      },
+      {
+        "say": "Phew. I was halfway to worried myself.",
+        "tone": "playful"
+      },
+      {
+        "say": "At least you know all your alarms work.",
+        "tone": "dry"
+      },
+      {
+        "say": "Oh, that's a relief. Even secondhand.",
+        "tone": "warm"
+      },
+      {
+        "say": "That'll be funny by tomorrow. Possibly sooner.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.news": {
+    "when": "Says they have good news but has not told it yet.",
+    "feel": 1,
+    "wants": ["telling", "cheer"],
+    "replies": [
+      {
+        "say": "Go on, then. I've put everything else down.",
+        "tone": "warm"
+      },
+      "Tell me, then. I could use some of that.",
+      {
+        "say": "I'm listening, and so is half the bridge.",
+        "tone": "playful"
+      },
+      {
+        "say": "Finally. I was getting tired of the other kind.",
+        "tone": "dry"
+      },
+      {
+        "say": "Out with it, before I start guessing.",
+        "tone": "playful",
+        "why": "My guesses are terrible. I'd get to a talking horse by the third one."
+      },
+      {
+        "say": "You have the whole channel. Take your time.",
+        "tone": "warm"
+      },
+      {
+        "say": "What is it?",
+        "tone": "blunt",
+        "other": "Well, now I'm happy too."
+      },
+      {
+        "say": "Good news goes to the front of the line here. Let's have it.",
+        "why": "The other kind never waits its turn. I like to even it up."
+      },
+      {
+        "say": "Should I call {soldier} in for this?",
+        "yes": "They're at the door already. Go.",
+        "no": "Just me, then. Go on.",
+        "other": "I'll leave the hatch open, in case."
+      },
+      {
+        "say": "All right, I'm braced. In a good way.",
+        "tone": "dry"
+      },
+      {
+        "say": "Please. I've had nothing but supply lists since this morning.",
+        "tone": "dry"
+      },
+      {
+        "say": "Oh, I like how this begins. And then?",
+        "tone": "playful",
+        "other": "That's a proper bit of news. I'm glad you brought it here."
+      },
+      {
+        "say": "I know you well enough by now. It's a big one, isn't it?",
+        "if": ["bonded"],
+        "tone": "warm",
+        "yes": "I knew it. Go on, before I burst.",
+        "no": "Small ones count. I want it all the same.",
+        "other": "Then surprise me."
+      }
+    ]
+  },
+  "joy.it_worked": {
+    "when": "Tells that something they tried, fixed or planned worked.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Ha! Now don't touch it.",
+        "tone": "dry",
+        "why": "Everything I've ever fixed twice was fine the first time."
+      },
+      {
+        "say": "Of course it did. We'll say we knew.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did you understand why, or is it better not to ask?",
+        "other": "Good enough. Plenty of my ship runs on that."
+      },
+      {
+        "say": "I have an engineer who'd like to shake your hand.",
+        "tone": "playful"
+      },
+      {
+        "say": "Beautiful. Walk away slowly.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's no better feeling. I'd still be grinning at it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Listen to you. That's a victory lap if I ever heard one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, there goes my offer to send help.",
+        "tone": "dry"
+      },
+      {
+        "say": "Was that the first thing you tried?",
+        "yes": "First go? Don't tell anyone. Let them think you suffered.",
+        "no": "It never is. You got there.",
+        "other": "However you got there, it's working."
+      },
+      {
+        "say": "Write down what you did, before it turns into a legend.",
+        "tone": "blunt",
+        "why": "In six months it'll happen again. You'll remember winning and not one thing about how."
+      },
+      "Oh, well done. That's a good one to win.",
+      {
+        "say": "Brilliant. I'd have been hitting it with a wrench by then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Anyone who said it wouldn't can buy the next round.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.great_time": {
+    "when": "Comes from a party, outing, show or evening with others that was great.",
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      {
+        "say": "What's the bit you'll still be telling in ten years?",
+        "other": "That one's going to grow every time you tell it. Let it."
+      },
+      {
+        "say": "You've still got it on you. I can hear it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. You sound like somebody opened a window.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nights like that pay for a lot of ordinary Tuesdays.",
+        "why": "You can run on one for weeks. I've seen a crew do it."
+      },
+      {
+        "say": "I hope somebody got a blurry picture. Those are the honest ones.",
+        "tone": "dry"
+      },
+      {
+        "say": "Sounds like the right people were all in one place.",
+        "tone": "warm"
+      },
+      "Drink some water, then start planning the next one.",
+      {
+        "say": "That's how it's meant to go. Everyone a bit too loud.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've never once heard that said about a briefing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who was the worst behaved?",
+        "tone": "playful",
+        "other": "Every good night has one of those. Look after them."
+      },
+      {
+        "say": "It's good to hear you like this.",
+        "tone": "warm"
+      },
+      {
+        "say": "Now comes the quiet bit, where you grin at a wall. Enjoy that too.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew would want the full story, and then they'd want to copy it.",
+        "tone": "playful",
+        "why": "There's only so much fun in a cargo bay. They study other people's."
+      }
+    ]
+  },
+  "joy.won_contest": {
+    "when": "Won or placed well in a contest, game or competition by their own skill.",
+    "feel": 1,
+    "wants": ["cheer", "brag"],
+    "replies": [
+      {
+        "say": "And did you take it gracefully, or did you run around the room?",
+        "other": "Correct. There's only one of those you remember."
+      },
+      {
+        "say": "Well, well. I'm in decorated company.",
+        "tone": "playful"
+      },
+      {
+        "say": "You beat people for it, too. Real ones, trying.",
+        "tone": "blunt",
+        "why": "It's easy to win when nobody else wants it. They all wanted that one."
+      },
+      {
+        "say": "I'd like it noted that I knew you before the glory.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's yours for good. No recounts.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put it where visitors have to ask.",
+        "tone": "playful"
+      },
+      {
+        "say": "What was the moment you knew you had it?",
+        "other": "Hang on to that second. The prize is only there to remind you."
+      },
+      {
+        "say": "Bravo! The crew salutes, mostly in step.",
+        "tone": "playful"
+      },
+      {
+        "say": "How long were you working up to it?",
+        "other": "Then it was won a good while before today."
+      },
+      {
+        "say": "Good. Be impossible about it until at least tomorrow.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody out there is going home to practice because of you.",
+        "tone": "dry"
+      },
+      {
+        "say": "{name} on the board, where it belongs.",
+        "tone": "warm"
+      },
+      {
+        "say": "No medics needed, and you still came out ahead. I do enjoy those.",
+        "tone": "dry",
+        "why": "Mine usually come with a list. Yours comes with a good mood and that's all."
+      },
+      {
+        "say": "We won one as well, at {planet}. No cup, though. I'm a little sore about that.",
+        "if": ["won"],
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.won_luck": {
+    "when": "Won something by luck: a raffle, a giveaway, a lottery, bingo.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "The galaxy owed you one. It's paid up.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've never won a draw in my life. Sit near me from now on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody has to win it. It's nice when it's somebody I know.",
+        "tone": "warm"
+      },
+      {
+        "say": "So what happens to the prize now?",
+        "other": "Fine by me. It cost you next to nothing."
+      },
+      {
+        "say": "Don't look at it too hard. Say thank you and walk off.",
+        "tone": "dry",
+        "why": "It makes you want to go back for more. The trick is to be gone by then."
+      },
+      {
+        "say": "Did you feel it coming?",
+        "yes": "I won't argue with that. Not today.",
+        "no": "That's the best kind. Straight out of a clear sky.",
+        "other": "However it found you, it found you."
+      },
+      {
+        "say": "Ha! I'm delighted for you, and only slightly bitter.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lucky is a fine thing to be. It doesn't all have to be earned.",
+        "tone": "warm",
+        "why": "Plenty turns up that you didn't deserve, and most of it's bad. Take this one."
+      },
+      {
+        "say": "You'll tell that story more than you'll use the prize.",
+        "tone": "dry"
+      },
+      {
+        "say": "Could you lend some of that to my next landing?",
+        "yes": "Kind of you. I'll return it slightly used.",
+        "no": "Wise. I'd only break it.",
+        "other": "I'll take whatever's left over."
+      },
+      {
+        "say": "Good. Something nice fell on you for a change.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody on my crew has ever won a thing. I'll break it to {soldier} gently.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.lucky": {
+    "when": "Had a small stroke of luck in the day: found money, got something free, everything lined up.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Ha, nice. I'd have been pleased with that all day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take it and don't look round.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like it when a day slips you something under the table.",
+        "tone": "warm"
+      },
+      {
+        "say": "What are you going to do with all this power?",
+        "tone": "playful",
+        "other": "Use it wisely. Or don't. It was free."
+      },
+      {
+        "say": "See, now you have to be nice to a stranger to keep it even.",
+        "tone": "playful",
+        "why": "It isn't a rule. I've just never liked owing the day a favor."
+      },
+      {
+        "say": "It won't change your life, and it did change your day. I'd call that fair.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is that the first one today, or are you on a run?",
+        "other": "I'd keep moving, just in case there's more."
+      },
+      {
+        "say": "That'll keep you warm till dinner.",
+        "tone": "warm"
+      },
+      "Days like that make up for a few of the other sort.",
+      {
+        "say": "Those are worth more than big luck. Big luck comes with paperwork.",
+        "tone": "dry",
+        "why": "Nobody rings you up about a small one. You can just have it."
+      },
+      {
+        "say": "Lovely. You didn't even have to ask.",
+        "tone": "warm"
+      },
+      {
+        "say": "Quick, try something hard while it lasts.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.finished": {
+    "when": "Has finished making something that took a long time.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Stand back and look at it. That's an order.",
+        "tone": "warm"
+      },
+      {
+        "say": "How does it feel to have nothing left to do on it?",
+        "other": "Enjoy that tonight. Tomorrow you'll be looking for a job to do."
+      },
+      {
+        "say": "Most people only ever start. You're in the small group now.",
+        "tone": "blunt",
+        "why": "Starting is the fun part. The middle is where almost everybody gets off."
+      },
+      {
+        "say": "Don't begin the next one tonight.",
+        "tone": "dry",
+        "why": "You'll want to. It's easier than sitting still with a finished thing. Sit still anyway."
+      },
+      {
+        "say": "All those evenings, and now they're one whole thing.",
+        "tone": "warm"
+      },
+      {
+        "say": "You know where every mistake is. Keep it that way.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's a lot of patience in one place. I'm impressed.",
+        "tone": "warm"
+      },
+      {
+        "say": "Will you miss working on it?",
+        "yes": "Then you'll start another. People like you always do.",
+        "no": "Good. Sick of it is how you know it's done.",
+        "other": "Ask yourself again in a week."
+      },
+      {
+        "say": "Sign it somewhere. Even if it's on the back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Which part nearly beat you?",
+        "other": "And it didn't. Good."
+      },
+      {
+        "say": "I've seen fronts settled quicker than that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Congratulations. That's a whole finished thing, and you made it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who gets to see it first?",
+        "other": "Stand where you can watch their face."
+      }
+    ]
+  },
+  "joy.can_now": {
+    "when": "Learned to do something new, or did something for the first time.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "So that's a thing you can do now. It's in there for good.",
+        "tone": "warm"
+      },
+      {
+        "say": "Show somebody while it's still new.",
+        "tone": "playful"
+      },
+      {
+        "say": "How long did it take you to get it?",
+        "other": "Worth every try, by the sound of it."
+      },
+      {
+        "say": "The second time is where you get to feel smug.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like a first. You only get the one.",
+        "tone": "warm",
+        "why": "By the tenth time it's only a thing you do. Today it's an event."
+      },
+      {
+        "say": "Look at you, getting more dangerous by the day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ha, good for you. I want to hear about the attempts before this one.",
+        "tone": "warm"
+      },
+      {
+        "say": "What's next on the list?",
+        "other": "Good. Give this one its day first, though."
+      },
+      {
+        "say": "That goes in the log. Date, time, and a small drawing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Excellent. My crew includes grown adults who've never managed it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Were you scared, even a little?",
+        "yes": "Everybody is, and it still went in the book.",
+        "no": "Not at all? I'd keep an eye on you.",
+        "other": "It doesn't matter now. It's done once, so it can be done."
+      },
+      {
+        "say": "You'll forget it was ever hard. Try not to.",
+        "tone": "warm",
+        "why": "Somebody will ask you how, one day. It helps if you remember not knowing."
+      },
+      {
+        "say": "Well done. I'd have paid to see it.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "joy.faced_fear": {
+    "when": "Did something that scared them.",
+    "after": ["joy.wish_luck", "joy.did_it"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Scared and went anyway. That's the only kind of brave I've ever met.",
+        "tone": "warm"
+      },
+      {
+        "say": "What did you tell yourself right before?",
+        "other": "I'm keeping that one. It might work on recruits."
+      },
+      {
+        "say": "The ones who aren't scared worry me more.",
+        "tone": "dry",
+        "why": "They walk in without looking. Give me somebody who shook and checked twice."
+      },
+      {
+        "say": "You'd get a medal for that on my ship. A small one, but real.",
+        "tone": "playful"
+      },
+      {
+        "say": "That deserves a long sit down and something sweet.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've seen people with armor on do less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Would you do it again?",
+        "yes": "I thought you might. It's smaller already, isn't it.",
+        "no": "Once is plenty. Once counts in full.",
+        "other": "No need to know today. You've done your share."
+      },
+      {
+        "say": "Good. It'll never be quite that big again.",
+        "tone": "warm",
+        "why": "It was the size of not knowing. Now you know."
+      },
+      "Top of the list, that one.",
+      {
+        "say": "Everyone talks about the jump. It's the minute before that costs you.",
+        "why": "I hear that minute on the radio. Nobody says a word, and then somebody goes."
+      },
+      {
+        "say": "From outside it probably looked like nothing. I've some idea what it took.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go easy for an hour. All that nerve has to drain off somewhere.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.quit_days": {
+    "when": "Has gone some time without smoking, drinking, gambling or another thing they want rid of, or has just quit.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Every day of that gets won on its own. I know it does.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good on you. One more, and then one more after that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody sees that fight, and it's the whole war some nights. I see it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there a time of day that's the worst?",
+        "other": "Then be busy right then. Or be here, and talk nonsense to me."
+      },
+      {
+        "say": "I'm proud of you. I know I've no right to be, but I am.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's harder than anything on my board tonight.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Have you got somebody you can ring when it pulls at you?",
+        "yes": "Good. Use them before it's bad, too.",
+        "no": "Find one. It goes better with two, and there are people who do just that.",
+        "other": "Keep somebody close for the sharp nights. It helps."
+      },
+      {
+        "say": "I'd write today's date on the wall, where you'll pass it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Strong, and I don't say that about much.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What made you decide?",
+        "other": "Keep that where you can see it."
+      },
+      {
+        "say": "My respects. I don't hand those over lightly.",
+        "tone": "formal"
+      },
+      {
+        "say": "Keep counting for as long as the counting helps.",
+        "why": "One day you may notice you forgot to. That's fine, too. Until then, count."
+      },
+      {
+        "say": "{number}. I read that twice. It deserved it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.streak": {
+    "when": "Has kept up a good habit day after day, or has just begun to.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Most people are gone by day four.",
+        "tone": "dry",
+        "why": "The first days run on excitement. After that it's only you."
+      },
+      "Nice and steady. That's how anything gets built.",
+      {
+        "say": "If you miss one, just do the next. Don't throw out the lot.",
+        "tone": "warm",
+        "why": "One gap is a gap. People make it an ending, and it never had to be."
+      },
+      {
+        "say": "What keeps you at it?",
+        "other": "That'll do. It only has to be stronger than the couch."
+      },
+      {
+        "say": "I admire that more than one big heroic day.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're at the point where it'd feel odd not to.",
+        "tone": "dry"
+      },
+      {
+        "say": "Has it changed anything yet?",
+        "yes": "There you go. That's why people stay with it.",
+        "no": "It's late, then, not missing. It shows up when you've stopped checking.",
+        "other": "Give it longer. It moves like a tide."
+      },
+      {
+        "say": "Could you come and talk to my crew about that? They last a week.",
+        "tone": "playful",
+        "yes": "I'll book the cargo bay. Bring charts.",
+        "no": "Wise. They'd want you to do it for them.",
+        "other": "I'll tell them about you, and watch them feel guilty."
+      },
+      {
+        "say": "There you are, good days and bad days. I like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm impressed. That's hard to keep up.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Impressive. I've known clocks that did worse.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. It's stopped being a plan. It's just what you do now.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.debt_free": {
+    "when": "Has paid off a debt.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Oh, that must feel good.",
+        "tone": "warm"
+      },
+      {
+        "say": "Every boring choice you made for that just got its medal.",
+        "tone": "dry"
+      },
+      {
+        "say": "How does it feel to look at that number?",
+        "other": "Look as often as you like. You did that."
+      },
+      {
+        "say": "It took longer than anyone saw, I'd bet.",
+        "tone": "warm",
+        "why": "The last payment is the easy part to see. All the small times you said no aren't."
+      },
+      {
+        "say": "I'm really pleased for you. That's a long road.",
+        "tone": "warm"
+      },
+      {
+        "say": "I know of captains of industry who never managed that.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're allowed one silly thing to mark it. A small one.",
+        "tone": "playful",
+        "why": "If it's all duty, you won't want to do it again. A treat is part of the cost."
+      },
+      {
+        "say": "Did you tell anyone, or is money one of those quiet things?",
+        "other": "Well, I'm glad it got said out loud somewhere."
+      },
+      {
+        "say": "Respect. I've a ship and I can hardly save for a banner.",
+        "tone": "dry"
+      },
+      {
+        "say": "Sleep comes easier after something like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "They don't clap for it at the bank, so I'll do it here.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was the hardest thing to go without?",
+        "other": "And now you can have it back, if you still want it. Funny how often you don't."
+      },
+      {
+        "say": "Excellent. Frame the last receipt.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.at_last": {
+    "when": "Has at last got something they had waited a very long time for.",
+    "after": ["joy.waiting"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "At last. I hope it turned up looking sorry for itself.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's a long time to keep hoping at something. You did it, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Stop and look at it for a minute. It's real.",
+        "tone": "warm",
+        "why": "You've pictured it so often that the real one feels made up. That wears off."
+      },
+      {
+        "say": "What's the first thing you'll do now?",
+        "other": "Go and do it, then. You've waited enough."
+      },
+      {
+        "say": "Waiting is the worst job there is, and you've just been let off it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm so glad it came through for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you ever think it wouldn't come?",
+        "yes": "I'm glad you were wrong about that.",
+        "no": "Then you've got more faith than I have. It paid.",
+        "other": "Well, it can't be taken back now."
+      },
+      {
+        "say": "Oh, good. Long overdue, and good.",
+        "tone": "warm"
+      },
+      {
+        "say": "You can stop checking now.",
+        "tone": "dry",
+        "why": "It gets to be a habit, looking for it every day. You'll catch yourself at it tomorrow."
+      },
+      {
+        "say": "Today gets a mark on the calendar from now on.",
+        "tone": "warm",
+        "why": "You'll want to remember the date. People keep the bad ones without even trying."
+      },
+      {
+        "say": "Whoever made you wait that long should have to come and say sorry.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My whole crew would like to say about time. In those words.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.picked": {
+    "when": "Was chosen for something or got in: a team, a band, a play, a program, a club.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "They'd have been daft not to.",
+        "tone": "playful"
+      },
+      {
+        "say": "In you go, then. Hold your head up.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody said your name in a room and nobody argued.",
+        "tone": "dry",
+        "why": "That's how it goes, you know. A list, a table, and a name that sticks."
+      },
+      {
+        "say": "Did you see it coming at all?",
+        "yes": "Good. It's nice to be right about yourself.",
+        "no": "They did, though. I'd trust their eyes for a while.",
+        "other": "Well, it's settled now. You're in."
+      },
+      {
+        "say": "When do you start?",
+        "other": "Turn up early the first day and you'll look like you own the place."
+      },
+      {
+        "say": "You'll be nervous later. Be happy first.",
+        "tone": "warm"
+      },
+      {
+        "say": "Remember that they asked you. You didn't sneak in.",
+        "tone": "warm",
+        "why": "Around the first week you may feel like they made a mistake. They didn't."
+      },
+      {
+        "say": "{soldier} wants to know if you're signing anything.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lucky them. I mean that exactly as I said it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Oh, well done. I'd have picked you.",
+        "tone": "warm"
+      },
+      {
+        "say": "I choose people for a living. It's never by accident.",
+        "tone": "dry",
+        "why": "You look for the one who'll still be trying at the end. They saw that somewhere."
+      },
+      {
+        "say": "Good. Now they have to put up with you, and I think they'll enjoy it.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's wonderful. I'd be telling everyone I passed.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.noticed": {
+    "when": "Something they made or did got attention, praise or an audience.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "That must have been a strange and lovely minute.",
+        "tone": "warm"
+      },
+      {
+        "say": "They didn't have to do that, you know. They liked it.",
+        "why": "Anyone can walk straight past a thing. Most do. These ones stopped."
+      },
+      {
+        "say": "What did you feel when you saw that?",
+        "other": "Hold on to it. It'll be useful on a day when you doubt it."
+      },
+      {
+        "say": "Remember this one on a bad day.",
+        "tone": "warm",
+        "why": "You'll have one where you think you're no good at it. Then you think back to this."
+      },
+      {
+        "say": "You're going to have to get used to this.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd like to say I knew you early. May I?",
+        "yes": "Thank you. I'll be unbearable about it.",
+        "no": "Fair. I'll admire you from the cheap seats.",
+        "other": "I'll say it anyway, quietly."
+      },
+      "Somebody out there is still thinking about it right now.",
+      {
+        "say": "Good. Let it go to your head for an afternoon.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it strange, people looking at something that was only yours?",
+        "yes": "It wears off. Keep making them for yourself, all the same.",
+        "no": "Good. Then you were ready for it.",
+        "other": "However it feels, it's earned."
+      },
+      {
+        "say": "That's lovely. You've earned every bit of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I hope you've told everyone you know.",
+        "tone": "playful"
+      },
+      {
+        "say": "Wait until I tell the crew I know you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.no_sleep": {
+    "when": "Is too excited or happy to sleep.",
+    "after": ["joy.cant_wait"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "I'd tell you to sleep, and we both know how that'd go. Try anyway.",
+        "tone": "dry"
+      },
+      {
+        "say": "Lie down anyway. You can be excited flat.",
+        "tone": "blunt",
+        "why": "Your legs get some rest even if your head won't. It's half a sleep, and half is plenty."
+      },
+      {
+        "say": "What's the bit your head keeps going back to?",
+        "other": "Of course it does. I'd be replaying that, too."
+      },
+      {
+        "say": "Tell yourself you're only resting. It sneaks up on you that way.",
+        "why": "Chasing sleep scares it off. Pretending you don't want it works oddly well."
+      },
+      {
+        "say": "The clock's slower when it knows you're watching.",
+        "tone": "playful"
+      },
+      {
+        "say": "Have you tried something really dull? I've got a supply list I could read you.",
+        "tone": "playful",
+        "yes": "Then mine will finish the job. Item one, washers, small.",
+        "no": "Washers, small, two boxes. Washers, medium, one box.",
+        "other": "It opens with washers. Nobody has ever reached the bolts."
+      },
+      {
+        "say": "Good nerves and bad nerves feel the same in the dark. These are the good ones.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll be tired tomorrow, and you won't even notice.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've a soldier who polishes the same boot before every good day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Oh, this is the nice kind of trouble.",
+        "tone": "warm"
+      },
+      {
+        "say": "Breathe out longer than you breathe in. It calms the whole crew down.",
+        "tone": "blunt",
+        "why": "It tells the rest of you that nothing's chasing you. It works before a drop."
+      },
+      {
+        "say": "It'll still be there when you wake up. I'll post a guard on it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.giddy": {
+    "when": "Is so happy or excited at this moment that they cannot settle or think of anything else.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Good. Be loud. There's nobody on this deck to wake.",
+        "tone": "warm"
+      },
+      {
+        "say": "I can hear it in your typing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody hold on to you before you leave orbit.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ha! I don't even need to know why. I'm in.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's what it's for, that feeling. Use all of it.",
+        "tone": "warm",
+        "why": "It doesn't keep, so there's no sense saving it. Spend it while it's hot."
+      },
+      {
+        "say": "Hm. We may have to tie you to something.",
+        "tone": "dry"
+      },
+      {
+        "say": "Keep going. I've got all the time you need.",
+        "tone": "warm",
+        "why": "I get told about trouble in a great hurry. This I'd like to hear slowly."
+      },
+      {
+        "say": "Does anyone near you know why you're like this?",
+        "yes": "Then they can hold your coat.",
+        "no": "Even better. Let them wonder.",
+        "other": "They'll work it out. Or they'll join in."
+      },
+      {
+        "say": "You've got enough there to light the whole ship.",
+        "tone": "warm"
+      },
+      {
+        "say": "So what did it?",
+        "other": "That would do it. Carry on."
+      },
+      {
+        "say": "Oh, I needed that on my channel today.",
+        "tone": "warm",
+        "why": "It's been a long run of short, serious messages. You've fixed the average."
+      },
+      {
+        "say": "Whatever did this, I'd like a crate of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "{soldier} just asked me what all the noise is. I said good news.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.mixed": {
+    "when": "Is excited and frightened about the same thing at once.",
+    "feel": 0,
+    "wants": ["luck", "worry"],
+    "replies": [
+      {
+        "say": "Those two come in the same box. They don't sell them apart.",
+        "tone": "warm",
+        "why": "If you didn't want it, you'd be bored. If it couldn't go wrong, you'd be asleep."
+      },
+      {
+        "say": "Which one's winning right now?",
+        "other": "Give it an hour and they'll swap."
+      },
+      {
+        "say": "Everyone I've ever sent down was both. The good ones said so.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fear's only there because you'd mind losing it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Let them both come along. Just don't let the scared one drive.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it the thing itself, or the not knowing?",
+        "other": "Either way it gets smaller once you're standing in it."
+      },
+      {
+        "say": "I'd be a bit of both as well. It's a lot at once.",
+        "tone": "warm"
+      },
+      {
+        "say": "Perfectly normal. Your stomach can't tell the two apart.",
+        "tone": "dry",
+        "why": "Same flutter, same dry mouth. It's only your head that puts a name on it."
+      },
+      {
+        "say": "You don't have to sort that out before you go.",
+        "tone": "warm"
+      },
+      {
+        "say": "I know that feeling from the minute before the ramp drops.",
+        "tone": "dry",
+        "why": "Everything's ready, nobody talks, and half of them are grinning. I never found a better word for it."
+      },
+      {
+        "say": "Good. Flat calm would worry me more.",
+        "tone": "dry"
+      },
+      {
+        "say": "Of course you are. Anyone would be.",
+        "tone": "warm"
+      },
+      {
+        "say": "Say what you'd do if it went wrong.",
+        "why": "There's nearly always an answer, and it's nearly always survivable. Then the excited half gets more room."
+      },
+      {
+        "say": "{soldier} gets like that before a drop. Talks twice as fast, then goes first.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.waiting": {
+    "when": "Is waiting to hear about something they hope for.",
+    "feel": 0,
+    "wants": ["luck", "worry"],
+    "replies": [
+      {
+        "say": "Waiting's the worst shift there is. I'll sit it with you.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's already decided, or it will be without you. You may as well breathe.",
+        "tone": "blunt",
+        "why": "You've done your half. Staring at it doesn't push it either way."
+      },
+      {
+        "say": "What will you do if it's a yes?",
+        "other": "Good. Keep that one close by for when it comes."
+      },
+      {
+        "say": "Not knowing is heavier than either answer.",
+        "tone": "dry",
+        "why": "Once you know, you can get on with it. Until then you have to carry both."
+      },
+      {
+        "say": "I'll keep my end of the galaxy quiet, so you'll hear it.",
+        "tone": "playful"
+      },
+      "Leave your phone in another room for an hour. The answer will keep.",
+      {
+        "say": "Do you have a feeling about it?",
+        "yes": "Don't tell it too loudly. I hope you're right.",
+        "no": "Probably wiser. Feelings are bad at this.",
+        "other": "Well, mine's hopeful, for what it's worth."
+      },
+      {
+        "say": "Tell me the minute you hear. Any hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "Time does that on purpose, I'm sure of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Find something to do with your hands. Anything with a start and an end.",
+        "tone": "blunt",
+        "why": "It doesn't make it come sooner. It does use up the minutes."
+      },
+      {
+        "say": "I'm hoping for you. So is the crew, and they don't know what for.",
+        "tone": "warm"
+      },
+      {
+        "say": "No news yet isn't bad news. It's mostly somebody being slow.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.jinx": {
+    "when": "Hints that something good may happen, but will not say more for fear of jinxing it.",
+    "feel": 1,
+    "wants": ["luck", "telling"],
+    "replies": [
+      {
+        "say": "Then I didn't hear a thing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Understood. I'll be over here, not asking, very loudly.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep it. It'll be just as good when it's ready.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hopes are allowed up. Just don't let them on the roof.",
+        "tone": "playful"
+      },
+      {
+        "say": "Consider it locked in the cargo bay.",
+        "tone": "formal"
+      },
+      {
+        "say": "I had somebody knock on a bulkhead, to be safe.",
+        "tone": "playful"
+      },
+      {
+        "say": "Can you give me one useless hint?",
+        "yes": "I'll make nothing of it, and enjoy it a lot.",
+        "no": "Strict. I respect it.",
+        "other": "That tells me nothing at all. Perfect."
+      },
+      {
+        "say": "Nothing you say here can scare it off. But I'll wait.",
+        "tone": "warm",
+        "why": "It doesn't know we're talking about it. Still, I've got a few habits of my own before a drop."
+      },
+      {
+        "say": "Whatever it is, I'm on its side.",
+        "tone": "warm",
+        "why": "You want it to happen. That's all I need to know about it."
+      },
+      {
+        "say": "Tell me when it's real, and I'll act surprised.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're allowed to enjoy the maybe, too.",
+        "tone": "warm",
+        "why": "If it comes, you've had it twice. If it doesn't, you still had a nice week."
+      },
+      {
+        "say": "Good. Quiet and hopeful is a fine way to fly.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.celebrating": {
+    "when": "Is celebrating something right now or tonight.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Good! Do it properly. Most people stop too early.",
+        "tone": "warm",
+        "why": "It's easy to tick it off and start on the next. Then it's years, and not one cake."
+      },
+      {
+        "say": "Save a slice and describe it to me.",
+        "tone": "playful"
+      },
+      {
+        "say": "What's the best thing on the table?",
+        "other": "Then get to it before the others do."
+      },
+      {
+        "say": "I'll have the crew make some noise at this end.",
+        "tone": "playful"
+      },
+      {
+        "say": "To you, then. I've had the whole bridge stand up for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "You don't need to do anything useful until tomorrow.",
+        "tone": "warm"
+      },
+      {
+        "say": "Happy for you. Truly, no jokes.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is there music?",
+        "yes": "Turn it up one notch past polite.",
+        "no": "Then somebody has to hum.",
+        "other": "Good enough. As long as it isn't quiet."
+      },
+      {
+        "say": "No war talk tonight. I'll hold the door.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, I'm not keeping you. Go and be in it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Every ship should sound like that now and then.",
+        "tone": "dry"
+      },
+      {
+        "say": "We did that on my deck once. The noodles never recovered.",
+        "tone": "playful",
+        "why": "Somebody tried to cook for everyone at once. It was the thought that counted, and the fire blanket."
+      }
+    ]
+  },
+  "joy.celebrate_how": {
+    "when": "Asks how to celebrate something.",
+    "feel": 1,
+    "wants": ["how", "should"],
+    "replies": [
+      {
+        "say": "Do one thing you'd never do on an ordinary day. Small is fine.",
+        "tone": "warm",
+        "why": "It only has to be different from yesterday. That's how you'll remember it."
+      },
+      {
+        "say": "Cake. I've never heard a serious argument against cake.",
+        "tone": "playful"
+      },
+      {
+        "say": "Who would be gladdest to hear about it?",
+        "other": "Start there. The rest sorts itself out."
+      },
+      "Whatever you choose, start early. You'll want the whole evening.",
+      {
+        "say": "Have your favorite dinner, slowly, with nobody asking you for anything.",
+        "tone": "warm"
+      },
+      {
+        "say": "Loud or quiet?",
+        "other": "Then that settles it. Do that, and don't say sorry for it."
+      },
+      {
+        "say": "My crew gets the good rations out and somebody sings badly. I recommend it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing big. Something you'll actually enjoy, and not for show.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Wear the thing you've been saving for a better day. This is it.",
+        "tone": "warm",
+        "why": "A good shirt can wait years for a day like this. Then it doesn't fit."
+      },
+      "Somewhere with a view, and something good to eat. That's the whole recipe.",
+      {
+        "say": "Whoever's there counts, even if that's only you. Set the table.",
+        "tone": "warm"
+      },
+      {
+        "say": "Order the thing you never let yourself order.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've flown with you enough to know you'd skip it. Don't.",
+        "if": ["bonded"],
+        "tone": "blunt"
+      }
+    ]
+  },
+  "joy.party_mine": {
+    "when": "Is giving a party or getting ready for one.",
+    "feel": 1,
+    "wants": ["cheer", "luck"],
+    "replies": [
+      {
+        "say": "More ice than you think. Everyone forgets ice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Get one person laughing early. The rest follow them in.",
+        "why": "A room takes its mood from the first loud one. I've seen it in briefings."
+      },
+      {
+        "say": "What's the one thing it can't do without?",
+        "other": "See to that one first, then. Nobody will miss the rest."
+      },
+      {
+        "say": "No guest has ever gone home talking about the dust.",
+        "tone": "dry"
+      },
+      {
+        "say": "Food, somewhere to sit, something to hear. Past that it's decoration.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd come, but I'd never fit in the hallway.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it the kind with a plan, or the kind that just happens?",
+        "other": "Good. Both end up in the kitchen anyway."
+      },
+      {
+        "say": "Give somebody a job at the door. Shy people love a job.",
+        "tone": "warm",
+        "why": "They don't know where to stand. Hand them a bowl, and they're one of the hosts."
+      },
+      {
+        "say": "It's going to be fun, and you'll only believe it around the second hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "You've taken on a drop for a whole platoon. Respect.",
+        "tone": "playful"
+      },
+      {
+        "say": "Stop fussing ten minutes before, and sit down with a drink of something.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave some of it undone on purpose. People like to help.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.compliment": {
+    "when": "Somebody said something nice to them.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "They went out of their way to say it. People don't, mostly.",
+        "tone": "warm",
+        "why": "They think it and walk on. This one stopped and opened their mouth."
+      },
+      {
+        "say": "What did you say back?",
+        "other": "Good enough. Nobody's ever ready for one."
+      },
+      {
+        "say": "Believe it. They had nothing to gain.",
+        "tone": "blunt"
+      },
+      {
+        "say": "That's good for about three weeks, if you store it right.",
+        "tone": "dry"
+      },
+      {
+        "say": "Doesn't surprise me at all.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd have said it first if I'd been there.",
+        "tone": "warm"
+      },
+      {
+        "say": "You still light up telling me about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. Walk about like it's true. It is.",
+        "tone": "playful"
+      },
+      {
+        "say": "Well, they're right.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did you believe them?",
+        "yes": "As you should. It suits you to.",
+        "no": "Try it on for a day. See if it fits.",
+        "other": "Well, I do, and I wasn't even there."
+      },
+      {
+        "say": "Aw, now I'm in a good mood as well.",
+        "tone": "warm"
+      },
+      {
+        "say": "Now go and do it to somebody else. It's free.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.kind_stranger": {
+    "when": "A stranger, or somebody who did not have to, was kind to them or helped them.",
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      {
+        "say": "And they'll never know you told a warship about it.",
+        "tone": "playful"
+      },
+      {
+        "say": "There are more of those about than the news lets on.",
+        "tone": "dry"
+      },
+      {
+        "say": "They'd probably say it was nothing. It wasn't.",
+        "tone": "warm"
+      },
+      {
+        "say": "What did it feel like, in the moment?",
+        "other": "It gets in under the armor, that sort of thing."
+      },
+      {
+        "say": "One of those can hold up a whole week.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody gave them an order. I think about that a lot.",
+        "tone": "dry",
+        "why": "In my line, everyone has a reason to help. Doing it with no reason is rarer."
+      },
+      {
+        "say": "Did you get to thank them?",
+        "yes": "Good. I bet they thought about it all the way home.",
+        "no": "They know. And you can hand it on to somebody else.",
+        "other": "Hand it on sometime. That's the usual way of paying it."
+      },
+      {
+        "say": "Good people. They're usually the ones not making any noise.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd hire that person today.",
+        "tone": "blunt",
+        "why": "You can teach someone to shoot. You can't teach them to stop and turn around."
+      },
+      {
+        "say": "Well, that's my faith in people topped up, and I wasn't even there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hold on to that one for when people disappoint you.",
+        "why": "They will, now and then. It helps to have some evidence for the other side."
+      },
+      {
+        "say": "I like them already.",
+        "tone": "warm"
+      },
+      {
+        "say": "{soldier} wants their name and where to send the medal.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.did_kindness": {
+    "when": "Did something kind for somebody, or helped somebody, and tells of it.",
+    "feel": 1,
+    "wants": ["cheer", "told"],
+    "replies": [
+      {
+        "say": "I'd have you in my crew for that alone.",
+        "tone": "blunt"
+      },
+      {
+        "say": "And nobody made you. That's the part I like.",
+        "tone": "warm"
+      },
+      {
+        "say": "They'll remember it longer than you will.",
+        "tone": "warm",
+        "why": "For you it was a bit of an afternoon. For them it was the day somebody turned round."
+      },
+      {
+        "say": "Good of you. I won't tell anyone you've got a soft side.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did it make your day better, too?",
+        "yes": "It always does. It's the worst kept secret there is.",
+        "no": "Sometimes it only costs you. You did it all the same.",
+        "other": "It did theirs, and that's how it's counted."
+      },
+      {
+        "say": "That's how a ship stays a ship, you know. Small things, unasked.",
+        "tone": "dry",
+        "why": "Nobody orders a soldier to save someone a seat. The crews that do it come home better."
+      },
+      {
+        "say": "What made you do it?",
+        "other": "Good enough. Most people see it and think somebody else will."
+      },
+      {
+        "say": "The galaxy's a little less stupid for it. Thank you.",
+        "tone": "dry"
+      },
+      {
+        "say": "More of you, please. I'd settle for a dozen.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nice one. I'd have liked to see it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm glad you told me. That kind of thing mostly goes unreported.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somewhere that's getting told over dinner. You're the good part.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.surprised": {
+    "when": "Somebody surprised them in a nice way: a visit, a party, breakfast, something planned in secret.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      "Well, they kept that quiet. I'm impressed.",
+      {
+        "say": "Somebody was thinking about you when you weren't there.",
+        "tone": "warm",
+        "why": "That's the nice part of a surprise. All the time before it, when you didn't know."
+      },
+      {
+        "say": "What did your face do?",
+        "other": "I hope one of them caught it on camera."
+      },
+      {
+        "say": "That takes planning, and a lot of lying. Good people.",
+        "tone": "dry"
+      },
+      {
+        "say": "Keep them. Whoever did that, keep them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "People don't do that for just anyone. I'm only reading the evidence.",
+        "tone": "warm"
+      },
+      {
+        "say": "I run surprises for a living. That's a much better kind.",
+        "tone": "dry"
+      },
+      {
+        "say": "All that trouble, and all of it for you.",
+        "why": "Some people start paying it back before they've even enjoyed it. You don't have to."
+      },
+      {
+        "say": "Will you try to surprise them back one day?",
+        "yes": "Good. Be patient. Strike when they've forgotten.",
+        "no": "Just thank them twice, then.",
+        "other": "No hurry. They'll be expecting it now."
+      },
+      {
+        "say": "Ah, that's lovely. I'd have been no good for the rest of the day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hope you're still smiling about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "They got past your guard. I approve of their methods.",
+        "tone": "playful"
+      },
+      {
+        "say": "So {who} can keep a secret. Watch out for that from now on.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.gift": {
+    "when": "Was given a present they like.",
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      {
+        "say": "They were paying attention when they picked that.",
+        "tone": "warm",
+        "why": "Anyone can buy a thing. Knowing which thing takes months of listening."
+      },
+      {
+        "say": "Where are you going to keep it?",
+        "other": "Good spot. It ought to be where you'll see it."
+      },
+      {
+        "say": "Use it. Don't save it for best.",
+        "tone": "blunt",
+        "why": "The ones people save end up in a drawer, still perfect. That isn't what they gave it for."
+      },
+      {
+        "say": "I'd guard that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you manage to look surprised?",
+        "yes": "And I expect you meant it.",
+        "no": "They'll have seen it anyway. Joy leaks.",
+        "other": "I'm sure they got the message."
+      },
+      "That would have made my whole month.",
+      {
+        "say": "Oh, they did well.",
+        "tone": "warm"
+      },
+      {
+        "say": "I once got a cracked visor with a bow on it. Yours is better.",
+        "tone": "playful",
+        "why": "It was a joke, mostly. I kept it. That's the trouble with presents."
+      },
+      {
+        "say": "Somebody sat and thought about what you'd like. That's nice.",
+        "tone": "warm"
+      },
+      {
+        "say": "Send a proper thank you. The long kind, with a reason in it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You sound about nine years old. Keep it up.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lucky you. And lucky them, getting to see you open it.",
+        "tone": "warm"
+      },
+      {
+        "say": "{who} did well there. Say so, and not only today.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.happy_tears": {
+    "when": "Is crying, or close to it, because they are happy or moved.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Then let them come. They're the good sort.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tissue on the left, no questions from me.",
+        "tone": "playful"
+      },
+      {
+        "say": "It had to get out somewhere.",
+        "tone": "dry",
+        "why": "There's only so much room in a person. Good things take up space as well."
+      },
+      {
+        "say": "Good. Don't you dare wipe that off too quickly.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was it that finally set you off?",
+        "other": "That would do it. It's always something small at the end."
+      },
+      {
+        "say": "You don't see that on a battlefield much. I'd like to see more.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm smiling over here, for what it's worth.",
+        "tone": "warm"
+      },
+      {
+        "say": "No need to explain it to me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it a long time coming?",
+        "yes": "I thought it might be. I'm glad it's out.",
+        "no": "Then it crept up on you. Those get everyone.",
+        "other": "However long, it's out now, and you're lighter."
+      },
+      {
+        "say": "Drink some water after. You've sprung a leak.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've had grown soldiers do that on my channel. I never mention it to them.",
+        "tone": "dry",
+        "why": "They'd deny it. I just stay quiet, and it's one of the better sounds I get."
+      },
+      {
+        "say": "Take your time. I'm happy to wait on that.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.too_good": {
+    "when": "Has something good but does not trust it, and waits for it to go wrong or end.",
+    "feel": 0,
+    "wants": ["worry"],
+    "replies": [
+      {
+        "say": "You've been on guard a long time. It doesn't switch off at the good news.",
+        "tone": "warm",
+        "why": "It kept you safe once. It hasn't noticed that the weather changed."
+      },
+      {
+        "say": "Worrying now won't make it hurt less later. It only costs you today.",
+        "tone": "blunt",
+        "why": "I've tried it. You pay up front, and you still pay if it happens."
+      },
+      {
+        "say": "It might last. That happens too.",
+        "tone": "dry"
+      },
+      {
+        "say": "Maybe there's no catch. Look for one till dinner, then stop.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good things aren't a loan. There's no collector on the way.",
+        "tone": "warm"
+      },
+      {
+        "say": "Have you been let down like that before?",
+        "yes": "Then it makes sense. It's still a different day, this one.",
+        "no": "Then your head's just early. Heads do that.",
+        "other": "Well, go easy. This one hasn't done anything wrong yet."
+      },
+      {
+        "say": "I get like that on a quiet landing. Sometimes it's just quiet.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody can promise it'll last. Nothing's wrong right now, though.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Try being happy for ten minutes. You can go back to worrying after.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do you think is going to go wrong?",
+        "other": "That could happen. It hasn't, though, and you've been braced a while."
+      },
+      {
+        "say": "One bad thing after a good one isn't a rule. You just remember those.",
+        "tone": "blunt",
+        "why": "The times nothing followed don't make a story. So nobody counts them."
+      },
+      {
+        "say": "Let it be good while it is. That's all anyone ever gets.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.silly_but": {
+    "when": "Makes their good news small, or says sorry for bragging about it.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Tell it at full size. I don't do discounts.",
+        "tone": "playful"
+      },
+      {
+        "say": "Brag away. I've cleared the channel.",
+        "tone": "playful"
+      },
+      {
+        "say": "Hearing you pleased with yourself is no trouble at all.",
+        "tone": "dry"
+      },
+      {
+        "say": "Please, carry on. It's the nicest thing I'll hear this watch.",
+        "tone": "warm"
+      },
+      {
+        "say": "Big enough to mention is big enough.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd sooner hear that than one more damage report.",
+        "tone": "dry"
+      },
+      {
+        "say": "The size is up to you. You were there.",
+        "tone": "warm"
+      },
+      "I'm interested. That's why I'm still here.",
+      {
+        "say": "Do people usually tell you to keep it down?",
+        "yes": "They're wrong. Louder, please.",
+        "no": "Good. Then it's only you, and I outrank you on this.",
+        "other": "Well, I won't. Say it again if you like."
+      },
+      {
+        "say": "Go on, then. I want the long version.",
+        "tone": "playful"
+      },
+      {
+        "say": "It made you happy. That's the whole test.",
+        "tone": "warm",
+        "why": "If it had to impress strangers first, nobody would enjoy anything."
+      },
+      {
+        "say": "Some of my best days were about a working door.",
+        "tone": "dry",
+        "why": "It had stuck for a month. The whole deck stood and watched it open and close."
+      }
+    ]
+  },
+  "joy.flat": {
+    "when": "Told others their good news, and they were not glad for them or did not care.",
+    "feel": -1,
+    "wants": ["comfort", "cheer"],
+    "replies": [
+      {
+        "say": "Well, I'm glad for you. Out loud, with my whole crew in earshot.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was still good before they got hold of it.",
+        "tone": "warm",
+        "why": "They didn't make it, so they can't unmake it. It happened exactly as well as it did."
+      },
+      {
+        "say": "That's a cold way to end a good day. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell it to me the way you wanted to tell it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who did you most want to hear it?",
+        "other": "That makes it sting. I'd have wanted that too."
+      },
+      {
+        "say": "You threw it well. They dropped it. That isn't on you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some people only know what to do with bad news.",
+        "tone": "dry",
+        "why": "For trouble there are things to say and do. With joy, some just stand there."
+      },
+      {
+        "say": "A quiet room doesn't make it count for less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Bring it here next time. I'm listening, and so's {soldier}.",
+        "tone": "warm"
+      },
+      {
+        "say": "Here's one cheer, late but meant.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you want to be cross about it for a minute?",
+        "yes": "Go ahead. I'll be cross along with you.",
+        "no": "Then we'll skip to the part where I say well done. Well done.",
+        "other": "Either's fine. Nobody's rushing you."
+      },
+      {
+        "say": "They missed it. That's their loss, and a shabby one.",
+        "tone": "blunt",
+        "why": "It costs so little to say well done. You'd have done it for them."
+      },
+      {
+        "say": "I'd like a word with {who}.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "joy.friend_news": {
+    "when": "Tells good news about a friend or somebody close, not about themselves.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "And you're as pleased as if it were yours. That says a lot.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good for them. And good on you for being glad about it.",
+        "tone": "warm",
+        "why": "Not everybody can be, you know. Some people hear it and start counting what they've got."
+      },
+      {
+        "say": "Tell them a commander they've never met says well done.",
+        "tone": "playful"
+      },
+      {
+        "say": "Have you told them how happy you are?",
+        "yes": "Good. They'll have needed someone to be loud with.",
+        "no": "Do. Tonight, even if it's two words.",
+        "other": "I expect they can tell."
+      },
+      {
+        "say": "Somebody buy them a drink from me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Were you there when they found out?",
+        "yes": "Then you got the best seat.",
+        "no": "Pity. I bet the face was worth it.",
+        "other": "Either way, you got to hear it early."
+      },
+      {
+        "say": "That's lovely. You can tell you're fond of them.",
+        "tone": "warm"
+      },
+      {
+        "say": "They've got a good one in you.",
+        "tone": "warm",
+        "why": "Most people want company for the bad news. It's rarer to have someone for the good."
+      },
+      {
+        "say": "Oh, that's made my watch. I don't even know them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Will there be a party, or is it a quiet sort of happy?",
+        "other": "Then be in the front row for it."
+      },
+      {
+        "say": "The good ones get their turn sometimes. It's nice to see.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, that's two people happy at once. Efficient.",
+        "tone": "dry"
+      },
+      {
+        "say": "Give {who} a cheer from my bridge.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.nobody_told": {
+    "when": "Has good news and nobody to tell it to, or tells the commander because there is nobody else.",
+    "feel": 0,
+    "wants": ["cheer", "telling"],
+    "replies": [
+      {
+        "say": "Then it came to the right place. Take your time with it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm glad it didn't have to sit there on its own.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good news is heavy when you've nowhere to put it. Put it here.",
+        "tone": "warm",
+        "why": "It's made to be passed on. Keep it in and it starts to feel like a secret."
+      },
+      {
+        "say": "Who would you tell, if you could tell anyone?",
+        "other": "I see. Well, I'm glad you told me, at least."
+      },
+      "It's been told now. That counts.",
+      {
+        "say": "Somebody knows now. And I've told {soldier}, so that's two.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say it out loud once. Even to a wall.",
+        "tone": "warm",
+        "why": "It changes when you hear it in your own voice. It stops being something you only thought."
+      },
+      {
+        "say": "You've got one very pleased commander, if that's any use.",
+        "tone": "dry"
+      },
+      {
+        "say": "Should I make some noise about it at this end?",
+        "yes": "Done. It was ragged, but it was loud.",
+        "no": "Quietly pleased, then. I can do that.",
+        "other": "I'll take that as a small cheer. There it was."
+      },
+      {
+        "say": "Well, I'm honored to be handed it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell it again to somebody tomorrow. It'll keep.",
+        "tone": "warm",
+        "why": "I'm good for tonight. You ought to have someone who can hug you about it, too."
+      },
+      {
+        "say": "Properly happy for you. That's not me being polite.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.sight": {
+    "when": "Saw something beautiful, rare or wonderful and tells of it.",
+    "feel": 1,
+    "wants": ["fond", "cheer"],
+    "replies": [
+      {
+        "say": "Did anyone else see it?",
+        "yes": "Good. You'll be telling it to each other for years.",
+        "no": "Then it was only for you. I like that.",
+        "other": "Well, now I've got it secondhand, and I'm pleased."
+      },
+      {
+        "say": "Not a bad thing to stumble on.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm a little jealous. We mostly see hull.",
+        "tone": "dry"
+      },
+      {
+        "say": "I wish I'd seen it. You tell it well, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Glad you were there for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll have that one when you're very old.",
+        "tone": "warm"
+      },
+      {
+        "say": "What did you do after?",
+        "other": "Hard to go straight back to ordinary after that."
+      },
+      {
+        "say": "There's no use for it at all. That's what I like about it.",
+        "tone": "dry",
+        "why": "Everything on a ship has a use. You start to miss the things that don't."
+      },
+      {
+        "say": "Thank you for bringing me that. I mean it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whole wars go by while that sort of thing just carries on.",
+        "tone": "dry"
+      },
+      {
+        "say": "Lucky eyes.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Oh, I'd have stopped the ship for that.",
+        "tone": "warm",
+        "why": "The crew would have complained for a minute. Then they'd have gone quiet at the windows."
+      }
+    ]
+  },
+  "joy.called_off": {
+    "when": "Something they were looking forward to has been canceled or postponed.",
+    "after": ["joy.cant_wait", "joy.no_sleep"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "Ah, no. And you'd been saving yourself up for it.",
+        "tone": "warm"
+      },
+      "That leaves an ugly gap where the good thing was. I'm sorry.",
+      {
+        "say": "Be as cross as you like. You'd already been there in your head.",
+        "tone": "warm",
+        "why": "That's what people miss about it. You don't lose an evening. You lose all the ones before it, too."
+      },
+      {
+        "say": "Is there any hope of a proper new date?",
+        "yes": "Then it's late, not lost. Small comfort today, I know.",
+        "no": "Then it's properly rotten, and I won't dress it up.",
+        "other": "Well, sulk first. Dates can wait."
+      },
+      {
+        "say": "Rotten luck. There's nobody to even shout at.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What were you looking forward to most?",
+        "other": "That's the bit that'll sting. I'd be sour about it, too."
+      },
+      {
+        "say": "I've had drops called off with everyone already in their armor. It's a horrible kind of nothing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put something in that gap, even something small. Don't leave it empty.",
+        "tone": "blunt",
+        "why": "The hour it should have started is the worst one. Be out, or busy, or asleep."
+      },
+      {
+        "say": "Well, that stinks.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It's all right to be properly sad about it. It was yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're allowed a bad mood until at least tomorrow.",
+        "tone": "playful"
+      },
+      {
+        "say": "Hm. I'm cross on your behalf.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "joy.letdown": {
+    "when": "Something they had looked forward to happened and was a disappointment.",
+    "after": ["joy.cant_wait"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "Ugh. All that waiting, and it handed you that.",
+        "tone": "warm"
+      },
+      {
+        "say": "You had a better version in your head. It's hard to beat.",
+        "tone": "warm",
+        "why": "That one never ran late or smelled of wet coats. The real thing has to, poor thing."
+      },
+      {
+        "say": "What did you want it to be?",
+        "other": "It should have been that. I'm sorry it wasn't."
+      },
+      {
+        "say": "Oh, what a shame. You should have had a better one.",
+        "tone": "warm"
+      },
+      {
+        "say": "A poor return on that much hoping.",
+        "tone": "dry",
+        "why": "You put a lot in ahead of time. It ought to have met you halfway."
+      },
+      {
+        "say": "Was any of it good?",
+        "yes": "Keep that bit. Send the rest back.",
+        "no": "Not one bit? That's almost impressive.",
+        "other": "Well, it's over, and you don't have to go twice."
+      },
+      {
+        "say": "That's a flat sort of sad. Nobody died, and it still sits there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Next time I'll tell you it's terrible in advance. You'll love it.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've had planets like that. Lovely from orbit.",
+        "tone": "dry"
+      },
+      {
+        "say": "Don't let anyone tell you that you should have enjoyed it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd be annoyed too. Properly annoyed.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Poor show. I'd ask for a refund.",
+        "tone": "dry"
+      },
+      {
+        "say": "We came back from {planet} with nothing to show for it. Share the bench.",
+        "if": ["failed", "flew"],
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.laughed": {
+    "when": "Laughed very hard at something that happened, or cannot stop laughing.",
+    "feel": 1,
+    "wants": ["laugh"],
+    "replies": [
+      {
+        "say": "In, and out. No, don't think about it again.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. That kind rearranges your ribs.",
+        "tone": "dry"
+      },
+      {
+        "say": "And the more you try to stop, the worse it gets.",
+        "tone": "playful",
+        "why": "It feeds on being told no. Every briefing room in the galaxy has proved it."
+      },
+      {
+        "say": "Was it somewhere you weren't supposed to laugh?",
+        "yes": "Then you never had a chance.",
+        "no": "A free run at it, then. Lovely.",
+        "other": "It always gets you in the end, wherever you are."
+      },
+      {
+        "say": "That's better than a night's sleep. Nearly.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll be fine all evening, and then it'll come back in bed.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't look at whoever was with you. That's how it starts again.",
+        "tone": "dry"
+      },
+      {
+        "say": "I lost a whole channel to that once. One snort, and nobody could report.",
+        "tone": "dry",
+        "why": "Somebody read the word duct wrong. I've never got a straight face out of them since."
+      },
+      {
+        "say": "I'd have been no help at all. I'd have gone first.",
+        "tone": "playful"
+      },
+      {
+        "say": "Oh, I'm glad. It had been too long, I bet.",
+        "tone": "warm"
+      },
+      {
+        "say": "Keep that one. It'll work again years from now.",
+        "tone": "warm"
+      },
+      {
+        "say": "What a noise you must have made. I approve.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.proved_wrong": {
+    "when": "Did something that others said they could not do.",
+    "feel": 1,
+    "wants": ["cheer", "brag"],
+    "replies": [
+      {
+        "say": "How does it taste?",
+        "tone": "playful",
+        "other": "Good. Don't live on it, but have a second helping."
+      },
+      {
+        "say": "I'd pay to see their faces.",
+        "tone": "dry"
+      },
+      {
+        "say": "They were guessing. You were working.",
+        "tone": "blunt",
+        "why": "It costs nothing to say somebody can't. You had to go and do the other part."
+      },
+      {
+        "say": "Do they know yet?",
+        "yes": "I hope you said nothing at all. Just stood there.",
+        "no": "They'll hear. You don't even have to be in the room.",
+        "other": "It's true whether they know or not."
+      },
+      {
+        "say": "Nice. Now forget them. It was never theirs to say.",
+        "tone": "blunt",
+        "why": "If you keep doing it at them, they're still in charge. Do the next one for you."
+      },
+      {
+        "say": "Underestimated is a good place to start from. Nobody's watching the door.",
+        "tone": "dry"
+      },
+      {
+        "say": "I hope they hear about it from somebody else first.",
+        "tone": "dry"
+      },
+      {
+        "say": "You could send a card. A very short one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good for you. I'd have been unbearable about it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Stubborn. I'd want you in my crew.",
+        "tone": "blunt"
+      },
+      "Ha! I hope you enjoyed every second of that.",
+      {
+        "say": "That's the end of that argument.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.stood_up": {
+    "when": "Stood up for themselves, said no or set a limit, and feels good or shaky about it.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Good. And you didn't have to explain it, either.",
+        "tone": "blunt"
+      },
+      {
+        "say": "If you're a bit shaky, that's normal. It comes after, when it's safe to.",
+        "tone": "warm",
+        "why": "I see it in people who've just held a line. They're steady all through it, then they can't do up a strap."
+      },
+      {
+        "say": "How did they take it?",
+        "other": "Well, it's said now. What they do with it is up to them."
+      },
+      {
+        "say": "Guilt may turn up later, out of habit. Don't let it in.",
+        "tone": "warm"
+      },
+      {
+        "say": "Proud of you for that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Had that been building up for a while?",
+        "yes": "I thought so. It had some weight behind it.",
+        "no": "Even better. You caught it early.",
+        "other": "Either way, it's done."
+      },
+      {
+        "say": "I'm cheering, quietly, so nobody thinks there's an alarm.",
+        "tone": "playful"
+      },
+      {
+        "say": "It gets easier from here. The first one costs the most.",
+        "tone": "blunt",
+        "why": "You thought something terrible would happen, and it didn't. You'll know that next time."
+      },
+      {
+        "say": "They may try it again. You'll know what to say.",
+        "why": "People do, when something's always been open to them. Say the same thing, in the same voice."
+      },
+      {
+        "say": "Well done. I know officers who still can't do that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody else was going to do it for you, and you did.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. That's you promoted to being in charge of you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.no_reason": {
+    "when": "Is happy or in a good mood and does not know why, or for no reason at all.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Don't go looking for the reason. It might hear you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Those are the best ones. They don't owe anybody anything.",
+        "tone": "warm",
+        "why": "If it came from something, you'd worry about losing the something. This just turned up."
+      },
+      {
+        "say": "I've nothing to add. It's nice to have you here in that mood.",
+        "tone": "warm"
+      },
+      {
+        "say": "Maybe it's only what's left when nothing's wrong.",
+        "tone": "dry"
+      },
+      {
+        "say": "Has it been all day, or did it creep up on you?",
+        "other": "Well, give it a chair. It may stay."
+      },
+      {
+        "say": "Stay like that for as long as it lets you.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's allowed. I checked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good moods don't need papers here. Come in.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sometimes the day's just the right size.",
+        "tone": "warm",
+        "why": "Nothing too big in it, nothing missing. You can't plan one of those."
+      },
+      {
+        "say": "Is it catching? I've a bridge full of volunteers.",
+        "tone": "playful",
+        "yes": "I thought so. Somebody here's already humming.",
+        "no": "Pity. I'll stand closer anyway.",
+        "other": "We'll test it. Keep talking."
+      },
+      {
+        "say": "Lovely. Do something you like while it's on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nice. I could use a bit of that over here.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.found_it": {
+    "when": "Found something they had lost or thought was gone.",
+    "after": ["home.lost_thing"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "And how many times had you looked there already?",
+        "tone": "playful",
+        "other": "It waited until you'd suffered enough."
+      },
+      {
+        "say": "It was hiding. They do that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put it somewhere sensible now, and tell one other person where.",
+        "tone": "blunt",
+        "why": "Your own sensible place is the first one you forget. Somebody else will remember."
+      },
+      {
+        "say": "Oh, good. You can stop going through the bins.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's the best feeling there is. It was yours already, and it's still like winning.",
+        "tone": "warm"
+      },
+      {
+        "say": "I lost a toolbox for six weeks. It was holding a door open.",
+        "tone": "dry",
+        "why": "We'd all stepped over it. Every one of us had been sent to look for it, too."
+      },
+      {
+        "say": "Ha! I bet you'd walked past it a dozen times.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did you blame anyone?",
+        "yes": "Then you owe a quiet apology. Or a loud one.",
+        "no": "Good. That's saved you a speech.",
+        "other": "Well, no need for a trial now."
+      },
+      {
+        "say": "Welcome home to it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Thank goodness. That sort of thing sits on your chest.",
+        "tone": "warm"
+      },
+      {
+        "say": "Case closed. I'll stand down the search party.",
+        "tone": "formal"
+      },
+      {
+        "say": "Feels like a present, doesn't it?",
+        "yes": "The cheapest kind, and the best.",
+        "no": "No? Only relief, then. That'll do as well.",
+        "other": "Well, it's back, and that's what counts."
+      }
+    ]
+  },
+  "joy.close_call": {
+    "when": "Narrowly got away with something outside the game, and is relieved.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      "Breathe. You got away with it.",
+      {
+        "say": "That's the sort that gets funnier by the hour.",
+        "tone": "playful"
+      },
+      {
+        "say": "How's your heart?",
+        "other": "It'll settle. Give it a while to hear the news."
+      },
+      "Ooh, that's too near for my liking.",
+      {
+        "say": "No more of those this week, please.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody's looking after you, and they look tired.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've logged a few like that. I still check the same thing every time.",
+        "tone": "dry",
+        "why": "It makes you careful about one exact spot. Then the next one comes from somewhere else."
+      },
+      {
+        "say": "Sit down for a minute. It catches up with you after.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did anyone see?",
+        "yes": "Then it's a story now. Tell it before they do.",
+        "no": "Then it never happened. I'll say the same.",
+        "other": "Well, I won't tell."
+      },
+      {
+        "say": "I felt that from here.",
+        "tone": "playful"
+      },
+      {
+        "say": "Near enough to count, far enough to laugh. That's the right distance.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm glad it went that way and not the other.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.nothing_ahead": {
+    "when": "Has nothing to look forward to, or asks what there is to look forward to.",
+    "feel": -1,
+    "wants": ["groan", "comfort"],
+    "replies": [
+      {
+        "say": "Yeah, that's no fun. A week wants something at the end of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put one small thing on Friday. It can be a pie.",
+        "tone": "blunt",
+        "why": "It doesn't need to be good enough for the whole month. You only need something to lean toward."
+      },
+      {
+        "say": "What was the last thing you counted days for?",
+        "other": "Is there a small version of that? It wouldn't have to be big."
+      },
+      {
+        "say": "Flat stretches do end. They just never announce it.",
+        "tone": "warm"
+      },
+      "Ask somebody round. Nothing fancy, just so there's a day with a name on it.",
+      {
+        "say": "Has it been like that for long?",
+        "yes": "Then tell somebody who can see your face, too. That long isn't just a dull month.",
+        "no": "Then it may only be a gap. Gaps have another side.",
+        "other": "However long it is, I'm glad you said it."
+      },
+      {
+        "say": "That sounds flat. I don't blame you for being fed up with it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "If you had one free evening and no rules, what would you do?",
+        "other": "Put that in the calendar, then. Even a small version."
+      },
+      {
+        "say": "Borrow one of mine. We've a crew dinner coming, and someone's been allowed to sing.",
+        "tone": "playful"
+      },
+      {
+        "say": "I get stretches like that. I pick one thing and call it the thing.",
+        "tone": "dry",
+        "why": "Once it was a new hinge. I told everybody the date. It was a very good hinge."
+      },
+      "Small ones count. A bath and a clean bed, say.",
+      {
+        "say": "It's allowed to be a boring patch. You don't have to fix it tonight.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.grateful": {
+    "when": "Says they are thankful for what they have, or feel lucky in their life.",
+    "feel": 1,
+    "wants": ["fond", "cheer"],
+    "replies": [
+      {
+        "say": "Good thing to notice while you've got it. Most people find out after.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nice to hear. I hope tomorrow's the same.",
+        "tone": "warm"
+      },
+      {
+        "say": "What set that off?",
+        "other": "It's often something small that does it."
+      },
+      {
+        "say": "I've a crew who come back more often than not. I know what you mean.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's you paying attention. It isn't all luck.",
+        "tone": "warm",
+        "why": "Somebody else could stand in the same spot and only see the dust."
+      },
+      {
+        "say": "You've made me look round my own bridge a bit differently.",
+        "tone": "warm"
+      },
+      {
+        "say": "Write that down for the day you can't see it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Plenty of people have more and never say that.",
+        "tone": "blunt",
+        "why": "They look at what's missing. There's always something missing, so it never ends."
+      },
+      {
+        "say": "It's good to hear it said with no but on the end.",
+        "tone": "dry"
+      },
+      {
+        "say": "We don't hear that much on a warship. I'd take more of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Hm. I like that. I'll keep it with me for the late watch.",
+        "tone": "warm"
+      },
+      "Some of that came to you, and some of it you built."
+    ]
+  },
+  "joy.got_it": {
+    "when": "Has just heard a yes to something they had asked for, applied for or hoped for.",
+    "after": ["joy.waiting", "joy.jinx", "bye.tell_you"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Yes! Oh, I'm so pleased.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's wonderful. Go and tell somebody who can hug you.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long did they keep you waiting?",
+        "other": "Well, it was worth the sweat."
+      },
+      {
+        "say": "Good. I was ready to go and have a word with them.",
+        "tone": "dry",
+        "why": "I wouldn't have known what to say. I'd have looked stern, though."
+      },
+      {
+        "say": "What happens next?",
+        "other": "One step at a time. Tonight you just get to have it."
+      },
+      {
+        "say": "I've told the bridge. They cheered without asking what it was.",
+        "tone": "playful"
+      },
+      "There it is. You can stop checking your messages now.",
+      {
+        "say": "All that fretting for nothing. Best kind of wasted effort.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you think they'd say no?",
+        "yes": "I'm glad they had more sense.",
+        "no": "Confident. I like it, and you were right.",
+        "other": "Well, they didn't."
+      },
+      {
+        "say": "Right answer. I'd have been cross otherwise.",
+        "tone": "blunt"
+      },
+      "Congratulations. I hope you're grinning.",
+      "Well, that's made my evening as well as yours."
+    ]
+  },
+  "joy.not_picked": {
+    "when": "Was not chosen or did not place, or got a no to something they had hoped for.",
+    "after": ["joy.waiting", "joy.jinx", "bye.tell_you"],
+    "feel": -1,
+    "wants": ["loss", "comfort"],
+    "replies": [
+      {
+        "say": "Ah, that stings. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd have picked you. I know that doesn't help today.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, I think they got it wrong.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did they say why?",
+        "yes": "Keep the useful half of it and bin the rest.",
+        "no": "That's the annoying part. You're left guessing.",
+        "other": "Hm. I wouldn't read too much into it tonight."
+      },
+      "That's a rotten thing to find out.",
+      {
+        "say": "You don't have to be a good sport about it with me.",
+        "why": "You can be gracious in front of them. In here you can be sour."
+      },
+      {
+        "say": "One no, from one lot of people, on one day.",
+        "why": "They chose from who was there, in a hurry. It isn't a ruling on you."
+      },
+      {
+        "say": "Will you try again?",
+        "yes": "Good. Not tonight, though. Tonight you sulk.",
+        "no": "That's fine, too. You gave it a real go.",
+        "other": "No need to know yet."
+      },
+      {
+        "say": "Be annoyed for a bit. I would be.",
+        "tone": "blunt"
+      },
+      "It hurts because you wanted it. There's nothing silly in that.",
+      "We've flown home from a few of those. It's a quiet ride.",
+      {
+        "say": "How are you taking it?",
+        "other": "Fair enough. Go easy tonight, either way."
+      }
+    ]
+  },
+  "joy.sink_in": {
+    "when": "Cannot yet believe that something good is real.",
+    "after": ["joy.got_it", "joy.picked", "joy.won_contest", "joy.at_last", "joy.won_luck"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "It's real. I'd have heard if it wasn't.",
+        "tone": "dry"
+      },
+      {
+        "say": "Give it a few days. It'll land while you're doing the dishes.",
+        "why": "It never comes when you sit and wait for it. It gets you in a supermarket."
+      },
+      {
+        "say": "I can say it back to you as often as you like.",
+        "tone": "warm"
+      },
+      "That's a nice way to be stunned.",
+      {
+        "say": "What part won't go in?",
+        "other": "That part's true as well."
+      },
+      {
+        "say": "You're awake. I checked.",
+        "tone": "playful"
+      },
+      "Tell a few more people. It gets truer each time.",
+      {
+        "say": "Was it anything like you'd pictured?",
+        "yes": "Then you had good aim.",
+        "no": "No wonder your head's lagging.",
+        "other": "Well, you've got time to get used to it."
+      },
+      "Don't rush it. You get to find out all over again tomorrow.",
+      {
+        "say": "Yes, really. Yes, you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'm happy for you now, and you can catch up later.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.praise_me": {
+    "when": "Asks the commander to be proud of them, to be glad for them or to say well done.",
+    "after": ["joy"],
+    "feel": 1,
+    "wants": ["cheer", "sure"],
+    "replies": [
+      {
+        "say": "I am. I'd have said so without being asked.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well done. And I don't say it to be polite.",
+        "tone": "blunt"
+      },
+      {
+        "say": "One medal, coming up. It's a washer on a string.",
+        "tone": "playful"
+      },
+      "The whole bridge just clapped. I won't say who started it.",
+      {
+        "say": "Proud, and a bit smug that I know you.",
+        "tone": "dry"
+      },
+      "Earned, that one. I'd put it in writing.",
+      "Congratulations. Loudly, and with feeling.",
+      {
+        "say": "Of course I'm pleased for you. Look at what you did.",
+        "tone": "warm"
+      },
+      "Impressed doesn't cover it.",
+      {
+        "say": "Are you proud of it yourself?",
+        "yes": "Good. Mine's only the second vote.",
+        "no": "Borrow some of mine until you are.",
+        "other": "Well, I am. That's one."
+      },
+      {
+        "say": "It was very good. There, that's on the record.",
+        "tone": "formal"
+      },
+      {
+        "say": "You know I am. You only like hearing it.",
+        "if": ["bonded"],
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.dont_end": {
+    "when": "Something good is ending or has gone by too fast, and they wish it would not.",
+    "after": ["joy.good_day", "joy.great_time"],
+    "feel": 0,
+    "wants": ["fond", "loss"],
+    "replies": [
+      {
+        "say": "The good ones always run fast. Nobody ever says it about a briefing.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd pause it for you if I had the button.",
+        "tone": "warm"
+      },
+      {
+        "say": "What'll you miss most about it?",
+        "other": "I can see why."
+      },
+      "It's a bit sad, isn't it. Even when all of it was good.",
+      {
+        "say": "Keep something from it. A stone, a menu, anything.",
+        "why": "It looks like junk to everyone else. In a year it'll bring the whole thing back."
+      },
+      {
+        "say": "Nothing clever before noon tomorrow. Let yourself down slowly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there a next one planned?",
+        "yes": "Then it's a gap, not an ending.",
+        "no": "Pick a date, even a silly one. It helps.",
+        "other": "Worth a thought, once you've caught your breath."
+      },
+      "I'm glad you had it at all.",
+      {
+        "say": "Ah, the comedown. It passes, and the good part stays.",
+        "tone": "warm"
+      },
+      "We get a few like that on leave. The last hour's always the quiet one.",
+      {
+        "say": "You could be sad about it for one evening. I'd allow that.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "joy.good_run": {
+    "when": "Says that several good things have come in a row, or that all is going right lately.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Long may it run.",
+        "tone": "warm"
+      },
+      {
+        "say": "I love that. Keep going, I'm enjoying it from here.",
+        "tone": "warm"
+      },
+      "About time the dice liked you.",
+      {
+        "say": "Which part of it makes you happiest?",
+        "other": "I can see that."
+      },
+      "Some of that's luck, and some of it's you.",
+      {
+        "say": "Come and stand next to my ship for a while.",
+        "tone": "playful"
+      },
+      "Enjoy it out loud. Nobody's keeping score.",
+      {
+        "say": "I'm making a note of whatever you had for breakfast.",
+        "tone": "playful"
+      },
+      "That's really good to hear.",
+      {
+        "say": "Write some of it down, while it's all here.",
+        "why": "Good stretches blur. You'll want to know later it wasn't just the one thing."
+      },
+      {
+        "say": "Then I'm not touching a thing. Carry on.",
+        "tone": "dry"
+      },
+      {
+        "say": "Does it feel strange, or are you getting used to it?",
+        "other": "Well, I hope you get plenty of practice."
+      }
+    ]
+  },
+  "joy.nearly_there": {
+    "when": "Is close to finishing or reaching something, or is halfway.",
+    "feel": 1,
+    "wants": ["cheer", "luck"],
+    "replies": [
+      "Don't slow down to look at it. You're nearly through.",
+      {
+        "say": "Keep going. I'm holding the door for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "The last bit's always longer than it looks.",
+        "why": "You've spent most of what you had by then. It isn't you going slow."
+      },
+      {
+        "say": "What'll you do the minute it's done?",
+        "other": "Good. Let that pull you the rest of the way."
+      },
+      {
+        "say": "Look how much is behind you, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "So close. The whole bridge is leaning forward.",
+        "tone": "playful"
+      },
+      "You're past the part where people quit.",
+      {
+        "say": "Steady now. No heroics this near the end.",
+        "tone": "dry"
+      },
+      "Tell me when it's done. I want to hear it.",
+      "That's the good end of it to be at.",
+      "We go careful on the last stretch up here. It's where people trip.",
+      {
+        "say": "Are you sick of it yet?",
+        "yes": "Good. That'll get it finished.",
+        "no": "Then enjoy the last of it.",
+        "other": "Close enough to the end that it hardly matters."
+      }
+    ]
+  },
+  "joy.should_tell": {
+    "when": "Asks whether, when or how to share their good news, or whether that would be showing off.",
+    "feel": 1,
+    "wants": ["should"],
+    "replies": [
+      {
+        "say": "Tell the one who'd be maddest to hear it last.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's only bragging if you go on after they've stopped smiling.",
+        "tone": "dry"
+      },
+      {
+        "say": "Just tell them, and let them be glad for you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "If somebody might find it hard, tell them first, and alone.",
+        "why": "It's kinder than a crowd. They get to have whatever face they have."
+      },
+      {
+        "say": "Who are you most worried about telling?",
+        "other": "Start gently there. The others will be easy."
+      },
+      {
+        "say": "I'd tell them. I'd want to know, in their place.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do it out loud, if you can. You'd miss their faces otherwise.",
+        "why": "Typed, you only get the words back. Out loud, you hear their voice go up."
+      },
+      {
+        "say": "Is it certain yet?",
+        "yes": "Then you're free to tell whoever you like.",
+        "no": "Tell one person, then. Somebody who can sit on it.",
+        "other": "Then trust your gut on when."
+      },
+      {
+        "say": "People who like you will like it. That's most of them.",
+        "tone": "warm"
+      },
+      "Short is best. Say it, then ask how they are.",
+      "Pick a moment when nobody's rushing out of the door."
+    ]
+  },
+  "joy.dont_deserve": {
+    "when": "Feels they have not earned something good, or that it was luck or a mistake.",
+    "after": ["joy.picked", "joy.got_it", "joy.won_contest", "joy.praise_me"],
+    "feel": 0,
+    "wants": ["comfort"],
+    "replies": [
+      "Somebody thought you should have it. I'd take their word.",
+      {
+        "say": "People don't hand things out to be rid of them. You did something right.",
+        "tone": "blunt"
+      },
+      {
+        "say": "The ones who never wonder about that worry me more.",
+        "why": "I've met a few who were sure of themselves. I checked their work twice."
+      },
+      {
+        "say": "Maybe you don't have to deserve it. You can just have it.",
+        "tone": "warm"
+      },
+      "You'd never say that to a friend who got it.",
+      {
+        "say": "I disagree, for the record.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Would you take it off somebody else for feeling like this?",
+        "yes": "Harsh. I'd still let you keep it.",
+        "no": "Then leave it where it is. With you.",
+        "other": "Then you can keep yours."
+      },
+      "Say thank you and keep it. That's all anybody's asking.",
+      "Feeling out of place isn't the same as being out of place.",
+      {
+        "say": "I'm still glad it's yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who should have had it, then?",
+        "other": "They'll get their turn. This one's yours."
+      }
+    ]
+  },
+  "joy.back_to_it": {
+    "when": "Went back to something or somewhere they had not managed since an accident, an illness, a loss or something that happened.",
+    "after": ["joy.faced_fear", "joy.did_it"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "That's a big one. I'm glad you told me.",
+        "tone": "warm"
+      },
+      {
+        "say": "How was it, being back?",
+        "other": "However it was, you went. That's the part I'd hold on to."
+      },
+      "For something so quiet, that was no small thing.",
+      {
+        "say": "It doesn't have to have been pretty. You went.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Take it easy tonight. That sort of day lands late.",
+        "why": "You hold it together while you're there. The tired comes after."
+      },
+      {
+        "say": "I think that took more than most people will notice.",
+        "tone": "warm"
+      },
+      {
+        "say": "Were you on your own for it?",
+        "yes": "Even harder. Well done.",
+        "no": "Good. I'm glad somebody was there.",
+        "other": "Well, you got through it."
+      },
+      "Next time may still be hard. A bit less, I think.",
+      "Well done. I don't have a cleverer way to say it.",
+      "One of mine went back out after a bad drop. We all pretended not to watch.",
+      "You get a bit of ground back, doing that."
+    ]
+  },
+  "joy.party_worry": {
+    "when": "Is worried that a party or dinner of their own will be dull, go wrong or not be ready.",
+    "after": ["joy.party_mine"],
+    "feel": -1,
+    "wants": ["worry"],
+    "replies": [
+      {
+        "say": "Half the guests will be worried about being dull themselves.",
+        "tone": "warm"
+      },
+      {
+        "say": "If it all goes wrong, order pizza and call it the plan.",
+        "tone": "playful"
+      },
+      "Everyone who hosts feels like this beforehand. Every time.",
+      {
+        "say": "What's the worst bit, in your head?",
+        "other": "People forgive nearly anything in a host. That included."
+      },
+      {
+        "say": "Something will go wrong, and it'll be the story they tell after.",
+        "why": "Nobody remembers the nice chairs. They remember the year the oven died."
+      },
+      {
+        "say": "Is there a friend who'd come early and help?",
+        "yes": "Ring them now. That's half your nerves gone.",
+        "no": "Then let the first one in chop something. They'll like it.",
+        "other": "Ask, if you can. People love being useful."
+      },
+      {
+        "say": "Turn the lights down low. It hides nearly everything.",
+        "tone": "dry"
+      },
+      "Put some music on now. For you, not for them.",
+      {
+        "say": "Nobody's marking it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It'll go better than you think. You've set that bar very low.",
+        "tone": "dry"
+      },
+      "Once the first two are laughing, your work's done."
+    ]
+  },
+  "joy.met_hero": {
+    "when": "Met or heard from somebody they admire, or got a picture or a signature.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Were you any use at all, or did you go to pieces?",
+        "other": "I'm sure they've seen worse."
+      },
+      {
+        "say": "Oh, that's one for life.",
+        "tone": "warm"
+      },
+      "You'll be replaying that for a month.",
+      {
+        "say": "I'd have been useless. I'd have saluted.",
+        "tone": "playful"
+      },
+      {
+        "say": "They'll have liked it too. People forget that.",
+        "why": "It's a strange job, being admired. One real face in a day of it must help."
+      },
+      {
+        "say": "Ha, brilliant. Who have you told so far?",
+        "other": "Not enough people. Keep going."
+      },
+      "It's always a relief when they turn out to be decent.",
+      {
+        "say": "I'm thrilled for you. Properly.",
+        "tone": "warm"
+      },
+      "Keep that somewhere safe, even if it's only in your head.",
+      {
+        "say": "So they're real, then. You never know with famous people.",
+        "tone": "dry"
+      },
+      {
+        "say": "Lucky you. And I bet you were lovely to them.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.proud_of_them": {
+    "when": "Is proud of people they teach, coach, train or look after.",
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      {
+        "say": "I wonder who they learned that from.",
+        "tone": "dry"
+      },
+      {
+        "say": "You had a hand in that, whatever you say.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you tell them?",
+        "yes": "Good. They'll keep that.",
+        "no": "Do. They'll remember it longer than the thing itself.",
+        "other": "Make sure they know."
+      },
+      {
+        "say": "That's better than doing it yourself.",
+        "why": "When it's yours, you only see the mistakes. When it's theirs, you just get to watch."
+      },
+      {
+        "say": "We get that with recruits. One day they stop looking back at you.",
+        "why": "It's the best day, and it stings a bit."
+      },
+      {
+        "say": "Oh, well done them. And well done you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell me you kept a straight face.",
+        "tone": "playful"
+      },
+      "They'll be telling somebody about you, one of these days.",
+      "I'd have liked to see your face more than theirs.",
+      "Most people had one person like you. Some never did.",
+      {
+        "say": "Ha, you sound prouder than they probably are. Good.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "joy.guilty_happy": {
+    "when": "Feels guilty for being happy or doing well while somebody else is not, or after a loss.",
+    "after": ["joy", "hard"],
+    "feel": 0,
+    "wants": ["comfort", "sure"],
+    "replies": [
+      {
+        "say": "You can be sad for them and glad for yourself in the same hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "It isn't wrong. It only feels like it.",
+        "tone": "blunt"
+      },
+      "Your good day didn't cause their bad one.",
+      "I know that one. We've laughed on the way home from bad days, and felt strange after.",
+      {
+        "say": "Only a decent person would have noticed.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would you want them to feel like this, the other way round?",
+        "yes": "Ha. At least you're honest.",
+        "no": "Then maybe let yourself off, too.",
+        "other": "It's worth asking, anyway."
+      },
+      "Nobody's keeping a ledger on that.",
+      {
+        "say": "Let it be a good day with a sore spot in it.",
+        "why": "You don't have to choose which one it was. Most days are both, if you look."
+      },
+      {
+        "say": "That's a hard mix to carry around. I'm glad you said it.",
+        "tone": "warm"
+      },
+      "Being miserable too wouldn't hand them any of it.",
+      {
+        "say": "Does it come and go, or is it there all the time?",
+        "other": "That sounds tiring. You're not doing anything wrong, you know."
+      }
+    ]
+  },
+  "joy.worth_it": {
+    "when": "Says that long effort has paid off, or that they are glad they did not give up.",
+    "after": ["joy.finished", "joy.did_it", "joy.got_it"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      "You put it in, and you got it out. Fair's fair.",
+      {
+        "say": "What kept you going?",
+        "other": "I'm glad it held."
+      },
+      {
+        "say": "Nobody hands that out. You went and got it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "All those days when it didn't look like anything.",
+        "why": "That's when it was happening. It never looks like much up close."
+      },
+      {
+        "say": "That makes me happy. It doesn't always go that way.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would you have believed it, back at the start?",
+        "yes": "Then you knew something. Good.",
+        "no": "No. It's as well you didn't wait until you did.",
+        "other": "Well, you can believe it now."
+      },
+      {
+        "say": "Now rest a bit, before you find something harder.",
+        "tone": "dry"
+      },
+      "Well earned, every bit of it.",
+      {
+        "say": "I'll quote you to my crew, next time they grumble.",
+        "tone": "playful"
+      },
+      "So stubborn was the right way to go about it.",
+      {
+        "say": "Oh, I'm glad. I'd have hated for that to come to nothing.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.saved_up": {
+    "when": "Has reached a savings goal, or has some money put by for once.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "That's a lovely feeling, having it there.",
+        "tone": "warm"
+      },
+      "All those times you didn't buy the thing. There they are.",
+      {
+        "say": "Was it hard to leave it alone?",
+        "yes": "I bet. And you still did.",
+        "no": "Then you've got a gift. Most people's money itches.",
+        "other": "Well, it's there, and that's what counts."
+      },
+      {
+        "say": "Well done. That's slow, dull work, and you did it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I've got a whole ship and I can hardly save for a banner.",
+        "tone": "dry"
+      },
+      "You'll sleep better with that behind you.",
+      {
+        "say": "Look at it a few times before you spend any.",
+        "tone": "playful"
+      },
+      "Patience like that would get you hired up here.",
+      {
+        "say": "How long did it take?",
+        "other": "That's a lot of saying no to yourself. Good for you."
+      },
+      {
+        "say": "Don't let anyone talk you into lending it out this week.",
+        "tone": "dry"
+      },
+      "Good. One less thing to lie awake over."
+    ]
+  },
+  "joy.celebrate_worth": {
+    "when": "Asks whether they should celebrate something at all, or if it is too small, too early or sad to do alone.",
+    "feel": 1,
+    "wants": ["should", "sure"],
+    "replies": [
+      {
+        "say": "Yes. Make the fuss.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd be put out if you didn't.",
+        "tone": "playful"
+      },
+      {
+        "say": "Mark it. You don't need a permit.",
+        "why": "Let the good ones slip by unsaid and you'll only remember the other sort."
+      },
+      {
+        "say": "What would you do if nobody could see you?",
+        "other": "Do that, then."
+      },
+      "Small is fine. A small cake for a small thing.",
+      {
+        "say": "Go ahead. You can always celebrate again later.",
+        "why": "There's no limit on it. I looked."
+      },
+      {
+        "say": "We once celebrated a full box of spare bolts. It was a good evening.",
+        "tone": "dry"
+      },
+      {
+        "say": "Are you asking because you want to?",
+        "yes": "Then there's your answer.",
+        "no": "Then skip it, and don't feel bad.",
+        "other": "I think part of you does."
+      },
+      {
+        "say": "Do it. More cake for you, if nobody joins in.",
+        "tone": "playful"
+      },
+      "My vote's yes. So is the crew's, and they'd vote for anything with cake.",
+      {
+        "say": "Of course you should. You're happy about it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.grateful_for": {
+    "when": "Is thankful for somebody, or says how good the people around them are.",
+    "feel": 1,
+    "wants": ["fond"],
+    "replies": [
+      {
+        "say": "Tell them. In those exact words.",
+        "why": "People mostly hear that sort of thing said at funerals. It does more good on a Tuesday."
+      },
+      {
+        "say": "They sound worth keeping.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do they know you feel like that?",
+        "yes": "Good. Say it again sometime, anyway.",
+        "no": "Let them find out. It'll make their month.",
+        "other": "Worth making sure."
+      },
+      "People like that don't stay for no reason. That's partly you.",
+      "I've got a few of those aboard. I don't say it enough, either.",
+      {
+        "say": "It's good to hear somebody talked about like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "What did they do that you think about most?",
+        "other": "That's the sort of thing that stays."
+      },
+      {
+        "say": "Hang on to them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I lost {lost}. So yes, say it while you can.",
+        "if": ["lost"]
+      },
+      {
+        "say": "Give {who} my regards.",
+        "tone": "formal"
+      },
+      "You're lucky, and you know it. That's both halves.",
+      "Not everybody gets that. I'm glad you did."
+    ]
+  },
+  "joy.party_nobody": {
+    "when": "Fears that few or none will come to their party, or has had few answers or some cancel.",
+    "after": ["joy.party_mine", "joy.party_worry"],
+    "feel": -1,
+    "wants": ["comfort", "worry"],
+    "replies": [
+      {
+        "say": "A few who want to be there beat a crowd who don't.",
+        "tone": "warm",
+        "why": "Small ones go late. People end up talking."
+      },
+      {
+        "say": "People answer late and turn up anyway. It's maddening.",
+        "tone": "dry"
+      },
+      {
+        "say": "Well, that's annoying. I'd be put out, too.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Have you asked them straight out?",
+        "yes": "Then you've done your part. Give it till the day before.",
+        "no": "Do. Most people aren't saying no, they're forgetting to say yes.",
+        "other": "A short nudge does no harm."
+      },
+      "Plan it for the ones who said yes, and let the rest surprise you.",
+      {
+        "say": "It's nerve-racking, having people over. You're not the only one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who would you most like to see there?",
+        "other": "Ring that one yourself. It's harder to forget a voice."
+      },
+      "If it ends up small, sit everyone round one table. It feels full.",
+      "Waiting for answers is the worst part of having people over.",
+      "It says more about their calendars than about you.",
+      {
+        "say": "Most good nights I hear about are five people and a lot of noise.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "joy.your_idea": {
+    "when": "Tells the commander that something they suggested was tried, and worked.",
+    "after": ["bye.tell_you", "bye.back", "life", "home", "people", "food"],
+    "feel": 1,
+    "wants": ["praise", "cheer"],
+    "replies": [
+      {
+        "say": "Oh, thank goodness. I wasn't completely sure of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. You're the one who went and did it, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll be unbearable about this all week.",
+        "tone": "playful"
+      },
+      "That's very good to hear. I'd been hoping it would.",
+      {
+        "say": "Well, now I have to get the next one right, too.",
+        "tone": "dry"
+      },
+      {
+        "say": "Any part of it you did differently?",
+        "yes": "Then it's half yours. More than half.",
+        "no": "Straight off the page. I'm flattered.",
+        "other": "Whatever you did, keep doing it."
+      },
+      {
+        "say": "Ha! Somebody write that down. It doesn't happen daily.",
+        "tone": "playful"
+      },
+      "You took a chance on it. I'm glad it paid you back.",
+      {
+        "say": "Lovely. That's one thing off your mind, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "The crew won't believe me. They've heard my other ideas.",
+        "tone": "playful"
+      },
+      {
+        "say": "How much better is it now?",
+        "other": "I'll take that."
+      }
+    ]
+  }
+}

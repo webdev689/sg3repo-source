@@ -8,7 +8,9 @@ import { acceptSample, type Observation } from '../../shared/commandSample.ts';
 import { type Drill, validDrill } from '../../shared/commanders.ts';
 import { deedsAt, evidenceOf, heldIn, type MissionResult } from '../../shared/crew/missionDeeds.ts';
 import { pilotPayment, type PilotPayment, type PilotPad } from '../../shared/crew/commandPayment.ts';
+import type { Lived } from '../../shared/minds/life.ts';
 import { returnedPack } from './missionIssue.ts';
+import { broughtHome, type Kept } from './missionMinds.ts';
 import type { Deeds } from '../../shared/crew/titleTasks.ts';
 import { evidence } from '../../shared/war/battlefield.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
@@ -37,6 +39,8 @@ export interface Gone extends PilotPad {
   readonly backup?: number;
   readonly reserve?: number;
   readonly drill?: Drill;
+  /** What the mind of whoever went down here comes home by, where they took one. */
+  readonly life?: Kept;
 }
 /** Who a commander was as they went down, and when they were there. */
 export interface Went {
@@ -60,6 +64,8 @@ export interface Paid extends Went, PilotPayment {
     readonly pad: number;
     readonly regrouped?: boolean;
     readonly samples?: Observation[];
+    /** Their mind as the mission left it, which no page and no log is told of. */
+    readonly life?: Lived;
     readonly drill?: Drill;
   })[];
   /** What they did there, where they were there for its end. */
@@ -70,7 +76,20 @@ export interface Paid extends Went, PilotPayment {
  *  there for its end is paid nothing. Only the packs of soldiers who made it out come aboard, and the Alloy and Shards
  *  of the whole squad's are everyone's. */
 export function payOf(
-  { planned, team, result, ended }: { planned: Planned; team: readonly Gone[]; result: Result; ended: boolean },
+  {
+    planned,
+    team,
+    result,
+    ended,
+    stayed,
+  }: {
+    planned: Planned;
+    team: readonly Gone[];
+    result: Result;
+    ended: boolean;
+    /** A bit for each pad whose own commander had it. No mind goes home from a room that does not say. */
+    stayed?: number;
+  },
   { seat, there, went }: { readonly seat: number; readonly there: boolean; readonly went: Went },
   { id, at }: { readonly id: string; readonly at: number },
 ): Paid {
@@ -98,6 +117,7 @@ export function payOf(
       return observation ? [observation] : [];
     });
     const regrouped = result.team[pad]?.regrouped;
+    const life = broughtHome(team[pad]!.life, result.team[pad]?.mind, pad, stayed);
     const mask = result.drilled ?? 0;
     const used = Number.isSafeInteger(mask) && mask > 0 && mask < 1 << team.length && (mask & (1 << pad)) !== 0;
     return [
@@ -105,6 +125,7 @@ export function payOf(
         pilot,
         pad,
         ...(samples.length && { samples }),
+        ...(life && { life }),
         ...(used &&
           validDrill(drill) && {
             drill,
@@ -192,16 +213,20 @@ export function paymentsFor(
   done: { id: string; at: number },
   grace: number,
 ) {
-  const { seats, clock, last, start, team, heard, left } = flight;
+  const { seats, clock, last, start, team, heard, left, door } = flight;
   const present = (seat: number) => clock - last[seat]! <= grace;
   const serving = (seat: number) => ended && present(seat) && !left.has(seat) && participated(flight, seat);
   const witnesses = seats.flatMap(({ account, slot, went }, seat) =>
     serving(seat) ? [{ account, slot, seed: went.seed, alias: went.alias }] : [],
   );
+  // A seat beyond the players' own is an AI commander's, which a person may have borrowed: each turn heard from it is
+  // one of theirs. Seats and pads are the same for both.
+  const own = (pad: number) => (pad < seats.length ? serving(pad) : door.received(pad) * 2 < clock);
+  const stayed = team.reduce((mask, _one, pad) => mask | (Number(own(pad)) << pad), 0);
   return seats.map((whose, seat) => {
     const there = present(seat);
     const went = { ...whose.went, until: heard[seat]! };
-    const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, went }, done);
+    const owed = payOf({ planned: start.planned, team, result, ended, stayed }, { seat, there, went }, done);
     const award = serving(seat) ? { ...owed, witnesses, front: start.planned.at } : owed;
     return { seat: whose, award };
   });

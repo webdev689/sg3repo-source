@@ -43,7 +43,8 @@ async function launch(team: Assigned) {
   assert.deepEqual(visitor.relief?.tactics, ordersAtLaunch);
   assert.equal(manifest.soldiers[0]?.tactics, undefined);
   lead.lands();
-  const movement = Array.from({ length: 4 }, () => {
+  // They search what lies about before they take up the post their orders give them.
+  const movement = Array.from({ length: 40 }, () => {
     room.pass(0.5, () => ({ x: 1 }));
     const state = lead.state();
     assert.ok(state.t > 0);

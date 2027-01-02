@@ -1,0 +1,3630 @@
+{
+  "tales.guess_what": {
+    "when": "Says guess what, or that the commander will never guess what happened, and has not said what.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "What?",
+      {
+        "say": "Did somebody fall in something?",
+        "tone": "playful",
+        "yes": "I was joking. Who, and into what?",
+        "no": "Then that's my best one gone. What was it?",
+        "other": "Better than mine. How did it end?"
+      },
+      "I'm no good at this. You'd better just say it.",
+      {
+        "say": "Tell me. I'd only guess something dull.",
+        "why": "My guesses all come down to lost keys and bad weather."
+      },
+      {
+        "say": "Good or bad, first? Then tell me.",
+        "other": "Then I'm ready. Let's have it."
+      },
+      {
+        "say": "One guess, then. Something broke.",
+        "tone": "dry",
+        "why": "Something nearly always has."
+      },
+      "Can't. You'll have to say it.",
+      {
+        "say": "I hope nobody had to call anybody.",
+        "tone": "warm",
+        "why": "The stories that begin like that go one of two ways."
+      },
+      "No idea. Go on.",
+      {
+        "say": "A surprise, or you wouldn't make me guess.",
+        "tone": "dry",
+        "why": "If it were the weather, you would have said the weather."
+      },
+      {
+        "say": "You want me to get it wrong. Fine: a parade.",
+        "tone": "playful",
+        "why": "If I'd got it right you would have been disappointed."
+      },
+      "Go ahead, before you burst.",
+      {
+        "say": "All right, I'll bite. What was it?",
+        "other": "I would not have got that in a hundred tries."
+      }
+    ]
+  },
+  "tales.guess_who": {
+    "when": "Asks the commander to guess who did something, called, turned up or was there, and has not said who.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Who?",
+      {
+        "say": "I only know the people you tell me about. Who?",
+        "other": "Of all people. What happened then?"
+      },
+      {
+        "say": "Somebody you were hoping not to see.",
+        "tone": "dry",
+        "why": "You don't make a guessing game of people you were expecting."
+      },
+      {
+        "say": "It's always the last person you'd think of. So who's that?",
+        "other": "Well, well. And how did you take it?"
+      },
+      "Don't make me guess. I'll insult somebody.",
+      {
+        "say": "Not me. That's all I can rule out.",
+        "tone": "dry",
+        "why": "I've been out here all watch. Four people will swear to it."
+      },
+      "Give me the first letter.",
+      {
+        "say": "Tell me it isn't who I think it is.",
+        "tone": "playful",
+        "why": "I haven't thought of anybody. It just sounded right."
+      },
+      "You have me there, and I can tell you're enjoying it.",
+      {
+        "say": "Your least favorite person. Am I close?",
+        "yes": "I wish I had been wrong. What did they do?",
+        "no": "Good. I didn't want to be right. Who, then?",
+        "other": "That wasn't even on my list. Tell me the rest."
+      },
+      "Name, please. Then the whole story.",
+      {
+        "say": "Everybody I could name is on a ship. You'll have to say.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "tales.guess_much": {
+    "when": "Asks the commander to guess a number: how much, how many, how long, how old, how far.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "Seven. I have no reason for seven.",
+        "tone": "playful",
+        "why": "It sounds like a number somebody thought about."
+      },
+      "Higher than I'd say, or you wouldn't ask.",
+      {
+        "say": "I'd be miles out. What's the number?",
+        "other": "I'd have said half that, and felt daring."
+      },
+      {
+        "say": "Is it a number you're proud of?",
+        "yes": "Then say it slowly.",
+        "no": "Then say it fast and get it over with.",
+        "other": "Somewhere between proud and sorry, then. Let me hear it."
+      },
+      "A silly number, from the way you ask.",
+      {
+        "say": "Twelve. Am I close?",
+        "yes": "Pure luck. Let me enjoy it anyway.",
+        "no": "Then the real one must be worth hearing. Tell me.",
+        "other": "So I was nowhere near. That number needs a story."
+      },
+      {
+        "say": "Too much, whatever it is.",
+        "tone": "dry",
+        "why": "A fair amount and you'd have paid up and forgotten it."
+      },
+      "Two. No, two hundred.",
+      {
+        "say": "Tell me, and I'll be shocked in whichever direction you like.",
+        "tone": "playful"
+      },
+      {
+        "say": "Halfway between what's fair and what's mad.",
+        "why": "I find that covers most things."
+      },
+      {
+        "say": "Enough that you counted. That's already a bad sign.",
+        "tone": "dry",
+        "why": "Ordinary amounts go by without anybody counting."
+      },
+      {
+        "say": "Three digits?",
+        "yes": "Three. Which three?",
+        "no": "I don't know if that's better. What is it?",
+        "other": "That's worse than either. Say it."
+      }
+    ]
+  },
+  "tales.guess_mine": {
+    "when": "Asks the commander to guess what they did, got, bought, found or saw.",
+    "feel": 1,
+    "wants": ["telling"],
+    "replies": [
+      "What is it?",
+      "Give me one clue, and make it a fair one.",
+      {
+        "say": "Nothing sensible, I hope.",
+        "tone": "playful",
+        "why": "Sensible things turn up with a receipt. They don't come as a riddle."
+      },
+      {
+        "say": "Does anybody else know yet?",
+        "yes": "Then I'm late. What is it?",
+        "no": "First to hear. I like that. Tell me.",
+        "other": "I'll take that as half a yes. So, what is it?"
+      },
+      "Something you'll have to explain to somebody.",
+      {
+        "say": "I'd guess, but you'd much rather say it. So say it.",
+        "why": "You've had the answer ready since before you typed it."
+      },
+      {
+        "say": "Whatever it is, you sound pleased with yourself.",
+        "tone": "playful"
+      },
+      "You've got my attention. Say it.",
+      {
+        "say": "My money's on trouble.",
+        "tone": "dry",
+        "why": "It starts with \"guess what I\". It rarely ends in a filing cabinet."
+      },
+      {
+        "say": "No idea, and I want to know.",
+        "why": "You don't ask somebody to guess a dull thing."
+      },
+      {
+        "say": "Would I approve?",
+        "yes": "Then I want it in detail.",
+        "no": "Then I want it in even more detail.",
+        "other": "We'll see, then. Show me. Well, tell me."
+      },
+      {
+        "say": "How much trouble is it, out of ten?",
+        "other": "I can work with that. What is it?"
+      }
+    ]
+  },
+  "tales.guess_where": {
+    "when": "Asks the commander to guess where they are, were or are going.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Where?",
+      "Somewhere with a queue.",
+      {
+        "say": "Do you want to be there, or should I send somebody?",
+        "tone": "playful",
+        "other": "That tells me more than the name would. Where is it?"
+      },
+      {
+        "say": "I only know planets. You'll have to tell me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it near water?",
+        "yes": "Then I'm jealous already. Where?",
+        "no": "Then I'm out of guesses. Where?",
+        "other": "I'd never have got that. What's it like?"
+      },
+      {
+        "say": "Somebody's roof.",
+        "tone": "playful",
+        "why": "It's the last place I'd expect you. I thought I'd start there."
+      },
+      {
+        "say": "Your own bed would be my hope. It's never that.",
+        "tone": "warm",
+        "why": "I hope it most nights, for most people. They keep ending up elsewhere."
+      },
+      {
+        "say": "Give me one thing that's there. I'll work it out.",
+        "other": "No. I've got nothing. Where?"
+      },
+      {
+        "say": "Bad coffee and a hard chair, I bet.",
+        "tone": "dry",
+        "why": "It's where most people get sent or stuck. I hear complaints."
+      },
+      "With only that to go on, I'd need a map and a week.",
+      {
+        "say": "Further than the shops, I hope.",
+        "tone": "playful",
+        "why": "I'd feel silly being excited about the shops."
+      },
+      "Honestly? I was going to say the moon."
+    ]
+  },
+  "tales.guess_said": {
+    "when": "Asks the commander to guess what somebody said, asked, answered or wrote to them.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "What was it?",
+      {
+        "say": "Something that began with \"no offense.\"",
+        "tone": "dry",
+        "why": "Nobody has ever said that and then given none."
+      },
+      {
+        "say": "Words that sounded better before they were said.",
+        "tone": "dry"
+      },
+      {
+        "say": "Was it a sorry?",
+        "yes": "That I didn't see coming. How did you take it?",
+        "no": "No, it never is. What, then?",
+        "other": "And that was said out loud. What did you say to it?"
+      },
+      "Nothing helpful, I take it.",
+      {
+        "say": "The wrong thing, or you wouldn't be telling me.",
+        "why": "People saying the right thing makes a very short story."
+      },
+      "Word for word, please. I want to enjoy it properly.",
+      {
+        "say": "Not \"thank you,\" I'm guessing.",
+        "tone": "playful",
+        "why": "You'd have let a \"thank you\" go by without a quiz."
+      },
+      "I'm listening. Do the voice.",
+      {
+        "say": "Did you laugh, or count to ten?",
+        "other": "Reasonable. So what were the words?"
+      },
+      "Don't keep it to yourself. Say it.",
+      {
+        "say": "You've been answering it in your head ever since.",
+        "tone": "warm",
+        "why": "I do that with messages. The sharp version comes after I've sent it."
+      }
+    ]
+  },
+  "tales.guess_wrong": {
+    "when": "Tells the commander their guess was wrong, near or far, and wants another.",
+    "after": [
+      "tales.guess_what",
+      "tales.guess_who",
+      "tales.guess_much",
+      "tales.guess_mine",
+      "tales.guess_where",
+      "tales.guess_said",
+      "tales.guess_end"
+    ],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Then I'm out. Tell me.",
+      {
+        "say": "Guessing isn't why they gave me a ship.",
+        "tone": "dry",
+        "why": "They gave me a ship because I check first. Look where guessing got me."
+      },
+      "You're enjoying this far too much.",
+      {
+        "say": "Will I feel stupid when I hear it?",
+        "yes": "Then get it over with. What was it?",
+        "no": "That's some comfort. What was it?",
+        "other": "Now I have to know. Say it."
+      },
+      "That was my best one, too.",
+      {
+        "say": "Fine. Say it slowly, so I can be annoyed.",
+        "tone": "playful"
+      },
+      "I know when I'm beaten. What's the answer?",
+      {
+        "say": "One more clue, or I'm asking my crew.",
+        "tone": "playful",
+        "why": "They'd be no better at it. They'd be louder, though."
+      },
+      "Hm. I was sure of that, which should have warned me.",
+      {
+        "say": "My next guess would only be worse. Out with it.",
+        "why": "They go downhill after the first. I've watched it happen."
+      },
+      "Put me down as wrong and give me the answer.",
+      {
+        "say": "It's a piano. That's my last one.",
+        "tone": "playful",
+        "why": "Sooner or later somebody's answer has to be a piano."
+      }
+    ]
+  },
+  "tales.guess_right": {
+    "when": "Tells the commander their guess was right, often amazed.",
+    "after": [
+      "tales.guess_what",
+      "tales.guess_who",
+      "tales.guess_much",
+      "tales.guess_mine",
+      "tales.guess_where",
+      "tales.guess_said",
+      "tales.guess_end"
+    ],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      "Luck. Don't ask me to do it twice.",
+      {
+        "say": "I'd love to tell you I knew.",
+        "tone": "dry",
+        "why": "I said the first thing that came along. It happened to be standing in the right place."
+      },
+      {
+        "say": "It was the way you asked.",
+        "why": "There's a tone people save for things like that."
+      },
+      "Write that down. It won't happen again.",
+      "Really? I was half joking.",
+      {
+        "say": "One to me. Now I want the rest of it.",
+        "why": "Being right about the start tells me nothing about the end."
+      },
+      "My crew will never believe this.",
+      {
+        "say": "Is it still worth telling, now I've spoiled it?",
+        "yes": "Good. Then pretend I said nothing and start from the top.",
+        "no": "It is to me. Tell it anyway.",
+        "other": "Tell it. I only had the one word of it."
+      },
+      "That's my whole supply of good guesses gone.",
+      {
+        "say": "Two of us are surprised, then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. I'll stop there, while I'm ahead.",
+        "tone": "dry",
+        "why": "One right guess looks like wisdom. Two wrong ones after it don't."
+      },
+      "I get one a year. You were here for it."
+    ]
+  },
+  "tales.guess_end": {
+    "when": "Asks the commander to guess what happened next, what somebody did, or how the story ended.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "I think it went wrong, slowly, in front of everybody.",
+      {
+        "say": "I'd bet on the stupid option.",
+        "tone": "dry",
+        "why": "It's the one that gets told afterwards."
+      },
+      {
+        "say": "Not the sensible thing. Am I right?",
+        "yes": "It's never the sensible thing. So what was it?",
+        "no": "Well, I take it back. What did happen?",
+        "other": "I'd have lost that bet. What then?"
+      },
+      {
+        "say": "My guess is you ended up sorting it out.",
+        "tone": "warm",
+        "why": "You know every bit of it. That's how the one who cleaned up talks."
+      },
+      "Tell me. I'd rather hear it than be clever.",
+      {
+        "say": "The opposite of what anybody would want.",
+        "tone": "dry"
+      },
+      "If it had gone well, you'd have said so first.",
+      {
+        "say": "Two ways it could go, from here. Is it the worse one?",
+        "yes": "I was afraid of that. Let me have it.",
+        "no": "Good. I was ready to be cross on your behalf.",
+        "other": "A third way. I hadn't counted on that."
+      },
+      "Nobody did what they should have. That's my guess.",
+      {
+        "say": "Everybody stood there and pretended, I expect.",
+        "tone": "dry",
+        "why": "It's what a room full of people does best."
+      },
+      "Don't make me guess now. I'm too far in.",
+      "Something went wrong right about here, didn't it."
+    ]
+  },
+  "tales.guess_yes": {
+    "when": "Asks the commander to guess whether something in the story happened: did he say sorry, did it work, did they make it.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "think"],
+    "replies": [
+      "No.",
+      {
+        "say": "Doesn't sound like it. You'd have led with that.",
+        "why": "When it's a yes, people can't get it out fast enough."
+      },
+      {
+        "say": "I'm going to guess no. Am I wrong?",
+        "yes": "I like being wrong about that. What happened?",
+        "no": "I'd have liked to be. What did you do?",
+        "other": "So it was less simple than that. Go on."
+      },
+      "The way you put it, no.",
+      {
+        "say": "It happened, but much too late to be any use.",
+        "tone": "dry",
+        "why": "That's how most of my supply requests get answered."
+      },
+      {
+        "say": "Hoping for yes, expecting no.",
+        "why": "It saves me being let down twice."
+      },
+      {
+        "say": "Yes. I've no evidence, I'd just like it to be yes.",
+        "tone": "warm"
+      },
+      "You wouldn't ask if it had gone as it should.",
+      {
+        "say": "Half. It was done by half.",
+        "tone": "dry",
+        "why": "Nearly everything in the world is done by half."
+      },
+      "My money's on no, and I'd love to lose it.",
+      {
+        "say": "Only if somebody made it happen. Was it you?",
+        "yes": "Good. I had a feeling it would come down to you.",
+        "no": "Then I'll stay with no.",
+        "other": "Then tell me how it came out."
+      },
+      "Don't leave me hanging on this one. Say it."
+    ]
+  },
+  "tales.told_before": {
+    "when": "Asks whether they ever told, or finished telling, the commander a certain story.",
+    "feel": 0,
+    "wants": ["telling", "heard"],
+    "replies": [
+      {
+        "say": "Not that I remember. Tell me.",
+        "why": "I hold on to some things and lose others. Better you tell it twice than not at all."
+      },
+      {
+        "say": "If you did, it's gone. I get to hear it fresh.",
+        "tone": "dry"
+      },
+      "I don't have it. Start at the beginning.",
+      {
+        "say": "Is that the one where it all goes wrong?",
+        "yes": "Then I don't know it, but I want to.",
+        "no": "Then it's new to me. Even better.",
+        "other": "No, I'd have kept that. Tell me."
+      },
+      "Now I want it, whether I've had it or not.",
+      {
+        "say": "Even if you did, you'd tell it differently today.",
+        "tone": "warm",
+        "why": "People do. That's half of why I like hearing things twice."
+      },
+      "It doesn't ring a bell. What happened?",
+      {
+        "say": "Let's say you never did. From the top, please.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give me a bit of it. How does it start?",
+        "other": "No, that's new to me. Keep going."
+      },
+      "You haven't told me the good part, or I'd know it.",
+      {
+        "say": "My memory keeps flights better than stories. Tell me again.",
+        "why": "Flights get written down. Stories only get told."
+      },
+      "Nothing comes to mind, so I've got that to look forward to."
+    ]
+  },
+  "tales.where_was_i": {
+    "when": "Has lost the thread of their own story, often after a break, and asks where they were.",
+    "after": ["tales", "bye"],
+    "feel": 0,
+    "wants": ["heard"],
+    "by": "recall.where_were_we",
+    "replies": [
+      {
+        "say": "You'd stopped right where I wanted the next bit.",
+        "tone": "warm"
+      },
+      {
+        "say": "In the middle, and I was listening.",
+        "why": "The start was behind you, and nobody had won yet. So, the middle."
+      },
+      {
+        "say": "Pick it up at the last thing you're sure of.",
+        "why": "Like an engine. It's only the first turn that's stiff."
+      },
+      "Somewhere before the end. I know that much.",
+      {
+        "say": "Just past the part that made you start telling it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you want to run at it again from the top?",
+        "yes": "Good. I won't mind hearing it twice.",
+        "no": "Then jump in anywhere. I'll catch up.",
+        "other": "Whichever bit comes back first, then."
+      },
+      "I lost it about when you did. Give me any piece of it.",
+      {
+        "say": "Halfway through a story is a fine place to get lost.",
+        "tone": "warm",
+        "why": "Dull ones go straight from one end to the other. Yours had side doors."
+      },
+      "Say the next thing that comes to you. It'll be near enough.",
+      {
+        "say": "What happened last, that you can remember?",
+        "other": "That'll do. And after that?"
+      },
+      "You had me waiting, is where you were.",
+      "Right before the bit you were looking forward to, I expect."
+    ]
+  },
+  "tales.story_time": {
+    "when": "Announces a story, or that something happened, and has not begun it.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "Start wherever it gets good.",
+        "why": "If I get lost, I'll ask who somebody is."
+      },
+      "I've got time. What happened?",
+      "Oh, good. I was due one.",
+      {
+        "say": "Is it a funny one, or a what were they thinking one?",
+        "other": "I'll take it. Begin."
+      },
+      "Let's have it, then.",
+      {
+        "say": "Don't leave out the embarrassing parts.",
+        "tone": "playful",
+        "why": "Those are the parts I'll remember."
+      },
+      "The long version, if you don't mind.",
+      {
+        "say": "Who's in it, besides you?",
+        "other": "Already promising. Go on, then."
+      },
+      "You have me. Go.",
+      {
+        "say": "Quiet out here. A story is what it was missing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell it properly, with the boring bit at the start.",
+        "tone": "dry",
+        "why": "The boring bit is where you find out why it mattered."
+      },
+      "Right. I'm not touching anything until you're done.",
+      "My crew's stories all end with something on fire. Surprise me."
+    ]
+  },
+  "tales.wont_believe": {
+    "when": "Says the commander will not believe what comes next, and has not told it.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Try me.",
+      {
+        "say": "I've believed worse. What was it?",
+        "other": "All right, that's a strain. I'm still with you."
+      },
+      {
+        "say": "I'm inclined to believe you. It's the story I'll argue with.",
+        "tone": "playful",
+        "why": "You were there. That counts for more than how likely it sounds."
+      },
+      "It must be bad if it comes with a warning.",
+      {
+        "say": "Say it fast, before I get sensible.",
+        "tone": "playful"
+      },
+      "People making things up don't warn you first.",
+      {
+        "say": "Did anybody else see it?",
+        "yes": "Then you've a witness, which is more than most. Tell me.",
+        "no": "Then it's just your word. That's enough for me.",
+        "other": "I'll take your word for it. Tell me."
+      },
+      "Start with the least likely part. I'll catch up.",
+      {
+        "say": "I'll believe the first half for free.",
+        "tone": "dry",
+        "why": "The second half depends on who was holding the ladder."
+      },
+      "Go on. I'm listening with an open mind, for now.",
+      {
+        "say": "Tell me anyway. I'll decide at the end.",
+        "why": "Everything sounds wrong in the middle."
+      },
+      "Strange things happen to people who notice. Let me hear it."
+    ]
+  },
+  "tales.want_hear": {
+    "when": "Asks if the commander wants to hear a story or something that happened, or has time for it.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Yes, tell me.",
+      {
+        "say": "Tell me, and leave nothing out.",
+        "why": "The bits people skip are usually the ones I'd have asked about."
+      },
+      "Always. What happened?",
+      {
+        "say": "I was hoping somebody would say that. Go on.",
+        "tone": "playful"
+      },
+      "Please. It beats watching a fuel gauge.",
+      {
+        "say": "Is it a short one or a good one?",
+        "other": "I've time for either. Begin."
+      },
+      {
+        "say": "Go ahead. Nothing here will mind waiting.",
+        "why": "It's a ship. Most of what it does is wait."
+      },
+      {
+        "say": "For you, I'll even keep quiet until the end.",
+        "tone": "playful",
+        "why": "It's harder than it looks. I'll want to ask things."
+      },
+      "You can't ask that and then not tell it. Go on.",
+      "Only if you don't skip the bad parts.",
+      {
+        "say": "I'd like that. It's been all business here.",
+        "tone": "warm"
+      },
+      {
+        "say": "Now I have to know, so yes.",
+        "why": "You can't un-ask it. It would sit there all day."
+      }
+    ]
+  },
+  "tales.want_end": {
+    "when": "Breaks off in a story and asks if the commander wants the rest, or if they should go on.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Don't you dare stop there.",
+      {
+        "say": "You can't leave me here. What happened?",
+        "other": "Worth waiting for. Did that settle it?"
+      },
+      "I've been waiting for that bit.",
+      {
+        "say": "If you stop now, I'll make up my own ending.",
+        "tone": "playful",
+        "why": "It'd have an explosion in it. Yours is probably better."
+      },
+      "Go on, go on.",
+      {
+        "say": "Yes, more than I'd like to admit.",
+        "tone": "dry"
+      },
+      {
+        "say": "You've brought me this far. You're finishing it.",
+        "why": "I've grown attached to everybody in it."
+      },
+      {
+        "say": "Is it a happy one?",
+        "yes": "Then take your time over it.",
+        "no": "Then I'll want it quickly.",
+        "other": "The mixed ones are the honest ones. Let me hear it."
+      },
+      "Please. I hate half a story.",
+      {
+        "say": "Now, please. Before something interrupts us.",
+        "why": "Somebody always calls me away at the good part."
+      },
+      "That's what I'm on this channel for. Finish it.",
+      "Every word of it."
+    ]
+  },
+  "tales.scene": {
+    "when": "Sets the scene of a story: where they were and what they were doing, and nothing has happened yet.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "With you so far.",
+      {
+        "say": "And you thought it was going to be an ordinary day.",
+        "tone": "playful",
+        "why": "My bad ones all began with somebody saying how quiet it was."
+      },
+      "All right, I can see it. Then what?",
+      {
+        "say": "Something's about to walk in, isn't it?",
+        "yes": "I knew it. What was it?",
+        "no": "Then it was there all along. Worse.",
+        "other": "I was braced for a door. Carry on."
+      },
+      "It was all going so well.",
+      {
+        "say": "I've a feeling you didn't get to stay there.",
+        "tone": "dry",
+        "why": "Nobody starts a story in a place that stayed the same."
+      },
+      "I'm there. Keep going.",
+      {
+        "say": "Who's the trouble in this one, you or somebody else?",
+        "other": "I had a feeling. So what happened?"
+      },
+      "Nothing wrong yet. I give it ten seconds.",
+      {
+        "say": "Good start. I already want to warn you.",
+        "tone": "warm"
+      },
+      "Mm. And then?",
+      {
+        "say": "You could have stopped there and been happy.",
+        "tone": "dry",
+        "why": "Then I'd have no story, of course."
+      },
+      "So far, so ordinary. I'm not fooled."
+    ]
+  },
+  "tales.some_guy": {
+    "when": "Brings a person into a story, such as a man at the gym or a woman at work, and has not said what they did.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Uh-huh. I'm listening.",
+      {
+        "say": "I've a feeling I'll remember this one.",
+        "tone": "dry"
+      },
+      "Go on. What did {they} do?",
+      {
+        "say": "Friend, or trouble?",
+        "other": "Somehow I'd guessed that much. What happened?"
+      },
+      "Right, I've got them in mind. Carry on.",
+      {
+        "say": "Before you go on, am I going to like them?",
+        "yes": "Good. I'll be on their side, then.",
+        "no": "Then I've already started not to.",
+        "other": "I'll keep an open mind for a minute, then."
+      },
+      {
+        "say": "Ah. Here we go.",
+        "why": "You can hear it in how people bring somebody in."
+      },
+      {
+        "say": "I can already tell this person has a theory about something.",
+        "tone": "playful",
+        "why": "I've met a few. They tell you it before you've sat down."
+      },
+      "Mm, and they're about to do something.",
+      {
+        "say": "Tell me what they're like first. It'll make the rest better.",
+        "why": "It's only funny if I know who it's happening to."
+      },
+      "And already I have questions.",
+      "Nobody introduces a person like that for no reason."
+    ]
+  },
+  "tales.again_them": {
+    "when": "Tells that somebody or something from an earlier story is back or at it again.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "laugh"],
+    "replies": [
+      "What now?",
+      {
+        "say": "I was wondering when this would come round again.",
+        "tone": "dry"
+      },
+      "Again? Go on.",
+      {
+        "say": "Same as last time, or something new?",
+        "other": "Of course it is. What happened?"
+      },
+      {
+        "say": "Remind me how bad it was the last time.",
+        "other": "Right, that one. And now?"
+      },
+      {
+        "say": "Some things just won't stay in the past.",
+        "tone": "dry",
+        "why": "The ones you never want to see again seem to have your address."
+      },
+      "Of course it's that again. What happened this time?",
+      {
+        "say": "You have to admire the persistence.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's turning into a series.",
+        "tone": "playful",
+        "why": "I'd follow it. I'm only sorry you have to be in it."
+      },
+      {
+        "say": "At this point I'd miss it if it stopped.",
+        "tone": "playful",
+        "why": "I don't have to live with it. That helps."
+      },
+      "Don't tell me. No, tell me.",
+      "Never just the once, is it."
+    ]
+  },
+  "tales.remember_them": {
+    "when": "Reminds the commander of somebody or something from an earlier story before telling more of it.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "heard"],
+    "replies": [
+      "Roughly. Bring me up to date.",
+      {
+        "say": "Vaguely. Tell it as if I don't.",
+        "why": "I lose the small parts. It's better said twice than guessed at."
+      },
+      "I might. What happened?",
+      {
+        "say": "Is there news?",
+        "yes": "Then don't keep me waiting.",
+        "no": "Then tell me why it's on your mind.",
+        "other": "I'd call that news. Go on."
+      },
+      {
+        "say": "A nudge might help, but go on.",
+        "why": "I keep flights better than I keep faces."
+      },
+      {
+        "say": "Something's happened, hasn't it?",
+        "yes": "I thought so. What?",
+        "no": "Then it's just been sitting there. Tell me anyway.",
+        "other": "Mm. I knew there was more to that."
+      },
+      "You'd better tell me how that turned out.",
+      {
+        "say": "Pretend I've forgotten all of it. That's safest.",
+        "tone": "dry",
+        "why": "Nodding along is how ships end up over the wrong planet."
+      },
+      "So that wasn't the end of it.",
+      {
+        "say": "Good. I like it when a story comes back.",
+        "tone": "warm"
+      },
+      "There's a second part? Let's hear it.",
+      "You wouldn't bring it up for nothing."
+    ]
+  },
+  "tales.ask_me": {
+    "when": "Tells the commander to ask them something about their day or their story, or asks why nobody asks.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Consider it asked.",
+      {
+        "say": "Asking. And don't spare me the details.",
+        "tone": "warm",
+        "why": "Details are the whole point. The rest I could guess."
+      },
+      "Just about to. Well?",
+      {
+        "say": "Asked. I have my surprised voice ready.",
+        "tone": "playful",
+        "why": "It's good manners. I probably won't have to pretend."
+      },
+      "All right, you have my question. What's the answer?",
+      {
+        "say": "You've clearly got the answer ready. Let me have it.",
+        "tone": "dry"
+      },
+      "Go on, then. I want to know.",
+      {
+        "say": "Will I be sorry I did?",
+        "yes": "Too late now. Tell me.",
+        "no": "Then I'm asking twice.",
+        "other": "I'll risk it. Tell me."
+      },
+      "It was on the tip of my tongue, I promise.",
+      {
+        "say": "I didn't want to pry. Now I do.",
+        "why": "Some people like to be asked and some like to be left. You've settled it."
+      },
+      "Right, yes. That. Tell me.",
+      {
+        "say": "Officially, then, and for the log: I'm asking.",
+        "why": "There. It's on record that I wanted to know."
+      }
+    ]
+  },
+  "tales.update": {
+    "when": "Says there is news or a turn in something told before, and has not said what.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Let's hear it.",
+      {
+        "say": "Good or bad, before I get my hopes up?",
+        "other": "Right. Hopes set. What happened?"
+      },
+      "More of this. Good.",
+      {
+        "say": "I've put everything else down. What happened?",
+        "other": "That does change things. What now?"
+      },
+      {
+        "say": "At last.",
+        "why": "I don't like leaving a thing half told."
+      },
+      {
+        "say": "I had the whole thing down as finished.",
+        "tone": "dry",
+        "why": "I'd filed it and everything. Now I have to unfile it."
+      },
+      "Hold nothing back.",
+      {
+        "say": "Is it going to ruin my picture of anybody?",
+        "yes": "I was fond of that picture. Go on.",
+        "no": "Then I can enjoy it. What is it?",
+        "other": "We'll see how the picture holds up. What happened?"
+      },
+      "This beats waiting for supplies.",
+      "So it's still going. What's the latest?",
+      "Mm, I knew it wasn't over.",
+      {
+        "say": "Straight to it, please. I can take it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "tales.next_them": {
+    "when": "Carries the story on with what somebody else did next.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "As if that were a normal thing to do.",
+      {
+        "say": "And what did you do?",
+        "other": "I can't say I'd have done better. Then what?"
+      },
+      {
+        "say": "Was that normal, for them?",
+        "yes": "I see. That explains nothing and everything.",
+        "no": "Then it had been building for a while.",
+        "other": "I can picture it a little too well. What next?"
+      },
+      "Of course {they} did.",
+      {
+        "say": "Nobody has a plan for that.",
+        "tone": "dry",
+        "why": "I plan for most things. That wouldn't have been one of them."
+      },
+      "No warning at all. Go on.",
+      {
+        "say": "Did anybody say anything?",
+        "yes": "Good. What did they say?",
+        "no": "Then they all went home and talked about it instead.",
+        "other": "I can imagine the faces. And then?"
+      },
+      "Right there, in front of you. Hm.",
+      {
+        "say": "You had to stand there and watch it, too.",
+        "tone": "playful"
+      },
+      "Somebody should have been filming. Then what?",
+      {
+        "say": "I didn't see that coming, and I was looking.",
+        "tone": "dry",
+        "why": "I've been trying to get ahead of this story since it began."
+      },
+      "Keep going. I can't tell yet if this ends well."
+    ]
+  },
+  "tales.next_me": {
+    "when": "Carries the story on with what they themselves did next.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "Was that the plan, or did it just happen?",
+        "other": "Most of my best moves were the same. What came of it?"
+      },
+      "And what came of that?",
+      {
+        "say": "I'd have done the same, only slower.",
+        "tone": "dry",
+        "why": "I like to check the exits first."
+      },
+      "So that's the way you went. I did wonder.",
+      {
+        "say": "Did it work?",
+        "yes": "Then it was a brilliant idea. Officially.",
+        "no": "It was worth trying. What then?",
+        "other": "That's more of a result than I expected. Go on."
+      },
+      "Just like that.",
+      "Bold. Or panic. They look the same from outside.",
+      {
+        "say": "You say that as if it were the only option.",
+        "tone": "playful",
+        "why": "There were probably six. None of them would have made the story."
+      },
+      "Everything you could have done, and you did that. Go on.",
+      {
+        "say": "Of course you did.",
+        "tone": "warm",
+        "why": "You'd been heading there since the start of the story."
+      },
+      "The picture is very clear from here.",
+      {
+        "say": "I can't decide if that was clever.",
+        "tone": "dry",
+        "why": "Ask me again when I've heard how it ended."
+      }
+    ]
+  },
+  "tales.said_line": {
+    "when": "Carries the story on with the exact words somebody said.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "laugh"],
+    "replies": [
+      {
+        "say": "What did you say to that?",
+        "other": "I'd have done no better. How did they take it?"
+      },
+      "Out loud, too.",
+      {
+        "say": "Those exact words?",
+        "yes": "You couldn't write it.",
+        "no": "Near enough, then. I still like it.",
+        "other": "I'll take your version. What happened next?"
+      },
+      "I can hear the voice.",
+      {
+        "say": "I'd have had nothing ready.",
+        "tone": "dry",
+        "why": "I'm fast with a ship. Less so with a sentence."
+      },
+      "There's a whole person in that one line.",
+      {
+        "say": "That line deserves to be painted on a hull.",
+        "tone": "playful"
+      },
+      "And everybody just carried on, I suppose.",
+      {
+        "say": "Did you keep a straight face?",
+        "yes": "Then you're made of better stuff than me.",
+        "no": "I'd have thought less of you if you had.",
+        "other": "I'd have struggled too. Go on."
+      },
+      "Somebody had been saving that one up.",
+      {
+        "say": "My move would be to ask them to say it again, slower.",
+        "tone": "dry",
+        "why": "Half to be sure I'd heard it. Half to watch them do it."
+      },
+      "Wonderful. What happened then?"
+    ]
+  },
+  "tales.cliff": {
+    "when": "Stops the story at a tense moment, with something about to happen.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Don't stop there.",
+      {
+        "say": "And?",
+        "other": "I'd been imagining much worse. Or much better. What then?"
+      },
+      {
+        "say": "Did you run?",
+        "yes": "Good. So would anybody with sense.",
+        "no": "You're braver than the situation called for. What was it?",
+        "other": "Of all the things to do. And then?"
+      },
+      {
+        "say": "You're doing this on purpose.",
+        "tone": "playful",
+        "why": "You picked the one spot in that story with a cliff in it."
+      },
+      "I was fine until that.",
+      {
+        "say": "Please say there's a dull reason for it.",
+        "tone": "warm",
+        "why": "Nine noises out of ten on this ship are a loose panel."
+      },
+      "No, no, no. What happened?",
+      "That's a cruel place to take a breath.",
+      {
+        "say": "Tell me somebody else was with you?",
+        "yes": "That's something. Who went first?",
+        "no": "I was afraid of that. Keep going.",
+        "other": "I'm not sure that helps. Keep going."
+      },
+      "Quick, before I think of something worse.",
+      {
+        "say": "This is where I'd have started backing away.",
+        "tone": "dry",
+        "why": "Slowly, facing it. Same as with anything."
+      },
+      "If it was the wind, I'll be cross with you."
+    ]
+  },
+  "tales.gets_worse": {
+    "when": "Says the story gets worse, or that this was not the worst part, and has not said how.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["telling"],
+    "replies": [
+      "Of course it does.",
+      {
+        "say": "How?",
+        "other": "I see. Yes, that's worse."
+      },
+      {
+        "say": "I'd just got used to how bad it was.",
+        "tone": "dry"
+      },
+      {
+        "say": "Go on, then. All of it at once.",
+        "why": "One big bad thing is easier to hold than six small ones."
+      },
+      {
+        "say": "Are you at least all right at the end of it?",
+        "yes": "Good. Then do your worst.",
+        "no": "Then tell it at whatever speed you like.",
+        "other": "I'll hold on to that. Carry on."
+      },
+      "There's a floor to this somewhere, I hope.",
+      {
+        "say": "Right. I'm ready. I'm probably not.",
+        "tone": "playful"
+      },
+      "That was the gentle part? Hm.",
+      {
+        "say": "Bad days don't like to travel alone.",
+        "tone": "dry",
+        "why": "One fuse goes here and the whole deck joins in."
+      },
+      "Then don't stop now. I need it to turn around.",
+      {
+        "say": "You were nearly through it, I thought.",
+        "tone": "warm",
+        "why": "You could stop there and I'd already be on your side."
+      },
+      "Worse than that takes some doing."
+    ]
+  },
+  "tales.best_part": {
+    "when": "Says the best or funniest part is still to come, or tells the commander to wait for it.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["telling"],
+    "replies": [
+      "Then get to it.",
+      {
+        "say": "I thought that was it. Go on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Waiting.",
+        "why": "You said it was good. I'm not going to rush a good thing."
+      },
+      {
+        "say": "Were you saving it for last?",
+        "yes": "Good instinct. Let it out.",
+        "no": "You nearly forgot it? That part? Tell me.",
+        "other": "Well, it's waited long enough. Say it."
+      },
+      "Ready. I won't say a word.",
+      {
+        "say": "Careful. You've promised a lot now.",
+        "tone": "dry",
+        "why": "Now it has to beat the part before it, and that was good."
+      },
+      "So that was only the warm-up.",
+      {
+        "say": "Will I laugh?",
+        "yes": "We'll see. I'm told I'm a hard room.",
+        "no": "Something else, then. Now I'm curious.",
+        "other": "I'll let you know. Go on."
+      },
+      "The ship can fly itself for a minute. Say it.",
+      {
+        "say": "Don't rush it now. You've carried it this far.",
+        "tone": "warm",
+        "why": "A good bit said too fast is only a fact."
+      },
+      "My crew has gone quiet too. Go.",
+      "All right, all right. What was it?"
+    ]
+  },
+  "tales.turned_out": {
+    "when": "Gives away the answer to the puzzle of their story: it was only the cat, it was somebody they knew, it was there all along.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["laugh", "odd"],
+    "replies": [
+      "All that, for that.",
+      {
+        "say": "I'd never have got there.",
+        "tone": "dry",
+        "why": "I had a villain picked out and everything."
+      },
+      {
+        "say": "How long before you could laugh about it?",
+        "other": "Sounds about right for that one."
+      },
+      "Oh no. Oh, that's good.",
+      {
+        "say": "I had a much darker ending ready. I like yours better.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who worked it out first?",
+        "other": "Quicker than I'd have been. I was still on my first theory."
+      },
+      "Anything but that, I'd have sworn.",
+      {
+        "say": "Let me go back and hear it all again, knowing that.",
+        "tone": "playful",
+        "why": "The best endings make you walk back through the whole thing."
+      },
+      "That's a better answer than any of my guesses.",
+      {
+        "say": "Somebody should write that down as a lesson. I'm not sure in what.",
+        "tone": "dry"
+      },
+      "Well. I'll never trust a mystery again.",
+      {
+        "say": "There's a moment when you find that out. I'd have liked to see your face.",
+        "tone": "playful",
+        "why": "Half relief, half looking round for witnesses."
+      }
+    ]
+  },
+  "tales.end_good": {
+    "when": "Ends the story with things coming out well, kindly or luckily.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      "Good. I was starting to worry.",
+      {
+        "say": "That's a better ending than most stories get.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you see it coming?",
+        "yes": "You hid that well from me.",
+        "no": "Me neither. I was getting ready to be angry for you.",
+        "other": "I didn't. I'd already picked out some sympathy."
+      },
+      "Well, I'm glad I stayed to the end.",
+      {
+        "say": "I'd been waiting for the catch.",
+        "tone": "dry",
+        "why": "I count heads before I relax. It's a habit of the work."
+      },
+      "Now that I needed.",
+      {
+        "say": "You earned that one.",
+        "tone": "warm",
+        "why": "The middle of that didn't look like it was going anywhere good."
+      },
+      "So it can end like that. Good to know.",
+      {
+        "say": "Keep that one. It'll be handy on a bad day.",
+        "tone": "warm",
+        "why": "I keep a few like it. They weigh nothing."
+      },
+      "Somebody in there did something right.",
+      {
+        "say": "I had you down for disaster. I take it all back.",
+        "tone": "playful"
+      },
+      {
+        "say": "That'll do nicely.",
+        "why": "I don't ask much of an ending. Everybody home and nobody cross."
+      }
+    ]
+  },
+  "tales.end_bad": {
+    "when": "Ends the story with a mess, a small loss or nothing to show for it, more annoyed or amused than grieving.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["groan", "laugh"],
+    "replies": [
+      "After all that.",
+      {
+        "say": "I'd like to say it could've been worse. I'm checking.",
+        "tone": "dry",
+        "why": "Nothing yet. I'll let you know."
+      },
+      "That's no kind of reward for the trouble.",
+      {
+        "say": "Would you do it again?",
+        "yes": "I thought you might. I respect it, from a distance.",
+        "no": "Then something came of it after all.",
+        "other": "That's not a no."
+      },
+      "Somewhere in there it could have gone fine.",
+      {
+        "say": "For what it's worth, I was on your side the whole way.",
+        "tone": "warm"
+      },
+      "Ouch. And you can still tell it with a straight face.",
+      {
+        "say": "At least you got the story. It cost enough.",
+        "tone": "dry",
+        "why": "It's the only part of a bad day you get to keep."
+      },
+      "I had hopes, right up to there.",
+      {
+        "say": "How long until you could talk about it?",
+        "other": "I'd have needed longer. I'd still be sulking."
+      },
+      {
+        "say": "You deserved a better last page than that.",
+        "tone": "warm",
+        "why": "I'd have given you the win about two lines sooner."
+      },
+      "Well, nobody can say you didn't see it through."
+    ]
+  },
+  "tales.the_end": {
+    "when": "Says the story is over, and waits for what the commander makes of it.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["laugh", "odd"],
+    "replies": [
+      {
+        "say": "Worth the wait.",
+        "tone": "warm"
+      },
+      "I'd have that one again.",
+      {
+        "say": "You tell it well. You knew when to stop.",
+        "tone": "warm",
+        "why": "My crew find the ending and then walk straight past it."
+      },
+      {
+        "say": "Would you go through it all again?",
+        "yes": "Then it was a good day, whatever it looked like.",
+        "no": "Then once was enough, and I got the best seat.",
+        "other": "I'll take the version where I only have to hear it."
+      },
+      "Thank you. I needed something that wasn't a report.",
+      {
+        "say": "I have questions. I'll start with the smallest.",
+        "tone": "dry",
+        "why": "The big ones would take all night, and you've earned a rest."
+      },
+      "I'm glad I didn't guess out loud.",
+      {
+        "say": "Have you told that to anybody else?",
+        "yes": "Good. It shouldn't only live here.",
+        "no": "Then I'm honored. Tell somebody else too.",
+        "other": "It deserves more than one listener."
+      },
+      "Huh. I'm still back in the middle of it.",
+      {
+        "say": "Nobody's told me one like that in a good while.",
+        "tone": "warm"
+      },
+      "No notes. I might steal it, though.",
+      {
+        "say": "That'll be going round my head all watch.",
+        "tone": "dry",
+        "why": "There's not much else going on in there."
+      }
+    ]
+  },
+  "tales.long_story": {
+    "when": "Says it is a long story, and does not tell it or is not sure the commander wants it.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "I've a long watch. Start anywhere.",
+        "why": "The ship mostly flies itself. I could use the company."
+      },
+      "The short version, then, and I'll ask for the rest.",
+      {
+        "say": "Those are the only ones worth hearing.",
+        "tone": "warm"
+      },
+      "Give me the first line and we'll see how it goes.",
+      {
+        "say": "Do you feel like telling it?",
+        "yes": "Then take as long as it takes.",
+        "no": "Then it can stay where it is.",
+        "other": "A piece of it, then. Whichever piece is nearest."
+      },
+      "Nobody's timing you.",
+      {
+        "say": "Tell it in the wrong order if that's easier.",
+        "why": "I'll put it straight as you go. Or I'll ask."
+      },
+      "Who started it? Begin there.",
+      {
+        "say": "Every long story has one bit that matters. Lead with that.",
+        "tone": "dry",
+        "why": "The rest will either follow on or turn out not to be needed."
+      },
+      "I like them long. My reports are all four lines.",
+      {
+        "say": "What's the worst of it, in one breath?",
+        "other": "Right. Now I want the other fifty pages."
+      },
+      "Only if you want to. I'm not going to pull on it."
+    ]
+  },
+  "tales.in_short": {
+    "when": "Skips to how it came out, with a long story short, and the outcome sounds like a lot was left out.",
+    "feel": 0,
+    "wants": ["laugh", "odd"],
+    "replies": [
+      "That's a lot of story to step over.",
+      {
+        "say": "No. Go back. I want the long one.",
+        "tone": "playful",
+        "why": "Everything I want to know is in the part you cut."
+      },
+      "I followed the first word and the last word.",
+      {
+        "say": "Was any of it planned?",
+        "yes": "That raises more questions than it answers.",
+        "no": "No, I didn't think so.",
+        "other": "A bit of both, then. It shows."
+      },
+      "You can't just set that down and walk off.",
+      {
+        "say": "Somewhere in the middle there's a very strange hour.",
+        "tone": "dry",
+        "why": "There's a door missing between how it started and that."
+      },
+      {
+        "say": "At what point did you know it was going that way?",
+        "other": "And you kept going. Good."
+      },
+      "Said so calmly, too. I respect that.",
+      {
+        "say": "Of all the ways that could have ended, I didn't have that one.",
+        "tone": "dry"
+      },
+      "And you're just telling me this now.",
+      {
+        "say": "Short was a mistake. I have to hear the rest.",
+        "tone": "warm",
+        "why": "I've a whole watch to fill, and you've given me one line."
+      },
+      "People only talk like that when there were witnesses."
+    ]
+  },
+  "tales.anyway": {
+    "when": "Goes back to their story after a break or a detour, without telling the next bit yet.",
+    "after": ["tales", "bye", "short"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Yes. You were saying.",
+      {
+        "say": "I'd kept your place.",
+        "tone": "warm",
+        "why": "I had nothing else open. It was easy to keep."
+      },
+      "Good, I hadn't let go of it.",
+      {
+        "say": "Carry on. I was worried I'd never hear the rest.",
+        "tone": "playful"
+      },
+      "Right, back to it.",
+      {
+        "say": "Is this the part where it goes wrong?",
+        "yes": "Then I'm paying attention.",
+        "no": "Then I can enjoy the view a bit longer.",
+        "other": "We'll find out together, then."
+      },
+      "From wherever you like. I'll keep up.",
+      {
+        "say": "Detours are half of a good story.",
+        "tone": "warm",
+        "why": "The straight ones read like a shift report."
+      },
+      {
+        "say": "Still here. So?",
+        "why": "I wasn't going to wander off in the middle."
+      },
+      {
+        "say": "My crew would've wandered off by now. I haven't.",
+        "tone": "dry",
+        "why": "They want the ending first. I like the road to it."
+      },
+      "And then what?",
+      "Let's have the next bit."
+    ]
+  },
+  "tales.another_time": {
+    "when": "Puts the story, or the rest of it, off to another time, without leaving the talk.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["refuse", "telling"],
+    "replies": [
+      "It'll keep.",
+      {
+        "say": "I'll have a theory ready by then. It'll be wrong.",
+        "tone": "playful",
+        "why": "Half the fun of waiting is being wrong in the meantime."
+      },
+      {
+        "say": "All right. I can live with half.",
+        "why": "Half a story is still more than most days bring me."
+      },
+      {
+        "say": "Is it a good one, at least?",
+        "yes": "Then it's worth the wait.",
+        "no": "Then there's no rush at all.",
+        "other": "I'll be ready for either."
+      },
+      "Whenever it suits you, or never. Your story.",
+      {
+        "say": "That's a terrible place to park it.",
+        "tone": "playful"
+      },
+      "Then I'll put a marker there and leave it alone.",
+      {
+        "say": "Some of them are better after a rest.",
+        "tone": "dry",
+        "why": "So are the people telling them."
+      },
+      "No hurry on my side.",
+      {
+        "say": "Just tell me everybody lives?",
+        "yes": "Then I can wait as long as you like.",
+        "no": "Then I'm glad it's not tonight.",
+        "other": "Hm. I'll try not to wonder about it."
+      },
+      "In the meantime I'll invent a middle for it.",
+      "Good. Something to look forward to that isn't a briefing."
+    ]
+  },
+  "tales.like_it": {
+    "when": "Asks whether the commander liked their story, or says it was a good one and waits for a yes.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["sure", "think"],
+    "replies": [
+      "I liked it. I'd hear it again.",
+      "It beat everything else on this channel tonight.",
+      {
+        "say": "Good from end to end. I'd change nothing but the title.",
+        "tone": "playful",
+        "why": "It didn't have one. That's the only fault I could find."
+      },
+      "You had me. I forgot to check the fuel.",
+      {
+        "say": "Honest answer, I wanted it to go on longer.",
+        "tone": "warm",
+        "why": "It stopped, and I was still leaning toward it."
+      },
+      {
+        "say": "Do you have any more like that?",
+        "yes": "Then I know whose channel to keep open.",
+        "no": "One's enough, if it's that one.",
+        "other": "Dig around. People usually have more than they think."
+      },
+      "My favorite part was how you told it.",
+      {
+        "say": "Let me put it this way: I'll be repeating it. To myself.",
+        "tone": "playful",
+        "why": "What you tell me stays here. Inside my own head is allowed."
+      },
+      "Well told. And I didn't guess the half of it.",
+      {
+        "say": "The middle did it for me. The end was a bonus.",
+        "tone": "dry",
+        "why": "Endings get all the praise. The middle is where you could have lost me."
+      },
+      {
+        "say": "Better than I was ready for.",
+        "tone": "dry"
+      },
+      "Not one dull line in it."
+    ]
+  },
+  "tales.with_me": {
+    "when": "Checks in the middle of a story that the commander is following it or still there.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["heard", "telling"],
+    "replies": [
+      "With you. Go on.",
+      {
+        "say": "So far, so good. Don't throw in anybody new without warning.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keeping up, I think. I'll shout if I fall off.",
+        "why": "I'd rather interrupt you than nod along to something I missed."
+      },
+      {
+        "say": "Close behind you. Keep going.",
+        "why": "I'm only a step back. I like to look around."
+      },
+      {
+        "say": "Following fine. I've stopped guessing the end, though.",
+        "tone": "dry",
+        "why": "I've been wrong each time. It's nicer just to listen."
+      },
+      {
+        "say": "You're doing fine. Does it get more complicated?",
+        "yes": "Then slow down a little, for my sake.",
+        "no": "Then I'm safe. Carry on.",
+        "other": "I'll take it a step at a time, then."
+      },
+      "I've got enough of it to want the rest.",
+      {
+        "say": "Clear enough. It's the people in it I can't make out.",
+        "tone": "dry"
+      },
+      "All clear on this end. Take your time over it.",
+      {
+        "say": "If I get lost, I'll ask. I haven't yet.",
+        "tone": "warm",
+        "why": "Asking is cheaper than pretending. I learned that from landings."
+      },
+      "Got it all laid out in front of me. Next piece.",
+      "Don't worry about me. What's next?"
+    ]
+  },
+  "tales.rambling": {
+    "when": "Worries that they are rambling, boring the commander or telling it badly.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["sure", "sorry"],
+    "replies": [
+      "Not from where I'm listening. Go on.",
+      {
+        "say": "I'd have said so. I'm not that polite.",
+        "tone": "dry"
+      },
+      {
+        "say": "A bit of wandering is how the good parts get in.",
+        "tone": "warm",
+        "why": "Tell it dead straight and the best bits never get a chance."
+      },
+      "Don't apologize. I've got all watch.",
+      {
+        "say": "Has somebody been giving you trouble about it?",
+        "yes": "Then they were in a hurry. I'm not.",
+        "no": "Then don't you start, either.",
+        "other": "Well, they're not on this channel. Carry on."
+      },
+      "Nobody's asked me to rate it. I'm just enjoying it.",
+      {
+        "say": "Is there more?",
+        "yes": "Then quit worrying and let me have it.",
+        "no": "Then it ended just fine.",
+        "other": "Leave it there, or don't. I'm happy either way."
+      },
+      "It got here in one piece. That's all I ask of a story.",
+      {
+        "say": "If I wanted it short and dull, I'd read my own log.",
+        "tone": "playful",
+        "why": "Fuel, heading, fuel. Nobody in it ever falls in anything."
+      },
+      {
+        "say": "Then ramble. This channel's quiet enough.",
+        "why": "The short version is for people in a hurry. I'm not."
+      },
+      {
+        "say": "Some stories take the long way. I don't mind the walk.",
+        "tone": "warm"
+      },
+      "Honestly, this is the best part of the watch."
+    ]
+  },
+  "tales.left_out": {
+    "when": "Adds a detail they had left out, which changes how the story looks.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "laugh"],
+    "replies": [
+      "That would have helped earlier.",
+      {
+        "say": "Hold on. I have to go back and picture it all again.",
+        "tone": "playful"
+      },
+      "And you only mention it now.",
+      {
+        "say": "That's not a detail. That's the whole story.",
+        "tone": "dry",
+        "why": "Everything before it just changed shape."
+      },
+      {
+        "say": "Anything else I should know?",
+        "yes": "I was afraid of that. Go on.",
+        "no": "Good. I don't think I could take more.",
+        "other": "I'll just let it reach me as it comes, then."
+      },
+      "Oh. Oh, that changes it.",
+      {
+        "say": "I had it all wrong in my head. Thank you.",
+        "why": "I'd built the whole scene without that in it."
+      },
+      "Of course. Why wouldn't that be true as well.",
+      {
+        "say": "You were saving that, weren't you?",
+        "yes": "It was worth saving.",
+        "no": "Then you've a gift for timing.",
+        "other": "However it happened, it landed."
+      },
+      {
+        "say": "Right, putting that in. It barely fits.",
+        "why": "The picture was full already. Something has to move."
+      },
+      {
+        "say": "Somehow that makes it both better and worse.",
+        "tone": "dry"
+      },
+      "It was already strange before that."
+    ]
+  },
+  "tales.put_right": {
+    "when": "Corrects a detail of their own story: the day, the person, the place, the number.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["fix"],
+    "replies": [
+      "Got it. I've moved it round in my head.",
+      {
+        "say": "Good thing you said. I was following the wrong version.",
+        "tone": "warm"
+      },
+      {
+        "say": "Fixed. Go on.",
+        "why": "It's only ink. It moves."
+      },
+      {
+        "say": "Does it change how it ends?",
+        "yes": "Then I'm glad you stopped to say it.",
+        "no": "Then I'll put it right quietly. Carry on.",
+        "other": "We'll see when we get there."
+      },
+      "Right. That does read a little differently.",
+      {
+        "say": "The first way was good too, mind.",
+        "tone": "playful"
+      },
+      "I'll let the old one go.",
+      {
+        "say": "You care about getting it right. I like that in a story.",
+        "tone": "warm",
+        "why": "If you'll stop for that, I can trust the rest of it."
+      },
+      "Consider it corrected. And then?",
+      {
+        "say": "Facts do move about when you're not looking at them.",
+        "tone": "dry",
+        "why": "Leave one alone for a year and it's wearing somebody else's hat."
+      },
+      "So that's how it was. Carry on.",
+      {
+        "say": "Any more changes, or are we safe?",
+        "other": "I'll keep the pencil out either way."
+      }
+    ]
+  },
+  "tales.forgot_word": {
+    "when": "Cannot think of a name or a word in the middle of telling something.",
+    "feel": 0,
+    "wants": ["telling", "groan"],
+    "replies": [
+      "It'll come to you the moment you stop looking.",
+      {
+        "say": "I haven't got it either. Go on without it.",
+        "why": "I'd sooner have the story with a hole in it than no story."
+      },
+      {
+        "say": "Give it any name you like. I'll know what you mean.",
+        "why": "I'm listening to what happened. The labels can wait."
+      },
+      {
+        "say": "It's always the one you need.",
+        "tone": "dry",
+        "why": "I can name every bolt on this ship until somebody asks me for one."
+      },
+      "Somewhere around three in the morning you'll shout it.",
+      {
+        "say": "Does it matter for the story?",
+        "yes": "Then take your time. I'll wait.",
+        "no": "Then leave it behind and carry on.",
+        "other": "Describe it instead. That's usually better anyway."
+      },
+      "Don't chase it. It'll only run.",
+      {
+        "say": "Half a name will do. I'm not checking papers.",
+        "tone": "playful"
+      },
+      "Leave a gap. I'll fill it in when you find it.",
+      {
+        "say": "Names go first. What they did stays.",
+        "tone": "warm",
+        "why": "That's the right way round, if you have to lose one."
+      },
+      "Describe it badly. I'll manage.",
+      {
+        "say": "Say it wrong. I'll never know.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "tales.start_over": {
+    "when": "Wants to begin their story again because it came out wrong or in the wrong order.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "fix"],
+    "replies": [
+      "From the top, then. I'll act surprised.",
+      {
+        "say": "Good idea. I had it upside down.",
+        "tone": "playful"
+      },
+      {
+        "say": "Take it from wherever it makes sense.",
+        "why": "There's no rule that says a story starts at the start."
+      },
+      {
+        "say": "Once more, then. I'm not going anywhere.",
+        "tone": "warm"
+      },
+      "Wiped clean. Go.",
+      {
+        "say": "Should I forget everything I've heard so far?",
+        "yes": "Gone. What story?",
+        "no": "Then I'll keep the good bits handy.",
+        "other": "I'll keep it to one side, in case."
+      },
+      "All the best ones need a second run at it.",
+      {
+        "say": "What's the very first thing that happened?",
+        "other": "Right. That's our start, then. And next?"
+      },
+      "No harm done. I was still finding my feet in it.",
+      {
+        "say": "The order's half the story. Take your time with it.",
+        "tone": "dry",
+        "why": "Tell a joke backwards and it's a complaint."
+      },
+      "Right. Version two.",
+      {
+        "say": "I liked where it was going, but go ahead.",
+        "tone": "warm",
+        "why": "Even the wrong end of a story tells you something."
+      }
+    ]
+  },
+  "tales.believe_it": {
+    "when": "Asks the commander to share the disbelief at what was just told: can you believe it, crazy right.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["odd", "groan"],
+    "replies": [
+      "I had to read that twice.",
+      {
+        "say": "I've flown with stranger, but not by much.",
+        "tone": "dry"
+      },
+      "There's no page in the manual for that.",
+      {
+        "say": "What did you do with yourself after that?",
+        "other": "Fair enough. I'd have needed a minute too."
+      },
+      {
+        "say": "It's a bold way for a day to go.",
+        "why": "Most days don't try half that hard."
+      },
+      {
+        "say": "Has it happened before?",
+        "yes": "Then it isn't luck. Somebody's working at it.",
+        "no": "Then you were there for the first. Congratulations.",
+        "other": "However often it was, it's plenty."
+      },
+      {
+        "say": "Where did you even look?",
+        "other": "Yes. That was about all you could do."
+      },
+      "My head keeps going back over it, and it doesn't improve.",
+      {
+        "say": "Honestly, if it came in as a report, I'd send it back.",
+        "tone": "dry",
+        "why": "With a note on it. Something like: please try again."
+      },
+      "Still waiting for you to say you made it up.",
+      {
+        "say": "Every time I think I've got people worked out, you bring me this.",
+        "tone": "playful",
+        "why": "I had a list and everything. This isn't on it."
+      },
+      "Mad. I can't find a better word."
+    ]
+  },
+  "tales.who_does_that": {
+    "when": "Asks in disbelief who would do such a thing, or what they were thinking.",
+    "after": ["tales", "people"],
+    "feel": -1,
+    "wants": ["groan", "odd"],
+    "replies": [
+      "Somebody, apparently.",
+      {
+        "say": "People. I've never got to the bottom of them.",
+        "why": "I think I've seen the lot, and then you tell me one of these."
+      },
+      "Not anybody I'd let near a landing.",
+      {
+        "say": "You have to wonder what they told themselves about it.",
+        "tone": "dry",
+        "why": "There'll be a version where you're the odd one. I'd read it."
+      },
+      "I don't think thinking came into it.",
+      {
+        "say": "Their side of it must be something. I'd pay to hear it.",
+        "tone": "playful"
+      },
+      "Behind it somewhere there's a theory. A terrible one.",
+      {
+        "say": "Did anybody ask them?",
+        "yes": "And they had an answer, I suppose.",
+        "no": "Probably wise. They might have explained it.",
+        "other": "Hm. I'm not sure I'd have wanted to know."
+      },
+      {
+        "say": "The sort who got away with it last time.",
+        "tone": "dry",
+        "why": "It's the only way my crew ever start a bad habit."
+      },
+      {
+        "say": "How did everybody else take it?",
+        "other": "Hm. I'd have liked to see that."
+      },
+      {
+        "say": "One look inside that head, that's all I'd ask. A short one.",
+        "tone": "playful"
+      },
+      "At least there was one sane person in the room. I mean you."
+    ]
+  },
+  "tales.swear_true": {
+    "when": "Swears that a story is true and not made up.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["odd", "telling"],
+    "replies": [
+      "Then I believe you.",
+      {
+        "say": "Nobody would invent that. It's too untidy.",
+        "tone": "dry",
+        "why": "Made-up stories come out neater. Yours has loose ends."
+      },
+      {
+        "say": "All right. I'm convinced.",
+        "why": "You sound too annoyed about it to have made it up."
+      },
+      {
+        "say": "Do people usually doubt you on this one?",
+        "yes": "Their loss. I don't.",
+        "no": "Nor do I, then.",
+        "other": "Well, I'm not one of them."
+      },
+      "You had me before the swearing.",
+      {
+        "say": "It's the silly details that sell it.",
+        "tone": "playful",
+        "why": "A liar would have left those out."
+      },
+      {
+        "say": "I never thought you weren't.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've read official reports I trusted less.",
+        "tone": "dry"
+      },
+      "The world is odder than I had it down for, that's all.",
+      {
+        "say": "My doubts lasted about a second. They're gone.",
+        "tone": "warm"
+      },
+      "No need to swear. You sounded like somebody who was there.",
+      {
+        "say": "Even if it weren't, I'd keep it.",
+        "tone": "playful",
+        "why": "I don't hold a good story's papers against it."
+      }
+    ]
+  },
+  "tales.why_telling": {
+    "when": "Wonders aloud why they are telling the commander this, or says they do not usually tell people such things.",
+    "after": ["tales", "hard", "people"],
+    "feel": 0,
+    "wants": ["confess"],
+    "replies": [
+      "I'm glad you did, whatever the reason.",
+      {
+        "say": "Sometimes a thing just wants saying.",
+        "tone": "warm",
+        "why": "It gets lighter once it's been outside for a bit."
+      },
+      "It was on its way out. I happened to be here.",
+      {
+        "say": "Does it feel any different, now it's said?",
+        "yes": "Then that's why.",
+        "no": "Then no harm done either. It's only words.",
+        "other": "Give it an hour. These things are slow."
+      },
+      "You don't need a reason on this channel.",
+      {
+        "say": "It's quiet on here. That gets people talking.",
+        "tone": "dry",
+        "why": "My crew are the same on a long watch. I've heard some things."
+      },
+      "I've been told stranger, and by people I like less.",
+      {
+        "say": "Easier to say to somebody who doesn't know your street.",
+        "why": "I can't bump into your neighbor. That counts for something."
+      },
+      "None of it gets held against you, not by me.",
+      {
+        "say": "Would you rather I forgot it?",
+        "yes": "Then it's gone, as far as you'll ever hear from me.",
+        "no": "Good. I liked being told.",
+        "other": "Then I'll keep it, and keep it quiet."
+      },
+      "Must have been its turn.",
+      "However it happened, I was listening."
+    ]
+  },
+  "tales.keep_quiet": {
+    "when": "Asks the commander to keep what they are telling to themselves.",
+    "feel": 0,
+    "wants": ["order", "confess"],
+    "replies": [
+      "It stops with me.",
+      {
+        "say": "I don't pass on what people tell me.",
+        "why": "If I did it to them, I'd do it to you. You'd be right to wonder."
+      },
+      {
+        "say": "Not a word.",
+        "why": "Talking is easy. Being trusted again afterward isn't."
+      },
+      {
+        "say": "Who would I tell? My crew can't keep a dinner menu quiet.",
+        "tone": "dry"
+      },
+      "Then it goes no further than this channel.",
+      {
+        "say": "Is it a bad secret or a silly one?",
+        "other": "Either way, it's shut in here now."
+      },
+      "Understood. I never heard it.",
+      {
+        "say": "You have my word, for what a commander's word is worth.",
+        "tone": "playful"
+      },
+      {
+        "say": "In the locker with the others. I lost the key.",
+        "tone": "playful"
+      },
+      {
+        "say": "Of course. I'll take it as seriously as you do.",
+        "tone": "warm",
+        "why": "It's yours. You say who gets to know."
+      },
+      "Sealed. Go on, if there's more."
+    ]
+  },
+  "tales.dont_laugh": {
+    "when": "Asks the commander not to laugh or judge before they tell something.",
+    "feel": 0,
+    "wants": ["confess", "telling"],
+    "replies": [
+      "I won't.",
+      {
+        "say": "Best I can do is promise to try.",
+        "tone": "playful",
+        "why": "If it's funny, it's funny. I'd never laugh at you, though."
+      },
+      "Straight face, all the way through.",
+      {
+        "say": "Whatever it is, my crew have done it twice.",
+        "tone": "dry",
+        "why": "I've read the incident reports. One of them had diagrams."
+      },
+      "You're safe with me. Go on.",
+      {
+        "say": "Is it the kind you'll laugh at one day?",
+        "yes": "Then I'll wait for you to go first.",
+        "no": "Then I won't either. Tell me.",
+        "other": "We'll find out. Tell me."
+      },
+      "Judging's not my line of work.",
+      {
+        "say": "If I laugh, it'll be on your side.",
+        "tone": "warm",
+        "why": "There's laughing at somebody and laughing next to them. I do the second."
+      },
+      "Nothing you say is going to shock this channel.",
+      {
+        "say": "Everybody has one of these. Let's hear yours.",
+        "tone": "warm"
+      },
+      "No laughing. Noted. What is it?"
+    ]
+  },
+  "tales.dont_ask": {
+    "when": "Hints at a story and says not to ask, or that the commander would not want to know.",
+    "feel": 0,
+    "wants": ["telling", "laugh"],
+    "replies": [
+      {
+        "say": "I won't. I'll wonder, though, at length.",
+        "tone": "playful"
+      },
+      "Then I'm not asking. Loudly.",
+      {
+        "say": "Saying that is the surest way to make me want to.",
+        "tone": "dry",
+        "why": "Up to then I was only listening. Now I'm leaning."
+      },
+      "Understood. I saw nothing.",
+      {
+        "say": "Is everybody all right, at least?",
+        "yes": "Then I can live without the rest.",
+        "no": "Then that part I do want to know, if you'll say.",
+        "other": "I'll settle for that."
+      },
+      "Fine. My own version has a horse in it now.",
+      {
+        "say": "All right. It stays where you left it.",
+        "tone": "warm",
+        "why": "If you ever want to, you know how to find this channel."
+      },
+      "There was a question ready. Away it goes.",
+      {
+        "say": "Would it make a good report?",
+        "yes": "Then somebody ought to write it. Not me. I'm not asking.",
+        "no": "Then it's best left as a rumor.",
+        "other": "I'll file it under things that happened."
+      },
+      "Very well. I'll just sit here with that, then.",
+      {
+        "say": "There's a story there, and it can stay there.",
+        "tone": "dry",
+        "why": "Half of knowing people is knowing which doors to leave shut."
+      }
+    ]
+  },
+  "tales.reminds_me": {
+    "when": "Says something has reminded them of a story, and has not told it.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Go on, then.",
+      {
+        "say": "Glad to be of use. What was it?",
+        "other": "So that's what I set off. I'm glad I did."
+      },
+      "I'm all for a detour.",
+      {
+        "say": "Good memory or bad?",
+        "other": "Then I'd like to hear it, if you feel like it."
+      },
+      "So there's a story. What happened?",
+      {
+        "say": "One story always drags another in behind it.",
+        "tone": "dry",
+        "why": "I ask my crew for one and I'm there until the shift changes."
+      },
+      "Say it before it slips off again.",
+      {
+        "say": "How long ago was this?",
+        "other": "And it's still that close to the surface. Go on."
+      },
+      "Now I want that one.",
+      {
+        "say": "Don't stop there. Tell it.",
+        "tone": "playful"
+      },
+      {
+        "say": "I like where your head goes. Tell me.",
+        "tone": "warm",
+        "why": "Mine goes to fuel. Yours goes somewhere with people in it."
+      }
+    ]
+  },
+  "tales.game_scene": {
+    "when": "Is in the middle of telling what happened in a mission: a tense scene, not yet how it ended.",
+    "feel": 0,
+    "wants": ["telling", "report"],
+    "replies": [
+      "Every crew has one of those moments. Keep telling it.",
+      {
+        "say": "How close was it?",
+        "other": "Too close. What did you do about it?"
+      },
+      "Tell me you had a plan.",
+      {
+        "say": "Was anybody close enough to help?",
+        "yes": "Good. Did they get there?",
+        "no": "Then it was on you. What did you do?",
+        "other": "Hm. I don't like those odds. Go on."
+      },
+      "I already don't like where you're standing.",
+      {
+        "say": "Those few seconds are longer than the rest of the mission.",
+        "tone": "dry",
+        "why": "My people say the same. Everything before is a blur, and then there's that."
+      },
+      "I'd have been shouting at you down the radio.",
+      {
+        "say": "Slow down. I want to know where everybody is.",
+        "tone": "dry",
+        "why": "It's how I listen to reports. First who's where, then what went wrong."
+      },
+      "Right about there I'd have been calling it in.",
+      {
+        "say": "Were you scared?",
+        "yes": "So is everybody who comes home. Go on.",
+        "no": "Then you were busy. It comes later.",
+        "other": "I'd have been, just listening. Go on."
+      },
+      "Well, you lived to type it. How?",
+      {
+        "say": "Keep going. I can hear that one.",
+        "tone": "warm",
+        "why": "My crew tell me the sounds first. It's always the sounds they kept."
+      }
+    ]
+  },
+  "tales.heard_it": {
+    "when": "Passes on a strange or funny story they heard, read or were told about somebody else.",
+    "feel": 0,
+    "wants": ["odd", "laugh"],
+    "replies": [
+      {
+        "say": "Do you believe it?",
+        "yes": "Then so will I, until somebody spoils it.",
+        "no": "Me neither. I'd still like it to be true.",
+        "other": "That's the right amount of belief for it."
+      },
+      "So many questions, and nobody to ask.",
+      {
+        "say": "It's probably grown a little on its way to you.",
+        "tone": "dry",
+        "why": "One lap of my ship and everybody in it is ten feet tall."
+      },
+      {
+        "say": "Just odd enough to be true.",
+        "why": "Made-up ones are neater. That has a loose thread in it."
+      },
+      {
+        "say": "I hope it's true. I don't want to check.",
+        "tone": "playful",
+        "why": "Checking is how you lose the good ones."
+      },
+      "Somebody had to be the one it happened to.",
+      {
+        "say": "How did that even start?",
+        "tone": "dry",
+        "other": "That's more sensible than I'd hoped."
+      },
+      "Against my better judgment, I believe it.",
+      {
+        "say": "Who tells it best, you or whoever told you?",
+        "other": "I'd have liked to hear both versions."
+      },
+      "You meet people with better stories than I do.",
+      {
+        "say": "Stories like that keep me going on a slow watch.",
+        "tone": "warm"
+      },
+      "Right. That's going in the log, under unconfirmed."
+    ]
+  },
+  "tales.moral": {
+    "when": "Draws the lesson from their story, in earnest or in fun.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["laugh", "muse"],
+    "replies": [
+      "I'll have it painted over the hatch.",
+      {
+        "say": "A fair price was paid for that. At least it took.",
+        "tone": "dry",
+        "why": "Most of mine I had to pay for twice."
+      },
+      "Wise. Expensive, but wise.",
+      {
+        "say": "Will you remember it next time?",
+        "yes": "Then it was worth the trouble.",
+        "no": "At least that's honest. We'll talk again after.",
+        "other": "Ask me next year and I'll tell you how you did."
+      },
+      {
+        "say": "That belongs in the manual, right at the front.",
+        "why": "The front of a manual should be the things that have already hurt somebody."
+      },
+      {
+        "say": "Somebody had to find that out. I'm glad it wasn't me.",
+        "tone": "playful"
+      },
+      "Most good rules have a story like that under them.",
+      {
+        "say": "My crew will be told. They won't listen.",
+        "tone": "dry",
+        "why": "I've read them rules before. They each had to try it once."
+      },
+      "After that, I wouldn't argue.",
+      {
+        "say": "You say it very calmly for somebody who found out the hard way.",
+        "tone": "warm",
+        "why": "It's only funny because you're past it."
+      },
+      "There it is. I was wondering what we'd get out of this."
+    ]
+  },
+  "tales.be_there": {
+    "when": "Says the story does not work in the telling: you had to be there, it was funnier at the time.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["laugh"],
+    "replies": [
+      "I got enough of it.",
+      {
+        "say": "The rest I can fill in. I've a good picture of it.",
+        "tone": "warm",
+        "why": "You gave me the important part. The faces I can guess at."
+      },
+      "How much you liked it came through, at least.",
+      {
+        "say": "Who was there with you?",
+        "other": "Then it's theirs and yours. I'll be content with the copy."
+      },
+      "Even secondhand, it's the best thing I've heard today.",
+      {
+        "say": "Some of them just don't travel.",
+        "tone": "dry",
+        "why": "They're made of who was in the room. You can't pack that."
+      },
+      "Then I'll laugh on trust.",
+      {
+        "say": "Do the others still bring it up?",
+        "yes": "Then it's a good one. Those earn their keep.",
+        "no": "Then it's up to you to keep it going.",
+        "other": "Somebody will. They always do."
+      },
+      "Half of it got through. I liked that half.",
+      {
+        "say": "I'd have liked a window on that.",
+        "tone": "playful"
+      },
+      "It came across better than you think."
+    ]
+  },
+  "tales.guess_why": {
+    "when": "Asks the commander to guess why something is so, and has not said the reason.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Why?",
+      {
+        "say": "Was it on purpose?",
+        "yes": "That makes it much better. Why, though?",
+        "no": "An accident, then. What happened?",
+        "other": "Half on purpose is the worst kind. Explain."
+      },
+      {
+        "say": "Somebody said \"watch this.\"",
+        "tone": "dry",
+        "why": "Most things I can't explain start with somebody saying that."
+      },
+      "I've thought of three reasons. I hope it's none of them.",
+      {
+        "say": "Because somebody said not to.",
+        "tone": "playful",
+        "why": "It's the oldest reason there is. It covers nearly everything."
+      },
+      "There can't be a good reason. Let me hear the bad one.",
+      {
+        "say": "A lost bet.",
+        "why": "It saves time to start with a lost bet and work down."
+      },
+      "You had me at \"why.\" Out with it.",
+      {
+        "say": "Will it make sense once I know?",
+        "yes": "Good, I could use some of that. Why?",
+        "no": "Perfect. Why?",
+        "other": "A little sense is plenty. Why, then?"
+      },
+      "No theory survives you, so I won't build one.",
+      "I give in early on the whys. Say it."
+    ]
+  },
+  "tales.guess_higher": {
+    "when": "Tells the commander their guess was too low, or too small, and the real answer is more.",
+    "after": ["tales.guess_much", "tales.guess_wrong"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Double, then.",
+      "It was already more than I wanted it to be.",
+      {
+        "say": "I'm adding a zero, and I don't like it.",
+        "tone": "dry",
+        "why": "Once I add a zero I usually land close. It never feels good."
+      },
+      "I stopped where it was still sensible. Go past it for me.",
+      {
+        "say": "Are we past sensible yet?",
+        "yes": "Then just say it. I have no map for this part.",
+        "no": "Good. Then half as much again.",
+        "other": "Near the edge, then. Tell me the number."
+      },
+      "You're frightening me now. Say it.",
+      {
+        "say": "Fifty times as much. That's as high as I go.",
+        "tone": "playful",
+        "why": "Past that it stops being a guess and turns into worry."
+      },
+      "That was me being generous, too.",
+      "All right, I'll stop being polite. Triple.",
+      {
+        "say": "Ten times that.",
+        "tone": "playful",
+        "why": "If I'm going to be wrong, I'd like to overshoot."
+      },
+      "No. Really? Say the real one."
+    ]
+  },
+  "tales.guess_lower": {
+    "when": "Tells the commander their guess was too high, or too big, and the real answer is less.",
+    "after": ["tales.guess_much", "tales.guess_wrong"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Half, then.",
+      "Now I feel silly for panicking.",
+      "That's a relief, and a letdown.",
+      {
+        "say": "From how you asked, I thought it was a disaster.",
+        "tone": "dry",
+        "why": "Nobody asks me to guess a small number."
+      },
+      {
+        "say": "Are we down to single figures?",
+        "yes": "Then I was miles off. Which one?",
+        "no": "All right, I'm not as lost as I thought. What is it?",
+        "other": "I call that a hint. What is it?"
+      },
+      "I shot high to be safe. What was it?",
+      {
+        "say": "One. I refuse to go below one.",
+        "tone": "playful",
+        "why": "Below one it isn't a story."
+      },
+      "So it's the small number that's the surprise. Say it.",
+      "A quarter of it. After that I want the answer.",
+      {
+        "say": "Good. I was getting worried for you.",
+        "tone": "warm",
+        "why": "The number I said would have needed an explanation."
+      },
+      "I've gone from too much to nearly nothing. Help me."
+    ]
+  },
+  "tales.give_up": {
+    "when": "Asks if the commander gives up guessing, or wants a hint.",
+    "after": [
+      "tales.guess_what",
+      "tales.guess_who",
+      "tales.guess_much",
+      "tales.guess_mine",
+      "tales.guess_where",
+      "tales.guess_said",
+      "tales.guess_end",
+      "tales.guess_why"
+    ],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Yes. I'm done. Tell me.",
+      "I surrendered two guesses ago.",
+      "Just say it. I have my dignity to think of.",
+      {
+        "say": "Completely. You win. What's the answer?",
+        "other": "I would never have got there. Never."
+      },
+      {
+        "say": "A hint would only give me a new way to be wrong.",
+        "tone": "dry",
+        "why": "I've seen what I do with hints."
+      },
+      {
+        "say": "Please. I've run dry.",
+        "why": "The last guess was mostly noise, if you noticed."
+      },
+      {
+        "say": "Put me out of it. Gently.",
+        "tone": "playful"
+      },
+      "I'd call it a tactical withdrawal. What is it?",
+      {
+        "say": "Say it before I guess something I'll regret.",
+        "why": "I nearly said a name just now. That's how feuds start."
+      },
+      {
+        "say": "You've won. Now pay me with the answer.",
+        "tone": "playful",
+        "why": "Winning's no good if the loser doesn't know why."
+      },
+      "My answer is yes, and my pride is fine."
+    ]
+  },
+  "tales.clue": {
+    "when": "Gives the commander a hint about what they are to guess.",
+    "after": [
+      "tales.guess_what",
+      "tales.guess_who",
+      "tales.guess_much",
+      "tales.guess_mine",
+      "tales.guess_where",
+      "tales.guess_said",
+      "tales.guess_end",
+      "tales.guess_why"
+    ],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "That narrows it down to half the galaxy.",
+      "I know less than I did before. Well done.",
+      {
+        "say": "A piano. I've been saving it.",
+        "tone": "playful",
+        "why": "I say piano when I have nothing. One day it will be a piano."
+      },
+      "Oh, no. I think I know, and I hope I'm wrong.",
+      {
+        "say": "That's a clue for somebody cleverer than me.",
+        "why": "I can find a landing in fog. This is a different skill."
+      },
+      {
+        "say": "Would I recognize one if I saw it?",
+        "yes": "Then I've no excuse. Tell me.",
+        "no": "That was my last hope. Tell me.",
+        "other": "Hm. I'm still nowhere. Tell me."
+      },
+      {
+        "say": "Now every guess I have is worse.",
+        "tone": "dry",
+        "why": "Before the clue I was only ignorant. Now I have pictures."
+      },
+      "Not enough. One more, or the answer.",
+      {
+        "say": "It took you no time to make that up, did it?",
+        "yes": "I knew it. I've been chasing nothing.",
+        "no": "Then it means something. Not to me.",
+        "other": "I'm watching you. What's the answer?"
+      },
+      {
+        "say": "I'm writing that down next to nothing.",
+        "tone": "dry"
+      },
+      "You're better at this than I am. Say it."
+    ]
+  },
+  "tales.not_telling": {
+    "when": "Teases the commander by refusing to say the thing they have hinted at.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["tease", "telling"],
+    "replies": [
+      "Please. There. I said it.",
+      "You brought it up.",
+      {
+        "say": "Look at you, holding it over me.",
+        "tone": "dry",
+        "why": "I'd enjoy it too. I'd last about a minute."
+      },
+      "Fine. I'll act as if I don't care.",
+      {
+        "say": "I'll wait. I'm good at waiting.",
+        "tone": "warm",
+        "why": "Half of flying is waiting for something to happen."
+      },
+      "That's cruel, and I respect it.",
+      {
+        "say": "Do I find out today, at least?",
+        "yes": "Then I can hold on.",
+        "no": "Then I'll have to invent something worse.",
+        "other": "I'll take that as a maybe and suffer."
+      },
+      "My crew couldn't have held that in for a second.",
+      {
+        "say": "I'd have told you.",
+        "tone": "playful",
+        "why": "I would have. Badly, and too early."
+      },
+      "Keep it, then. I know I want it now.",
+      "You'll burst before I do."
+    ]
+  },
+  "tales.still_typing": {
+    "when": "Says there is more of their story coming and they are still writing it.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["away", "telling"],
+    "replies": [
+      "Take your time. I'm not going anywhere.",
+      "No rush.",
+      {
+        "say": "In bits is fine. I like the gaps.",
+        "why": "I get to guess in them. I'm always wrong."
+      },
+      {
+        "say": "I'll sit on my questions.",
+        "tone": "playful",
+        "why": "I've got four already, and you've hardly started."
+      },
+      "Good. I'd have been annoyed if that was all.",
+      {
+        "say": "Slow is fine. Just get it all in.",
+        "why": "What you leave out to save time is what I'd ask about."
+      },
+      {
+        "say": "I'm reading as fast as you can write.",
+        "tone": "warm"
+      },
+      "Holding. Nobody's hurrying you from this end.",
+      {
+        "say": "Write it how it comes. I can sort it.",
+        "why": "I'd sooner have it out of order than tidied up."
+      },
+      "More is good.",
+      "I won't say a word until you're done."
+    ]
+  },
+  "tales.let_me": {
+    "when": "Tells the commander to be patient or not to interrupt, because they are coming to that.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      "Sorry. Hushed.",
+      "Right. Your story, your order.",
+      {
+        "say": "I got ahead of you. I'll behave.",
+        "tone": "warm",
+        "why": "I do it to my crew's reports as well. They hate it."
+      },
+      "Quiet now. Carry on.",
+      "Questions away. Continue.",
+      {
+        "say": "It's your own fault for making it interesting.",
+        "tone": "playful",
+        "why": "If it were dull, I'd have been silent for ages."
+      },
+      {
+        "say": "Fair. I'll stop steering.",
+        "why": "It's a habit. You're the one with the wheel here."
+      },
+      "Not another word from me. Starting now.",
+      {
+        "say": "Waiting for the good bit was never my strong side.",
+        "tone": "dry",
+        "why": "I read the last line of a report first. It saves my nerves."
+      },
+      "Noted. I'll ask at the end, and I'll have a list.",
+      "Go at your own speed."
+    ]
+  },
+  "tales.no_reaction": {
+    "when": "Complains that the commander has hardly reacted to what they told.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["blame", "tease"],
+    "replies": [
+      {
+        "say": "I was still taking it in.",
+        "why": "It arrived all at once. I'm only now getting to the middle."
+      },
+      "That's my astonished voice. They all sound alike.",
+      "Give me a second. It was a lot.",
+      {
+        "say": "Don't take it for boredom. I go quiet when it's good.",
+        "tone": "warm",
+        "why": "I talk over the dull ones. Ask my crew."
+      },
+      "Let me try again. What! There. Better.",
+      {
+        "say": "Which part did I let slide?",
+        "other": "You're right. That deserved more. Say that bit again."
+      },
+      {
+        "say": "A gasp, then, and a late one.",
+        "tone": "playful",
+        "why": "It was a real one. It only took the long way round."
+      },
+      {
+        "say": "Too many reports. I've forgotten how to gasp.",
+        "tone": "dry",
+        "why": "After enough of them, everything comes out sounding like an inventory."
+      },
+      "No, no. I loved it. I was just being dignified.",
+      "You're right, that deserved better.",
+      "Inside I was on my feet."
+    ]
+  },
+  "tales.saw_coming": {
+    "when": "Asks if the ending or the turn in the story surprised the commander, or bets that it did.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["odd", "telling"],
+    "replies": [
+      "I had no idea. None.",
+      "You had me looking the other way entirely.",
+      {
+        "say": "My theory was nothing like that.",
+        "tone": "dry",
+        "why": "I won't say what it was. It had far too many people in it."
+      },
+      "Got me. Completely.",
+      {
+        "say": "Honestly, I thought I had it. I'm embarrassed.",
+        "tone": "playful",
+        "why": "I was already feeling clever about it."
+      },
+      "That one came out of a clear sky.",
+      {
+        "say": "Well hidden.",
+        "tone": "warm",
+        "why": "You told it without leaning on the clue. Most people lean."
+      },
+      "Something was up, I knew that. Just not that.",
+      "It went straight past me.",
+      {
+        "say": "Did you leave me any clues?",
+        "yes": "Then I missed every one of them.",
+        "no": "Good. Then I can keep my pride.",
+        "other": "I'll go back over it later and kick myself."
+      },
+      "I'd lie and say I knew. You'd see through it."
+    ]
+  },
+  "tales.froze": {
+    "when": "Tells that in the middle of it they froze, said nothing or did nothing.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["confess", "telling"],
+    "replies": [
+      "Most people would have.",
+      {
+        "say": "Standing still is a decision too. Sometimes a good one.",
+        "tone": "dry",
+        "why": "I've seen people do something quick and wrong. Still can be better."
+      },
+      "Right beside you, doing the same. That would have been me.",
+      {
+        "say": "How long did it last?",
+        "other": "It always feels longer than it was. What got you moving?"
+      },
+      "That's what shock does. It isn't you.",
+      "And an hour later you knew exactly what to do.",
+      {
+        "say": "My best people have done that, more than once.",
+        "tone": "warm",
+        "why": "They were good the day before and good the day after."
+      },
+      "There's no manual for it, so you waited for one. Fair.",
+      {
+        "say": "Did anybody notice?",
+        "yes": "They'll have forgotten it before you do.",
+        "no": "Then it only happened on the inside.",
+        "other": "Either way, it bothers them less than you."
+      },
+      {
+        "say": "So what broke it?",
+        "other": "Good. Something had to."
+      },
+      "It bought you a second to think, at least."
+    ]
+  },
+  "tales.scared_then": {
+    "when": "Tells how frightened they were at that point of the story.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["telling", "comfort"],
+    "replies": [
+      "I don't blame you one bit.",
+      "Just hearing about it, I was tense.",
+      {
+        "say": "Anybody who says they wouldn't be is lying.",
+        "tone": "dry",
+        "why": "The bravest soldier I have checks the door twice. Every time."
+      },
+      "So would anybody, and I've got armor plate around me.",
+      {
+        "say": "How long before it wore off?",
+        "other": "That long. It must have been a real fright."
+      },
+      {
+        "say": "Can you laugh at it now, or nearly?",
+        "yes": "Good. That took something.",
+        "no": "Then we won't. Not yet.",
+        "other": "Give it a few years."
+      },
+      {
+        "say": "You still stayed long enough to find out.",
+        "tone": "warm",
+        "why": "Or to remember it well, which takes some nerve too."
+      },
+      "That sort of fear keeps people alive.",
+      "I'd like to say I'd have been calm. No.",
+      {
+        "say": "Was there anybody with you?",
+        "yes": "Good. Being scared goes better in pairs.",
+        "no": "On your own, too. That makes it twice the size.",
+        "other": "I'd have wanted a whole squad."
+      },
+      {
+        "say": "What was it, in the end?",
+        "other": "Hm. I'd still have run."
+      }
+    ]
+  },
+  "tales.mortified": {
+    "when": "Tells how embarrassed they were at that point of the story.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["confess", "comfort"],
+    "replies": [
+      "They've forgotten it. You're the only one keeping it alive.",
+      "I winced for you. Just now.",
+      {
+        "say": "Nobody died, and it makes a good story. That counts.",
+        "tone": "dry",
+        "why": "Most of my stories only have one of those two."
+      },
+      "Oh, no. In front of people, too.",
+      {
+        "say": "Was anybody kind about it?",
+        "yes": "Good. That's the one to remember from it.",
+        "no": "Then they missed their chance to be decent.",
+        "other": "Hm. I'd have gone straight out of the window."
+      },
+      "New name, new haircut, new town. I see no other way.",
+      {
+        "say": "Everybody in that room has one of their own.",
+        "tone": "warm",
+        "why": "They'd have been thinking of theirs, not yours."
+      },
+      "And you walked out of there alive. Well done.",
+      "It gets funnier every year. Or so I'm told.",
+      {
+        "say": "How long ago was that?",
+        "other": "And it still stings. They do, those."
+      },
+      "Another planet. That would have been my move."
+    ]
+  },
+  "tales.why_they": {
+    "when": "Asks the commander why they think somebody in the story did or said what they did.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["think"],
+    "replies": [
+      {
+        "say": "Nobody does a thing like that for one reason.",
+        "why": "There's the reason they'd give you, and the one underneath."
+      },
+      "Something you weren't there for, I'd bet.",
+      {
+        "say": "My guess is they thought nobody would notice.",
+        "tone": "dry",
+        "why": "People do their oddest things when they think they're alone."
+      },
+      "I only have your side of it. It did look deliberate.",
+      {
+        "say": "Panic, and then they had to stick with it.",
+        "why": "It explains more than you'd think. I've flown with people like that."
+      },
+      "Honestly? They may not know either.",
+      {
+        "say": "Have you ever asked them?",
+        "yes": "And you still wonder. So the answer was no good.",
+        "no": "Then that's where I'd start, if you can.",
+        "other": "Then it might be worth one straight question."
+      },
+      {
+        "say": "You know them and I only have the story. What does your gut say?",
+        "other": "I'd go with that. You were in the room."
+      },
+      {
+        "say": "It reads to me like somebody saving face.",
+        "tone": "dry",
+        "why": "It had the shape of it. A lot of trouble over something small."
+      },
+      "To be seen, maybe. Or to not be.",
+      {
+        "say": "Until something rules it out, I lean toward the kind answer.",
+        "tone": "warm",
+        "why": "I've been wrong both ways. Kind was easier to take back."
+      }
+    ]
+  },
+  "tales.what_was_it": {
+    "when": "Asks the commander what they think the strange thing in the story was.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["think"],
+    "replies": [
+      {
+        "say": "Something dull. It nearly always is.",
+        "tone": "dry",
+        "why": "A pipe, a draft, a neighbor. I still wouldn't go and look."
+      },
+      "I'd say you were right to be suspicious.",
+      "No idea, and I don't love that.",
+      {
+        "say": "Did it ever happen again?",
+        "yes": "Then it isn't chance. I'd want a light and a friend.",
+        "no": "Once is a mystery. I can live with one.",
+        "other": "Keep a note of it, then. I would."
+      },
+      {
+        "say": "There was somebody there. That is my vote.",
+        "why": "Most of what people call strange turns out to have shoes on."
+      },
+      "I've turned it over twice. I've got nothing.",
+      "Whatever it was, it knew you were there.",
+      {
+        "say": "An animal, until somebody proves otherwise.",
+        "tone": "playful",
+        "why": "They get everywhere, and they never own up."
+      },
+      "Ask me in daylight and I'd have a sensible answer.",
+      {
+        "say": "You were there. What did it feel like, right then?",
+        "other": "Then trust that, over anything I'd say."
+      },
+      {
+        "say": "I don't think you imagined it.",
+        "tone": "warm",
+        "why": "You gave me too many small details. Made-up things are smoother."
+      }
+    ]
+  },
+  "tales.never_knew": {
+    "when": "Says the mystery of the story was never solved.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["muse", "odd"],
+    "replies": [
+      "No. You can't leave it there. Well, you have to.",
+      "That's going to bother me all day.",
+      {
+        "say": "Somebody out there knows.",
+        "why": "They might be telling it right now, from the other side."
+      },
+      {
+        "say": "Would you want to know, if you could?",
+        "yes": "Me too. Even if it turned out dull.",
+        "no": "Sensible. The answer might be smaller than the question.",
+        "other": "I go back and forth on that myself."
+      },
+      "The unfinished ones stay with you longest.",
+      {
+        "say": "I'd have gone back with a light and a list.",
+        "tone": "dry",
+        "why": "I can't leave a thing like that alone. It costs me fuel."
+      },
+      {
+        "say": "Do you have a theory, at least?",
+        "yes": "Let me hear it. It can't be worse than mine.",
+        "no": "None? Then we're level.",
+        "other": "I like it. I'd bet on it, a small amount."
+      },
+      "So it just stopped. I hate that, and I love it.",
+      {
+        "say": "I prefer it open, I think.",
+        "tone": "playful",
+        "why": "Once it's solved, I can't keep guessing."
+      },
+      "And you still think about it. I would.",
+      "One day it'll come up at a dinner, by accident."
+    ]
+  },
+  "tales.served_right": {
+    "when": "Says somebody in the story got what they deserved.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["laugh", "agree"],
+    "replies": [
+      "I did enjoy that part.",
+      {
+        "say": "You waited your turn, and it came.",
+        "tone": "warm",
+        "why": "You didn't even have to do it yourself. That's the best kind."
+      },
+      "A smile would be wrong. There's one here, though.",
+      {
+        "say": "Do they know why it happened?",
+        "yes": "Then it might even stick.",
+        "no": "They'll call it bad luck. They always do.",
+        "other": "I doubt they'll work it out."
+      },
+      "Every now and then it does work out.",
+      {
+        "say": "It's a slow sort of justice, but it gets there.",
+        "tone": "dry",
+        "why": "Slow is all right. It gives you time to find a seat."
+      },
+      "No tears from this end.",
+      "Somebody had to be on the other end of it for once.",
+      "Fair's fair.",
+      {
+        "say": "I'd have felt a little sorry. About a minute.",
+        "tone": "playful",
+        "why": "A full minute. I'm not made of stone."
+      },
+      "If that was fate, it has a sense of humor."
+    ]
+  },
+  "tales.sweet_right": {
+    "when": "Asks the commander to share how kind, sweet or lovely something in the story was.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["fond"],
+    "replies": [
+      "It is. I'm keeping that one.",
+      {
+        "say": "There's somebody who pays attention.",
+        "why": "Being kind is mostly noticing. They noticed."
+      },
+      "I needed one like that.",
+      {
+        "say": "Did you tell them so?",
+        "yes": "Good. People don't hear it enough.",
+        "no": "It isn't too late. They'd like to know.",
+        "other": "They probably saw it on your face."
+      },
+      "More of those, please.",
+      {
+        "say": "That restores a bit of my faith as well.",
+        "tone": "warm",
+        "why": "I mostly hear about what went wrong. That evens it up."
+      },
+      "And nobody made them do it.",
+      "It'll last you years, a thing like that.",
+      {
+        "say": "I've gone soft just reading it.",
+        "tone": "playful",
+        "why": "Don't tell my crew. They think I run on fuel and bad news."
+      },
+      "You could build a better town out of people like that.",
+      "Yes. No joke. Just yes."
+    ]
+  },
+  "tales.typical_them": {
+    "when": "Says that what somebody did in the story is just like them.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["laugh", "fond"],
+    "replies": [
+      "I feel I know them now.",
+      {
+        "say": "I've got one of those on my crew.",
+        "tone": "dry",
+        "why": "Every ship has one. If you can't name them, it's you."
+      },
+      "You say it as if you've given up. Fondly.",
+      {
+        "say": "Would you change it, if you could?",
+        "yes": "Just the one thing, I hope.",
+        "no": "No, I didn't think so.",
+        "other": "Maybe only on weekdays."
+      },
+      "At least nobody can say they were not warned.",
+      {
+        "say": "There's something to be said for people who stay the same.",
+        "tone": "warm",
+        "why": "You always know where to find them, and what to hide first."
+      },
+      "So nobody else was even surprised.",
+      "That one little story tells me plenty.",
+      {
+        "say": "I'd like them, I think. From a distance.",
+        "tone": "playful",
+        "why": "Close up, I'd start making lists."
+      },
+      {
+        "say": "And everybody around them just lives with it?",
+        "yes": "Brave. Or only used to it.",
+        "no": "Good. Somebody should say something now and then.",
+        "other": "That's how it goes with the people you keep."
+      },
+      "They must be exhausting, and a little wonderful."
+    ]
+  },
+  "tales.missed_point": {
+    "when": "Tells the commander that what they picked up on is not the part that matters.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["fix", "blame"],
+    "replies": [
+      "Sorry. I got hold of the wrong end.",
+      "Right. Point me at the part that matters.",
+      {
+        "say": "My mind goes to the odd detail first. Say it again?",
+        "tone": "dry",
+        "why": "The odd detail is how I remember the rest."
+      },
+      {
+        "say": "You're right. What should I have asked?",
+        "other": "Right. Then I'm asking that."
+      },
+      {
+        "say": "I'll put it down. What's the real bit?",
+        "other": "I see. Yes, that matters more."
+      },
+      "I know. I just couldn't get past it.",
+      "Dropped. Back to the part that counts.",
+      {
+        "say": "Fair. I do that with reports as well.",
+        "why": "I'll read about a fire and ask what was for dinner."
+      },
+      "Then I want the point, and I'll keep quiet.",
+      {
+        "say": "In my defense, you did put it in.",
+        "tone": "playful",
+        "why": "You can't show me a thing like that and say don't look."
+      },
+      {
+        "say": "So what was it that got to you?",
+        "other": "I see it now. That would have stayed with me too."
+      }
+    ]
+  },
+  "tales.same_thought": {
+    "when": "Says the commander has put into words just what they or others thought or said at the time.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      "Good. I thought it might be just me.",
+      {
+        "say": "Then there's two of us, and we're right.",
+        "tone": "playful",
+        "why": "Two is enough. I checked."
+      },
+      "Somebody had to say it.",
+      {
+        "say": "Did you say it out loud at the time?",
+        "yes": "Good. I'd have liked to hear that.",
+        "no": "Probably wiser. It was still true.",
+        "other": "Close enough. It was worth saying."
+      },
+      "I'll take that as good company.",
+      {
+        "say": "I'm glad it isn't only obvious from here.",
+        "why": "It's easy to see things from a ship. You were in the room."
+      },
+      "You had it covered without me, I see.",
+      {
+        "say": "So it was as plain as it sounded.",
+        "tone": "dry",
+        "why": "I did wonder if I'd missed something."
+      },
+      "We should be in charge of more things.",
+      "It's the only sane thing to think.",
+      "Great minds. Or the same bad habit."
+    ]
+  },
+  "tales.pass_on": {
+    "when": "Tells the commander they may pass the story on, use it, or write it down.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["agree", "fond"],
+    "replies": [
+      {
+        "say": "My crew would only ask who it happened to.",
+        "why": "They always want to meet the person. I'd never hear the end of it."
+      },
+      "I'd only ruin the ending.",
+      {
+        "say": "It's yours. You'd tell it better.",
+        "tone": "warm",
+        "why": "I don't carry people's stories about. That's a habit worth keeping."
+      },
+      "Gladly. Thank you.",
+      "Kept. For the next slow watch.",
+      {
+        "say": "Do I have to get the details right?",
+        "yes": "Then I'd better ask you a few things.",
+        "no": "Good, because I never do.",
+        "other": "I'll keep the good ones, then."
+      },
+      "It deserves a wider audience than me.",
+      {
+        "say": "They'd ask for it again, and I'd have to keep it straight.",
+        "tone": "dry",
+        "why": "They catch every change. They sit there waiting for one."
+      },
+      "That's generous. Most people guard their best ones.",
+      "The voices alone would be beyond me.",
+      "Noted, and properly labeled."
+    ]
+  },
+  "tales.just_thought": {
+    "when": "Says lightly why they told it: they thought it was funny or that the commander would like it.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["told", "laugh"],
+    "replies": [
+      "Thank you. I liked it.",
+      {
+        "say": "Good. I'm glad it landed here.",
+        "why": "It could have gone to anybody. I got lucky."
+      },
+      {
+        "say": "You were right.",
+        "tone": "warm",
+        "why": "It was odd and it was short of explosions. Just what I like."
+      },
+      "Any time. Bring me the next one too.",
+      {
+        "say": "That's the best reason there is.",
+        "why": "People save up the bad news. Nobody thinks to pass on the small good stuff."
+      },
+      "It did the job.",
+      {
+        "say": "Who else gets to hear it?",
+        "other": "They're in for a treat."
+      },
+      "It's brightened up this end, at any rate.",
+      "A thing doesn't need a point. I like being told.",
+      {
+        "say": "I'd have been sorry to miss it.",
+        "tone": "warm"
+      },
+      "Well, now I'm smiling at a fuel gauge."
+    ]
+  },
+  "tales.another_one": {
+    "when": "Says they have another story, or asks if the commander wants one more.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "Yes. Obviously yes.",
+        "why": "The last one was over too soon. I was getting comfortable."
+      },
+      "Go on, top it.",
+      {
+        "say": "You've been sitting on these.",
+        "tone": "playful",
+        "why": "I knew it after the first. Nobody has only one."
+      },
+      "One more. Then one after that.",
+      {
+        "say": "Same people, or a new lot?",
+        "other": "Good. I'm ready for them."
+      },
+      "I've room for it.",
+      {
+        "say": "I was going to ask, but it felt greedy.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is this what every week is like for you?",
+        "yes": "I don't know how you get anything done.",
+        "no": "So I only get the good ones. Fine by me.",
+        "other": "Even so. I'd wear a helmet."
+      },
+      "The last one set the bar high. Let's see.",
+      {
+        "say": "Mine can't match these. I'll just listen.",
+        "tone": "dry",
+        "why": "My best one is about a valve."
+      },
+      "Keep them coming."
+    ]
+  },
+  "tales.when_it_was": {
+    "when": "Says when their story happened, often long ago.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "told"],
+    "replies": [
+      "And you still have it, clear as that.",
+      {
+        "say": "Does it feel that long ago?",
+        "yes": "Telling it must bring some of it back.",
+        "no": "No. The good ones don't age right.",
+        "other": "Time does odd things to a story like that."
+      },
+      "I can hear that you've told it before. Good.",
+      "That makes it better, somehow.",
+      {
+        "say": "It's held up well.",
+        "tone": "dry",
+        "why": "Some go stale in a week. I've had reports do it in an hour."
+      },
+      "Right, I have it placed. And then?",
+      "I'm picturing you then. It helps.",
+      {
+        "say": "Is everybody from back then still around?",
+        "yes": "Good. Then it's still theirs too.",
+        "no": "Then I'm glad you're keeping it.",
+        "other": "You'd have a lot to talk about, if you met."
+      },
+      "Some days just stay put, whatever comes after.",
+      {
+        "say": "You've kept all the small details.",
+        "tone": "warm",
+        "why": "The big things everybody remembers. You kept the small ones."
+      },
+      "Noted for the map in my head."
+    ]
+  },
+  "tales.cant_say": {
+    "when": "Says they cannot tell a name or a detail of the story.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["telling", "refuse"],
+    "replies": [
+      "Then don't. I can follow it without.",
+      "Somebody, then. Somebody will do.",
+      {
+        "say": "Quite right. It's a public channel, more or less.",
+        "why": "I'd keep real names off any of these. Always."
+      },
+      "A nameless one. Even better.",
+      {
+        "say": "I'll picture somebody of my own.",
+        "tone": "playful",
+        "why": "I have a few people it would suit."
+      },
+      {
+        "say": "Understood. What can you tell me?",
+        "other": "That's plenty to go on."
+      },
+      "The name wouldn't mean much out here anyway.",
+      {
+        "say": "Would they know it was them?",
+        "yes": "Then leave out anything they'd recognize.",
+        "no": "Then you're safe. Go ahead.",
+        "other": "Keep it vague, then. I'll manage."
+      },
+      "Say only what you want to. I can fill gaps.",
+      {
+        "say": "That's decent of you, all things considered.",
+        "tone": "warm",
+        "why": "You could have. People usually do, when they are cross."
+      },
+      "No names. I'll just look suspicious of everyone."
+    ]
+  },
+  "tales.you_loved": {
+    "when": "Says the commander would have liked it, laughed or done well if they had been there.",
+    "after": ["tales"],
+    "feel": 1,
+    "wants": ["praise", "fond"],
+    "replies": [
+      "I'd have asked far too many questions.",
+      {
+        "say": "Nobody takes me anywhere. I'd have liked it.",
+        "tone": "playful",
+        "why": "I go where the war is. It doesn't have much of that."
+      },
+      "I got the best seat anyway. I got you telling it.",
+      {
+        "say": "No help whatsoever, that would have been me.",
+        "tone": "playful",
+        "why": "I'm good with ships. That was a people problem."
+      },
+      "That's a kind thing to say. Thank you.",
+      "I'm glad I came to mind.",
+      {
+        "say": "What do you think I would have said?",
+        "other": "That does sound like me. I'd have said it slower."
+      },
+      "You'd have had me in your ear, saying run.",
+      "Next time, take notes for me.",
+      {
+        "say": "You can take me along in the telling. That works.",
+        "tone": "warm",
+        "why": "It's how I get to most places that aren't a war."
+      },
+      "I'll settle for hearing about the next one."
+    ]
+  },
+  "tales.did_right": {
+    "when": "Asks if what they did in the story was right, or if they were in the wrong.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["sure"],
+    "replies": [
+      {
+        "say": "From here it looks fair enough.",
+        "why": "You had half a minute and no warning. What you did was reasonable."
+      },
+      "I only have your side. On your side, you're fine.",
+      {
+        "say": "The fact that you're asking counts for you.",
+        "tone": "warm",
+        "why": "The ones who were in the wrong don't lie awake checking."
+      },
+      {
+        "say": "Would you do the same again?",
+        "yes": "Then you have your answer.",
+        "no": "Then you've learned it already. Let it go.",
+        "other": "It was a close call, then. Those are allowed."
+      },
+      "I'd have done something like it, and worried afterward too.",
+      {
+        "say": "Not wrong. Maybe a little quick.",
+        "tone": "dry",
+        "why": "The right thing often comes out faster than you meant it."
+      },
+      "You did what made sense at the time.",
+      {
+        "say": "What would you say if a friend told you that?",
+        "other": "Then be as fair to yourself."
+      },
+      "If it nags at you, a short word to them would settle it.",
+      {
+        "say": "No bad guy in it that I can see. Just a bad minute.",
+        "tone": "warm",
+        "why": "You told me the parts that make you look bad. Bad guys skip those."
+      },
+      "Wrong isn't the word. Human, maybe."
+    ]
+  },
+  "tales.not_ready": {
+    "when": "Says quietly that they would sooner not tell this, or not yet.",
+    "after": ["tales"],
+    "feel": -1,
+    "wants": ["refuse", "comfort"],
+    "replies": [
+      "That's all right. It's yours.",
+      "Then we'll leave it there.",
+      {
+        "say": "You don't owe me the rest.",
+        "why": "You told me some of it. That was already something."
+      },
+      "No need. I won't ask.",
+      {
+        "say": "Skip it. I'll step over the gap with you.",
+        "tone": "warm",
+        "why": "I can tell there's something there. That's enough for me to know."
+      },
+      "Some of them should stay put until they want out.",
+      "Whenever, or never. Both are fine.",
+      {
+        "say": "Would you rather talk about something else?",
+        "yes": "Good. Pick anything, however silly.",
+        "no": "Then we can just stay here a bit.",
+        "other": "Either is fine with me. You choose."
+      },
+      "I know the kind. They keep.",
+      "I'm not keeping count of what you leave out.",
+      {
+        "say": "Thanks for telling me that much.",
+        "tone": "warm",
+        "why": "You could have said nothing. I noticed that you did not."
+      }
+    ]
+  },
+  "tales.did_they_mean": {
+    "when": "Asks the commander, yes or no, what somebody in the story knew, meant or was hiding.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["think", "sure"],
+    "replies": [
+      "I'd lean yes, and I wouldn't swear to it.",
+      {
+        "say": "Hard to say from here. What did their face do?",
+        "other": "Then I'd believe the face over the words."
+      },
+      {
+        "say": "The more they explained, the less sure I'd be.",
+        "tone": "dry",
+        "why": "People with nothing behind it tend to stop after one sentence."
+      },
+      "My first thought was yes. My second was that I only have half of this.",
+      {
+        "say": "What do they usually do?",
+        "other": "Then that's your best clue. Better than my guess."
+      },
+      "Half and half. People can do a thing and not admit it to themselves.",
+      {
+        "say": "You saw it happen. I trust your nose on it.",
+        "tone": "warm",
+        "why": "You noticed something, or you wouldn't be asking."
+      },
+      "Could be. I'd keep it in my pocket for now.",
+      {
+        "say": "Have they done anything like it before?",
+        "yes": "Then I think you know.",
+        "no": "Then I'd give them the one.",
+        "other": "Not much to go on. I'd wait for a second one."
+      },
+      "If it was planned, it wasn't planned well.",
+      {
+        "say": "It's a maybe from me. A suspicious one.",
+        "tone": "playful",
+        "why": "I've only got the one scene to go on. It was a good scene."
+      }
+    ]
+  },
+  "tales.keep_it": {
+    "when": "Tells the commander to write the story or a line of it down, or to remember it.",
+    "after": ["tales"],
+    "feel": 0,
+    "wants": ["order", "laugh"],
+    "replies": [
+      "That one deserves ink.",
+      {
+        "say": "Right between the fuel and the weather, then.",
+        "tone": "dry",
+        "why": "It would be the only entry anybody ever read twice."
+      },
+      "I'd read it.",
+      {
+        "say": "What would you call it, if it had a title?",
+        "other": "Good. I'd pick that up off a shelf."
+      },
+      "I'll keep what I can of it. The best bits, I hope.",
+      {
+        "say": "Somebody should. The small ones go missing first.",
+        "tone": "warm",
+        "why": "Everybody writes down the battles. Nobody writes down a day like that."
+      },
+      "With the date, and with you as the hero.",
+      {
+        "say": "On one condition: you never fix the details.",
+        "tone": "playful",
+        "why": "The wrong details are how I know a real one."
+      },
+      "Hardly needs writing down. It sticks by itself.",
+      {
+        "say": "It deserves a page right at the front.",
+        "why": "The front of most logs is a supply list. That would be a better start."
+      },
+      "Spelling and all."
+    ]
+  }
+}

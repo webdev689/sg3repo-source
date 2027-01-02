@@ -41,7 +41,7 @@ pub(super) struct Shot {
 }
 
 /// The middle of an enemy, where they aim.
-fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
+pub(super) fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
     [foe.x, run.soles(foe) + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
@@ -56,7 +56,7 @@ pub(super) fn exposed(foe: &Enemy) -> bool {
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
-fn comes(foe: &Enemy) -> bool {
+pub(super) fn comes(foe: &Enemy) -> bool {
     foe.kind != Kind::Nest
         && foe.spoor.is_none_or(|trail| !trail.sleeping())
         && (foe.roam.is_none() || foe.after == Quarry::Player)
@@ -331,6 +331,7 @@ impl Run {
             let harm = crate::outgoing::mission_damage(foe, shot.power);
             self.bullet_hit(index, gun, harm, shot.part, shot.at);
             self.record_contact(index, before);
+            self.count_dealt(at, before - max(0., self.host[index].hp));
             if before > 0.
                 && self.host[index].hp <= 0.
                 && let Some(squad) = self.squad.as_mut()

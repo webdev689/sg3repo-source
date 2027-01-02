@@ -141,7 +141,7 @@ pub struct Expedition {
     charge: Option<f64>,
     powered: bool,
     shortcut: bool,
-    hands: [Hands<Use>; SEATS],
+    pub(crate) hands: [Hands<Use>; SEATS],
     site: u16,
     guardian: u8,
     flank: Option<Point>,

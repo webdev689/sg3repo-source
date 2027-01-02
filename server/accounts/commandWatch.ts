@@ -21,12 +21,15 @@ import { companyOf } from './companies.ts';
 import { aboard, locations, pilot, population, roll } from './commandPopulation.ts';
 import { validPilot } from './commandRecords.ts';
 import { roster, volunteer } from './commandRoster.ts';
-import { speak } from './commandVoice.ts';
+import { approaches, speak } from './commandVoice.ts';
 import type { Db } from './database.ts';
 import type { Foundry } from '../../shared/armory.ts';
 import { games as slots, playingGame, publicMembership } from './unionTags.ts';
 import { COURT_PLACES, ORBIT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { HOUR, MINUTE } from './limits.ts';
+import type { Life } from '../../shared/minds/life.ts';
+import { natureText } from '../../shared/minds/natures.ts';
+import { wake } from './minds/wake.ts';
 
 interface Tie extends Experience {
   feeling?: Connection;
@@ -253,19 +256,13 @@ async function approach(database: Db, own: string, view: Desk, people: Pilot[], 
   if (!tie) return;
   const pilot = people[Number(tie.pilot.slice(1))]!;
   const friend = tie.bond === 'friend';
-  const ask = {
-    Quiet: ['Room for one?', 'Glad we made contact. Add me?'],
-    Loyal: ['Got room for another run? I can bring my ' + pilot.role.toLowerCase() + '.', 'Keep in touch?'],
-    Careful: ['Checking my kit. Got a spare pad?', 'I’d fly with you again. Stay in touch?'],
-    Bold: ['Ready to go again? I’ll take point.', 'Next one’s on me. Add me?'],
-    Restless: ['Still around? I’m looking for a drop.', 'Find me when you’re heading out again.'],
-  }[pilot.trait];
+  const [again, keepInTouch] = approaches(pilot);
   const plan = tie.feeling?.promise;
   const line = friend
     ? plan && !tie.feeling?.outcome
       ? planReply
-      : ask[0]!
-    : (tie.feeling?.episodes[0] ?? tie.memory) + ' ' + ask[1]!;
+      : again
+    : (tie.feeling?.episodes[0] ?? tie.memory) + ' ' + keepInTouch;
   const result = await database.batch([
     database.prepare('INSERT OR IGNORE INTO command_preferences (account_id) VALUES (?1)').bind(own),
     database
@@ -409,19 +406,21 @@ export async function watch(database: Db, own: string, now: number, named = true
 export async function relief(database: Db, own: string, now: number) {
   const { assigned, leader, ties, registry } = await desk(database, own, now);
   if (!assigned.length) return [];
-  const equipped = await issue(
-    database,
-    assigned.map((seat) => seat.pilot),
-    now,
-  );
+  const ids = assigned.map((seat) => seat.pilot);
+  // Whoever cannot be woken flies as they did before there were minds.
+  const asleep = (error: unknown) => console.error('Commanders go down without their minds:', error);
+  const [equipped, woken] = await Promise.all([issue(database, ids, now), wake(database, ids, now).catch(asleep)]);
   return equipped.map(({ index, record, issued, supplies }) => {
     const person = pilot(index, record, now);
     if (registry) person.union = registry[person.id] ?? '';
+    const awake = woken?.get(person.id);
+    const life: Life | undefined = awake && { mind: awake.text, nature: natureText(awake.nature), hour: awake.hour };
     return {
       ...person,
       issued,
       supplies,
       tactics: orders(person, leader === own ? ties.get(person.id)?.feeling : undefined),
+      ...(life && { life }),
     };
   });
 }

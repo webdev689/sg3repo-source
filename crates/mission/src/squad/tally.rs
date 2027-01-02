@@ -4,6 +4,7 @@
 use super::{MOST, Mate, Squad, apart};
 use crate::extraction::Phase as Exit;
 use crate::json::{Text, Writer};
+use crate::maths::max;
 
 use crate::operation::Operation;
 use crate::run::Run;
@@ -51,6 +52,8 @@ pub(super) struct Tally {
     /// All the health they lost, healed since or not, and how often they went down.
     pub(super) damage: f64,
     downs: u32,
+    /// The harm their own rounds did, in what an enemy's health is counted in.
+    pub(super) dealt: f64,
     pub(super) shots: u32,
     pub(super) secondary_shots: u32,
     /// What last hit them.
@@ -69,6 +72,17 @@ pub(super) struct Tally {
     pub(super) split_until: Option<f64>,
     pub(super) regrouped: Option<bool>,
     pub(super) regroup: (u32, f64),
+}
+
+impl Tally {
+    pub(super) const fn falls(&self) -> u32 {
+        self.downs
+    }
+
+    /// How many they have brought back to their feet.
+    pub(super) const fn raises(&self) -> u32 {
+        self.raised.count_ones()
+    }
 }
 
 impl Squad {
@@ -112,6 +126,13 @@ impl Run {
         }
     }
 
+    /// Harm one of the squad did an enemy.
+    pub(super) fn count_dealt(&mut self, at: usize, harm: f64) {
+        if let Some(squad) = &mut self.squad {
+            squad.tally(squad.mates[at].slot).dealt += max(0., harm);
+        }
+    }
+
     /// Health one of the squad lost, by their place in `mates`, or the player.
     pub(crate) fn count_harm(&mut self, mate: Option<usize>, loss: f64, cause: Cause) {
         let Some(squad) = &mut self.squad else { return };
@@ -139,6 +160,13 @@ impl Run {
         let Some(squad) = self.squad.as_ref() else { return pad == 0 };
         let soldier = squad.mate(pad as u32).map_or(self.soldier, |mate| mate.soldier);
         squad.owners[pad] == self.seat && soldier.role.is_none()
+    }
+
+    /// The pack of what falls to whoever the run is played from: an AI commander's own, too.
+    pub(crate) fn loot_pad(&self) -> Option<usize> {
+        let squad = self.squad.as_ref();
+        let ai = squad.filter(|squad| self.soldier.role.is_some() && squad.is_away(self.seat));
+        self.pack_pad().or_else(|| ai.map(|squad| squad.me as usize))
     }
 
     /// Last Stand can put a commander in somebody else's body, never in their inventory.
@@ -228,7 +256,7 @@ impl Run {
             out.whole("owner", squad.owners[slot as usize] as u32);
             out.text("status", status);
             out.number("maxHp", soldier.max_hp());
-            squad.write_tally(out, slot, kills);
+            squad.write_tally(out, self, slot, kills);
             out.close("}");
         }
         out.close("]");
@@ -237,7 +265,7 @@ impl Run {
 }
 
 impl Squad {
-    fn write_tally(&self, out: &mut Writer<'_>, slot: u32, kills: u32) {
+    fn write_tally(&self, out: &mut Writer<'_>, run: &Run, slot: u32, kills: u32) {
         let tally = &self.tallies[slot as usize];
         if let Some(success) = tally.regrouped {
             out.flag("regrouped", success);
@@ -253,6 +281,9 @@ impl Squad {
             out.whole("secondaryShots", tally.secondary_shots);
         }
         out.flag("lastStand", tally.alone);
+        if let Some(mind) = self.mind_of(run, slot) {
+            out.text("mind", &mind);
+        }
         out.text("cause", tally.cause.map_or("", Cause::name));
         out.open("rescued", "[");
         for other in (0..=MOST as u32).filter(|&other| other != slot) {

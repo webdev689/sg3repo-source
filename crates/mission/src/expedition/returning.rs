@@ -119,9 +119,13 @@ impl Expedition {
         line.call = Some(self.t);
         run.sound_at(if line.cut.is_some() { "lock" } else { "alarm" }, self.exit.x, self.exit.z);
     }
-    pub(super) fn return_offer(&self, run: &Run) -> Option<Use> {
+    /// Whether the growth still waits for somebody to drain it.
+    pub(super) fn leaks(&self) -> bool {
         let line = &self.incident.line;
-        if line.born.is_none() || line.cut.is_some() || self.exit.phase != Exit::Ready {
+        line.born.is_some() && line.cut.is_none() && self.exit.phase == Exit::Ready
+    }
+    pub(super) fn return_offer(&self, run: &Run) -> Option<Use> {
+        if !self.leaks() {
             return None;
         }
         for (index, pos) in [self.relay, self.release].into_iter().enumerate() {

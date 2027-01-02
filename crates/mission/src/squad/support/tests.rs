@@ -32,7 +32,7 @@ fn pending(run: &Run) -> Option<Call> {
 
 fn confirm(run: &mut Run) {
     run.t = pending(run).expect("a radio request").due;
-    run.squad_support();
+    run.squad_support(None);
     assert!(pending(run).is_none());
 }
 
@@ -41,11 +41,11 @@ fn an_engaged_group_calls_a_real_strike_and_credits_the_spotter() {
     let mut run = deployed();
     group(&mut run);
     let personal = run.support.calls;
-    run.squad_support();
+    run.squad_support(None);
     assert!(pending(&run).is_none(), "still quiet");
     run.t += 1.;
     run.squad.as_mut().unwrap().hot = run.t + 1.;
-    run.squad_support();
+    run.squad_support(None);
     let call = pending(&run).unwrap();
     assert_eq!(call.piece, ARTILLERY);
     run.command(Command::RequestSupport);
@@ -74,7 +74,7 @@ fn a_single_rifle_target_needs_an_order_and_a_clear_mark() {
     let mut run = deployed();
     run.spawn(Kind::Husk, 0., 126., 0.);
     run.squad.as_mut().unwrap().hot = 100.;
-    run.squad_support();
+    run.squad_support(None);
     assert!(pending(&run).is_none());
     run.player.pitch = 0.65;
     run.command(Command::RequestSupport);
@@ -131,7 +131,7 @@ fn field_supplies_arrive_for_the_wounded_without_overwriting_a_crate_or_wrist_ti
     let mut run = deployed();
     run.player.hp = 25.;
     let before = run.cooldowns();
-    run.squad_support();
+    run.squad_support(None);
     assert_eq!(pending(&run).unwrap().piece, SUPPLY);
     let mut interrupted = run.clone();
     let existing = [run.player.x + 5., run.player.z];
@@ -157,7 +157,7 @@ fn a_crate_left_behind_or_already_shared_does_not_end_the_squads_supplies() {
         run.player.hp = 25.;
         let old = [run.player.x + far, run.player.z];
         (run.support.supplies, run.support.shared) = (Some(old), shared);
-        run.squad_support();
+        run.squad_support(None);
         assert_eq!(pending(&run).is_some(), calls, "a crate {far} m off, shared {shared}");
         if calls {
             confirm(&mut run);
@@ -206,6 +206,7 @@ fn guest_strike(nest_z: f64) -> (Run, Input) {
         soldiers: Vec::new(),
         worlds: Default::default(),
         cargo: None,
+        minds: Default::default(),
     };
     let mut run = Run::company(land, operation, &manifest, 7).unwrap();
     run.host.clear();
@@ -221,6 +222,63 @@ fn guest_strike(nest_z: f64) -> (Run, Input) {
     run.tick_company([Some(&idle), Some(&order), None, None]);
     assert_eq!(pending(&run).map(|call| (call.seat, call.slot)), Some((1, 2)));
     (run, idle)
+}
+
+#[test]
+fn an_ai_commander_calls_their_own_strike_and_nobody_elses() {
+    let company = |role| {
+        let mut land = field::land(&[]);
+        let operation = Operation::read(&field::orders(0), &mut land).unwrap();
+        let mut profile = Profile::new_file();
+        profile.starter = Some(Gun::Dorset);
+        let leader = Commander { profile, kit: Some(field::kits(1)[0]), options: Options::default() };
+        let mut soldier = crate::soldier::Soldier::default();
+        soldier.role = role;
+        let manifest = Manifest {
+            commanders: vec![leader.clone(), leader],
+            mates: Vec::new(),
+            soldiers: vec![Default::default(), soldier],
+            worlds: Default::default(),
+            cargo: None,
+            minds: Default::default(),
+        };
+        let mut run = Run::company(land, operation, &manifest, 7).unwrap();
+        run.host.clear();
+        run.t = 10.;
+        for x in [-2., -1., 0., 1., 2.] {
+            run.spawn(Kind::Husk, x, 122., 0.);
+        }
+        let idle = Input::default();
+        let mut heard = Vec::new();
+        for _ in 0..120 {
+            run.tick_company([Some(&idle), None, None, None]);
+            let said = run.said();
+            heard.extend(run.heard_by(0, &said));
+            if !run.works.strikes.is_empty() {
+                break;
+            }
+        }
+        (run, heard)
+    };
+    let (mut run, heard) = company(Some(crate::soldier::Role::Scout));
+    assert_eq!(run.works.strikes.first().map(|strike| strike.by), Some(Caller::Squadmate { seat: 1, slot: 1 }));
+    assert!(!heard.iter().any(|event| matches!(event, crate::events::Event::Announce { .. })), "{heard:?}");
+    let squad = run.squad.as_ref().unwrap();
+    assert!(squad.said.is_none() && squad.radio.reserve[0].is_none());
+    assert!(squad.radio.reserve[1].as_ref().unwrap().wait(ARTILLERY, run.t) > 140.);
+    run.squad.as_mut().unwrap().radio.pending = squad_call(&run);
+    run.tick_company([None, None, None, None]);
+    assert!(pending(&run).is_none(), "nobody is there to lead them");
+    assert!(company(None).0.works.strikes.is_empty(), "a commander who lost their link calls nothing");
+}
+
+/// The last strike called, as its request was.
+fn squad_call(run: &Run) -> Option<Call> {
+    let strike = run.works.strikes.first()?;
+    let Caller::Squadmate { seat, slot } = strike.by else { return None };
+    let at = [strike.at[0], strike.at[2]];
+    let (piece, seed, yaw) = (strike.piece, strike.seed, strike.yaw);
+    Some(Call { seat, slot, piece, at, target: None, seed, yaw, due: run.t + 1., ordered: false })
 }
 
 #[test]
@@ -329,7 +387,7 @@ fn a_downed_caller_immediately_releases_the_channel_without_spending_anything() 
     run.request_support(Some(1));
     assert_eq!(pending(&run).unwrap().slot, 1);
     run.drop_mate(0);
-    run.squad_support();
+    run.squad_support(None);
     assert!(pending(&run).is_none());
     assert!(run.squad.as_ref().unwrap().radio.reserve[0].is_none());
     assert!(run.works.strikes.is_empty());
@@ -461,7 +519,7 @@ fn a_commanders_spotter_reserve_is_only_for_their_recruits() {
     for mate in &mut squad.mates {
         mate.soldier.role = Some(crate::soldier::Role::Scout);
     }
-    run.squad_support();
+    run.squad_support(None);
     run.command(Command::RequestSupport);
     assert!(pending(&run).is_none());
     run.squad.as_mut().expect("squad").mates[1].soldier.role = None;

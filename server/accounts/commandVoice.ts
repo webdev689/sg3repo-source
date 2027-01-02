@@ -33,6 +33,18 @@ const greeting = {
   Restless: ['hey. anyone heading out?', 'o7, what’s next?', 'hey hey', 'hey, I’m around'],
 };
 
+/** How they ask for another run, and how they ask to stay in touch. */
+export function approaches({ trait, role }: Pilot): readonly [again: string, keepInTouch: string] {
+  const asks = {
+    Quiet: ['Room for one?', 'Glad we made contact. Add me?'],
+    Loyal: ['Got room for another run? I can bring my ' + role.toLowerCase() + '.', 'Keep in touch?'],
+    Careful: ['Checking my kit. Got a spare pad?', 'I’d fly with you again. Stay in touch?'],
+    Bold: ['Ready to go again? I’ll take point.', 'Next one’s on me. Add me?'],
+    Restless: ['Still around? I’m looking for a drop.', 'Find me when you’re heading out again.'],
+  } as const;
+  return asks[trait];
+}
+
 function choose(person: Pilot, now: number, phrases: readonly string[]) {
   return phrases[roll(person.seed + Math.floor(now / 11000)) % phrases.length]!;
 }

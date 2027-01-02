@@ -295,6 +295,12 @@ impl Grid {
         Some(pack)
     }
 
+    /// Whether not one cell of it is free.
+    pub(super) fn full(&self) -> bool {
+        let taken = |item: &Slot| item.size().0 * item.size().1;
+        self.items.iter().map(taken).sum::<u32>() >= self.width * self.height
+    }
+
     pub(super) fn expand(&mut self) {
         self.height = 4;
     }

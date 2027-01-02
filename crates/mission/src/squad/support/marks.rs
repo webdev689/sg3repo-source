@@ -1,7 +1,7 @@
 //! Spot from the recruit's actual eyes. Respect both the commander's aim and the footprint
 //! of the specific payload, including where the rail will acquire and where each salvo falls.
 
-use super::{CONFIRM, Call, Calls, Mate, Run, apart, ready};
+use super::{CONFIRM, Call, Calls, Run, Spotter, apart, ready};
 use crate::conquest::{Conquest, Side};
 use crate::maths::{clamp, min};
 use crate::operation::Operation;
@@ -111,14 +111,14 @@ impl Run {
         self.contacts().any(|foe| apart(foe.at(), [self.player.x, self.player.z]) <= 60. && foe.aim(self).is_some())
     }
 
-    pub(super) fn spot_strike(&self, mate: &Mate, calls: &Calls, ordered: bool, squad_order: bool) -> Option<Call> {
+    pub(super) fn spot_strike(&self, caller: Spotter, calls: &Calls, ordered: bool, squad_order: bool) -> Option<Call> {
         let mut seen = [None; 12];
         let mut count = 0;
         let aimed = ordered && squad_order;
         // Automatic looks remain bounded even in a horde. A direct order checks the actual crosshair.
-        let near = self.contacts().filter(|foe| (10. ..=44.).contains(&apart(mate.at(), foe.at())));
+        let near = self.contacts().filter(|foe| (10. ..=44.).contains(&apart(caller.at, foe.at())));
         for foe in near.take(if aimed { usize::MAX } else { 24 }) {
-            if aimed && foe.aim(self).is_none() || !foe.visible(self, mate.eye()) {
+            if aimed && foe.aim(self).is_none() || !foe.visible(self, caller.eye) {
                 continue;
             }
             seen[count] = Some(foe);
@@ -132,7 +132,7 @@ impl Run {
         for foe in seen.iter().flatten() {
             let at = foe.at();
             let nearby = seen.iter().flatten().filter(|other| apart(at, other.at()) < 7.).count();
-            let marked = mate.focus.is_some_and(|(id, until)| id == foe.id && until > self.t);
+            let marked = caller.focus.is_some_and(|(id, until)| id == foe.id && until > self.t);
             let priority = if aimed {
                 2000. * foe.aim(self)?
             } else if marked {
@@ -140,7 +140,7 @@ impl Run {
             } else {
                 0.
             };
-            let yaw = libm::atan2(at[0] - mate.body.x, mate.body.z - at[1]);
+            let yaw = libm::atan2(at[0] - caller.at[0], caller.at[1] - at[1]);
             // A live nest has a 1.9 m square collision panel. Set the beacon just outside its
             // near face, as a commander's throw does, keeping it inside the charge's core.
             let at = if foe.nest { [at[0] - 1.6 * libm::sin(yaw), at[1] + 1.6 * libm::cos(yaw)] } else { at };
@@ -155,16 +155,16 @@ impl Run {
                 }
                 let call = Call {
                     seat: self.seat,
-                    slot: mate.slot,
+                    slot: caller.slot,
                     piece,
                     at,
                     target: Some(foe.id),
                     yaw,
-                    seed: self.seed_piece() ^ mate.slot.wrapping_mul(0x9e37_79b9),
+                    seed: self.seed_piece() ^ caller.slot.wrapping_mul(0x9e37_79b9),
                     due: self.t + CONFIRM,
                     ordered,
                 };
-                if self.safe_strike(mate, call) {
+                if self.safe_strike(caller, call) {
                     best = Some(call);
                     high = score;
                 }
@@ -173,19 +173,19 @@ impl Run {
         best
     }
 
-    pub(super) fn confirm_strike(&self, mate: &Mate, call: Call) -> bool {
+    pub(super) fn confirm_strike(&self, caller: Spotter, call: Call) -> bool {
         self.contacts()
-            .any(|foe| Some(foe.id) == call.target && apart(call.at, foe.at()) < 5. && foe.visible(self, mate.eye()))
-            && self.safe_strike(mate, call)
+            .any(|foe| Some(foe.id) == call.target && apart(call.at, foe.at()) < 5. && foe.visible(self, caller.eye))
+            && self.safe_strike(caller, call)
     }
 
-    fn safe_strike(&self, mate: &Mate, call: Call) -> bool {
+    fn safe_strike(&self, caller: Spotter, call: Call) -> bool {
         let [x, z] = call.at;
         let piece = call.piece;
         let [near, far] = reach(piece);
         let occupied = self.works.strikes.iter().any(|work| apart(call.at, [work.at[0], work.at[2]]) < 18.);
         let mut incoming = self.squad.iter().flat_map(|team| team.commanders()).filter_map(|own| own.support.flight);
-        if !(near..=far).contains(&apart(mate.at(), call.at))
+        if !(near..=far).contains(&apart(caller.at, call.at))
             || occupied
             || matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if !fight.accepts_strike(call.at))
             || !self.open_drop(call.at, 0.1)

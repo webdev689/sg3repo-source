@@ -82,6 +82,11 @@ impl Conquest {
         }
     }
 
+    /// Whether the order wants some of the squad themselves at a post.
+    pub(super) fn rallies(&self, goal: usize) -> bool {
+        self.level > 0 && self.theater.stage().is_some_and(|stage| stage.rally & (1 << goal) != 0)
+    }
+
     fn ready_at(&self, stage: Stage) -> (bool, bool) {
         let secure = (0..5).all(|i| stage.required & (1 << i) == 0 || self.uncontested(Side::Ours, i));
         (secure, stage.rally & self.theater.squad != 0)

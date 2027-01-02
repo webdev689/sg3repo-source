@@ -210,6 +210,28 @@ test('a Guard medic moves to defend the machine while the player stays at the la
   assert.ok(Math.hypot(end.p.x - start.p.x, end.p.z - start.p.z) < 0.1);
 });
 
+test('AI commanders finish an expedition, search it and call the way out while the player stands still', async () => {
+  const pilots = [visitor('p42', 'Ash'), visitor('p43', 'Reed'), visitor('p45', 'Gray')];
+  const room = pads({}, {}, undefined, undefined, pilots, () => Promise.resolve(true));
+  const ada = await room.arrives('ada', { flight: { ...HOLD, kind: 'expedition', level: 0 }, ready: true });
+  room.pass(3.3);
+  ada.lands();
+  const site = () =>
+    (ada.state() as unknown as { expedition: { recovered: boolean; outcome: string | null } }).expedition;
+  for (let seconds = 0; seconds < 420 && !site().outcome; seconds += 5) room.pass(5);
+  assert.deepEqual([site().recovered, site().outcome], [true, 'out']);
+  room.over.how = room.over.done = true;
+  room.pass(0.5);
+  const found = room.paid[0]!.reliefPay!.map(({ sortie }) =>
+    sortie.cargo![0]!.items.filter(({ id }) => id !== 'iprivate'),
+  );
+  assert.equal(found.length, 3);
+  assert.ok(
+    found.every((items) => items.length > 0),
+    'each brings home what they found themselves',
+  );
+});
+
 test('visitors ignore player orders and the room credits only the drill they actually used', async () => {
   const drill = { when: 'separated', act: 'regroup', by: 'any', then: 'none' } as const;
   const tactics = { style: 'Steady', focus: 50, resolve: 50, caution: 50, rescue: 50, drill } as const;
@@ -231,7 +253,9 @@ test('visitors ignore player orders and the room credits only the drill they act
   );
   room.pass(4, () => ({ x: 1, sprint: true }));
   const { p, squad } = ada.state();
-  assert.ok(Math.abs(p.x - squad.mates[0]!.p.x) > 8);
+  const [trained, other] = squad.mates.map((mate) => Math.hypot(p.x - mate.p.x, p.z - mate.p.z));
+  assert.ok(trained! < 12, 'their training brings them back whenever they are separated');
+  assert.ok(other! > 20, 'the other goes about their own work');
   room.pass(0.1, () => ({ acts: ['follow'] }));
   room.pass(0.5);
   room.over.how = room.over.done = true;

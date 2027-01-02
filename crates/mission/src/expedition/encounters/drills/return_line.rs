@@ -47,6 +47,7 @@ fn a_second_press_alone_cannot_fake_help() {
         mates: Vec::new(),
         soldiers: Vec::new(),
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     let mut run =
         Run::company(*field.land.take().unwrap(), Operation::Expedition(Box::new(job.clone())), &manifest, 7).unwrap();

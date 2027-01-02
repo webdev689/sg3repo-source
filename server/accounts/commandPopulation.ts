@@ -24,6 +24,7 @@ import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } f
 export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
 import { motivation, type Ambition, reviewAmbition, routinePace, rememberDeployment } from './commandAmbition.ts';
 import {
+  type Leanings,
   type UnionBook,
   linkUnions,
   rememberUnions,
@@ -51,6 +52,7 @@ export { grade, posting };
 import { type MissionWatch, type Incidents, campaignAt, missionWatch } from './commandFronts.ts';
 import { simulateFlight } from './commandSpoils.ts';
 import { reflect, study, type School } from './commandLearning.ts';
+import { type Leans, leansOf } from './minds/leans.ts';
 import { brief, practiceRun, readDiscussions } from './commandLessons.ts';
 import { develop, land, pendingReceipts } from './commandReturns.ts';
 export { introduce, startWatch, POPULATION, roll };
@@ -132,18 +134,13 @@ export function dispatch(
   map: MissionWatch,
   group: number[],
   world?: Snapshot,
+  leans?: Leans,
 ) {
   const index = group[0]!;
-  const target = posting(
-    index,
-    hour,
-    map.war.fronts,
-    records[slotOf(index) * 4]!.front,
-    records[index]!,
-    group,
-    map.war,
-    unions.assignment(world, index),
-  );
+  const { war } = map;
+  const last = records[slotOf(index) * 4]!.front;
+  const rally = unions.assignment(world, index);
+  const target = posting(index, hour, war.fronts, last, records[index]!, group, war, rally, leans?.pilot(index, war));
   if (!target) return;
   const choices = kindsOf(target);
   const choice = roll(slotOf(index) + hour);
@@ -292,10 +289,11 @@ function schedule(
   leave: Set<string>,
   fronts: readonly Front[],
   world?: Snapshot,
+  leanings?: Leanings,
 ) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
-  musterUnions(records, hour, fronts, leave, world?.state);
+  musterUnions(records, hour, fronts, leave, world?.state, leanings);
   const roster = attendance(records, hour, leave, fronts);
   const active = new Set(roster);
   // IDs arrive in contiguous wings. Do not send an entire intake to guard duty
@@ -322,8 +320,9 @@ function choices(
   map: MissionWatch,
   plan: ReturnType<typeof schedule>,
   world?: Snapshot,
+  leans?: Leans,
 ) {
-  for (const group of plan.groups) dispatch(records, hour, map, group, world);
+  for (const group of plan.groups) dispatch(records, hour, map, group, world, leans);
   confer(records, plan.roster, hour, foundryOf);
   rememberUnions(records, hour, groupOf);
   watchTrends(records, hour, plan.roster, (id) => unionName(id, records[id]!));
@@ -349,10 +348,12 @@ async function watchHour(
   map: MissionWatch,
   leave: Set<string>,
   world?: Snapshot,
+  leans?: Leans,
 ) {
   if (world) unions.enroll(world.state, records);
   await unions.watchDawn(database, world, records, hour);
-  const plan = schedule(records, hour, leave, map.war.fronts, world);
+  const plan = schedule(records, hour, leave, map.war.fronts, world, leans?.unions(map.war, world?.state));
+  await leans?.know(plan.groups);
   const damaged = await embark(database, records, plan.groups.flat());
   for (const id of damaged) {
     world?.damaged?.add('p' + id);
@@ -364,7 +365,7 @@ async function watchHour(
     (group) =>
       !group.some((id) => damaged.has(id) || records[id]!.hold?.crew.reports.some(({ at }) => at >= hour * HOUR)),
   );
-  choices(records, hour, map, plan, world);
+  choices(records, hour, map, plan, world, leans);
 }
 
 /** Hours an outage plays back: 24 for the first pilots, fewer as the watch grows, for the memory one request has. */
@@ -441,9 +442,10 @@ export async function population(database: Db, requested: number, opening = fals
       // Nobody can have flown a background run with a weapon still at the front.
       const lastTalk = await readDiscussions(database, records, row?.last_talk ?? 0, pending.talks, now);
       const waiting = new Set([...leave, ...arrivals.map((row) => row.pilot)]);
+      const leans = await leansOf(database);
       for (let tick = from; tick < hour; tick++) {
         introduce(records, founded, tick);
-        await watchHour(database, records, tick, watchAt(tick), waiting, world);
+        await watchHour(database, records, tick, watchAt(tick), waiting, world, leans);
       }
       introduce(records, founded, hour);
       const damaged = await embark(
@@ -459,7 +461,7 @@ export async function population(database: Db, requested: number, opening = fals
       // Empty installations can start directly. If only the public checkpoint is
       // missing, hydrate the surviving vessels before any first-watch purchase.
       const current = watchAt(hour);
-      if (row || pending.equipped || world) await watchHour(database, records, hour, current, leave, world);
+      if (row || pending.equipped || world) await watchHour(database, records, hour, current, leave, world, leans);
       else choices(records, hour, current, schedule(records, hour, leave, current.war.fronts));
       // The first board also needs a recruiting round. Do it after this
       // watch's flights so a new charter earns no retroactive mission credit.

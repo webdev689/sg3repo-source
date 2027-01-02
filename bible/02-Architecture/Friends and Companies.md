@@ -516,7 +516,8 @@ their own record before recommending the kit.
 
 Live deployment uses the saved recruit and their fitted weapons, armor, melee weapon, pack and
 supplies. The room owns the frozen issue and keeps local serials private. A relief pad has its own
-searches. Pilots use the same Take what fits action as a player. Shared resources get priority,
+searches, and its pilot goes to crates and bodies by themselves ([[Operations]]). Pilots use the same Take what fits
+action as a player. Shared resources get priority,
 then larger items. A full pack can accept part of a stack. Its owner receives the pack under
 normal extraction rules. A late human borrowing
 that body cannot take the items home. An abandoned or cancelled room without a settled launch
@@ -743,15 +744,14 @@ During an operation, the Company Radio menu and /air address the local deployed 
 and Copy are requests for information. Regroup, Hold, Cover and Push ask the pilot to report on an
 action. Native squad inputs still control movement. The radio acknowledges the request, then checks
 the actor's actual position, firing, movement or hold state. A timeout can leave an order unconfirmed.
-A speaker can object to an exposed advance. Extraction, a casualty or an injured speaker can interrupt.
-Priority stays with scripted dialogue. Local lines use the soldier's voice, captions and accessibility
+An injured speaker can object to an advance. Nobody calls unasked, so nothing of theirs is on the screen until the
+player speaks ([[AI Commanders Play for Real Whenever a Player Is With Them]]). Priority stays with
+scripted dialogue. Local lines use the soldier's voice, captions and accessibility
 announcements. They do not post to account chat. A change of ownership, seat, range or permissions
 invalidates the local conversation.
 
-Room snapshots provide confirmed hit direction and an active focus mark. An unknown contact count
-stays unknown. Only a caller with actual per-pilot sightings may supply counts and contact corrections.
-The offline squad exercise supplies such a scene. The normal account watch and the independent convoy
-exercise each use their own scenario and scoring.
+A report tells of the speaker alone: their wounds, distance, a hit the room confirmed and its direction. The normal
+account watch and the independent convoy exercise each use their own scenario and scoring.
 
 ### R9 private conversations
 

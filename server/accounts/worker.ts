@@ -20,6 +20,11 @@ import { aboard } from './vessels.ts';
 import type { Fought } from './ballots.ts';
 import type { War } from '../../shared/war/war.ts';
 import { count, type Counted, roomWar, theWar } from './war.ts';
+import mind from '../../generated/wasm/mind.wasm';
+import { useMinds } from '../../shared/minds/door.ts';
+import { mindsTurn } from './minds/turn.ts';
+
+useMinds(mind);
 
 /** The bindings `wrangler.jsonc` declares. */
 interface Env {
@@ -148,5 +153,11 @@ export default {
     await theWar(env.DB, Date.now);
     await activate(env.DB);
     await population(env.DB, Date.now());
+    // What goes wrong in a mind costs the minds their turn, which the next one makes up for, and nobody else anything.
+    try {
+      await mindsTurn(env.DB, Date.now());
+    } catch (error) {
+      console.error('The AI commanders’ minds missed their turn:', error);
+    }
   },
 } satisfies ExportedHandler<Env>;

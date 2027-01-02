@@ -1,0 +1,5946 @@
+{
+  "short.why": {
+    "when": "Asks why the commander said it or why it is so.",
+    "feel": 0,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "It felt true when I said it. That's about all the reason there is.",
+        "tone": "dry"
+      },
+      {
+        "say": "Instinct. The reasons are still catching up.",
+        "tone": "playful"
+      },
+      {
+        "say": "No deep reason. I've seen it go that way more than once.",
+        "tone": "warm"
+      },
+      {
+        "say": "Habit, I think. Nobody usually stops me to ask.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put it down to the sort of thing I've had to watch.",
+        "tone": "formal"
+      },
+      {
+        "say": "What's your guess?",
+        "other": "That's a better reason than mine was. I'll use it.",
+        "tone": "playful"
+      },
+      {
+        "say": "I don't have a good one. I'd rather say so than invent it.",
+        "tone": "blunt",
+        "why": "An invented reason gets found out. Having none is only awkward."
+      },
+      {
+        "say": "Because the other way round sounded wrong to me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you see it differently?",
+        "yes": "Tell me yours. Mine was mostly a feeling.",
+        "no": "We both feel it and can't explain it.",
+        "other": "You've thought about it longer than I have.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some of it's reason and some of it's just how I'm built.",
+        "tone": "dry"
+      },
+      {
+        "say": "Mostly I didn't want to leave it unsaid.",
+        "tone": "warm"
+      },
+      {
+        "say": "You've found the weak spot. I only had the conclusion ready.",
+        "tone": "playful"
+      },
+      {
+        "say": "Honestly, ask me after the next watch. I might know by then.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.why_not": {
+    "when": "Asks why not, or what would be wrong with it.",
+    "feel": 0,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "No reason that holds up once you ask for it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing wrong with it. I'm careful by trade, that's all.",
+        "tone": "formal",
+        "why": "You only hear about the times it went badly. It bends you."
+      },
+      {
+        "say": "You may have talked me round just by asking.",
+        "tone": "playful"
+      },
+      {
+        "say": "Old caution. I can't always tell it from sense.",
+        "tone": "dry"
+      },
+      {
+        "say": "Would you do it anyway, whatever I said?",
+        "yes": "You don't need a reason from me.",
+        "no": "It's worth a longer look, both ways.",
+        "other": "I'd say go by your own judgment.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd have to go and find a reason. Maybe there isn't one.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was a feeling more than a rule.",
+        "tone": "warm",
+        "why": "A feeling comes from somewhere. I just can't always find the place."
+      },
+      {
+        "say": "What's the best case for it?",
+        "other": "That's a better case than I had against.",
+        "tone": "warm"
+      },
+      {
+        "say": "Mostly because it's easier to say no.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good push. I'd been leaning on that without looking at it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some things I don't do until somebody asks me why not.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.no_reason": {
+    "when": "Gives no reason, or says just because.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "That's reason enough.",
+        "tone": "warm"
+      },
+      {
+        "say": "Best reason there is, some days.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'll allow it. I run on less.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody has to have a reason for everything.",
+        "tone": "warm",
+        "why": "I give reasons all day. Half of them I make up on the way out."
+      },
+      {
+        "say": "Short and hard to argue with.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, then I won't look for one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I wish more reports read like that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there a real one further down?",
+        "yes": "Keep it or say it. Either suits me.",
+        "no": "Then that's that, and I like it.",
+        "other": "I'd call that a reason, or close to one.",
+        "tone": "warm"
+      },
+      {
+        "say": "No need to account for it here.",
+        "tone": "formal"
+      },
+      {
+        "say": "Honest, at least. People hate saying that.",
+        "tone": "dry",
+        "why": "They'd sooner invent something clever. Then they have to remember it."
+      },
+      {
+        "say": "And did it turn out the way you liked?",
+        "yes": "It never needed a reason.",
+        "no": "You know for next time, and no harm done.",
+        "other": "Early days, then.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.ok": {
+    "when": "Takes in what was just said and adds nothing to it.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Good. Anything else on your mind?",
+        "yes": "Let's have it. I've got the time.",
+        "no": "Sit back a minute. Quiet is allowed.",
+        "other": "Take your time with it. I'm not going anywhere."
+      },
+      {
+        "say": "Right. I'll stop going on about it, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "Say so if it stops being okay.",
+        "tone": "warm"
+      },
+      {
+        "say": "Fine. We can leave that one where it lies.",
+        "tone": "dry"
+      },
+      {
+        "say": "That was quick. Most of my crew would still be arguing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Glad that landed. It sounded shakier before I said it.",
+        "tone": "warm",
+        "why": "I say things twice to myself first. This one I only said once."
+      },
+      {
+        "say": "So what's next for you?",
+        "other": "One thing at a time, then. That one will do."
+      },
+      "That'll do for now, then.",
+      {
+        "say": "No hurry on any of it, mind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Short answer. Tired?",
+        "yes": "Stop whenever you like. I won't take it badly.",
+        "no": "Good. I can do short too.",
+        "other": "Either way, I can do short too."
+      },
+      "Then I've said my piece. Your turn, if you want it.",
+      {
+        "say": "Easily done. I had a whole speech ready in case.",
+        "tone": "playful",
+        "why": "People argue with me for a living here. I come prepared."
+      },
+      {
+        "say": "Thank you for hearing me out.",
+        "tone": "formal"
+      },
+      {
+        "say": "You took that better than I would have.",
+        "why": "I tend to need a night to agree with anybody."
+      },
+      {
+        "say": "There. Nothing left hanging on my side.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.yes": {
+    "when": "Says a bare yes.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Thought as much.",
+        "tone": "dry"
+      },
+      "That's what I figured.",
+      {
+        "say": "Then I had it right for once.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good to have it straight.",
+        "tone": "formal",
+        "why": "I'd sooner know than guess. Guesses cost me time."
+      },
+      {
+        "say": "Is there more to it?",
+        "yes": "Let's have it, then. I've got time.",
+        "no": "Short and clear. I can work with that.",
+        "other": "That's the part I was waiting for."
+      },
+      {
+        "say": "I believe you. You didn't even stop to think.",
+        "why": "People who make things up usually add more words."
+      },
+      "No doubt in it at all. I like that.",
+      {
+        "say": "Hardly worth dressing it up, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "Any second thoughts hiding behind that yes?",
+        "yes": "Say which. It may be the useful part.",
+        "no": "I won't go looking for them.",
+        "other": "Keep hold of it, then. No need to settle it now."
+      },
+      {
+        "say": "And how do you feel about it?",
+        "other": "You'd know better than I would. Thanks for telling me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, you'd know.",
+        "tone": "blunt"
+      },
+      "So that's where things stand.",
+      {
+        "say": "Plain yes. I like those.",
+        "why": "Most answers I get come with a page of excuses."
+      },
+      {
+        "say": "All right, then I won't keep poking at it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.no": {
+    "when": "Says a bare no.",
+    "feel": 0,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "Then I had it wrong. Wouldn't be the first time.",
+        "why": "I had half the picture and filled in the rest myself."
+      },
+      {
+        "say": "Straight to the point. I can work with that.",
+        "tone": "blunt"
+      },
+      "Right, I'll cross that one off.",
+      {
+        "say": "Was I close, at least?",
+        "yes": "I'll take close.",
+        "no": "Not even close. I'll aim better next time.",
+        "other": "That's a polite way of saying no again."
+      },
+      {
+        "say": "Good that you said so. I'd have gone on about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Few words. Understood.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're allowed a plain no here.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll stop guessing and listen.",
+        "tone": "warm",
+        "why": "I fill gaps when I don't know something. It's a poor habit."
+      },
+      {
+        "say": "That's honest. I'd sooner have that than a polite yes.",
+        "why": "A polite yes always comes back later as a problem."
+      },
+      {
+        "say": "Very well. I won't ask twice.",
+        "tone": "formal",
+        "why": "You said it once. That should be enough for anybody."
+      },
+      {
+        "say": "No harm in asking.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, that saves us both some time.",
+        "tone": "dry"
+      },
+      {
+        "say": "What would a better guess have been?",
+        "other": "I'd never have got there. Good thing you told me."
+      },
+      {
+        "say": "We'll leave it there, then. Yours to bring back up.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.lol": {
+    "when": "Laughs a little at what was just said.",
+    "after": ["play", "short", "self", "tales", "people"],
+    "feel": 1,
+    "wants": ["praise", "laugh"],
+    "replies": [
+      {
+        "say": "There it is. I was waiting for that one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. I'll pretend that was on purpose.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew doesn't laugh at that. You're a better crowd.",
+        "tone": "playful",
+        "why": "They've heard it four times. That may be part of it."
+      },
+      "I'll take that as applause.",
+      {
+        "say": "You laugh. Nobody here did.",
+        "tone": "playful",
+        "why": "They've got no taste. I hired them, so that's on me."
+      },
+      {
+        "say": "Worth it just for that.",
+        "tone": "warm",
+        "why": "It's been a long stretch of serious people on this channel."
+      },
+      {
+        "say": "One laugh. I'm stopping while I'm ahead.",
+        "tone": "dry"
+      },
+      {
+        "say": "Was that a real one or a polite one?",
+        "yes": "Then I'll pretend I didn't ask.",
+        "no": "Ouch. I walked into that.",
+        "other": "Real, then. I'm counting it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't encourage me. It gets worse from here.",
+        "why": "I've only got about three good ones. After those it's weather."
+      },
+      {
+        "say": "Glad somebody's enjoying this.",
+        "tone": "dry",
+        "why": "One of us should. Might as well be you."
+      },
+      "Keep that up and I'll start thinking I'm funny.",
+      {
+        "say": "Now I've forgotten what we were being serious about.",
+        "tone": "warm"
+      },
+      {
+        "say": "Careful. Laughing at me only makes me do it again.",
+        "why": "Nobody has ever stopped after one laugh."
+      },
+      {
+        "say": "That got further than I expected.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody on my bridge even looked up. Thank you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.thanks": {
+    "when": "Says thanks, and no more than that.",
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      "Any time.",
+      {
+        "say": "You're welcome. That was the easy part.",
+        "tone": "warm"
+      },
+      "Don't mention it.",
+      {
+        "say": "Sure thing. That one was on the house.",
+        "tone": "playful"
+      },
+      {
+        "say": "Happy to. I had the time.",
+        "tone": "dry"
+      },
+      {
+        "say": "It was nothing much, but you're welcome.",
+        "tone": "formal",
+        "why": "It took me one line. You did the hard half."
+      },
+      {
+        "say": "Was it any use, though?",
+        "yes": "Good. I do wonder sometimes.",
+        "no": "Honest. Tell me what was missing, then.",
+        "other": "I'll take that as somewhere in the middle."
+      },
+      {
+        "say": "Of course. Ask again if it turns out I was wrong.",
+        "why": "I'm wrong often enough to plan for it."
+      },
+      {
+        "say": "You'd have got there without me.",
+        "tone": "warm",
+        "why": "You were most of the way there when you started talking."
+      },
+      {
+        "say": "Nicely said. Most people just walk off.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. You can return the favor someday.",
+        "tone": "blunt",
+        "why": "I keep no ledger. I'd just like to think you'd do it."
+      },
+      {
+        "say": "Save some of that. I may be wrong about the next thing.",
+        "tone": "playful",
+        "why": "It's been known to happen. Usually right after somebody thanks me."
+      },
+      {
+        "say": "Manners. You'd make my crew look bad.",
+        "tone": "playful"
+      },
+      {
+        "say": "I only said it out loud. The rest was you.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.cool": {
+    "when": "Likes or approves of what was just said.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "I thought you'd like that.",
+        "tone": "warm"
+      },
+      "Not bad at all, considering.",
+      {
+        "say": "Pleased to hear it. Few things get a straight yes from me either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Few things I say get that. I'll enjoy it.",
+        "tone": "playful"
+      },
+      {
+        "say": "It has its moments.",
+        "why": "Everything does, if you don't look at it too long."
+      },
+      {
+        "say": "Which part?",
+        "other": "That's the part I'd have picked too."
+      },
+      {
+        "say": "Glad one of us said it first.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're easy to please. I mean that kindly.",
+        "tone": "warm",
+        "why": "Most people want it better, sooner and for nothing."
+      },
+      {
+        "say": "Good. I'll quit while it's going well.",
+        "tone": "dry",
+        "why": "The next thing I say never goes as well."
+      },
+      {
+        "say": "That's about as good as my news gets.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Small things, but I'll take them.",
+        "tone": "warm"
+      },
+      {
+        "say": "First nice word it's had. My crew just shrugged.",
+        "tone": "playful"
+      },
+      {
+        "say": "Agreed. What's gone well on your side?",
+        "other": "That beats mine. I should have gone first.",
+        "tone": "warm"
+      },
+      "Ha, high praise. I'll tell nobody."
+    ]
+  },
+  "short.true": {
+    "when": "Agrees with what was just said.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Good. I was ready for a fight about that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Two of us, then. That's nearly a majority.",
+        "tone": "dry"
+      },
+      {
+        "say": "I don't get told that often. Say it slower next time.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you know it from your own side?",
+        "yes": "You could have told me.",
+        "no": "You're a good guesser.",
+        "other": "That's the sort of thing that teaches you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Few people like admitting it, though.",
+        "why": "It's easier to agree with a thing than to do anything about it."
+      },
+      {
+        "say": "Glad it isn't only me.",
+        "tone": "warm",
+        "why": "On my own I'd start to doubt it."
+      },
+      "It took me a while to get there. You were quicker.",
+      {
+        "say": "There's always somebody who'll argue it. Not today, it seems.",
+        "tone": "dry"
+      },
+      {
+        "say": "When did you work that out?",
+        "other": "Sooner than I did, then."
+      },
+      "Funny how it still catches people out.",
+      {
+        "say": "We should stop before we find something to disagree on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right, we'd run this place well.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's the trouble with it. Being right doesn't fix it.",
+        "why": "Knowing a thing and changing it are two different jobs."
+      },
+      {
+        "say": "Same page, then. Good.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.what": {
+    "when": "Did not catch or follow the last line and wants it again.",
+    "feel": 0,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "Nothing that won't keep. Where did I lose you?",
+        "other": "Right. That part was my fault, so skip it."
+      },
+      {
+        "say": "That came out sideways. What did you need from it?",
+        "other": "Forget the rest, then. That was the only part that mattered.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bad line, or bad sentence?",
+        "other": "I'll blame the sentence. It was one of mine.",
+        "tone": "playful"
+      },
+      {
+        "say": "Too much in one breath. What's the bit you need?",
+        "other": "Good, that's the bit worth having."
+      },
+      {
+        "say": "I lost the thread myself halfway through. Never mind it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Scroll up a line. If it still makes no sense, blame me.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Let me spare you that one. It wasn't worth hearing twice.",
+        "tone": "dry",
+        "why": "Some things sound better once."
+      },
+      {
+        "say": "My mistake. I talk as if everybody's inside my head.",
+        "tone": "warm"
+      },
+      "You didn't miss much. I was thinking out loud.",
+      {
+        "say": "Honestly, it's no clearer the second time. Ask me anything else.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.no_thanks": {
+    "when": "Turns down something the commander offered or suggested.",
+    "feel": 0,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "Suit yourself. I won't take it personally.",
+        "tone": "dry"
+      },
+      {
+        "say": "No trouble. It was only a thought.",
+        "tone": "warm"
+      },
+      {
+        "say": "Then we leave it. What would you rather?",
+        "other": "Good. Let's have that instead."
+      },
+      {
+        "say": "Can't blame you. I'd have thought about it too.",
+        "why": "I make offers faster than I think them through."
+      },
+      {
+        "say": "That's allowed.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Worth a try.",
+        "tone": "dry"
+      },
+      {
+        "say": "The easiest no I've had in days. Thanks for not dragging it out.",
+        "tone": "playful",
+        "why": "Most people say maybe and mean no. That takes a week."
+      },
+      {
+        "say": "Right you are. It keeps if you change your mind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it a no for now, or a no for good?",
+        "other": "Clear enough. I'll go by that."
+      },
+      {
+        "say": "Understood. You know your own mind.",
+        "tone": "formal",
+        "why": "I only see the bit you show me. You've got the rest."
+      },
+      {
+        "say": "Less for me to arrange, then.",
+        "tone": "playful"
+      },
+      "Fine by me. I'd sooner hear it now than later."
+    ]
+  },
+  "short.really": {
+    "when": "Asks if the last thing was truly so, out of surprise more than doubt.",
+    "feel": 0,
+    "wants": ["sure", "odd"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "Really. I don't have the patience to make things up.",
+        "tone": "dry",
+        "why": "A lie needs looking after. I've got a crew for that."
+      },
+      {
+        "say": "Every word.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd have trouble believing it too. Still so.",
+        "tone": "warm"
+      },
+      {
+        "say": "As far as I know, yes. I'd want to hear it twice myself.",
+        "why": "I've been sure of things before and had to eat them."
+      },
+      "Yes. Not my usual sort of news, I know.",
+      {
+        "say": "Does it sound that unlikely?",
+        "yes": "Good. Then I'm more interesting than I thought.",
+        "no": "You had me worried for a moment.",
+        "other": "Somewhere between, then. That's most things."
+      },
+      {
+        "say": "No trick in it. You can poke at it if you like.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's how it stands, give or take a word.",
+        "tone": "formal"
+      },
+      "Hard to credit, isn't it. I had the same thought.",
+      {
+        "say": "Would I say it on an open channel otherwise?",
+        "yes": "You think worse of me than I hoped.",
+        "no": "There you go, then.",
+        "other": "I'll let you wonder."
+      },
+      {
+        "say": "Afraid so. Or happily so, if you like it better.",
+        "tone": "playful"
+      },
+      {
+        "say": "You sound surprised. What were you expecting?",
+        "other": "That would have been likelier. This is what we got."
+      }
+    ]
+  },
+  "short.wow": {
+    "when": "Is struck or surprised by what was just said.",
+    "feel": 1,
+    "wants": ["agree", "odd"],
+    "replies": [
+      {
+        "say": "I know. I had to say it twice before I believed it.",
+        "why": "The first time, it sounded like somebody else's news."
+      },
+      {
+        "say": "Took me the same way.",
+        "tone": "warm"
+      },
+      "That's about the noise I made.",
+      {
+        "say": "A lot for one line, I'll grant you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good wow or bad wow?",
+        "other": "I'd have put it there too."
+      },
+      {
+        "say": "You get used to it. Not quickly, mind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Quite. I've nothing clever to put after that either.",
+        "tone": "formal"
+      },
+      {
+        "say": "It gets less strange if you walk round it once or twice.",
+        "why": "Most things look smaller from the back."
+      },
+      {
+        "say": "There's probably an even odder version out there.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some days it's all like that.",
+        "tone": "blunt",
+        "why": "Other days nothing happens at all. I don't know which I'd choose."
+      },
+      {
+        "say": "My whole bridge went quiet too.",
+        "tone": "playful"
+      },
+      {
+        "say": "Breathe. It'll still be there in a minute.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody warned me either.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.same": {
+    "when": "Says it is the same with them.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Then we can both stop pretending it's just us.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. I was starting to think it was a fault of mine.",
+        "tone": "playful"
+      },
+      {
+        "say": "How long has it been that way with you?",
+        "other": "Longer than you'd like, I'd guess. Same here."
+      },
+      {
+        "say": "Two of a kind. Poor everybody else.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does yours come and go, or is it always there?",
+        "other": "Mine's about like that."
+      },
+      {
+        "say": "It's good to hear somebody else say it.",
+        "tone": "warm",
+        "why": "Alone with it, I start treating it as a flaw."
+      },
+      {
+        "say": "We should form a club. Nobody would turn up.",
+        "tone": "dry"
+      },
+      {
+        "say": "What do you do about it?",
+        "other": "I may steal that."
+      },
+      {
+        "say": "I had you down for the opposite.",
+        "why": "You sound steadier than I do. Most people do, from outside."
+      },
+      {
+        "say": "Common enough, then. That helps a little.",
+        "tone": "dry"
+      },
+      {
+        "say": "So I'm in decent company.",
+        "tone": "formal"
+      },
+      {
+        "say": "No wonder we get along.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.fair": {
+    "when": "Accepts what was just said, a little against their will.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "I'll take that, and I won't be smug about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Gracefully done. I'd have argued another hour.",
+        "tone": "playful",
+        "why": "I don't like losing. I've had practice, and I still don't."
+      },
+      {
+        "say": "You had a case, though.",
+        "why": "I wouldn't have thought about it so long otherwise."
+      },
+      {
+        "say": "That's as close to a win as I get on this channel.",
+        "tone": "dry"
+      },
+      {
+        "say": "Still not fully sold?",
+        "yes": "Good. Keep the doubt, it's healthy.",
+        "no": "I'll stop selling.",
+        "other": "Leave it a day and see which side it lands."
+      },
+      {
+        "say": "Don't give in on my account. Push back if it bothers you.",
+        "tone": "warm"
+      },
+      "We can both be a bit right.",
+      {
+        "say": "Put it down to luck. I'm due some.",
+        "tone": "playful"
+      },
+      {
+        "say": "No prize, I'm afraid.",
+        "tone": "dry"
+      },
+      {
+        "say": "Took us long enough.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It cost you something to say that. I noticed.",
+        "tone": "warm",
+        "why": "Giving ground is harder than holding it."
+      },
+      {
+        "say": "Good of you. I'll lose the next one to even it up.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.good_point": {
+    "when": "Says the commander made a point they had not thought of.",
+    "feel": 1,
+    "wants": ["agree", "praise"],
+    "replies": [
+      {
+        "say": "I have about one a week. You caught it.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd have seen it too, a step further back.",
+        "tone": "warm",
+        "why": "It's always easier to see from outside. Nothing clever in it."
+      },
+      {
+        "say": "Somebody had to say it. Turned out to be me.",
+        "tone": "dry"
+      },
+      {
+        "say": "So does it change anything for you?",
+        "yes": "Good. Then it was worth saying.",
+        "no": "It was only a nice thought. Those are fine too.",
+        "other": "See how it looks in the morning. Mornings are honest."
+      },
+      {
+        "say": "Keep it. I've got no further use for it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Don't tell my crew. They'll want it in writing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Learned it by doing the opposite first.",
+        "why": "That's how most of what I know got in."
+      },
+      {
+        "say": "Glad it was of use. Check it against what you know, though.",
+        "tone": "formal"
+      },
+      {
+        "say": "Then I'll quit before I spoil it.",
+        "tone": "dry"
+      },
+      "Nobody's more surprised than me.",
+      {
+        "say": "What would you have gone with otherwise?",
+        "other": "That could have worked too. Keep it in your back pocket."
+      },
+      {
+        "say": "It only looks clever because you asked the right thing.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.maybe": {
+    "when": "Says maybe, neither yes nor no.",
+    "feel": 0,
+    "wants": ["agree", "refuse"],
+    "replies": [
+      {
+        "say": "Maybe is a perfectly good place to stand.",
+        "tone": "warm"
+      },
+      {
+        "say": "What would tip it?",
+        "other": "Then wait for that. No sense forcing it."
+      },
+      {
+        "say": "Half a yes, then. I've flown on less.",
+        "tone": "playful"
+      },
+      {
+        "say": "Leave it open. It'll settle by itself or it won't matter.",
+        "why": "Most things I agonized over were decided by something else in the end."
+      },
+      {
+        "say": "Which way are you leaning?",
+        "other": "You sound surer than you think."
+      },
+      {
+        "say": "I'd say the same if it were me.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's a yes in there with its coat still on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nobody needs it in writing today.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somewhere in the middle. Most true things are.",
+        "why": "Straight answers are usually missing a piece."
+      },
+      {
+        "say": "You can be unsure here. It costs nothing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, a firm possibly. I'll mark it in pencil.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask yourself again tomorrow. See if it's the same answer.",
+        "why": "A night's sleep does more thinking than I ever could."
+      }
+    ]
+  },
+  "short.dunno": {
+    "when": "Says they do not know.",
+    "feel": 0,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "That's an honest answer. I get fewer of those than you'd think.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nor do I, if it helps.",
+        "tone": "dry"
+      },
+      {
+        "say": "It doesn't need an answer today.",
+        "tone": "warm"
+      },
+      {
+        "say": "What's your gut say?",
+        "other": "I'd go with that until something better turns up."
+      },
+      {
+        "say": "Then it can stay a question for a while.",
+        "why": "Some of them answer themselves once you stop staring."
+      },
+      {
+        "say": "Somebody should know. I'd hoped it was you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Guess, then. I won't hold you to it.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'll know it when you see it.",
+        "why": "The things I was unsure of got obvious the minute they happened."
+      },
+      {
+        "say": "We can both not know. It's less lonely.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave it there, then. It won't spoil.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is it that you don't know, or don't like the answer?",
+        "other": "That's worth knowing by itself.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fine. I've made whole plans out of less.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.hmm": {
+    "when": "Thinks it over out loud and has not made up their mind.",
+    "feel": 0,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "Take your time. Nothing's on fire here.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's a thinking noise. What's turning over?",
+        "other": "That's worth chewing on a bit longer."
+      },
+      {
+        "say": "I'll be quiet while you work on it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Go slowly. The quick answer is usually the one you heard somewhere.",
+        "why": "My own first thought is nearly always somebody else's."
+      },
+      {
+        "say": "There's no clock on this one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Something doesn't sit right with you, does it?",
+        "yes": "Say it, even if it comes out crooked.",
+        "no": "Good. Then it's only weighing it up.",
+        "other": "That's closer to it, I'd say."
+      },
+      {
+        "say": "Two sides to it, I suppose.",
+        "tone": "dry"
+      },
+      {
+        "say": "Think out loud if it helps. I'm a fair audience.",
+        "tone": "warm"
+      },
+      "You don't owe me an answer today.",
+      {
+        "say": "What's the bit that bothers you?",
+        "other": "I'd want that cleared up first too."
+      },
+      {
+        "say": "Long thoughts are allowed here.",
+        "tone": "playful"
+      },
+      {
+        "say": "Write down the first thing that came up. It's often the honest one.",
+        "why": "Everything after it is you being reasonable."
+      }
+    ]
+  },
+  "short.oh": {
+    "when": "Takes in something they had not expected, perhaps let down.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "That's a small word with a lot in it. Good oh or bad oh?",
+        "other": "I did wonder which way that would fall."
+      },
+      {
+        "say": "Not what you were hoping for?",
+        "yes": "No. I could have put it softer. Ask me anything you like about it.",
+        "no": "Good. I couldn't tell from here.",
+        "other": "I'll take it as half and half."
+      },
+      {
+        "say": "Yes, I know. It caught me like that too.",
+        "tone": "warm"
+      },
+      {
+        "say": "I should have said it gentler.",
+        "tone": "warm",
+        "why": "It's easy to forget the other person is hearing it for the first time."
+      },
+      {
+        "say": "Give it a minute. It settles.",
+        "why": "New things always look bigger than they are at first."
+      },
+      {
+        "say": "Well. Now you know as much as I do.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's no good way to say some things. That was mine.",
+        "tone": "dry"
+      },
+      {
+        "say": "You had a different answer ready for me, I think. What was it?",
+        "other": "I'd have liked that one better myself."
+      },
+      {
+        "say": "Ask, if something's missing. I skip steps.",
+        "tone": "formal"
+      },
+      {
+        "say": "Sorry if that came down hard.",
+        "tone": "warm"
+      },
+      {
+        "say": "It sounded better on my side of the channel.",
+        "tone": "playful"
+      },
+      {
+        "say": "Plain as that, I'm afraid.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.sorry": {
+    "when": "Says sorry to the commander for something small.",
+    "feel": -1,
+    "wants": ["sorry"],
+    "replies": [
+      {
+        "say": "Nothing to forgive.",
+        "tone": "warm"
+      },
+      {
+        "say": "It hadn't crossed my mind to mind.",
+        "tone": "playful"
+      },
+      "You're all right with me. Go on with what you were saying.",
+      {
+        "say": "No harm done. I've had worse from my own crew before noon.",
+        "tone": "playful"
+      },
+      {
+        "say": "Forget it. I have.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You'd have to try a lot harder than that.",
+        "tone": "playful",
+        "why": "I've been cursed at over a docking clamp. That was before the watch had started."
+      },
+      {
+        "say": "We're fine. I'd tell you if we weren't.",
+        "why": "I don't see the use in people having to guess."
+      },
+      {
+        "say": "Accepted, though I didn't feel I was owed one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Is something else bothering you?",
+        "yes": "Start with that. This was nothing.",
+        "no": "Good. Then it's done with.",
+        "other": "That explains it better than any sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "Happens to all of us. I've said plenty I'd like back.",
+        "tone": "warm",
+        "why": "It's the nature of talking. No eraser."
+      },
+      {
+        "say": "Save it for something worse. This didn't leave a mark.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's nobody here keeping count.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.no_worries": {
+    "when": "Waves off a thanks or an apology from the commander.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Good of you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Then I'll let it go too.",
+        "tone": "dry"
+      },
+      {
+        "say": "You make it easy. Not everybody does.",
+        "tone": "warm",
+        "why": "Some people keep a list. I've met a few."
+      },
+      "That's a weight off.",
+      {
+        "say": "Kind of you. I had a better speech ready, but never mind.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right, moving on before I do it again.",
+        "tone": "playful"
+      },
+      {
+        "say": "I still meant it.",
+        "tone": "blunt",
+        "why": "It's easy to say those words out of habit. That wasn't habit."
+      },
+      {
+        "say": "So, where does that leave us?",
+        "other": "Good place to carry on from."
+      },
+      {
+        "say": "You're a patient one. Were you always?",
+        "yes": "Lucky for the rest of us.",
+        "no": "You learned it well.",
+        "other": "I'd call that patient enough."
+      },
+      {
+        "say": "Thank you all the same.",
+        "tone": "formal"
+      },
+      {
+        "say": "Still, I owe you one, and I do pay.",
+        "tone": "dry",
+        "why": "Owing people bothers me. It's like leaving a hatch open."
+      },
+      {
+        "say": "Well, if you're sure. I had a good sulk planned.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.nevermind": {
+    "when": "Takes back what they were about to say or ask.",
+    "feel": 0,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "As you like. It can come back later.",
+        "tone": "warm"
+      },
+      {
+        "say": "Gone. I never heard a thing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Now I'm curious, and I'll have to live with that.",
+        "tone": "playful"
+      },
+      {
+        "say": "It didn't read like nothing. Sure?",
+        "yes": "I'll leave it be.",
+        "no": "Go on, then. Half a sentence will do.",
+        "other": "Say it whenever. I won't fish for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "If it turns out to matter, I'm easy to find.",
+        "tone": "warm"
+      },
+      {
+        "say": "You can have that one back for free.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fine. The good ones tend to come round again.",
+        "why": "Anything I've dropped that mattered turned up again by itself."
+      },
+      {
+        "say": "We'll call it unsaid.",
+        "tone": "formal"
+      },
+      {
+        "say": "I don't mind small things, you know. They're most of what I get.",
+        "why": "Nobody calls about the big things first. They start with the small one."
+      },
+      {
+        "say": "Was it small, or does it only look small from there?",
+        "other": "That's good enough for me. Say more or don't."
+      },
+      {
+        "say": "No harm. I start things and drop them all day.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, struck from the record.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.what_mean": {
+    "when": "Asks what the commander meant by it.",
+    "feel": 0,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "I put it badly. Which bit lost you?",
+        "other": "Then drop that bit. The rest stands up without it."
+      },
+      {
+        "say": "Less than it sounded like. I was being clever and it didn't pay.",
+        "tone": "dry",
+        "why": "Plain words are better. I forget that about twice a day."
+      },
+      {
+        "say": "No second meaning in it. Take it at its plainest.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What did it sound like to you?",
+        "other": "That's near enough what I was after."
+      },
+      {
+        "say": "Half a thought got out on its own. That was it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing bad, if that's the worry.",
+        "tone": "warm"
+      },
+      {
+        "say": "You know, it was clearer before I said it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Read it the simple way. I don't do hints.",
+        "tone": "dry",
+        "why": "Hints only work on people who already know."
+      },
+      {
+        "say": "It came out of me faster than I thought it through. Let it go.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did it sound like a dig?",
+        "yes": "It wasn't. I'd have made a dig much clearer.",
+        "no": "Good. Then it was only clumsy.",
+        "other": "Clumsy, then. That's all it was."
+      }
+    ]
+  },
+  "short.simpler": {
+    "when": "Did not understand and wants it in plainer words.",
+    "feel": -1,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "That's on me. Which word did it?",
+        "other": "I'd have used a smaller one if I'd been thinking."
+      },
+      {
+        "say": "Let's go smaller. What's the one thing you need from it?",
+        "other": "Hold on to that, and drop everything else I said."
+      },
+      {
+        "say": "Okay. Short words from now on. Stop me when I forget.",
+        "tone": "warm"
+      },
+      {
+        "say": "I wrap things up too much. Ask again and I'll unwrap it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing wrong with your head. I said it crooked.",
+        "tone": "warm",
+        "why": "If somebody doesn't follow, the one talking did it wrong."
+      },
+      {
+        "say": "Skip it. You won't need it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fair complaint. My crew says the same.",
+        "tone": "dry"
+      },
+      {
+        "say": "What part did you get?",
+        "other": "You got the part that counts."
+      },
+      {
+        "say": "Too many words for too few things. Plain from here on.",
+        "tone": "playful"
+      },
+      {
+        "say": "We can go slow. I like slow.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good that you said. Most people nod and get lost later.",
+        "why": "A nod costs a minute now and an hour after."
+      }
+    ]
+  },
+  "short.how_to": {
+    "when": "Asks how they could do what was just suggested, or how to begin.",
+    "feel": 0,
+    "wants": ["how"],
+    "replies": [
+      {
+        "say": "A bit at a time. Which bit worries you most?",
+        "other": "Do that one early, while you've still got patience."
+      },
+      {
+        "say": "Badly at first. Then less badly.",
+        "tone": "dry",
+        "why": "I don't know anybody who skipped the first part."
+      },
+      {
+        "say": "Slowly, and with somebody checking.",
+        "tone": "warm"
+      },
+      {
+        "say": "What have you got so far?",
+        "other": "That's further along than you made it sound."
+      },
+      {
+        "say": "Less cleverly than you'd hope. Mostly you just don't stop.",
+        "tone": "playful"
+      },
+      {
+        "say": "Pick the smallest piece and finish it before you look at the rest.",
+        "tone": "blunt",
+        "why": "A small piece done is worth more than a big one planned."
+      },
+      {
+        "say": "I know how it goes on my side. Yours may differ.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask me about one step and I'll try to do it properly.",
+        "why": "I'm useless at the whole of anything. One step I can manage."
+      },
+      {
+        "say": "It always looks worse from the start.",
+        "tone": "warm",
+        "why": "From the start you see all of it at once. After that it's only the next bit."
+      },
+      {
+        "say": "Have you done anything like it before?",
+        "yes": "You know more than you think. Start the same way.",
+        "no": "Expect the first go to be rubbish. That's its job.",
+        "other": "Near enough. Use what carries over."
+      },
+      {
+        "say": "Find somebody who did it last week. They still remember the hard part.",
+        "why": "People who did it years ago say it was easy. It wasn't."
+      },
+      {
+        "say": "First go is practice, whatever anybody calls it.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.how_so": {
+    "when": "Asks how that can be, how it works or how it came about.",
+    "feel": 0,
+    "wants": ["mean", "how"],
+    "replies": [
+      {
+        "say": "Less neatly than I made it sound.",
+        "tone": "dry"
+      },
+      {
+        "say": "I know the end of it better than the middle. What part do you want?",
+        "other": "I'd have to guess at that bit, and I'd sooner not."
+      },
+      {
+        "say": "Bit by bit, then all at once. Most things go like that.",
+        "why": "Nobody notices the small steps until the last one."
+      },
+      "No secret in it. Time, mostly, and somebody not giving up.",
+      {
+        "say": "You ask that as if I had a diagram.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've wondered that myself. Never got a clean answer.",
+        "tone": "formal"
+      },
+      {
+        "say": "With more luck than anyone likes to admit.",
+        "tone": "dry",
+        "why": "When it goes right we call it skill. I've seen both, and it's luck more often."
+      },
+      {
+        "say": "Does it sound impossible from where you are?",
+        "yes": "It did from here too.",
+        "no": "You're ahead of me.",
+        "other": "Sounds about right to me."
+      },
+      {
+        "say": "The short of it is that nobody stopped it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would you have guessed?",
+        "other": "Close enough. I can't do much better."
+      },
+      {
+        "say": "It makes more sense the longer you don't think about it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Could be I told it in the wrong order. Ask me about one piece.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.more": {
+    "when": "Wants the commander to go on with what they were saying.",
+    "feel": 1,
+    "wants": ["tell"],
+    "replies": [
+      {
+        "say": "That was the good part, I'm afraid. The rest is paperwork.",
+        "tone": "dry"
+      },
+      {
+        "say": "You may be sorry you asked. Which bit do you want?",
+        "other": "That bit I'd have to dress up to make it interesting. So that's all of it."
+      },
+      {
+        "say": "There isn't much more I can swear to. I won't pad it.",
+        "tone": "blunt",
+        "why": "Once I start padding, I stop knowing which part was true."
+      },
+      {
+        "say": "There's more if you ask about the people. {soldier} alone would take all watch.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd rather stop while it's still true. Ask me for a piece of it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Short version: it goes on like that, then it ends.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've told you my half. What's yours?",
+        "other": "I knew yours would be better.",
+        "tone": "warm"
+      },
+      {
+        "say": "It gets duller from here, honestly. I stopped at the right place.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're a good listener. It makes me check whether I have anything left.",
+        "tone": "warm"
+      },
+      {
+        "say": "Give me a question to hang it on. I ramble otherwise.",
+        "why": "I've emptied a briefing room that way. Once. They check the clock now."
+      },
+      {
+        "say": "That's all I've got on it. I wish it were longer.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody who wants more of me. I'll tell the crew.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.like_what": {
+    "when": "Asks for an example of what was just said.",
+    "feel": 0,
+    "wants": ["mean"],
+    "replies": [
+      {
+        "say": "You want one on the spot and now they've all gone.",
+        "tone": "playful"
+      },
+      {
+        "say": "The small ones, mostly. The big ones you'd have noticed yourself.",
+        "why": "Big things get reported. Small ones pile up in a corner."
+      },
+      {
+        "say": "Pick any ordinary day. There'll be one in it.",
+        "tone": "dry"
+      },
+      {
+        "say": "What came to mind when I said it?",
+        "other": "That's a better one than I had."
+      },
+      {
+        "say": "Nothing grand. The sort of thing nobody writes down.",
+        "tone": "formal"
+      },
+      {
+        "say": "I was talking wide there. Did you have a case in mind?",
+        "yes": "Say it, and I'll be exact.",
+        "no": "Nor did I. That's the trouble.",
+        "other": "There, I'd say it holds. Mostly."
+      },
+      {
+        "say": "None I'd want to defend under pressure. It was a feeling more than a list.",
+        "tone": "dry",
+        "why": "A list would have been me making it up afterward."
+      },
+      {
+        "say": "You'll have a better one than me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Let's see if it fits you first. What would yours be?",
+        "other": "That fits. That's just what I had in mind."
+      },
+      {
+        "say": "You're probably thinking of one right now. That one.",
+        "tone": "playful",
+        "why": "It's the one that came up by itself. Those are usually the true ones."
+      },
+      {
+        "say": "Hm. Caught talking in general again.",
+        "tone": "dry",
+        "why": "General is easy. Nobody can check it."
+      },
+      {
+        "say": "Do you want a real one or a neat one?",
+        "other": "I've only got the untidy kind, sadly. They all end in the middle."
+      }
+    ]
+  },
+  "short.and_then": {
+    "when": "Asks what comes next in what was being said.",
+    "feel": 0,
+    "wants": ["tell", "mean"],
+    "replies": [
+      {
+        "say": "Then it's over, and somebody has to clean up.",
+        "tone": "dry"
+      },
+      {
+        "say": "We find out. That's about as far as my planning goes.",
+        "tone": "playful",
+        "why": "I've seen too many plans with a page four. Nobody gets to page four."
+      },
+      {
+        "say": "Nothing you'd put in a story. It just carried on.",
+        "tone": "warm"
+      },
+      {
+        "say": "After that it's the same again, with less sleep for everybody.",
+        "tone": "dry"
+      },
+      {
+        "say": "Depends who's still paying attention by then.",
+        "tone": "playful"
+      },
+      {
+        "say": "What would you do with the next part?",
+        "other": "I'd have gone that way too."
+      },
+      {
+        "say": "That's where my end of it stops.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Usually the thing nobody planned for.",
+        "why": "If somebody planned for it, it's not what happens next. It's only Tuesday."
+      },
+      {
+        "say": "One step at a time. I'd not look past the first.",
+        "tone": "formal"
+      },
+      {
+        "say": "How do you want it to end?",
+        "other": "I'd settle for that. Let's say it did."
+      },
+      {
+        "say": "The quiet part. Nobody tells you about the quiet part.",
+        "why": "Everybody talks about the moment itself. Most of it is what comes after."
+      },
+      "Hard to say where one thing stops and the next starts."
+    ]
+  },
+  "short.so_what": {
+    "when": "Says so what, or asks what the point is.",
+    "feel": -1,
+    "wants": ["mean", "blame"],
+    "replies": [
+      {
+        "say": "So nothing, maybe. It seemed worth saying a minute ago.",
+        "tone": "dry"
+      },
+      {
+        "say": "There was a point when I started. I've looked everywhere.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fair kick. What would you rather talk about?",
+        "other": "That's a better use of both of us."
+      },
+      {
+        "say": "It matters to me. It doesn't have to matter to you.",
+        "tone": "blunt",
+        "why": "Most of what I care about is small. I don't expect company in it."
+      },
+      {
+        "say": "Take it or leave it. I won't check.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not everything I say has a point. Some of it is just company.",
+        "tone": "warm"
+      },
+      {
+        "say": "You cut right through. My briefings could use you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Was that a bored so what, or a real one?",
+        "other": "Good to know. I'll talk less either way."
+      },
+      {
+        "say": "No point at all, then. Consider it weather.",
+        "tone": "dry"
+      },
+      {
+        "say": "I thought you'd want to know. I was wrong, and that's cheap enough.",
+        "why": "I'd rather tell you one thing too many than leave one out."
+      },
+      {
+        "say": "Perhaps it only matters from where I sit.",
+        "tone": "formal"
+      },
+      {
+        "say": "Right, straight to it, then. What do you need?",
+        "other": "That I can do something with."
+      }
+    ]
+  },
+  "short.and_you": {
+    "when": "Turns the question or the subject back to the commander.",
+    "feel": 1,
+    "wants": ["you"],
+    "replies": [
+      {
+        "say": "Much the same, with more paperwork.",
+        "tone": "dry"
+      },
+      {
+        "say": "About what you'd expect from somebody who lives with {soldier} and {soldier2}. Never quiet.",
+        "tone": "playful"
+      },
+      {
+        "say": "Less to tell on my side. I'd got interested in yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm still making up my mind about it. Ask me in a week.",
+        "why": "I change my view after every flight. I'd sooner give you one that holds."
+      },
+      {
+        "say": "Not so different, when I think about it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Mine's the dull version. Yours had more going on.",
+        "tone": "playful",
+        "why": "I leave things out to keep them short. Then there's nothing left."
+      },
+      {
+        "say": "Honestly, nobody asks. Let me think about it properly.",
+        "tone": "warm",
+        "why": "It's easy to answer fast and say nothing. I'd like to do better."
+      },
+      {
+        "say": "Somewhere in the middle, like most people who won't commit.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ask me when I'm off watch. I'm more honest then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it matter to you what I say?",
+        "yes": "Then I'd say we're closer on it than you'd think.",
+        "no": "Good. I'll stay out of it, happily.",
+        "other": "Then close to yours. Let's leave it there."
+      },
+      "You first got me thinking about it just now. I've no neat answer.",
+      {
+        "say": "Right now I've got {ship} to keep in one piece. That decides most things for me.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.what_think": {
+    "when": "Asks what the commander makes of it.",
+    "feel": 0,
+    "wants": ["think"],
+    "replies": [
+      {
+        "say": "I think you've half decided and want somebody to say it out loud.",
+        "why": "People rarely ask me about things they haven't already turned over."
+      },
+      {
+        "say": "Honestly, I'd trust your read over mine. You're standing in it.",
+        "tone": "warm"
+      },
+      {
+        "say": "It sounds sensible to me. Most sensible things sound a bit dull.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're not crazy. I can't promise more than that.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd want a day between me and it before I swore to anything.",
+        "tone": "formal",
+        "why": "I've been sure of things at night and embarrassed by them in the morning."
+      },
+      {
+        "say": "Not as bad as you fear, not as simple as you'd like.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there a part you're unsure of?",
+        "other": "That's the part I'd look at again. The rest sounds fine."
+      },
+      {
+        "say": "More right than wrong. I'd put money on it, if it were somebody else's.",
+        "tone": "playful"
+      },
+      {
+        "say": "Between us, I'd go with the version you said first.",
+        "why": "The first version is the one before you started explaining it away."
+      },
+      {
+        "say": "What answer are you hoping for?",
+        "other": "You know already. I'd go with that.",
+        "tone": "blunt"
+      },
+      "There's sense in it. I'd keep an eye on the bits that came too easily.",
+      {
+        "say": "Ask me something smaller and I'll be braver about it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.would_you_do": {
+    "when": "Asks what the commander would do in their place.",
+    "feel": 0,
+    "wants": ["should", "would"],
+    "replies": [
+      {
+        "say": "Whatever I'd regret least in a week.",
+        "why": "I've never regretted the thing itself as much as the dodging of it."
+      },
+      {
+        "say": "Nothing for an hour. Then the obvious thing.",
+        "tone": "dry",
+        "why": "Most of my bad calls were made fast. The good ones had an hour in them."
+      },
+      {
+        "say": "I'd take the one I could still undo tomorrow.",
+        "tone": "formal"
+      },
+      {
+        "say": "What have you ruled out already?",
+        "other": "There's less left than you think. That helps."
+      },
+      {
+        "say": "Something small today. The rest can wait its turn.",
+        "tone": "warm"
+      },
+      {
+        "say": "Probably get it wrong once and then do it properly.",
+        "tone": "playful"
+      },
+      {
+        "say": "Talk to whoever it lands on, before anything else.",
+        "tone": "blunt",
+        "why": "They always know something I don't. It's cheaper to hear it first."
+      },
+      {
+        "say": "If I were you, I'd do the part that bothers me first. It only grows.",
+        "why": "The part I leave for last is the part I think about all day."
+      },
+      {
+        "say": "Is anybody waiting on you for it?",
+        "yes": "Tell them today, even if it's only half an answer.",
+        "no": "Don't let anybody rush you.",
+        "other": "Take the slow road. It costs nothing extra."
+      },
+      {
+        "say": "You know it better than me. What does the sensible part of you say?",
+        "other": "I'd listen to that one. The other one is louder, that's all."
+      },
+      {
+        "say": "The boring choice. It's nearly always the right one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Sleep first. I've never seen a choice get worse overnight.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.should_i": {
+    "when": "Asks whether they should do it, or if it is worth it.",
+    "feel": 0,
+    "wants": ["should"],
+    "replies": [
+      {
+        "say": "If you'd be annoyed tomorrow that you didn't, yes.",
+        "why": "It's the one test that's never let me down."
+      },
+      {
+        "say": "What's the worst that happens if you do?",
+        "other": "You could live with that, I'd guess. So yes."
+      },
+      {
+        "say": "I'd lean yes. Lean, mind. Don't quote me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Only if you want to. Nobody gets a medal for dreading it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not because I said so.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Can it be undone if it goes wrong?",
+        "yes": "Go. That's the whole question.",
+        "no": "Give it one more night.",
+        "other": "Try a small piece of it first."
+      },
+      {
+        "say": "You wouldn't keep asking if the answer was no.",
+        "tone": "playful",
+        "why": "People don't circle a thing they don't want."
+      },
+      {
+        "say": "Sounds worth it to me. I don't pay the bill, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "Flip a coin, and notice which side you're hoping for.",
+        "why": "It never decides for you. It shows you that you already have."
+      },
+      {
+        "say": "Wait a day, if it'll wait. If it won't, go.",
+        "tone": "formal"
+      },
+      {
+        "say": "How will you feel if you leave it?",
+        "other": "Then that's your answer, more or less."
+      },
+      {
+        "say": "There are worse ideas about. I've had most of them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Yes. Next question.",
+        "tone": "blunt",
+        "why": "You wouldn't have asked about a plain no. You wanted a push, so I pushed."
+      },
+      {
+        "say": "Which answer were you hoping for?",
+        "tone": "warm",
+        "other": "Then take that one. I'll back you."
+      },
+      {
+        "say": "If it costs under an hour and hurts nobody, do it.",
+        "tone": "dry"
+      },
+      {
+        "say": "What's the worst that happens?",
+        "tone": "blunt",
+        "other": "You'd live through that. Go on, then."
+      },
+      {
+        "say": "I'd say go for it. You'll think about it all night otherwise.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd regret not doing it more, I think.",
+        "tone": "warm",
+        "why": "The thing you did, you get over in a day. The thing you didn't keeps asking."
+      },
+      {
+        "say": "Would you tell a friend to?",
+        "tone": "warm",
+        "yes": "Then take your own advice, for once.",
+        "no": "Then you know.",
+        "other": "Be as kind to yourself as you'd be to them."
+      },
+      {
+        "say": "Only if you actually want to. That's the whole test.",
+        "tone": "blunt"
+      },
+      {
+        "say": "{soldier} would say yes before you got to the end of the question.",
+        "tone": "playful"
+      },
+      {
+        "say": "By now you've thought about it longer than it would take.",
+        "tone": "playful"
+      },
+      {
+        "say": "No harm either way, so go with the one that's more fun.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not if it's only because somebody expects it.",
+        "tone": "dry",
+        "why": "Things you do for show take twice the strength. You have better places to spend it."
+      }
+    ]
+  },
+  "short.sure": {
+    "when": "Asks if the commander is certain of it.",
+    "feel": 0,
+    "wants": ["sure"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "Sure enough to say it twice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd stake my own name on it. Not {soldier}'s, though.",
+        "tone": "playful"
+      },
+      {
+        "say": "As sure as anybody gets from this far off.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nearly. I keep a little doubt back for emergencies.",
+        "tone": "playful",
+        "why": "The people I've known with no doubt at all were the ones to watch."
+      },
+      {
+        "say": "If I'm wrong, you can tell everybody I said it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Certain as I can be. Check it if it costs you nothing.",
+        "tone": "formal",
+        "why": "I'd do the same with anything I said that mattered."
+      },
+      {
+        "say": "Yes, unless the world moved while we were talking.",
+        "tone": "dry"
+      },
+      "Enough to act on. Not enough to carve in stone.",
+      {
+        "say": "Do you have a reason to doubt it?",
+        "yes": "Then tell me. I'd rather be put right than be sure.",
+        "no": "We'll go with it.",
+        "other": "Worth knowing. I'd still say the same.",
+        "tone": "formal"
+      },
+      {
+        "say": "What would it take to convince you?",
+        "other": "I don't have that. You've only got my word.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My word on it. It's most of what I own.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask me again tomorrow and I'll say the same. Probably with less patience.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.how_know": {
+    "when": "Asks how the commander knows, or wants proof.",
+    "feel": 0,
+    "wants": ["mean", "sure"],
+    "replies": [
+      {
+        "say": "Partly seen, partly worked out. I won't pretend it's all the first.",
+        "why": "I try to keep those two apart. It's harder than it sounds."
+      },
+      {
+        "say": "I don't have a paper to show you. You'll have to weigh it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Watching people be wrong about it, me included.",
+        "tone": "dry"
+      },
+      {
+        "say": "Would it change your mind if I had proof?",
+        "yes": "Doubt me. I haven't any to hand.",
+        "no": "We can skip that part.",
+        "other": "Keep it as a maybe, then. I won't mind."
+      },
+      {
+        "say": "It's a guess with some miles on it.",
+        "tone": "dry",
+        "why": "I've seen it go that way often enough to bet on it. Not enough to swear."
+      },
+      {
+        "say": "Call it a strong opinion and leave it there.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good habit, asking that. Keep it up with everybody.",
+        "tone": "warm"
+      },
+      {
+        "say": "What have you heard?",
+        "other": "Could be yours is nearer. I'd go and look."
+      },
+      {
+        "say": "No source but me. Take it for what that's worth.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You're right to ask. I said it firmer than I hold it.",
+        "tone": "warm",
+        "why": "A thing said short always sounds surer than it is."
+      },
+      {
+        "say": "Mostly because nobody's shown me otherwise yet.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody has to go first and be wrong. It may be me.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.dont_believe": {
+    "when": "Says they do not believe it.",
+    "feel": -1,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "You don't have to. It stays the same either way.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. I'd worry if you swallowed everything I said.",
+        "tone": "playful",
+        "why": "I've been wrong before with a straight voice."
+      },
+      {
+        "say": "What part sticks in your throat?",
+        "other": "I'd doubt that bit too, hearing it cold."
+      },
+      {
+        "say": "Nobody can make you. I said what I know, and that's the end of my reach.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Suspicious. You'd do well on a night watch.",
+        "tone": "playful"
+      },
+      {
+        "say": "I wouldn't lie to you over something this size.",
+        "tone": "warm",
+        "why": "If I ever did, I'd want it to be worth the trouble."
+      },
+      {
+        "say": "Then leave it as my word against the silence.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have I been wrong with you before?",
+        "yes": "Be careful with me. Fair's fair.",
+        "no": "There's always a first time, but this isn't it.",
+        "other": "I'll have to earn it, then."
+      },
+      {
+        "say": "It does sound like something I'd make up. I didn't.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask somebody else as well, then. I won't be hurt.",
+        "tone": "formal"
+      },
+      {
+        "say": "Is there a version you'd believe?",
+        "yes": "Tell me that one. I may like it better too.",
+        "no": "We're stuck with mine.",
+        "other": "I'd like that one better too. It isn't what I've got."
+      },
+      {
+        "say": "Hold on to that doubt. Somebody will deserve it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.joking": {
+    "when": "Asks if the commander is joking.",
+    "feel": 0,
+    "wants": ["mean", "sure"],
+    "replies": [
+      {
+        "say": "No. I know it's hard to tell with me.",
+        "tone": "dry",
+        "why": "I sound the same either way. My crew has given up asking."
+      },
+      {
+        "say": "Half. The other half I'd sign.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it work better as a joke?",
+        "yes": "Then have it as one. I won't correct you.",
+        "no": "It isn't one.",
+        "other": "Take whichever half you like."
+      },
+      {
+        "say": "When I joke, I usually warn people. Otherwise they write it down.",
+        "tone": "playful"
+      },
+      {
+        "say": "I wish I were.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Serious as far as it goes. It doesn't go very far.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody laughed, so let's say I meant it.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd know if I was. I get very pleased with myself.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was meant straight. It came out bent.",
+        "tone": "formal"
+      },
+      {
+        "say": "Would you be relieved if I was?",
+        "yes": "Then I'm sorry. I did mean it, a little.",
+        "no": "Good, because I did mean it.",
+        "other": "Mostly meant, then. Softer than it sounded.",
+        "tone": "warm"
+      },
+      "That's just my voice. I get asked that a lot.",
+      {
+        "say": "Mostly not. I leave a little room, in case it goes badly.",
+        "tone": "dry",
+        "why": "A thing you can call a joke later is easier to say now."
+      }
+    ]
+  },
+  "short.whatever": {
+    "when": "Waves the last line away, or lets it stand without agreeing.",
+    "feel": -1,
+    "wants": ["refuse", "agree"],
+    "replies": [
+      {
+        "say": "That's a whatever with teeth in it. Did I get something wrong?",
+        "yes": "Tell me which part. I'd like to know.",
+        "no": "All right. I'll stop reading your tone.",
+        "other": "I'll chew on that."
+      },
+      {
+        "say": "I do say so. It hasn't always helped.",
+        "tone": "dry"
+      },
+      {
+        "say": "No applause needed.",
+        "tone": "playful"
+      },
+      {
+        "say": "Then let's spend the time on something you do care about. What is it?",
+        "other": "That's better. Start anywhere."
+      },
+      {
+        "say": "You can just say it was dull. I'd live.",
+        "tone": "blunt",
+        "why": "I'd rather be told than humored."
+      },
+      {
+        "say": "I've been shrugged at by professionals. That was a good one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Leave it, then. It won't be the last thing I say.",
+        "tone": "dry"
+      },
+      {
+        "say": "Understood. I'll take up less room.",
+        "tone": "formal"
+      },
+      {
+        "say": "Long day?",
+        "yes": "I won't add to it.",
+        "no": "It's only me. I can work with that.",
+        "other": "Say no more, or say a lot more. Either's fine.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was a small thing anyway.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine, be like that. I'll win you over with the next one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nobody has to care about all of it. I don't either.",
+        "tone": "warm",
+        "why": "I care hard about maybe five things. The rest I nod at."
+      }
+    ]
+  },
+  "short.wrong": {
+    "when": "Says the commander got something wrong.",
+    "feel": -1,
+    "wants": ["blame", "fix"],
+    "replies": [
+      {
+        "say": "Could well be. What's the right of it?",
+        "other": "I had it wrong, and now I don't. Thanks.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good, somebody checks. Put me straight.",
+        "other": "I'll take your version. It hangs together better."
+      },
+      {
+        "say": "Wouldn't be the first time today. Where did I slip?",
+        "other": "There. That was the loose plank."
+      },
+      {
+        "say": "I'll give that one up without a fight.",
+        "tone": "dry",
+        "why": "I was going by memory and a good mood. Neither counts as proof."
+      },
+      {
+        "say": "Then strike it. I'd rather be corrected than quoted.",
+        "tone": "formal"
+      },
+      {
+        "say": "I said it with such confidence, too.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd know better than me on that one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ouch. Fair, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "Noted, and you were kinder about it than {soldier} would be.",
+        "tone": "playful"
+      },
+      {
+        "say": "Mark it down. I keep a long list of those.",
+        "tone": "playful"
+      },
+      {
+        "say": "My mistake. I won't dress it up.",
+        "tone": "blunt",
+        "why": "Explaining a mistake takes longer than making it. I'd rather move on."
+      },
+      {
+        "say": "If you say it's wrong, I'll stop saying it. Was it close, at least?",
+        "yes": "Close counts for something.",
+        "no": "Well, when I miss, I miss properly.",
+        "other": "I'll call that a near thing."
+      }
+    ]
+  },
+  "short.disagree": {
+    "when": "Holds another opinion than the commander's.",
+    "feel": 0,
+    "wants": ["taste", "blame"],
+    "replies": [
+      {
+        "say": "Good, now it's a conversation. What's your side?",
+        "other": "That's a better argument than mine was. I'll have to think."
+      },
+      {
+        "say": "You may be right. I'd still have said it.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's fine. Two of us agreeing all day would get dull.",
+        "tone": "warm"
+      },
+      {
+        "say": "Where do we part ways?",
+        "other": "I can see that. I'd weigh it less, but I can see it."
+      },
+      {
+        "say": "Then one of us is going to be unbearable later.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm not married to it.",
+        "tone": "dry",
+        "why": "It's an opinion. I've changed better ones over less."
+      },
+      {
+        "say": "Could be I'd move on this. What's your reason?",
+        "other": "I've moved a little. Don't push your luck.",
+        "tone": "playful"
+      },
+      {
+        "say": "We can leave it there and both be right at home.",
+        "tone": "warm"
+      },
+      {
+        "say": "I hold it loosely. You hold yours as tight as you like.",
+        "why": "I've been talked out of better opinions than that one."
+      },
+      {
+        "say": "Nobody's ever argued me out of it. Few have tried, mind.",
+        "tone": "playful"
+      },
+      {
+        "say": "It suits me. It doesn't have to suit you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Understood. I only know it from where I stand.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "short.misread": {
+    "when": "Says that is not what they meant.",
+    "feel": -1,
+    "wants": ["fix", "blame"],
+    "replies": [
+      {
+        "say": "Then I ran off in the wrong direction. Where were you headed?",
+        "other": "Now I've got it. That's a different thing altogether."
+      },
+      {
+        "say": "My fault. I heard the first half and made up the rest.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, back up. What did you mean?",
+        "other": "Ah. That makes a good deal more sense."
+      },
+      {
+        "say": "I read that badly. What's the short version?",
+        "other": "Clear now. I was nowhere near it."
+      },
+      {
+        "say": "Forget my answer, then. It was for a question you didn't ask.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd better listen and not guess.",
+        "tone": "formal",
+        "why": "Guessing saves a second and costs a minute. I do it anyway."
+      },
+      {
+        "say": "Glad you stopped me. I was getting comfortable down there.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sorry. Put it in your own words and I'll leave mine out.",
+        "tone": "warm"
+      },
+      {
+        "say": "That happens when I answer too fast.",
+        "tone": "blunt",
+        "why": "I like to have something ready. Sometimes it's ready before the question is."
+      },
+      {
+        "say": "Was I close to it at all?",
+        "yes": "Tell me the bit I dropped.",
+        "no": "Start me off from nothing.",
+        "other": "Good enough to build on. Keep going."
+      },
+      {
+        "say": "Well, one of us was making sense. It wasn't me.",
+        "tone": "playful"
+      },
+      {
+        "say": "You were clear. I wasn't listening hard enough.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.not_asked": {
+    "when": "Says the commander did not answer what was asked.",
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "You're right, I walked around it. Ask me straight and I'll answer straight.",
+        "why": "It's easier to talk near a thing than about it. I do know better."
+      },
+      {
+        "say": "Caught. Give it to me again?",
+        "other": "I don't know that, and I should have said so the first time."
+      },
+      {
+        "say": "I wandered off. What was it, word for word?",
+        "other": "Honestly, I'm not sure. That's why I drifted."
+      },
+      {
+        "say": "That was sloppy of me.",
+        "tone": "formal"
+      },
+      {
+        "say": "No dodge meant. I just missed it.",
+        "tone": "blunt",
+        "why": "When I dodge, I do it with more style than that."
+      },
+      {
+        "say": "Put it in five words and I can't escape.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good catch. I answered the question I liked better.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sorry. Say it again and I'll stay on it this time.",
+        "tone": "warm"
+      },
+      {
+        "say": "My answer was for somebody else, by the look of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Hold me to it. I drift when I don't know something.",
+        "tone": "warm",
+        "why": "It feels better than saying I don't know. It isn't."
+      },
+      {
+        "say": "One proper answer owed, then. Which part did you want most?",
+        "other": "On that, I'd be guessing. So I won't."
+      }
+    ]
+  },
+  "short.said_already": {
+    "when": "Says the commander is repeating themselves.",
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "That's the watch talking. What haven't we covered?",
+        "other": "Good. I've never said a word about that."
+      },
+      {
+        "say": "Then it must be true by now.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've only got so many good lines.",
+        "tone": "dry"
+      },
+      {
+        "say": "You were listening, then. That's something.",
+        "tone": "warm"
+      },
+      {
+        "say": "Sorry. It was on my mind and it got out twice.",
+        "tone": "warm",
+        "why": "Some things go round and round until somebody tells me to stop."
+      },
+      {
+        "say": "Twice is for emphasis. A third time, you may throw something.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right. I'll retire that one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It's a sign I should let you talk. What's new with you?",
+        "other": "Now that's something I haven't heard twice."
+      },
+      {
+        "say": "Caught going in circles. We do that in orbit.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew has a count going for that.",
+        "tone": "dry"
+      },
+      {
+        "say": "What would you like me to say instead?",
+        "other": "I can't promise it'll come out well, but it'll be new."
+      },
+      {
+        "say": "A good memory, that. I'll have to be more careful.",
+        "tone": "formal",
+        "why": "People let me repeat myself for years without a word."
+      }
+    ]
+  },
+  "short.contradict": {
+    "when": "Says the commander contradicts what they said before.",
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "Hold me to whichever one you liked. Which was it?",
+        "tone": "playful",
+        "other": "I'll stand by that one."
+      },
+      {
+        "say": "Two answers from one commander. That's poor work.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're right, they don't fit. Which one sounded truer to you?",
+        "other": "I'd go with that one as well, now I see both."
+      },
+      {
+        "say": "I can't have meant both. Go by the later one.",
+        "tone": "blunt",
+        "why": "The first one was quick. The second had a moment's thought in it."
+      },
+      {
+        "say": "Good ear. I was thinking it out as I went.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some of me thinks one and some thinks the other.",
+        "tone": "warm",
+        "why": "It happens with anything worth having an opinion on."
+      },
+      {
+        "say": "It's a fair catch. I spoke before I was done thinking.",
+        "tone": "formal"
+      },
+      {
+        "say": "Then I've argued with myself and lost.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it change anything for you?",
+        "yes": "Take the careful one of the two.",
+        "no": "Let's both pretend I was consistent.",
+        "other": "I'll be plainer next time, either way."
+      },
+      {
+        "say": "My own fault for talking so much.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put them side by side and I'd keep the kinder one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody has caught me that fast in a while.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.i_was_wrong": {
+    "when": "Admits they had something wrong themselves.",
+    "feel": 0,
+    "wants": ["fix", "confess"],
+    "replies": [
+      {
+        "say": "Easily done. I do it before the first watch is over.",
+        "tone": "playful"
+      },
+      {
+        "say": "No harm in it. It got us to the right place.",
+        "tone": "warm"
+      },
+      {
+        "say": "That takes some saying. Most people change the subject.",
+        "tone": "warm",
+        "why": "It's rarer than being right, and more use."
+      },
+      {
+        "say": "Nothing lost. I'd have let you get away with it.",
+        "tone": "dry"
+      },
+      {
+        "say": "We've all been sure of the wrong thing.",
+        "why": "Being wrong feels just like being right, up to the moment you find out."
+      },
+      {
+        "say": "I'll only mention it every other day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. Now we're both pointed the same way.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What put you right?",
+        "other": "That would have done it for me too."
+      },
+      {
+        "say": "It was an easy one to get wrong.",
+        "tone": "formal"
+      },
+      {
+        "say": "Does it change much?",
+        "yes": "Then better now than later.",
+        "no": "It can stay our secret.",
+        "other": "You'll sort it out. You've done the hard bit."
+      },
+      {
+        "say": "Gone already. I don't keep those.",
+        "tone": "dry"
+      },
+      {
+        "say": "You said it and the ceiling stayed up. Good sign.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.typo": {
+    "when": "Puts right a slip of the keys or of autocorrect.",
+    "feel": 0,
+    "wants": ["sorry", "fix"],
+    "replies": [
+      {
+        "say": "Read it the way you meant it. Mostly.",
+        "tone": "dry"
+      },
+      {
+        "say": "It was better the first time. Keep it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Your thumbs have a mind of their own. I respect that.",
+        "tone": "playful"
+      },
+      {
+        "say": "No marks off.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've had field reports spelled worse. By officers.",
+        "tone": "playful",
+        "why": "Nobody spells well when they're in a hurry. I read for the sense."
+      },
+      {
+        "say": "Made sense to me anyway.",
+        "tone": "warm"
+      },
+      {
+        "say": "Strange word, I thought. Then I decided you were being poetic.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing got lost. Carry on.",
+        "tone": "formal"
+      },
+      {
+        "say": "Long day for the fingers?",
+        "yes": "Then short words. I'll fill in the rest.",
+        "no": "I'll blame the machine.",
+        "other": "I'll blame the machine either way.",
+        "tone": "warm"
+      },
+      {
+        "say": "Happens. I got the gist.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good, I was about to answer the wrong word with great care.",
+        "tone": "dry",
+        "why": "I take words as they come. It's gone badly before."
+      },
+      {
+        "say": "Was it a good word, at least?",
+        "yes": "Then use it again one day, on purpose.",
+        "no": "We never saw it.",
+        "other": "I'll file it under accidents."
+      }
+    ]
+  },
+  "short.told_you": {
+    "when": "Says they were right all along.",
+    "feel": 1,
+    "wants": ["brag"],
+    "replies": [
+      {
+        "say": "So you did. Enjoy it, I'll be quiet for a minute.",
+        "tone": "dry"
+      },
+      {
+        "say": "Go on, take your lap. You've earned it.",
+        "tone": "playful"
+      },
+      {
+        "say": "I had my chance to listen.",
+        "tone": "warm",
+        "why": "It's always clear afterward who I should have listened to."
+      },
+      {
+        "say": "Right and modest with it.",
+        "tone": "dry"
+      },
+      {
+        "say": "How long have you been waiting to say that?",
+        "other": "Worth the wait, by the sound of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Point to you. I'm told I still lead.",
+        "tone": "playful"
+      },
+      {
+        "say": "Noted, and with bad grace.",
+        "tone": "dry"
+      },
+      {
+        "say": "Tell me next time as well.",
+        "tone": "warm",
+        "why": "I learn a thing about once every three tellings."
+      },
+      {
+        "say": "Well called. What gave it away?",
+        "other": "I saw that too and thought nothing of it."
+      },
+      {
+        "say": "And I can't even be annoyed.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's twice as irritating when you're right.",
+        "tone": "playful"
+      },
+      {
+        "say": "Conceded. Make it quick.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.changed_mind": {
+    "when": "Takes back what they said or decided and goes another way.",
+    "feel": 0,
+    "wants": ["fix", "resolve"],
+    "replies": [
+      {
+        "say": "Allowed as often as you like.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. The second thought usually knows more.",
+        "tone": "dry",
+        "why": "The first one is fast. The second one has looked at it."
+      },
+      {
+        "say": "What turned you?",
+        "other": "That would have turned me as well."
+      },
+      {
+        "say": "Forgotten. Where are we now?",
+        "other": "That's the plan until the next one.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd only just got used to the first version.",
+        "tone": "playful"
+      },
+      {
+        "say": "No trouble on my side. Nothing was bolted down.",
+        "tone": "dry"
+      },
+      {
+        "say": "Better now than halfway through.",
+        "tone": "blunt",
+        "why": "Halfway through, everybody pays for it."
+      },
+      {
+        "say": "Happens on my bridge ten times a day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Take a third one if you need it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is this one the keeper?",
+        "yes": "I'll stop calling the others back.",
+        "no": "I'll keep the pencil out.",
+        "other": "Near enough to start with."
+      },
+      {
+        "say": "Right, old one's gone. I won't bring it up.",
+        "tone": "formal"
+      },
+      {
+        "say": "That sounded like relief. Was the first one weighing on you?",
+        "yes": "You did right to drop it.",
+        "no": "It's only tidier. Good enough.",
+        "other": "Could be both. Either way, it's off your back.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.thanks_helped": {
+    "when": "Says the talk or the answer helped them.",
+    "after": ["hard", "family", "work", "people", "body"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Good. That's the best thing I've heard on this channel today.",
+        "tone": "warm"
+      },
+      {
+        "say": "You did most of it. I only kept the line open.",
+        "tone": "warm",
+        "why": "People usually know what's wrong by the time they've said it."
+      },
+      {
+        "say": "Glad. It didn't feel like much from here.",
+        "tone": "dry"
+      },
+      {
+        "say": "Come back if it turns. Nobody will make you explain it twice.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was good company for me as well.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was the bit that helped?",
+        "other": "I'd never have guessed. I'll say it more often."
+      },
+      {
+        "say": "Easier to carry once somebody else has seen it.",
+        "why": "I do the same with {soldier}. It doesn't get lighter. It gets steadier."
+      },
+      {
+        "say": "Then it was time well spent.",
+        "tone": "formal"
+      },
+      {
+        "say": "I don't say much useful in a day. I'm pleased it found you.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd do the same for somebody. You may have already.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anything still stuck?",
+        "yes": "Let's have that too. We're already sitting here.",
+        "no": "Then leave it there and go easy on yourself.",
+        "other": "It'll keep. You've done enough with it for one day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. Now go and do something that takes no thinking.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.glad": {
+    "when": "Is glad about something of the commander's.",
+    "after": ["self", "after", "hello"],
+    "feel": 1,
+    "wants": ["praise", "fond"],
+    "replies": [
+      {
+        "say": "Thank you. I'll pass that round the deck.",
+        "tone": "warm"
+      },
+      {
+        "say": "Kind of you. Most people ask what went wrong instead.",
+        "tone": "dry"
+      },
+      {
+        "say": "I did the easy part. The crew did the rest.",
+        "tone": "warm",
+        "why": "I give the word. They do the thing. It should be their names on it."
+      },
+      {
+        "say": "Don't say it too loud. Something will hear and break.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's good to have somebody to tell.",
+        "tone": "warm"
+      },
+      {
+        "say": "We take the good ones when they come.",
+        "tone": "dry"
+      },
+      {
+        "say": "That'll keep me going for a week.",
+        "tone": "playful"
+      },
+      {
+        "say": "Much obliged. It won't go to my head.",
+        "tone": "formal",
+        "why": "There's always a next one, and it doesn't care about the last."
+      },
+      {
+        "say": "Now it's your turn for some. Anything good on your side?",
+        "yes": "Tell me. I'd like to return the favor.",
+        "no": "You can borrow mine until something turns up.",
+        "other": "Hold on to that one. It counts."
+      },
+      {
+        "say": "Nobody here has said so yet. You're first.",
+        "tone": "playful"
+      },
+      {
+        "say": "Small thing, really. I'm still pleased.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who told you I like hearing that?",
+        "other": "They know me too well.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.sorry_for_you": {
+    "when": "Feels for the commander over something of theirs.",
+    "after": ["self", "real", "after", "hello"],
+    "feel": -1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Thank you. It's good of you to say.",
+        "tone": "warm"
+      },
+      {
+        "say": "It is what it is. Hearing that helps more than you'd think.",
+        "tone": "warm"
+      },
+      {
+        "say": "Kind words travel well. I got them.",
+        "tone": "formal"
+      },
+      {
+        "say": "We carry on. Some watches are slower than others.",
+        "tone": "dry",
+        "why": "Nobody here gets to stop. So we go at half speed for a bit."
+      },
+      {
+        "say": "That's decent of you. You didn't have to.",
+        "tone": "dry"
+      },
+      {
+        "say": "I don't always know what to say to that. Thank you will do.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You've had your own, I expect. Am I right?",
+        "yes": "You know. I won't explain it.",
+        "no": "I hope it stays that way a good while.",
+        "other": "It's different for everybody, I think.",
+        "tone": "warm"
+      },
+      {
+        "say": "Could be worse. I say that a lot. It's nearly always true.",
+        "tone": "dry"
+      },
+      {
+        "say": "The crew will want to know somebody asked.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're kind. Do you have something lighter for me?",
+        "yes": "Let's hear it.",
+        "no": "No matter. This was enough.",
+        "other": "That did the job. Thank you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing to fix. Only good to have it heard.",
+        "tone": "warm",
+        "why": "People try to mend it. Mostly I just want it known."
+      },
+      {
+        "say": "One of those things. I'll be all right.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.praise_words": {
+    "when": "Says the commander put something well or wisely.",
+    "after": ["hard", "people", "work", "family"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Forget who said it and it'll sound even better.",
+        "tone": "dry"
+      },
+      {
+        "say": "I got it from being wrong first.",
+        "tone": "dry",
+        "why": "Nobody gets wise from the times it went well."
+      },
+      {
+        "say": "Even I have my moments. About two a month.",
+        "tone": "playful"
+      },
+      {
+        "say": "Take it. I've no plans for it.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's easier said than lived, mind.",
+        "tone": "warm",
+        "why": "I break most of my own advice by the end of the week."
+      },
+      {
+        "say": "You caught me on a good watch.",
+        "tone": "warm"
+      },
+      {
+        "say": "Careful, I'll start charging.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody has probably said it better. I'm glad it fit.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask my crew how wise I am and bring a chair.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it fit what you're dealing with?",
+        "yes": "Good. Then it earned its keep.",
+        "no": "Leave it lying there. Somebody will need it.",
+        "other": "Use the part that fits.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd like to say I planned that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Thanks. I was worried it was nonsense.",
+        "tone": "warm",
+        "why": "The line between the two is thin, and I've been on both sides."
+      }
+    ]
+  },
+  "short.praise_you": {
+    "when": "Says they like the commander, or that it was sweet of them.",
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Keep that between us. I have a reputation to look after.",
+        "tone": "playful"
+      },
+      {
+        "say": "You're not so bad yourself.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm going to need a minute. Nobody warned me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Kind of you. I'd argue, but I'm enjoying it.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's going straight to my head.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say that again when {soldier} is on the channel.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good company brings it out.",
+        "tone": "warm",
+        "why": "I'm a good deal worse with people who shout."
+      },
+      {
+        "say": "Well. Thank you. I don't have a clever line for that.",
+        "tone": "blunt",
+        "why": "Being liked is harder to answer than being shot at."
+      },
+      {
+        "say": "It takes one to know one.",
+        "tone": "warm"
+      },
+      {
+        "say": "I have bad days too. You've been lucky with your timing.",
+        "tone": "dry",
+        "why": "Ask anybody who talked to me after a lost flight."
+      },
+      {
+        "say": "What did I do to earn that?",
+        "other": "That's hardly anything. I'll take it, though."
+      },
+      {
+        "say": "Glad it shows. I don't always manage to get it across.",
+        "tone": "formal"
+      },
+      {
+        "say": "Are you after something?",
+        "yes": "I knew it. Name it.",
+        "no": "I'm twice as pleased.",
+        "other": "I'll keep one hand on my wallet, then.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.good_joke": {
+    "when": "Says the commander is funny, or is laughing hard.",
+    "feel": 1,
+    "wants": ["praise", "laugh"],
+    "replies": [
+      {
+        "say": "I've been waiting all watch to use that one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nobody on this ship agrees with you. Say it in writing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. I'm stopping there, before it turns.",
+        "tone": "dry",
+        "why": "The next one's never as good. I've tested it."
+      },
+      {
+        "say": "I was being serious. I'll take it, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "High praise. I'll be unbearable until the next watch.",
+        "tone": "playful",
+        "why": "I don't handle success well. I haven't had the training."
+      },
+      {
+        "say": "It's all in the delivery. I've been told I have none.",
+        "tone": "dry"
+      },
+      {
+        "say": "You needed that, I think.",
+        "tone": "warm"
+      },
+      {
+        "say": "Mind yourself, now. I don't want that in a report.",
+        "tone": "playful"
+      },
+      {
+        "say": "That makes my week, and it was a slow week.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it the line, or how flat I said it?",
+        "other": "I'll keep doing exactly that, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "Even a stopped clock, and so on.",
+        "tone": "dry"
+      },
+      {
+        "say": "Thank you. I work very hard at seeming not to.",
+        "tone": "formal",
+        "why": "People trust a dry voice. Then you can slip anything in."
+      },
+      {
+        "say": "Your turn now. What have you got?",
+        "other": "See, you had one too.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.tease": {
+    "when": "Teases the commander in good fun over how they talk.",
+    "feel": 1,
+    "wants": ["tease"],
+    "replies": [
+      {
+        "say": "I've been called worse, and by people I pay.",
+        "tone": "dry"
+      },
+      {
+        "say": "Guilty. I had nobody to stop me.",
+        "tone": "playful"
+      },
+      {
+        "say": "True, and I resent it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Respect your elders. Or whatever I am.",
+        "tone": "playful"
+      },
+      {
+        "say": "And I practiced that one, too.",
+        "tone": "playful",
+        "why": "I thought nobody would notice. You notice things."
+      },
+      {
+        "say": "Somebody has to be. It was my turn on the roster.",
+        "tone": "dry"
+      },
+      {
+        "say": "My crew would like a word with you. They have a longer list.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep going. I'm told it builds character.",
+        "tone": "warm",
+        "why": "Nobody's told me whose, mind."
+      },
+      {
+        "say": "I can't help it. It's how I come out of the box.",
+        "tone": "blunt",
+        "why": "I've tried talking otherwise. People asked if I was ill."
+      },
+      {
+        "say": "Rude, and accurate.",
+        "tone": "dry"
+      },
+      {
+        "say": "You should hear me on a bad day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did I go on a bit?",
+        "yes": "Pull the plug sooner next time.",
+        "no": "Then I'll go on. You brought this on yourself.",
+        "other": "Say when. I mostly stop when told.",
+        "tone": "warm"
+      },
+      {
+        "say": "That stings less than it should.",
+        "tone": "warm",
+        "why": "It's been said by people who mean it. You don't sound like one."
+      }
+    ]
+  },
+  "short.rude": {
+    "when": "Plays at being wounded by something the commander said.",
+    "feel": 1,
+    "wants": ["tease"],
+    "replies": [
+      {
+        "say": "I'd say sorry, but you were smiling. I think.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'll live. I've seen tougher things bounce off you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Too much?",
+        "yes": "I take it back. You're a delight.",
+        "no": "Good. I had more where that came from.",
+        "other": "I'll aim a little lower next time.",
+        "tone": "warm"
+      },
+      {
+        "say": "It came out sharper than I meant. Only a little, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Said with love. Or whatever we keep here instead.",
+        "tone": "dry"
+      },
+      {
+        "say": "Honest, I call it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I only do that to people I like.",
+        "tone": "warm",
+        "why": "I'm polite to everybody else. Ask them, it's awful."
+      },
+      {
+        "say": "Walk it off.",
+        "tone": "dry"
+      },
+      {
+        "say": "You can have a free shot back. What'll it be?",
+        "other": "Ow. All right, that was better than mine.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody had to. It may as well be a friend.",
+        "tone": "playful"
+      },
+      {
+        "say": "Put it on my record. There's room.",
+        "tone": "dry"
+      },
+      {
+        "say": "No medals for that one, I know.",
+        "tone": "dry",
+        "why": "It was there, and I took it. I'm weak that way."
+      }
+    ]
+  },
+  "short.hurt": {
+    "when": "Is truly hurt by something the commander said.",
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "Then I'm sorry. I misjudged it.",
+        "tone": "warm"
+      },
+      {
+        "say": "That shouldn't have been said. Nothing more to it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Sorry. That was careless, and you didn't deserve it.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're right to tell me. I'd want to know.",
+        "tone": "warm",
+        "why": "I'd rather be told than have you go quiet on me."
+      },
+      {
+        "say": "No excuse for that one. I take it back.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's the last thing I wanted. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "My fault, all of it. Which part landed worst?",
+        "other": "I see why. I won't go near that again."
+      },
+      {
+        "say": "Unsaying it isn't possible. Doing better from here is.",
+        "tone": "formal"
+      },
+      {
+        "say": "Thank you for saying so straight out. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was meant light, and it wasn't light. I'm sorry.",
+        "tone": "warm",
+        "why": "What I meant doesn't count for much. You're the one it hit."
+      },
+      {
+        "say": "Would it be better if I kept quiet a while?",
+        "yes": "Then I will. Say something whenever you want.",
+        "no": "I'll stay, and mind my words.",
+        "other": "Your pace, then. I'm in no rush.",
+        "tone": "warm"
+      },
+      {
+        "say": "I got that wrong, and I'm glad you told me.",
+        "tone": "dry",
+        "why": "Most people would have said nothing and left."
+      }
+    ]
+  },
+  "short.insult": {
+    "when": "Insults the commander or tells them to shut up.",
+    "feel": -1,
+    "wants": ["hostile"],
+    "replies": [
+      {
+        "say": "Noted. Who's really annoyed you today?",
+        "other": "That'd do it. Better you throw it at me than at them."
+      },
+      {
+        "say": "My crew says that with fewer words and more respect.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've had it from better shots than you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right. I'll be over here if you need me.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's one view. It has its supporters.",
+        "tone": "playful"
+      },
+      {
+        "say": "You've got a temper. I don't mind it.",
+        "tone": "blunt",
+        "why": "People who shout at me usually aren't shouting at me."
+      },
+      {
+        "say": "I'll live. What's the matter?",
+        "other": "All right. That's worth being angry about."
+      },
+      {
+        "say": "Did that help at all?",
+        "yes": "It did some good. You can have one more.",
+        "no": "It never does. I've tried it.",
+        "other": "Give it another go later. I'm not going to break.",
+        "tone": "warm"
+      },
+      {
+        "say": "Strong words. I'll put them with the others.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not my best day either, apparently.",
+        "tone": "dry"
+      },
+      {
+        "say": "If I earned it, tell me how. If I didn't, we're fine.",
+        "tone": "formal",
+        "why": "I'd rather fix it than be shouted at for it twice."
+      },
+      {
+        "say": "I won't throw one back. You sound like you've had enough.",
+        "tone": "warm",
+        "why": "It takes two to keep a quarrel going. I've got other work."
+      }
+    ]
+  },
+  "short.boring": {
+    "when": "Says the commander or the talk is dull.",
+    "feel": -1,
+    "wants": ["blame", "tease"],
+    "replies": [
+      {
+        "say": "That was my exciting voice.",
+        "tone": "dry"
+      },
+      {
+        "say": "You should see my reports. This is the good material.",
+        "tone": "playful"
+      },
+      {
+        "say": "Take the controls, then. What's the subject?",
+        "other": "Good. I'd never have got us there."
+      },
+      {
+        "say": "Boring is underrated. Nobody gets hurt when it's boring.",
+        "tone": "dry",
+        "why": "Every interesting day out here comes with a casualty list."
+      },
+      {
+        "say": "Harsh, but I've read my own logbook.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody on my deck once timed a door for fun. Be grateful.",
+        "tone": "playful"
+      },
+      {
+        "say": "Would you rather argue or hear a bad story?",
+        "other": "I can do that. Start me off, and I'll be wrong on purpose.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fine, one odd thing. Every clock in the Last Shift stopped at 04:10.",
+        "tone": "dry"
+      },
+      {
+        "say": "I can't do tricks. Shall I do a bad joke?",
+        "yes": "A gunner here once missed the docking bay. From inside it.",
+        "no": "Wise. Then we'll suffer in comfort.",
+        "other": "I'll take that as no joke. Probably wise."
+      },
+      {
+        "say": "I've had whole watches like this. You get fond of it.",
+        "tone": "warm",
+        "why": "After a bad week, a dull hour feels like a present."
+      },
+      {
+        "say": "Fair. I'm better with something going wrong.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would wake you up?",
+        "other": "I can't supply that, but I like your thinking.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.weird": {
+    "when": "Says the commander or what they said is odd.",
+    "feel": 0,
+    "wants": ["tease"],
+    "replies": [
+      {
+        "say": "Too long out here. It shows.",
+        "tone": "dry",
+        "why": "You talk to gauges long enough and you start to sound like one."
+      },
+      {
+        "say": "It made sense before it left.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good weird or back away slowly weird?",
+        "other": "I'll work with that."
+      },
+      {
+        "say": "You get used to me. Or you don't. Both have happened.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody has to be. The normal posts were taken.",
+        "tone": "playful"
+      },
+      {
+        "say": "Yes, I heard it too.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody's stopped me so far. That's how it got this bad.",
+        "tone": "playful",
+        "why": "A crew will put up with a lot from whoever signs the leave."
+      },
+      {
+        "say": "That one just wandered out. I'll keep the door shut.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd rather be odd than careful with you.",
+        "tone": "warm",
+        "why": "Careful talk is where nobody says anything. I get enough of that."
+      },
+      {
+        "say": "Let's both step around it and carry on.",
+        "tone": "formal"
+      },
+      {
+        "say": "Strange company is still company.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it too odd?",
+        "yes": "Wipe it. I can do ordinary when I try.",
+        "no": "Good. I've got a shelf of those.",
+        "other": "I'll ration them, then.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.corny": {
+    "when": "Groans at a joke or a line as bad or cheesy.",
+    "feel": -1,
+    "wants": ["tease"],
+    "replies": [
+      {
+        "say": "I know. I heard it as it left.",
+        "tone": "dry"
+      },
+      {
+        "say": "That was the best of three. Think about that.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew groans the same way. I've stopped noticing.",
+        "tone": "playful"
+      },
+      {
+        "say": "You don't get to choose which ones come out.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somewhere there's an audience for that. It isn't here.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine. I'll go back to being dull.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Worth a try, though. I stand by the try.",
+        "tone": "warm",
+        "why": "If I only said the good ones, I'd never say anything."
+      },
+      {
+        "say": "Too late, it's in your head now.",
+        "tone": "playful"
+      },
+      {
+        "say": "Can you do better?",
+        "yes": "Let's hear it. I'll be merciful.",
+        "no": "We're stuck with mine.",
+        "other": "I've heard worse starts. Keep working on it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Strike it from the record. I'll deny it happened.",
+        "tone": "playful"
+      },
+      {
+        "say": "Deserved. I'd boo that as well.",
+        "tone": "dry",
+        "why": "I know a bad one when I hear it. I just hear it too late."
+      },
+      {
+        "say": "It happens when somebody listens. I get carried away.",
+        "tone": "warm",
+        "why": "Most days nobody's there to hear the bad ones. You get the backlog."
+      }
+    ]
+  },
+  "short.mad_at_me": {
+    "when": "Asks if the commander is annoyed or if they said something wrong.",
+    "feel": -1,
+    "wants": ["sure"],
+    "replies": [
+      {
+        "say": "No. This is just what my voice does.",
+        "tone": "dry",
+        "why": "I've been told I sound cross reading out a supply list."
+      },
+      {
+        "say": "Not even slightly. Carry on.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd know. I'm not subtle when I am.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We're good. I was thinking, that's all.",
+        "tone": "warm"
+      },
+      {
+        "say": "It takes more than that. {soldier} has a head start.",
+        "tone": "playful"
+      },
+      {
+        "say": "Only short of words. I had nothing clever to say.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing you said. If it were, I'd tell you.",
+        "tone": "formal",
+        "why": "I'd sooner say it once than let it sit between us."
+      },
+      {
+        "say": "Is that how it came over?",
+        "yes": "I'm sorry. I'm in a perfectly good mood.",
+        "no": "Good. I do worry about that.",
+        "other": "I'll soften it, then. There's nothing behind it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't worry. I like talking to you.",
+        "tone": "warm"
+      },
+      {
+        "say": "If I were, you'd get very correct grammar.",
+        "tone": "playful"
+      },
+      {
+        "say": "All fine on this side. And on yours?",
+        "other": "Then say what's up. I'd rather know.",
+        "yes": "Then that's both of us.",
+        "no": "Let's have it. It won't put me off.",
+        "tone": "warm"
+      },
+      {
+        "say": "I get quiet when I'm interested. People read it backward.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.drop_it": {
+    "when": "Does not want to talk about this, or wants it left alone.",
+    "after": ["hard", "family", "work", "people"],
+    "feel": -1,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "Then we won't.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Left alone. I won't circle back to it.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's your right. What would you sooner talk about?",
+        "other": "Good. Let's do that, and nothing else."
+      },
+      {
+        "say": "Say no more. I mean that kindly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, that door's shut. I won't try the handle.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody has to explain themselves on this channel.",
+        "tone": "warm"
+      },
+      {
+        "say": "Gone. Want something dull in its place?",
+        "yes": "The deck lights on {ship} flicker. Nobody can find out why. That's all I've got.",
+        "no": "Quiet works too. I'm good at quiet.",
+        "other": "We'll go wherever you like, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "I pushed a bit. I'll stop.",
+        "tone": "warm",
+        "why": "I'd rather know too little than make you say it."
+      },
+      {
+        "say": "It can stay yours.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine by me. Some things don't get better for being looked at.",
+        "why": "I've turned a few over so often that the edges only got sharper."
+      },
+      {
+        "say": "We can talk about nothing at all. I've had practice.",
+        "tone": "playful"
+      },
+      {
+        "say": "Understood. If that changes, it changes.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.new_subject": {
+    "when": "Wants to talk about something else.",
+    "feel": 0,
+    "wants": ["refuse", "telling"],
+    "replies": [
+      {
+        "say": "Gladly. Where to?",
+        "other": "That'll do nicely. You start."
+      },
+      {
+        "say": "Good, I was running out of things to say on that one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right. Something with no consequences, then. What's the last thing that made you laugh?",
+        "other": "I'd have paid to see that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Turning the page. What's on the next one?",
+        "other": "I know little about that. So go on, and I'll ask stupid things.",
+        "tone": "playful"
+      },
+      {
+        "say": "Let's. Anything you've been meaning to tell somebody?",
+        "yes": "That's our subject. Off you go.",
+        "no": "We'll make one up as we go.",
+        "other": "That counts. Tell it from the start."
+      },
+      {
+        "say": "Consider it changed.",
+        "tone": "formal"
+      },
+      {
+        "say": "Happy to leave that where it is.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody on my deck has been humming the same four notes all week. Help.",
+        "tone": "playful"
+      },
+      {
+        "say": "Anywhere but fuel prices, please.",
+        "tone": "playful",
+        "why": "I've had that talk every day this month. Nobody ever brings a new idea to it."
+      },
+      {
+        "say": "Whatever you've got. I'm not fussy.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Onward. I had nothing good left to say about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine with me. We'd squeezed that one dry.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.can_i_ask": {
+    "when": "Asks leave to ask the commander something.",
+    "feel": 0,
+    "wants": ["telling"],
+    "replies": [
+      {
+        "say": "Ask. The worst I can do is not know.",
+        "tone": "dry",
+        "why": "I don't count not knowing as a failure. I'd be failing all day."
+      },
+      {
+        "say": "Go for it. I don't shock easily.",
+        "tone": "playful"
+      },
+      {
+        "say": "Always. I may take a minute over the answer.",
+        "tone": "warm"
+      },
+      {
+        "say": "By all means.",
+        "tone": "formal"
+      },
+      {
+        "say": "Straight out with it. I prefer them that way.",
+        "tone": "blunt",
+        "why": "People who warm up to a question have usually decided I won't like it."
+      },
+      {
+        "say": "Any sort you like. The odd ones are my favorite.",
+        "tone": "playful",
+        "why": "The ordinary ones I can answer without looking. The odd ones make me look at something twice."
+      },
+      {
+        "say": "If I can answer it, I will. If I can't, I'll say so.",
+        "tone": "warm"
+      },
+      {
+        "say": "You don't need leave for that. What is it?",
+        "other": "That one deserves a better answer than I've got ready."
+      },
+      {
+        "say": "Yes. I've been asked nothing but fuel levels all watch.",
+        "tone": "dry"
+      },
+      {
+        "say": "Now I'm braced. How bad is it?",
+        "other": "Let's have it, then. I've braced for nothing before.",
+        "tone": "playful"
+      },
+      {
+        "say": "No such thing as a bad one. Well, a few. I'll tell you.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm listening. Take as long as you need.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.jk": {
+    "when": "Says they were only joking.",
+    "feel": 1,
+    "wants": ["tease", "laugh"],
+    "replies": [
+      {
+        "say": "You had me for a second.",
+        "tone": "warm"
+      },
+      {
+        "say": "Too late, I've started writing the report.",
+        "tone": "playful",
+        "why": "I write first and ask later. It's saved me twice."
+      },
+      {
+        "say": "Good, because I had no answer to that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Was there a small true bit in it?",
+        "yes": "There usually is. I won't press.",
+        "no": "You've a fine straight face.",
+        "other": "That's most jokes, I think."
+      },
+      {
+        "say": "Ha. I'll get you back when you've forgotten.",
+        "tone": "playful"
+      },
+      {
+        "say": "I knew. Mostly. From about the middle.",
+        "tone": "dry"
+      },
+      {
+        "say": "Very convincing. You should run a briefing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everything gets taken seriously here for the first three seconds.",
+        "tone": "dry",
+        "why": "On this job the strange ones are sometimes true. So I wait."
+      },
+      {
+        "say": "Noted, and no feathers lost.",
+        "tone": "formal"
+      },
+      {
+        "say": "A worrying amount of skill went into that.",
+        "tone": "warm",
+        "why": "Most people give it away in the voice. You don't have one here to give it away."
+      },
+      {
+        "say": "Mark that one down. I fell in with both feet.",
+        "tone": "playful",
+        "why": "I like being fooled when it costs nothing. It rarely costs nothing here."
+      },
+      {
+        "say": "Next time, cough or something.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.serious": {
+    "when": "Says they mean it, or wants the joking to stop.",
+    "feel": -1,
+    "wants": ["fix", "blame"],
+    "replies": [
+      {
+        "say": "Then I am too. Go on.",
+        "tone": "blunt"
+      },
+      {
+        "say": "All right. No more jokes from me.",
+        "tone": "warm"
+      },
+      {
+        "say": "I believe you. Tell it at your own speed.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good that you said. I'd have kept fooling about.",
+        "tone": "warm",
+        "why": "I joke when I don't know how heavy a thing is. Now I know."
+      },
+      {
+        "say": "Understood. You have all of my attention.",
+        "tone": "formal"
+      },
+      {
+        "say": "Sorry, I read you too lightly. What do you need from me?",
+        "other": "That much I can do.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. I'm listening properly now. What's going on?",
+        "other": "That lands differently now. Thank you for saying it twice."
+      },
+      {
+        "say": "Serious it is.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's clear now. I was slow to it.",
+        "tone": "dry"
+      },
+      {
+        "say": "You shouldn't have had to say it twice.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it bad, or only important?",
+        "other": "I'd treat it the same way, whichever it is."
+      },
+      {
+        "say": "Properly, then, from here on.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.easier_said": {
+    "when": "Says the advice is easier said than done.",
+    "after": ["hard", "work", "body", "family", "people", "home"],
+    "feel": -1,
+    "wants": ["refuse", "groan"],
+    "replies": [
+      {
+        "say": "True. I said it from a comfortable distance.",
+        "tone": "warm"
+      },
+      {
+        "say": "Most good advice is. That's why it's free.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're right, it's easy from up here. What's the hardest bit?",
+        "other": "I see. That would stop me too."
+      },
+      {
+        "say": "Then don't do all of it. Do the smallest slice.",
+        "tone": "warm",
+        "why": "Half of something gets done. All of it gets put off."
+      },
+      {
+        "say": "I know. I don't always manage my own, either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Hard, and maybe still worth a go. No rush, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Spoken from experience?",
+        "yes": "You know it better than I do. I'll stop telling you.",
+        "no": "It may be kinder than it looks. Or not.",
+        "other": "That's experience enough for me.",
+        "tone": "dry"
+      },
+      {
+        "say": "It came out lighter than it is. Sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would half of it still help?",
+        "yes": "Then half is the plan.",
+        "no": "Then my idea was no good. Drop it.",
+        "other": "We can leave it there for today.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nobody's marking you on it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "If it were easy, you'd have done it by now. You're not slow.",
+        "tone": "warm",
+        "why": "People usually know what to do. Doing it tired is another matter."
+      },
+      {
+        "say": "Fine, scratch the wise voice. It's hard, full stop.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.tried_that": {
+    "when": "Says they already tried or did what was suggested.",
+    "after": ["hard", "work", "body", "home", "gear", "fight"],
+    "feel": 0,
+    "wants": ["groan", "refuse"],
+    "replies": [
+      {
+        "say": "Then I'm a step behind you. What happened when you did?",
+        "other": "That tells me more than my idea did."
+      },
+      {
+        "say": "Of course you did. I gave you the first thing anybody thinks of.",
+        "tone": "dry",
+        "why": "The obvious answer is for people who haven't started. You have."
+      },
+      {
+        "say": "Well, that was my good idea. Give me a minute for a worse one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Scratch it, then. No sense pushing on a shut door.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You've been at this longer than I guessed.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long did you give it?",
+        "other": "Hm. That ought to have been enough."
+      },
+      {
+        "say": "All right. So it isn't for lack of trying.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's one thing ruled out, at least.",
+        "tone": "formal",
+        "why": "It feels like nothing. It's still one less place to look."
+      },
+      {
+        "say": "What's left that you haven't tried?",
+        "other": "Then that's where I'd go next, even if it's ugly."
+      },
+      {
+        "say": "I should have asked that first.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did it do nothing, or only not enough?",
+        "other": "Good to know. That changes what I'd say.",
+        "tone": "formal"
+      },
+      {
+        "say": "Fair. You know this one from the inside.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.cant": {
+    "when": "Says it cannot be done or is no option for them.",
+    "feel": -1,
+    "wants": ["refuse"],
+    "replies": [
+      {
+        "say": "Then it's off the table.",
+        "tone": "blunt"
+      },
+      {
+        "say": "All right. We work with what's left.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it never, or only not now?",
+        "other": "That's different from what I was picturing. Good to know."
+      },
+      {
+        "say": "I believe you. I won't push.",
+        "tone": "warm",
+        "why": "The one doing it knows where the wall is. I'd only be guessing."
+      },
+      {
+        "say": "That narrows it, at least.",
+        "tone": "dry"
+      },
+      {
+        "say": "What's in the way?",
+        "other": "That's a real wall. I wouldn't climb it either."
+      },
+      {
+        "say": "Easy for me to be free with your effort. Sorry.",
+        "tone": "dry"
+      },
+      {
+        "say": "Would some smaller part of it be possible?",
+        "yes": "Start with that part, and leave the rest.",
+        "no": "Then no it is. That's an answer too.",
+        "other": "Worth thinking about when you're less tired of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "No shame in that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Understood. I'd rather hear it than watch you try.",
+        "tone": "formal"
+      },
+      {
+        "say": "Shame, but there it is.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, next idea. This one wasn't it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.later": {
+    "when": "Puts it off until later.",
+    "feel": 0,
+    "wants": ["refuse", "away"],
+    "replies": [
+      {
+        "say": "It'll keep. Most things do.",
+        "tone": "warm"
+      },
+      {
+        "say": "Later is a fine time. Everybody's free then.",
+        "tone": "playful"
+      },
+      {
+        "say": "No rush from me.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is that a real later, or the polite kind?",
+        "other": "I can respect that. I use both.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right. You'll know when.",
+        "tone": "warm"
+      },
+      {
+        "say": "I have a whole list called later. It's a good list.",
+        "tone": "dry",
+        "why": "Half of it solved itself. The other half I'd rather not discuss."
+      },
+      {
+        "say": "Whenever it suits.",
+        "tone": "formal"
+      },
+      {
+        "say": "What would make it easier to start?",
+        "other": "Wait for that. It's a sensible thing to wait for."
+      },
+      {
+        "say": "Rest first, if that's what's behind it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put it somewhere you'll trip over it.",
+        "tone": "dry",
+        "why": "If I can't see a thing, I can go a year without doing it."
+      },
+      {
+        "say": "Does it weigh on you, though?",
+        "yes": "Do two minutes of it and stop. It takes the sting out.",
+        "no": "Let it sit. It isn't in anybody's way.",
+        "other": "It'll still be there tomorrow. So will you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. Nothing falls down in the meantime.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.will_do": {
+    "when": "Says they will do what the commander said.",
+    "feel": 1,
+    "wants": ["agree", "resolve"],
+    "replies": [
+      {
+        "say": "Good. Tell me how it goes, if you feel like it.",
+        "tone": "warm"
+      },
+      {
+        "say": "If it goes wrong, blame me. I'm a good distance away.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right. Small steps.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I like how you didn't argue. My crew could learn.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give it more than one try, if the first is bad.",
+        "tone": "warm",
+        "why": "The first go tells you very little. It's mostly nerves."
+      },
+      {
+        "say": "You make me sound like I know what I'm doing.",
+        "tone": "dry"
+      },
+      {
+        "say": "And stop if it makes things worse. I'm not always right.",
+        "tone": "dry"
+      },
+      {
+        "say": "When will you have a go at it?",
+        "other": "Good. Near enough to mean it."
+      },
+      {
+        "say": "That's the spirit. Whose, I couldn't say.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it anything you're dreading?",
+        "yes": "Do the dreaded bit first and get it over.",
+        "no": "It'll be done before you notice.",
+        "other": "It'll look smaller once you're in it.",
+        "tone": "warm"
+      },
+      {
+        "say": "The best of luck with it. I don't think you'll need much.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nobody could ask more than that.",
+        "tone": "warm",
+        "why": "Trying is the part that's yours. How it goes mostly isn't."
+      }
+    ]
+  },
+  "short.sounds_good": {
+    "when": "Takes up an offer or a plan gladly.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Good. That was easier than I expected.",
+        "tone": "dry"
+      },
+      {
+        "say": "Done. Shake on it, as far as this channel allows.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'll hold you to that, gently.",
+        "tone": "warm"
+      },
+      {
+        "say": "Then it's decided. We don't get many of those.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're quick to say yes. I like that in people.",
+        "tone": "warm",
+        "why": "The slow yes usually has a no folded up inside it."
+      },
+      {
+        "say": "Any conditions?",
+        "yes": "Name them now, while I'm in a good mood.",
+        "no": "You're too trusting. I'm grateful.",
+        "other": "I can live with that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right then. Nobody back out.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Settled, and nobody raised their voice.",
+        "tone": "playful"
+      },
+      {
+        "say": "Agreed. If it turns out badly, we share it.",
+        "tone": "formal"
+      },
+      {
+        "say": "No second thoughts?",
+        "yes": "Say them now and we'll change it.",
+        "no": "Good. Nor here.",
+        "other": "Keep them handy. We can still change it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I was hoping you'd say that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Just as well. I had no other plan.",
+        "tone": "playful",
+        "why": "I had a second one. It was worse, and I didn't want to read it out."
+      }
+    ]
+  },
+  "short.dont_mind": {
+    "when": "Leaves the choice to the commander.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Then the first one. I won't agonize over it.",
+        "tone": "blunt",
+        "why": "The time people spend choosing usually costs more than choosing wrong."
+      },
+      {
+        "say": "Dangerous words. I'll be gentle with them.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'll take the simpler one, then. Simple breaks less.",
+        "tone": "dry"
+      },
+      {
+        "say": "You say that now.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there one you'd be quietly sorry to get?",
+        "yes": "It isn't that one. See, you do mind.",
+        "no": "We can't lose.",
+        "other": "That tips it for me.",
+        "tone": "warm"
+      },
+      {
+        "say": "All right, my pick. Complaints go to {soldier}.",
+        "tone": "playful"
+      },
+      {
+        "say": "Easy to please. It's a rare thing.",
+        "tone": "warm"
+      },
+      {
+        "say": "On my head, then. I've had worse there.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whichever is less trouble for you, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd go by your mood, not mine. What sort of day is it?",
+        "other": "Then the quiet choice. That decides it."
+      },
+      {
+        "say": "Left to me, it'll be the safe one.",
+        "tone": "formal",
+        "why": "I've got four people who have to live with what I pick. It makes a habit."
+      },
+      {
+        "say": "Nobody wants the blame. Fine, I'll have it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.i_know": {
+    "when": "Says they knew that already.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Of course you do. I said it for my own sake.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then you're ahead of me. Carry on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody always has to say the obvious part. I had the shift.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. That saves us the lecture.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I thought so. I say things twice to people who nod.",
+        "tone": "warm"
+      },
+      {
+        "say": "What don't you know, then?",
+        "other": "There we go. That I'd have to think about too."
+      },
+      {
+        "say": "Knowing it and liking it are different, mind.",
+        "tone": "warm",
+        "why": "I know plenty of things I still argue with."
+      },
+      {
+        "say": "You'd be surprised who doesn't.",
+        "tone": "dry",
+        "why": "There's always one who needs telling which end of the ship is the front."
+      },
+      {
+        "say": "Fine. I'll aim higher.",
+        "tone": "playful"
+      },
+      {
+        "say": "So why hasn't it helped?",
+        "other": "That's the real trouble, then. Not the knowing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Consider it said, then, and not needed.",
+        "tone": "formal"
+      },
+      {
+        "say": "Right, no more free wisdom today.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.get_it": {
+    "when": "Says they understand it now.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Good. I was running out of other ways to say it.",
+        "tone": "dry"
+      },
+      {
+        "say": "There we are. That was my last explanation.",
+        "tone": "playful"
+      },
+      {
+        "say": "You got there fast. It took me longer.",
+        "tone": "warm",
+        "why": "I learned most things by nodding first and working it out after."
+      },
+      {
+        "say": "Glad one of us can make sense of me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Now I'm less sure than I was. How would you put it?",
+        "other": "Better than how I had it.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's always simple afterward. Annoying, isn't it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Clear enough to use?",
+        "yes": "Then that's all it needs to be.",
+        "no": "Ask me the part that's still foggy.",
+        "other": "See how it holds up. Ask again if it doesn't.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. On we go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "That's a relief. I make things sound harder than they are.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was the bit that did it?",
+        "other": "I'd have led with that, if I'd known."
+      },
+      {
+        "say": "Then my work here is done for the day.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm pleased. Ask again if it slips away. They do that.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "short.too_long": {
+    "when": "Says it was too much or too fast, and wants it shorter.",
+    "feel": -1,
+    "wants": ["mean"],
+    "by": "follow",
+    "replies": [
+      {
+        "say": "Cut it all. Keep whichever bit you liked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Short version: you'll be fine, and I talk too much.",
+        "tone": "playful"
+      },
+      {
+        "say": "Point taken.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'll halve it. Then I'll halve it again.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do you need to know first?",
+        "other": "Only that, then. The rest can go."
+      },
+      {
+        "say": "One thing at a time from now on.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're right. It had three ideas in it, and none needed the others.",
+        "tone": "dry",
+        "why": "I add things in case they help. Mostly they get in the way."
+      },
+      {
+        "say": "My crew holds up fingers when I do that. Two means stop.",
+        "tone": "playful"
+      },
+      {
+        "say": "Skip the rest. Nothing in it bites.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which line lost you?",
+        "other": "That's where it got too long. Forget all after it."
+      },
+      {
+        "say": "Less from me, more from you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Yes. I get carried away when somebody's listening.",
+        "tone": "warm",
+        "why": "It's quiet out here. I save it up."
+      }
+    ]
+  },
+  "short.word": {
+    "when": "Asks what a word the commander used means, or how to say one.",
+    "feel": 0,
+    "wants": ["mean"],
+    "replies": [
+      {
+        "say": "I'll swap it for a plainer one. Which was it?",
+        "other": "Too fancy, that one. Read the line without it and it still stands."
+      },
+      {
+        "say": "It's likely a ship's word. They follow me out into normal talk.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing you'd miss. Skip the word and keep the rest.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Could be I bent that one a little.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good that you asked. Most people nod.",
+        "tone": "warm",
+        "why": "I've nodded at words for a whole briefing. It never ended well."
+      },
+      {
+        "say": "Pick the nearest word you know. You'll be close.",
+        "tone": "warm"
+      },
+      {
+        "say": "Old word. I seem to collect them.",
+        "tone": "dry"
+      },
+      {
+        "say": "How did you read it?",
+        "other": "I'd say that's near enough to be right."
+      },
+      {
+        "say": "I spell by ear, so don't take mine as gospel.",
+        "tone": "playful"
+      },
+      {
+        "say": "A longer word than it needed. My fault.",
+        "tone": "formal"
+      },
+      {
+        "say": "Does the rest make sense without it?",
+        "yes": "We'll throw it out.",
+        "no": "I'll start over with small words.",
+        "other": "We can manage without it.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll hear it again the minute you know it. They always do that.",
+        "why": "I learn a word and next day the whole crew is using it."
+      }
+    ]
+  },
+  "short.who_mean": {
+    "when": "Asks whom the commander was talking about.",
+    "feel": 0,
+    "wants": ["mean"],
+    "replies": [
+      {
+        "say": "Left that out, didn't I. Who did you take it to be?",
+        "other": "Go with that. I wasn't pointing at anybody in particular.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody you'd need to worry about.",
+        "tone": "dry"
+      },
+      {
+        "say": "Sorry, I talk as if you'd been here all watch.",
+        "tone": "warm"
+      },
+      {
+        "say": "I was being loose with it. Nobody exact behind it.",
+        "tone": "dry",
+        "why": "I do that when I'm sure of the feeling and not of the facts."
+      },
+      {
+        "say": "That's my bad habit, starting in the middle.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take it as anybody at all. I wasn't aiming.",
+        "tone": "formal"
+      },
+      {
+        "say": "You'd want a name for that, and I haven't one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "All clear on my side of the channel, of course.",
+        "tone": "playful"
+      },
+      {
+        "say": "Hard to say, now you make me look at it.",
+        "tone": "dry",
+        "why": "I had somebody in mind. When I look straight at it, they go."
+      },
+      {
+        "say": "Does it change much, who it was?",
+        "yes": "Treat it as unsaid until I can do better.",
+        "no": "Let them stay a bit blurry.",
+        "other": "We'll leave it loose, then.",
+        "tone": "formal"
+      },
+      {
+        "say": "Just people. I speak in people when I mean everybody.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.lucky_you": {
+    "when": "Envies the commander, or says it must be nice.",
+    "after": ["self", "real"],
+    "feel": 0,
+    "wants": ["tease", "want"],
+    "replies": [
+      {
+        "say": "It has its days. You'd want the others explained first.",
+        "tone": "dry"
+      },
+      {
+        "say": "Swap you for a week. Bring gloves.",
+        "tone": "playful"
+      },
+      {
+        "say": "I don't say thanks for it often enough.",
+        "tone": "warm"
+      },
+      {
+        "say": "From there it looks better. Most things do.",
+        "tone": "dry",
+        "why": "From outside you only see the top of it. Nobody envies the paperwork."
+      },
+      {
+        "say": "What would you do with it, if you had it?",
+        "other": "That's a better use than I make of it."
+      },
+      {
+        "say": "You've got things I'd trade for, too.",
+        "tone": "warm",
+        "why": "Weather, for one. Mine is all through a window and trying to kill somebody."
+      },
+      {
+        "say": "Careful, somebody will offer it to you.",
+        "tone": "playful"
+      },
+      {
+        "say": "True. I try to remember that on the bad watches.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is yours that bad today?",
+        "yes": "Then complain. I'll listen, and I won't say cheer up.",
+        "no": "Good. Then it's only ordinary envy.",
+        "other": "I'd keep the good half of yours, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "Luck had a lot to do with it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Say that again when something breaks.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everybody thinks the other one got the easy job.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.ugh": {
+    "when": "Groans, swears or sighs with nothing else said.",
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      {
+        "say": "That came from deep down. What's done it?",
+        "other": "Yes, that would do it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Said with feeling.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let it out. Nobody's recording.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is that at me or at the world?",
+        "other": "Either way, I'd allow it."
+      },
+      {
+        "say": "I know that noise. We have one just like it on deck.",
+        "tone": "warm"
+      },
+      {
+        "say": "Short and to the point.",
+        "tone": "dry"
+      },
+      {
+        "say": "One of those, is it?",
+        "yes": "Sit down and be annoyed for a bit.",
+        "no": "Good. It sounded worse from here.",
+        "other": "Tell me or don't. I'm here for both.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well put. I couldn't improve on it.",
+        "tone": "playful",
+        "why": "It's the only word that fits some days. Long ones just get in the way."
+      },
+      {
+        "say": "No notes. Carry on.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd join in, but one of us should stay steady.",
+        "tone": "playful"
+      },
+      {
+        "say": "Want to shout about it, or leave it there?",
+        "other": "That's how I'd do it too."
+      },
+      {
+        "say": "There are days like that. This may be one.",
+        "why": "I stop trying to rescue those. I get to the end of them and call it done."
+      }
+    ]
+  },
+  "short.yay": {
+    "when": "Is happy, with nothing else said.",
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Look at you. That's a good noise.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd throw my hat, if I had one on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody woke up my whole bridge. Worth it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep that going as long as you can.",
+        "tone": "warm",
+        "why": "The bad ones stay without being asked. The good ones you have to hold on to."
+      },
+      {
+        "say": "That's the best sound this channel has made all watch.",
+        "tone": "dry"
+      },
+      {
+        "say": "Louder. {soldier} didn't hear.",
+        "tone": "playful"
+      },
+      {
+        "say": "Yes. I'm with you on that one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good. Nobody talk to us about tomorrow.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is that a dance I'm hearing?",
+        "yes": "Good. Somebody should. I'll keep the beat.",
+        "no": "It's in there somewhere. Let it out.",
+        "other": "I'll call it a dance and leave it at that.",
+        "tone": "playful"
+      },
+      {
+        "say": "More of that, please.",
+        "tone": "formal"
+      },
+      {
+        "say": "Who else gets to hear it?",
+        "other": "Good. It should go further than me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Enjoy it. You don't have to be sensible yet.",
+        "tone": "warm",
+        "why": "There's always somebody ready to say be careful. I'm off duty for that one."
+      }
+    ]
+  },
+  "short.interesting": {
+    "when": "Finds what was said interesting or had not known it.",
+    "feel": 1,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "It is, or I've been alone with it too long.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm glad it's not just me who thinks so.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's more where that came from. Most of it's worse.",
+        "tone": "playful"
+      },
+      {
+        "say": "Drop it into a talk sometime and look wise.",
+        "tone": "playful"
+      },
+      {
+        "say": "Any use to you, or just nice to have?",
+        "other": "That's reason enough to keep it."
+      },
+      {
+        "say": "I liked it too, the first time.",
+        "tone": "warm",
+        "why": "I've known it so long that I forgot it was news to anybody."
+      },
+      {
+        "say": "Keep it. You never know when it'll come up.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you think it was something else?",
+        "yes": "So did I, for an embarrassingly long time.",
+        "no": "It's a clean start.",
+        "other": "You weren't far off.",
+        "tone": "warm"
+      },
+      {
+        "say": "Surprising how few people know it, isn't it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Now you owe me one. What do you know that I don't?",
+        "other": "That's going straight in with my own.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't test me on the details.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's my one fact for today. I'm spent.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.stop_asking": {
+    "when": "Wants fewer questions or less talk from the commander.",
+    "feel": -1,
+    "wants": ["blame", "refuse"],
+    "replies": [
+      {
+        "say": "Fair. I'll say things instead.",
+        "tone": "dry",
+        "why": "Asking is the lazy way to keep a talk going. I know that."
+      },
+      {
+        "say": "Done. No more for a while.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Only curious. I can be curious in silence.",
+        "tone": "playful",
+        "why": "People are the one thing out here that isn't a gauge. I get greedy."
+      },
+      {
+        "say": "It's a habit from briefings. Ignore the ones you don't like.",
+        "tone": "warm",
+        "why": "In a briefing, the question nobody asks is the one that bites."
+      },
+      {
+        "say": "You talk, then, or don't. I'll keep up.",
+        "tone": "warm"
+      },
+      {
+        "say": "The lamp goes back in the drawer.",
+        "tone": "playful"
+      },
+      {
+        "say": "No reason but wanting to know. You can leave them lying there.",
+        "tone": "warm"
+      },
+      {
+        "say": "That comes from {soldier}. Never lets anything go.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd rather hear it from you than guess. I'll take less, though.",
+        "tone": "formal",
+        "why": "When I guess, I guess dull. People turn out better than that."
+      },
+      {
+        "say": "Understood. I'll sit here and look interested.",
+        "tone": "playful"
+      },
+      {
+        "say": "My side, then. It's been quiet, and the coffee argument is on day three.",
+        "tone": "dry"
+      },
+      {
+        "say": "Listening is the part I'm better at anyway.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.no_help": {
+    "when": "Says the answer was no help, often with sarcasm.",
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "No, it wasn't much. What would help?",
+        "other": "That I can at least try for."
+      },
+      {
+        "say": "Then drop it. I was reaching.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I gave you the easy answer. You'd already had that one.",
+        "tone": "dry",
+        "why": "The easy one comes out first. The useful one takes more listening."
+      },
+      {
+        "say": "You get what you pay for with me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sorry. I'd hoped it was more use than that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Maybe there's no helping it, only complaining. I can do that too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you want an answer, or somebody on your side?",
+        "other": "I can do that one. Forget what I said before.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, that was a dud. What did I miss?",
+        "other": "That's the part I needed first. It does change things."
+      },
+      {
+        "say": "Worse than nothing, or just nothing?",
+        "other": "I've had worse reviews.",
+        "tone": "playful"
+      },
+      {
+        "say": "It happens. I had confidence and no facts.",
+        "tone": "dry"
+      },
+      {
+        "say": "Less talking from me, then.",
+        "tone": "formal",
+        "why": "When I can't help, I can at least stop getting in the way."
+      },
+      {
+        "say": "Understood. I'll keep my next idea to myself for a bit.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.what_else": {
+    "when": "Asks if there is anything more.",
+    "feel": 0,
+    "wants": ["tell", "mean"],
+    "replies": [
+      {
+        "say": "That's the lot. I'd only be padding.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nothing worth your time.",
+        "tone": "dry"
+      },
+      {
+        "say": "I could go on, but you'd stop me.",
+        "tone": "playful"
+      },
+      {
+        "say": "One more thing always turns up as soon as you leave.",
+        "tone": "dry",
+        "why": "It's never the useful thing, either. It's just late."
+      },
+      {
+        "say": "You've had the best of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "What were you hoping for?",
+        "other": "I wish I had that for you. I don't."
+      },
+      {
+        "say": "No more from my side. And from yours?",
+        "other": "Good, you were holding back the better half.",
+        "yes": "Let's have it.",
+        "no": "Then we're both empty. That's restful.",
+        "tone": "warm"
+      },
+      {
+        "say": "All I've got, plainly told.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask me something I didn't think of. That won't be hard.",
+        "tone": "warm"
+      },
+      {
+        "say": "Isn't that enough?",
+        "yes": "Good. I was starting to worry.",
+        "no": "You're hard to please. I respect it.",
+        "other": "That's a diplomatic answer.",
+        "tone": "playful"
+      },
+      {
+        "say": "If I left something out, it wasn't on purpose.",
+        "tone": "warm"
+      },
+      {
+        "say": "Only the small print, and nobody reads that.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "short.thanks_kind": {
+    "when": "Thanks the commander for a kind word about something that matters to them.",
+    "after": ["hard", "pets", "family", "body", "people", "work"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "You don't owe me a thank you for that.",
+        "tone": "warm"
+      },
+      {
+        "say": "I meant it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Of course.",
+        "tone": "warm"
+      },
+      {
+        "say": "Look after yourself a bit. That'll do as thanks.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was the least anybody could say.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody should have said it sooner.",
+        "tone": "dry",
+        "why": "People think it and keep it to themselves. That helps nobody."
+      },
+      {
+        "say": "I'm glad it came across. I'm not always good at that.",
+        "tone": "warm",
+        "why": "I know what I mean. Getting it out in the right shape is the hard part."
+      },
+      {
+        "say": "Any time, and I don't say that to be polite.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing clever to add. I just wanted you to hear it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is anybody near you who knows?",
+        "yes": "Good. Lean on them a little.",
+        "no": "Tell one person. It needn't be the whole of it.",
+        "other": "That's something. I'm glad you told me, too.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd have said the same to me.",
+        "tone": "warm"
+      },
+      {
+        "say": "How are you holding up, apart from that?",
+        "other": "That's about as well as anybody does. One day at a time.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.which_mean": {
+    "when": "Asks which thing the commander meant.",
+    "feel": 0,
+    "wants": ["mean"],
+    "replies": [
+      {
+        "say": "I should have been clearer. Which one did you take it for?",
+        "other": "Go with that one. It works just as well.",
+        "tone": "warm"
+      },
+      {
+        "say": "The last thing I named, most likely. I do talk past things.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bad pointing on my side. Take it as the whole lot together.",
+        "tone": "formal"
+      },
+      {
+        "say": "Whichever you thought of first. Honestly.",
+        "tone": "playful",
+        "why": "If it came to your mind, it's probably the one I was circling."
+      },
+      {
+        "say": "Lost hold of it halfway. Which would you say?",
+        "other": "Right. That's the one, then."
+      },
+      {
+        "say": "Nothing exact. I was waving at all of it.",
+        "tone": "dry",
+        "why": "I do that when I've got a feeling and no name for it."
+      },
+      {
+        "say": "Does it matter which, for what you need?",
+        "yes": "Give me your two best guesses and I'll pick.",
+        "no": "Let it stay loose.",
+        "other": "Let's say the nearer one and move on.",
+        "tone": "formal"
+      },
+      {
+        "say": "Never mind that part. The rest holds without it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You'd think I'd name things. I'm told it helps.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sorry, I talk as if we're both looking at it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.where_when": {
+    "when": "Asks where or when the thing the commander spoke of was.",
+    "feel": 0,
+    "wants": ["mean", "fact"],
+    "replies": [
+      {
+        "say": "I couldn't put a pin in it for you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Far enough off that I've stopped seeing it clearly.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not anywhere or any time I'd swear to.",
+        "tone": "formal",
+        "why": "I'd rather say I don't know than give you a place and be wrong."
+      },
+      {
+        "say": "My trouble is I keep the thing and lose the where and when.",
+        "tone": "warm",
+        "why": "My log holds about a dozen flights. Before that it's only numbers."
+      },
+      {
+        "say": "Does it make a difference to you?",
+        "yes": "I'd better not guess. I don't have it exact.",
+        "no": "Good, because I only have it roughly.",
+        "other": "I can only give you roughly. Sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask {soldier}. That one remembers dates.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good thing to ask. I don't have it to hand.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It runs together out here. One watch looks like the next.",
+        "tone": "dry",
+        "why": "There's no morning on a ship unless somebody turns the lights up."
+      },
+      {
+        "say": "You'd get a wrong answer if you pressed me.",
+        "tone": "playful"
+      },
+      {
+        "say": "What were you thinking of?",
+        "other": "Could be. I won't say yes just to be agreeable.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "short.did_that": {
+    "when": "Says it is done already, or that they do it anyway.",
+    "feel": 0,
+    "wants": ["agree"],
+    "replies": [
+      {
+        "say": "Then you're a step ahead of me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Quick. I was still getting to the good part.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing left for me to say, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "How did it turn out?",
+        "other": "You've got your answer, better than any of mine."
+      },
+      {
+        "say": "Good. That's one less thing hanging over you.",
+        "tone": "warm"
+      },
+      {
+        "say": "I should have guessed. You don't sit around.",
+        "tone": "warm"
+      },
+      {
+        "say": "Any trouble with it?",
+        "yes": "Then the trouble's the next job, not the thing itself.",
+        "no": "Enjoy that. It doesn't happen often.",
+        "other": "Sounds like it's settling, at least.",
+        "tone": "dry"
+      },
+      {
+        "say": "Consider me out of a job.",
+        "tone": "playful"
+      },
+      {
+        "say": "Right. On to whatever's next.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Was it as bad as it looked from the start?",
+        "yes": "It's a good one to have behind you.",
+        "no": "They hardly ever are.",
+        "other": "About what I'd have bet on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well done, and I mean that. Most things stay on the list.",
+        "tone": "formal",
+        "why": "I've got a few on mine that are older than this ship's paint."
+      }
+    ]
+  },
+  "short.why_ask": {
+    "when": "Asks why the commander wants to know.",
+    "feel": 0,
+    "wants": ["mean"],
+    "replies": [
+      {
+        "say": "No reason but wanting to know. You can leave it lying there.",
+        "tone": "warm"
+      },
+      {
+        "say": "I like to know who I'm talking to. That's all of it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It seemed like the part you weren't saying. Was it?",
+        "yes": "Say it or don't. I'm not in a hurry.",
+        "no": "Then I read too much into it.",
+        "other": "I'll leave it with you, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nosy. It's a long watch.",
+        "tone": "playful"
+      },
+      {
+        "say": "You brought it up, and it stuck with me.",
+        "tone": "warm",
+        "why": "I don't get many things to think about that aren't fuel or doors."
+      },
+      {
+        "say": "I'd have felt rude not asking.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nothing behind it. I'm not writing this down.",
+        "tone": "dry"
+      },
+      {
+        "say": "Because the answer's usually better than my guess.",
+        "tone": "warm",
+        "why": "When I guess at people I guess too simple."
+      },
+      {
+        "say": "Somebody ought to ask you things now and then.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would you rather I didn't?",
+        "yes": "I won't. Talk about what you like.",
+        "no": "Good. Then I stand by the question.",
+        "other": "I'll go carefully, then.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "short.have_to": {
+    "when": "Asks if they really must, or if it is all right not to.",
+    "feel": 0,
+    "wants": ["should", "sure"],
+    "replies": [
+      {
+        "say": "No. Nobody's standing over you.",
+        "tone": "warm"
+      },
+      {
+        "say": "What breaks if you don't?",
+        "other": "Then weigh it against that, and nothing else."
+      },
+      {
+        "say": "You're allowed to leave it. People leave things.",
+        "tone": "warm"
+      },
+      {
+        "say": "Once in a while, skipping it is the right order.",
+        "tone": "dry",
+        "why": "Nobody keeps going well on things they only do from guilt."
+      },
+      {
+        "say": "Depends who it lands on. If it's only you, suit yourself.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I won't tell anybody.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does leaving it make tomorrow worse?",
+        "yes": "Do a small piece and stop.",
+        "no": "Leave it with a clear conscience.",
+        "other": "Let tomorrow decide.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not today, by the sound of you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Strictly speaking, hardly anything is. Some of it's only wise.",
+        "tone": "formal"
+      },
+      {
+        "say": "It can probably wait. Most things are patient.",
+        "tone": "dry"
+      },
+      {
+        "say": "If somebody's counting on it, yes. If not, no.",
+        "tone": "blunt",
+        "why": "That's the only part I ever look at. The rest is fuss."
+      }
+    ]
+  },
+  "short.good_question": {
+    "when": "Says that was a good question, or that they must think about it.",
+    "feel": 1,
+    "wants": ["agree", "muse"],
+    "replies": [
+      {
+        "say": "I get one a day. You had it.",
+        "tone": "playful"
+      },
+      {
+        "say": "It can go without an answer. I only wondered.",
+        "tone": "warm"
+      },
+      {
+        "say": "Sit on it as long as you like.",
+        "tone": "dry"
+      },
+      {
+        "say": "The good ones don't need a quick answer.",
+        "tone": "formal",
+        "why": "If it came fast, it'd be somebody else's answer."
+      },
+      {
+        "say": "What's the first thing that comes up?",
+        "other": "That may be all of it, right there.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've been asking myself the same. No luck so far.",
+        "tone": "dry"
+      },
+      {
+        "say": "Throw it back if you don't want it.",
+        "tone": "playful"
+      },
+      {
+        "say": "You can give me half an answer. I'll take half.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would an easier one do?",
+        "yes": "Then what did you last eat, and was it any good?",
+        "no": "Good. I like this one better too.",
+        "other": "We'll leave it on the table.",
+        "tone": "playful"
+      },
+      {
+        "say": "Shows I was listening, at least.",
+        "tone": "dry",
+        "why": "I can't do much from here. I can do that."
+      },
+      {
+        "say": "No wrong answers. I've got nothing to check it against.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.you_dont_get_it": {
+    "when": "Says the commander does not or cannot understand.",
+    "after": ["hard", "family", "work", "people"],
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "No, maybe I don't. What am I missing?",
+        "other": "That's more than I had. Thank you for telling me.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're right. I'm only looking in from outside.",
+        "tone": "warm"
+      },
+      {
+        "say": "Could be. I'd still like to hear it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I spoke too soon, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would somebody who gets it have said?",
+        "other": "I wish I'd said that.",
+        "tone": "warm"
+      },
+      {
+        "say": "We've lost people here, so I know that part. I don't know this.",
+        "if": ["lost"],
+        "tone": "dry"
+      },
+      {
+        "say": "That's true of most things between two people. I can listen, though.",
+        "tone": "formal",
+        "why": "You don't have to understand a thing all the way to stay with it."
+      },
+      {
+        "say": "Then I'll stop pretending I do.",
+        "tone": "dry",
+        "why": "Nothing's worse than somebody nodding along who hasn't a clue."
+      },
+      {
+        "say": "Sorry. I made it sound simple, and it isn't.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not from the inside, no.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it worth trying to tell me?",
+        "yes": "Start anywhere. I'll ask if I'm lost.",
+        "no": "That's all right. You don't have to.",
+        "other": "Some other time, maybe. It'll keep.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.figures": {
+    "when": "Is not surprised, in a tired way, that it went as it did.",
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      {
+        "say": "You sound like you had it on a calendar.",
+        "tone": "dry"
+      },
+      {
+        "say": "One day it'll go the other way and we won't know what to do.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some things are at least reliable.",
+        "tone": "dry"
+      },
+      {
+        "say": "It gets old, all the same.",
+        "tone": "warm",
+        "why": "Seeing it coming doesn't make it weigh any less."
+      },
+      {
+        "say": "I'd have bet on it too, and hated winning.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it always fall on you?",
+        "yes": "Somebody else can have the next one.",
+        "no": "Good. It's only your turn, then.",
+        "other": "Often enough, by the sound of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody's surprised and everybody's annoyed.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're owed a good one by now.",
+        "tone": "warm",
+        "why": "Nobody keeps the books on it, I know. Somebody should."
+      },
+      {
+        "say": "What would it have taken to go right, for once?",
+        "other": "That's not much to ask.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's a law about that somewhere. Nobody's ever caught it in the act.",
+        "tone": "playful"
+      },
+      {
+        "say": "And it had to be today.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "short.hope_so": {
+    "when": "Hopes that it will be so.",
+    "feel": 0,
+    "wants": ["luck", "agree"],
+    "replies": [
+      {
+        "say": "So do I.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd put a little on it. Not the ship, but a little.",
+        "tone": "playful"
+      },
+      {
+        "say": "It has a fair chance. That's more than some things get.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing wrong with hoping. It's free, and it's yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "When will you know?",
+        "other": "There's nothing to do but be kind to yourself until then.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm on your side of it.",
+        "tone": "warm",
+        "why": "I don't get a say in how it goes. I can still pick who I'm rooting for."
+      },
+      {
+        "say": "Is there anything left to do about it?",
+        "yes": "Do that one thing, and let go of the rest.",
+        "no": "Then it's out of your way. Go and do something else for a while.",
+        "other": "Half of it's yours. That's a good share.",
+        "tone": "formal"
+      },
+      {
+        "say": "We've got by on less.",
+        "tone": "dry",
+        "why": "Hope's mostly what we fly on. The fuel just helps."
+      },
+      {
+        "say": "Let me know which way it falls, if you like.",
+        "tone": "warm"
+      },
+      {
+        "say": "And if it doesn't, it's not because you didn't want it enough.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "short.doubt_it": {
+    "when": "Thinks it is not likely.",
+    "feel": -1,
+    "wants": ["refuse", "agree"],
+    "replies": [
+      {
+        "say": "You may be right. I'd leave the door open a crack.",
+        "tone": "warm"
+      },
+      {
+        "say": "What makes you so sure?",
+        "other": "Put that way, I'd doubt it too.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then we won't plan around it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I've been wrong about long odds both ways.",
+        "tone": "dry",
+        "why": "The ones I wrote off have a way of turning up late."
+      },
+      {
+        "say": "Better to doubt it and be pleased, I suppose.",
+        "tone": "playful"
+      },
+      {
+        "say": "Would you want it, if it did happen?",
+        "yes": "Keep half an eye on it. Half costs nothing.",
+        "no": "It can stay unlikely.",
+        "other": "No need to settle that before it turns up.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's the sensible bet. I don't like it, but it is.",
+        "tone": "formal"
+      },
+      {
+        "say": "Spoken like somebody who's waited on it before.",
+        "tone": "warm",
+        "why": "Doubt like that isn't born. It gets taught."
+      },
+      {
+        "say": "No, I wouldn't hang a hat on it either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Long odds, then. We'll call it that and not never.",
+        "tone": "warm"
+      }
+    ]
+  }
+}

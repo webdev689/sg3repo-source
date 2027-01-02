@@ -1,11 +1,13 @@
 //! Field assignments reuse the same defenders, inventory, machinery and extraction as an open sweep.
 //! The chart supplies locations. Only the room can resolve an escort, confirm a kill or change a task.
-use super::{Job, Reader, Sortie, State, Task, Writer, apart};
+use super::{Job, Reader, Sortie, State, Task, Use, Writer, apart};
 use crate::aftermath::POWER;
+use crate::chores::Chore;
 use crate::maths::max;
 use crate::rank::Rank;
 use crate::run::Run;
 use crate::tables::Kind;
+use alloc::vec::Vec;
 
 const ORDERS: i32 = 0x4f52_4452;
 type Point = [f64; 2];
@@ -144,6 +146,60 @@ impl Sortie {
             .map(|(_, _, at)| at)
     }
 
+    /// How many of its jobs are done. One whose machine runs is half done.
+    pub(crate) fn progress(&self) -> f64 {
+        let part = |job: &Job| match job.state {
+            State::Open => 0.,
+            State::Running => 0.5,
+            State::Done => 1.,
+        };
+        self.jobs.iter().map(part).sum()
+    }
+
+    /// The open jobs that want hands. With a cell in theirs there is just the one: where it goes.
+    /// Supplies somebody left are opened once for everybody, so an AI commander leaves them until they are in need.
+    pub(crate) fn chores(&self, seat: usize, needs: bool) -> Vec<Chore> {
+        if let Some(id) = self.carrying[seat] {
+            return alloc::vec![Chore::at(self.jobs[id].to, 0.)];
+        }
+        let open = |&(id, job): &(usize, &Job)| {
+            job.state == State::Open && !self.staged(id) && !self.follows(id) && !self.carrying.contains(&Some(id))
+        };
+        let chore = |(_, job): (usize, &Job)| match job.task {
+            Task::Machine => Some(Chore::machine([job.x, job.z], 0.)),
+            Task::Station => Some(Chore::at([job.x, job.z], 0.)),
+            Task::Carry => Some(Chore::at(job.cell, 0.)),
+            Task::Nest => None,
+        };
+        let caches = self.caches.iter().filter(|cache| needs && cache.opened.is_none());
+        let caches = caches.map(|cache| Chore::at([cache.x, cache.z], 10.));
+        self.jobs.iter().enumerate().filter(open).filter_map(chore).chain(caches).collect()
+    }
+
+    /// A machine runs only while one of the squad stays by it.
+    pub(crate) fn guard(&self) -> Option<(Point, f64)> {
+        let runs = |job: &&Job| job.task == Task::Machine && job.state == State::Running;
+        self.jobs.iter().find(runs).map(|job| ([job.x, job.z], super::BESIDE * 0.8))
+    }
+
+    pub(crate) fn wants(&self, run: &Run, calls: bool, needs: bool) -> bool {
+        match self.offers(run) {
+            Some(Use::Start(_) | Use::Station(_) | Use::Lift(_) | Use::Load(_)) => true,
+            Some(Use::Open(_)) => needs,
+            Some(Use::Call) => calls,
+            _ => false,
+        }
+    }
+
+    /// Whether these nests are somebody's to destroy, and not those of a camp best left asleep.
+    pub(crate) fn condemned(&self, at: Point) -> bool {
+        let open = |job: &&Job| job.task == Task::Nest && job.state == State::Open;
+        self.jobs.iter().filter(open).any(|job| {
+            let camp = &self.camps[job.camp];
+            apart([camp.x, camp.z], at) < camp.radius()
+        })
+    }
+
     pub(super) fn span(&self) -> f64 {
         let ordinary = match self.order {
             Order::Brood => 32.,
@@ -280,23 +336,12 @@ impl Sortie {
             _ if self.detail.fallback => return,
             Some((at, None)) => {
                 self.detail.follow = Some(at);
-                // Only an attending commander can start the salvage clock. AI, disconnected
+                // Only an attending commander, a player or an AI, can start the salvage clock. Disconnected
                 // seats and soldiers on a roof cannot leave it ticking over an unattended casualty.
                 let close = |body: &crate::parts::Player| {
                     apart([body.x, body.z], at) < 24. && (body.motion.height - run.grade(at[0], at[1])).abs() < 4.
                 };
-                let present = if run.seats() == 1 {
-                    !run.dead
-                        && !run.fallen()
-                        && !run.squad.as_ref().is_some_and(|squad| squad.is_away(run.seat))
-                        && close(&run.player)
-                } else {
-                    run.nearest(at[0], at[1]) < 24.
-                        && run.standing().into_iter().any(|(seat, body)| {
-                            !run.squad.as_ref().is_some_and(|squad| squad.is_away(seat)) && close(&body)
-                        })
-                };
-                if !present {
+                if run.dead || !run.attending().iter().any(|(_, body)| close(body)) {
                     self.detail.stopped = None;
                     return;
                 }

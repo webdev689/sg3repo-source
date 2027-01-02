@@ -1,0 +1,4040 @@
+{
+  "after.won": {
+    "when": "Tells that the mission was won, without saying it was close, easy or a first.",
+    "after": ["job", "fight"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Good. I could do with hearing a win today.",
+        "why": "Most of what comes over this channel is somebody losing something."
+      },
+      {
+        "say": "One more on the right side of the ledger.",
+        "tone": "dry"
+      },
+      {
+        "say": "What was the worst bit?",
+        "other": "And you won anyway. Keep that one for a bad day."
+      },
+      {
+        "say": "Well done. Enjoy it for a minute before you go looking for trouble.",
+        "tone": "warm",
+        "why": "Wins go by fast. Losses get all the attention."
+      },
+      {
+        "say": "Ha. Beats the other way round.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did everybody come home?",
+        "yes": "Then it's the good kind. Tell your crew so.",
+        "no": "Then I'm sorry. The win can wait.",
+        "other": "Have a look at your roster, then. The win will keep."
+      },
+      {
+        "say": "Better than my last one, so I'm a bit jealous.",
+        "if": ["failed"],
+        "why": "We lost it. I've gone over it more times than it deserves."
+      },
+      {
+        "say": "My last one went right too. Let's not say anything and scare it off.",
+        "if": ["won"],
+        "tone": "playful"
+      },
+      {
+        "say": "You're getting to be a safe bet, you know.",
+        "if": ["bonded"],
+        "tone": "warm"
+      },
+      "Check on your people, then brag all you like.",
+      "I like it when the news from {place} is good.",
+      {
+        "say": "Listen to that. Somebody knows what they're doing.",
+        "tone": "playful"
+      },
+      {
+        "say": "You have my compliments, and so does whoever stood next to you.",
+        "tone": "formal"
+      },
+      "Nice. That's the sort of news I leave the channel open for."
+    ]
+  },
+  "after.won_close": {
+    "when": "Tells that the mission was won, but only just.",
+    "after": ["job", "fight"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Close ones pay the same as easy ones. I've checked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did anybody breathe in the last minute?",
+        "yes": "Calmer than most, then. I wouldn't have put money on it.",
+        "no": "Nobody does. They notice about an hour later.",
+        "other": "I'd believe anything of that last minute."
+      },
+      {
+        "say": "You held on when it was nearly gone. That's worth more than an easy one.",
+        "tone": "warm",
+        "why": "Anybody can win when nothing goes wrong."
+      },
+      "Those are the ones you remember. The easy ones all run together.",
+      {
+        "say": "Luck or stubbornness, I don't mind which. It held.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What saved it, do you think?",
+        "other": "Then let's hope it turns up next time as well."
+      },
+      {
+        "say": "A narrow win has no small print. Well done.",
+        "tone": "formal"
+      },
+      {
+        "say": "Next time leave yourself a whole extra second. Live a little.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nobody writes \"only just\" on the report. It says won.",
+        "why": "The report doesn't ask how you felt. Mostly a mercy."
+      },
+      {
+        "say": "I've had one go the other way by about that much. Take it and be glad.",
+        "if": ["lost"],
+        "why": "We lost {lost} on one of ours. So I like your version better."
+      },
+      {
+        "say": "And you wonder why I like flying with you.",
+        "if": ["bonded"]
+      },
+      {
+        "say": "Go over it once while it's fresh. Then let yourself be pleased.",
+        "why": "A close win will tell you what nearly broke. A big one won't."
+      },
+      "I'd have been staring at that clock and swearing."
+    ]
+  },
+  "after.won_easy": {
+    "when": "Tells that the mission was won without trouble, or was easier than expected.",
+    "after": ["job", "fight"],
+    "feel": 1,
+    "wants": ["brag", "cheer"],
+    "replies": [
+      {
+        "say": "Good. Dull is what a plan looks like when it works.",
+        "why": "Excitement mostly means something went wrong."
+      },
+      {
+        "say": "Don't say that too loud. Something out there takes notes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then you did it right. Easy isn't an accident.",
+        "tone": "blunt",
+        "why": "Somebody covered the right door and nobody noticed. That's how it looks."
+      },
+      {
+        "say": "Would you take it up a step, or leave it where it is?",
+        "other": "Fair. No rush either way. I'd ask the crew what they think of it."
+      },
+      {
+        "say": "Careful, you'll get a reputation and they'll send you somewhere horrible.",
+        "tone": "playful"
+      },
+      "Enjoy it. Have a biscuit and be smug for a bit.",
+      {
+        "say": "A clean job, by the sound of it. Well flown.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd like one of those. Mine wasn't.",
+        "if": ["failed"],
+        "why": "The last one didn't go our way. I'd have taken boring and said thank you."
+      },
+      {
+        "say": "Mine went quietly too. I don't trust it, but I'll have it.",
+        "if": ["won"],
+        "tone": "warm"
+      },
+      {
+        "say": "Write down what you did. You'll want it on a day that isn't easy.",
+        "why": "People go over their losses ten times and their good days never."
+      },
+      "No holes in anybody, no stories either. I'd take that trade most nights.",
+      {
+        "say": "Save some of that for when we fly together.",
+        "if": ["bonded"]
+      },
+      {
+        "say": "Somebody must have known what they were about. Was it you?",
+        "yes": "I thought so. You may be smug until tomorrow.",
+        "no": "Honest, too. Tell whoever it was.",
+        "other": "I'll split the credit evenly, then."
+      }
+    ]
+  },
+  "after.won_finally": {
+    "when": "Tells that they won something at last after failing it before.",
+    "after": ["after.lost", "after.lost_streak", "job"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "There it is. I'm really pleased for you.",
+        "tone": "warm"
+      },
+      "You kept going back. I'd have found a reason not to by about Wednesday.",
+      {
+        "say": "It must be very tired of you by now.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. Now you get to forget how the others went.",
+        "why": "They did their job. They got you to this one."
+      },
+      {
+        "say": "What did you do differently this time?",
+        "other": "Then don't touch a thing next time."
+      },
+      {
+        "say": "That's stubbornness, and I mean it as praise.",
+        "tone": "blunt",
+        "why": "Talent gets bored after the second loss. Stubborn comes back."
+      },
+      "You can stop muttering about it now.",
+      {
+        "say": "Long overdue and thoroughly earned.",
+        "tone": "formal"
+      },
+      "Go and tell somebody who heard you complain about it. They've earned it too.",
+      {
+        "say": "I've one like that waiting for me. You give me hope.",
+        "if": ["failed"],
+        "why": "We lost it last time out. I'd like another go and a better idea."
+      },
+      {
+        "say": "I'd have shouted. Did you?",
+        "tone": "playful",
+        "yes": "Good. The neighbors can have one evening of it.",
+        "no": "So calm. It'll hit you later in the kitchen.",
+        "other": "However you took it, it was owed to you."
+      },
+      "Stop there a second. You don't get that feeling twice for the same mission.",
+      {
+        "say": "Worth it?",
+        "yes": "Then I'll hear nothing bad about the other tries.",
+        "no": "Honest answer. Still, nobody can hand you that one back.",
+        "other": "Ask yourself again tomorrow. It usually looks better with a night on it."
+      }
+    ]
+  },
+  "after.won_first": {
+    "when": "Tells of their first mission done, first win ever, or the first time they did a kind or a difficulty.",
+    "after": ["job", "start"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "You only get one first. Glad it was a good one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good start. What surprised you most?",
+        "other": "It keeps doing that, if that's any comfort."
+      },
+      {
+        "say": "That's the hardest step, and it's behind you now.",
+        "tone": "dry",
+        "why": "After this one you know what you're walking into. Mostly."
+      },
+      {
+        "say": "So that's what all the fuss was about. How does it feel?",
+        "other": "Remember it. The tenth one won't feel like that."
+      },
+      {
+        "say": "And nobody had to come and fetch you. I'd call that a strong start.",
+        "tone": "playful"
+      },
+      {
+        "say": "Were you nervous going in?",
+        "yes": "So was everybody. They'd just never tell you over the radio.",
+        "no": "Really. Keep that, it's rarer than good aim.",
+        "other": "Either way, you went. That's the bit that counts."
+      },
+      {
+        "say": "Well done. The next one will feel smaller.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My congratulations. It goes in the log with today's date on it.",
+        "tone": "formal"
+      },
+      {
+        "say": "I couldn't tell you much about my first. It's a number in the log. Keep hold of yours.",
+        "why": "Nobody wrote down the small things. Write down yours."
+      },
+      "Not everyone wins that one, you know.",
+      {
+        "say": "I'd say I knew you could, but I like that you're surprised.",
+        "if": ["bonded"]
+      },
+      "Tell somebody at home. They'll pretend to follow, and that's half the fun.",
+      "Ha. You'll be impossible for a day now, and you should be."
+    ]
+  },
+  "after.all_home": {
+    "when": "Tells that everybody got out alive, with nobody left behind or dead.",
+    "after": ["job", "after.won", "after.lost"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "That's the number I'd have asked for first.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. The rest is paperwork.",
+        "why": "Regions come back and Credits come back. People don't."
+      },
+      {
+        "say": "Count them again. I always do.",
+        "tone": "dry",
+        "why": "I know what it says on the list. I still count."
+      },
+      {
+        "say": "Then it was a good one, whatever else happened.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Have you told them so?",
+        "yes": "Good. It lands harder than a medal.",
+        "no": "Do it before they scatter. It takes one line.",
+        "other": "One line from you would do it."
+      },
+      {
+        "say": "I'd swap a few wins for that one.",
+        "if": ["lost"],
+        "why": "We've come back one short. {lost} should have been on that pad."
+      },
+      "Yes! That's worth a better dinner than usual.",
+      {
+        "say": "Everyone accounted for. There is no better line in a report.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody kept their head out there. Was it close?",
+        "yes": "Then it took more than luck. Well done.",
+        "no": "Better still. Quiet and complete.",
+        "other": "However it went, they're all aboard."
+      },
+      {
+        "say": "A full ship. Now there's no peace for anybody.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've got one healing right now, so I know what that's worth.",
+        "if": ["hurt"],
+        "why": "{soldier}. An hour off duty is long when it's one of yours."
+      },
+      "Sleep well on that one. You're allowed to.",
+      "Lovely. Nothing for me to be sorry about, for once."
+    ]
+  },
+  "after.gg": {
+    "when": "Says good game or well played to everybody, or praises the whole squad.",
+    "after": ["after.won", "after.lost", "job"],
+    "feel": 1,
+    "wants": ["praise", "fond"],
+    "replies": [
+      "Good run. Everybody did their bit.",
+      {
+        "say": "And nobody shot the wrong person. I count that as manners.",
+        "tone": "dry"
+      },
+      {
+        "say": "You too. I'd go again with this lot.",
+        "tone": "warm",
+        "why": "People watched each other's backs without being asked. You can't order that."
+      },
+      {
+        "say": "Well flown.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Same to you. What was your favorite bit?",
+        "other": "That'll be the one that gets told, then. It'll be bigger by next week."
+      },
+      {
+        "say": "My thanks to everyone who was down there.",
+        "tone": "formal"
+      },
+      {
+        "say": "Quick, somebody write it down before we spoil it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Cheers. It goes better when people talk to each other.",
+        "why": "Half of what goes wrong is somebody not knowing."
+      },
+      {
+        "say": "We've got a habit of this now.",
+        "if": ["bonded"],
+        "tone": "warm"
+      },
+      {
+        "say": "No complaints from here. I looked for one.",
+        "why": "There's always something to grumble about. Tonight I'd have to make it up."
+      },
+      "Tell your crew the same from me. They don't hear it enough.",
+      {
+        "say": "I liked how nobody had to be asked twice.",
+        "why": "It's the small thing that tells you who you're flying with."
+      }
+    ]
+  },
+  "after.lost": {
+    "when": "Tells that the mission was lost or failed, without more about how.",
+    "after": ["job", "fight"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "Sorry. They can't all go our way, and I still wish that one had.",
+        "tone": "warm"
+      },
+      {
+        "say": "What went first?",
+        "other": "Worth a look before the next one. The first thing to go is usually the one to fix."
+      },
+      {
+        "say": "Yeah. It happens. Doesn't make it any less annoying.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ugh. Was it quick, at least?",
+        "yes": "Small mercy. The slow ones are worse.",
+        "no": "The slow ones are worse. You see them coming.",
+        "other": "Either way, it's over. Let it be over."
+      },
+      {
+        "say": "You're in good company. We lost our last one too.",
+        "if": ["failed"],
+        "why": "Ours failed as well. No lessons from me, then. Only company."
+      },
+      "Go and eat something. It'll look smaller after.",
+      {
+        "say": "Well. The war didn't move an inch for it, if that helps.",
+        "tone": "dry",
+        "why": "A lost mission pushes nothing. It costs you the evening, and the front stays put."
+      },
+      {
+        "say": "A pity. I'd have liked that one for you.",
+        "tone": "formal"
+      },
+      {
+        "say": "Bad luck. Want to grumble about it? I've got time.",
+        "yes": "Go on. Start with whatever annoyed you most.",
+        "no": "Fair. We'll talk about anything else, then.",
+        "other": "Whenever you like. It'll still be annoying tomorrow."
+      },
+      {
+        "say": "Be annoyed for ten minutes. Then tell me what you'd change.",
+        "why": "If you skip the annoyed part it turns up later, somewhere stupid."
+      },
+      {
+        "say": "I had a good one last time. You can have it, and I'll take yours.",
+        "if": ["won"]
+      },
+      {
+        "say": "I'll tell everyone it was the weather. You can rely on me.",
+        "tone": "playful"
+      },
+      "Ah, damn. I was hoping for better news."
+    ]
+  },
+  "after.lost_close": {
+    "when": "Tells that the mission was lost when it was almost won.",
+    "after": ["job", "fight"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "That's the worst way to lose. Getting flattened is kinder.",
+        "tone": "blunt",
+        "why": "You don't lie there thinking about the ones you never had a chance in."
+      },
+      {
+        "say": "Ouch. What would one more minute have given you?",
+        "other": "Then that's a minute worth finding."
+      },
+      {
+        "say": "You got nearly all of it right. It doesn't feel like that, I know.",
+        "tone": "warm"
+      },
+      {
+        "say": "So you can win it. Annoying way to find out.",
+        "why": "A mission you nearly beat is one you can beat. You're an inch off it, not a mile."
+      },
+      {
+        "say": "Nobody's ever been cheered up by \"so close\". I won't try.",
+        "tone": "dry"
+      },
+      {
+        "say": "Close means the plan was sound. It needs one small thing, not a new plan.",
+        "why": "People change everything after a near miss. Then they lose properly."
+      },
+      {
+        "say": "I know that one. My last flight's still bothering me too.",
+        "if": ["failed"]
+      },
+      {
+        "say": "Near enough that I'd lodge a complaint. I don't know who with.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you want to go back in, or leave it alone tonight?",
+        "other": "Sounds right. It'll still be there, and so will what you learned."
+      },
+      "Argh. That one's going to annoy me now as well.",
+      {
+        "say": "A cruel margin. You deserved the other side of it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Step away for a bit. You'll only replay the last ten seconds otherwise.",
+        "why": "They don't come out different. I've tried it with my own."
+      }
+    ]
+  },
+  "after.lost_bad": {
+    "when": "Tells that the mission was lost badly or went wrong from the start.",
+    "after": ["job", "fight"],
+    "feel": -1,
+    "wants": ["loss", "groan"],
+    "replies": [
+      "Right. So that's out of the way.",
+      {
+        "say": "On the bright side, nobody can ask you for a worse one.",
+        "tone": "dry"
+      },
+      {
+        "say": "One bad mission isn't a verdict on anybody.",
+        "tone": "warm",
+        "why": "Put the same people in again tomorrow and it looks nothing like that."
+      },
+      {
+        "say": "When it goes that wrong, it's hardly ever one person.",
+        "why": "One mistake you can cover. It takes four at once to look like that."
+      },
+      "Well, you can't say it kept you guessing.",
+      {
+        "say": "Burn that one. Keep one thing from it and forget the rest.",
+        "tone": "blunt",
+        "why": "You can fix one thing by next time. You can't fix a disaster."
+      },
+      "I've seen tidy squads come apart in a minute. It's no mark against you.",
+      {
+        "say": "Mine went badly too. Shall we agree never to speak of them?",
+        "if": ["failed"],
+        "yes": "Done. What mission?",
+        "no": "Fine. You first, and I'll try to look surprised.",
+        "other": "We'll decide when it stings less."
+      },
+      {
+        "say": "Was there at least one good bit, even by accident?",
+        "tone": "playful",
+        "yes": "Then it wasn't wasted. Tell me that bit and leave out the rest.",
+        "no": "None at all. That's nearly an achievement.",
+        "other": "I'll let you off. Give it a week and something will turn out funny."
+      },
+      {
+        "say": "A bad day, by any measure. It ends when you say it does.",
+        "tone": "formal"
+      },
+      {
+        "say": "Don't go straight back in on that. You'd be fighting the last one.",
+        "why": "People come back angry and do the same thing faster."
+      },
+      "Oof. Get something warm and be somewhere else for a bit."
+    ]
+  },
+  "after.lost_streak": {
+    "when": "Tells of several losses one after another, or that nothing is going right today.",
+    "after": ["after.lost", "job", "fight"],
+    "feel": -1,
+    "wants": ["loss", "groan"],
+    "replies": [
+      {
+        "say": "Stop for today. It won't turn round while you're this fed up.",
+        "tone": "blunt",
+        "why": "You're tired and you want it back. That's two bad pilots in one seat."
+      },
+      "Streaks end. They never say when, which is rude of them.",
+      {
+        "say": "Is it the same thing killing you each time?",
+        "yes": "That's good news. One thing can be fixed.",
+        "no": "Then it's luck and tired eyes. Neither lasts.",
+        "other": "Have a look at it. If it's one thing, it can be fixed."
+      },
+      {
+        "say": "You haven't got worse since last week. It's just been a bad run.",
+        "tone": "warm"
+      },
+      {
+        "say": "Statistically you're owed one. Nobody's ever managed to collect.",
+        "tone": "dry"
+      },
+      {
+        "say": "Drop it a step and win something small.",
+        "why": "You need to remember what winning is like. The size doesn't matter."
+      },
+      {
+        "say": "We lost ours too. I'd start a club, but we'd lose the paperwork.",
+        "if": ["failed"]
+      },
+      {
+        "say": "Change one thing. A different planet, even, or somebody else in front.",
+        "why": "Doing it again the same way is how a streak feeds itself."
+      },
+      {
+        "say": "How long have you been at it today?",
+        "other": "Long enough to be sick of it, by the sound of things."
+      },
+      "I'd put it down and go and do something you can't lose at.",
+      {
+        "say": "A poor run. It says nothing about the next one.",
+        "tone": "formal"
+      },
+      "Not your night. It happens to people who know exactly what they're doing.",
+      {
+        "say": "Something out there has it in for you. I'd change hats.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "after.first_bad": {
+    "when": "Tells that their very first mission, or first try at something, went badly.",
+    "after": ["job", "start"],
+    "feel": -1,
+    "wants": ["loss", "confess"],
+    "replies": [
+      {
+        "say": "Everybody's first is a mess. They just stop telling people.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, the worst one's done.",
+        "why": "You'll never know less than you did today."
+      },
+      {
+        "say": "What was the worst bit?",
+        "other": "That one gets everybody early on. You'll see it coming now."
+      },
+      {
+        "say": "You went in knowing nothing and came out knowing one thing. That's a fair trade.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody's born knowing where to stand.",
+        "why": "It's all where you stand, for the first ten. Aim comes after."
+      },
+      {
+        "say": "Go again on Easy, with a full squad. It's a different game.",
+        "tone": "blunt",
+        "why": "More revives to share, and less of everything that bites."
+      },
+      {
+        "say": "Did you go alone?",
+        "yes": "There's your answer. Take three people and it's half as hard.",
+        "no": "Then stay near the others next time. Near enough to trip over.",
+        "other": "Take people with you next time, as many as you can get."
+      },
+      "It goes better once you know which way to run.",
+      {
+        "say": "And yet you're here telling me about it. Very hard to get rid of.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fly one with me some time and I'll show you where I stand.",
+        "if": ["new"]
+      },
+      "I've never once asked a veteran how their first one went. They look away.",
+      {
+        "say": "A rough beginning. It's no forecast.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "after.mixed": {
+    "when": "Tells of a result that is half good and half bad: the job done but people lost or nobody out, or won at a price.",
+    "after": ["job", "after.won"],
+    "feel": -1,
+    "wants": ["loss", "report"],
+    "replies": [
+      {
+        "say": "Then it's allowed to feel like both.",
+        "tone": "blunt"
+      },
+      "A win with a hole in it. I don't know a better word for those.",
+      {
+        "say": "You don't have to be pleased because the screen says so.",
+        "tone": "warm",
+        "why": "The screen only knows about the job. You know about the people."
+      },
+      {
+        "say": "I'm sorry. I wish I could just say well done.",
+        "tone": "warm"
+      },
+      {
+        "say": "Reports will call it a success. Reports weren't there.",
+        "tone": "dry"
+      },
+      {
+        "say": "We had one of those. I remember {lost} and I have to look up the rest.",
+        "if": ["lost"],
+        "why": "The result's in the log. The name I don't need the log for."
+      },
+      {
+        "say": "Was it worth it, do you think?",
+        "yes": "Hold on to that. You'll want it on the days you're not sure.",
+        "no": "No. I had a feeling you'd say that.",
+        "other": "You don't have to know tonight."
+      },
+      "That's a lot to hand over for one mission.",
+      {
+        "say": "The objective was met. I'm sorry about the price.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd have traded a little of the win for a few more home.",
+        "why": "There'll be another front. There won't be another of them."
+      },
+      {
+        "say": "Getting out is half the job. It took me a while to believe that.",
+        "why": "We used to do the work and then think about the door. Now it's the other way round."
+      },
+      "Half of me wants to cheer. The other half doesn't."
+    ]
+  },
+  "after.tally": {
+    "when": "Reports several missions at once, some won and some lost, or gives a count of how they went.",
+    "after": ["job", "hello"],
+    "feel": 0,
+    "wants": ["report"],
+    "replies": [
+      {
+        "say": "Which one are you still thinking about?",
+        "other": "It's always that one. The others can look after themselves."
+      },
+      {
+        "say": "I'd sign for that. Most weeks aren't so kind.",
+        "tone": "dry"
+      },
+      {
+        "say": "You showed up for every one of them. Count that too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anybody lost along the way?",
+        "yes": "Then the score's the small part. I'm sorry.",
+        "no": "That's the column I'd read first. Good.",
+        "other": "Look at that column before the others. It's the one I read first."
+      },
+      {
+        "say": "That's about how it goes. I'd be suspicious of anything tidier.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What was different about the ones that went wrong?",
+        "other": "Worth remembering. That's cheaper than finding out again."
+      },
+      {
+        "say": "We were out today too. I'll match my day against yours.",
+        "if": ["flew"],
+        "why": "I like comparing notes more than scores. Scores don't say what happened."
+      },
+      "You're doing all right. I'd keep the score somewhere you can't see it.",
+      {
+        "say": "When you tell it to anybody else, put the good ones at the top.",
+        "tone": "playful"
+      },
+      {
+        "say": "A fair account. Most people only report the good half.",
+        "tone": "formal"
+      },
+      {
+        "say": "Numbers like that mean you're flying things you can actually lose. That's how it should be.",
+        "why": "If you never lose, you've picked too easy. If you never win, too hard."
+      },
+      "Stop on a good one if you can. You'll sleep better."
+    ]
+  },
+  "after.my_fault": {
+    "when": "Says that a mission going wrong was their own fault, or is sorry for a mistake they made in it.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
+    "feel": -1,
+    "wants": ["confess", "sorry"],
+    "replies": [
+      {
+        "say": "Thanks for saying it. Most people go quiet or point at somebody.",
+        "tone": "warm"
+      },
+      {
+        "say": "All right. Noted, done, over.",
+        "why": "You named it, so there's nothing left to argue about."
+      },
+      {
+        "say": "Yes, probably. It's still only one mission.",
+        "tone": "blunt",
+        "why": "I won't pretend it wasn't you. I also won't remember it by next week."
+      },
+      {
+        "say": "One mistake never loses a mission. It needs help from the other ones.",
+        "why": "I'd bet there were five more nobody's owned up to."
+      },
+      {
+        "say": "What would you do there next time?",
+        "other": "Then you've already got your money's worth out of it."
+      },
+      {
+        "say": "I've a list of my own. Yours would go about halfway down.",
+        "tone": "dry"
+      },
+      "You're all right. Do it better tomorrow and we'll call it even.",
+      {
+        "say": "I still go over the flight we lost {lost} on. Yours can be put right by next week.",
+        "if": ["lost"],
+        "why": "The report never said what went wrong there. Yours, you already know."
+      },
+      {
+        "say": "Right, that's your one for the week. Spend the next one wisely.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did anybody actually blame you?",
+        "yes": "They'd be quieter if they'd counted their own mistakes.",
+        "no": "Then you're the only one still holding it. Put it down.",
+        "other": "I'd guess they've moved on already. You could too."
+      },
+      {
+        "say": "Accepted, and already forgotten.",
+        "tone": "formal"
+      },
+      {
+        "say": "It only looks obvious from here. In there it was noise and about two seconds.",
+        "why": "You're judging it with everything you know now. You didn't have that then."
+      },
+      {
+        "say": "I'd still pick you for the next one. I didn't even have to think.",
+        "if": ["bonded"]
+      }
+    ]
+  },
+  "after.weight": {
+    "when": "Says they were useless, a burden, kept going down or did nothing while others did the work.",
+    "after": ["after.won", "after.lost", "after.gg", "job"],
+    "feel": -1,
+    "wants": ["confess", "sorry"],
+    "replies": [
+      {
+        "say": "You came along. An empty place helps nobody.",
+        "tone": "warm"
+      },
+      {
+        "say": "Kills aren't the count that matters. Were you near the others?",
+        "yes": "Then you were a gun on that side, and they knew it.",
+        "no": "That's the one thing to change. Stay close and the rest comes.",
+        "other": "Near the others is half of it. The shooting's the other half."
+      },
+      {
+        "say": "Look at some of mine. One got lost on the way to the pad.",
+        "tone": "dry"
+      },
+      {
+        "say": "Everyone gets carried for a while. Then you carry somebody, and that's the bill paid.",
+        "why": "I've not met one who started out doing the carrying."
+      },
+      {
+        "say": "One poor mission doesn't make you anything. Fly the next one.",
+        "tone": "blunt",
+        "why": "You know what didn't work. That's a start on what does."
+      },
+      "Don't be sorry. You had a rough one, and it's over.",
+      {
+        "say": "Which part goes worst for you?",
+        "other": "Then work on only that for a while. One thing's fixable."
+      },
+      {
+        "say": "I've seen crates do less. Crates also never apologize.",
+        "tone": "playful"
+      },
+      {
+        "say": "Next time, take one small job and do only that.",
+        "why": "Watch one door, or carry the patches. You'll be surprised how much that is."
+      },
+      "You're comparing your worst day with their best one. It isn't a fair look.",
+      {
+        "say": "There's been no complaint about you, and I doubt one is coming.",
+        "tone": "formal"
+      },
+      {
+        "say": "I keep flying with you. Nobody's making me.",
+        "if": ["bonded"]
+      },
+      "If they minded, you'd know. People aren't subtle about it."
+    ]
+  },
+  "after.your_fault": {
+    "when": "Blames the commander for something that went wrong in a mission.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.won", "job"],
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "Fair. Tell me where, and I'll do it differently.",
+        "tone": "blunt",
+        "why": "I'd rather hear it from you than do it twice."
+      },
+      "Then I owe you one.",
+      {
+        "say": "I'd argue, but you sound like you've got witnesses.",
+        "tone": "dry"
+      },
+      {
+        "say": "What should I have done instead?",
+        "other": "All right. That's how I'll do it next time."
+      },
+      {
+        "say": "Sorry. You were counting on me, and that's the part I mind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Could be. I don't see everything from up here, so I'll take your word.",
+        "why": "I've the radio and a soldier's view. You were standing in it."
+      },
+      {
+        "say": "Say it louder next time, while it's going wrong. I can still fix it then.",
+        "why": "After the fact I can only be sorry. During, I can turn around."
+      },
+      {
+        "say": "Noted. It won't be excused and it won't be repeated.",
+        "tone": "formal"
+      },
+      "I got that one wrong, then. Next one's on me to put right.",
+      {
+        "say": "So no medal?",
+        "tone": "playful",
+        "yes": "I'd have had to polish it anyway.",
+        "no": "I'll take the space off the wall, then.",
+        "other": "I'll leave room on the wall, for the day I earn it."
+      },
+      {
+        "say": "Better me than one of your crew. I don't bruise.",
+        "why": "You need them sure of themselves tomorrow. I can carry a bad mark."
+      },
+      {
+        "say": "No excuses. Do you want me further back or closer in next time?",
+        "other": "Done. Hold me to it."
+      }
+    ]
+  },
+  "after.their_fault": {
+    "when": "Blames somebody else in the squad for how a mission went, or complains about a teammate's play.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      {
+        "say": "Did you tell them?",
+        "yes": "Then it's with them now. I wouldn't say it twice.",
+        "no": "Say it before the next one starts. Afterwards it only sounds like blame.",
+        "other": "Worth one sentence before the next one. Just one."
+      },
+      {
+        "say": "There's one in every squad. Some days it's even me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Give them one job next time. People with one job wander less.",
+        "tone": "blunt",
+        "why": "Nobody with a clear job goes looking for a better one."
+      },
+      "That'd get on my nerves too.",
+      {
+        "say": "They might've been panicking. It looks the same as not caring from a distance.",
+        "why": "I've watched good soldiers do daft things because nobody said a word to them."
+      },
+      "Maddening. You can do your own bit right and still go down for it.",
+      "And you still had to be polite about it, I suppose.",
+      {
+        "say": "Would you fly with them again?",
+        "yes": "Then sort it out while it's still a small thing.",
+        "no": "So don't. There's no law about it.",
+        "other": "Decide when you're less annoyed. You'll choose better."
+      },
+      {
+        "say": "Everyone thinks the plan was obvious. Hardly anybody says it out loud.",
+        "why": "I'd say it even when it feels silly. Who goes where, in ten words."
+      },
+      {
+        "say": "Poor form on their part, and bad luck on yours.",
+        "tone": "formal"
+      },
+      {
+        "say": "Put them in front next time. At least you'll see what they're doing.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've got one of those. We don't fly together, and we're both happier.",
+        "if": ["rival"],
+        "why": "No single thing did it. It added up, and then it was easier to fly apart."
+      }
+    ]
+  },
+  "after.whose_fault": {
+    "when": "Asks who was to blame for a mission going wrong, without asking if it was them.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.their_fault", "after.my_fault", "job"],
+    "feel": 0,
+    "wants": ["think", "fact"],
+    "replies": [
+      {
+        "say": "Nobody's. It's four people and a bad minute, nearly every time.",
+        "tone": "blunt",
+        "why": "Take any one of them out of it and something else breaks."
+      },
+      {
+        "say": "I'd ask what broke first. Who comes second, and mostly doesn't matter.",
+        "why": "You can fix a what. A who just feels bad."
+      },
+      {
+        "say": "The Lattice, if you want a name for the form. Or whoever was shooting at you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who do you think it was?",
+        "other": "You'd know better than I would. Only go easy on whoever it is."
+      },
+      {
+        "say": "A bit of everyone's, I'd guess. It usually is.",
+        "tone": "warm"
+      },
+      {
+        "say": "Does it matter tonight?",
+        "yes": "Then ask them, kindly, and start with your own part.",
+        "no": "Good. Let it lie.",
+        "other": "Let it wait for morning. It'll have shrunk."
+      },
+      {
+        "say": "Put it on me and we can get on.",
+        "why": "I don't mind carrying it. It's only in the way of the next one."
+      },
+      {
+        "say": "I don't hand out blame for a thing that took several people.",
+        "tone": "formal"
+      },
+      "One slip doesn't sink a squad. It was going under before that.",
+      {
+        "say": "Whoever asks first, traditionally.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask each of them what they'd do over. You'll get your answer and no fight.",
+        "why": "People will tell you their mistake if you don't call it one."
+      },
+      "Honestly, I can't see it from here well enough to point. I wouldn't trust anyone who did."
+    ]
+  },
+  "after.why_lost": {
+    "when": "Asks why they lost or what went wrong in a mission.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.lost_streak", "job"],
+    "feel": 0,
+    "wants": ["loss", "think"],
+    "replies": [
+      {
+        "say": "Look at what fell first. Everything after that is only the rest of it falling.",
+        "why": "The end is loud, so people blame the end. It's usually two minutes earlier."
+      },
+      {
+        "say": "I'd ask first who was on their own. Was anybody?",
+        "yes": "Then you've found it. Pairs, next time.",
+        "no": "Then I'd look at the clock. Too long in one place does it too.",
+        "other": "I'd start there anyway. It's the common one."
+      },
+      {
+        "say": "Too much to do and nobody saying who does it. That's my guess.",
+        "tone": "blunt",
+        "why": "I can't swear to it. But that's what it is nine times in ten."
+      },
+      {
+        "say": "Was everybody where they were meant to be?",
+        "yes": "Then it was numbers, or luck. Take one more person.",
+        "no": "There it is, then.",
+        "other": "If you're not sure, that's half an answer already."
+      },
+      {
+        "say": "My money's on whatever you'd all stopped watching.",
+        "tone": "dry"
+      },
+      "Small things, one on top of the other. It's nearly never the big one.",
+      {
+        "say": "Count back through the kits and revives. When did they run out?",
+        "other": "Work backwards from there. What spent them is what beat you."
+      },
+      {
+        "say": "You had the right idea and ran out of time for it, I'd guess.",
+        "why": "Most plans are good. They're just slower than the other side."
+      },
+      {
+        "say": "I won't claim to know. I'd ask the last one standing what they saw.",
+        "tone": "formal"
+      },
+      {
+        "say": "Often it's one thing calling for help and nobody stopping it.",
+        "why": "A caller needs about three seconds. Drop it or stagger it before that."
+      },
+      {
+        "say": "They cheated. I've no proof and I'm standing by it.",
+        "tone": "playful"
+      },
+      "People stop talking when it gets bad. That's when they need to most."
+    ]
+  },
+  "after.do_different": {
+    "when": "Asks what to do differently next time, or how they can do better.",
+    "after": ["after.lost", "after.why_lost", "after.my_fault", "after.lost_close", "job"],
+    "feel": 0,
+    "wants": ["how"],
+    "replies": [
+      {
+        "say": "Say out loud who does what before anyone lands. It fixes more than any gun.",
+        "why": "Half the time two people do one job and nobody does the other."
+      },
+      "Stay close enough to lift each other. That one thing would save most squads.",
+      {
+        "say": "Go slower in, faster out.",
+        "tone": "blunt",
+        "why": "Going in, you choose the fight. Going out, it chooses you."
+      },
+      {
+        "say": "Change one thing and only one. Then you'll know if it worked.",
+        "why": "Change five and you'll never know which of them did it."
+      },
+      {
+        "say": "What gave way first?",
+        "other": "Put your best person on that from the start, then."
+      },
+      {
+        "say": "Take it slower than feels right. You've more time than you think.",
+        "tone": "warm",
+        "why": "Most jobs start no clock until you touch them."
+      },
+      {
+        "say": "Keep something back for the end. One kit and one revive, at least.",
+        "why": "The end is where it goes wrong, and it's where everybody's pockets are empty."
+      },
+      {
+        "say": "Die less. I've done the sums and it all points that way.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd pick the way out before the way in.",
+        "why": "If you know where you're running to, you run better."
+      },
+      {
+        "say": "If you carry a strike, I would save it for the last stretch.",
+        "tone": "formal"
+      },
+      "Call it when you reload, and when you're hurt. People can't help with what they can't hear.",
+      {
+        "say": "One more soldier, if you went in with an empty place. That's the cheap fix.",
+        "why": "It's one more gun and one more pair of hands for a revive."
+      }
+    ]
+  },
+  "after.take_back": {
+    "when": "Takes back blame or a harsh word said about a mission, or is sorry for having been angry about it.",
+    "after": ["after.your_fault", "after.their_fault", "after.my_fault", "after.whose_fault"],
+    "feel": 0,
+    "wants": ["sorry"],
+    "replies": [
+      {
+        "say": "Thank you. It takes more to say that than to say the other thing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Already gone.",
+        "why": "You were cross about losing. I'd worry more about somebody who wasn't."
+      },
+      {
+        "say": "I'd only just finished composing my defense, too.",
+        "tone": "dry"
+      },
+      "It's all right. You said it, it's out, we're fine.",
+      {
+        "say": "You were losing. Nobody's polite when they're losing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Are you all right now?",
+        "yes": "Then that's settled. Good.",
+        "no": "Leave it a while, then. Nothing needs deciding tonight.",
+        "other": "Take your time. I'm not keeping score."
+      },
+      {
+        "say": "I've said worse to people I like.",
+        "why": "It comes out at whoever's nearest. That's not the same as meaning it."
+      },
+      {
+        "say": "Accepted, and thank you for saying so.",
+        "tone": "formal"
+      },
+      "Good of you to come back and say so. Most just let it hang there.",
+      {
+        "say": "Shall I tear up the letter I was writing?",
+        "tone": "playful",
+        "yes": "Torn. It was mostly spelling mistakes anyway.",
+        "no": "I'll keep it, then. It had some good lines.",
+        "other": "I'll put it in a drawer, in case."
+      },
+      "Let's put it down to the mission and leave it there.",
+      "No, I'd already put it down to the evening you were having.",
+      {
+        "say": "We're past keeping count of those, you and me.",
+        "if": ["bonded"]
+      }
+    ]
+  },
+  "after.should_have": {
+    "when": "Goes over a choice made in the mission and wonders if another would have been better.",
+    "after": ["after.lost", "after.mixed", "after.died", "after.my_fault", "job"],
+    "feel": -1,
+    "wants": ["think", "muse"],
+    "replies": [
+      {
+        "say": "You chose with what you knew then. You know more now, that's all.",
+        "why": "Nobody gets to fly the same minute twice with the answers in hand."
+      },
+      {
+        "say": "Maybe. Or you'd be asking me the same thing about the other choice.",
+        "why": "The road you didn't take never gets to go wrong."
+      },
+      {
+        "say": "Could be. I wouldn't swear to it either way.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What made you choose it at the time?",
+        "other": "That's a good enough reason. It didn't work, which isn't the same as wrong."
+      },
+      {
+        "say": "Turn that over all night and it still won't change. You'll only be tired.",
+        "tone": "warm"
+      },
+      {
+        "say": "Remember it for the next one. That's the only place it's any use.",
+        "why": "Back there it's a stone in your shoe. Up ahead it's a plan."
+      },
+      {
+        "say": "I've never once won an argument with last time.",
+        "tone": "dry"
+      },
+      {
+        "say": "Would you do it the other way tomorrow?",
+        "yes": "Then you've got your answer for next time.",
+        "no": "Then you chose right and it went wrong. That happens.",
+        "other": "Try it both ways some time. It's the only way to know."
+      },
+      {
+        "say": "There's one like that in my log. I stopped looking for the right answer and it got quieter.",
+        "if": ["lost"],
+        "why": "{lost}, on the flight that didn't come back whole. The report never gave me an answer either."
+      },
+      {
+        "say": "A fair question, and one nobody can settle now.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody had to decide, and you did. Standing still would've been a choice too.",
+        "why": "And usually the worst of the lot."
+      },
+      "I might've done the same, for what it's worth."
+    ]
+  },
+  "after.not_yours": {
+    "when": "Tells the commander it was not their fault, that they did fine, or not to worry about a mission.",
+    "after": ["after.lost", "after.my_fault", "after.your_fault", "after.whose_fault"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "That's kind. I'll let it go, then.",
+        "tone": "warm"
+      },
+      {
+        "say": "All right. I'll take that.",
+        "why": "Arguing with somebody being nice to you is bad manners."
+      },
+      {
+        "say": "I'll still go over it once. Then I'll stop.",
+        "tone": "dry",
+        "why": "It's how I find the thing worth fixing. I don't do it to suffer."
+      },
+      "Good of you to say. Same goes for you, whatever you're holding on to.",
+      {
+        "say": "Thanks. Next one, then.",
+        "tone": "blunt"
+      },
+      "You're easier on me than I am.",
+      {
+        "say": "I needed that one tonight. It wasn't a good run.",
+        "if": ["failed"]
+      },
+      {
+        "say": "Is that what you tell yourself when it's you?",
+        "yes": "Good. Then I'll believe it a bit more.",
+        "no": "I thought not. Try it some time.",
+        "other": "You should. It works better than the other speech."
+      },
+      {
+        "say": "Most decent of you. Thank you.",
+        "tone": "formal"
+      },
+      {
+        "say": "Say that again slower, I'd like to have it on file.",
+        "tone": "playful"
+      },
+      {
+        "say": "If we both stop apologizing we'll have nothing left to talk about.",
+        "why": "It's mostly all I hear after a mission. Sorry, sorry, sorry."
+      },
+      {
+        "say": "This is why I like flying with you. You don't keep a list.",
+        "if": ["bonded"]
+      }
+    ]
+  },
+  "after.you_good": {
+    "when": "Praises the commander's or their soldier's play in a mission, or says the commander carried them.",
+    "after": ["after.won", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Thank you. I'll pass it down to the crew, they'll be unbearable.",
+        "tone": "warm"
+      },
+      {
+        "say": "Glad to be useful. It goes better with somebody who talks.",
+        "why": "I can shoot at what I see. You tell me about what I don't."
+      },
+      {
+        "say": "Don't tell my crew. They'll want better noodles.",
+        "tone": "dry"
+      },
+      "It took all of us. I'm keeping the compliment anyway.",
+      "You weren't so bad yourself. I did notice.",
+      {
+        "say": "Thanks. I like being the one you don't have to worry about.",
+        "tone": "blunt"
+      },
+      {
+        "say": "{soldier} will be told. They won't say a word, and they'll be pleased all week.",
+        "why": "Nobody down there hears it from outside much. It lands."
+      },
+      {
+        "say": "High praise. I'll try to deserve it twice.",
+        "tone": "formal"
+      },
+      {
+        "say": "Careful. Keep that up and I'll start having opinions about my own portrait.",
+        "tone": "playful"
+      },
+      "That's going in the log. I don't get to write many nice things in it.",
+      {
+        "say": "We've flown enough that I know where you'll be. It makes me look good.",
+        "if": ["bonded"]
+      },
+      "Anyone looks good with their back covered. Mine was."
+    ]
+  },
+  "after.how_did_i": {
+    "when": "Asks how they themselves did in the mission, or whether they were any good.",
+    "after": ["after.won", "after.lost", "after.gg", "job"],
+    "feel": 0,
+    "wants": ["think", "sure"],
+    "replies": [
+      {
+        "say": "You did fine. I'd tell you if you hadn't.",
+        "why": "I'm no use to you if I only ever say nice things."
+      },
+      {
+        "say": "Good enough to go again.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Better than you think. People remember only their mistakes.",
+        "why": "You'd need to forget yours and watch somebody else's to see it fairly."
+      },
+      {
+        "say": "What did you think of it yourself?",
+        "other": "I'd trust that. You're likely a bit harsher than you need to be."
+      },
+      {
+        "say": "Nobody's filed a complaint.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd have you next to me. I don't say that to be nice.",
+        "tone": "warm"
+      },
+      {
+        "say": "If you were where people needed you, you did well. Were you?",
+        "yes": "Then that's your answer. The rest is polish.",
+        "no": "There's your one thing to work on. It's a good one to have.",
+        "other": "Watch for that next time. It matters more than the shooting."
+      },
+      {
+        "say": "Steady work, and no cause for worry.",
+        "tone": "formal"
+      },
+      {
+        "say": "Seven. I never give more, people stop trying.",
+        "tone": "playful",
+        "why": "Nobody's had an eight. I'm waiting to be surprised."
+      },
+      {
+        "say": "We keep ending up on the same pad. Draw your own conclusions.",
+        "if": ["bonded"]
+      },
+      "I don't keep scores on people. I'd fly with you, and that's the whole test.",
+      {
+        "say": "Fine, from where I was. What's making you ask?",
+        "other": "Well, I'd still take you along."
+      }
+    ]
+  },
+  "after.advice_to_you": {
+    "when": "Asks the commander to do something differently in missions, or gives them feedback on how they play.",
+    "after": ["after.won", "after.lost", "after.gg", "job"],
+    "feel": 0,
+    "wants": ["order", "blame"],
+    "replies": [
+      {
+        "say": "Will do. Tell me again if I forget.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good. That's the sort of thing I can actually use.",
+        "why": "\"Play better\" doesn't help anybody. This does."
+      },
+      "Fair point. I'll have a word with the crew as well.",
+      {
+        "say": "You'd be amazed how rarely anybody just says it. Done.",
+        "tone": "dry"
+      },
+      {
+        "say": "Noted. Was it bad enough to matter today?",
+        "yes": "Then I'm sorry, and it's the first thing I fix.",
+        "no": "Good. Let's catch it while it's small.",
+        "other": "Either way, it changes."
+      },
+      {
+        "say": "Thanks for saying it straight. I'd much rather know.",
+        "tone": "warm",
+        "why": "People stew on these. Then one day they stop inviting you."
+      },
+      {
+        "say": "Anything else while you're at it?",
+        "yes": "Go on, then. I've got the list open.",
+        "no": "Then that's a short list. I'll take it.",
+        "other": "I'll start with the first one."
+      },
+      {
+        "say": "Understood. Consider it standing orders.",
+        "tone": "formal"
+      },
+      "I can do that. Hold me to it on the next one.",
+      {
+        "say": "And here I thought that was my charm.",
+        "tone": "playful"
+      },
+      "You're right, and I knew it while it was happening.",
+      "Shame you had to say it. I'm glad you did."
+    ]
+  },
+  "after.where_were_you": {
+    "when": "Asks where the commander was or what they were doing when they were needed in a mission.",
+    "after": ["after.lost", "after.won", "after.died", "job"],
+    "feel": -1,
+    "wants": ["blame", "you"],
+    "replies": [
+      {
+        "say": "Not where you needed me. That's the honest answer.",
+        "tone": "blunt",
+        "why": "I had a reason, or thought so. It doesn't help you any."
+      },
+      "Somewhere less useful than next to you. Sorry.",
+      {
+        "say": "Too far off. I should've said so at the time, so you weren't counting on me.",
+        "why": "Help that isn't coming is bad. Help you still think is coming is worse."
+      },
+      {
+        "say": "You shouldn't have had to ask twice. Next time I stay in sight.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you get out all right?",
+        "yes": "Good. You did that without me, and you shouldn't have had to.",
+        "no": "Then I've got more to be sorry for than being slow.",
+        "other": "I'm sorry I was part of how it went."
+      },
+      {
+        "say": "Busy with something that turned out not to matter.",
+        "tone": "dry"
+      },
+      "I don't have a good answer, so I won't make one up.",
+      {
+        "say": "Nowhere with a decent excuse in it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Call my name next time, not just \"help\". I'll turn faster.",
+        "why": "When it's loud everybody thinks \"help\" means somebody else."
+      },
+      {
+        "say": "Out of position. You have my apology.",
+        "tone": "formal"
+      },
+      "Being alone in there is the worst of it. I don't like that it was you.",
+      {
+        "say": "Where do you want me next time?",
+        "other": "Then that's where I'll be."
+      }
+    ]
+  },
+  "after.you_left_me": {
+    "when": "Says the commander left them behind or got out without them.",
+    "after": ["after.lost", "after.won", "job"],
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "Then I let you down. I'm sorry.",
+        "tone": "blunt"
+      },
+      {
+        "say": "That's the last thing I'd want to hear, and you're right to say it.",
+        "why": "Losing a mission I can live with. Somebody left lying there is different."
+      },
+      {
+        "say": "You were counting on me and I wasn't there. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd have every right to fly with somebody else.",
+        "why": "Trust is most of what a squad is. I'd have to earn it back."
+      },
+      {
+        "say": "What did it cost you?",
+        "other": "I can't give that back. I can be the last one in the ring next time."
+      },
+      {
+        "say": "No excuse. Next time I don't step in until you do.",
+        "why": "A promise is easy to say from here. So watch me do it."
+      },
+      "My crew hears it from me all the time, that nobody gets left. Now it's my turn to.",
+      {
+        "say": "I have no defense to offer. It was wrong.",
+        "tone": "formal"
+      },
+      {
+        "say": "Shout my name if you go down. I'll turn back, even if it's close.",
+        "why": "The report will look worse. I'd rather have that."
+      },
+      {
+        "say": "All the flying we've done, and I did that. I'm sorry.",
+        "if": ["bonded"]
+      },
+      "Be angry. It's earned.",
+      "Whatever I thought was more urgent, it wasn't."
+    ]
+  },
+  "after.left_me": {
+    "when": "Tells that a friend or a squadmate left them behind or let them down on purpose in a mission.",
+    "after": ["after.lost", "after.won", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["groan", "comfort"],
+    "replies": [
+      "That's rotten. I'd be angry too.",
+      {
+        "say": "They should've come back. There isn't another side to that.",
+        "tone": "blunt",
+        "why": "There are reasons to lose a mission. There aren't many to leave a person."
+      },
+      {
+        "say": "Did they say anything after?",
+        "yes": "Then see if they do it differently next time. That's the real apology.",
+        "no": "That's nearly the worse half of it.",
+        "other": "What they do next time will tell you more."
+      },
+      {
+        "say": "You'd have gone back for them. I think that's what stings.",
+        "tone": "warm"
+      },
+      {
+        "say": "Panic makes people look straight through you. I hope it was that.",
+        "why": "I've known decent soldiers freeze in a ring. It doesn't make it all right."
+      },
+      {
+        "say": "I wouldn't fly with them until they'd owned up to it.",
+        "why": "It isn't a punishment. I'd want to know they'd seen it."
+      },
+      {
+        "say": "So they got home, and you got a story about them. Yours will last longer.",
+        "tone": "dry"
+      },
+      {
+        "say": "What will you say to them?",
+        "other": "Good. Say it once, plainly, and see what they do with it."
+      },
+      {
+        "say": "That is not how a squad behaves.",
+        "tone": "formal"
+      },
+      "Ten seconds and a strong back was all it would've taken.",
+      {
+        "say": "I've fallen out with people over less.",
+        "if": ["rival"],
+        "why": "{rival} and I don't fly together. It mends slowly, and only if both want it."
+      },
+      "You don't owe them a place on the next one."
+    ]
+  },
+  "after.died": {
+    "when": "Tells that one of their soldiers or a named squadmate died in a mission.",
+    "after": ["after.lost", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["grief"],
+    "replies": [
+      {
+        "say": "I'm sorry. That's an empty bunk, whatever else the mission did.",
+        "tone": "warm"
+      },
+      {
+        "say": "What were they like?",
+        "other": "I'd have liked to hear them on the radio."
+      },
+      {
+        "say": "Damn. I'm sorry.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Say the name again next time you're in Sol Court, at the memorial.",
+        "why": "It sounds like a small thing. It's the only one I know that helps at all."
+      },
+      {
+        "say": "We lost {lost}. I still leave a gap when I read out the roster.",
+        "if": ["lost"],
+        "why": "Nobody asked me to. It just seems wrong to close it up."
+      },
+      "There isn't a good thing to say. I won't pretend to have found one.",
+      "{who} deserved a longer run than that. I'm sorry.",
+      {
+        "say": "Is it quiet aboard tonight?",
+        "yes": "Let it be, then. It's the right sort of quiet.",
+        "no": "Good. Some nights the noise helps.",
+        "other": "However it is up there, give it time."
+      },
+      {
+        "say": "My respects to them, and to you.",
+        "tone": "formal"
+      },
+      {
+        "say": "Don't fly again right away. Give it an evening.",
+        "why": "You'd be looking for them in every doorway. I'd want you looking at the door."
+      },
+      "Nobody tells you how loud a ship is until one voice stops.",
+      {
+        "say": "Flying got slower for me for days after {lost}.",
+        "if": ["lost"],
+        "tone": "warm",
+        "why": "I checked on people who were fine. It wore off, and I didn't mind when it did."
+      },
+      "I've nothing wise. I'll keep you company, though."
+    ]
+  },
+  "after.died_old": {
+    "when": "Says how long they had a soldier who died, or what that soldier had been through with them.",
+    "after": ["after.died", "after.mixed"],
+    "feel": -1,
+    "wants": ["grief"],
+    "replies": [
+      {
+        "say": "That's a long time to have somebody next to you. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "You don't replace that. You hire somebody else, and it's somebody else.",
+        "why": "The new one gets to be new. It isn't fair to ask more of them."
+      },
+      "You'll be saying their name by habit for weeks. That's all right.",
+      {
+        "say": "The worst kind to lose, the ones who were always there.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What's the thing you'll remember?",
+        "other": "Keep that one. Tell it to the next recruit, so it goes on somewhere."
+      },
+      {
+        "say": "After that long you stop checking if they're behind you. You just know.",
+        "why": "And then one day you turn round. I'm sorry."
+      },
+      {
+        "say": "{lost} was one I'd got used to. I still start orders for four.",
+        "if": ["lost"],
+        "why": "The habit stays longer than you'd want. I've decided not to fight it."
+      },
+      {
+        "say": "All that time, and they kept coming back out with you. That says something.",
+        "why": "Nobody stays that long for the pay."
+      },
+      "Long enough to have their own way of doing things. You'll keep finding it around the ship.",
+      {
+        "say": "That was long service. I'm sorry it ended there.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd got used to seeing that one next to you.",
+        "if": ["bonded"]
+      },
+      "It'll be strange for a good while. Let it be strange."
+    ]
+  },
+  "after.died_near": {
+    "when": "Tells how near somebody came to getting out alive, or that they watched it happen.",
+    "after": ["after.died", "after.died_old", "after.left_me", "after.mixed"],
+    "feel": -1,
+    "wants": ["grief"],
+    "replies": [
+      "That's the cruel distance. Far would've been easier.",
+      {
+        "say": "You were trying to reach them. They'd have known that.",
+        "tone": "warm",
+        "why": "That's worth a lot, in the last minute. I do believe that."
+      },
+      {
+        "say": "I'm sorry. I wouldn't wish that view on anyone.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Seconds like that go on playing for a while. It does get quieter.",
+        "why": "It never turns into nothing. You just stop hearing it every time the ring lights up."
+      },
+      "Damn. So close.",
+      {
+        "say": "Did you have anybody with you when it happened?",
+        "yes": "Talk to them. They saw it too, and nobody else did.",
+        "no": "Then you've told somebody now. That's something.",
+        "other": "I'm glad you've said it out loud, anyhow."
+      },
+      "There were only so many seconds in it, and you used them all.",
+      {
+        "say": "Some nights I read the last line about {lost} more than I need to.",
+        "if": ["lost"],
+        "why": "I keep thinking there'll be something else in it. There isn't."
+      },
+      {
+        "say": "All that could be done was done. I'm sorry it wasn't enough.",
+        "tone": "formal"
+      },
+      "I'd see that too, every time I shut the log.",
+      {
+        "say": "Counting those meters goes on for a while. Everybody does it.",
+        "why": "I can't tell you to stop. I can tell you the number was never your fault."
+      },
+      "I don't know what to say to that. I'm just sorry."
+    ]
+  },
+  "after.got_killed": {
+    "when": "Feels guilty because one of their own soldiers died or was left behind through what they did.",
+    "after": ["after.died", "after.mixed", "after.my_fault"],
+    "feel": -1,
+    "wants": ["grief", "confess"],
+    "replies": [
+      {
+        "say": "It was your call, and it went wrong. I won't tell you otherwise.",
+        "tone": "blunt",
+        "why": "I'd be lying if I said it was nobody's doing. You'd know I was."
+      },
+      "That's a heavy one. I'm not going to talk you out of it.",
+      {
+        "say": "Somebody who didn't care wouldn't be telling me this.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do right by the next one. It's the only payment there is.",
+        "why": "You can't settle it with the one who's gone. You can with the ones still aboard."
+      },
+      {
+        "say": "What would you do if you had it again?",
+        "other": "Then do that, every time, from now on. That's what they left you."
+      },
+      {
+        "say": "Everyone who leads has one. Most don't admit it.",
+        "why": "You decide and somebody else walks. Sooner or later it goes wrong."
+      },
+      "I'd be more worried if you told me that and felt fine.",
+      {
+        "say": "After {lost} I made one rule, and I've kept it. Make yourself one.",
+        "if": ["lost"],
+        "why": "I check the way out twice. It doesn't bring anybody back. It's something to hold to."
+      },
+      {
+        "say": "Their name belongs at the memorial. Go and stand there a while.",
+        "tone": "formal"
+      },
+      {
+        "say": "Does the rest of your crew know how it happened?",
+        "yes": "Good. They'll trust you more for it, in time.",
+        "no": "Tell them. It's worse if they work it out.",
+        "other": "I'd say it to them straight, if it were me."
+      },
+      "A few seconds, and you got it wrong. Good people do that.",
+      "I'm sorry. That's a rotten thing to have going round your head."
+    ]
+  },
+  "after.saved": {
+    "when": "Tells that a soldier was rescued, carried out or came back alive when it looked bad.",
+    "after": ["after.won", "after.mixed", "job"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Oh, good. I was braced for the other version of that.",
+        "tone": "warm"
+      },
+      "The pay won't show it, but it's the best thing you did all day.",
+      {
+        "say": "Worth every second.",
+        "tone": "blunt"
+      },
+      {
+        "say": "How close was it?",
+        "other": "Close enough to be told for years, then."
+      },
+      {
+        "say": "People remember who came back for them. It changes how they fly.",
+        "why": "You'll see it next time. They'll look over, and then they'll go."
+      },
+      {
+        "say": "They'll be insufferable about it. Let them.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd have given a lot for that with {lost}. I'm really glad for you.",
+        "if": ["lost"],
+        "why": "It doesn't sour it. It makes me gladder, if anything."
+      },
+      {
+        "say": "Well done to everybody who had a hand in that.",
+        "tone": "formal"
+      },
+      "Somebody's going to be bought a lot of drinks in the Watch Mess.",
+      {
+        "say": "Leave them off the next flight, even if they ask to go.",
+        "why": "They'll ask. They always want to prove nothing happened."
+      },
+      {
+        "say": "You're never going to shut up about this, and quite right.",
+        "tone": "playful"
+      },
+      "There's a name that isn't going on the wall. Nice work."
+    ]
+  },
+  "after.hurt_soldier": {
+    "when": "Tells that a soldier of theirs is injured or lost an arm or a leg, or is off duty healing.",
+    "after": ["after.won", "after.mixed", "after.saved", "job"],
+    "feel": -1,
+    "wants": ["worry", "report"],
+    "replies": [
+      {
+        "say": "Hurt I'll take. Hurt comes back.",
+        "tone": "warm"
+      },
+      {
+        "say": "An hour's rest, more or less. It goes quicker if the others fly.",
+        "why": "Each mission somebody else flies takes up to fifteen minutes off it."
+      },
+      {
+        "say": "I've got {soldier} healing as well. They can complain about us together.",
+        "if": ["hurt"]
+      },
+      {
+        "say": "How are they taking it?",
+        "other": "Give them something small to do. Waiting is the worst part of it."
+      },
+      {
+        "say": "They'll want a story better than what actually happened. Help them with it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let them rest it out. No favors, no \"just one quick one\".",
+        "tone": "blunt",
+        "why": "A hurt soldier slows down for everybody. Then two of them get hurt."
+      },
+      "It could've gone a lot worse, from the sound of it.",
+      "Ah, no. I hope it's a short hour.",
+      {
+        "say": "I wish them a quick and dull recovery.",
+        "tone": "formal"
+      },
+      {
+        "say": "Who's covering for them until then?",
+        "other": "Good. Somebody always finds out they're better than they thought."
+      },
+      {
+        "say": "I'd take the rest of them somewhere easy meanwhile.",
+        "why": "It gives the others some work, and the hurt one's back sooner."
+      },
+      {
+        "say": "Tell them they're excused from stairs and from nothing else.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "after.hero": {
+    "when": "Praises one of their own soldiers for something they did in a mission.",
+    "after": ["after.won", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["fond"],
+    "replies": [
+      {
+        "say": "Tell them that. To their face, and today.",
+        "tone": "warm",
+        "why": "It costs you one line. They'll fly on it for a month."
+      },
+      "Now that's somebody you build a squad around.",
+      {
+        "say": "Hide them. I know at least three commanders who'd try to hire them off you.",
+        "tone": "dry"
+      },
+      "{who} sounds like good company in a bad place.",
+      {
+        "say": "What did you see in them when you hired them?",
+        "other": "Whatever it was, I'd let you choose mine."
+      },
+      {
+        "say": "Give that one the good gun.",
+        "tone": "blunt",
+        "why": "You want the best gear on whoever's still standing at the end."
+      },
+      "I'd have loved to be on the radio for that.",
+      {
+        "say": "And here I was, proud of {soldier} for shutting a door.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does it go to their head?",
+        "yes": "Let it. They've got something to put there.",
+        "no": "Then you've got a rare one.",
+        "other": "Time will tell. It usually takes about two more wins."
+      },
+      {
+        "say": "That deserves a mention in the log, by name.",
+        "tone": "formal"
+      },
+      {
+        "say": "I want one. Where do you find them?",
+        "other": "I've been looking in the wrong place, then."
+      },
+      {
+        "say": "Don't send them everywhere just because they're good.",
+        "why": "The best ones get sent to the worst places. That's how you run out of them."
+      }
+    ]
+  },
+  "after.rank_up": {
+    "when": "Tells that one of their soldiers was promoted or reached a new rank.",
+    "after": ["after.won", "job"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Well earned. It's nice when somebody notices and puts it in writing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Does it come with a better bunk?",
+        "tone": "dry",
+        "yes": "About time. The snoring will be higher class as well.",
+        "no": "Then they've been cheated.",
+        "other": "I'd ask somebody about that."
+      },
+      {
+        "say": "That's a lot of missions in one small word.",
+        "why": "You see a badge. I see every time it nearly went the other way."
+      },
+      {
+        "say": "Have you told the rest of them yet?",
+        "yes": "I hope somebody made a speech. A short one.",
+        "no": "Do it early. Everybody's too sleepy to be jealous.",
+        "other": "However they hear it, somebody will want to be next."
+      },
+      {
+        "say": "Good. Now don't send them somewhere worse because of it.",
+        "tone": "blunt",
+        "why": "It's the same soldier as yesterday. Only the badge is new."
+      },
+      {
+        "say": "My congratulations to them. It was fairly earned.",
+        "tone": "formal"
+      },
+      "Ah, now they'll have opinions.",
+      {
+        "say": "I've been told my salute looks sarcastic. They can have one anyway.",
+        "tone": "playful"
+      },
+      "It takes a lot of coming home alive to get that.",
+      "Put it in the log. You'll never remember which mission did it.",
+      {
+        "say": "For my own crew that seemed a long way off once.",
+        "why": "They got there one dull mission at a time. It's hardly ever a grand one."
+      },
+      {
+        "say": "I was there for some of that, so I'm taking a small bow.",
+        "if": ["bonded"]
+      }
+    ]
+  },
+  "after.lost_gun": {
+    "when": "Tells that they lost a gun, armor or other gear in a mission.",
+    "after": ["after.lost", "after.died", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "Ouch. What was it you liked about it?",
+        "other": "Then you know what to look for in the next one."
+      },
+      {
+        "say": "That hurts. It's only a gun, and it still hurts.",
+        "tone": "blunt"
+      },
+      "Somewhere out there a Husk is standing next to it with no idea.",
+      {
+        "say": "I'm sorry. You'd got used to it, and that's the part you can't buy back.",
+        "tone": "warm",
+        "why": "Another one will shoot the same. It won't be the one you had."
+      },
+      {
+        "say": "Fly the next few with something cheap. You shoot better when you aren't worried.",
+        "why": "Half the trouble with a good gun is being scared to lose it."
+      },
+      {
+        "say": "Did the soldier carrying it get home?",
+        "yes": "Then you lost the cheaper one of the two.",
+        "no": "I'm sorry. That's the one that counts.",
+        "other": "If they did, you kept the better half."
+      },
+      "That's a good {thing} gone. I'd have sulked.",
+      {
+        "say": "It had a good life and a terrible ending, like all the famous ones.",
+        "tone": "dry"
+      },
+      {
+        "say": "A sad loss. I'm sorry you won't be carrying it home.",
+        "tone": "formal"
+      },
+      {
+        "say": "Keep the good one for the missions you know you'll walk out of.",
+        "why": "The hard ones eat gear. Take something you can wave goodbye to."
+      },
+      {
+        "say": "Shall we have a minute's silence?",
+        "tone": "playful",
+        "yes": "Right. That was eleven seconds, but I meant all of them.",
+        "no": "Brave. I'd have needed one.",
+        "other": "I'll hold one by myself, then."
+      },
+      "Now you'll miss it every time you pull the trigger on another one."
+    ]
+  },
+  "after.lost_haul": {
+    "when": "Tells that they lost the finds, Credits or loot they were carrying because they did not get out.",
+    "after": ["after.lost", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      "It was never yours till the ring. That's a horrible rule and a true one.",
+      {
+        "say": "So you've seen it, held it and named it. All the grief and none of the gun.",
+        "tone": "dry"
+      },
+      {
+        "say": "That one's going to sting for a day or two. Sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "What was the best thing in there?",
+        "other": "I wish you hadn't told me. Now I miss it too."
+      },
+      {
+        "say": "Next time, find one good thing and go.",
+        "tone": "blunt",
+        "why": "A full pack makes people slow. Slow is how the pack gets lost."
+      },
+      "You were rich for a few minutes, anyway. Not many can say that.",
+      {
+        "say": "Would you have left earlier, if you could do it over?",
+        "yes": "Then there's your rule. First good thing, and out.",
+        "no": "Fair. Then it was a gamble, and you knew it was.",
+        "other": "I never know either. The next case always looks close."
+      },
+      {
+        "say": "Some Skitterling is very well dressed tonight.",
+        "tone": "playful"
+      },
+      {
+        "say": "A bitter thing, to get that near with your arms full.",
+        "tone": "formal"
+      },
+      "I always wonder who ends up with all that. Nobody, I suppose.",
+      "At least you know the cases have something in them. I'd started to wonder.",
+      "I'd have gone very quiet for about an hour."
+    ]
+  },
+  "after.small_pay": {
+    "when": "Complains that a mission paid too little or nothing for the effort.",
+    "after": ["after.won", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      {
+        "say": "Nobody ever got rich by being shot at. I've looked into it.",
+        "tone": "dry"
+      },
+      "It's thin. I won't tell you otherwise.",
+      {
+        "say": "Getting out is where the money is. Half the time that's the missing bit.",
+        "tone": "blunt",
+        "why": "Job done and nobody in the ring, that's a quarter of the pay."
+      },
+      {
+        "say": "What are you saving for?",
+        "other": "Then count it in missions, not Credits. It sounds shorter."
+      },
+      {
+        "say": "You did more than that was worth. I can say so, even if I can't pay you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Small money adds up, in a very boring way.",
+        "why": "A good week of dull wins buys more than one brave evening."
+      },
+      {
+        "say": "We got nothing at all for our last one. A hundred would've looked very handsome.",
+        "if": ["failed"]
+      },
+      {
+        "say": "A poor wage for honest work.",
+        "tone": "formal"
+      },
+      {
+        "say": "And no pension either. I've read the small print.",
+        "tone": "playful"
+      },
+      "Whoever sets the pay has never carried a power cell.",
+      {
+        "say": "Did you get anything good in the packs, at least?",
+        "yes": "Then that's your real pay. The rest is bus fare.",
+        "no": "Not even that. I'd be cross too.",
+        "other": "Have a proper look through them before you give up on it."
+      },
+      {
+        "say": "Fly the ones you can win for a bit. A loss pays nothing.",
+        "why": "An Easy you win beats a Hard you don't, every time."
+      }
+    ]
+  },
+  "after.boast": {
+    "when": "Shows off a great shot, a kill count or a great moment of their own in a mission.",
+    "after": ["after.won", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["brag"],
+    "replies": [
+      {
+        "say": "Go on, tell it properly. I want the whole thing.",
+        "why": "Half the fun of a thing like that is telling it after."
+      },
+      {
+        "say": "It's going up on a wall somewhere.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nice. Very nice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Somebody must've seen it. Did they say anything?",
+        "yes": "So they should.",
+        "no": "Then it's on me. That was very well done.",
+        "other": "If they didn't, I will. Well done."
+      },
+      {
+        "say": "You've every right to be pleased with yourself.",
+        "tone": "warm"
+      },
+      {
+        "say": "Frame that one. They don't come along every day.",
+        "why": "You'll have a week when nothing lands. You'll want something to look at."
+      },
+      {
+        "say": "Were you going for it, or did it just happen?",
+        "other": "Either way it counts. I'd tell people you meant it."
+      },
+      {
+        "say": "I'll be telling people I know you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Very fine. That deserves a better audience than me.",
+        "tone": "formal"
+      },
+      {
+        "say": "Now you'll spend a month trying to do it again.",
+        "why": "The good ones come when you're not trying. That's what's so annoying about them."
+      },
+      {
+        "say": "Save one of those for the next time I'm in a corner.",
+        "if": ["bonded"]
+      },
+      "My crew would pay good money to do that once."
+    ]
+  },
+  "after.saved_me": {
+    "when": "Thanks the commander for reviving, carrying, covering or waiting for them in a mission.",
+    "after": ["after.won", "after.saved", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      "Any time. I do mean any time.",
+      {
+        "say": "You were in the way of a good retreat.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm just glad you're still on your feet.",
+        "tone": "warm"
+      },
+      {
+        "say": "Next time it'll be you doing it. That's how it goes round.",
+        "why": "Nobody keeps the count even. It works out if everybody goes back."
+      },
+      {
+        "say": "Of course.",
+        "tone": "blunt"
+      },
+      "{soldier} did the running. I'll say you asked after them.",
+      "Don't thank me, just do it for the next one you see down.",
+      {
+        "say": "You'd have done the same. Wouldn't you?",
+        "yes": "I know. It's why I didn't stop to think.",
+        "no": "Well, now you've got a reason to.",
+        "other": "I think you would. People surprise themselves."
+      },
+      {
+        "say": "It was my duty, and a pleasure besides.",
+        "tone": "formal"
+      },
+      {
+        "say": "Leaving people isn't something I do. I've done enough of losing them.",
+        "if": ["lost"],
+        "why": "{lost} was one too many. So now I turn round, every time."
+      },
+      {
+        "say": "I'll put it on your bill.",
+        "tone": "playful",
+        "why": "It's a long bill. I've no plans to send it."
+      },
+      {
+        "say": "We've been doing that for each other a while now. Keep it up.",
+        "if": ["bonded"]
+      },
+      {
+        "say": "Glad it was in time.",
+        "why": "It isn't always. I try not to think about the ones where it wasn't."
+      }
+    ]
+  },
+  "after.i_saved_you": {
+    "when": "Reminds the commander that the player saved, revived or covered them, and teases that they are owed.",
+    "after": ["after.won", "after.saved", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["tease", "brag"],
+    "replies": [
+      "Yes, I did notice. Thank you.",
+      {
+        "say": "There's a tab now. You're doing very well out of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "That one stays with me. Thank you for turning back.",
+        "tone": "warm",
+        "why": "A lot of people look at the clock first. You looked at my soldier."
+      },
+      {
+        "say": "You're right. I owe you.",
+        "tone": "blunt"
+      },
+      "{soldier} says thanks. At length, actually, I've cut it down.",
+      {
+        "say": "What do you want for it?",
+        "other": "Ask me again on a mission and it's yours."
+      },
+      {
+        "say": "Without you that's a name I'd be reading off a wall.",
+        "why": "I don't say it to be grand. That's just how near it was."
+      },
+      {
+        "say": "The debt is acknowledged and will be honored.",
+        "tone": "formal"
+      },
+      {
+        "say": "My side had it completely under control. Ask anybody who couldn't see.",
+        "tone": "playful",
+        "why": "Nobody in my squad would back me up on that. I asked."
+      },
+      {
+        "say": "Good. Now I've got a reason to keep close to you.",
+        "why": "I like to stand near people who turn back."
+      },
+      "Call it in whenever you like. It doesn't run out.",
+      {
+        "say": "We lost track of who owes whom long ago. Who's ahead, do you think?",
+        "if": ["bonded"],
+        "other": "Let's call it square until the next one."
+      }
+    ]
+  },
+  "after.scary": {
+    "when": "Says a mission was frightening, tense or stressful, or that they are still shaking from it.",
+    "after": ["after.won", "after.lost", "after.won_close", "job"],
+    "feel": -1,
+    "wants": ["report", "confess"],
+    "replies": [
+      {
+        "say": "You're out of it now. Let your shoulders down.",
+        "tone": "warm"
+      },
+      "Ugh. I only get the report of those places, and that's enough for me.",
+      {
+        "say": "Good. Scared people look behind doors.",
+        "tone": "blunt",
+        "why": "The ones who aren't scared walk straight past the vent."
+      },
+      {
+        "say": "You did it frightened. That counts for more than doing it calm.",
+        "why": "Calm is only luck with your nerves. Going anyway is a choice."
+      },
+      {
+        "say": "The quiet is the worst of it. I'd take honest screaming any day.",
+        "tone": "dry"
+      },
+      "Go and stand somewhere with the lights on for a minute.",
+      {
+        "say": "A nasty place, by all accounts. You're well out of it.",
+        "tone": "formal"
+      },
+      {
+        "say": "And people do this to relax.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you want to hear something very dull to come down on?",
+        "yes": "My vessel's supply list. Item one, bolts. Item two, smaller bolts.",
+        "no": "Then sit there and let it drain out. It does.",
+        "other": "I've a supply list ready. Say the word."
+      },
+      {
+        "say": "It hangs on for a bit, and then you're suddenly tired. That's normal.",
+        "why": "You've been braced for half an hour. Letting go of that is work."
+      },
+      "I'm told you get used to it. I don't believe the ones who say so.",
+      "I don't like those either. There's always one more door."
+    ]
+  },
+  "after.fun": {
+    "when": "Says a mission was fun, or that they enjoyed it or loved a part of it.",
+    "after": ["after.won", "after.lost", "after.gg", "job"],
+    "feel": 1,
+    "wants": ["cheer", "fond"],
+    "replies": [
+      {
+        "say": "Good. What was the best of it?",
+        "other": "I'd have picked the same, I think."
+      },
+      {
+        "say": "I like hearing that. People mostly tell me what went wrong.",
+        "tone": "warm"
+      },
+      "That's how it should be. I hope the next one's as good.",
+      {
+        "say": "Same here.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Some of them just click. You can't order one like that.",
+        "why": "Same place, same people tomorrow, and it might be a chore. So enjoy it."
+      },
+      {
+        "say": "Careful. Somebody will find out and make it mandatory.",
+        "tone": "dry"
+      },
+      {
+        "say": "You sound lighter than most people do after one of those.",
+        "why": "They mostly come back counting what they lost. You came back laughing."
+      },
+      {
+        "say": "A pleasure to hear it. May there be more of the kind.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'll allow it. Once a week, no more.",
+        "tone": "playful"
+      },
+      {
+        "say": "The company does most of that. Who was there?",
+        "other": "Keep hold of them. People like that are harder to find than good guns."
+      },
+      {
+        "say": "It's better with you along. Don't let it go to your head.",
+        "if": ["bonded"]
+      },
+      "Even the bad ones are all right if somebody's laughing."
+    ]
+  },
+  "after.chaos": {
+    "when": "Says a mission was chaos or madness, or asks in wonder what just happened, neither happy nor sad about it.",
+    "after": ["after.won", "after.lost", "after.won_close", "job"],
+    "feel": 0,
+    "wants": ["odd", "report"],
+    "replies": [
+      "One of those you can't explain to anyone who wasn't there.",
+      {
+        "say": "That's what the plan was for, before it met anybody.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which part made the least sense?",
+        "other": "And yet I believe every word."
+      },
+      {
+        "say": "Nobody will believe you, so tell them everything.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some missions you fly and some of them just happen to you.",
+        "why": "You can tell the second kind by how nobody remembers it the same way."
+      },
+      {
+        "say": "Loud, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ask the others what they saw. You'll get three different missions.",
+        "why": "Everybody only sees what's right in front of them. It's a wonder anything works."
+      },
+      {
+        "say": "The word for it, I believe, is \"eventful\".",
+        "tone": "formal"
+      },
+      "Give it an hour. It turns into a story on its own.",
+      {
+        "say": "You're all right, though?",
+        "tone": "warm",
+        "yes": "Then it was a good kind of madness.",
+        "no": "Then leave the story for later. See to yourself first.",
+        "other": "Take stock first, then. The story will keep."
+      },
+      "I'd love to hear the leader explain that one afterwards.",
+      "I can't tell if I'm sorry or jealous."
+    ]
+  },
+  "after.silly_death": {
+    "when": "Tells, more amused than sad, of a stupid or funny way they died or went down in a mission.",
+    "after": ["job", "after.lost", "after.won"],
+    "feel": -1,
+    "wants": ["laugh"],
+    "replies": [
+      {
+        "say": "I'll put \"in action\" on the form. Nobody checks.",
+        "tone": "dry"
+      },
+      "That's going to follow you around. You know that.",
+      {
+        "say": "A hero's end. We'll leave out the details.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did anybody see?",
+        "yes": "Then it's history now. You may as well tell it first.",
+        "no": "So it's just you and me who know. I'm very reliable.",
+        "other": "Get your version out first. That's all you can do."
+      },
+      {
+        "say": "Well. You won't do that again.",
+        "tone": "blunt",
+        "why": "You will. Everybody does. But not for a week."
+      },
+      "Everyone has one of those. The ones who say they don't are hiding a good one.",
+      {
+        "say": "Thank you. I needed that more than you know.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long did it take you to realize?",
+        "other": "That's the best bit. That little pause."
+      },
+      {
+        "say": "The Lattice would like to thank you for your help.",
+        "tone": "formal"
+      },
+      "I've heard worse ways to go. The people telling them were lying, though.",
+      "I'm not laughing. The channel just went a bit crackly.",
+      {
+        "say": "My crew would never let me hear the end of that.",
+        "why": "They keep a list. I've seen the list. It has headings."
+      }
+    ]
+  },
+  "after.angry": {
+    "when": "Is still angry, annoyed or upset about a mission, or cannot stop thinking about it.",
+    "after": ["after.lost", "after.lost_close", "after.their_fault", "after.left_me", "job"],
+    "feel": -1,
+    "wants": ["groan", "loss"],
+    "replies": [
+      {
+        "say": "What's the bit that keeps coming back?",
+        "other": "That'd stay with me too."
+      },
+      {
+        "say": "Be mad. It passes quicker if you don't argue with it.",
+        "tone": "blunt",
+        "why": "Telling yourself it's silly only makes two things to be cross about."
+      },
+      {
+        "say": "It matters to you. That's all that is.",
+        "why": "Nobody lies awake over a thing they don't care about."
+      },
+      {
+        "say": "Ah, leave it with me for a bit. Go and do something with your hands.",
+        "tone": "warm",
+        "why": "The mission isn't going anywhere. You could be."
+      },
+      "Some of them stick. They're never the ones you'd choose.",
+      {
+        "say": "No more flying tonight, then. You'd only be fighting that one again.",
+        "why": "Angry people fly fast and look at nothing."
+      },
+      {
+        "say": "I'm not over our last one either. Shall we sulk in company?",
+        "if": ["failed"],
+        "yes": "Good. You take that side of the channel.",
+        "no": "Healthier than me, then. I'll do a bit more on my own.",
+        "other": "There's room, if you change your mind."
+      },
+      {
+        "say": "I find it helps to blame the weather.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have you told anybody else, or just me?",
+        "other": "Well, I've heard it now, so there's one less of it in your head."
+      },
+      {
+        "say": "A perfectly reasonable thing to be cross about.",
+        "tone": "formal"
+      },
+      "That one got under your armor.",
+      {
+        "say": "Please don't throw anything you'll need tomorrow.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "after.unfair": {
+    "when": "Says the mission was unfair, rigged or impossible, or that bad luck lost it.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      "I'd be sore about that too.",
+      {
+        "say": "Some of them are just bad luck. That doesn't make it sting less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I can't find anything you did wrong there.",
+        "why": "I went looking, too. Sometimes it's only bad luck with teeth."
+      },
+      {
+        "say": "Nothing down there was ever going to play nicely.",
+        "why": "They hit when you're reloading because that's when it works."
+      },
+      {
+        "say": "The Lattice never did sign the rules.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is that the first time it's gone against you like that?",
+        "yes": "Then with any luck it's had its turn.",
+        "no": "Then you're owed a soft one, and I hope it comes soon.",
+        "other": "Either way, it's had its fun with you."
+      },
+      {
+        "say": "You didn't deserve that one.",
+        "tone": "warm"
+      },
+      {
+        "say": "A poor return for good work.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's the sort of loss you put down and don't study.",
+        "why": "You can learn from a mistake. You can't learn from a coin landing wrong."
+      },
+      {
+        "say": "Demand a recount. I'll hold your coat.",
+        "tone": "playful"
+      },
+      {
+        "say": "Whoever planned that, I'd want a word with them too."
+      },
+      "No plan covers everything. Something always comes in by the window."
+    ]
+  },
+  "after.again": {
+    "when": "Wants to go again or run another mission right after one, or asks the commander to.",
+    "after": ["after.won", "after.lost", "after.lost_close", "after.won_finally", "after.gg"],
+    "feel": 0,
+    "wants": ["come"],
+    "replies": [
+      {
+        "say": "I'm in. See who's fit to fly first.",
+        "why": "There's always one who says they're fine and isn't."
+      },
+      {
+        "say": "Yes. Let me get my people up.",
+        "tone": "blunt"
+      },
+      "Gladly. Check the patches before you check the map.",
+      {
+        "say": "Who else is coming?",
+        "other": "Good. Set it up and call me when you're on the pad."
+      },
+      {
+        "say": "One more is fine if it isn't costing you sleep. When are you up tomorrow?",
+        "other": "You know your mornings better than I do. Count back from that and decide."
+      },
+      {
+        "say": "With you, sure. Only tell me if you're tired.",
+        "tone": "warm",
+        "why": "There's no prize for the last mission of the night. It's mostly mistakes."
+      },
+      {
+        "say": "Let's change one thing this time. Just to see.",
+        "why": "Going in the same way teaches us the same thing."
+      },
+      {
+        "say": "I've nothing in my diary but being shot at.",
+        "tone": "dry"
+      },
+      {
+        "say": "At your convenience, Commander.",
+        "tone": "formal"
+      },
+      {
+        "say": "And here I'd nearly got comfortable. Fine. Go on.",
+        "tone": "playful"
+      },
+      {
+        "say": "You lead, I'll mind the back.",
+        "why": "Somebody ought to be looking the other way. I don't mind it being me."
+      },
+      {
+        "say": "Count me in, but {soldier} stays home and heals.",
+        "if": ["hurt"]
+      },
+      {
+        "say": "It never takes much asking with us two, does it?",
+        "if": ["bonded"],
+        "yes": "No. And one day we'll both regret it.",
+        "no": "So let's go, before one of us gets sensible.",
+        "other": "I'll get the crew up, then."
+      }
+    ]
+  },
+  "after.enough": {
+    "when": "Says they have had enough missions for now, want a break or want to stop after that one.",
+    "after": ["after.won", "after.lost", "after.lost_streak", "after.again", "after.angry"],
+    "feel": 0,
+    "wants": ["resolve", "refuse"],
+    "replies": [
+      {
+        "say": "Good. The day's had plenty out of you already.",
+        "tone": "warm"
+      },
+      {
+        "say": "Stop there. The war managed before us and it'll manage tonight.",
+        "why": "It moves all day and all night. Nobody's holding it up alone."
+      },
+      {
+        "say": "Sensible. Most people stop one too late.",
+        "tone": "blunt",
+        "why": "The last one of a long night is nearly always the one you regret."
+      },
+      {
+        "say": "Right call. What's the rest of your evening for?",
+        "other": "Sounds better than anything I could offer you."
+      },
+      "I won't try and talk you out of it.",
+      {
+        "say": "I'll tell the Lattice to take the evening off as well.",
+        "tone": "dry"
+      },
+      "Leave it there, then. It'll all still be a mess tomorrow.",
+      {
+        "say": "Dismissed, with thanks.",
+        "tone": "formal"
+      },
+      {
+        "say": "We can still talk, if you like. Nobody needs shooting for that.",
+        "why": "I like it better than half the flying, to be honest."
+      },
+      {
+        "say": "And they say nobody in this war has any sense.",
+        "tone": "playful"
+      },
+      "Put your feet up. Somebody else can hold a gate.",
+      {
+        "say": "No need to explain. Rest is part of it.",
+        "why": "My crew gets ordered to rest, and they sulk, and then they fly better."
+      }
+    ]
+  },
+  "after.sorry_left": {
+    "when": "Is sorry for leaving a mission early, going quiet in it or not coming to one.",
+    "after": ["job", "hello"],
+    "feel": -1,
+    "wants": ["sorry"],
+    "replies": [
+      {
+        "say": "Don't be. It was one mission, and there are always more of those.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's fine. Is everything all right at your end?",
+        "yes": "Good. Then there's nothing to be sorry for.",
+        "no": "Then never mind the mission. Tell me, if you'd like to.",
+        "other": "That comes first, every time. We can fly whenever."
+      },
+      {
+        "say": "Forget it. Real life outranks me.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Better you go than stay and worry about it.",
+        "why": "Half a mind on the door is how people get hurt."
+      },
+      "We managed, one way or another. We always do something.",
+      {
+        "say": "I assumed you'd been called away by someone important. I kept your spot on the pad.",
+        "tone": "dry"
+      },
+      {
+        "say": "You came back to say so. Plenty don't.",
+        "why": "Most people just turn up a week later and hope. I always notice."
+      },
+      {
+        "say": "No apology needed. Your place is kept.",
+        "tone": "formal"
+      },
+      {
+        "say": "I've marked you down as \"last seen running\".",
+        "tone": "playful"
+      },
+      {
+        "say": "Next time just say \"got to go\". Two words and nobody wonders.",
+        "why": "I only mind not knowing if somebody's hurt."
+      },
+      {
+        "say": "After all the ones you've stayed for, you can have that one free.",
+        "if": ["bonded"]
+      },
+      "Honestly, I'd forgotten about it until you said."
+    ]
+  },
+  "after.someone_quit": {
+    "when": "Tells that somebody else left, quit or dropped out in the middle of their mission.",
+    "after": ["after.lost", "after.mixed", "after.their_fault", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      "Oh, that's a rotten spot to be left in.",
+      {
+        "say": "That's hard. You can't cover a gap that wasn't there a minute ago.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did you finish it anyway?",
+        "yes": "Then it counts for more than it says.",
+        "no": "Nobody would've, not short-handed at a bad moment.",
+        "other": "Short-handed is hard, however it ended. I wouldn't hold it against you."
+      },
+      {
+        "say": "Sometimes it's the phone, or dinner, or a fuse. I'd ask before I got cross.",
+        "why": "You only see that they're gone. You never see what they ran to."
+      },
+      {
+        "say": "You stayed. I'd take that over good aim.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd sooner they said \"got to go\" than just went.",
+        "why": "If I know somebody's leaving, I can move people. If they vanish, I find out the hard way."
+      },
+      {
+        "say": "It's always right when something large comes through the gate.",
+        "tone": "dry"
+      },
+      {
+        "say": "Would you take them along again?",
+        "yes": "Then it's forgiven already. Good.",
+        "no": "Fair. There are plenty who stay.",
+        "other": "See what they say about it first."
+      },
+      {
+        "say": "Poor timing at best. You were left a bad hand.",
+        "tone": "formal"
+      },
+      {
+        "say": "Fewer people means smaller jobs. Pull back to one thing and hold that.",
+        "why": "The plan for four is no use to two. People lose because they keep trying it."
+      },
+      {
+        "say": "And not even a note on the table.",
+        "tone": "playful"
+      },
+      "Some people only like it while it's going well."
+    ]
+  },
+  "after.i_left_them": {
+    "when": "Admits that they left a friend or another commander behind, or got out without waiting for somebody.",
+    "after": ["after.won", "after.lost", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["confess"],
+    "replies": [
+      {
+        "say": "Say it to them the way you said it to me. That's most of the mending.",
+        "why": "People can forgive being left. Being left and hearing excuses is harder."
+      },
+      {
+        "say": "Then go back for them twice next time.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Have they said anything to you about it?",
+        "yes": "Then let them be cross for a day. Ask them along after.",
+        "no": "That's worse than shouting. I'd go first.",
+        "other": "I'd go first, if I were you."
+      },
+      "Oof. That'll be an awkward hello next time.",
+      {
+        "say": "You're telling me, so it's bothering you. I think well of that.",
+        "tone": "warm",
+        "why": "The ones who'd do it again don't bring it up."
+      },
+      {
+        "say": "Count heads before you step in. Out loud. It feels silly and it works.",
+        "why": "It takes two seconds and you can't forget somebody you've just counted."
+      },
+      "I won't tell you it's nothing. It isn't the end of anything, though.",
+      {
+        "say": "Who wasn't in the ring stays with me longer than who was.",
+        "if": ["lost"],
+        "why": "{lost}, mostly. So I count, and then I count again."
+      },
+      {
+        "say": "You may be buying the next round for some time.",
+        "tone": "dry"
+      },
+      {
+        "say": "I would tell them today. It will be a short conversation.",
+        "tone": "formal"
+      },
+      {
+        "say": "Did you tell them you're sorry?",
+        "yes": "Then you've done your half. The rest is theirs.",
+        "no": "Do it tonight. It gets heavier by the day.",
+        "other": "If you haven't in so many words, do. So many words is the point."
+      },
+      "Next time, be the last one in. They'll notice, and nobody has to say anything."
+    ]
+  },
+  "after.lost_survivor": {
+    "when": "Tells that somebody they were escorting, rescuing or guarding died or got lost in a mission.",
+    "after": ["job", "after.lost"],
+    "feel": -1,
+    "wants": ["loss"],
+    "replies": [
+      {
+        "say": "Ah. That one sits badly, doesn't it?",
+        "yes": "It should, a little. It means you were trying.",
+        "no": "Then you're better at this than I am.",
+        "other": "It does with me, anyhow."
+      },
+      {
+        "say": "They walk slowly and they don't duck. It's hard for anybody.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Clear the road first, then bring them down it. It feels slower and it isn't.",
+        "why": "They walk at one speed. You can't hurry them, so you empty the way instead."
+      },
+      {
+        "say": "One person stays at their shoulder and does nothing else. That's what works.",
+        "why": "If everybody's minding them, nobody is."
+      },
+      {
+        "say": "You went for them at all. Not everybody does.",
+        "tone": "warm"
+      },
+      {
+        "say": "Where did it happen?",
+        "other": "I'd clear that bit first next time, before you even wake them."
+      },
+      {
+        "say": "I've never met one who could walk and hurry.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm sorry. You were the only chance they had, and you tried.",
+        "tone": "formal"
+      },
+      "If there's time for one thing, kill whatever's nearest the path. The rest can wait.",
+      {
+        "say": "They've about two minutes in them from the moment you help. It goes fast.",
+        "why": "So have the road ready before you touch them. That's where the time's won."
+      },
+      "Another day you'll have one sit right down in the ring and thank you.",
+      "I'd have wanted that one home too."
+    ]
+  },
+  "after.good_mate": {
+    "when": "Praises or is grateful for a teammate, a friend or another commander who was good in a mission.",
+    "after": ["after.won", "after.gg", "after.saved", "job"],
+    "feel": 1,
+    "wants": ["fond"],
+    "replies": [
+      {
+        "say": "Tell them. People hear about their mistakes all week.",
+        "tone": "warm",
+        "why": "Most of them go home thinking nobody noticed."
+      },
+      "Hang on to that one.",
+      {
+        "say": "Good people. There are more about than you'd think.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did you get to thank them?",
+        "yes": "Good. It'll have made their day, whatever they said.",
+        "no": "Find a way, if you can. It'd make their week.",
+        "other": "Well, you've told me. That's a start."
+      },
+      {
+        "say": "It restores one's faith, for an evening anyway.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's worth more than anything in the crates.",
+        "why": "You can buy a better gun. Nobody sells you somebody who turns back."
+      },
+      {
+        "say": "{friend} is that for me. I don't say it often enough.",
+        "if": ["friend"],
+        "why": "We've flown together enough that I don't have to look round. I just know."
+      },
+      "Now you know what it looks like. Do it for the next new one.",
+      {
+        "say": "That speaks well of them, and of you for saying so.",
+        "tone": "formal"
+      },
+      "Somebody brought them up right.",
+      {
+        "say": "And did you behave yourself in front of them?",
+        "tone": "playful",
+        "yes": "I'm so proud.",
+        "no": "They'll have liked you better for it.",
+        "other": "I'll ask them, one of these days."
+      },
+      "I'd like to fly with {who} some time."
+    ]
+  },
+  "after.bug": {
+    "when": "Says that a bug, a glitch, lag or something not working spoiled or lost a mission.",
+    "after": ["after.lost", "after.lost_close", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      "That's annoying in a way Husks never manage.",
+      {
+        "say": "Report it. Say what you pressed and what happened after.",
+        "tone": "blunt",
+        "why": "The people who can fix it weren't standing there. You were."
+      },
+      {
+        "say": "Has it done that to you before?",
+        "yes": "Then it's worth writing down. Once is a fluke, twice is a pattern.",
+        "no": "I hope it was only the once. It picked its moment.",
+        "other": "Keep an eye out. If it comes back, somebody should be told."
+      },
+      {
+        "say": "Ugh. Losing to them is one thing. Losing to that is just rude.",
+        "tone": "warm"
+      },
+      "I'd be sour too. You can't shoot back at that sort of thing.",
+      {
+        "say": "Of everything trying to kill you, that one wasn't even on the list.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did it happen to the others as well, or only you?",
+        "other": "Put that in when you report it. It narrows things down a lot."
+      },
+      {
+        "say": "I can't mend it from here. I can agree that it stinks.",
+        "why": "I fly in it, same as you. I don't get to look under the floor."
+      },
+      {
+        "say": "Load the page again before the next one. It's dull advice, and it often works.",
+        "why": "It clears out whatever got stuck. Costs you a minute."
+      },
+      {
+        "say": "Most irritating. That one shouldn't count against you.",
+        "tone": "formal"
+      },
+      {
+        "say": "So the floor's on their side now as well.",
+        "tone": "playful"
+      },
+      "Write down where you were while you still remember. Nobody can chase \"somewhere\"."
+    ]
+  },
+  "after.was_it_me": {
+    "when": "Asks whether losing or a mess in a mission was their own fault.",
+    "after": ["after.lost", "after.lost_close", "after.lost_bad", "after.their_fault", "after.blamed", "job"],
+    "feel": -1,
+    "wants": ["sure"],
+    "replies": [
+      {
+        "say": "Some of it, maybe. Everybody in there owns a piece of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not just you. It's never just one person, whatever they say.",
+        "why": "One mistake gets covered. It takes a few at once to lose it."
+      },
+      {
+        "say": "Has somebody been telling you it was?",
+        "yes": "Ask them what they did. Watch how vague they get.",
+        "no": "Then it's only you saying it. I'd overrule you.",
+        "other": "I wouldn't take it from them either way."
+      },
+      "I don't know, honestly. I do know it isn't worth losing sleep over.",
+      {
+        "say": "Maybe a bit. I'd still fly with you tomorrow.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Look, I don't blame you, if that's what you're asking.",
+        "tone": "warm"
+      },
+      {
+        "say": "Guilty until the report comes in. Then we'll blame the weather.",
+        "tone": "playful"
+      },
+      {
+        "say": "On what I know, there is no case to answer.",
+        "tone": "formal"
+      },
+      {
+        "say": "Would it help to have somebody to blame?",
+        "yes": "Have me, then. I don't mind.",
+        "no": "Then let's leave that chair empty.",
+        "other": "Have me for tonight. We'll sort it out tomorrow."
+      },
+      "You were there and it went wrong. That isn't the same as your fault.",
+      "Ask me what I got wrong, while you're at it. It's a longer answer.",
+      {
+        "say": "If it was, it's the kind you fix by next time.",
+        "why": "The ones worth worrying about are the ones people won't ask about."
+      }
+    ]
+  },
+  "after.level_up": {
+    "when": "Tells that they themselves went up a level, earned a title or opened a new difficulty.",
+    "after": ["after.won", "after.rank_up", "job"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "Well earned. That didn't come out of a box.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do I have to salute differently now?",
+        "tone": "playful",
+        "yes": "I'll practice. Give me until morning.",
+        "no": "Good. I only know the one.",
+        "other": "I'll do it the usual way and hope."
+      },
+      {
+        "say": "That's a lot of missions behind one small line on a page.",
+        "why": "You see a number. I see every time it nearly went the other way."
+      },
+      {
+        "say": "Good. Don't let it pick your next mission for you.",
+        "tone": "blunt",
+        "why": "A new rank makes people brave for about an evening. Bad evening to be brave."
+      },
+      {
+        "say": "My congratulations. It suits you already.",
+        "tone": "formal"
+      },
+      "Look at you. I'll have to start being polite.",
+      {
+        "say": "What's the first thing you'll do with it?",
+        "other": "Good. Enjoy it while it still feels new."
+      },
+      "Somebody in your crew is going to be very smug about that.",
+      {
+        "say": "I'd put it in the log. You'll never remember which mission did it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I was there for some of those, so I'm taking a small bow.",
+        "if": ["bonded"]
+      },
+      "Nice one. Nobody can take that off you."
+    ]
+  },
+  "after.result_ask": {
+    "when": "Asks how a mission ended after they left it or went down, or whether it was won.",
+    "after": ["after.sorry_left", "after.someone_quit", "after.won", "after.lost", "job"],
+    "feel": 0,
+    "wants": ["fact"],
+    "replies": [
+      {
+        "say": "We got it. You'd done the hard half already.",
+        "if": ["won"],
+        "tone": "warm"
+      },
+      {
+        "say": "Won it. A bit ugly at the end, but won.",
+        "if": ["won"],
+        "tone": "blunt"
+      },
+      {
+        "say": "Yes. Everybody's been unbearable about it since.",
+        "if": ["won"],
+        "tone": "playful"
+      },
+      {
+        "say": "No. It got away from us in the end.",
+        "if": ["failed"],
+        "tone": "blunt"
+      },
+      {
+        "say": "Lost it, I'm afraid. Nothing you need to fix tonight.",
+        "if": ["failed"],
+        "tone": "warm"
+      },
+      "Look at your last report. It remembers better than I do.",
+      "It ended, and I was too busy to admire how. The report's got it.",
+      {
+        "say": "I'd rather you read it than heard my version. Mine gets better every time.",
+        "tone": "dry",
+        "why": "By next week I'd have held that gate alone."
+      },
+      {
+        "say": "Have you been worrying about it all this time?",
+        "yes": "Then stop. Whichever way it went, it's finished.",
+        "no": "Good. That's the right way to leave one.",
+        "other": "It's finished, whichever way it went."
+      },
+      "Don't take my word for it. I mix them up. The log doesn't.",
+      {
+        "say": "The report will say. I would not want to tell you wrong.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "after.thanks_flew": {
+    "when": "Thanks the commander for playing or flying a mission with them.",
+    "after": ["after.gg", "after.won", "after.lost", "job", "bye"],
+    "feel": 1,
+    "wants": ["praise"],
+    "replies": [
+      {
+        "say": "Gladly. It was better than sitting at the bridge table.",
+        "why": "I've read everything on that table. Twice."
+      },
+      {
+        "say": "Thanks for asking me.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Any time you've got an empty pad.",
+        "tone": "warm"
+      },
+      "You're easy to fly with. That's not true of everybody.",
+      {
+        "say": "Don't thank me yet. You haven't seen the bill for my ammo.",
+        "tone": "playful"
+      },
+      {
+        "say": "The pleasure was mine, and my crew's.",
+        "tone": "formal"
+      },
+      "I'd have only spent the evening counting crates.",
+      {
+        "say": "We both got something out of it, then.",
+        "tone": "dry"
+      },
+      "{soldier} liked it too. They talked all the way back to the ship.",
+      {
+        "say": "You keep asking and I keep turning up. It works.",
+        "if": ["bonded"]
+      },
+      "No trouble at all. I was hoping you'd ask."
+    ]
+  },
+  "after.together": {
+    "when": "Wants to fly with the commander again another day, or says they should do it more often.",
+    "after": ["after.gg", "after.won", "after.thanks_flew", "after.fun", "bye"],
+    "feel": 1,
+    "wants": ["come"],
+    "replies": [
+      {
+        "say": "I'd like that. Shout when you've got an evening spare.",
+        "tone": "warm"
+      },
+      {
+        "say": "Yes. Invite me and I'll come.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Whenever it suits you. I'm easier to find than most.",
+        "why": "I keep regular hours. Ask when I'm about and I'll say yes if I can."
+      },
+      "Happy to. Life first, though. The war keeps.",
+      {
+        "say": "What do you fancy next time?",
+        "other": "All right. I'll have my people ready for that."
+      },
+      {
+        "say": "Put me down for it. In pencil, in case your life gets interesting.",
+        "tone": "dry"
+      },
+      {
+        "say": "It would be my pleasure, at any hour you choose.",
+        "tone": "formal"
+      },
+      "Deal. You bring the plan and I'll bring the spare patches.",
+      {
+        "say": "Only if you let me pick the music.",
+        "tone": "playful",
+        "why": "There isn't any music. I'd like there to be."
+      },
+      {
+        "say": "We've kept it up so far. I see no reason to stop.",
+        "if": ["bonded"]
+      },
+      "My crew will be pleased. They ask who we're going with."
+    ]
+  },
+  "after.hit_you": {
+    "when": "Is sorry or amused that they shot, bombed or ran over the commander's soldier or squad by accident.",
+    "after": ["job", "after.chaos", "after.lost", "after.won"],
+    "feel": -1,
+    "wants": ["sorry"],
+    "replies": [
+      {
+        "say": "No hard feelings. Shout first next time and we'll jump.",
+        "tone": "warm",
+        "why": "Half a second's warning is all anybody needs."
+      },
+      {
+        "say": "So that was you. I've been blaming the Lattice all day.",
+        "tone": "dry"
+      },
+      {
+        "say": "It happens. Look where it's landing, then throw.",
+        "tone": "blunt"
+      },
+      "My crew have a list of who's done that. You're in good company.",
+      {
+        "say": "Good aim, wrong side. We can work with that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Apology accepted. Please aim a little to the left.",
+        "tone": "formal"
+      },
+      "They'll tell it for weeks, and you'll be bigger in it every time.",
+      {
+        "say": "Did it at least get some of them as well?",
+        "yes": "Then I'm calling it tactics.",
+        "no": "Just us, then. That's almost impressive.",
+        "other": "Let's say it did. It sounds better."
+      },
+      "Oh, don't worry. I'd have done the same with that much going on.",
+      {
+        "say": "After all these missions, I'm surprised it took you this long.",
+        "if": ["bonded"]
+      },
+      "You only do that once. Well, twice. Then you start looking."
+    ]
+  },
+  "after.you_hit_me": {
+    "when": "Complains that the commander or their squad shot, bombed or killed them by accident.",
+    "after": ["job", "after.your_fault", "after.lost", "after.chaos"],
+    "feel": -1,
+    "wants": ["blame"],
+    "replies": [
+      {
+        "say": "I'm sorry. I'll call it out loud next time, before it's in the air.",
+        "tone": "warm"
+      },
+      {
+        "say": "That was careless. It won't happen twice.",
+        "tone": "blunt"
+      },
+      "Oh no. I was so pleased with that one, too.",
+      {
+        "say": "Sorry. I saw the target and not who was standing next to it.",
+        "why": "It's an easy mistake and a stupid one. I do know better."
+      },
+      {
+        "say": "In my defense, it was very well placed for somebody else.",
+        "tone": "dry"
+      },
+      {
+        "say": "You have my apology, and the next Medpatch I find.",
+        "tone": "formal"
+      },
+      "You're right, and I've no excuse. I'll keep them further out.",
+      {
+        "say": "Were you all right after?",
+        "yes": "Good. I'd have felt that one for a week.",
+        "no": "Then I owe you more than a sorry. I'll be careful.",
+        "other": "I'm sorry, either way."
+      },
+      {
+        "say": "I'd like it known that I missed you with the first one.",
+        "tone": "playful"
+      },
+      {
+        "say": "All the flying we've done, and that's how I repay you. Sorry.",
+        "if": ["bonded"]
+      },
+      "Yell at me while it's falling, if you see it. I mean that."
+    ]
+  },
+  "after.sorry_yours": {
+    "when": "Is sorry that the commander's soldier went down, was hurt or died in a mission they flew, or that they could not save them.",
+    "after": ["after.won", "after.lost", "after.mixed", "job", "self"],
+    "feel": -1,
+    "wants": ["sorry"],
+    "replies": [
+      {
+        "say": "Thank you. It's good of you to think of them at all.",
+        "tone": "warm",
+        "why": "Most of the time a commander only counts their own."
+      },
+      {
+        "say": "Look, you were busy staying alive. I don't hold it against you.",
+        "tone": "blunt"
+      },
+      "I'll tell the crew you said that. It'll mean something to them.",
+      {
+        "say": "Everyone who goes down there knows somebody might not get to them.",
+        "why": "They go anyway. I've never found the right thing to say about that."
+      },
+      {
+        "say": "That is kind of you. I'll see that they hear it.",
+        "tone": "formal"
+      },
+      "Don't carry that one around. You've got your own to look after.",
+      {
+        "say": "Somebody says that and I think about {lost}. Thank you.",
+        "if": ["lost"],
+        "why": "The report never said how it happened. I like to think somebody tried."
+      },
+      "I knew what I was sending them into. That part isn't yours.",
+      "You looked for them. That's enough for me.",
+      {
+        "say": "We win some of those and we don't win others. Thanks for trying.",
+        "tone": "dry"
+      },
+      "Next time we'll both look left and right before we run."
+    ]
+  },
+  "after.long": {
+    "when": "Says a mission took very long or felt endless.",
+    "after": ["after.won", "after.lost", "job"],
+    "feel": 0,
+    "wants": ["groan", "report"],
+    "replies": [
+      {
+        "say": "It does feel longer when you're waiting for something to bite you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get up and walk about for a minute. You've been still a while.",
+        "tone": "warm"
+      },
+      "Ha. And somebody always says it'll be a quick one.",
+      {
+        "say": "Yes. Some of them drag.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Which bit took the longest?",
+        "other": "I'd do that bit first next time, while everybody's fresh."
+      },
+      "My crew measures those in noodles. That's at least a three bowl mission.",
+      {
+        "say": "Long service. You are excused for the evening.",
+        "tone": "formal"
+      },
+      {
+        "say": "At this point you should be paying rent down there.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's the walking. Nobody warns you about the walking.",
+        "why": "Ten seconds of shooting, ten minutes of hills. It's never on the posters."
+      },
+      "Well, you're out of it now. I hope there's something good to eat."
+    ]
+  },
+  "after.dull": {
+    "when": "Says a mission they did was boring, slow or not much to speak of.",
+    "after": ["after.won", "after.won_easy", "job"],
+    "feel": 0,
+    "wants": ["taste", "report"],
+    "replies": [
+      {
+        "say": "I'd frame that. Most days I'd pay for a dull one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. Nobody got hurt being bored.",
+        "tone": "blunt",
+        "why": "The exciting ones are the ones with a name on the wall after."
+      },
+      "Somebody has to watch the door nothing comes through.",
+      {
+        "say": "What would have made it better?",
+        "other": "Ask for that next time. Somebody's always got one."
+      },
+      {
+        "say": "Do the next one somewhere you haven't been. It helps.",
+        "tone": "warm"
+      },
+      "Ah, one of those. I've had flights where the log just says 'fine'.",
+      {
+        "say": "A quiet day is a result of its own.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'll ask the Lattice to put more effort in.",
+        "tone": "playful"
+      },
+      "Not every one can be a story. You'd never get any sleep.",
+      {
+        "say": "Let somebody else hold the gate next time and go in front.",
+        "why": "The front's where things happen. It's not always a treat, mind."
+      }
+    ]
+  },
+  "after.hard_one": {
+    "when": "Says a mission was hard, or harder than they expected, without saying they lost.",
+    "after": ["after.won", "after.won_close", "after.lost", "job"],
+    "feel": 0,
+    "wants": ["groan", "report"],
+    "replies": [
+      {
+        "say": "Those are the ones that teach you something, annoyingly.",
+        "tone": "dry"
+      },
+      {
+        "say": "It is hard. You're not imagining it.",
+        "tone": "blunt"
+      },
+      "I'd sit down for a minute after that one.",
+      {
+        "say": "What gave you the most trouble?",
+        "other": "Yes, that's the part people swear about."
+      },
+      {
+        "say": "And you're still talking, so you did something right.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take one more soldier next time, if there was room.",
+        "why": "It brings a few more of them. It's still worth it for the extra pair of hands."
+      },
+      "Whoever named the difficulties was being polite.",
+      {
+        "say": "A stern test. I'm glad to hear you on the other side of it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Next time we send them a strongly worded letter first.",
+        "tone": "playful"
+      },
+      "There's no shame in dropping it a step. They bite there too."
+    ]
+  },
+  "after.learned": {
+    "when": "Says they learned something from a mission, or understand now how a part of it works.",
+    "after": ["after.lost", "after.won", "after.do_different", "after.why_lost", "job"],
+    "feel": 1,
+    "wants": ["report", "cheer"],
+    "replies": [
+      {
+        "say": "Good. That's one they won't get you with again.",
+        "tone": "blunt"
+      },
+      "Cheaper than finding it out on Brutal.",
+      {
+        "say": "Pass it on to the next new one you meet. Nobody told me either.",
+        "why": "I had to read it off a report, and it wasn't a cheerful report."
+      },
+      {
+        "say": "I like that. You lost a bit of skin and kept the lesson.",
+        "tone": "warm"
+      },
+      {
+        "say": "It only took a small disaster. That's the usual price.",
+        "tone": "dry"
+      },
+      "Write that on the inside of the hatch.",
+      {
+        "say": "Who taught you that one, a friend or a Husk?",
+        "tone": "playful",
+        "other": "Good teacher. Rough manners, maybe."
+      },
+      {
+        "say": "A useful thing to know, and well found.",
+        "tone": "formal"
+      },
+      "You'll do it without thinking in a week.",
+      "Better to know it before the next one than during."
+    ]
+  },
+  "after.score_ask": {
+    "when": "Asks how many kills the commander or anyone got in a mission, or who did best.",
+    "after": ["after.won", "after.gg", "after.boast", "after.lost", "job"],
+    "feel": 0,
+    "wants": ["fact", "you"],
+    "replies": [
+      {
+        "say": "I lost track early. Somebody always tells me afterwards, loudly.",
+        "tone": "dry"
+      },
+      "My crew count, and every one of them says they won.",
+      {
+        "say": "You can have it. I'd rather have the revives.",
+        "tone": "warm",
+        "why": "A kill's over in a second. Somebody you pick up is there for the rest of it."
+      },
+      {
+        "say": "Couldn't tell you. Everybody came to do a job, and it's done.",
+        "tone": "blunt"
+      },
+      "Ask the report. I'd only round mine up.",
+      {
+        "say": "Is there a prize?",
+        "tone": "playful",
+        "yes": "Then I'd like a recount.",
+        "no": "Then it was you, obviously.",
+        "other": "Let's say it was you, to be safe."
+      },
+      {
+        "say": "No tally is kept here. I'm told it makes me a poor sport.",
+        "tone": "formal"
+      },
+      "{soldier} claims the most. {soldier} always claims the most.",
+      "Let's call it you. It costs me nothing and you'll be nice all evening.",
+      {
+        "say": "Depends who you ask, and they'll all say themselves.",
+        "why": "Somebody in my squad would argue with any number I gave you."
+      }
+    ]
+  },
+  "after.big_one": {
+    "when": "Is in awe or shock at the size, number or looks of an enemy they met in a mission.",
+    "after": ["job", "after.won", "after.lost", "after.scary"],
+    "feel": 0,
+    "wants": ["odd", "report"],
+    "replies": [
+      {
+        "say": "The codex makes them look so tidy.",
+        "tone": "dry"
+      },
+      "And there you were with one gun and an opinion.",
+      {
+        "say": "I've only had it on a screen, and that was close enough.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Did you run?",
+        "yes": "Good. That's what I'd have told you to do.",
+        "no": "You're either brave or you were stuck.",
+        "other": "I wouldn't think less of you either way."
+      },
+      "Your plan goes very quiet the first time you meet one like that.",
+      {
+        "say": "I never get a good answer when I ask my crew about those. Just a look.",
+        "why": "They'll tell me about everything else. Not the big ones."
+      },
+      {
+        "say": "It was probably just as surprised to see you.",
+        "tone": "playful"
+      },
+      {
+        "say": "An unpleasant thing to meet. I'm glad you can describe it.",
+        "tone": "formal"
+      },
+      "Ugh. I'd have gone back and shut the door.",
+      {
+        "say": "You told that well. I've gone off the idea of going there.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "after.improving": {
+    "when": "Notices that they are getting better at missions, or did better than last time.",
+    "after": ["after.won", "after.lost", "after.learned", "after.how_did_i", "job"],
+    "feel": 1,
+    "wants": ["cheer"],
+    "replies": [
+      {
+        "say": "You are. It creeps up on you, doesn't it?",
+        "tone": "warm",
+        "yes": "Then one day somebody asks you how you do it.",
+        "no": "You'll see it when you fly with somebody new.",
+        "other": "Give it another week and look back again."
+      },
+      {
+        "say": "Good. Keep doing whatever that was.",
+        "tone": "blunt"
+      },
+      "That's the bit I like hearing about. More than the wins, even.",
+      {
+        "say": "What changed, do you think?",
+        "other": "Then that's worth more than a new gun."
+      },
+      "Careful. Soon people will expect things of you.",
+      {
+        "say": "I'd noticed nothing, officially. Unofficially, yes.",
+        "tone": "dry",
+        "if": ["bonded"]
+      },
+      {
+        "say": "Steady progress. That is the kind that stays.",
+        "tone": "formal"
+      },
+      "Nobody notices their own, usually. Well spotted.",
+      {
+        "say": "I'll have to start making excuses for myself, then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Remember how bad it felt at the start. It's funny now.",
+        "why": "It's funny when it's behind you. It's never funny in the ring."
+      },
+      "And you did that the slow way, by turning up."
+    ]
+  },
+  "after.replace": {
+    "when": "Does not know whether to hire somebody new after a soldier died, or feels bad about it.",
+    "after": ["after.died", "after.died_old", "after.got_killed", "after.miss_soldier"],
+    "feel": -1,
+    "wants": ["grief", "should"],
+    "replies": [
+      {
+        "say": "You're not replacing anybody. You're giving somebody a job.",
+        "tone": "warm",
+        "why": "The new one gets to be new. It isn't fair to ask more of them than that."
+      },
+      {
+        "say": "Fly short for a bit, then. Nobody will say a word.",
+        "tone": "blunt"
+      },
+      "There's no right number of days. I've looked for one.",
+      {
+        "say": "Would you feel worse with the place empty?",
+        "yes": "Then hire. It isn't disloyal.",
+        "no": "Leave it empty until you don't notice it.",
+        "other": "Leave it a day or two. You'll know when you look at the list."
+      },
+      "Tell the new one who had the spot before. They'd want to know.",
+      {
+        "say": "I kept {lost}'s place open longer than made sense. I don't regret it.",
+        "if": ["lost"],
+        "why": "It wasn't good planning. It was just how long it took."
+      },
+      "The new ones always know. They try twice as hard and nobody asked them to.",
+      {
+        "say": "Take the time you need. The envoy will still be there.",
+        "tone": "formal"
+      },
+      "When you do, keep them off the hard ones at first. For your sake too.",
+      {
+        "say": "Some commanders wait a week and some wait an hour. Nobody's checking.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "after.memorial": {
+    "when": "Tells that they visited the memorial in Sol Court for a soldier they lost.",
+    "after": ["after.died", "after.died_old", "after.miss_soldier", "after.got_killed"],
+    "feel": -1,
+    "wants": ["grief"],
+    "replies": [
+      "I'm glad they had a visitor.",
+      {
+        "say": "Good that they write down the missions as well, and not just the name.",
+        "why": "A name tells you they're gone. The missions tell you they were there."
+      },
+      {
+        "say": "Go as often as you like. It isn't only for the first week.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some days I go, and some days I only walk past.",
+        "tone": "blunt"
+      },
+      {
+        "say": "When I'm there I stop at {lost}'s name. It doesn't take long.",
+        "if": ["lost"],
+        "why": "I don't say much. I just like to have been."
+      },
+      "They put it right in the square. You can't pretend it isn't there.",
+      {
+        "say": "It is a good custom. I'm glad you keep it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Did it help any?",
+        "yes": "Then go again when you need it.",
+        "no": "It doesn't always. You still went.",
+        "other": "It's hard to say, isn't it. I never can."
+      },
+      "Half the people you see there would say they were just passing.",
+      {
+        "say": "Nobody runs past it. I've noticed that.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "after.blamed": {
+    "when": "Tells that others blamed them, shouted at them or threw them out over a mission.",
+    "after": ["after.lost", "after.my_fault", "after.weight", "job"],
+    "feel": -1,
+    "wants": ["comfort", "groan"],
+    "replies": [
+      {
+        "say": "Over a mission. They should be embarrassed.",
+        "tone": "blunt"
+      },
+      "That's a rotten way to talk to somebody who turned up to help.",
+      {
+        "say": "Fly with other people. There are kinder squads about.",
+        "tone": "warm",
+        "why": "You learn nothing from being shouted at. You just get quieter and slower."
+      },
+      {
+        "say": "I'd love to see the mission where they did everything right.",
+        "tone": "dry"
+      },
+      {
+        "say": "Were any of them decent about it?",
+        "yes": "Hang on to that one. Forget the rest.",
+        "no": "Then you've lost nothing by leaving them.",
+        "other": "Keep whoever was decent. Leave the rest."
+      },
+      "You don't have to take that from anybody, even if you did slip up.",
+      {
+        "say": "Poor manners. I would not call them back.",
+        "tone": "formal"
+      },
+      "Give me one who makes mistakes over one who shouts, every time.",
+      {
+        "say": "Shouting is mostly what people do when they can't shoot straight.",
+        "tone": "playful"
+      },
+      "They'll be wrong about something by tomorrow. People like that always are.",
+      {
+        "say": "Come and fly with me. I only shout about the noodles.",
+        "if": ["bonded"]
+      }
+    ]
+  },
+  "after.never_again": {
+    "when": "Swears never to do that mission, place or difficulty again.",
+    "after": ["after.lost", "after.lost_bad", "after.scary", "after.won_close", "job"],
+    "feel": -1,
+    "wants": ["resolve", "groan"],
+    "replies": [
+      {
+        "say": "I'll believe you for about three days.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine by me. There are plenty of others.",
+        "tone": "blunt"
+      },
+      "Noted. The note will be ignored, like all my others.",
+      {
+        "say": "Then don't. It's meant to be fun some of the time.",
+        "tone": "warm",
+        "why": "Nobody gives you a badge for doing one you hate."
+      },
+      {
+        "say": "That bad? What did it?",
+        "other": "Yes, I'd cross it off for that."
+      },
+      "Sworn in front of a witness, now. That's me, I'm the witness.",
+      {
+        "say": "A reasonable line to draw.",
+        "tone": "formal"
+      },
+      {
+        "say": "Shall I hold you to that?",
+        "tone": "playful",
+        "yes": "Done. I'll be very annoying about it.",
+        "no": "I thought not. See you there next week.",
+        "other": "I'll check back in a week."
+      },
+      "I know the feeling. Mine usually lasts until the next briefing.",
+      "Somebody will ask you nicely and you'll go. But not soon."
+    ]
+  },
+  "after.silly_grief": {
+    "when": "Feels silly or asks whether it is silly to be sad about a soldier who died in the game.",
+    "after": ["after.died", "after.died_old", "after.died_near", "after.got_killed"],
+    "feel": -1,
+    "wants": ["grief", "sure"],
+    "replies": [
+      {
+        "say": "It isn't silly. You looked after them, and now you can't.",
+        "tone": "warm"
+      },
+      {
+        "say": "No. I'd worry about a commander who didn't.",
+        "tone": "blunt",
+        "why": "They go where you send them. Somebody ought to mind when they don't come back."
+      },
+      "Nobody's laughing on this end.",
+      "You learned their name and where they liked to stand. Of course it stings.",
+      {
+        "say": "People cry at films. At least you flew with yours.",
+        "tone": "dry"
+      },
+      {
+        "say": "What was it about that one?",
+        "other": "I can see why, then."
+      },
+      {
+        "say": "There is nothing foolish about it.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd be a bad one to ask. I've got a list, and I know it by heart.",
+        "if": ["lost"]
+      },
+      {
+        "say": "With {lost} it was the same for me, in whatever way I do that.",
+        "if": ["lost"],
+        "why": "I flew slower for days. You can call that what you like."
+      },
+      "Let it be sad for an evening. It won't do you any harm."
+    ]
+  },
+  "after.bring_back": {
+    "when": "Asks or wishes that a dead soldier could be brought back.",
+    "after": ["after.died", "after.died_old", "after.silly_grief", "after.got_killed"],
+    "feel": -1,
+    "wants": ["fact", "grief"],
+    "replies": [
+      {
+        "say": "No. I'm sorry. When they're gone, they're gone.",
+        "tone": "blunt"
+      },
+      "I wish I had a better answer. They stay on the wall.",
+      {
+        "say": "There isn't a way. I wish there were.",
+        "tone": "warm",
+        "why": "Everybody asks once. I think it'd be strange not to."
+      },
+      "Not for Credits, and not for anything else. I'm sorry.",
+      {
+        "say": "If there were a trick to it, I'd have told you first thing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Regrettably, no. Their record stays, at the memorial.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd have asked the same about {lost}. The answer doesn't change.",
+        "if": ["lost"],
+        "why": "That's what makes you turn back for the next one, I think."
+      },
+      "It can't be undone. You can go and read their name, and that's about it.",
+      {
+        "say": "Do you want to tell me about them instead?",
+        "yes": "Go on. Start anywhere.",
+        "no": "That's all right. Another time, maybe.",
+        "other": "Whenever you like. I'll listen."
+      },
+      "They stay gone. It's the one thing in this war that doesn't get taken back."
+    ]
+  },
+  "after.only_one": {
+    "when": "Could only save one of two or more soldiers or friends and had to choose.",
+    "after": ["after.died", "after.mixed", "after.died_near", "after.got_killed", "job"],
+    "feel": -1,
+    "wants": ["grief", "confess"],
+    "replies": [
+      {
+        "say": "There's no good way to choose that. You got one home.",
+        "tone": "warm"
+      },
+      {
+        "say": "One is not nothing. Ask the one who's aboard.",
+        "tone": "blunt"
+      },
+      "I'm sorry. That's the worst few seconds there is.",
+      {
+        "say": "You'd be asking the same about the other one, if you'd picked them.",
+        "why": "Whoever you picked, there'd be somebody you didn't. It was never going to feel right."
+      },
+      "If you'd stood there deciding, you'd have lost both.",
+      {
+        "say": "How's the one you got out?",
+        "other": "Look after them. They'll be thinking about it too."
+      },
+      {
+        "say": "A hard choice, and you made it in time for one of them.",
+        "tone": "formal"
+      },
+      "I don't have a rule for that. I don't trust anybody who says they do.",
+      {
+        "say": "I'd have gone for whoever was nearest. It's the only way that's quick.",
+        "why": "Anything cleverer takes a second you haven't got."
+      },
+      "Don't let anyone tell you they'd have carried two."
+    ]
+  },
+  "after.pointless": {
+    "when": "Says a mission was a waste of time or wonders what it was for.",
+    "after": ["after.lost", "after.small_pay", "after.lost_haul", "after.mixed", "job"],
+    "feel": -1,
+    "wants": ["groan"],
+    "replies": [
+      {
+        "say": "It can feel like that. One mission's a small push on a big door.",
+        "why": "No single one moves it far. It takes a lot of people leaning on it."
+      },
+      {
+        "say": "Maybe it was. You're allowed a wasted hour.",
+        "tone": "blunt"
+      },
+      "I'd be grumpy too. That's a lot of evening.",
+      {
+        "say": "Do something for yourself now, then. Something that isn't this.",
+        "tone": "warm"
+      },
+      {
+        "say": "I ask myself that about most meetings, and nobody's shooting in those.",
+        "tone": "dry"
+      },
+      "On the map, hardly a scratch. I still think somebody down there noticed.",
+      {
+        "say": "Was the company any good, at least?",
+        "yes": "Then it wasn't a total loss.",
+        "no": "No pay, no thanks and bad company. That's the full set.",
+        "other": "Sometimes that's all you get out of one."
+      },
+      {
+        "say": "Results are slow in this war. I won't pretend otherwise.",
+        "tone": "formal"
+      },
+      {
+        "say": "You've got a story about wasting an hour. That's something.",
+        "tone": "playful"
+      },
+      "Pick one you'd enjoy even if you lost it. Those never feel wasted."
+    ]
+  },
+  "after.miss_soldier": {
+    "when": "Still misses or keeps thinking about a soldier who died some time ago.",
+    "after": ["after.died", "after.died_old", "after.memorial", "self"],
+    "feel": -1,
+    "wants": ["grief"],
+    "replies": [
+      {
+        "say": "Of course you do. They were there every time.",
+        "tone": "warm"
+      },
+      {
+        "say": "What did they do that you miss most?",
+        "other": "That's the sort of thing nobody writes on the wall."
+      },
+      "It's the small habits that catch you. The big things you're ready for.",
+      {
+        "say": "It fades. I won't say it goes.",
+        "tone": "blunt",
+        "why": "I've read about a lot of losses. Nobody's ever said it goes."
+      },
+      {
+        "say": "I have {lost}. Some days I read that page again for no reason.",
+        "if": ["lost"],
+        "why": "Nothing new ever turns up in it. I just like to check."
+      },
+      "I'm glad you said so. They shouldn't only be a line in a report.",
+      {
+        "say": "They are well remembered, then. Not all of them are.",
+        "tone": "formal"
+      },
+      "Say their name to the new ones now and then. It keeps them about the place.",
+      {
+        "say": "You'll be doing something dull and there they are. It's always something dull.",
+        "tone": "dry"
+      },
+      "They'd be pleased, I think, and they'd pretend they weren't."
+    ]
+  }
+}

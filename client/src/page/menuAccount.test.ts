@@ -175,7 +175,14 @@ test('a refusal that comes under an open policy waits for the form, and does not
 
 test('the Privacy Policy says all the servers keep, and for how long they count an address', () => {
   const policy = policyContents(false);
-  for (const kept of ['supplies', 'weapon', 'service record', 'when you last played', 'about two hours'])
+  for (const kept of [
+    'supplies',
+    'weapon',
+    'service record',
+    'when you last played',
+    'about two hours',
+    'AI commanders',
+  ])
     assert.match(policy, new RegExp(kept));
 });
 

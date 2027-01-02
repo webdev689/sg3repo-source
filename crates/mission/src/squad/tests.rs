@@ -49,7 +49,6 @@ fn whoever_is_killed_alone_in_the_middle_of_a_throw_is_through_with_it() {
 pub(super) fn two_commanders() -> Run {
     use crate::profile::Profile;
     use crate::tables::Gun;
-    use crate::worlds::Worlds;
     let mut land = field::land(&[]);
     let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
     let mut profile = Profile::new_file();
@@ -67,7 +66,8 @@ pub(super) fn two_commanders() -> Run {
         mates: Vec::new(),
         soldiers: Vec::new(),
         cargo: None,
-        worlds: Worlds::default(),
+        worlds: Default::default(),
+        minds: Default::default(),
     };
     Run::company(land, sortie, &manifest, 7).expect("two commanders")
 }

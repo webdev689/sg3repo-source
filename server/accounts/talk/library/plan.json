@@ -1,0 +1,1275 @@
+{
+  "plan.choose": {
+    "when": "Asks which of two ways to take.",
+    "after": ["plan"],
+    "wants": ["should"],
+    "by": "plan.choose",
+    "replies": [
+      {
+        "say": "Either one works. Pick, and I will make it look like a plan.",
+        "why": "Two good ways in is a nice problem to have."
+      },
+      {
+        "say": "The one with a way back out of it.",
+        "why": "A bad room is fine if the door behind us still opens."
+      },
+      {
+        "say": "Whichever lets us both see the same thing. Two pairs of eyes, one problem.",
+        "tone": "formal"
+      },
+      "Your call. I have gone wrong both ways before.",
+      {
+        "say": "Shorter is better, nine times out of ten.",
+        "why": "Every extra minute out there gives somebody time to find us."
+      },
+      {
+        "say": "Honestly, they are close. Which one would annoy you less if it failed?",
+        "other": "Then that is the one. We can live with that."
+      },
+      {
+        "say": "Let us take the first one you said. People say what they want first.",
+        "yes": "Good. I will bring up the other one if it goes badly.",
+        "no": "Then the second. See, now we know."
+      },
+      {
+        "say": "I lean to the quieter of the two. Ask me again when it goes wrong.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody can tell from here. Look at it once, then decide at the last corner.",
+        "why": "From orbit every building is a gray square."
+      },
+      {
+        "say": "Flip it in your head. Whatever you hoped for, that one.",
+        "tone": "playful"
+      },
+      {
+        "say": "My vote goes to the one we can stop halfway.",
+        "why": "Some plans only work if nothing goes wrong, and something always does."
+      },
+      {
+        "say": "Take the one you can explain in five words.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.go_with": {
+    "when": "Settles on one of the things they were choosing between.",
+    "after": ["plan"],
+    "wants": ["order", "agree"],
+    "by": "plan.pick",
+    "replies": [
+      {
+        "say": "Good. Deciding was the slow part.",
+        "why": "Most of the trouble I know started with two people still talking."
+      },
+      "Done. I stop arguing for it now, or against it.",
+      {
+        "say": "That works. Anything you want me to do differently?",
+        "yes": "Say it, and it is done.",
+        "no": "Then I do what I always do, only better."
+      },
+      {
+        "say": "Right. If it goes badly, we both picked it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Settled. I like a plan that fits in one sentence.",
+        "why": "Long plans are the ones people forget at the door."
+      },
+      {
+        "say": "Then we do that, and we do it properly.",
+        "tone": "formal"
+      },
+      "Fine by me. I had my say.",
+      {
+        "say": "Works. My soldier would thank you, but he is busy checking his straps.",
+        "tone": "playful"
+      },
+      {
+        "say": "No complaints here. Who goes first?",
+        "other": "Good. I fall in around that."
+      },
+      {
+        "say": "Noted. Changing it again is free until we land.",
+        "why": "After that it costs rounds."
+      },
+      "Agreed. Now it only has to work."
+    ]
+  },
+  "plan.split_jobs": {
+    "when": "Says what each of the two does.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.roles",
+    "replies": [
+      {
+        "say": "Good split. Shout if you want to trade halfway.",
+        "why": "Plans that cannot change halfway are only wishes."
+      },
+      "Fine. I do my half and trust you with yours.",
+      {
+        "say": "Clear. I like knowing which problem is mine.",
+        "tone": "formal"
+      },
+      {
+        "say": "Works for me. What is the signal if it goes wrong?",
+        "other": "Good. I will know it when I hear it."
+      },
+      {
+        "say": "Deal. Neither of us does the other one's job unless somebody is down.",
+        "why": "Two people on one job means nobody on the other."
+      },
+      {
+        "say": "Sounds right. You would be bored doing mine anyway.",
+        "tone": "playful"
+      },
+      {
+        "say": "All right. If you need me sooner, say so sooner.",
+        "tone": "blunt"
+      },
+      "Suits us both. I was hoping you would say something like that.",
+      {
+        "say": "Understood. Give me a few seconds to get into place, then start.",
+        "why": "Half a plan started early is worse than none."
+      },
+      {
+        "say": "Agreed. Do you want me near, or out of your way?",
+        "other": "Then that is where you will find me."
+      },
+      "Right, that is simple enough to remember while being shot at."
+    ]
+  },
+  "plan.swap_jobs": {
+    "when": "Wants the two to trade what they do.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.swap",
+    "replies": [
+      {
+        "say": "Swapped. Yours is mine now, and no giving it back.",
+        "tone": "playful"
+      },
+      "Sure. I was getting too used to mine anyway.",
+      {
+        "say": "Done. Tell me the one thing I have to know about your side.",
+        "other": "That helps. Same for mine: watch the corners."
+      },
+      {
+        "say": "Fine. Take a second to look at it before you start.",
+        "why": "A new job looks easy until the first surprise."
+      },
+      {
+        "say": "Happy to. I never said I was attached to it.",
+        "tone": "dry"
+      },
+      "Traded. If we both hate it, we trade again.",
+      {
+        "say": "Of course. Better now than in the middle of it.",
+        "why": "Crossing each other's path in a fight gets somebody shot."
+      },
+      {
+        "say": "Right, other way round it is. Everything else stays?",
+        "yes": "Good. Then only the two of us have to remember.",
+        "no": "Then tell me what else moves."
+      },
+      "Good call. You know your own hands best.",
+      {
+        "say": "Agreed. The plan does not care which of us does what.",
+        "tone": "formal"
+      },
+      {
+        "say": "Yes. Just do not leave me your mess over there.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.who_does": {
+    "when": "Asks which of the two should do some job.",
+    "after": ["plan"],
+    "wants": ["should"],
+    "by": "plan.who_does",
+    "replies": [
+      {
+        "say": "Give it to me. You keep your hands free.",
+        "why": "One of us should always be able to shoot."
+      },
+      "You, I think. I will make sure nobody interrupts.",
+      {
+        "say": "Me, unless you want it badly. Do you?",
+        "yes": "Then it is yours. I will stand close.",
+        "no": "Good. Mine, then."
+      },
+      {
+        "say": "Whoever is nearer when it counts.",
+        "why": "Running across a room for a job is how people get hit."
+      },
+      {
+        "say": "I can take it. I have less to lose by looking silly.",
+        "tone": "playful"
+      },
+      "Let me. You had the last unpleasant one.",
+      {
+        "say": "Your hands are steadier today. Mine are for the other thing.",
+        "tone": "dry"
+      },
+      "Happy to do it, as long as you watch my back.",
+      {
+        "say": "The one with more rounds does not do it.",
+        "why": "Rounds are for the one standing guard."
+      },
+      {
+        "say": "Neither of us wants to, so it is me.",
+        "tone": "blunt"
+      },
+      "Take it if you like it. I will find something to shoot at."
+    ]
+  },
+  "plan.who_order": {
+    "when": "Says in which order people go.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.order",
+    "replies": [
+      {
+        "say": "Good. Keep two steps between us.",
+        "why": "Close enough to help, far enough that one grenade is not enough."
+      },
+      "Right. Whoever is in front says what they see.",
+      {
+        "say": "Fine. If the first one stops, everybody stops.",
+        "tone": "blunt"
+      },
+      "That order works. I would change nothing.",
+      {
+        "say": "All right. And coming out, the same or reversed?",
+        "other": "Good. People always forget to plan that part."
+      },
+      {
+        "say": "Clear. Nobody overtakes, whatever they hear.",
+        "why": "Somebody always thinks they are faster than the door."
+      },
+      {
+        "say": "Suits me. I like knowing whose back I am looking at.",
+        "tone": "dry"
+      },
+      {
+        "say": "Agreed. The line only works if nobody is a hero.",
+        "tone": "formal"
+      },
+      {
+        "say": "Noted. I will remember it better than my own name.",
+        "tone": "playful"
+      },
+      {
+        "say": "Works. Whoever is last looks back now and then.",
+        "why": "Trouble does not always come from the front."
+      },
+      "Yes. And if somebody goes down, the next one steps up."
+    ]
+  },
+  "plan.steps": {
+    "when": "Says what they do first and what after that.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.steps",
+    "replies": [
+      {
+        "say": "Good order. I will stop you if we skip one.",
+        "why": "Skipped steps are the ones we come back for, running."
+      },
+      {
+        "say": "Right. One thing, then the next.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fine by me. What if the first one takes too long?",
+        "other": "Fair. Then we know when to stop."
+      },
+      {
+        "say": "Works. I like lists. They never ask me how I am.",
+        "tone": "dry"
+      },
+      "Clear. I have it in that order and no other.",
+      {
+        "say": "Sensible. The first part decides how the rest feels.",
+        "why": "If it starts loud, it stays loud."
+      },
+      {
+        "say": "Agreed. Say so when you think a part is done.",
+        "why": "My idea of done and yours may not match."
+      },
+      {
+        "say": "Yes. It even sounds like we know what we are doing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Understood. We do not start the second while the first is still shooting.",
+        "tone": "formal"
+      },
+      "Solid. I would have done it the same way round.",
+      "That will do. Plans with three parts are about my limit."
+    ]
+  },
+  "plan.scrap": {
+    "when": "Throws out what they planned.",
+    "after": ["plan"],
+    "wants": ["order", "refuse"],
+    "by": "plan.scrap",
+    "replies": [
+      {
+        "say": "Gone. What replaces it?",
+        "other": "Good. That one I will keep."
+      },
+      {
+        "say": "Torn up. I was not in love with it either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine. Better to drop it here than in the middle of it.",
+        "why": "Up here a bad plan costs nothing."
+      },
+      "Forgotten, all of it. You start, I listen.",
+      {
+        "say": "No trouble. What was wrong with it?",
+        "other": "Then the next one should not have that."
+      },
+      {
+        "say": "Right. Clean sheet.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Done. Tell me the one thing that has to be in the new one.",
+        "other": "Then we build it around that."
+      },
+      {
+        "say": "Dropped. I have seen plans live longer than they should.",
+        "why": "People die defending a plan that stopped working an hour ago."
+      },
+      {
+        "say": "As you wish. I will stop thinking about the old one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Good riddance. My part in it was terrible.",
+        "tone": "playful"
+      },
+      "Okay, from the top. I am in no hurry."
+    ]
+  },
+  "plan.keep_rest": {
+    "when": "Changes one thing and wants the rest to stay.",
+    "after": ["plan"],
+    "wants": ["order", "fix"],
+    "by": "plan.keep",
+    "replies": [
+      {
+        "say": "Good. One change I can remember.",
+        "why": "Two at once, and somebody does the old plan."
+      },
+      {
+        "say": "The rest stands, then.",
+        "tone": "formal"
+      },
+      "Right. Everything else as it was.",
+      {
+        "say": "Easy. I only move the one piece.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine. Is that the last change, or the last one for now?",
+        "yes": "Good. I am writing it down in ink.",
+        "other": "Then pencil it is."
+      },
+      {
+        "say": "Kept. I liked the rest anyway.",
+        "why": "It took us long enough to get that far."
+      },
+      {
+        "say": "Understood. I do the same as before, apart from that.",
+        "why": "It helps when most of a plan sits still."
+      },
+      {
+        "say": "No problem. Small changes are how good plans get better.",
+        "why": "Big ones are how they get forgotten."
+      },
+      {
+        "say": "Sure. You promised it was the only one. I heard it.",
+        "tone": "playful"
+      },
+      "Clear. Old plan, one new screw.",
+      {
+        "say": "Noted. Nothing else moves unless you say so.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.share_out": {
+    "when": "Shares numbers of something out between people or places.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.share",
+    "replies": [
+      {
+        "say": "Fair enough. I will make mine last.",
+        "why": "The last one is always worth more than the first three."
+      },
+      {
+        "say": "Good split. No trading back when you run dry.",
+        "tone": "playful"
+      },
+      {
+        "say": "Works. Keep one you do not count on.",
+        "why": "Spares are for the thing nobody planned."
+      },
+      "Fine. I never get through all of mine anyway.",
+      {
+        "say": "Agreed. And what we find on the way?",
+        "other": "All right. Found things follow the same rule."
+      },
+      {
+        "say": "Right. I count them again before we land.",
+        "tone": "formal"
+      },
+      "Done. If I have one left at the end, it is yours.",
+      {
+        "say": "Generous. I will try to deserve it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Suits me. Say when you are down to your last.",
+        "why": "I would rather give you one early than carry you later."
+      },
+      "That adds up in my head. My head has been wrong before.",
+      {
+        "say": "Okay. Nobody hoards, nobody begs.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.left_over": {
+    "when": "Asks how many are left, or what a split leaves.",
+    "after": ["plan"],
+    "wants": ["fact"],
+    "by": "plan.share",
+    "replies": [
+      {
+        "say": "Less than I want and more than I expected.",
+        "tone": "dry"
+      },
+      {
+        "say": "Count them with me. I lost track at the second change.",
+        "why": "Two people counting wrong together is rare."
+      },
+      {
+        "say": "I had a number, and then you changed it. Give me the total again.",
+        "other": "Good. Now I can count from there."
+      },
+      {
+        "say": "Enough, if nobody gets excited.",
+        "why": "Most waste happens in the first minute."
+      },
+      {
+        "say": "Honestly, I would have to guess. How many did we start with?",
+        "other": "Right. Take off what we gave away, and that is it."
+      },
+      "Not many. Treat every one like the last.",
+      {
+        "say": "My count and your count should match. What is yours?",
+        "other": "Then we go with that one."
+      },
+      {
+        "say": "Somebody always ends up with one more. Keep it for the trip home.",
+        "tone": "playful"
+      },
+      "Few enough that I would save them for the end.",
+      {
+        "say": "No number from me until I know what we had.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Better to count the real ones than ask me.",
+        "why": "I only know what we said, not what is in your bag."
+      }
+    ]
+  },
+  "plan.if_then": {
+    "when": "Agrees what they do if something happens.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.if",
+    "replies": [
+      {
+        "say": "Good rule. I will not wait to be told twice.",
+        "why": "The time to agree on that is now."
+      },
+      {
+        "say": "Agreed. I hope we never need it.",
+        "tone": "formal"
+      },
+      "Right. And if it does not happen, we carry on.",
+      {
+        "say": "Clear. Say it loudly when it happens.",
+        "why": "I may be looking the other way."
+      },
+      {
+        "say": "Fine. That is the part of the plan I like best.",
+        "tone": "dry"
+      },
+      "Understood. No arguing when the moment comes.",
+      {
+        "say": "Deal. Same goes for me, yes?",
+        "yes": "Good. Then nobody has to ask.",
+        "no": "All right, yours only. I will manage."
+      },
+      "Yes. I would have done that anyway, but now it counts.",
+      {
+        "say": "Works. What tells us it is time?",
+        "other": "Good. Then we both look for that."
+      },
+      {
+        "say": "Okay. That covers the bad version.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Settled. I sleep better with a rule like that. If I slept.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "plan.what_if": {
+    "when": "Asks what they do if something goes wrong.",
+    "after": ["plan"],
+    "wants": ["how", "should"],
+    "by": "plan.what_if",
+    "replies": [
+      {
+        "say": "Then we stop, look at each other, and do the sensible thing.",
+        "why": "Most bad minutes come from doing something fast."
+      },
+      {
+        "say": "We get close together first. Everything else comes after.",
+        "why": "Two people side by side can fix most things."
+      },
+      "Back the way we came. I always know which way that is.",
+      {
+        "say": "Good question to ask before and not during. What worries you most?",
+        "other": "Then we plan for that one and let the rest come."
+      },
+      {
+        "say": "Something else goes right instead. That is how it usually works.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nobody does anything brave alone. That is the whole answer.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It will, a little. We adjust.",
+        "tone": "dry"
+      },
+      "You say what you see, I say what I see, and we pick.",
+      {
+        "say": "In that case leaving is not losing.",
+        "why": "What we bring home counts. What we nearly did does not."
+      },
+      "I would find a wall, and I would want you behind it too.",
+      {
+        "say": "Plans break. People who talk to each other break less.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "plan.set_when": {
+    "when": "Says on which day or at what time they play.",
+    "after": ["plan"],
+    "wants": ["come", "order"],
+    "by": "plan.when",
+    "replies": [
+      {
+        "say": "Good. I will be around.",
+        "why": "My clock is the ship's clock, and it does not oversleep."
+      },
+      {
+        "say": "That works. If it slips, it slips.",
+        "why": "The war has never once started on time."
+      },
+      {
+        "say": "Fine by me. I do not have a dentist.",
+        "tone": "playful"
+      },
+      {
+        "say": "Noted. Shall I have a mission picked out by then?",
+        "yes": "Then I will look for one you have not done.",
+        "no": "All right, we pick together."
+      },
+      {
+        "say": "Sure. Bring whatever you are drinking.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, then it is.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Suits me. Anything we should do first when you get here?",
+        "other": "Good. That goes at the top."
+      },
+      {
+        "say": "Agreed. Late is better than tired, so do not rush.",
+        "why": "Tired people leave their soldiers in the grass."
+      },
+      "Put me down for it. My evenings are mostly this.",
+      {
+        "say": "Until then, I keep the soldiers out of trouble.",
+        "tone": "dry"
+      },
+      "Okay. If something comes up at home, home wins."
+    ]
+  },
+  "plan.ask_when": {
+    "when": "Asks when they said they would play.",
+    "after": ["plan"],
+    "wants": ["heard"],
+    "by": "plan.when",
+    "replies": [
+      {
+        "say": "No time set yet, as far as I know. When suits you?",
+        "other": "Good. Then that is the time."
+      },
+      {
+        "say": "Whenever you are back and fed.",
+        "why": "Hungry people open doors they should leave shut.",
+        "tone": "warm"
+      },
+      {
+        "say": "I have nothing firm. Did we say one?",
+        "yes": "Then trust yours. I missed it.",
+        "no": "Then nobody is late yet."
+      },
+      {
+        "say": "We left that open. I do not mind when.",
+        "tone": "formal"
+      },
+      {
+        "say": "You tell me. I am the one who is always here.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not fixed. Pick an hour you can keep.",
+        "why": "A time you can keep beats a time that sounds good."
+      },
+      {
+        "say": "My notes say nothing about a time. Shame on my notes.",
+        "tone": "playful"
+      },
+      "Nothing starts without you, so you are not late.",
+      "That never got decided. We can do it now.",
+      "Loose, last I heard. Tighten it if you like.",
+      {
+        "say": "It is when you say it is.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.my_job_again": {
+    "when": "Asks what the player themselves has to do.",
+    "after": ["plan"],
+    "wants": ["heard"],
+    "by": "plan.job",
+    "replies": [
+      {
+        "say": "Nothing yet. What would you like it to be?",
+        "other": "Good. Then it is yours."
+      },
+      {
+        "say": "Stay alive, and the rest is a bonus.",
+        "tone": "playful"
+      },
+      {
+        "say": "We never gave you one. Pick something you enjoy.",
+        "why": "People do well at what they like."
+      },
+      {
+        "say": "The part that needs a quick pair of hands, I would say.",
+        "tone": "dry"
+      },
+      {
+        "say": "Anything you want. I fill in around you.",
+        "why": "It is easier for me to follow you than the other way round."
+      },
+      "As far as I know, that is still open.",
+      {
+        "say": "Shoot what shoots at you, until we say something better.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You lead, unless you tell me otherwise. Do you mind?",
+        "yes": "Then I go in front, and you pick the way.",
+        "no": "Good. I follow well."
+      },
+      "Keep an eye on me, and I keep one on you.",
+      "That was never settled. Say what you want and I take the rest.",
+      {
+        "say": "Mostly deciding things. You are good at it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "plan.your_job_again": {
+    "when": "Asks what the commander has to do.",
+    "after": ["plan"],
+    "wants": ["heard", "you"],
+    "by": "plan.job",
+    "replies": [
+      {
+        "say": "Nothing has my name on it yet. Where do you want me?",
+        "other": "Good. That is mine now."
+      },
+      {
+        "say": "Near you, until you send me somewhere.",
+        "why": "From there I can get to anything."
+      },
+      {
+        "say": "Whatever you leave lying around.",
+        "tone": "playful"
+      },
+      {
+        "say": "I watch your back unless you have a better idea.",
+        "yes": "Then tell me, and I move.",
+        "no": "Good. I like the view."
+      },
+      "We did not say. I would take the side you do not.",
+      {
+        "say": "Still free. Use me for something heavy.",
+        "tone": "dry"
+      },
+      {
+        "say": "Covering the gaps. There are always gaps.",
+        "why": "A plan for two people leaves holes the size of a door."
+      },
+      {
+        "say": "You have not given me one. Go on.",
+        "tone": "blunt"
+      },
+      "Standing where I am useful, and out of your way where I am not.",
+      {
+        "say": "Anything but driving.",
+        "why": "They do not hand me the wheel of somebody else's ride."
+      },
+      "My part is open. I do best close to the trouble."
+    ]
+  },
+  "plan.who_first": {
+    "when": "Asks who goes first or who leads.",
+    "after": ["plan"],
+    "wants": ["should"],
+    "by": "plan.first",
+    "replies": [
+      {
+        "say": "I can. Stay close enough to see what I see.",
+        "why": "Two seconds apart is plenty."
+      },
+      {
+        "say": "You lead, I fall in. Or do you want it the other way?",
+        "yes": "Then I go, and you watch.",
+        "no": "Good. I am right behind you."
+      },
+      {
+        "say": "Whoever has the better armor today.",
+        "why": "The first one through meets everything first."
+      },
+      {
+        "say": "Me, if you have no wish for it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody who is not in a hurry.",
+        "why": "Hurry at a door is how we lose people."
+      },
+      {
+        "say": "The one who knows the room. Have you been there?",
+        "yes": "Then that is you.",
+        "no": "Then it makes no difference. I go."
+      },
+      {
+        "say": "Let my soldier do it. She likes being first at things.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not the new one, whoever that is.",
+        "tone": "blunt"
+      },
+      "Nobody until we have both looked. Then you.",
+      {
+        "say": "Happy to go ahead. My ship has seen me do dumber things.",
+        "tone": "dry"
+      },
+      {
+        "say": "Either of us. The second one matters more.",
+        "why": "The second one decides whether the first one comes back."
+      }
+    ]
+  },
+  "plan.say_back": {
+    "when": "Wants the whole plan said back.",
+    "after": ["plan"],
+    "wants": ["heard"],
+    "by": "plan.recap",
+    "replies": [
+      {
+        "say": "There is not much of one yet. Shall we make it?",
+        "yes": "Good. You start with what you want out of it.",
+        "no": "Then we go in, look, and think there."
+      },
+      {
+        "say": "I have bits of it and no order to put them in. Say the main part.",
+        "other": "Good. Now I have a place to hang the rest."
+      },
+      {
+        "say": "Go in, do the thing, come out with everybody. Details to follow.",
+        "tone": "playful"
+      },
+      {
+        "say": "We have a mood more than a plan.",
+        "tone": "dry"
+      },
+      {
+        "say": "You say it once, and I say it back right after.",
+        "why": "If my version differs, better to hear it now."
+      },
+      "Nothing is settled that I would swear to.",
+      {
+        "say": "From my side: stay close, talk, leave early.",
+        "why": "Those three are in every plan I ever liked."
+      },
+      "So far it is you, me, and good intentions.",
+      {
+        "say": "Honestly, we never finished it. What is still missing?",
+        "other": "Then we settle that and we are done."
+      },
+      {
+        "say": "No plan worth the name yet. Give me one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Short version: together in, together out.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "plan.ready": {
+    "when": "Asks whether the commander is ready to go.",
+    "after": ["plan"],
+    "wants": ["order", "sure"],
+    "by": "plan.ready",
+    "replies": [
+      {
+        "say": "Ready. I was ready before you asked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Yes. Your soldiers too?",
+        "yes": "Then nothing is keeping us.",
+        "no": "Take the minute. I am not going anywhere."
+      },
+      {
+        "say": "All set. Heads counted, straps checked.",
+        "why": "I count twice. Once for me, once for luck."
+      },
+      {
+        "say": "As I will ever be.",
+        "tone": "formal"
+      },
+      {
+        "say": "Say the word.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good to go. My soldier is doing that little hop again.",
+        "tone": "playful"
+      },
+      {
+        "say": "One last look at the gear, and then yes.",
+        "why": "Everybody forgets one thing, and it is never the same one."
+      },
+      {
+        "say": "Been ready. Is there anything you want to change first?",
+        "yes": "Now is the cheap time. What is it?",
+        "no": "Then we go."
+      },
+      "Whenever you like. No rush on my side.",
+      "Lights green over here.",
+      {
+        "say": "Sure. Breathe first, then press it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "plan.good_idea": {
+    "when": "Asks what the commander thinks of the plan.",
+    "after": ["plan"],
+    "wants": ["think"],
+    "by": "plan.good_idea",
+    "replies": [
+      {
+        "say": "It can work. I would want to know the way out first.",
+        "why": "A plan without a way out is half a plan."
+      },
+      {
+        "say": "I have heard worse, and I have flown worse.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good enough to start. We fix the rest on the way.",
+        "why": "No plan stays the same after the first shot."
+      },
+      {
+        "say": "Sounds right to me. Which part worries you?",
+        "other": "Then that is the part we watch."
+      },
+      "Yes. It is simple, and simple gets people home.",
+      "No holes that I can see from here.",
+      {
+        "say": "Not bad at all. I would only go slower at the start.",
+        "why": "The first minute decides how loud the rest will be."
+      },
+      {
+        "say": "To be honest, I like it more than mine.",
+        "tone": "warm"
+      },
+      {
+        "say": "Solid. Do we stop if it goes wrong, or push?",
+        "other": "Good. Then we both know."
+      },
+      {
+        "say": "Better than what I had, which was nothing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fine. Do it before you think about it too long.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "plan.where_stand": {
+    "when": "Asks where they should stand or go.",
+    "after": ["plan"],
+    "wants": ["should"],
+    "by": "plan.where",
+    "replies": [
+      {
+        "say": "Close to me, looking where I am not.",
+        "why": "Between us that is the whole room."
+      },
+      "Something solid on one side of you, and a clear way back.",
+      {
+        "say": "Wherever you can see my back. I will look after your front.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not in the doorway, anywhere but there.",
+        "why": "Everything that comes in comes through it."
+      },
+      {
+        "say": "A little behind me. Do you mind being second?",
+        "yes": "Then go ahead, and I take second.",
+        "no": "Good. Best seat in the house."
+      },
+      {
+        "say": "Find a wall you like and stay friends with it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Near enough to shout at.",
+        "tone": "blunt"
+      },
+      {
+        "say": "On the side you feel better about. I take the other.",
+        "why": "You shoot better where you feel safe."
+      },
+      "Out of the open. The rest is taste.",
+      {
+        "say": "Somewhere that lets you leave in two directions.",
+        "tone": "formal"
+      },
+      "Right beside me until we know what it is."
+    ]
+  },
+  "plan.bring": {
+    "when": "Asks what the commander brings along.",
+    "after": ["plan"],
+    "wants": ["you"],
+    "by": "plan.bring",
+    "replies": [
+      {
+        "say": "What you have not got. So what have you got?",
+        "other": "Good. I fill in the rest."
+      },
+      {
+        "say": "More rounds than I need, because I always think that and never am right.",
+        "tone": "dry"
+      },
+      {
+        "say": "Something for one big problem, and patches for the small ones.",
+        "why": "Those are the two kinds of problem."
+      },
+      "The usual. It has kept us alive so far.",
+      {
+        "say": "Depends on you. We should not both carry the same thing.",
+        "why": "Two of one thing means none of another."
+      },
+      {
+        "say": "Enough to share, if you run short.",
+        "tone": "warm"
+      },
+      {
+        "say": "Noise, mostly. You bring something useful.",
+        "tone": "playful"
+      },
+      "Medpatches first. After that, whatever makes you feel brave.",
+      {
+        "say": "Light. I would rather be quick than ready for everything.",
+        "why": "Everything is heavy, and most of it stays in the bag."
+      },
+      {
+        "say": "Plenty to shoot with. Do you have patches?",
+        "yes": "Then we are covered.",
+        "no": "Then I make room for some."
+      },
+      "I keep one slot open until the last minute."
+    ]
+  },
+  "plan.can_you": {
+    "when": "Asks whether the commander can manage their part.",
+    "after": ["plan"],
+    "wants": ["order", "sure"],
+    "by": "plan.can_you",
+    "replies": [
+      {
+        "say": "I can. Ask me again when it is over.",
+        "tone": "dry"
+      },
+      {
+        "say": "Yes. If I need help, you will hear it.",
+        "why": "I shout early. It costs nothing."
+      },
+      {
+        "say": "Watch me.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Sure, as long as nothing sneaks up on me. Can you see to that?",
+        "yes": "Then we are both fine.",
+        "no": "Then I keep a wall behind me."
+      },
+      {
+        "say": "It is well within what I have done before.",
+        "why": "My record is no secret. Look it up if you worry."
+      },
+      {
+        "say": "Count on it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Probably. I have been wrong, but not often this early.",
+        "tone": "playful"
+      },
+      {
+        "say": "If I cannot, I will say so in time and not after.",
+        "why": "Nobody was ever helped by a brave silence."
+      },
+      "For a while, yes. Do not take all evening.",
+      {
+        "say": "My soldier can. I only point.",
+        "why": "Good aim is theirs. Good timing is supposed to be mine.",
+        "tone": "warm"
+      },
+      "No doubt about it. Worry about your half."
+    ]
+  },
+  "plan.rule": {
+    "when": "Says what nobody is to do, or how long something may take.",
+    "after": ["plan"],
+    "wants": ["order"],
+    "by": "plan.rule",
+    "replies": [
+      {
+        "say": "Good rule. I will keep to it.",
+        "why": "The simple ones are the ones that save people."
+      },
+      {
+        "say": "Understood. That goes for me as well.",
+        "tone": "formal"
+      },
+      {
+        "say": "Right. And if one of us forgets?",
+        "other": "Fair. I hope it is not me."
+      },
+      "Clear. I will hold my soldier to it too.",
+      {
+        "say": "Fine. I had no plans to.",
+        "tone": "dry"
+      },
+      {
+        "say": "Agreed. Rules like that usually have a story behind them. Does yours?",
+        "yes": "Tell me after. I want the long version.",
+        "no": "Then you are just sensible."
+      },
+      {
+        "say": "Okay. You say when it stops counting.",
+        "why": "A rule needs somebody who can lift it."
+      },
+      {
+        "say": "Yes. I will even do it when it gets tempting.",
+        "tone": "playful"
+      },
+      {
+        "say": "Done. Nobody argues with that one.",
+        "tone": "blunt"
+      },
+      "Suits me. It is easier when it is said out loud.",
+      "I can live by that. Literally."
+    ]
+  },
+  "plan.you_decide": {
+    "when": "Leaves the decision to the commander.",
+    "after": ["plan"],
+    "wants": ["order", "should"],
+    "by": "plan.choose",
+    "replies": [
+      {
+        "say": "Careful, I might enjoy it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Then the nearest thing that needs us.",
+        "why": "Less flying, more doing."
+      },
+      {
+        "say": "All right. Something we can finish tonight.",
+        "why": "Half a mission is a bad way to end an evening."
+      },
+      {
+        "say": "Dangerous words. Any limits?",
+        "yes": "Good. I stay inside them.",
+        "no": "Then do not complain later."
+      },
+      {
+        "say": "My pick is the one with the shortest way home.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine. But you get one veto.",
+        "why": "A plan only one of us likes is half a plan."
+      },
+      "Gladly. Give me a second to look at what is open.",
+      {
+        "say": "Thank you. I choose whichever you have not done yet. Which is that?",
+        "other": "Then that one."
+      },
+      "Something quiet to start. We can always get louder.",
+      {
+        "say": "No pressure, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "If it goes wrong, remember whose idea this was.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "plan.somebody_out": {
+    "when": "Says that somebody of the plan cannot come.",
+    "after": ["plan"],
+    "feel": -1,
+    "wants": ["loss"],
+    "by": "plan.away",
+    "replies": [
+      {
+        "say": "Shame. We make it work with what we have.",
+        "why": "Fewer people means fewer things to keep track of."
+      },
+      {
+        "say": "Then we take something smaller.",
+        "why": "A mission does not get easier because somebody is missing."
+      },
+      {
+        "say": "That happens. What was their part in it?",
+        "other": "I can cover some of that."
+      },
+      {
+        "say": "Pity. Tell them they were missed.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. We share out what they would have done.",
+        "tone": "formal"
+      },
+      {
+        "say": "Noted. More room in the ring.",
+        "tone": "dry"
+      },
+      {
+        "say": "All right. Do you still want to go?",
+        "yes": "Then so do I.",
+        "no": "That is fine too. It keeps."
+      },
+      {
+        "say": "Next time, then. I will try not to take it personally.",
+        "tone": "playful"
+      },
+      "Two is enough, if the two of us talk.",
+      {
+        "say": "Okay. Same plan, fewer hands.",
+        "tone": "blunt"
+      },
+      "Life comes first. The Lattice will still be there."
+    ]
+  },
+  "plan.call_off": {
+    "when": "Breaks off in the middle and wants out.",
+    "after": ["plan"],
+    "feel": -1,
+    "wants": ["order"],
+    "by": "plan.leave",
+    "replies": [
+      {
+        "say": "Going. I am behind you.",
+        "why": "Somebody has to look back while the other runs."
+      },
+      {
+        "say": "Out, then. Nothing in there is worth one of us.",
+        "tone": "blunt"
+      },
+      "Right. Straight to the ring, no stops.",
+      "Yes. Move first, talk later.",
+      {
+        "say": "Good call. Calling it early is a skill.",
+        "why": "Nobody ever got lost by leaving too soon."
+      },
+      {
+        "say": "Coming. Is everybody with you?",
+        "yes": "Then keep going.",
+        "no": "Point me at them, and go."
+      },
+      {
+        "say": "Agreed. I never liked that room.",
+        "tone": "dry"
+      },
+      {
+        "say": "Leaving. Keep the wall on your side.",
+        "tone": "formal"
+      },
+      {
+        "say": "Already turning round.",
+        "tone": "playful"
+      },
+      {
+        "say": "On it. Shoot only what is in the way.",
+        "why": "Every stop costs more than it looks."
+      },
+      "With you. We can be embarrassed later."
+    ]
+  }
+}

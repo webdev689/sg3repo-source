@@ -2,10 +2,33 @@ import type { Deeds } from '../../shared/crew/titleTasks.ts';
 import type { Sortie } from '../../shared/crew/sortie.ts';
 import type { Db } from './database.ts';
 import { validPilot } from '../../shared/commanders.ts';
+import { ACTS, CUES } from '../../shared/minds/cues.ts';
+import { minds } from '../../shared/minds/door.ts';
+import type { Lived } from '../../shared/minds/life.ts';
+import { PLAIN } from '../../shared/minds/natures.ts';
+import { playerNumber } from '../../shared/minds/people.ts';
 import { encounter } from './commandEncounter.ts';
 import { impression } from './commandMemory.ts';
 import { returnedPay } from './commandReturns.ts';
 export { validPilot };
+
+/** How sure an AI commander has become that this player comes for whoever is down, 0 to 100, as the mission left them.
+ *  Nothing where they know nothing of it, where nobody can read them, or where the player was not there to be seen. */
+function expects(account: string, pilot: string, life: Lived | undefined): number | undefined {
+  const seat = life?.party.seats.indexOf(playerNumber(account)) ?? -1;
+  if (!life || seat < 0) return undefined;
+  const [act, who] = [ACTS.COMES, CUES.WHO + seat];
+  try {
+    const mind = minds()?.open(life.mind, PLAIN, (mind) =>
+      mind.links().some((link) => link.act === act && link.cue === who) ? mind.expect(act, [who]).came[1] : undefined,
+    );
+    if (mind?.said !== undefined) return Math.round(Math.max(0, Math.min(1, mind.said)) * 100);
+  } catch (error) {
+    // What a mission paid is kept whatever becomes of a mind.
+    console.error('What ' + pilot + ' makes of a player could not be read:', error);
+  }
+  return undefined;
+}
 
 // A client cannot claim a shared tour. Only the room's paid manifest supplies IDs. Keep receipts and
 // their memories in the same batch. A lost race that writes no earnings must write no history either.
@@ -52,11 +75,13 @@ export function comradeReport(
       (!payment || !shared || payment.alloy !== shared.alloy || payment.shards !== shared.shards)
     )
       return [];
+    const trusts = expects(account, pilot, payment?.life);
     return [
       {
         pilot,
         ...(began !== undefined && Number.isSafeInteger(began) && began <= sortie.at && { began }),
         ...note,
+        ...(trusts !== undefined && { expects: trusts }),
         ...(payment &&
           note.result && { result: { ...note.result, ...(payment.drill && { drill: payment.drill }), payment } }),
         encounter: encounter(game, sortie, visitor),

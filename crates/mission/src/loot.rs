@@ -102,6 +102,14 @@ impl Field {
         self.offset = spawned;
     }
 
+    /// The nearest drop that goes in a pack, within `far` metres of a place.
+    pub(crate) fn nearest(&self, [x, z]: [f64; 2], far: f64, skips: impl Fn(u32) -> bool) -> Option<(u32, [f64; 3])> {
+        let packed = self.drops.iter().filter(|drop| drop.item.kind != Kind::Ammo && !skips(drop.item.id));
+        let gap = |at: &[f64; 3]| hypot(&[at[0] - x, at[2] - z]);
+        let near = packed.map(|drop| (drop.item.id, drop.at)).filter(|(_, at)| gap(at) < far);
+        near.min_by(|(_, a), (_, b)| gap(a).total_cmp(&gap(b)))
+    }
+
     /// Clears the drops on the ground and the receipts not yet shown.
     pub(crate) fn clear(&mut self) {
         self.drops.clear();
@@ -331,7 +339,7 @@ impl Run {
                 }
                 drop.item.count = rounds;
             } else if self.operation.is_some() {
-                let Some(pad) = self.pack_pad() else { return true };
+                let Some(pad) = self.loot_pad() else { return true };
                 if !self.operation.as_mut().is_some_and(|mission| mission.finds_mut().pocket(self.seat, pad, count)) {
                     return true;
                 }

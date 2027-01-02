@@ -117,6 +117,7 @@ fn deploy(seats: usize, bytes: &[u8]) -> Party {
         mates: Vec::new(),
         soldiers: Vec::new(),
         worlds: Default::default(),
+        minds: Default::default(),
     };
     let run = Run::company(land, op, &manifest, SEED).expect("a Company");
     Party { run, seats, here: [true; SEATS], heard: Default::default() }

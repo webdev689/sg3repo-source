@@ -7,7 +7,8 @@ import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import { badgeOf, levelOf } from './commanderBadge.ts';
 import type { Result, Went } from './missionPay.ts';
-import { assignIssue, issueFor } from './missionIssue.ts';
+import { assignIssue, assignLife, issueFor, lifeFor } from './missionIssue.ts';
+import { sentDown } from './missionMinds.ts';
 import { reserves } from './missionRelief.ts';
 import {
   BEACON_GAP,
@@ -101,6 +102,8 @@ function assigned(each: AtPads, leader: AtPads | undefined, ours?: Foundry) {
       const assigned = { ...soldier, relief: { ...relief, tactics } };
       const issue = issueFor(soldier);
       if (issue) assignIssue(assigned, issue);
+      const life = lifeFor(soldier);
+      if (life) assignLife(assigned, life);
       return assigned;
     }),
   };
@@ -244,11 +247,15 @@ export function rosterOf(
   // dormant channels for AI bodies. Only the room can later put an account at one.
   const guests = reinforce ? team.filter(({ soldier }) => soldier.relief) : [];
   const names = all.map(({ name }) => name);
+  const accounts = all.map(({ account }) => account);
   const badges = [
     ...all.map(({ file, username }) => badgeOf(file, username)),
     ...guests.map(({ soldier }) => ({ level: soldier.relief!.level })),
   ];
-  if (!guests.length) return { manifest: manifestOf(all, team, drawn, level, perks), team, names, badges };
+  if (!guests.length) {
+    const lives = sentDown(team, accounts);
+    return { manifest: manifestOf(all, team, drawn, level, perks, lives), team, names, badges, lives };
+  }
   const deployed = [
     ...team.slice(0, all.length),
     ...guests.map((guest, index) => ({ ...guest, seat: all.length + index })),
@@ -259,8 +266,10 @@ export function rosterOf(
     crew: null,
     options: 0,
   }));
-  const manifest = manifestOf([...all, ...profiles], deployed, drawn, level, perks);
-  return { manifest, team: deployed, badges, names: [...names, ...guests.map(({ soldier }) => soldier.relief!.name)] };
+  const lives = sentDown(deployed, accounts);
+  const manifest = manifestOf([...all, ...profiles], deployed, drawn, level, perks, lives);
+  const called = [...names, ...guests.map(({ soldier }) => soldier.relief!.name)];
+  return { manifest, team: deployed, badges, names: called, lives };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

@@ -2,6 +2,7 @@
 //! not, with what gun and under what order.
 
 use super::company::Own;
+use super::wits::Minds;
 use super::{MOST, Mate};
 use crate::armory::Loadout;
 use crate::json::{Value, Writer, parse};
@@ -18,6 +19,7 @@ pub struct Kits {
     pub mates: Vec<Loadout>,
     /// Who each of them is, the player's own first. Without a word of the player, they are who their file has.
     pub soldiers: Vec<Soldier>,
+    pub minds: Minds,
     pub cargo: Option<Value>,
 }
 
@@ -52,7 +54,13 @@ impl Kits {
         if let Some(raw) = said.get("cargo") {
             crate::spoils::Finds::default().load(raw, &[0; MOST + 1][..=mates.len()])?;
         }
-        Some(Self { me, mates, soldiers: soldiers(&said)?, cargo: said.get("cargo").cloned() })
+        Some(Self {
+            me,
+            mates,
+            soldiers: soldiers(&said)?,
+            minds: Minds::read(&said),
+            cargo: said.get("cargo").cloned(),
+        })
     }
 }
 
@@ -142,6 +150,9 @@ impl Run {
                 if tally.drilled {
                     out.whole("drilled", pad as u32);
                 }
+            }
+            for wits in squad.wits.iter().flatten() {
+                wits.write(out);
             }
         });
         out.open("mates", "[");

@@ -68,11 +68,14 @@ export function pads(
     war: War | null = WAR,
     leader: string | null = 'ada';
   const time = { now };
-  const over: { how: boolean | null; done: boolean; heldPosts?: number; status?: Result['team'][number]['status'][] } =
-    {
-      how: null,
-      done: false,
-    };
+  const over: {
+    how: boolean | null;
+    done: boolean;
+    heldPosts?: number;
+    status?: Result['team'][number]['status'][];
+    /** What became of the mind that went down on each pad, where the rules are not asked. */
+    minds?: readonly (string | undefined)[];
+  } = { how: null, done: false };
   const paid: (Paid & { readonly account: string })[] = [],
     counted: Fought[] = [];
   /** Whether they answer, and how many more times they do not where a mission is to be counted for the war. */
@@ -84,7 +87,10 @@ export function pads(
       const real = openCompanyDoor(ROOM_WASM, ...made);
       const result = () => {
         const all = JSON.parse(real!.result()) as Result;
-        const team = all.team.map((person, i) => ({ ...person, status: over.status?.[i] ?? person.status }));
+        const team = all.team.map((person, i) => {
+          const mind = over.minds ? over.minds[i] : person.mind;
+          return { ...person, status: over.status?.[i] ?? person.status, ...(mind !== undefined && { mind }) };
+        });
         return JSON.stringify(
           over.done ? { ...all, team, primary: true, won: over.how, heldPosts: over.heldPosts ?? all.heldPosts } : all,
         );

@@ -18,6 +18,7 @@ import type { Perk } from '../../shared/war/perks.ts';
 import { blocked, callsignOf, reserved } from '../accounts/names.ts';
 import { finished } from './fromRoom.ts';
 import type { Gone } from './missionPay.ts';
+import type { Sent } from './missionMinds.ts';
 import { flownPack, issueFor } from './missionIssue.ts';
 import { reliefOf } from './missionRelief.ts';
 
@@ -148,8 +149,13 @@ type Seated = Goer & { readonly seat: number };
 const aboard = (all: readonly { crew: Muster | null }[], { seat, id }: Seated) =>
   all[seat]!.crew?.crew.find(({ person }) => person.id === id);
 
-/** The squad as it goes down, for whoever settles the mission. */
-export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly Seated[]): Gone[] =>
+/** The squad as it goes down, for whoever settles the mission, with what each commander's mind comes home by. */
+export const goneOf = (
+  all: readonly { crew: Muster | null }[],
+  team: readonly Seated[],
+  lives: readonly (Sent | undefined)[] = [],
+  foe?: number,
+): Gone[] =>
   team.map((goer, pad) => {
     const { seat, id, held, soldier } = goer;
     // Orders use the sponsoring seat. Ownership never does, even in Last Stand.
@@ -157,6 +163,7 @@ export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly S
       const own = issueFor(soldier)?.issued;
       if (own) {
         const { person, held, secondaryHeld, down, pack } = own;
+        const life = lives[pad]?.kept;
         return {
           seat: -2 - pad,
           id: person.id,
@@ -171,6 +178,7 @@ export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly S
           ...(soldier.relief.tactics?.plan && { plan: soldier.relief.tactics.plan }),
           ...(soldier.relief.tactics?.drill && { drill: { ...soldier.relief.tactics.drill } }),
           relief: soldier.relief.id,
+          ...(life && { life: { ...life, ...(foe !== undefined && { foe }) } }),
         };
       }
       return { seat: -1, id, name: soldier.name, call: soldier.call, held: null, relief: soldier.relief.id };
@@ -188,13 +196,14 @@ export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly S
   });
 
 /** The same manifest goes to every page and the room. The gun in hand is identified by its serial only at
- *  settlement. */
+ *  settlement, and a mind knows people by their seats alone. */
 export function manifestOf(
   all: readonly { file: Record<string, unknown>; crew: Muster | null; options: number }[],
   team: readonly Seated[],
   drawn: number,
   level: number,
   perks: readonly Perk[],
+  lives: readonly (Sent | undefined)[] = [],
 ): string {
   const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
   const pilots = team.map(({ soldier }) => issueFor(soldier)?.supplies ?? null);
@@ -205,9 +214,12 @@ export function manifestOf(
       kit: team[seat]!.soldier.gun,
     })),
     mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-    soldiers: team.map(({ soldier: { field, relief } }) =>
-      relief ? { ...field, role: relief.role, tactics: relief.tactics } : field,
-    ),
+    soldiers: team.map(({ soldier: { field, relief } }, pad) => {
+      if (!relief) return field;
+      const life = lives[pad];
+      const own = { ...field, role: relief.role, tactics: relief.tactics };
+      return life ? { ...own, mind: life.mind, nature: life.nature } : own;
+    }),
     cargo: {
       ...(pilots.some(Boolean) && { pilots }),
       ...flightCargo(

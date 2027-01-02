@@ -6,27 +6,25 @@
 //! mission and the ground, goes once a tick. The room and every page step the same run with the same inputs, so all of
 //! it comes out alike wherever it runs, whoever the page's own player is.
 
-use super::state::soldiers;
 use super::{MOST, Mate, Squad, apart};
 use crate::armory::Loadout;
-use crate::events::{Act, Input, options, whole};
-use crate::json::{Value, parse};
+use crate::events::{Act, Input};
 use crate::land::Land;
 use crate::maths::{Random, max};
 use crate::operation::Operation;
 use crate::parts::{Options, Player};
-use crate::profile::{Profile, normalize};
+use crate::profile::Profile;
 use crate::run::Run;
-use crate::soldier::Soldier;
 use crate::tick::DT;
-use crate::worlds::Worlds;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::mem::swap;
 
+mod manifest;
 mod places;
 mod turns;
 
+pub use manifest::{Commander, Manifest};
 pub use places::{Place, Whom};
 pub use turns::Word;
 
@@ -107,63 +105,6 @@ impl Own {
     /// The ordnance weapon in their hands.
     pub(crate) fn ordnance_weapon(&self) -> Option<crate::tables::Gun> {
         self.gun.filter(|gun| gun.ordnance())
-    }
-}
-
-/// A commander as they go down: their file, their settings, and the gun of the soldier they chose, unless it is the
-/// one in the file.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Commander {
-    pub profile: Profile,
-    pub options: Options,
-    pub kit: Option<Loadout>,
-}
-
-/// Everyone who goes down: the commanders by seat, and then the squadmates, each with whose roster they are of.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Manifest {
-    pub commanders: Vec<Commander>,
-    pub mates: Vec<(usize, Loadout)>,
-    /// Who each of them is, in the same order. One it does not name is nobody in particular.
-    pub soldiers: Vec<Soldier>,
-    pub worlds: Worlds,
-    pub cargo: Option<Value>,
-}
-
-impl Manifest {
-    /// Who `{"commanders":[{"saved":…,"options":{…},"kit":…}],"mates":[{"owner":0,"kit":{…}}]}` names, a file and a
-    /// gun as an account keeps them, with what their planets send as `"perks"`, or nothing for anything else and for
-    /// more than a mission takes.
-    #[must_use]
-    pub fn read(bytes: &[u8]) -> Option<Self> {
-        let said = parse(core::str::from_utf8(bytes).ok()?)?;
-        let (Some(Value::Array(commanders)), Some(Value::Array(mates))) = (said.get("commanders"), said.get("mates"))
-        else {
-            return None;
-        };
-        let commander = |raw: &Value| {
-            let kit = match raw.get("kit") {
-                None | Some(Value::Null) => None,
-                Some(kit) => Some(Loadout::parse(kit)?),
-            };
-            Some(Commander { profile: normalize(raw.get("saved")?)?, options: options(raw.get("options")?)?, kit })
-        };
-        let mate =
-            |raw: &Value| Some((whole(raw.get("owner"), SEATS as u32 - 1)? as usize, Loadout::parse(raw.get("kit")?)?));
-        let read = Self {
-            commanders: commanders.iter().map(commander).collect::<Option<_>>()?,
-            mates: mates.iter().map(mate).collect::<Option<_>>()?,
-            soldiers: soldiers(&said)?,
-            worlds: Worlds::read(said.get("perks"))?,
-            cargo: said.get("cargo").cloned(),
-        };
-        read.stands().then_some(read)
-    }
-
-    /// Whether a mission takes them: one commander at least, four soldiers at most, each squadmate somebody's.
-    fn stands(&self) -> bool {
-        let seats = self.commanders.len();
-        seats > 0 && seats + self.mates.len() <= SEATS && self.mates.iter().all(|&(owner, _)| owner < seats)
     }
 }
 
@@ -275,7 +216,7 @@ impl Run {
         }
         kits.extend(manifest.mates.iter().map(|&(_, kit)| kit));
         run.embody(manifest.soldiers.first(), first.kit);
-        run.line_up(&kits, manifest.soldiers.get(1..).unwrap_or_default());
+        run.line_up(&kits, manifest.soldiers.get(1..).unwrap_or_default(), &manifest.minds);
         let squad = run.squad.as_mut()?;
         for (at, own) in owns.into_iter().enumerate() {
             squad.owners[at + 1] = own.seat;
@@ -320,10 +261,12 @@ impl Run {
         self.profile.armory.or_else(|| Loadout::new(self.profile.starter?, 0, 0))
     }
 
-    /// The pad of a commander's own soldier.
+    /// The pad of a commander's own soldier, or of the AI commander whose hands are that seat's.
     pub(crate) fn pad(&self, seat: usize) -> Option<u32> {
         let squad = self.squad.as_ref()?;
-        Some(self.seated(seat).map_or(squad.me, |at| squad.mates[at].slot))
+        let theirs = squad.mates.iter().find(|mate| seat != self.seat && squad.hands_of(mate) == Some(seat));
+        let at = || self.seated(seat).map(|at| squad.mates[at].slot);
+        Some(theirs.map(|mate| mate.slot).or_else(at).unwrap_or(squad.me))
     }
 
     /// What was done since the last tick that carries, from where and how far.
@@ -551,6 +494,9 @@ impl Run {
             }
             if let Some(at) = at {
                 let mate = &mut squad.mates[at];
+                if let Some(wits) = &mut squad.wits[mate.slot as usize] {
+                    wits.let_go();
+                }
                 mate.change_hands();
                 if there {
                     mate.rejoin();

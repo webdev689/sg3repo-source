@@ -389,3 +389,29 @@ test('an agreement during a mission applies to the next launch, even if that tri
     .first<{ result: string }>();
   assert.ok(!row!.result.includes('began'), 'a private agreement time never enters a public career');
 });
+
+test('a flight moves trust a quarter of the way to what the commander now expects of this player, and no further than eight', async () => {
+  const { player, database } = fleet();
+  const { id, read } = await player('Ada');
+  const flown = (receipt: string, when: number, note: object) =>
+    database
+      .prepare(
+        `INSERT INTO command_actions(account_id,game,receipt,pilot,at,won,memory,episode) VALUES (?1,?2,?3,'p7',?4,1,'Home.',?5)`,
+      )
+      .bind(id, game, receipt, when, JSON.stringify(note))
+      .run();
+  const trust = async () => Math.round((await read())!.trust! * 1000) / 1000;
+  await flown('plain', now, { trust: 5 });
+  assert.equal(await trust(), 55, 'an older report says nothing of it');
+  await flown('more', now, { trust: 5, expects: 75 });
+  assert.equal(await trust(), 65);
+  await flown('most', now, { trust: 0, expects: 100 });
+  assert.equal(await trust(), 73, 'by eight');
+  await flown('least', now, { trust: 0, expects: 0 });
+  assert.equal(await trust(), 65);
+  await flown('late', now - day, { trust: 0, expects: 0 });
+  assert.equal(await trust(), 65, 'an earlier flight knows less than they know by now');
+  await flown('later', now + (365 / 5) * day, { trust: 0, expects: 50 });
+  assert.equal(await trust(), 59, 'it goes by the trust that time has left: 62');
+  assert.equal((await read())!.history, 6);
+});

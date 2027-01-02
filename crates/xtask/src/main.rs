@@ -27,7 +27,7 @@ commands:
   repo    only the repo checks: layout, file size, comments, layers, html, assets, crates, vault links and note
           history
   schema  the messages' code from crates/protocol's schemas, with the protocol's version, into generated/messages
-  wasm    the room's and the mission's WebAssembly, for release, into generated/wasm
+  wasm    the room's, the mission's and the mind's WebAssembly, for release, into generated/wasm
   shaders every shader the client compiles, read by Node and validated as WGSL
   decisions [base]
           the owner's decisions over the files changed against base (origin/main): read them before the change";

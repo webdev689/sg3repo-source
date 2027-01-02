@@ -14,7 +14,7 @@ impl Mate {
         self.hurt > 0. && self.mind.target.is_some()
     }
 
-    pub(super) fn stay(&self) -> Goal {
+    pub(in crate::squad) fn stay(&self) -> Goal {
         Goal {
             pad: Some(self.slot),
             at: self.at(),

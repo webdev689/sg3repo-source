@@ -28,9 +28,12 @@ mod state;
 mod stations;
 mod support;
 mod tally;
+mod whereabouts;
+mod wits;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};
 pub use state::Kits;
+pub use wits::Minds;
 
 pub(crate) use aid::BY_STAIRS;
 use aid::Hand;
@@ -40,6 +43,7 @@ use mind::Mind;
 use riders::Seat;
 pub(crate) use tally::Cause;
 use tally::Tally;
+use wits::{Call, Wits};
 
 /// The most who go down beside the player.
 pub const MOST: usize = 3;
@@ -227,6 +231,10 @@ pub struct Squad {
     hot: f64,
     /// Fire support follows the commander’s seat through changes of soldier and connection.
     radio: support::Radio,
+    /// The minds of those who have one, by pad, what they are about together, and when they next settle that.
+    wits: [Option<Box<Wits>>; MOST + 1],
+    call: Option<Call>,
+    confers: f64,
     random: Random,
 }
 
@@ -263,7 +271,7 @@ impl Run {
             let _ = operation.finds_mut().load(raw, owners);
         }
         self.embody(kits.soldiers.first(), kits.me);
-        self.line_up(&kits.mates, kits.soldiers.get(1..).unwrap_or_default());
+        self.line_up(&kits.mates, kits.soldiers.get(1..).unwrap_or_default(), &kits.minds);
     }
 
     /// Puts a gun of the soldier's own in the player's hands, in place of the one their file gives them.
@@ -292,7 +300,7 @@ impl Run {
 
     /// Sends squadmates down beside the player, one with each of `kits`, with the revives the mission gives a squad.
     /// Nobody more than `MOST` goes, and none on a run with no mission. A player who goes alone is a squad of one.
-    fn line_up(&mut self, kits: &[Loadout], soldiers: &[Soldier]) {
+    fn line_up(&mut self, kits: &[Loadout], soldiers: &[Soldier], minds: &Minds) {
         let (Some(land), Some(operation)) = (&self.land, &self.operation) else { return };
         let me = self.player;
         let mates: Vec<_> = kits
@@ -332,6 +340,9 @@ impl Run {
             heading: [me.yaw; MOST + 1],
             hot: 0.,
             radio: support::Radio::default(),
+            wits: minds.0.clone(),
+            call: None,
+            confers: 0.,
             random: Random { state: self.random.state ^ 0x51ed_270b },
         }));
     }
@@ -349,59 +360,6 @@ impl Run {
         self.squad.as_ref().is_some_and(|squad| squad.down.is_some())
     }
 
-    /// Everyone on the mission, down or not: where they are and whether they stand. Whoever is not there is far off.
-    pub(crate) fn soldiers(&self) -> [([f64; 2], bool); MOST + 1] {
-        let mut all = [([f64::MAX; 2], false); MOST + 1];
-        all[0] = ([self.player.x, self.player.z], !self.fallen() && !self.dead);
-        if let Some(squad) = &self.squad {
-            for (at, mate) in squad.mates.iter().enumerate() {
-                all[at + 1] = (mate.at(), mate.up());
-            }
-        }
-        all
-    }
-
-    /// Everyone on the mission but the player: where they are and whether they stand.
-    pub(crate) fn squadmates(&self) -> impl Iterator<Item = ([f64; 2], bool)> {
-        self.squad.iter().flat_map(|squad| &squad.mates).map(|mate| (mate.at(), mate.up()))
-    }
-
-    /// Whether a soldier on their feet is within `far` metres of a place.
-    pub(crate) fn guarded(&self, x: f64, z: f64, far: f64) -> bool {
-        self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
-    }
-
-    /// Count the actual party approaching a site, even while the site is still far off.
-    /// A human or deployed squadmate can contribute. Remote seats and local garrisons cannot.
-    pub(crate) fn local_strength(&self, x: f64, z: f64) -> usize {
-        let [east, south] = self.nearest_soldier([x, z]);
-        usize::from(self.standing_within(east, south, 42.))
-    }
-
-    /// How many of the squad on their feet are.
-    pub(crate) fn standing_within(&self, x: f64, z: f64, far: f64) -> u8 {
-        self.soldiers().iter().map(|&(at, up)| u8::from(up && apart(at, [x, z]) < far)).sum()
-    }
-
-    /// Whether nobody stands or lies within `far` metres of a place that `gap` measures to.
-    pub(crate) fn vacant(&self, far: f64, gap: impl Fn(f64, f64) -> f64) -> bool {
-        self.soldiers().iter().all(|&([x, z], _)| x == f64::MAX || gap(x, z) > far)
-    }
-
-    /// The nearest soldier on their feet to a place, or the player where none is.
-    pub(crate) fn nearest_soldier(&self, from: [f64; 2]) -> [f64; 2] {
-        let nearest = self.soldier_by(from);
-        [nearest.x, nearest.z]
-    }
-    pub(crate) fn soldier_by(&self, from: [f64; 2]) -> &Player {
-        let mates = self.squad.iter().flat_map(|squad| &squad.mates).filter(|mate| mate.up()).map(|mate| &mate.body);
-        let me = (!self.fallen() && !self.dead).then_some(&self.player);
-        let standing = me.into_iter().chain(mates).map(|body| (apart([body.x, body.z], from), body));
-        // Of two as near, the first.
-        let nearest = standing.min_by(|(one, _), (other, _)| one.total_cmp(other));
-        nearest.map_or(&self.player, |(_, body)| body)
-    }
-
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody
     /// gets out.
     pub(crate) fn board(&mut self, x: f64, z: f64, circle: f64) -> bool {
@@ -414,38 +372,6 @@ impl Run {
             mate.out = any && inside(&mate.body);
         }
         any
-    }
-
-    /// Keeps up the ways to the squad, one of them a tick, for whatever is after them and for each other.
-    pub(crate) fn chart(&mut self) {
-        let Some(land) = &mut self.land else { return };
-        let me = (
-            self.squad.as_ref().map_or(0, |squad| squad.me),
-            [self.player.x, self.player.motion.height, self.player.z],
-        );
-        let mates = self
-            .squad
-            .iter()
-            .flat_map(|squad| &squad.mates)
-            .map(|mate| (mate.slot, [mate.body.x, mate.body.motion.height, mate.body.z]));
-        // The first that is out of date, and no more.
-        let _ = core::iter::once(me).chain(mates).any(|(pad, at)| land.chart(pad, at));
-    }
-
-    /// The next point of the way round to whoever of the squad an enemy is after, from near them, or from `up` on
-    /// something there.
-    pub(crate) fn way_by(&self, x: f64, z: f64, up: bool) -> Option<[f64; 2]> {
-        let (land, pad) = (self.land.as_ref()?, self.prey_pad());
-        if up { land.way_down(pad, [x, z]) } else { land.way_to(pad, [x, z]) }
-    }
-
-    /// How far a walk it is to them, metres. Infinitely far where there is no way.
-    pub(crate) fn walk_by(&self, x: f64, z: f64) -> f64 {
-        self.land.as_ref().map_or(f64::INFINITY, |land| land.walk_to(self.prey_pad(), [x, z]))
-    }
-
-    pub(crate) fn prey_pad(&self) -> u32 {
-        self.squad.as_deref().map_or(0, |squad| self.double().map_or(squad.me, |at| squad.mates[at].slot))
     }
 
     /// Puts whoever has this pad in the player's place, until `stand_back`. The player stands in their own.
@@ -560,6 +486,7 @@ impl Run {
             squad.observe(run);
             squad.alert(run);
             squad.muster(run);
+            squad.consult(run);
             squad.mates.len()
         });
         for at in 0..began.unwrap_or(0) {
@@ -569,6 +496,7 @@ impl Run {
             self.check_driver(at);
             let lift = self.lift_for(at);
             let shot = self.with_squad(|squad, run| {
+                squad.look_back(run, at);
                 let mate = &mut squad.mates[at];
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
                 mate.advance_action(run.t, dt);
@@ -584,9 +512,11 @@ impl Run {
                 self.get_in(at, seat);
             }
             self.ride_along(at, dt);
+            self.attend_duty(at, dt);
+            self.own_support(at);
         }
         self.with_squad(|squad, run| squad.lay_hands(run, held));
-        self.squad_support();
+        self.squad_support(None);
     }
 }
 

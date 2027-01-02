@@ -3,6 +3,7 @@
 // year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import { type Aftermath, type Change, type Evidence, ageSites, recordSite, validEvidence } from './aftermath.ts';
 import type { Foundry } from '../armory.ts';
+import { LIVE } from '../minds/live.ts';
 import { type Battlefield, remember, type RepairSurvey, restore, settleField } from './battlefield.ts';
 import { type FleetCredit, type Fleets, fleetResult, type Orbit } from './fleet.ts';
 import { dispatch, standDown } from './fleetOrders.ts';
@@ -95,6 +96,9 @@ export interface War {
   readonly siteSerial?: number;
   /** Per-region Conquest defenses and repair schedules, absent in older wars. */
   readonly battlefields?: Readonly<Record<string, Battlefield>>;
+  /** Where the Lattice has found that it does well, or badly: how much likelier it comes for a region, 0.5 to 2. It
+   *  says where and never how often or how strong, and is absent for as long as it learns nothing (`LIVE`). */
+  readonly favours?: Readonly<Record<string, number>>;
   /** The last missions counted and how far each moved its front, so one told twice counts once and is answered the
    *  same. */
   readonly counted: readonly Receipt[];
@@ -314,6 +318,8 @@ function muster(war: War): War {
   // Opening fronts never changes the ground held. Count it once for this hour.
   const sizes = holdings(war);
   const size = (region: string) => (sizes.get(holderOf(war, region)) ?? 0) ** 2;
+  const favours = LIVE.lattice ? war.favours : undefined;
+  const drawn = (region: string) => size(region) * (favours?.[region] ?? 1);
   if (war.hour % WEEK === COMES) war = arrive(war, draw(), sizes);
   const incursions = () => war.fronts.filter(({ attacker }) => attacker === 'Lattice').length;
   while (incursions() < each && overrun(war) < SATED) {
@@ -322,7 +328,7 @@ function muster(war: War): War {
       (region) => free(war, region) && attackable(war, region, sizes) && planetOf(region)!.id !== war.axis?.planet,
     );
     const spreads = ground.filter((region) => near(war, region, 'Lattice'));
-    const region = pick(spreads.length ? spreads : ground, size, draw());
+    const region = pick(spreads.length ? spreads : ground, drawn, draw());
     if (!region) break;
     war = open(war, region, 'Lattice', INCURSION);
   }

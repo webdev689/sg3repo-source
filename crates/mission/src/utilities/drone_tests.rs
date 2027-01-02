@@ -236,6 +236,7 @@ fn company() -> Run {
         mates: vec![],
         worlds: Default::default(),
         soldiers: vec![record("supportDrone", 1).unwrap(), record("medDrone", 2).unwrap()],
+        minds: Default::default(),
     };
     Run::company(land, sortie, &manifest, 17).unwrap()
 }

@@ -2,13 +2,20 @@
 //! A rebuilt gate always comes back open. The normal obstruction check is the only way to shut it.
 use super::{Bars, GATE, Gate, Hold, MACHINE, Phase, REACH, Run, Use};
 use crate::aftermath::{ENGINEERS, POWER};
+use crate::chores::Chore;
 use crate::front::Survey;
+use crate::hold::READY;
 use crate::json::Writer;
 use crate::maths::min;
+use alloc::vec::Vec;
 
 const SHIELD: f64 = 450.;
 const GRID: f64 = 126.;
 const BRACE: f64 = 210.;
+/// The players have the set-up to themselves until this many seconds of it are left. Then the AI see to what is undone.
+const LATE: f64 = 20.;
+/// A gate is mended with no creature this near it, metres, and no wave on its way.
+const QUIET: f64 = 30.;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Work {
@@ -89,6 +96,10 @@ impl Hold {
         }
         self.trip.map_or(0., |until| (until - self.t).clamp(0., 30.))
     }
+    /// What is left of the machine: two is all of it.
+    pub(crate) fn progress(&self) -> f64 {
+        2. * self.machine / self.core_full()
+    }
     pub(crate) const fn machine_lost(&self) -> bool {
         self.machine <= 0.
     }
@@ -159,6 +170,61 @@ impl Hold {
             return Some(Work::Brace(id));
         }
         (gate.hp < self.gate_full(gate)).then_some(Work::Repair(id))
+    }
+
+    /// Whether an AI commander would spend the shared battery or a kit on this. Players have the choice of circuit for
+    /// as long as there is time for one.
+    fn due(&self, work: Work) -> bool {
+        let worn = |id: usize| self.gates[id].hp < self.gate_full(&self.gates[id]) * 0.5;
+        match work {
+            Work::Reset | Work::Rebuild(_) => true,
+            Work::Shield => self.t > READY - LATE,
+            Work::Grid(_) => false,
+            Work::Patch => self.machine < self.core_full() * 0.6,
+            Work::Brace(id) | Work::Repair(id) => worn(id),
+        }
+    }
+
+    /// Whether the set-up is so nearly over that whoever is out should come in.
+    pub(crate) fn nears(&self) -> bool {
+        self.t > READY - 2. * LATE && self.phase != Phase::Done
+    }
+
+    /// The controls that want somebody, each where a commander stands to work it. Whether a gate is to be shut is the
+    /// players' to say: over eight missions AI commanders who shut them all were overrun far sooner.
+    pub(crate) fn chores(&self, run: &Run) -> Vec<Chore> {
+        let mut list = Vec::new();
+        if self.phase == Phase::Done || self.machine_lost() {
+            return list;
+        }
+        let here = |gate: &Gate, along: f64| {
+            let [ox, oz] = gate.out;
+            [gate.x + along * oz - 1.5 * ox, gate.z - along * ox - 1.5 * oz]
+        };
+        if let Some(fort) = self.fort {
+            let out = self.outage() > 0.;
+            let machine = if fort.power == Power::Standby { Work::Shield } else { Work::Patch };
+            if out || self.due(machine) && (machine == Work::Shield || fort.kits > 0) {
+                list.push(Chore::machine(self.core, 0.));
+            }
+            for (id, gate) in self.gates.iter().enumerate() {
+                let broken = gate.bars == Bars::Broken;
+                let calm = !self.assault() && !run.host.iter().any(|foe| foe.hp > 0. && gate.gap(foe.x, foe.z) < QUIET);
+                let kits = fort.power != Power::Standby && fort.kits > 0;
+                if calm && !out && kits && (broken || self.due(Work::Repair(id))) {
+                    list.push(Chore::at(here(gate, 5.2), if broken { 5. } else { 15. }));
+                }
+            }
+        }
+        list
+    }
+
+    pub(crate) fn wants(&self, run: &Run, calls: bool) -> bool {
+        match self.offers(run) {
+            Some(Use::Work(work)) => self.due(work),
+            Some(Use::Call) => calls,
+            _ => false,
+        }
     }
 
     pub(super) fn build(&mut self, run: &mut Run, work: Work) {
@@ -349,6 +415,27 @@ mod tests {
             assert_eq!(hold.gates[0].hp, GATE);
             assert_eq!(hold.fort.unwrap().kits, 3);
             assert_eq!(hold.hands[1].work(true, || Some((Use::Work(Work::Brace(0)), 2.5)), 4.), None);
+        });
+    }
+
+    #[test]
+    fn an_ai_commander_leaves_the_circuit_to_the_players_until_the_last_of_the_set_up() {
+        change(Some(0), |hold, run| {
+            run.reset_player(3., 0.);
+            run.player.motion.height = run.grade(0., 3.);
+            hold.t = READY - 2. * LATE;
+            assert!(hold.chores(run).is_empty() && !hold.wants(run, true));
+            hold.t = READY - LATE / 2.;
+            assert_eq!(hold.chores(run), [Chore::machine(hold.core, 0.)]);
+            assert!(hold.wants(run, false));
+            use_at(hold, run, 0., 3., Use::Work(Work::Shield));
+            assert!(hold.chores(run).is_empty());
+            // A kit goes on a gate that is broken or worn, once nothing is on its way to it.
+            hold.struck(run, Quarry::Gate(0), 1000.);
+            assert_eq!(hold.chores(run).len(), 1);
+            run.spawn(crate::tables::Kind::Husk, 0., -45., 0.);
+            run.host[0].hp = 1.;
+            assert!(hold.chores(run).is_empty());
         });
     }
 

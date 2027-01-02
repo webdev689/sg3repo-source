@@ -15,7 +15,8 @@ export const GUESTS_SWEPT_MOST = 1000;
  *  planet no longer said to be held, invitations that ran out, private choices of closed councils, and guests
  *  unused for 30 days, each with every row that hangs off it. A guest has neither a username nor Discord, and
  *  is unused when no session of it was seen in that time. Any other account's lapsed session is kept, so the
- *  browser that comes back is told it lapsed. That ends it, and an account keeps 20 sessions at most. */
+ *  browser that comes back is told it lapsed. That ends it, and an account keeps 20 sessions at most. Whoever goes is
+ *  forgotten by the AI commanders too: a trigger leaves word of them for the minds' next turn, which sweeps it. */
 export async function sweep(database: Db, now: number): Promise<void> {
   const idle = now - SESSION_IDLE_MS;
   await database.batch([

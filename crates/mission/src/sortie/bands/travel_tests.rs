@@ -40,8 +40,14 @@ pub(in crate::sortie::bands) fn field_run(cover: &[Solid], people: usize) -> Run
             Commander { profile, options: Options::default(), kit }
         })
         .collect();
-    let manifest =
-        Manifest { commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default(), cargo: None };
+    let manifest = Manifest {
+        commanders,
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        worlds: Worlds::default(),
+        cargo: None,
+        minds: Default::default(),
+    };
     Run::company(land, operation, &manifest, 7).expect("company")
 }
 

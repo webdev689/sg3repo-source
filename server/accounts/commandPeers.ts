@@ -50,7 +50,7 @@ export interface SocialLife {
   flight?: { id: number; until: number };
 }
 
-function regard(peer: Bond) {
+export function regard(peer: Bond) {
   return peer.affinity + peer.trust + peer.respect - peer.resentment * 2;
 }
 

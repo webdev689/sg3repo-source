@@ -43,7 +43,7 @@ export const rating = (value: number) => Math.max(0, Math.min(100, Math.round(va
 const drift = (value: number, target: number) => value + Math.sign(target - value);
 
 // Keep the original disposition as a slight bias. A series of defeats can make a daring pilot cautious.
-function baseline(index: number): Tendencies {
+export function baseline(index: number): Tendencies {
   const seed = seedOf(index);
   const style = origin(index);
   const spread = (axis: number) => 34 + (roll(seed + axis) % 33);

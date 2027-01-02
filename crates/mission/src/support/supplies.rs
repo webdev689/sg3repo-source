@@ -38,10 +38,14 @@ impl Run {
         core::iter::once(&mut self.support).chain(others.map(|own| &mut own.support))
     }
 
+    /// Where a commander still has a share of supplies to collect.
+    pub(crate) fn shares(&self, seat: usize) -> impl Iterator<Item = [f64; 2]> {
+        self.every_support().filter(move |support| !support.had(seat)).filter_map(|support| support.supplies)
+    }
+
     /// The supply crates the player has not had their share of, whoever called them, the nearest first.
     pub(super) fn crates(&self) -> Vec<[f64; 2]> {
-        let open = self.every_support().filter(|support| !support.had(self.seat));
-        let mut crates: Vec<_> = open.filter_map(|support| support.supplies).collect();
+        let mut crates: Vec<_> = self.shares(self.seat).collect();
         let far = |at: &[f64; 2]| self.drop_range(*at, REACH);
         let nearest = (0..crates.len()).min_by(|&a, &b| far(&crates[a]).total_cmp(&far(&crates[b])));
         if let Some(nearest) = nearest {
@@ -52,6 +56,10 @@ impl Run {
 
     /// The supply crate, once the player can reach it to collect it.
     pub(crate) fn supplies_near(&self) -> Option<[f64; 2]> {
+        // Every seat has one share of a crate. Whoever has none stands in a player's place just for a moment.
+        if self.double().is_some() {
+            return None;
+        }
         self.crates().first().copied().filter(|&at| self.outside() && self.drop_range(at, REACH) < REACH)
     }
 
@@ -104,6 +112,9 @@ impl Run {
     }
 
     pub(crate) fn stock_up(&mut self) {
+        if self.stock_mate() {
+            return;
+        }
         self.resupply_primary(crate::armory::SUPPLY);
         self.frags = self.issued_frags();
         if self.wounded() {

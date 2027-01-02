@@ -402,6 +402,7 @@ fn a_live_reinforcement_keeps_the_body_and_cannot_claim_the_hosts_crew_in_last_s
         soldiers,
         cargo: None,
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     let mut run = Run::company(land, sortie, &manifest, 7).expect("a Company");
     let idle = Input { held: crate::Held::default(), look: None, acts: vec![] };
@@ -447,7 +448,7 @@ fn a_spare_pad_neither_takes_orders_nor_dismisses_its_own_rescue() {
 }
 
 #[test]
-fn an_assigned_visitor_covers_the_cell_then_the_exit_independently_of_the_player() {
+fn a_visitor_loads_the_cell_then_heads_for_the_exit_independently_of_the_player() {
     use crate::soldier::Role;
     let mut run = two(&[], &[], [-22., 150.], [-10., 150.]);
     run.host.clear();
@@ -462,10 +463,13 @@ fn an_assigned_visitor_covers_the_cell_then_the_exit_independently_of_the_player
     for game in [&mut run, &mut other] {
         step(game, false, 240);
         let mate = &party(game).mates[0];
-        assert!(apart(mate.at(), [2., 150.]) < 5., "{:?}", mate.at());
         assert!(!mate.body.motion.low);
+        assert!(!game.laden(), "the player's own hands are empty");
     }
     assert_eq!(party(&run).mates[0].at(), party(&other).mates[0].at());
+    step(&mut run, false, 1200);
+    let Some(Operation::Sortie(sortie)) = run.operation.as_deref() else { panic!("a sortie") };
+    assert!(sortie.chores(0, false).is_empty(), "the only job is done");
     run.operation.as_mut().expect("mission").exit_mut().unlock();
     step(&mut run, false, 540);
     let mate = &party(&run).mates[0];

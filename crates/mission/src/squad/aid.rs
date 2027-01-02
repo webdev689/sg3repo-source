@@ -63,6 +63,11 @@ impl Squad {
         self.mates.iter_mut().find(|mate| mate.slot == slot)?.fall.as_mut()
     }
 
+    /// Who of the squad sees to somebody who is down, if anybody does.
+    pub(super) fn helper_of(&self, slot: u32) -> Option<u32> {
+        self.fall(slot).and_then(Recovery::helper).filter(|&by| by != MEDIC)
+    }
+
     /// Where one of the squad is.
     pub(super) fn place(&self, run: &Run, slot: u32) -> Option<[f64; 2]> {
         if slot == self.me { Some([run.player.x, run.player.z]) } else { self.mate(slot).map(Mate::at) }
@@ -118,12 +123,21 @@ impl Squad {
         self.at_work(slot, |state| matches!(state, State::Lift | State::Lower | State::Revive))
     }
 
-    /// Whether one of them could still get somebody to the way out before it goes.
-    fn in_time(&self, exit: &Transmitter, from: [f64; 2], patient: [f64; 2]) -> bool {
+    /// The seconds one of them takes to get to somebody and have them by the way out, on their feet or not.
+    pub(super) fn trip(&self, exit: &Transmitter, from: [f64; 2], patient: [f64; 2]) -> f64 {
         let (work, pace) = if self.last_stand() { (LIFT_TICKS, LADEN) } else { (REVIVE_TICKS, RUNS) };
-        let out = apart(patient, [exit.x, exit.z]) - CIRCLE * 0.6;
-        let needs = apart(from, patient) * ROUND / RUNS + f64::from(work) * crate::tick::DT + out * ROUND / pace;
-        needs < exit.left()
+        let out = max(0., apart(patient, [exit.x, exit.z]) - CIRCLE * 0.6);
+        apart(from, patient) * ROUND / RUNS + f64::from(work) * crate::tick::DT + out * ROUND / pace
+    }
+
+    /// Whether one of them could still get somebody to the way out within so many seconds.
+    pub(super) fn in_time(&self, exit: &Transmitter, from: [f64; 2], patient: [f64; 2], within: f64) -> bool {
+        self.trip(exit, from, patient) < within
+    }
+
+    /// Whether one of the squad is down.
+    pub(super) fn lies(&self, slot: u32) -> bool {
+        self.fall(slot).is_some()
     }
 
     /// Whether anyone is on somebody already, or on their way.
@@ -167,8 +181,10 @@ impl Squad {
                 self.mates[at].mind.forget();
             }
         }
-        let exit = run.operation.as_deref().map(Operation::exit);
-        let exit = exit.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
+        let out = run.operation.as_deref().map(Operation::exit);
+        // An AI commander has somebody nobody can bring round out there before they call it.
+        let open = out.filter(|exit| exit.phase == Exit::Ready && self.last_stand());
+        let exit = out.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
         for n in 0..4 {
             // Their own commander before anybody else's.
             let slot = if self.company.is_some() { (self.me + n) % 4 } else { n };
@@ -196,9 +212,15 @@ impl Squad {
                 self.mate(slot).is_some_and(near)
             };
             let leaves = exit.is_some_and(|exit| {
-                apart(place, [exit.x, exit.z]) > CIRCLE * 0.8 && self.in_time(exit, self.mates[at].at(), place)
+                apart(place, [exit.x, exit.z]) > CIRCLE * 0.8
+                    && self.in_time(exit, self.mates[at].at(), place, exit.left())
             });
-            if theirs || leaves {
+            let hands = |mate: &&Mate| self.hands_of(mate).is_some() && self.volunteers(run, mate);
+            let brings = open.is_some_and(|exit| {
+                let hands = self.mates.iter().filter(hands).count();
+                apart(place, [exit.x, exit.z]) > CIRCLE * 0.8 && !self.calls_first(run, exit, hands)
+            }) && self.hands_of(&self.mates[at]).is_some();
+            if theirs || leaves || brings {
                 self.mates[at].evacuate = false;
                 self.mates[at].errand = Some(slot);
                 self.mates[at].mind.forget();
@@ -462,7 +484,8 @@ impl Squad {
             let mate = &self.mates[at];
             let there = apart(mate.at(), [exit.x, exit.z]) < CIRCLE * 0.5
                 && mate.body.motion.height - run.floor(exit.x, exit.z) < 2.;
-            if there && exit.phase != Exit::Ready && exit.phase != Exit::Locked && self.carries(mate.slot) {
+            let waits = exit.phase == Exit::Locked || exit.phase == Exit::Ready && self.hands_of(mate).is_none();
+            if there && !waits && self.carries(mate.slot) {
                 self.mates[at].errand = None;
                 self.mates[at].evacuate = false;
             }
@@ -525,6 +548,7 @@ impl Run {
         // Out of any seat first, to go on from there on foot.
         if let Some(at) = squad.mates.iter().position(|mate| mate.slot == slot) {
             self.get_out(at);
+            self.empty_hands(at);
         }
         let Some(squad) = &mut self.squad else { return };
         let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot) else { return };

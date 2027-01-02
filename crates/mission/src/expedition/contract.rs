@@ -1,7 +1,9 @@
 //! Orders are derived from the chart. Only the authoritative room advances them.
 //! A site action carries its own id so a held key cannot pay for a different task.
 use super::{Exit, Expedition, Job, Point, REACH, Run, Use, Writer, encounters::Beat};
+use crate::chores::Chore;
 use crate::maths::{hypot, max, min};
+use alloc::vec::Vec;
 
 const OUTBREAK_GAPS: [f64; 5] = [52., 46., 40., 35., 30.];
 
@@ -69,6 +71,59 @@ impl Expedition {
             return Some(self.roll);
         }
         Some(self.relay)
+    }
+
+    /// How many steps of its contract are behind them.
+    pub(crate) fn progress(&self) -> f64 {
+        let route = &self.incident;
+        let steps = [route.isolated, route.copied, self.powered].into_iter().filter(|&done| done).count();
+        f64::from(route.contract.phase) + steps as f64
+    }
+
+    /// Every control that `offers` would give a commander who stood at it, wherever they are.
+    pub(crate) fn chores(&self) -> Vec<Chore> {
+        let mut list = Vec::new();
+        if !matches!(self.exit.phase, Exit::Locked | Exit::Ready) {
+            return list;
+        }
+        let (route, locked) = (&self.incident, self.exit.phase == Exit::Locked);
+        let contract = route.contract;
+        let mut push = |due: bool, at: Option<Point>, cost: f64| {
+            if let Some(at) = at.filter(|_| due) {
+                list.push(Chore::at(at, cost));
+            }
+        };
+        if contract.kind > 0 {
+            for (id, point) in self.tasks().into_iter().flatten() {
+                push(id != 3, Some(point), 0.);
+            }
+            push(true, self.rescue_point(), 10.);
+            push(contract.loss > 0., Some(self.relay), 0.);
+            push(contract.phase > 0 && contract.power == 0 && locked, route.panel.or(Some(self.relay)), 20.);
+        } else {
+            push(!route.isolated && locked, route.panel, 0.);
+            let cold = route.job == Job::Cold && !route.copied;
+            push(!self.powered && self.charge.is_none() && !cold, Some(self.relay), 0.);
+            push(!route.copied && (route.intake || self.shortcut), Some(self.roll), 0.);
+            push(route.copied && route.job == Job::Send && locked, Some(self.relay), 0.);
+        }
+        push(self.powered && !self.shortcut, Some(self.release), 20.);
+        push(route.copied && self.finds.case_locked, Some(self.recorder), 15.);
+        if self.leaks() {
+            push(true, Some(self.relay), 0.);
+            push(true, Some(self.release), 0.);
+        }
+        list
+    }
+
+    /// The relay charges, and the freight moves, only with somebody beside it.
+    pub(crate) fn guard(&self) -> Option<(Point, f64)> {
+        let freight = self.tasks().into_iter().flatten().find(|(id, _)| *id == 3);
+        freight.map(|(_, at)| (at, 4.)).or_else(|| self.charge.map(|_| (self.relay, super::BESIDE - 1.)))
+    }
+
+    pub(crate) fn wants(&self, run: &Run, calls: bool) -> bool {
+        self.offers(run).is_some_and(|what| what != Use::Call || calls)
     }
 
     // A shared list drives prompts, the wrist and objective projection. Side tasks

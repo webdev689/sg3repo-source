@@ -1,6 +1,7 @@
 // Presence belongs to the shared hourly watch. Polling, reconnects and the viewer's
 // timezone cannot reroll a session. Times on the population curve are Eastern.
 import { POPULATION } from '../../shared/commanders.ts';
+import { LIVE } from '../../shared/minds/live.ts';
 import { titles } from '../../shared/crew/titles.ts';
 import { catalogueSize, almostSaved } from './commandGoals.ts';
 import { objectives } from './commandAmbition.ts';
@@ -121,15 +122,17 @@ function companion(records: RecordOfService[], id: number, scores: number[], thr
 }
 
 // A finite subset of later entrants can eventually leave for good. Keep their
-// service, possessions, contacts and ID. Founders and live assignments are protected.
-function retiring(id: number, row: RecordOfService, hour: number) {
-  if (id < POPULATION || row.joined === undefined || hour - row.joined < 180 * 24 || row.sorties < 100) return false;
+// service, possessions, contacts and ID. Live assignments are protected. So are founders, for as
+// long as nobody says when they began: only ageing does (`LIVE`).
+function retiring(id: number, row: RecordOfService, hour: number, founded: number | undefined) {
+  const joined = id < POPULATION ? founded : row.joined;
+  if (joined === undefined || hour - joined < 180 * 24 || row.sorties < 100) return false;
   const seed = seedOf(id);
   return (
     roll(seed + 927) % 40 === 0 &&
-    hour - row.joined >= (180 + (roll(seed + 37) % 366)) * 24 &&
+    hour - joined >= (180 + (roll(seed + 37) % 366)) * 24 &&
     row.order === 'Off duty' &&
-    (row.temper!.spirit < 40 || (row.session?.[3] ?? 0) >= 5 || hour - row.joined >= 546 * 24)
+    (row.temper!.spirit < 40 || (row.session?.[3] ?? 0) >= 5 || hour - joined >= 546 * 24)
   );
 }
 
@@ -145,6 +148,9 @@ export function attendance(records: RecordOfService[], hour: number, leave: Set<
   // cover stations, existing commitments and the evening peak.
   let budget = Math.floor(records.length / 10);
   for (const row of records) if ((row.temper?.life?.restUntil ?? 0) > hour) budget--;
+  // The first arrivals came a day after the founders.
+  const arrived = LIVE.ageing ? records[POPULATION]?.joined : undefined;
+  const founded = arrived === undefined ? undefined : arrived - 24;
   for (const [id, row] of records.entries()) {
     if (row.retired !== undefined) continue;
     if (leave.has('p' + id)) {
@@ -153,7 +159,7 @@ export function attendance(records: RecordOfService[], hour: number, leave: Set<
       row.session = [row.session?.[1] === hour - 1 ? row.session[0] : hour, hour, 0, 0, sky.catalogue];
       continue;
     }
-    if (retiring(id, row, hour)) {
+    if (retiring(id, row, hour, founded)) {
       row.retired = hour;
       continue;
     }

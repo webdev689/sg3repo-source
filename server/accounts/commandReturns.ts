@@ -11,6 +11,7 @@ import { type Drill, validDrill, validPilot } from '../../shared/commanders.ts';
 import type { Db, Statement } from './database.ts';
 import { pilotResult } from './commandMemory.ts';
 import { validMissionPay } from '../../shared/missionPay.ts';
+import { type Lived, livedIn } from '../../shared/minds/life.ts';
 import { type RecordOfService } from './commandPopulation.ts';
 import type { Manifest } from './commandStores.ts';
 import { project, settle } from './commandVessel.ts';
@@ -28,7 +29,8 @@ export function returnedPay(
   flight: Sortie,
   list: unknown,
   witness?: Deeds | null,
-): (PilotPayment & { deeds?: Deeds; drill?: Drill; samples?: Observation[]; regrouped?: boolean }) | null {
+):
+  (PilotPayment & { deeds?: Deeds; drill?: Drill; samples?: Observation[]; regrouped?: boolean; life?: Lived }) | null {
   if (!Array.isArray(list) || list.length > 3) return null;
   const rows = (list as Record<string, unknown>[]).filter((one) => one?.pilot === pilot || one?.pad === pad);
   if (rows.length !== 1 || rows[0]!.pilot !== pilot || rows[0]!.pad !== pad) return null;
@@ -85,12 +87,14 @@ export function returnedPay(
   const deeds = sharedEvidence(sortie, rows[0]!.deeds, witness);
   const regrouped = rows[0]!.regrouped;
   const samples = observations(rows[0]!.samples);
+  const life = livedIn(rows[0]!.life);
   return {
     alloy,
     shards,
     sortie,
     ...(deeds && { deeds }),
     ...(samples && { samples }),
+    ...(life && { life }),
     ...(validDrill(drill) && {
       drill,
       ...(drill.when === 'separated' && drill.act === 'regroup' && typeof regrouped === 'boolean' && { regrouped }),
@@ -158,6 +162,11 @@ export function applyReceipt(record: RecordOfService, report: Manifest) {
   };
 }
 
+/** A report's result as the careers read it. The mind in it has a turn of its own (`minds/wake.ts`), and it is many
+ *  times as long as all the rest. */
+export const publicResult =
+  "CASE WHEN json_valid(result) THEN json_remove(result,'$.payment.life') ELSE result END AS result";
+
 // A backlog can outgrow a single D1 response. Page it up to the same snapshot for both
 // queues so new activity cannot extend a watch while it is being processed.
 export async function replay<Item extends { seq: number }>(
@@ -180,7 +189,8 @@ export async function pendingReceipts(database: Db, previousSeq: number, through
   const admit = (item: Manifest) => {
     if (validPilot(item.pilot)) arrivals.push(item);
   };
-  const manifest = 'SELECT seq, pilot, receipt, won, result, at FROM command_sorties WHERE seq > ?1 AND seq <= ?2';
+  const manifest = `SELECT seq, pilot, receipt, won, ${publicResult}, at
+    FROM command_sorties WHERE seq > ?1 AND seq <= ?2`;
   if (deferred && previousSeq)
     await replay<Manifest>(database.prepare(manifest + ' AND deferred=1 ORDER BY seq LIMIT ?3'), 0, previousSeq, admit);
   const lastSeq = await replay<Manifest>(

@@ -79,6 +79,7 @@ fn a_primary_from_the_file_pairs_in_solo_and_in_each_company_seat() {
         soldiers: vec![kits.soldiers[0]; 2],
         worlds: Worlds::default(),
         cargo: None,
+        minds: Default::default(),
     };
     let mut land = field::land(&[]);
     let sortie = Operation::read(&field::orders(1), &mut land).unwrap();
@@ -247,6 +248,7 @@ fn company(paired: usize) -> Run {
         soldiers,
         worlds: Worlds::default(),
         cargo: None,
+        minds: Default::default(),
     };
     Run::company(land, sortie, &manifest, 7).unwrap()
 }

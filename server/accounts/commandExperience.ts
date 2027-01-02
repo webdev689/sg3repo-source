@@ -26,6 +26,9 @@ const stood = 64;
 const carried = 128;
 const complete = 256;
 const hard = 512;
+export function fieldHard(flags: number) {
+  return !!(flags & hard);
+}
 
 // Only legacy receipts without a roster use the original recruit. Keep a witnessed callsign
 // with the event so a dead soldier is never renamed after a subsequent hire.

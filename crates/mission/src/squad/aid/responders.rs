@@ -4,7 +4,7 @@ use super::{HEARS, Mate, Run, Squad, apart};
 use crate::soldier::{Drill, Responder, Response, Role};
 
 impl Squad {
-    fn volunteers(&self, run: &Run, mate: &Mate) -> bool {
+    pub(super) fn volunteers(&self, run: &Run, mate: &Mate) -> bool {
         mate.up()
             && !mate.out
             && mate.errand.is_none()

@@ -28,8 +28,14 @@ fn deploy(seats: usize, crowded: bool) -> Run {
             Commander { profile, options: Options::default(), kit: Loadout::new(Gun::Jovian, 0, 0) }
         })
         .collect();
-    let party =
-        Manifest { commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default(), cargo: None };
+    let party = Manifest {
+        commanders,
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        worlds: Worlds::default(),
+        cargo: None,
+        minds: Default::default(),
+    };
     let mut run = Run::company(land, field, &party, 7).expect("squad");
     if crowded {
         run.player.x = country::HEAVY[0];

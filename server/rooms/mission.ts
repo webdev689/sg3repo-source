@@ -19,6 +19,7 @@ import {
 } from '../../shared/rooms/rally.ts';
 import { type Clock, realClock } from '../../shared/rooms/clock.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
+import { attackerCue } from '../../shared/minds/cues.ts';
 import { type Cause, causeOf } from '../../shared/war/cause.ts';
 import type { War } from '../../shared/war/war.ts';
 import type { Fought } from '../accounts/ballots.ts';
@@ -251,8 +252,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       return calm(true);
     }
     calm();
-    const [drawn, began] = [seed(), now()],
-      { manifest, team, names, badges } = rosterOf(all, orders.war!, drawn, planned!.level, side, !!parts.reinforce),
+    const [drawn, began, war] = [seed(), now(), orders.war!],
+      { manifest, team, names, badges, lives } = rosterOf(all, war, drawn, planned!.level, side, !!parts.reinforce),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -279,7 +280,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
       seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
-      team: goneOf(all, team),
+      team: goneOf(all, team, lives, attackerCue(war, planned!.at)),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

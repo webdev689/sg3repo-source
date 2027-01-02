@@ -121,7 +121,7 @@ impl Squad {
     }
 
     /// No imaginary cover. The whole step must be open, on the ground and clear of friendly bodies.
-    fn room_for(&self, run: &Run, at: usize, to @ [x, z]: Place) -> bool {
+    pub(in crate::squad) fn room_for(&self, run: &Run, at: usize, to @ [x, z]: Place) -> bool {
         let mate = &self.mates[at];
         let Some(land) = &run.land else { return false };
         let free = |other: &Mate| {
