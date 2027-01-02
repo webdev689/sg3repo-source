@@ -21,6 +21,8 @@ export function eventTake(
   const fallback = bank.take(name, takes.next(name, ids), ids);
   if (!choice && !fallback) return;
   const cached = picked || (fallback ? bank.peek(fallback) : undefined);
+  // An old take plays at once, and still asks for the approved one: a bank that failed may be back.
+  if (choice && cached && !picked) void bank.approved(choice);
   const read = async () => {
     if (!fallback) return bank.buffer(choice!).catch(() => undefined);
     return (choice && (await bank.approved(choice))) || bank.buffer(fallback);

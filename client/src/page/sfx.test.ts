@@ -159,3 +159,28 @@ test('an effect, a room and a strike play their old recordings while the bank do
   assert.ok((await bank.room('bridge'))?.approved);
   assert.ok(bank.peek('sfx/strike.near')?.approved);
 });
+
+test('a bank that fails once is asked for again, and its takes replace the old ones in the same session', async ({
+  mock,
+}) => {
+  mock.timers.enable({ apis: ['Date'] });
+  const { audio, load, labels } = studio();
+  labels[42] = 'approved';
+  let asked = 0;
+  const bank = new AudioBank(audio, (name) => {
+    if (name !== 'sfx-01/bank') return load(name);
+    return asked++ ? Promise.resolve(sfxFixture('step', 'drive.motor')) : Promise.reject(Error('offline'));
+  });
+  const play = () => eventTake(audio, bank, new Takes(), 'step', 1, 1)!;
+  await bank.warm().catch(() => undefined);
+  const step = play().cached;
+  assert.ok(step && !step.approved, 'the old step plays at once');
+  play();
+  assert.equal(asked, 1, 'a failed bank is left alone for a while');
+  mock.timers.tick(5100);
+  assert.ok(!play().cached?.approved);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(asked, 2);
+  assert.ok(play().cached?.approved);
+  assert.ok(bank.peek('sfx/drive.motor')?.approved, 'a held loop, which only looks for what is in hand, has its take');
+});

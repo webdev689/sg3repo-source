@@ -168,6 +168,8 @@ export class AudioBank {
   private assembling: Promise<Sample> | undefined;
   private readonly sheets = new Map<ArtName, Promise<void>>();
   private formation: Promise<Sample | undefined> | undefined;
+  /** The bank of approved takes failed as the sounds were readied. */
+  private lacking = false;
 
   constructor(audio: Decoder, load: LoadAudio, recover = false) {
     this.audio = audio;
@@ -306,7 +308,10 @@ export class AudioBank {
    *  asked for all the same, for the next time. */
   async approved(id: string): Promise<Sample | undefined> {
     const take = this.buffer(id).catch(() => undefined);
-    return (await sfxHere(this.load)) ? take : undefined;
+    if (!(await sfxHere(this.load))) return undefined;
+    // The bank is back. A held loop plays only what is in hand, so all its takes are readied, not just this one.
+    if (this.lacking) void this.warm().catch(() => undefined);
+    return take;
   }
 
   /** A room keeps its original bed until the new bank is in hand. Open country already has biome audio. */
@@ -442,6 +447,7 @@ export class AudioBank {
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
   async warm(): Promise<void> {
+    this.lacking = false;
     // Keep the first footfall and gunfire independent of a slow or missing hull index.
     // Both manifests can arrive in parallel, with at most five decodes in flight.
     const failed: string[] = [];
@@ -485,7 +491,9 @@ export class AudioBank {
     const here = await sfxHere(this.load);
     const first = FIRST.flatMap((name) => recordingsFor(name, here));
     await ready([...first, ...PASSED, ...everyones(here, (name) => here || !selected(name))]);
-    if (!here) await ready(everyones(await pack));
+    const approved = here || (await pack);
+    this.lacking = !approved;
+    if (!here) await ready(everyones(approved));
     if (failed.length) throw Error('Unavailable effects: ' + failed.join(', '));
   }
 }
