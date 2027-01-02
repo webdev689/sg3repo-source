@@ -988,12 +988,23 @@ each called five seconds ahead. They make for a machine that must stand for five
   ahead, one on either side, where the player sees them and does not shoot past them, and the third behind. The
   enemy goes for whoever of the four it has reason to. An enemy still knows one soldier, `run.player`, so a squadmate it
   is after stands in the player's place for its tick, and every rule of the opening holds for them unchanged.
-- **Visiting commanders** send their own soldiers. They cover active work or an available site, guard the core in
-  Defense, move to open or threatened posts in Conquest and cover the current task in Expeditions. They still fight,
-  use their training and help casualties, each other too, with or without their own commander on the mission. A
-  separation drill ends after one manoeuvre. When the transmitter opens they move to it. The player still handles site
-  interactions and calls extraction. A spare pad gives no authority to issue orders, assign a driver or make them board
-  the player's vehicle.
+- **AI commanders' soldiers** do the mission themselves
+  ([[AI Commanders Play for Real Whenever a Player Is With Them]]). They fight, use their training and help casualties
+  first, each other too. A separation drill ends after one manoeuvre. Then they work, each at something else, with a
+  player's own reach, time and checks (`squad/mind/duty.rs`), at what the mission lists for them (`chores.rs`):
+  - Every station, machine, switch, cell, case and survivor of a Hunt or an Expedition, and the army's own errands
+    within 80 m. One stays by a machine that needs a guard. An enemy within 9 m, or 3.5 m in Defense, takes their hands
+    off it, and a cell goes down where they stand.
+  - In Defense a broken or worn gate, the circuit and the core, all while nothing is near. They choose the shield in the
+    last 20 seconds of the set-up if no player chose, and never open or shut a gate.
+  - In Conquest they take the posts the order wants, hold the one where it wants the squad, then take any other.
+  - They search crates and what enemies drop into their own packs, within 10 m of their way while there is work,
+    further from where they stand guard the bolder their training, and up to 60 m about them for 75 seconds once it is
+    done.
+  - They call the way out once every player is within 25 m of it and nobody lies who could still be helped. After 90
+    seconds they call it if every player can still be there in time.
+  They take no orders, and never drive or board a player's vehicle. A player's own recruits, and the soldier of one who
+  lost their link, work nothing by themselves.
 - **Squad orders** use the Squad tab, T and a number, or D-pad down and a face button. Tap T or D-pad down
   to refill from the Ordnance Pack. A commander orders only their own recruits. The first four commands keep
   their original shortcuts. On a controller, hold D-pad down and then RB for the next four: RB on its own throws a

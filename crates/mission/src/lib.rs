@@ -20,6 +20,7 @@ mod blade;
 mod bounds;
 mod brood;
 mod casualty;
+mod chores;
 mod commands;
 pub mod conquest;
 mod contact;

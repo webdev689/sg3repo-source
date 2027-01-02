@@ -115,6 +115,47 @@ impl Run {
         done
     }
 
+    /// Plays something from the place of the AI commander who is `mates[at]`, whose hands are a seat's, as a player's
+    /// are. Nothing where there is none. One hired for a solo mission has no seat in the run, and lends the player's
+    /// turn a body and a pad for as long as it lasts, and nothing the player owns.
+    pub(in crate::squad) fn as_visitor<T>(&mut self, at: usize, act: impl FnOnce(&mut Self) -> T) -> Option<T> {
+        let squad = self.squad.as_mut()?;
+        let seat = squad.hands_of(&squad.mates[at])?;
+        let mate = &mut squad.mates[at];
+        let done = if let Some(own) = &mut mate.own {
+            // Their Medpatches are the soldier's for as long as nobody plays them.
+            *own.profile.patches() = mate.patches;
+            let (done, patches) = self.as_commander(seat, |run| (act(run), *run.profile.patches()));
+            if let Some(squad) = &mut self.squad {
+                squad.mates[at].patches = patches;
+            }
+            done
+        } else {
+            let (before, own) = (self.turn(Some(seat)), self.seat);
+            let (gunner, blade) = (self.gunner.take(), core::mem::take(&mut self.blade));
+            self.seat = seat;
+            self.lend(at, Some(at));
+            let done = act(self);
+            self.lend(at, None);
+            (self.seat, self.gunner, self.blade) = (own, gunner, blade);
+            self.turn(before);
+            done
+        };
+        Some(done)
+    }
+
+    /// Puts a soldier with no seat of their own in the player's place and the player in theirs. Again undoes it.
+    fn lend(&mut self, at: usize, stands: Option<usize>) {
+        let Some(squad) = &mut self.squad else { return };
+        let mate = &mut squad.mates[at];
+        swap(&mut self.player, &mut mate.body);
+        swap(&mut self.soldier, &mut mate.soldier);
+        swap(&mut self.action, &mut mate.action);
+        swap(&mut squad.me, &mut mate.slot);
+        swap(&mut squad.down, &mut mate.fall);
+        squad.stand_in = stands;
+    }
+
     /// Makes it a commander's turn, or nobody's, once what was said in the one before is put to it. Whose that was.
     pub(super) fn turn(&mut self, seat: Option<usize>) -> Option<usize> {
         self.speak();

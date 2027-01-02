@@ -320,10 +320,12 @@ impl Run {
         self.profile.armory.or_else(|| Loadout::new(self.profile.starter?, 0, 0))
     }
 
-    /// The pad of a commander's own soldier.
+    /// The pad of a commander's own soldier, or of the AI commander whose hands are that seat's.
     pub(crate) fn pad(&self, seat: usize) -> Option<u32> {
         let squad = self.squad.as_ref()?;
-        Some(self.seated(seat).map_or(squad.me, |at| squad.mates[at].slot))
+        let theirs = squad.mates.iter().find(|mate| seat != self.seat && squad.hands_of(mate) == Some(seat));
+        let at = || self.seated(seat).map(|at| squad.mates[at].slot);
+        Some(theirs.map(|mate| mate.slot).or_else(at).unwrap_or(squad.me))
     }
 
     /// What was done since the last tick that carries, from where and how far.

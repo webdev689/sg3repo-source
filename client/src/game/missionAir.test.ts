@@ -113,64 +113,66 @@ test('a player takeover, stale roster or corrected snapshot revokes a call on th
   }
 });
 
-test('dispatch interrupts a voluntary question. A request closes once only after observed movement', () => {
+test('a request closes once, only after observed movement, and quiet outlasts it', () => {
   const view = flight();
   view.mate.p.x = 20;
-  assert.match(view.tick(0.1)!.say, /regroup/);
-  assert.ok(!view.tick(0.2, true) && !view.tick(0.3));
   view.desk.request('regroup');
-  for (let i = 4; i < 16; i++) view.tick(i / 10);
-  assert.match(view.tick(1.7)!.say, /want me to regroup/);
+  assert.ok(!view.tick(0.1, true));
+  view.desk.request('regroup');
+  assert.match(view.tick(0.2)!.say, /want me to regroup/);
   view.mate.p.x = 5;
   let closed = 0;
-  for (let i = 18; i <= 75; i++) if (view.tick(i / 10)?.say.includes('Back in reach')) closed++;
+  for (let i = 3; i <= 75; i++) if (view.tick(i / 10)?.say.includes('Back in reach')) closed++;
   assert.equal(closed, 1);
   view.desk.request('quiet');
-  view.mission.exit = { phase: 'closing', clock: 7 };
+  assert.match(view.desk.request('report'), /resume/);
   assert.equal(view.tick(7.6), null);
   view.desk.request('resume');
   view.tick(7.7);
-  assert.match(view.tick(7.8)!.say, /7 seconds/);
-  assert.equal(view.tick(8.7), null);
-  assert.equal(view.tick(0.1), null);
+  view.desk.request('report');
+  assert.match(view.tick(7.8)!.say, /meters out/);
 });
 
-test('only a fresh confirmed hit can produce a bearing. Hidden hostiles, old traces and blocked rounds cannot', () => {
+test('a commander’s own fight, wounds and rescues put nothing on the screen until the player speaks', () => {
   const view = flight();
-  Object.assign(view.run, { host: Array(40).fill({ secret: true }) });
-  const trace = { born: 0, impact: true, organic: true, x: 6, z: -24 };
-  Object.assign(view.mate, { trace, seen: 98, sector: 'left' });
-  assert.equal(view.tick(0.1), null);
-  Object.assign(trace, { born: 0.2, organic: false });
-  assert.equal(view.tick(0.2), null);
-  Object.assign(trace, { born: 0.3, organic: true, impact: false });
-  assert.equal(view.tick(0.3), null);
-  Object.assign(trace, { born: 0.4, impact: true });
-  assert.match(view.tick(0.4)!.say, /north/);
-  assert.equal(view.tick(0.4)?.say, '');
-  const other = flight();
-  Object.assign(other.mate, { focus: 24, focusUntil: 7 });
-  assert.match(other.tick(0.1)!.say, /mark/);
-});
-
-test('rescue, recovery, squad readback and an injured pilot’s challenge require snapshot evidence', () => {
-  const view = flight();
-  const patient = { slot: 2, fall: { by: 1 } as { by: number } | null, out: false };
+  const patient = { slot: 2, fall: { by: 1 }, out: false };
   Object.assign(view.squad, { mates: [view.mate, patient] });
-  assert.match(view.tick(0.2)!.say, /rescue/);
-  patient.fall = null;
-  let update = false;
-  for (let i = 3; i < 40; i++) if (view.tick(i / 10)?.say.includes('No one')) update = true;
-  assert.ok(update);
+  Object.assign(view.mate, { focus: 24, focusUntil: 9, trace: { impact: true, organic: true, x: 6, z: -24, born: 0 } });
+  view.mate.p.hp = 25;
+  view.mate.p.x = 30;
+  view.mission.exit = { phase: 'closing', clock: 7 };
+  for (let i = 1; i < 80; i++) {
+    Object.assign((view.mate as unknown as { trace: object }).trace, { born: i / 10 });
+    assert.equal(view.tick(i / 10), null);
+  }
+  view.desk.request('report');
+  assert.match(view.tick(8)!.say, /rescue/);
+});
+
+test('only a fresh confirmed hit is reported. Hidden hostiles, old traces and blocked rounds are not', () => {
+  const hit = { born: 0.1, impact: true, organic: true, x: 6, z: -24 };
+  for (const [change, told] of [
+    [{}, true],
+    [{ born: 0 }, false],
+    [{ organic: false }, false],
+    [{ impact: false }, false],
+  ] as const) {
+    const view = flight();
+    Object.assign(view.run, { host: Array(40).fill({ secret: true }) });
+    Object.assign(view.mate, { trace: { ...hit, ...change } });
+    view.desk.request('report');
+    assert.equal(/hit north/.test(view.tick(0.1)!.say), told, JSON.stringify(change));
+  }
+});
+
+test('an order through the squad is read back, and an injured commander questions a push', () => {
   const other = flight(22, false);
   Object.assign(other.squad, { said: { slot: 1, born: 0.1, what: 'hold' } });
   assert.match(other.tick(0.1)!.say, /want me to hold/);
   const injured = flight();
   injured.mate.p.hp = 25;
-  assert.match(injured.tick(0.1)!.say, /need cover/);
   injured.desk.request('push');
-  for (let i = 2; i < 30; i++) injured.tick(i / 10);
-  assert.match(injured.tick(3)!.note.text, /Still want to push/);
+  assert.match(injured.tick(0.1)!.note.text, /need cover. Still want to push/);
 });
 
 test('the real shell, speech track and Company desk send one local response and honor mute and sign-out', () => {

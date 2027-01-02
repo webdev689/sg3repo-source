@@ -1,5 +1,6 @@
 import { unionName } from '../platform/unionTags.ts';
-// Active mission calls use deployed crew, not account chat text or the world's hidden enemy list.
+// A deployed commander answers the player, and never calls unasked. It uses deployed crew, not account chat text or
+// the world's hidden enemy list.
 // Every response is local. The room remains the sole source of orders, movement and shot results.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { CommandAir, airRequests, type AirAction, type AirPeer } from '../../../shared/commandAir.ts';
@@ -110,7 +111,6 @@ function connect(
       helping: squad.mates.some((patient) => !patient.out && patient.fall?.by === slot),
       firing: !!mate.trace && t >= mate.trace.born && t - mate.trace.born < 0.32,
       hit: bearing(mate, previous, t),
-      marked: mate.focus !== undefined && (mate.focusUntil ?? 0) > t ? String(mate.focus) : undefined,
       holding:
         !!hold &&
         Math.hypot(body.x - hold[0], (body.motion?.height ?? body.y) - hold[1], body.z - hold[2]) < 2 &&
@@ -130,11 +130,9 @@ export class MissionAir {
   private target = '';
   private playing: Performed | null = null;
   private next: { verb: AirAction; id: string; time: number } | null = null;
-  private readonly health = new Map<string, number>();
 
   reset(keepRate = false) {
     this.air.reset(keepRate);
-    this.health.clear();
     this.clock = -1;
     this.party = this.target = '';
     this.playing = this.next = null;
@@ -200,21 +198,11 @@ export class MissionAir {
     }
     this.target = (peers.find((peer) => peer.slot === squad.pointed) ?? peers[0]!).id;
     if (occupied || (this.playing && t >= this.playing.end)) this.playing = null;
-    for (const peer of peers) {
-      const previous = this.health.get(peer.id);
-      if (peer.health !== undefined) {
-        peer.wounded = previous !== undefined && peer.health < previous;
-        this.health.set(peer.id, peer.health);
-      }
-    }
     if (t === this.clock) return this.playing ? { note: this.playing, say: '' } : null;
     const prior = this.clock;
     this.clock = t;
     const request = this.next;
     this.next = null;
-    const exit = mission.exit;
-    const down = squad.mates.filter((mate) => !mate.out && mate.fall && (!mate.away || mate.automated)).length;
-    const escape = exit?.phase === 'closing' && exit.clock > 0 ? exit.clock : undefined;
     const said = squad.said;
     const heard =
       said && said.born > prior && said.born <= t && (said.what === 'regroup' || said.what === 'hold')
@@ -223,7 +211,7 @@ export class MissionAir {
     const command = heard && (said?.what === 'regroup' || said?.what === 'hold') ? said.what : undefined;
     this.air.holdUntil(this.playing?.end ?? 0);
     const line = this.air.step(
-      { time: t, peers, occupied, target: request?.id ?? heard?.id, down, escape, mark: '' },
+      { time: t, peers, occupied, target: request?.id ?? heard?.id },
       request && t - request.time <= 1 ? request.verb : command,
     );
     if (!line) return this.playing ? { note: this.playing, say: '' } : null;
@@ -243,7 +231,7 @@ export class MissionAir {
         channel: 'radio',
         slot,
         take: Math.round(t * TICK_HZ),
-        mood: line.urgent ? 'nervous' : 'relaxed',
+        mood: 'relaxed',
       },
     };
     return { note: this.playing, say: who + ' · ' + line.text };

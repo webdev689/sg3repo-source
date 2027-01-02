@@ -156,6 +156,9 @@ warning area even after the call. A crate arrives on the field supply clock if t
 and in the caller’s sight and range. As from the wrist, a crate left behind or already shared does not stop
 another. Expeditions have no orbital support.
 
+An AI commander calls the strikes and the Field supplies their own vessel brought, for themselves, by the same checks
+and on the same channel. It spends nothing of a player's, and says nothing on the visor.
+
 Losing the caller or disconnecting before confirmation frees the radio and costs nothing. Confirmed calls
 keep their cost and cooldown through disconnects. Before firing, the squad checks the path of friendly
 soldiers and vehicles, the actual impact point of each shell, and changes to a rail or beam target.

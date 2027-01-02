@@ -1,87 +1,75 @@
 import { test } from 'node:test';
-import { createAir, type AirPeer, type AirFrame, type AirRequest } from './commandAir.ts';
-function checkAir() {
-  const { CommandAir } = createAir();
-  let checks = 0;
-  const verify = (pass: unknown, why: string) => {
-    if (!pass) throw Error(why);
-    checks++;
-  };
-  const voss = { id: 'p10', name: 'Voss', gap: 3, seen: 3, sector: 'east' };
-  const glass = { ...voss, id: 'p11', name: 'GlassBolt', gap: 4, seen: 6 };
+import assert from 'node:assert/strict';
+import { CommandAir, type AirFrame, type AirPeer, type AirRequest } from './commandAir.ts';
+
+const voss = { id: 'p10', name: 'Voss', gap: 3 };
+const glass = { id: 'p11', name: 'GlassBolt', gap: 4 };
+function radio() {
   const air = new CommandAir();
   const read = (time: number, peers: AirPeer[] = [voss, glass], request?: AirRequest, flags: Partial<AirFrame> = {}) =>
     air.step({ time, peers, ...flags }, request);
-  verify(read(0)?.count === 3, 'first hand');
-  verify(!read(0) && !read(1), 'spacing');
-  const more = read(1.5);
-  verify(more?.topic === 'correction' && more.count === 6 && more.replyTo === voss.id, 'second viewpoint');
-  verify(!read(4.5), 'no oscillation');
-  verify(read(6.6)?.topic === 'proposal', 'response to correction');
-  verify(read(8.5, [voss, glass], 'push', { target: glass.id })?.topic === 'challenge', 'overextension');
-  verify(read(10.5, [voss, glass], undefined, { down: 1 })?.urgent, 'interrupt');
-  verify(!read(12, [voss, glass], 'quiet') && !read(15, [voss, glass], undefined, { escape: 2 }), 'silence');
-  read(16, [voss, glass], 'resume');
-  verify(read(17, [voss, glass], undefined, { escape: 2 })?.topic === 'evac', 'evac after resume');
-  air.reset();
-  const far = { id: 'p42', name: 'Ash', gap: 17 };
-  verify(read(20, [far], 'regroup')?.topic === 'readback', 'readback');
-  verify(!read(21, [far]), 'no premature completion');
-  verify(read(23, [{ ...far, gap: 6 }])?.topic === 'complete', 'measured completion');
-  verify(read(25, [far], 'cover')?.topic === 'readback', 'cover');
-  verify(read(36, [far])?.topic === 'unconfirmed', 'no fabricated firing');
-  verify(
-    !read(37, [
-      { ...glass, human: true },
-      { ...voss, muted: true },
-    ]),
-    'takeover and mute',
-  );
-  verify(
-    !read(40, [
-      { ...glass, gap: 44 },
-      { ...voss, health: 0 },
-    ]),
-    'range and life',
-  );
-  verify(!read(43, [voss, voss]), 'ambiguous seat');
-  verify(!read(49, [voss], undefined, { occupied: true }), 'priority');
-  verify(read(50, [voss])?.topic === 'contact', 'new event');
-  verify(read(54, [{ ...voss, seen: 1 }])?.topic === 'correction', 'self correction');
-  verify(read(58, [{ ...voss, seen: 0 }])?.topic === 'lost', 'limited negative');
-  verify(!read(62, [voss], undefined, { cold: true }), 'clear');
-  verify(!read(1, [{ ...voss, seen: 0 }]), 'rewind forgets');
-  verify(!read(5, [{ ...voss, sector: '<img>' }]), 'invalid bearing');
-  const full = new CommandAir();
-  let count = 0;
-  for (let n = 0; n < 1200; n++) {
-    if (full.step({ time: n / 60, peers: [voss, glass] }, 'report')) count++;
-  }
-  verify(count <= 7, 'radio flood');
-  for (let i = 0; i < 500; i++) {
-    const peer = { ...voss, id: 'p' + i, name: 'Wing' + i, gap: i % 30 };
-    const original = JSON.stringify(peer);
-    const result = new CommandAir().step({ time: 0, peers: [peer] });
-    verify(result?.id === peer.id && result.count === 3 && result.sector === 'east', 'identity');
-    verify(JSON.stringify(peer) === original, 'read only');
-    verify(JSON.stringify(result) === JSON.stringify(new CommandAir().step({ time: 0, peers: [peer] })), 'stable');
-  }
-  return { checks, count };
+  return read;
 }
-test('limited observations, correction, interruption, durable quiet and acknowledgements for the full roster', () => {
-  checkAir();
+
+test('nobody calls unasked, whatever happens to them', () => {
+  const read = radio();
+  const busy = [
+    { ...voss, hit: 'north', firing: true },
+    { ...glass, gap: 30, health: 9, helping: true },
+  ];
+  for (let n = 0; n < 7200; n++) assert.equal(read(n / 60, n % 400 < 200 ? busy : undefined), undefined);
 });
 
-test('a second commander answers with a separate shot, never a guessed count', () => {
-  const radio = new (createAir().CommandAir)();
-  const one = { id: 'p19', name: 'Ash', gap: 4 };
-  const two = { id: 'p20', name: 'Mori', gap: 7 };
-  const first = radio.step({ time: 1, peers: [{ ...one, hit: 'north' }, two] });
-  if (first?.topic !== 'hit') throw Error('missing confirmation');
-  if (radio.step({ time: 4.5, peers: [one, two] })) throw Error('no evidence of a second shot');
-  const next = radio.step({ time: 5, peers: [one, { ...two, hit: 'south' }] });
-  if (next?.id !== two.id || next.replyTo !== one.id || next.count !== undefined || next.sector !== 'south')
-    throw Error('independent bearing');
-  const why = radio.step({ time: 7, peers: [one, two] }, 'why');
-  if (!why?.text.includes('south')) throw Error('forgot reason');
+test('an order is read back, then confirmed or doubted only by what is seen', () => {
+  const read = radio();
+  const far = { id: 'p42', name: 'Ash', gap: 17 };
+  assert.equal(read(20, [far], 'regroup')?.topic, 'readback');
+  assert.equal(read(21, [far]), undefined, 'no premature completion');
+  assert.equal(read(23, [{ ...far, gap: 6 }])?.topic, 'complete');
+  assert.equal(read(25, [far], 'cover')?.topic, 'readback');
+  assert.equal(read(36, [far])?.topic, 'unconfirmed', 'no fabricated firing');
+  assert.equal(read(38, [{ ...far, health: 20 }], 'push')?.topic, 'challenge');
+  assert.equal(read(40, [far], 'hold')?.topic, 'readback');
+  assert.equal(read(42, [far], 'cancel')?.topic, 'cancel');
+  assert.equal(read(60, [far]), undefined, 'a cancelled order is not reported on');
+});
+
+test('an answer can be asked about, and quiet outlasts everything but resume', () => {
+  const read = radio();
+  assert.equal(read(1, undefined, 'report', { target: glass.id })?.id, glass.id);
+  const why = read(3, undefined, 'why');
+  assert.deepEqual([why?.id, why?.replyTo], [glass.id, glass.id]);
+  assert.equal(read(5, undefined, 'copy')?.topic, 'copy');
+  assert.equal(read(20, undefined, 'why')?.topic, 'clarify');
+  assert.equal(read(22, undefined, 'quiet'), undefined);
+  assert.equal(read(24, undefined, 'report'), undefined);
+  assert.equal(read(26, undefined, 'resume'), undefined);
+  assert.equal(read(28, undefined, 'report')?.topic, 'report');
+});
+
+test('only a living commander in range, unmuted and with a seat of their own, answers', () => {
+  const mute: AirPeer[][] = [
+    [{ ...voss, human: true }],
+    [{ ...voss, away: true }],
+    [{ ...voss, muted: true }],
+    [{ ...voss, gap: 44 }],
+    [{ ...voss, health: 0 }],
+    [{ ...voss, name: '<img>' }],
+    [voss, voss],
+  ];
+  for (const peers of mute) assert.equal(radio()(1, peers, 'report'), undefined);
+  assert.equal(radio()(1, [voss], 'report', { occupied: true }), undefined);
+  const read = radio();
+  let count = 0;
+  for (let n = 0; n < 1200; n++) if (read(n / 60, undefined, 'report')) count++;
+  assert.ok(count > 1 && count <= 7, 'the radio cannot be flooded');
+});
+
+test('each commander answers as themselves, the same way each time', () => {
+  for (let i = 0; i < 500; i++) {
+    const peer = { id: 'p' + i, name: 'Wing' + i, gap: i % 30 };
+    const first = radio()(0, [peer], 'hold');
+    assert.equal(first?.id, peer.id);
+    assert.deepEqual(radio()(0, [peer], 'hold'), first);
+  }
 });

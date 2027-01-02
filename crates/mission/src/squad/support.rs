@@ -1,5 +1,6 @@
 //! One radio net for the squad. Each commander's AI recruits share a reserve of that vessel's
-//! fitted strikes and Field supplies. No one borrows a human's charges or a Conquest loan.
+//! fitted strikes and Field supplies, and an AI commander calls their own. No one borrows a human's charges or a
+//! Conquest loan.
 
 use super::{Mate, Order, SEATS, Squad, apart};
 use crate::json::Writer;
@@ -28,6 +29,15 @@ struct Call {
     yaw: f64,
     due: f64,
     ordered: bool,
+}
+
+/// Who calls: their pad, where they stand and see from, and whom they were told to shoot.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Spotter {
+    slot: u32,
+    at: [f64; 2],
+    eye: [f64; 3],
+    focus: Option<(u32, f64)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -87,9 +97,13 @@ fn ready(calls: &Calls, piece: u32, now: f64) -> bool {
 }
 
 impl Squad {
-    fn spotter(&self, run: &Run, mate: &Mate) -> bool {
-        self.obeys(run.seat, mate)
-            && mate.up()
+    /// A recruit who can call for the commander whose turn it is.
+    fn spotter(&self, run: &Run, mate: &Mate) -> Option<Spotter> {
+        (self.obeys(run.seat, mate) && self.can_call(run, mate)).then(|| mate.spotter())
+    }
+
+    fn can_call(&self, run: &Run, mate: &Mate) -> bool {
+        mate.up()
             && mate.body.hp > 0.
             && !mate.out
             && mate.order != Order::Regroup
@@ -101,7 +115,14 @@ impl Squad {
             && !run.held_slot(mate.slot)
             && mate.fresh <= run.t
             && mate.mind.can_spot()
+            && !mate.works()
             && matches!(mate.action, Action::Idle | Action::Fire)
+    }
+}
+
+impl Mate {
+    fn spotter(&self) -> Spotter {
+        Spotter { slot: self.slot, at: self.at(), eye: self.eye(), focus: self.focus }
     }
 }
 
@@ -125,7 +146,7 @@ impl Run {
     }
 
     pub(super) fn request_support(&mut self, pointed: Option<u32>) {
-        if let Err(message) = self.signal(pointed, true) {
+        if let Err(message) = self.signal(pointed, true, None) {
             self.advise(message);
         }
     }
@@ -133,32 +154,45 @@ impl Run {
     /// The common world tick also runs with no connected seats. A rejoining owner
     /// must never resume an old request that no spotter was confirming.
     pub(crate) fn clear_abandoned_support(&mut self) {
-        if let Some(squad) = &mut self.squad
-            && squad.radio.pending.is_some_and(|call| squad.is_away(call.seat))
-        {
+        let seats = self.seats();
+        let Some(squad) = &mut self.squad else { return };
+        let lead = (0..seats).any(|seat| !squad.is_away(seat));
+        let theirs = |call: Call| squad.mate(call.slot).is_some_and(|mate| squad.hands_of(mate) == Some(call.seat));
+        if squad.radio.pending.is_some_and(|call| squad.is_away(call.seat) && !(lead && theirs(call))) {
             squad.radio.pending = None;
         }
     }
 
-    pub(super) fn squad_support(&mut self) {
+    /// An AI commander calls down what their own vessel brought, by the rules a recruit calls the player's.
+    pub(super) fn own_support(&mut self, at: usize) {
+        let Some(squad) = self.squad.as_deref() else { return };
+        let mate = &squad.mates[at];
+        let Some(seat) = squad.hands_of(mate).filter(|_| mate.own.is_some()) else { return };
+        let caller = squad.can_call(self, mate).then(|| mate.spotter());
+        self.as_commander(seat, |run| run.squad_support(caller));
+    }
+
+    /// `caller` is an AI commander who calls for themselves in their own turn.
+    pub(super) fn squad_support(&mut self, caller: Option<Spotter>) {
         let Some(squad) = self.squad.as_deref() else { return };
         if let Some(call) = squad.radio.pending {
             if call.seat != self.seat {
                 return;
             }
+            let caller = caller.or_else(|| squad.spotter(self, squad.mate(call.slot)?));
             let interrupted = squad.down.is_some()
                 || squad.out
-                || squad.is_away(self.seat)
                 || self.dead
                 || self.player.hp <= 0.
-                || squad.mate(call.slot).is_none_or(|mate| !squad.spotter(self, mate));
+                || caller.is_none_or(|caller| caller.slot != call.slot);
             if self.t < call.due && !interrupted {
                 return;
             }
             if let Some(squad) = &mut self.squad {
                 squad.radio.pending = None;
             }
-            if (interrupted || !self.confirm_support(call)) && call.ordered {
+            let confirmed = !interrupted && caller.is_some_and(|caller| self.confirm_support(call, caller));
+            if !confirmed && call.ordered {
                 self.advise("Support cancelled. No clear mark.");
             }
             return;
@@ -170,16 +204,16 @@ impl Run {
         }
         radio.scan[self.seat] = self.t + SCAN;
         if self.t >= 6. {
-            let _ = self.signal(None, false);
+            let _ = self.signal(None, false, caller);
         }
     }
 
-    fn signal(&mut self, pointed: Option<u32>, ordered: bool) -> Result<(), &'static str> {
+    fn signal(&mut self, pointed: Option<u32>, ordered: bool, own: Option<Spotter>) -> Result<(), &'static str> {
         if !self.brings() || self.dead || self.player.hp <= 0. || self.ended().is_some() {
             return Err("Support offline");
         }
         let squad = self.squad.as_deref().ok_or("No squadmates deployed")?;
-        if squad.down.is_some() || squad.out || squad.is_away(self.seat) {
+        if squad.down.is_some() || squad.out || squad.is_away(self.seat) && own.is_none() {
             return Err("Support offline");
         }
         if squad.radio.pending.is_some() || self.support.flight.is_some() || self.support.selected != 0 {
@@ -203,19 +237,17 @@ impl Run {
         let mut any = false;
         let mut drop = None;
         let mut strike = None;
-        for mate in &squad.mates {
-            if pointed.is_some_and(|slot| slot != mate.slot) || !squad.spotter(self, mate) {
-                continue;
-            }
+        let recruits = squad.mates.iter().filter(|mate| pointed.is_none_or(|slot| slot == mate.slot));
+        for caller in own.into_iter().chain(recruits.filter_map(|mate| squad.spotter(self, mate))) {
             any = true;
             if air && (aimed || pointed.is_some() || !ordered && squad.hot > self.t) {
-                strike = self.spot_strike(mate, calls, ordered, pointed.is_none());
+                strike = self.spot_strike(caller, calls, ordered, pointed.is_none());
             }
             if strike.is_some() {
                 break;
             }
             if supply && drop.is_none() {
-                drop = self.drop_site(mate, ordered);
+                drop = self.drop_site(caller, ordered);
             }
         }
         if !any {
@@ -224,7 +256,10 @@ impl Run {
         let call = strike.or(drop).ok_or("No safe target or supply drop")?;
         if let Some(squad) = &mut self.squad {
             squad.radio.pending = Some(call);
-            squad.say(self.t, call.slot, "support");
+            // An AI commander tells nobody what they are about.
+            if own.is_none() {
+                squad.say(self.t, call.slot, "support");
+            }
         }
         self.sound("comm");
         if ordered {
@@ -246,24 +281,24 @@ impl Run {
         (ordered || low || self.player.hp <= 0.4 * self.soldier.max_hp()) && self.short_of_supplies()
     }
 
-    fn valid_drop(&self, mate: &Mate, [x, z]: [f64; 2]) -> bool {
+    fn valid_drop(&self, caller: Spotter, [x, z]: [f64; 2]) -> bool {
         let ground = self.soil(x, z);
-        apart(mate.at(), [x, z]) <= ordnance::reach(SUPPLY)[1]
+        apart(caller.at, [x, z]) <= ordnance::reach(SUPPLY)[1]
             && self.open_drop([x, z], 0.65)
-            && self.land.as_ref().is_some_and(|land| land.sees(&self.damage, mate.eye(), [x, ground + 1., z]))
+            && self.land.as_ref().is_some_and(|land| land.sees(&self.damage, caller.eye, [x, ground + 1., z]))
             && self.can_reach_item([x, ground, z])
             && !self.hulled([x, z], ground)
     }
 
-    fn drop_site(&self, mate: &Mate, ordered: bool) -> Option<Call> {
+    fn drop_site(&self, caller: Spotter, ordered: bool) -> Option<Call> {
         let me = &self.player;
         for angle in [0., core::f64::consts::FRAC_PI_2, -core::f64::consts::FRAC_PI_2, core::f64::consts::PI] {
             let yaw = me.yaw + angle;
             let [x, z] = [me.x + 1.8 * libm::sin(yaw), me.z - 1.8 * libm::cos(yaw)];
-            if self.valid_drop(mate, [x, z]) {
+            if self.valid_drop(caller, [x, z]) {
                 return Some(Call {
                     seat: self.seat,
-                    slot: mate.slot,
+                    slot: caller.slot,
                     piece: SUPPLY,
                     at: [x, z],
                     target: None,
@@ -278,18 +313,12 @@ impl Run {
     }
 
     /// Recheck the live caller, mark and friendly footprint. A failed or interrupted call costs nothing.
-    fn confirm_support(&mut self, call: Call) -> bool {
+    fn confirm_support(&mut self, call: Call, caller: Spotter) -> bool {
         let Some(squad) = self.squad.as_deref() else { return false };
-        let Some(mate) = squad.mate(call.slot) else { return false };
         let issue = Radio::issue(self);
         let calls = squad.radio.reserve[self.seat].as_deref().unwrap_or(&issue);
         if !self.brings()
-            || self.dead
-            || self.player.hp <= 0.
             || self.ended().is_some()
-            || squad.down.is_some()
-            || squad.out
-            || !squad.spotter(self, mate)
             || !ready(calls, call.piece, self.t)
             || self.support.flight.is_some()
             || self.support.selected != 0
@@ -298,14 +327,14 @@ impl Run {
         }
         let [x, z] = call.at;
         if call.piece == SUPPLY {
-            if !self.needs_drop(call.ordered) || self.near(x, z) > 8. || !self.valid_drop(mate, call.at) {
+            if !self.needs_drop(call.ordered) || self.near(x, z) > 8. || !self.valid_drop(caller, call.at) {
                 return false;
             }
             (self.support.supplies, self.support.shared) = (Some(call.at), 0);
             self.sound_at("beaconDrop", x, z);
             self.advise("Field supplies on the ground");
         } else {
-            if !self.confirm_strike(mate, call) {
+            if !self.confirm_strike(caller, call) {
                 return false;
             }
             let at = [x, self.floor_under(x, z, 24.), z];

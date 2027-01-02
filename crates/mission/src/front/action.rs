@@ -1,6 +1,7 @@
 //! Optional orders follow real actors. Contact at a post can become a rescue, escort or lost
 //! patrol's report. A survivor must walk all the way home. Nothing here can unlock Extraction.
 use super::{Aid, Front, Operation, REGIONS, Run, Site, State, Task, Writer, gap, here, live, max, min, threat};
+use crate::chores::Chore;
 use alloc::vec::Vec;
 
 /// How near a commander has to be, metres: to hold a post, to have a stranded crew mend its vehicle, to keep a survivor
@@ -72,6 +73,21 @@ impl Front {
             .min_by(|(_, a), (_, b)| run.near(a.at[0], a.at[1]).total_cmp(&run.near(b.at[0], b.at[1])))
             .map(|(id, _)| id)
     }
+    /// Whether E must be let go at a seat before it does more.
+    pub(crate) const fn done(&self, seat: usize) -> bool {
+        self.hands[seat].done()
+    }
+    /// The army's own requests. They can wait for the mission's work, unless they are on the way.
+    pub(crate) fn chores(&self) -> Vec<Chore> {
+        let wanted = |site: &&Site| !self.evac && matches!(site.state, State::Open | State::Moving);
+        let chore = |site: &Site| match site.task {
+            Task::Rescue | Task::Intel | Task::Escort if site.state == State::Open => Some(Chore::at(site.at, 30.)),
+            Task::Escort | Task::Recover => Some(Chore::watch(site.at, 30.)),
+            Task::Post if site.near > 0 => Some(Chore::watch(site.at, 40.)),
+            _ => None,
+        };
+        self.sites.iter().filter(wanted).filter_map(chore).collect()
+    }
     pub(super) fn act(&mut self, i: usize) {
         let site = &mut self.sites[i];
         match site.task {
@@ -117,8 +133,7 @@ impl Front {
         let quiet = self.quiet();
         let mut local = None;
         let repair_time = if self.has(super::ENGINEERS) { 5.2 } else { 8. };
-        let mut standing = run.standing();
-        standing.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
+        let standing = run.attending();
         let warned = self.warn(run, op, &standing);
         for (i, site) in self.sites.iter_mut().enumerate() {
             site.covered = false;

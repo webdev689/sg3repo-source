@@ -3,6 +3,7 @@
 use super::{Finds, TAKES};
 use crate::haul::Supplies;
 use crate::json::Value;
+use crate::maths::hypot;
 use crate::parts::Player;
 use crate::run::Run;
 use crate::soldier::Soldier;
@@ -47,6 +48,43 @@ impl Finds {
 
     pub(crate) fn issue(&self, pad: usize) -> Option<Supplies> {
         self.pilots[pad].map(|pilot| pilot.issue)
+    }
+
+    /// Whether a pack has a free cell.
+    pub(crate) fn has_room(&self, pad: usize) -> bool {
+        !self.packs[pad].full()
+    }
+
+    /// The nearest source they have not searched within `far` metres of a place, with where they stand at it: on the
+    /// ground or this floor, and only while their pack has room for more.
+    pub(crate) fn seek(
+        &self,
+        run: &Run,
+        body: &Player,
+        pad: usize,
+        ([x, z], far): ([f64; 2], f64),
+        skips: impl Fn(usize) -> bool,
+    ) -> Option<(usize, [f64; 3])> {
+        let (pilot, land) = (self.pilots[pad].filter(|_| self.has_room(pad))?, run.land.as_ref()?);
+        let about = Player { x, z, ..*body };
+        self.in_range(&about, far)
+            .filter(|id| self.available(*id) && !skips(*id) && self.seats[pilot.seat].get(*id).is_none())
+            .filter_map(|id| {
+                let find = &self.all[id];
+                let locked = find.cache == Some("vault") && self.seals != Some(3);
+                if locked || hypot(&[find.x - x, find.z - z]) > far {
+                    return None;
+                }
+                let y = match find.fixed {
+                    Some(part) => find.exposed(land, part).then_some(part.y)?,
+                    None => run.soil(find.x, find.z),
+                };
+                let rise = (y - body.motion.height).abs();
+                let walks = rise < 1. || y < land.height(find.x, find.z) + crate::land::STEP;
+                walks.then_some((hypot(&[find.x - body.x, find.z - body.z]) + rise * 3., id, [find.x, y, find.z]))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
+            .map(|(_, id, at)| (id, at))
     }
 
     /// Spend a spare only after exhausting the original issue.

@@ -73,6 +73,11 @@ impl<Use: Copy + PartialEq> Hands<Use> {
         (self.using, self.spent) = (None, true);
     }
 
+    /// Whether what it was held for is done, and it has not been let go since.
+    pub(crate) const fn done(&self) -> bool {
+        self.spent
+    }
+
     /// Seconds it has been held on this.
     pub(crate) fn held(&self, what: Use) -> f64 {
         self.using.filter(|(before, _)| *before == what).map_or(0., |(_, held)| held)
@@ -300,7 +305,7 @@ impl Run {
 
     /// Whether the player has a cell in their hands.
     pub(crate) fn laden(&self) -> bool {
-        matches!(self.operation.as_deref(), Some(Operation::Sortie(sortie)) if sortie.laden(self.seat))
+        self.operation.as_ref().is_some_and(|operation| operation.laden(self.seat))
     }
 
     /// Puts down the cell in the player's hands, if there is one.
@@ -326,12 +331,7 @@ impl Run {
         let held = !self.work_front(held, dt) && held;
         self.with_operation(|operation, run| {
             operation.finds_mut().check_contact(run);
-            match operation {
-                Operation::Hold(hold) => hold.work(run, held, dt),
-                Operation::Sortie(sortie) => sortie.work(run, held, dt),
-                Operation::Conquest(conquest) => conquest.work(run, held, dt),
-                Operation::Expedition(expedition) => expedition.work(run, held, dt),
-            }
+            operation.work(run, held, dt);
         });
     }
 

@@ -163,7 +163,7 @@ pub struct Sortie {
     bands: Vec<Band>,
     random: Random,
     /// Each commander's, by seat.
-    hands: [Hands<Use>; SEATS],
+    pub(crate) hands: [Hands<Use>; SEATS],
     /// Whose cell each has in their hands.
     carrying: [Option<usize>; SEATS],
     /// Where the commanders have already travelled, and when a band can cross their route.

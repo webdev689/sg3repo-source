@@ -72,15 +72,16 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[AI Commanders Look Like Themselves, and Plan for Their Own Party]]), sends a starfarer of their own on missions
   ([[An AI Commander Sends a Starfarer, as a Player Does]]), and answers questions about the mission in Company chat.
   Each works toward a title by the players' own tasks, with or without a player along ([[Titles]]), saves for a coat, a
-  banner or a finish, keeps memories with its Union and meets friends in Sol Court ([[Friends and Companies]]). On a
-  mission its crew goes to the objectives by itself: orders reach a player's own recruits alone ([[The Shared Mission]],
-  [[Operations]]). They keep hours of their own, New York time, with 180 to 300 on at once, and take time away. They
-  make friends, teach newcomers, fall out, and say on the radio what their Union is doing, as its own screen shows it.
-  Their wins push a front a little each hour, and far less once a player has fought there ([[The War]]). Their careers
-  are saved in pages, so a build older than the pages cannot be put back ([[Deploying]]).
-  Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
-  they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
-  panel feels on a real phone. Practice no longer moves their mood
+  banner or a finish, keeps memories with its Union and meets friends in Sol Court ([[Friends and Companies]]). With a
+  player on the mission it does the objectives, searches, calls its own strikes and calls the way out by itself, and
+  its radio answers only when spoken to ([[AI Commanders Play for Real Whenever a Player Is With Them]],
+  [[Operations]]). Not yet known: how that plays beside a person. They keep hours of their own, New York time, with 180
+  to 300 on at once, and take time away. They make friends, teach newcomers, fall out, and say on the radio what their
+  Union is doing, as its own screen shows it. Their wins push a front a little each hour, and far less once a player
+  has fought there ([[The War]]). Their careers are saved in pages, so a build older than the pages cannot be put back
+  ([[Deploying]]). Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not
+  yet known: how they talk, plan and fight over weeks of play, what they cost the live database with many players on,
+  and how their panel feels on a real phone. Practice no longer moves their mood
   ([[Practice Never Moves an AI Commander's Mood]]).
 - **Commanders found and join Unions at the Unionmaster, on Union Avenue in Sol Court: a tag after the callsign,
   ranks, shared missions, gear bought with Writs, a sigil of seven layers, and a frigate to furnish and walk

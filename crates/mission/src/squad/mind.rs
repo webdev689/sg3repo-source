@@ -13,6 +13,7 @@ use crate::tables::Kind;
 use alloc::vec::Vec;
 
 mod drills;
+mod duty;
 mod goals;
 mod learning;
 mod steer;
@@ -97,10 +98,12 @@ pub(super) struct Mind {
     pub(super) balked: f64,
     /// One short response to being pinned upon dispatch, never renewed by another hit.
     pub(super) first: Option<(crate::soldier::Response, f64)>,
+    /// What an AI commander does about the mission.
+    duty: duty::Duty,
 }
 
 impl Mind {
-    pub(super) const fn new(slot: u32) -> Self {
+    pub(super) fn new(slot: u32) -> Self {
         Self {
             // They do not all look at once.
             looks: LOOKS * slot as f64 / 4.,
@@ -126,6 +129,7 @@ impl Mind {
             nearest: [f64::INFINITY; 2],
             balked: 0.,
             first: None,
+            duty: duty::Duty::default(),
         }
     }
 
@@ -193,6 +197,7 @@ impl Mind {
                 out.whole("first", first as u32);
                 out.number("firstUntil", until);
             }
+            self.duty.write(out);
         });
     }
 }
@@ -224,14 +229,6 @@ impl Mate {
 }
 
 impl Squad {
-    /// Where squadmates stand stopped on their way to somebody who is down, to the player who called them back, or out
-    /// once the way out `closes`. A crowd slides about at a gate and never stands, so then it is whoever walks.
-    pub(crate) fn stopped(&self, closes: bool) -> impl Iterator<Item = [f64; 2]> {
-        let late = |mate: &Mate| mate.mind.stuck > STOPPED && (mate.errand.is_some() || mate.order == Order::Regroup);
-        let stands = move |mate: &&Mate| closes && mate.mind.moving || late(mate);
-        self.mates.iter().filter(|mate| mate.up() && !self.played(mate)).filter(stands).map(Mate::at)
-    }
-
     /// Their tick: what they do with their hands, where they go, whom they face, and the round they fire if they do.
     pub(super) fn think(&mut self, run: &mut Run, at: usize, door: Option<[f64; 2]>, dt: f64) -> Option<Shot> {
         let mate = &mut self.mates[at];
@@ -246,6 +243,8 @@ impl Squad {
             return None;
         }
         let laden = self.carries(self.mates[at].slot);
+        // With a cell in their hands or their hands on something, they do not shoot either.
+        let taken = laden || self.mates[at].works() || self.hauls(run, at);
         let look = {
             let mate = &mut self.mates[at];
             let mind = &mut mate.mind;
@@ -262,7 +261,7 @@ impl Squad {
             self.mates[at].focus = self.mates[at].focus.filter(|&(id, until)| {
                 run.t < until && run.host.iter().any(|foe| foe.id == id && foe.hp > 0. && foe.ordeal.gone.is_none())
             });
-            let target = if laden { None } else { self.pick(run, at) };
+            let target = if laden || self.hauls(run, at) { None } else { self.pick(run, at) };
             let mind = &mut self.mates[at].mind;
             let id = target.map(|index| run.host[index].id);
             if id != mind.target {
@@ -276,7 +275,7 @@ impl Squad {
             (mind.target, mind.aimed, mind.pull) = (None, 0., 0);
         }
         // One begun before the lift is finished under the load.
-        if !laden || self.mates[at].mind.mending.is_some() {
+        if !taken || self.mates[at].mind.mending.is_some() {
             self.mend(run, at, target, dt);
         }
         if self.change_magazine(run, at, target, laden) {
@@ -307,7 +306,7 @@ impl Squad {
             self.walk(run, at, goal, target, look, laden, dt);
         }
         let mate = &mut self.mates[at];
-        let free = mate.mind.mending.is_none() && !laden && !mate.sprint;
+        let free = mate.mind.mending.is_none() && !taken && !mate.sprint;
         if free
             && mate.soldier.role.is_some()
             && target.is_none()

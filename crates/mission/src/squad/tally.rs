@@ -141,6 +141,13 @@ impl Run {
         squad.owners[pad] == self.seat && soldier.role.is_none()
     }
 
+    /// The pack of what falls to whoever the run is played from: an AI commander's own, too.
+    pub(crate) fn loot_pad(&self) -> Option<usize> {
+        let squad = self.squad.as_ref();
+        let ai = squad.filter(|squad| self.soldier.role.is_some() && squad.is_away(self.seat));
+        self.pack_pad().or_else(|| ai.map(|squad| squad.me as usize))
+    }
+
     /// Last Stand can put a commander in somebody else's body, never in their inventory.
     pub(crate) fn pack_pad(&self) -> Option<usize> {
         let pad = self.squad.as_ref().map_or(0, |squad| squad.me as usize);

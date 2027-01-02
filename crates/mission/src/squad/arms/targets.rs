@@ -5,6 +5,7 @@ use super::{FROM_THE_ROOF, LOOKS_FOR, SEES, STRETCH, Squad, apart, chest, comes}
 use crate::conquest::Conquest;
 use crate::foes::siege::Quarry;
 use crate::maths::{hypot, min};
+use crate::operation::Operation;
 use crate::parts::{Action, Status};
 use crate::run::Run;
 use crate::soldier::{Role, Style};
@@ -26,6 +27,10 @@ impl Squad {
     pub(in crate::squad) fn pick(&self, run: &Run, at: usize) -> Option<usize> {
         let mate = &self.mates[at];
         let hot = run.t < self.hot;
+        let hunts = match run.operation.as_deref() {
+            Some(Operation::Sortie(sortie)) if self.hands_of(mate).is_some() => Some(sortie),
+            _ => None,
+        };
         let roof = mate.seat.is_some();
         let reach = if roof { FROM_THE_ROOF } else { mate.kit.reach() };
         let sees = if roof { FROM_THE_ROOF } else { SEES };
@@ -42,7 +47,9 @@ impl Squad {
         let mut alternatives = [(f64::INFINITY, None); 5];
         for (index, foe) in run.host.iter().enumerate() {
             let marked = focus == Some(foe.id);
-            if !super::exposed(foe) || !marked && !hot && !comes(foe) {
+            // Nests the mission wants gone are an AI commander's to start on, and no others.
+            let condemned = || foe.kind == Kind::Nest && hunts.is_some_and(|sortie| sortie.condemned([foe.x, foe.z]));
+            if !super::exposed(foe) || !marked && !hot && !comes(foe) && !condemned() {
                 continue;
             }
             let spot = [foe.x, foe.z];

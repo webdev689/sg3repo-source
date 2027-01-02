@@ -584,9 +584,11 @@ impl Run {
                 self.get_in(at, seat);
             }
             self.ride_along(at, dt);
+            self.attend_duty(at, dt);
+            self.own_support(at);
         }
         self.with_squad(|squad, run| squad.lay_hands(run, held));
-        self.squad_support();
+        self.squad_support(None);
     }
 }
 

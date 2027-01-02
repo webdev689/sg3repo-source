@@ -223,3 +223,18 @@ fn a_relief_team_respects_the_locked_front_and_fleetfall() {
         assert_eq!(fight.relief_post(target, 2.), Some(target));
     });
 }
+
+#[test]
+fn a_relief_team_takes_what_the_order_wants_then_rallies_where_it_wants_them() {
+    change(&mut starting(1), |fight, _| {
+        // The order wants the first three posts, and the squad at the last of them.
+        fight.theater.variant = 4;
+        let posts = [0, 1, 2].map(|id| fight.posts[id].at);
+        flags(fight, 0b001);
+        assert_ne!(fight.relief_post(posts[0], f64::INFINITY), Some(posts[0]), "it is ours already");
+        flags(fight, 0b011);
+        assert_ne!(fight.relief_post(posts[1], f64::INFINITY), Some(posts[1]), "it is ours already");
+        flags(fight, 0b111);
+        assert_eq!(fight.relief_post(posts[0], f64::INFINITY), Some(posts[2]));
+    });
+}

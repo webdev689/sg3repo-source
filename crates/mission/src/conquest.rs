@@ -143,7 +143,7 @@ pub struct Conquest {
     pub(crate) exit: Transmitter,
     random: Random,
     /// Each commander's, by seat.
-    hands: [Hands<Use>; SEATS],
+    pub(crate) hands: [Hands<Use>; SEATS],
     /// When the field was won.
     won: Option<f64>,
     /// How many of the rearguard are still to come, and when the next of them do.

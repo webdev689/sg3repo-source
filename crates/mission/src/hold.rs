@@ -178,7 +178,7 @@ pub struct Hold {
     waves: Vec<Wave>,
     random: Random,
     /// Each commander's, by seat.
-    hands: [Hands<Use>; SEATS],
+    pub(crate) hands: [Hands<Use>; SEATS],
     pub(crate) outcome: Option<Outcome>,
 }
 

@@ -84,23 +84,13 @@ impl Squad {
             .count()
     }
 
-    /// Choose from the live mission markers, independently of which player happens to step
-    /// this pad. Interactions such as calling the transmitter remain with the players.
+    /// Choose from the live mission markers, independently of which player happens to step this pad, once
+    /// nothing wants their hands (`duty`).
     fn mission_goal(&self, run: &Run, at: usize, role: Role) -> Option<Goal> {
         let mate = &self.mates[at];
         let work = run.operation.as_deref()?;
-        let exit = work.exit();
         let here = mate.at();
-        let centre = if exit.phase != Exit::Locked {
-            [exit.x, exit.z]
-        } else {
-            match work {
-                Operation::Conquest(battle) => battle.relief_post(here, f64::INFINITY)?,
-                Operation::Hold(hold) => hold.core(),
-                Operation::Sortie(sortie) => sortie.squad_objective(here)?,
-                Operation::Expedition(site) => site.squad_objective()?,
-            }
-        };
+        let centre = work.post(here)?;
         // Spread around the marker rather than walking into a machine or blocking its controls.
         // Keep everyone within the objective radius, including in a narrow expedition room.
         let radius = match role {
@@ -202,7 +192,12 @@ impl Squad {
                 Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true, feet: None }
             }
             _ => {
-                if let Some(goal) = self.drill_goal(run, at, pad, me, gap) {
+                // What they have in their hands is seen through, and a drill before they take up anything else.
+                let duty = self.duty_goal(run, at);
+                let busy = self.mates[at].works() || self.hauls(run, at);
+                let drill = if busy { None } else { self.drill_goal(run, at, pad, me, gap) };
+                self.mates[at].drills(drill.is_some());
+                if let Some(goal) = drill.or(duty) {
                     return goal;
                 }
                 if let Some(role) = self.mates[at].soldier.role {

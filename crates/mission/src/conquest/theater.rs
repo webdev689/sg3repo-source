@@ -243,27 +243,30 @@ impl Conquest {
         }
     }
 
-    /// Nearby ground worth holding without a direct order. A warning or a locked approach cancels it.
+    /// Whether E calls the way out where they stand.
+    pub(crate) fn calling(&self, run: &Run) -> bool {
+        matches!(self.offers(run), Some((super::Use::Call, _)))
+    }
+
+    /// Nearby ground worth holding without a direct order. What the order still wants comes first, then the post it
+    /// wants the squad at, then whatever else is not safely ours. A warning or a locked approach cancels it.
     pub(crate) fn relief_post(&self, leader: [f64; 2], reach: f64) -> Option<[f64; 2]> {
-        let mut best = None;
-        let mut score = f64::INFINITY;
-        for (i, post) in self.posts.iter().enumerate() {
-            let gap = apart(post.at, leader);
-            if gap > reach || self.locked(i) || self.theater.fleetfall() == Some(i) {
-                continue;
-            }
-            let required = self.theater.enabled && self.objective_target(i);
-            let threatened = post.holder != Some(Side::Ours) || post.slips() || post.near[Side::Theirs as usize] > 0.;
-            if !required && !threatened {
-                continue;
-            }
-            let cost = if required { gap * 0.5 } else { gap };
-            if cost < score {
-                best = Some(post.at);
-                score = cost;
-            }
-        }
-        best
+        let open = |i: usize| !self.uncontested(Side::Ours, i);
+        let wanted = |i: usize| self.theater.enabled && self.objective_target(i);
+        let holds = !(0..self.posts.len()).any(|i| wanted(i) && open(i));
+        let cost = |i: usize| {
+            let gap = apart(self.posts[i].at, leader);
+            let rank = if wanted(i) && open(i) || holds && self.rallies(i) {
+                0.
+            } else if open(i) {
+                1.
+            } else {
+                2.
+            };
+            let worth = (wanted(i) || open(i)) && !self.locked(i) && self.theater.fleetfall() != Some(i);
+            (worth && gap <= reach).then_some((rank * 1e4 + gap, self.posts[i].at))
+        };
+        (0..self.posts.len()).filter_map(cost).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, at)| at)
     }
 
     pub(super) fn objective_weight(&self, side: Side, goal: usize) -> f64 {
