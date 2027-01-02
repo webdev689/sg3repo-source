@@ -140,3 +140,16 @@ export function sameEncounter(from: string, to: string): boolean {
     (from === 'siege' && to === 'sky')
   );
 }
+
+export interface ScoreState {
+  readonly target: string;
+  readonly current: string;
+  readonly location: string;
+  readonly decoded: number;
+  readonly volume: number;
+  readonly paused: boolean;
+  readonly context: string;
+  readonly layers: number;
+  readonly effects: number;
+  readonly error: string;
+}

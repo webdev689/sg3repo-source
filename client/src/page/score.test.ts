@@ -98,7 +98,7 @@ test("warm-up readies the v3 effects, the owner's picks in their place and the h
   assert.ok(bank.peek('hull.doorHit1'));
   assert.deepEqual(
     new Set(files.filter((file) => !file.startsWith('freesound/'))),
-    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'axis/pressure', 'axis/front']),
+    new Set(['audio-v3/index', 'studio/index', 'audio-v3/effects', 'axis/pressure', 'axis/front', 'sfx-01/bank']),
   );
   assert.ok(bank.peek('fight.near') && bank.peek('step.flats'));
   assert.ok(!files.some((file) => file.startsWith('freesound/menu.')), 'the menus play on their own context');
@@ -682,6 +682,7 @@ test('the first sounds start downloading as the page opens, and each is fetched 
       'audio-v3/thruster',
       'studio/index',
       'freesound/survey.room',
+      'sfx-01/bank',
     ],
     'asked before any press',
   );

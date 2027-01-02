@@ -19,6 +19,9 @@ export function bodySound(
   run: FieldRun | null,
 ): [string, number, (string | null)?, (Spot | undefined)?, number?] {
   if (inHands(name) || isReload(name)) return [name, pan, null];
+  // The room gives a Shrike its own events but shares the Flicker's old fallback voices.
+  if (name === 'shrikeCharge' && voice) return [name, pan, 'shrike.lock', at];
+  if (name === 'shrikeFire' && voice) return [name, pan, 'shrike.dive', at];
   const other = at && run ? mateNear(run, at, ({ seat }) => seat !== undefined) : undefined;
   const motion = (at ? other : run)?.p.motion;
   if (voice === 'dash' && motion?.kind === 'slide') return [name, pan, 'scrape', at];

@@ -1,0 +1,124 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AudioBank, loadEarly, type LoadAudio } from './audioBank.ts';
+import { eventTake } from './eventTake.ts';
+import { Takes } from './scoreTables.ts';
+import { selected, SOUNDS, ROOMS, soundOf, gainOf } from '../platform/soundSheet.ts';
+import { effectGain } from './soundMeasure.ts';
+import { sfxBytes } from './sfx.ts';
+import { sfxFixture } from './sfxFixture.ts';
+import { studio } from './scoreForTests.ts';
+import { shapeTake } from './shapeTake.ts';
+
+test('the sheet selects by event, preserves every retention and leaves player weapons alone', () => {
+  const names = Object.keys(SOUNDS).filter(selected);
+  assert.equal(names.length, 193);
+  assert.equal(Object.values(ROOMS).filter((room) => room.sfx !== undefined).length, 5);
+  for (const name of [
+    'awakening',
+    'roar',
+    'arrive',
+    'transmat',
+    'flyby',
+    'convoy',
+    'buzz',
+    'deploy',
+    'axis.wake',
+    'axis.open',
+    'axis.front',
+    'gun',
+    'beam',
+    'auto',
+    'gatling',
+    'plasma',
+    'bladeDraw',
+    'bladeLight1',
+    'reloadCrimson',
+  ]) {
+    assert.ok(SOUNDS[name], name);
+    assert.equal(selected(name), undefined, name);
+  }
+  assert.ok(
+    !names.some(
+      (name) => name.startsWith('blade') || name.startsWith('reload') || SOUNDS[name]?.recording?.startsWith('guns/'),
+    ),
+  );
+  assert.equal(selected('strike.flyby'), 'sfx/strike.flyby');
+  assert.equal(selected('shrike.lock'), 'sfx/shrike.lock');
+});
+
+test('early, page and panel readers share one download and hand out independent byte slices', async () => {
+  let requests = 0;
+  const load: LoadAudio = (name) => {
+    if (name !== 'sfx-01/bank') return Promise.resolve(new ArrayBuffer(0));
+    requests++;
+    return Promise.resolve(sfxFixture('step'));
+  };
+  const early = loadEarly(load);
+  const [left, right] = await Promise.all([sfxBytes(early, 'step'), sfxBytes(load, 'step')]);
+  new Uint8Array(left)[0] = 0;
+  assert.equal(new Uint8Array(right)[0], 42);
+  assert.equal(requests, 1);
+  await assert.rejects(sfxBytes(load, 'constructor'), /Missing/);
+});
+
+test('bad size, version and out-of-range clip tables fail before any decode', async () => {
+  await assert.rejects(
+    sfxBytes(() => Promise.resolve(new ArrayBuffer(0)), 'step'),
+    /Incomplete/,
+  );
+  for (const [version, size] of [
+    [2, 1],
+    [1, 0],
+    [1, 99999999],
+  ] as const) {
+    const bytes = sfxFixture('step');
+    const text = new TextEncoder().encode(JSON.stringify({ version, cues: { step: [0, size] } }));
+    new DataView(bytes).setUint32(0, text.length, true);
+    new Uint8Array(bytes, 4).set(text);
+    await assert.rejects(
+      sfxBytes(() => Promise.resolve(bytes), 'step'),
+      /SFX/,
+    );
+  }
+});
+
+test('the approved fall shares one decode and ignores the old speed and route trim', async () => {
+  const { audio, labels, decoded } = studio();
+  labels[42] = 'approved';
+  const bank = new AudioBank(audio, () => Promise.resolve(sfxFixture('bwDeath', 'bwDeathR')));
+  const [left, right] = await Promise.all([bank.buffer('sfx/bwDeath'), bank.buffer('sfx/bwDeathR')]);
+  assert.ok(left?.approved);
+  assert.equal(left.buffer, right?.buffer);
+  assert.deepEqual(decoded, ['approved']);
+  const take = eventTake(audio, bank, new Takes(), 'bwDeathR', 1.1, 0.5)!;
+  assert.equal(take.cached?.buffer, left.buffer);
+  const played = take.play(left);
+  assert.equal(played.rate, 1.1);
+  assert.ok(Math.abs(effectGain('bwDeathR', played) - 0.5 * gainOf(soundOf('bwDeathR').sfx!)) < 1e-5);
+});
+
+test('a retired biome cannot come back through an unfinished decode', async () => {
+  const { audio, labels } = studio();
+  labels[42] = 'spore';
+  const bank = new AudioBank(audio, () => Promise.resolve(sfxFixture('air.land.spore')));
+  const key = 'sfx/air.land.spore';
+  const pending = bank.buffer(key);
+  bank.landscape('frost');
+  await pending;
+  assert.equal(bank.count, 0);
+  assert.equal(bank.peek(key), undefined);
+});
+
+test('move attacks fade in from silence and a dodge warning keeps its full time', () => {
+  const { audio } = studio();
+  const source = audio.createBuffer(1, 48000, 48000);
+  source.getChannelData(0).fill(0.02);
+  const move = shapeTake(audio, 'move.crouch', source);
+  assert.equal(move.getChannelData(0)[0], 0);
+  assert.ok(move.duration < source.duration);
+  const tell = shapeTake(audio, 'bwWindup', source);
+  assert.equal(tell.duration, source.duration);
+  assert.ok(tell.getChannelData(0)[4800]! > source.getChannelData(0)[4800]!);
+  assert.equal(tell.getChannelData(0)[47000], source.getChannelData(0)[47000]);
+});

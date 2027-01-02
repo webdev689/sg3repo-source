@@ -3,6 +3,7 @@
     "Your moves": {
       "step": {
         "use": "Your footstep inside",
+        "sfx": -9.7,
         "recording": "metalstep",
         "level": -8.25,
         "gap": 0.16,
@@ -12,6 +13,7 @@
       },
       "step.flats": {
         "use": "Your footstep outside, on the flats",
+        "sfx": -16.3,
         "recording": "step.flats",
         "level": -14.35,
         "gap": 0.16,
@@ -21,6 +23,7 @@
       },
       "boot": {
         "use": "Your boots leaving the ground in a jump",
+        "sfx": 2.8,
         "recording": "boot",
         "level": 4.82,
         "gap": 0.16,
@@ -31,6 +34,7 @@
       },
       "landing": {
         "use": "A hard landing on your feet",
+        "sfx": -7.5,
         "recording": "landing.hard",
         "level": -11.68,
         "gap": 0.16,
@@ -41,6 +45,7 @@
       },
       "dash": {
         "use": "The boost pack firing",
+        "sfx": -4.5,
         "recording": "dash",
         "level": -0.68,
         "gap": 0.26,
@@ -53,6 +58,7 @@
       },
       "scrape": {
         "use": "A slide along the floor",
+        "sfx": -6.9,
         "recording": "scrape",
         "level": -7.18,
         "gap": 0.26,
@@ -62,6 +68,7 @@
       },
       "cloth": {
         "use": "Climbing or grabbing a ledge",
+        "sfx": -5.5,
         "recording": "cloth",
         "level": -6.18,
         "gap": 0.12,
@@ -71,6 +78,7 @@
       },
       "rise": {
         "use": "You get up off the floor at the start",
+        "sfx": -4.1,
         "recording": "cloth",
         "level": -6.18,
         "gap": 3.9,
@@ -78,6 +86,7 @@
       },
       "move.crouch": {
         "use": "Crouching, and standing back up",
+        "sfx": -15.8,
         "recording": "move.crouch",
         "level": -10.74,
         "stray": 0.06,
@@ -85,6 +94,7 @@
       },
       "trauma": {
         "use": "You go down hurt",
+        "sfx": 9,
         "recording": "trauma",
         "level": 7.42,
         "gap": 3.8,
@@ -95,6 +105,7 @@
       },
       "hit": {
         "use": "You are hit",
+        "sfx": 3.8,
         "recording": "damage",
         "level": 4.82,
         "gap": 0.11,
@@ -104,7 +115,7 @@
         "heard": -26.4,
         "lasts": 0.3
       },
-      "heal": { "use": "A medpatch heals you", "recording": "heal.patch", "level": 11.98, "heard": -22.1 },
+      "heal": { "use": "A medpatch heals you", "sfx": 8.1, "recording": "heal.patch", "level": 11.98, "heard": -22.1 },
       "fight.near": {
         "use": "A bullet passing close by you",
         "recording": "fight.near",
@@ -117,13 +128,21 @@
       },
       "fight.low": {
         "use": "Your heartbeat when health is low",
+        "sfx": -3.9,
         "recording": "fight.low",
         "level": -1.8,
         "gap": 0.5,
         "rank": 4,
         "heard": -33.2
       },
-      "fight.defeat": { "use": "You are killed", "recording": "fight.defeat", "level": 4.82, "rank": 8, "heard": -22.8 }
+      "fight.defeat": {
+        "use": "You are killed",
+        "sfx": 8.1,
+        "recording": "fight.defeat",
+        "level": 4.82,
+        "rank": 8,
+        "heard": -22.8
+      }
     },
     "Your guns": {
       "plasma": {
@@ -1126,6 +1145,7 @@
     "Throws, tools and orbital calls": {
       "fragDraw": {
         "use": "A grenade taken in hand",
+        "sfx": -4.5,
         "recording": "swap",
         "level": -4.18,
         "gap": 0.32,
@@ -1134,6 +1154,7 @@
       },
       "fragRelease": {
         "use": "A grenade thrown",
+        "sfx": -5.2,
         "recording": "throw",
         "level": -3.16,
         "gap": 0.32,
@@ -1142,6 +1163,7 @@
       },
       "fragHit": {
         "use": "A grenade bouncing",
+        "sfx": 2.9,
         "recording": "metalhit",
         "level": 4.82,
         "gap": 0.068,
@@ -1150,6 +1172,7 @@
       },
       "fragBurst": {
         "use": "A grenade going off",
+        "sfx": 6.3,
         "recording": "fragBurst",
         "level": 2.42,
         "gap": 0.063,
@@ -1160,6 +1183,7 @@
       },
       "throw": {
         "use": "A beacon or tool thrown",
+        "sfx": -8.7,
         "recording": "throw",
         "level": -3.16,
         "gap": 0.36,
@@ -1168,6 +1192,7 @@
       },
       "beaconDraw": {
         "use": "The orbital beacon taken in hand",
+        "sfx": -2.0,
         "recording": "swap",
         "level": -4.18,
         "gap": 0.38,
@@ -1176,6 +1201,7 @@
       },
       "beaconLock": {
         "use": "The beacon locks on",
+        "sfx": 2.6,
         "recording": "beacon.lock",
         "level": 1.52,
         "gap": 0.46,
@@ -1184,6 +1210,7 @@
       },
       "beaconDrop": {
         "use": "The orbital call hits the ground",
+        "sfx": 3.9,
         "recording": "landing",
         "level": 4.82,
         "gap": 0.44,
@@ -1195,6 +1222,7 @@
       },
       "supply": {
         "use": "Ammo or supplies taken",
+        "sfx": 4.8,
         "recording": "supply",
         "level": 6.57,
         "gap": 0.34,
@@ -1204,6 +1232,7 @@
       },
       "fight.pick": {
         "use": "An orbital call chosen on the wrist",
+        "sfx": -6.6,
         "recording": "fight.pick",
         "level": -8.16,
         "rank": 4,
@@ -1211,25 +1240,33 @@
       },
       "fight.ready": {
         "use": "An orbital call is ready again",
+        "sfx": -2.4,
         "recording": "fight.ready",
         "level": -4.02,
         "rank": 4,
         "heard": -29.6
       },
-      "utility.start": { "use": "The repair tool starts and runs", "level": -4.99, "recording": "utility.start" },
-      "utility.stop": { "use": "The repair tool stops", "level": -0.29, "recording": "utility.stop" },
-      "utility.unclip": { "use": "The ammo crate unclipped", "level": 4.82 },
-      "utility.supply": { "use": "The ammo crate gives ammo", "level": 1.97 },
-      "utility.ready": { "use": "The ammo crate is ready", "level": 4.82 }
+      "utility.start": {
+        "use": "The repair tool starts and runs",
+        "sfx": -4.99,
+        "level": -4.99,
+        "recording": "utility.start"
+      },
+      "utility.stop": { "use": "The repair tool stops", "sfx": -0.29, "level": -0.29, "recording": "utility.stop" },
+      "utility.unclip": { "use": "The ammo crate unclipped", "sfx": 4.82, "level": 4.82 },
+      "utility.supply": { "use": "The ammo crate gives ammo", "sfx": 1.97, "level": 1.97 },
+      "utility.ready": { "use": "The ammo crate is ready", "sfx": 4.82, "level": 4.82 }
     },
     "Airstrikes and orbital fire": {
       "strike.bomb": {
         "use": "The Artillery Strike's bomb goes off, all of it",
+        "sfx": 15.7,
         "level": -9.97,
         "heard": -15.5
       },
       "strike.shell": {
         "use": "One of the vessel's shells goes off, all of it",
+        "sfx": 13.2,
         "level": -9.97,
         "heard": -15.7
       },
@@ -1238,32 +1275,19 @@
         "level": -9.97,
         "heard": -20.4
       },
-      "strike.near": {
-        "use": "Its crack",
-        "recording": "blast.near",
-        "level": 10.14,
-        "heard": -18.3
-      },
-      "strike.body": {
-        "use": "Its body",
-        "recording": "rescue.blast",
-        "level": 7.28,
-        "heard": -18.8
-      },
-      "strike.deep": {
-        "use": "Its weight",
-        "recording": "bwSlam",
-        "level": 14.99,
-        "heard": -19.1
-      },
+      "strike.near": { "use": "Its crack", "sfx": 17.0, "recording": "blast.near", "level": 10.14, "heard": -18.3 },
+      "strike.body": { "use": "Its body", "sfx": 11.5, "recording": "rescue.blast", "level": 7.28, "heard": -18.8 },
+      "strike.deep": { "use": "Its weight", "sfx": 11.6, "recording": "bwSlam", "level": 14.99, "heard": -19.1 },
       "strike.burst": {
         "use": "A bomb's casing bursting",
+        "sfx": 6.1,
         "recording": "rupture",
         "level": 10.13,
         "heard": -19.8
       },
       "strike.rubble": {
         "use": "What a strike broke coming down",
+        "sfx": 0.9,
         "recording": "rescue.debris",
         "level": -3.04,
         "heard": -26.6,
@@ -1271,18 +1295,15 @@
       },
       "strike.rock": {
         "use": "Stone coming down after it",
+        "sfx": 2.1,
         "recording": "rock",
         "level": 1.96,
         "heard": -27.2
       },
-      "strike.whistle": {
-        "use": "A shell coming in",
-        "level": -9.97,
-        "heard": -39.8,
-        "hits": 1.0
-      },
+      "strike.whistle": { "use": "A shell coming in", "sfx": -15.9, "level": -9.97, "heard": -39.8, "hits": 1.0 },
       "strike.thud": {
         "use": "Something heavy landing: a beacon, a body",
+        "sfx": -8.7,
         "recording": "landing.hard",
         "level": -9.18,
         "heard": -41.4
@@ -1301,10 +1322,11 @@
       },
       "strike.flyby": {
         "use": "The Fletcher passing over",
+        "sfx": 0.4,
         "recording": "orbit.flyby",
         "level": -3.8,
         "heard": -31,
-        "hits": 1.06
+        "hits": 1.68
       },
       "strike.guns": {
         "use": "The Fletcher's guns, from the jet",
@@ -1324,6 +1346,7 @@
       },
       "beam.charge": {
         "use": "The Tactical Beam charging in orbit",
+        "sfx": -3.1,
         "recording": "beam.charge",
         "level": 2.91,
         "heard": -31.4,
@@ -1331,30 +1354,29 @@
       },
       "beam.slam": {
         "use": "The beam strikes the ground",
+        "sfx": 13,
         "recording": "beam.slam",
         "level": 14.03,
         "heard": -14
       },
       "beam.loop": {
         "use": "The beam, for as long as it burns",
+        "sfx": 5.6,
         "recording": "beam.loop",
         "level": 0.79,
         "heard": -27.3
       },
       "beam.burn": {
         "use": "The ground under the beam",
+        "sfx": -1.7,
         "recording": "beam.burn",
         "level": 5.9,
         "heard": -27.2
       },
-      "beam.stop": {
-        "use": "The beam stops",
-        "recording": "beam.stop",
-        "level": -0.17,
-        "heard": -25.6
-      },
+      "beam.stop": { "use": "The beam stops", "sfx": 3.1, "recording": "beam.stop", "level": -0.17, "heard": -25.6 },
       "beam.cool": {
         "use": "The ground it melted cracking as it cools",
+        "sfx": -16.9,
         "recording": "beam.cool",
         "level": -9.54,
         "takes": [0, -1.82, -2.19],
@@ -1382,6 +1404,7 @@
       },
       "fire.catch": {
         "use": "A creature burnt away",
+        "sfx": -4.1,
         "recording": "fire.catch",
         "level": -2.03,
         "takes": [0, 2.46, 0.02],
@@ -1390,9 +1413,11 @@
       },
       "fire.ground": {
         "use": "Fires burning round the player",
+        "sfx": 2.9,
         "recording": "fire.ground",
         "level": 1.24,
-        "heard": -26.5
+        "heard": -26.5,
+        "hits": 0.9
       }
     },
     "Ordnance weapons": {
@@ -1564,6 +1589,7 @@
       "ordnance.filled": { "use": "And is done", "recording": "lobber.latch", "level": 2.43, "heard": -28.5 },
       "ordnance.pack": {
         "use": "The Ordnance Pack goes on",
+        "sfx": -2.6,
         "recording": "ordnance.pack",
         "level": -1.34,
         "heard": -29,
@@ -1571,12 +1597,14 @@
       },
       "link.open": {
         "use": "A link opens on what was called",
+        "sfx": -16.8,
         "recording": "rescue.arc",
         "level": -10.35,
         "heard": -45
       },
       "link.land": {
         "use": "What it brought settles, or is taken",
+        "sfx": -8.5,
         "recording": "loot.land",
         "level": -9.15,
         "heard": -39
@@ -1592,12 +1620,14 @@
       },
       "mastiff.drive": {
         "use": "Mastiff turbine under load",
+        "sfx": -9.2,
         "recording": "mastiff.drive",
         "level": -10,
         "heard": -38
       },
       "mastiff.step": {
         "use": "A steel foot takes weight and the hydraulic ram returns",
+        "sfx": 1.3,
         "recording": "mastiff.step",
         "takes": [0, 0, 0],
         "level": 3.5,
@@ -1605,36 +1635,42 @@
       },
       "mastiff.preload": {
         "use": "The Mastiff crouches before firing the boosters",
+        "sfx": -1.0,
         "recording": "mastiff.preload",
         "level": 0,
         "heard": -31.1
       },
       "mastiff.jet": {
         "use": "The Mastiff fires both jump jets",
+        "sfx": 3.1,
         "recording": "mastiff.jet",
         "level": 4,
         "heard": -23.7
       },
       "mastiff.brake": {
         "use": "The jets pulse again to slow the descent",
+        "sfx": -0.1,
         "recording": "mastiff.brake",
         "level": 0,
         "heard": -26.3
       },
       "mastiff.touch": {
         "use": "Both feet absorb a running landing",
+        "sfx": 2.7,
         "recording": "mastiff.touch",
         "level": 5,
         "heard": -26.4
       },
       "mastiff.lock": {
         "use": "Mastiff suspension locks into a brace",
+        "sfx": -3.0,
         "recording": "mastiff.lock",
         "level": 0,
         "heard": -29.3
       },
       "mastiff.vent": {
         "use": "The Mastiff vents pressure from its cooling jacket",
+        "sfx": 0.7,
         "recording": "mastiff.vent",
         "level": 0.7,
         "heard": -27
@@ -1669,22 +1705,21 @@
       },
       "called.belt": {
         "use": "A Meerkat's tracks slapping the ground, for as long as it rolls",
+        "sfx": -3.6,
         "level": -3.5,
         "heard": -34
       },
-      "called.servo": {
-        "use": "A turret turning, for as long as it does",
-        "level": -18.4,
-        "heard": -40
-      },
+      "called.servo": { "use": "A turret turning, for as long as it does", "sfx": -14.8, "level": -18.4, "heard": -40 },
       "called.rattle": {
         "use": "Bent panels rattling as it drives",
+        "sfx": -5.1,
         "level": -4.3,
         "heard": -36,
-        "hits": 0.6
+        "hits": 1.9
       },
       "called.shift": {
         "use": "It changes gear",
+        "sfx": -1,
         "recording": "lobber.latch",
         "rate": 0.62,
         "level": -1.1,
@@ -1692,6 +1727,7 @@
       },
       "called.lift": {
         "use": "Its motor let go at speed",
+        "sfx": -9.6,
         "recording": "vent",
         "rate": 1.3,
         "level": -13.2,
@@ -1699,12 +1735,14 @@
       },
       "called.ram": {
         "use": "It drives through something",
+        "sfx": 2.8,
         "recording": "panther.ram.generic",
         "level": 8.4,
         "heard": -24.5
       },
       "called.knock": {
         "use": "It hits something that stands",
+        "sfx": 4.9,
         "recording": "panther.hit.steel",
         "rate": 0.8,
         "level": 8.8,
@@ -1712,6 +1750,7 @@
       },
       "called.land": {
         "use": "It comes down on its wheels or tracks",
+        "sfx": 3.2,
         "recording": "bwSlam",
         "rate": 1.35,
         "level": 7.2,
@@ -1733,6 +1772,7 @@
       },
       "called.jets": {
         "use": "The frame it came down in flies off",
+        "sfx": -2.9,
         "recording": "thruster",
         "rate": 0.6,
         "level": 0.9,
@@ -1760,6 +1800,7 @@
       },
       "crack": {
         "use": "Something cracks or breaks",
+        "sfx": 4.5,
         "recording": "crack",
         "level": 4.82,
         "gap": 0.08,
@@ -1777,6 +1818,7 @@
       },
       "rupture": {
         "use": "A barrel or pipe bursting",
+        "sfx": 1.8,
         "recording": "rupture",
         "level": 6.39,
         "gap": 0.055,
@@ -1788,6 +1830,7 @@
       },
       "blast": {
         "use": "An explosion",
+        "sfx": 6,
         "recording": "blast.near",
         "level": 5.52,
         "stray": 0.12,
@@ -1796,6 +1839,7 @@
       },
       "loot.land": {
         "use": "A drop landing on the ground",
+        "sfx": -4.1,
         "recording": "loot.land",
         "level": -4.72,
         "gap": 0.07,
@@ -1817,6 +1861,7 @@
       },
       "skitter": {
         "use": "A Skitterling cries",
+        "sfx": 0.9,
         "recording": "skitter.cry",
         "level": -3.28,
         "gap": 0.37,
@@ -1845,6 +1890,7 @@
       },
       "foe.skitterCall": {
         "use": "A Skitterling chattering as it comes",
+        "sfx": -4.1,
         "recording": "skitter.call",
         "level": 5.1,
         "gap": 1.1,
@@ -1855,6 +1901,7 @@
       },
       "foe.skitterHurt": {
         "use": "A Skitterling crying out as it is shot",
+        "sfx": -2.5,
         "recording": "skitter.hurt",
         "level": -2.8,
         "gap": 0.4,
@@ -1864,6 +1911,7 @@
       },
       "skitterDown": {
         "use": "A Skitterling dies",
+        "sfx": 1.1,
         "recording": "skitter.down",
         "level": -2.18,
         "gap": 0.14,
@@ -1890,6 +1938,7 @@
       },
       "foe.skitterRun": {
         "use": "A Skitterling's legs running",
+        "sfx": -11.3,
         "recording": "skitter.run",
         "level": -6.66,
         "gap": 0.24,
@@ -1899,6 +1948,7 @@
       },
       "flickerIdle": {
         "use": "A Flicker listening",
+        "sfx": 1.7,
         "recording": "flickerIdle",
         "level": -0.23,
         "gap": 1.36,
@@ -1910,6 +1960,7 @@
       },
       "flickerCharge": {
         "use": "A Flicker locking on to you: the warning to dodge",
+        "sfx": 1.3,
         "recording": "flickerCharge",
         "level": 5.72,
         "rank": 5,
@@ -1920,6 +1971,7 @@
       },
       "flickerFire": {
         "use": "A Flicker firing",
+        "sfx": -0.1,
         "recording": "flickerFire",
         "level": 7.22,
         "rank": 5,
@@ -1929,6 +1981,7 @@
       },
       "flickerShift": {
         "use": "A Flicker blinking away",
+        "sfx": 2.4,
         "recording": "flickerShift",
         "level": 3.12,
         "gap": 0.48,
@@ -1939,6 +1992,7 @@
       },
       "flickerHurt": {
         "use": "A Flicker hurt",
+        "sfx": -5.4,
         "recording": "orbit.flickerHurt",
         "level": 1.72,
         "gap": 0.14,
@@ -1949,6 +2003,7 @@
       },
       "flickerStun": {
         "use": "A Flicker stunned",
+        "sfx": 4.0,
         "recording": "orbit.flickerStun",
         "level": 4.82,
         "gap": 0.61,
@@ -1959,12 +2014,43 @@
       },
       "flickerDeath": {
         "use": "A Flicker shattering",
+        "sfx": 5.8,
         "recording": "orbit.flickerDeath",
         "level": 4.82,
         "gap": 1.65,
         "rank": 4,
         "far": true,
         "heard": -21.7
+      },
+      "shrike.wing": {
+        "use": "A Shrike beats its wings",
+        "sfx": -8,
+        "level": -6,
+        "heard": -33,
+        "far": true,
+        "rank": 1,
+        "gap": 0.65
+      },
+      "shrike.lock": {
+        "use": "A Shrike locks on before a dive",
+        "sfx": 0.4,
+        "recording": "orbit.flickerCharge",
+        "level": 4,
+        "heard": -24,
+        "far": true,
+        "rank": 5,
+        "gap": 0.05,
+        "stoppedBy": ["shrike.dive", "flickerStun", "skitterDown"]
+      },
+      "shrike.dive": {
+        "use": "A Shrike dives",
+        "sfx": 0.9,
+        "recording": "orbit.flickerFire",
+        "level": 4,
+        "heard": -23,
+        "far": true,
+        "rank": 4,
+        "gap": 0.05
       }
     },
     "The Bulwark (the boss)": {
@@ -1991,6 +2077,7 @@
       },
       "bwWindup": {
         "use": "The boss winds up its slam: the warning to dodge",
+        "sfx": 8.5,
         "recording": "bwWindup",
         "level": 5.19,
         "gap": 0.51,
@@ -2004,6 +2091,7 @@
       },
       "bwSlam": {
         "use": "The boss slams the floor",
+        "sfx": 3.2,
         "recording": "bwSlam",
         "level": 8.23,
         "gap": 0.41,
@@ -2025,6 +2113,7 @@
       },
       "bwCrack": {
         "use": "The boss's armor cracks",
+        "sfx": -0.1,
         "recording": "crack",
         "level": 4.28,
         "gap": 0.2,
@@ -2035,6 +2124,7 @@
       },
       "bwOpen": {
         "use": "The boss's core opens",
+        "sfx": 1.5,
         "recording": "bwOpen",
         "level": 8.76,
         "gap": 0.2,
@@ -2045,6 +2135,7 @@
       },
       "bwRage": {
         "use": "The boss's cry with its core exposed",
+        "sfx": 0.1,
         "recording": "bwRage",
         "level": 3.44,
         "ducks": 0.97,
@@ -2073,6 +2164,7 @@
       },
       "bwDeath": {
         "use": "The boss dies",
+        "sfx": 2.1,
         "recording": "bwDeath",
         "level": 5.1,
         "gap": 3.84,
@@ -2084,6 +2176,7 @@
       },
       "bwDeathR": {
         "use": "The boss dies, falling the other way",
+        "sfx": 2.9,
         "recording": "bwDeath",
         "level": 5.1,
         "rank": 8,
@@ -2094,6 +2187,7 @@
       },
       "foe.bulwarkStep": {
         "use": "The boss's footstep",
+        "sfx": 4.6,
         "recording": "foe.bulwarkStep",
         "level": 4.82,
         "gap": 0.3,
@@ -2158,6 +2252,7 @@
       },
       "foe.soldierStep": {
         "use": "An enemy soldier's footstep inside",
+        "sfx": -8.8,
         "recording": "metalstep",
         "level": -8.25,
         "gap": 0.07,
@@ -2167,6 +2262,7 @@
       },
       "foe.soldierStep.flats": {
         "use": "An enemy soldier's footstep outside",
+        "sfx": -14.3,
         "recording": "step.flats",
         "level": -14.35,
         "gap": 0.07,
@@ -2176,6 +2272,7 @@
       },
       "soldierFall": {
         "use": "An enemy soldier falling",
+        "sfx": 1.3,
         "level": 2.62,
         "rank": 1,
         "far": true,
@@ -2187,6 +2284,7 @@
     "The wreck": {
       "ductLeft": {
         "use": "Claws running along the left duct",
+        "sfx": -1.4,
         "recording": "hull.ductLeft",
         "level": 4.82,
         "rank": 4,
@@ -2195,6 +2293,7 @@
       },
       "ductRight": {
         "use": "Claws running along the right duct",
+        "sfx": 3.0,
         "recording": "hull.ductRight",
         "level": 4.82,
         "rank": 4,
@@ -2203,6 +2302,7 @@
       },
       "ventWest": {
         "use": "The left vent struck",
+        "sfx": 4.6,
         "recording": "hull.ventWest",
         "level": 5.65,
         "rank": 5,
@@ -2212,6 +2312,7 @@
       },
       "ventEast": {
         "use": "The right vent struck",
+        "sfx": 1.1,
         "recording": "hull.ventEast",
         "level": 4.82,
         "rank": 5,
@@ -2221,6 +2322,7 @@
       },
       "doorHit1": {
         "use": "First blow on the door",
+        "sfx": 8.7,
         "recording": "hull.doorHit1",
         "level": 4.82,
         "rank": 5,
@@ -2230,6 +2332,7 @@
       },
       "doorHit2": {
         "use": "Second blow on the door",
+        "sfx": 6.0,
         "recording": "hull.doorHit2",
         "level": 4.82,
         "rank": 5,
@@ -2239,6 +2342,7 @@
       },
       "doorHit3": {
         "use": "Third blow on the door",
+        "sfx": 9.1,
         "recording": "hull.doorHit3",
         "level": 4.82,
         "rank": 5,
@@ -2248,6 +2352,7 @@
       },
       "doorHit4": {
         "use": "Fourth blow on the door",
+        "sfx": 2.6,
         "recording": "hull.doorHit4",
         "level": 12.78,
         "rank": 5,
@@ -2257,6 +2362,7 @@
       },
       "doorHit5": {
         "use": "Fifth blow on the door",
+        "sfx": 6.8,
         "recording": "hull.doorHit5",
         "level": 6.4,
         "rank": 6,
@@ -2266,6 +2372,7 @@
       },
       "doorBreak": {
         "use": "The door gives way",
+        "sfx": 4.4,
         "recording": "hull.doorBreak",
         "level": 9.17,
         "rank": 7,
@@ -2275,6 +2382,7 @@
       },
       "doorRush": {
         "use": "The pack rushing in",
+        "sfx": 4.1,
         "recording": "hull.doorRush",
         "level": 7.1,
         "rank": 6,
@@ -2285,6 +2393,7 @@
       },
       "hullFlex": {
         "use": "The hull groaning",
+        "sfx": 3.2,
         "recording": "hull.hullFlex",
         "level": 4.82,
         "rank": 3,
@@ -2293,6 +2402,7 @@
       },
       "blindTap": {
         "use": "Something tapping, out of sight",
+        "sfx": 7.6,
         "recording": "hull.blindTap",
         "level": 4.82,
         "rank": 3,
@@ -2301,6 +2411,7 @@
       },
       "looseGlass": {
         "use": "Loose glass shifting",
+        "sfx": 1.2,
         "recording": "hull.looseGlass",
         "level": 4.82,
         "rank": 3,
@@ -2309,6 +2420,7 @@
       },
       "hatchDrag": {
         "use": "A hatch dragged",
+        "sfx": 2.2,
         "recording": "hull.hatchDrag",
         "level": 4.82,
         "rank": 3,
@@ -2317,6 +2429,7 @@
       },
       "wireSnap": {
         "use": "A wire snapping",
+        "sfx": 7.1,
         "recording": "hull.wireSnap",
         "level": 4.82,
         "rank": 3,
@@ -2334,6 +2447,7 @@
       },
       "gate": {
         "use": "A heavy door or gate moving",
+        "sfx": -2.2,
         "recording": "door",
         "level": -3.16,
         "gap": 0.4,
@@ -2342,6 +2456,7 @@
       },
       "lock": {
         "use": "A lock turning over",
+        "sfx": -6.6,
         "recording": "charge",
         "level": -3.22,
         "gap": 1.1,
@@ -2351,6 +2466,7 @@
       },
       "alarm": {
         "use": "The alarm",
+        "sfx": -4.1,
         "recording": "alarm.wreck",
         "level": -4.29,
         "gap": 0.7,
@@ -2362,18 +2478,22 @@
     "Vehicles": {
       "drive.motor": {
         "use": "A vehicle's motor, for as long as it runs",
+        "sfx": 0.3,
         "recording": "panther.drive",
         "level": -5.48,
         "heard": -31
       },
       "drive.ground": {
         "use": "The road under a moving vehicle",
+        "sfx": -4.5,
         "recording": "panther.tyres",
         "level": -6.28,
-        "heard": -34
+        "heard": -34,
+        "hits": 0.8
       },
       "drive.brake": {
         "use": "A vehicle braking to a stop",
+        "sfx": -2.6,
         "recording": "panther.skid",
         "rate": 0.86,
         "level": -2.58,
@@ -2384,6 +2504,7 @@
       },
       "engineStart": {
         "use": "The Panther you mended starts",
+        "sfx": 3,
         "recording": "panther.cockpit",
         "level": 5.62,
         "gap": 2,
@@ -2394,6 +2515,7 @@
       },
       "engineFails": {
         "use": "Your Panther loses power",
+        "sfx": 7.1,
         "recording": "vent",
         "rate": 0.7,
         "level": 0.12,
@@ -2404,6 +2526,7 @@
       },
       "board": {
         "use": "Climbing into or out of the Panther",
+        "sfx": 2.4,
         "recording": "panther.door",
         "level": 2.72,
         "gap": 0.8,
@@ -2462,6 +2585,7 @@
       },
       "wreck": {
         "use": "A vehicle destroyed",
+        "sfx": 7.5,
         "recording": "blast.near",
         "rate": 0.86,
         "level": 8.22,
@@ -2486,6 +2610,7 @@
       },
       "dropCall": {
         "use": "A vehicle falling from orbit",
+        "sfx": 6.2,
         "recording": "flyby",
         "rate": 1.2,
         "level": 3.92,
@@ -2497,6 +2622,7 @@
       },
       "dropLand": {
         "use": "It lands",
+        "sfx": 6.3,
         "recording": "bwSlam",
         "level": 13.72,
         "gap": 1,
@@ -2508,6 +2634,7 @@
       },
       "tankWake": {
         "use": "The Meerkat starts up",
+        "sfx": 4.9,
         "recording": "hull.hatchDrag",
         "rate": 0.8,
         "level": 6.42,
@@ -2518,6 +2645,7 @@
       },
       "ram": {
         "use": "A Panther rams yours",
+        "sfx": 5.5,
         "recording": "panther.ram.generic",
         "level": 11.42,
         "gap": 0.4,
@@ -2529,6 +2657,7 @@
       },
       "raiderRev": {
         "use": "A Panther comes at you",
+        "sfx": -2.9,
         "recording": "panther.skid",
         "rate": 1.15,
         "level": -2.38,
@@ -2616,6 +2745,7 @@
       },
       "hatch": {
         "use": "Climbing into or out of the Meerkat",
+        "sfx": 2.8,
         "recording": "hull.doorHit3",
         "rate": 0.9,
         "level": 1.1,
@@ -2625,6 +2755,7 @@
       },
       "repair": {
         "use": "A vehicle you mended is whole, or back on its wheels",
+        "sfx": -0.4,
         "recording": "reload.marshal",
         "rate": 0.8,
         "level": 2.4,
@@ -2659,6 +2790,7 @@
     "The Axis": {
       "ring.wake": {
         "use": "The transmat ring powering up",
+        "sfx": -2.8,
         "recording": "panther.relay",
         "rate": 0.72,
         "level": -3.48,
@@ -2668,6 +2800,7 @@
       },
       "ring.hold": {
         "use": "The ring's hum while it holds",
+        "sfx": -6.8,
         "recording": "hum",
         "rate": 1.5,
         "level": -6.48,
@@ -2695,6 +2828,7 @@
       },
       "axis.charge": {
         "use": "The Axis gathers itself to strike",
+        "sfx": 6.5,
         "recording": "flickerCharge",
         "rate": 0.38,
         "level": 11.22,
@@ -2705,6 +2839,7 @@
       },
       "axis.strike": {
         "use": "The Axis strikes, heard across the land",
+        "sfx": 18.5,
         "recording": "axis/pressure",
         "level": 16.45,
         "gap": 4,
@@ -2721,6 +2856,7 @@
       },
       "axis.crystal": {
         "use": "The ground turning to crystal",
+        "sfx": 3.6,
         "recording": "hull.looseGlass",
         "rate": 0.7,
         "level": 3.82,
@@ -2737,10 +2873,18 @@
         "rank": 7,
         "heard": -22
       },
-      "axis.deep": { "use": "The Axis overhead", "recording": "hum", "level": 2.72, "heard": -24 },
-      "axis.throat": { "use": "The Axis's voice", "recording": "thruster", "rate": 0.5, "level": 1.92, "heard": -25 },
+      "axis.deep": { "use": "The Axis overhead", "sfx": 9.2, "recording": "hum", "level": 2.72, "heard": -24 },
+      "axis.throat": {
+        "use": "The Axis's voice",
+        "sfx": 7.3,
+        "recording": "thruster",
+        "rate": 0.5,
+        "level": 1.92,
+        "heard": -25
+      },
       "axis.wave": {
         "use": "Its wave crossing the land",
+        "sfx": 7.3,
         "recording": "rock",
         "rate": 0.8,
         "level": 11.22,
@@ -2773,7 +2917,7 @@
         "ducks": 0.67,
         "heard": -25.2
       },
-      "panthers": { "use": "The enemy's armor rolling in", "level": 4.82, "rank": 5 },
+      "panthers": { "use": "The enemy's armor rolling in", "sfx": 4.82, "level": 4.82, "rank": 5 },
       "strafe": { "use": "Fletcher's gun run", "level": 4, "rank": 8, "ducks": 5.13 },
       "deploy": {
         "use": "The ship comes in for you",
@@ -2785,6 +2929,7 @@
       },
       "vessel.drive": {
         "use": "Your vessel's drives, seen from space",
+        "sfx": 5.9,
         "recording": "thruster",
         "rate": 0.42,
         "level": -1,
@@ -2800,6 +2945,7 @@
       },
       "clear": {
         "use": "The area is clear",
+        "sfx": 3.5,
         "recording": "clear",
         "level": 5.52,
         "gap": 0.75,
@@ -2811,15 +2957,17 @@
     "The missions": {
       "job.start": {
         "use": "A job of a mission begun",
+        "sfx": 9.6,
         "level": 6.2,
         "on": "any",
         "rank": 5,
         "ducks": 1.4,
         "heard": -22
       },
-      "job.step": { "use": "A part of a job done", "level": -0.9, "on": "any", "rank": 4, "heard": -25 },
+      "job.step": { "use": "A part of a job done", "sfx": 8.5, "level": -0.9, "on": "any", "rank": 4, "heard": -25 },
       "job.done": {
         "use": "A job done",
+        "sfx": 14.6,
         "level": 5.9,
         "on": "any",
         "rank": 6,
@@ -2830,6 +2978,7 @@
       },
       "job.all": {
         "use": "The last job done, which opens the way out",
+        "sfx": 14.0,
         "level": 6.8,
         "on": "any",
         "rank": 6,
@@ -2840,6 +2989,7 @@
       },
       "exit.call": {
         "use": "The way out called",
+        "sfx": 6.3,
         "level": 5.6,
         "on": "any",
         "rank": 6,
@@ -2848,6 +2998,7 @@
       },
       "exit.here": {
         "use": "The way out open",
+        "sfx": 11.2,
         "level": 6.6,
         "on": "any",
         "rank": 6,
@@ -2857,6 +3008,7 @@
       },
       "wave": {
         "use": "The enemy called to where you are",
+        "sfx": 6.2,
         "level": 7,
         "on": "any",
         "rank": 6,
@@ -2867,6 +3019,7 @@
       },
       "mission.won": {
         "use": "A mission won",
+        "sfx": 12.1,
         "level": 8.7,
         "on": "any",
         "rank": 6,
@@ -2874,9 +3027,18 @@
         "heard": -19.5,
         "hits": 0.9
       },
-      "mission.lost": { "use": "A mission lost", "level": 5.3, "on": "any", "rank": 6, "ducks": 8, "heard": -21 },
+      "mission.lost": {
+        "use": "A mission lost",
+        "sfx": 8.1,
+        "level": 5.3,
+        "on": "any",
+        "rank": 6,
+        "ducks": 8,
+        "heard": -21
+      },
       "machine.start": {
         "use": "A job's machine starting up",
+        "sfx": 5.9,
         "recording": "machine.start",
         "level": 6.2,
         "on": "any",
@@ -2886,6 +3048,7 @@
       },
       "machine.run": {
         "use": "A job's machine running",
+        "sfx": -1.1,
         "recording": "machine.run",
         "level": -2.6,
         "on": "any",
@@ -2893,6 +3056,7 @@
       },
       "machine.stop": {
         "use": "A job's machine winding down, its work done",
+        "sfx": 2.4,
         "recording": "machine.stop",
         "level": 3.5,
         "on": "any",
@@ -2902,6 +3066,7 @@
       },
       "cell.lift": {
         "use": "The heavy cell taken up",
+        "sfx": 4.6,
         "recording": "cell.lift",
         "level": 5.7,
         "on": "any",
@@ -2910,6 +3075,7 @@
       },
       "cell.put": {
         "use": "The heavy cell put down",
+        "sfx": 6.1,
         "recording": "cell.put",
         "level": 5.5,
         "on": "any",
@@ -2918,6 +3084,7 @@
       },
       "cell.load": {
         "use": "The cell locked into its cradle",
+        "sfx": 4,
         "recording": "cell.load",
         "level": 11.4,
         "on": "any",
@@ -2927,6 +3094,7 @@
       },
       "exit.siren": {
         "use": "The siren at the way out as it is called",
+        "sfx": 3.7,
         "recording": "exit.siren",
         "level": 1.8,
         "on": "any",
@@ -2939,6 +3107,7 @@
     "The planets' air": {
       "air.land.spore": {
         "use": "Moist leaves and the low calls below the canopy",
+        "sfx": 10.4,
         "recording": "air/spore",
         "level": 5.4,
         "on": ["spore"],
@@ -2947,6 +3116,7 @@
       },
       "air.land.frost": {
         "use": "The ice shelf flexes under a scouring wind",
+        "sfx": 4.4,
         "recording": "air/frost",
         "level": 5.8,
         "on": ["frost"],
@@ -2955,6 +3125,7 @@
       },
       "air.land.cinder": {
         "use": "Vents under the cooling basalt",
+        "sfx": 3.9,
         "recording": "air/cinder",
         "level": 5.4,
         "on": ["cinder"],
@@ -2963,6 +3134,7 @@
       },
       "air.land.ocean": {
         "use": "Water pulling through the sea caves",
+        "sfx": 2.8,
         "recording": "air/ocean",
         "level": 4.7,
         "on": ["ocean"],
@@ -2971,6 +3143,7 @@
       },
       "air.land.desert": {
         "use": "Wind driving grains across the canyon",
+        "sfx": 4,
         "recording": "air/desert",
         "level": 1.5,
         "on": ["desert"],
@@ -2979,6 +3152,7 @@
       },
       "air.land.crystal": {
         "use": "Mineral growth and the creaking of the glass",
+        "sfx": 1.2,
         "recording": "air/crystal",
         "level": 2.8,
         "on": ["crystal"],
@@ -2987,6 +3161,7 @@
       },
       "air.land.storm": {
         "use": "Charge building under the cloud deck",
+        "sfx": 4.4,
         "recording": "air/storm",
         "level": 3.6,
         "on": ["storm"],
@@ -2995,6 +3170,7 @@
       },
       "air.gale": {
         "use": "A hard wind over a planet",
+        "sfx": -5.3,
         "recording": "air.gale",
         "level": -3.8,
         "on": "any",
@@ -3002,6 +3178,7 @@
       },
       "air.rain": {
         "use": "Rain over a planet",
+        "sfx": -1.9,
         "recording": "air.rain",
         "level": -1.4,
         "on": ["spore", "ocean", "storm"],
@@ -3009,13 +3186,16 @@
       },
       "air.surf": {
         "use": "The sea of an ocean planet",
+        "sfx": -3.6,
         "recording": "air.surf",
         "level": -7.7,
         "on": ["ocean"],
-        "heard": -32
+        "heard": -32,
+        "hits": 0.55
       },
       "air.lava": {
         "use": "Lava on a cinder planet",
+        "sfx": -4.3,
         "recording": "air.lava",
         "level": 3.2,
         "on": ["cinder"],
@@ -3024,21 +3204,25 @@
       },
       "air.embers": {
         "use": "Falling cinders",
+        "sfx": -6.5,
         "recording": "air.embers",
         "level": -4.9,
         "on": ["cinder"],
         "heard": -36,
-        "hits": 2
+        "hits": 4
       },
       "air.insects": {
         "use": "What sings in a spore planet's growth",
+        "sfx": -6.9,
         "recording": "air.insects",
         "level": -11.7,
         "on": ["spore"],
-        "heard": -36
+        "heard": -36,
+        "hits": 0.65
       },
       "air.gust": {
         "use": "A gust going by",
+        "sfx": -1.7,
         "recording": "air.gust",
         "level": -1.9,
         "on": ["frost", "desert", "storm"],
@@ -3049,6 +3233,7 @@
       },
       "air.thunder": {
         "use": "Thunder",
+        "sfx": 3.9,
         "recording": "air.thunder",
         "takes": [0, 1.4],
         "level": 5.9,
@@ -3059,6 +3244,7 @@
       },
       "air.ice": {
         "use": "Ice or crystal cracking far off",
+        "sfx": 10.6,
         "recording": "air.ice",
         "level": 9.6,
         "on": ["frost", "crystal"],
@@ -3068,6 +3254,7 @@
       },
       "air.rocks": {
         "use": "Rocks falling far off",
+        "sfx": 6,
         "recording": "air.rocks",
         "level": 6.6,
         "on": ["cinder", "desert", "storm"],
@@ -3078,6 +3265,7 @@
       },
       "air.eruption": {
         "use": "An eruption far off",
+        "sfx": 10.2,
         "recording": "air.eruption",
         "level": 9.2,
         "on": ["cinder"],
@@ -3087,6 +3275,7 @@
       },
       "air.beast": {
         "use": "A large creature calling far off",
+        "sfx": 2.8,
         "recording": "air.beast",
         "takes": [0, -3],
         "level": 7.5,
@@ -3097,6 +3286,7 @@
       },
       "air.chirp": {
         "use": "A small creature calling",
+        "sfx": -1.4,
         "recording": "air.chirp",
         "takes": [0, -0.5],
         "level": -4.2,
@@ -3107,6 +3297,7 @@
       },
       "air.deep": {
         "use": "Something calling in the sea",
+        "sfx": 6,
         "recording": "air.deep",
         "level": 6,
         "on": ["ocean"],
@@ -3117,6 +3308,7 @@
       },
       "air.singLow": {
         "use": "A crystal ringing in the wind, low",
+        "sfx": 0.7,
         "level": 2.7,
         "on": ["crystal"],
         "rank": -1,
@@ -3125,6 +3317,7 @@
       },
       "air.singMid": {
         "use": "A crystal ringing in the wind",
+        "sfx": -4.7,
         "level": -0.2,
         "on": ["crystal"],
         "rank": -1,
@@ -3133,6 +3326,7 @@
       },
       "air.singHigh": {
         "use": "A crystal ringing in the wind, high",
+        "sfx": -4.5,
         "level": -0.1,
         "on": ["crystal"],
         "rank": -1,
@@ -3143,18 +3337,20 @@
     "Menus and Sol Court": {
       "click": {
         "use": "A button pressed",
+        "sfx": 9.2,
         "recording": "click",
         "level": 4.82,
         "gap": 0.04,
         "heard": -26.2,
         "lasts": 0.2
       },
-      "menu.move": { "use": "Moving between menu items", "recording": "menu.move", "level": -8.25 },
-      "menu.open": { "use": "A menu opening", "recording": "menu.open", "level": -5.75 },
-      "menu.close": { "use": "A menu closing", "recording": "menu.close", "level": -5.75 },
-      "menu.wear": { "use": "Changing clothes", "recording": "menu.wear", "level": -5.75 },
+      "menu.move": { "use": "Moving between menu items", "sfx": -8.25, "recording": "menu.move", "level": -8.25 },
+      "menu.open": { "use": "A menu opening", "sfx": -5.75, "recording": "menu.open", "level": -5.75 },
+      "menu.close": { "use": "A menu closing", "sfx": -5.75, "recording": "menu.close", "level": -5.75 },
+      "menu.wear": { "use": "Changing clothes", "sfx": -5.75, "recording": "menu.wear", "level": -5.75 },
       "court.step": {
         "use": "Your footstep in Sol Court",
+        "sfx": -5.4,
         "recording": "court.step",
         "level": -4.72,
         "gap": 0.16,
@@ -3164,6 +3360,7 @@
       },
       "court.hold": {
         "use": "Holding a button in Sol Court",
+        "sfx": -9.4,
         "recording": "court.hold",
         "level": -7.82,
         "rank": 4,
@@ -3172,14 +3369,15 @@
       },
       "court.ward": {
         "use": "Turned back at a guarded door",
+        "sfx": -8.6,
         "recording": "court.ward",
         "level": -4.72,
         "gap": 1,
         "rank": 4,
         "heard": -36.7
       },
-      "court.buy": { "use": "Buying something", "recording": "court.buy", "level": -2.23 },
-      "court.refuse": { "use": "Something you cannot buy", "recording": "court.refuse", "level": -5.75 }
+      "court.buy": { "use": "Buying something", "sfx": -2.23, "recording": "court.buy", "level": -2.23 },
+      "court.refuse": { "use": "Something you cannot buy", "sfx": -5.75, "recording": "court.refuse", "level": -5.75 }
     }
   },
   "recorded": {
@@ -3418,10 +3616,10 @@
     }
   },
   "rooms": {
-    "bridge": { "use": "The ship's hum", "level": -6.56, "echo": 0.28 },
-    "gallery": { "use": "The wreck, near the wards", "level": -6.56, "echo": 0.87 },
-    "vault": { "use": "The deep wreck", "level": -6.56, "echo": 1 },
-    "flats": { "use": "The wind on the flats", "level": -6.56, "echo": 0.1, "outside": true },
-    "planet": { "use": "Open country on a planet", "level": 0, "echo": 0.1, "outside": true, "told": true }
+    "bridge": { "use": "The ship's hum", "sfx": -14, "level": -6.56, "echo": 0.28 },
+    "gallery": { "use": "The wreck, near the wards", "sfx": -14, "level": -6.56, "echo": 0.87 },
+    "vault": { "use": "The deep wreck", "sfx": -14, "level": -6.56, "echo": 1 },
+    "flats": { "use": "The wind on the flats", "sfx": -14, "level": -6.56, "echo": 0.1, "outside": true },
+    "planet": { "use": "Open country on a planet", "sfx": -21, "level": 0, "echo": 0.1, "outside": true, "told": true }
   }
 }

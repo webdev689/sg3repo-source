@@ -24,3 +24,12 @@ test('a sound is timed from when it was asked for', () => {
   const late = [wave(2, (t) => (t < 1.25 ? 0 : tone(997)(t) * Math.exp((1.25 - t) / 0.02)))];
   assert.equal(heardOf(late, 1).hits, 0.25);
 });
+
+test('a quiet gap still leaves a later hit to measure, and filtering keeps the original samples', () => {
+  const side = new Float32Array(HEARD_RATE * 6);
+  side[HEARD_RATE] = 0.1;
+  side[HEARD_RATE * 4] = 1;
+  const original = side.slice();
+  assert.deepEqual(heardOf([side], 1), { hits: 3, lasts: 3.01, heard: -39.7 });
+  assert.deepEqual(side, original);
+});

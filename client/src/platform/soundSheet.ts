@@ -34,6 +34,8 @@ export interface Sound {
   readonly rate?: number;
   /** How loud, dB over the level the rule brings every recording to (`page/soundMeasure.ts`). */
   readonly level: number;
+  /** Level of the approved SFX 01 take keyed by this event. The old recording, rate and takes remain its fallback. */
+  readonly sfx?: number;
   /** The least time between two of it, seconds. */
   readonly gap?: number;
   /** How far its speed strays either way, at random, as a share of its own. */
@@ -59,6 +61,10 @@ const bare = <Row>(table: object) => ({ __proto__: null, ...table }) as unknown 
 
 /** Every sound, by the name the game asks for it by. A name ending in `.flats` is that sound outside, on the flats. */
 export const SOUNDS = bare<Sound>(Object.fromEntries(Object.values(sheet.sounds).flatMap(Object.entries<object>)));
+
+/** The approved take belongs to an event, even when two events used to play the same recording. */
+export const selected = (name: string): string | undefined =>
+  SOUNDS[name]?.sfx === undefined ? undefined : 'sfx/' + name;
 
 /** The recordings a sound plays one of. */
 export const takesOf = ({ recording, takes = [0] }: Pick<Sound, 'recording' | 'takes'>): readonly string[] =>
@@ -136,6 +142,7 @@ export const MUSIC = bare<Cue>(sheet.music);
 
 /** A room's own sound, and how much of the effects it sends back as echoes. */
 export interface Room {
+  readonly sfx?: number;
   readonly level: number;
   readonly echo: number;
   /** It is under the open sky, where the feet and the guns have their outdoor sounds. */
