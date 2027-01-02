@@ -15,9 +15,12 @@ const levels = new WeakMap<AudioBuffer, number>();
 /** The gain effect `name` plays `sample` at, at its start and at every later follow of it: levelled by the rule, as No
  *  Shores levels its own, not by its file's gain, at its use's own gain in the mix and its level in the sound sheet; a
  *  mono take with the 3 dB the equal-power panner takes back, even at its centre. */
-export function effectGain(name: string, sample: Pick<Sample, 'buffer' | 'gain' | 'route'>): number {
+export function effectGain(name: string, sample: Pick<Sample, 'buffer' | 'gain' | 'route' | 'approved'>): number {
   const mono = sample.buffer.numberOfChannels === 1 ? Math.SQRT2 : 1;
-  return levelOf(sample.buffer) * (sample.route ?? sample.gain) * gainOf(soundOf(name).level) * mono;
+  const { level, sfx } = soundOf(name);
+  return (
+    levelOf(sample.buffer) * (sample.route ?? sample.gain) * gainOf(sample.approved ? (sfx ?? level) : level) * mono
+  );
 }
 
 /** How much `buffer` is turned up or down: its peak to PEAK, unless its loudest WINDOW_S would then pass LOUD. */

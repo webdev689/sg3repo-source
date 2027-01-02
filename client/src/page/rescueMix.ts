@@ -1,5 +1,5 @@
 import type { RescueSound } from '../platform/soundSaid.ts';
-import type { LoadAudio } from './audioBank.ts';
+import type { AudioBank, LoadAudio } from './audioBank.ts';
 import { decodeClips } from './clips.ts';
 import { CLIPS, type Clips, printRescue, type Print, rescueRate } from './rescueFoley.ts';
 import { type Buses, type Voice, gainOn, link, release } from './scoreMixer.ts';
@@ -16,9 +16,28 @@ const prepare: Partial<Record<Phase, Print[]>> = {
   blast: ['aid', 'revive'],
 };
 
-/** Decodes the recordings the prints take. */
-export const rescueClips = (audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio): Promise<Clips> =>
-  decodeClips(audio, load, Object.keys(CLIPS) as (keyof Clips)[]);
+/** Each contact can fall back independently. Hale's breath keeps its own recording. */
+export async function rescueClips(
+  audio: Pick<BaseAudioContext, 'decodeAudioData'>,
+  load: LoadAudio,
+  bank: Pick<AudioBank, 'buffer'>,
+): Promise<Clips> {
+  const clips: Clips = {};
+  const ids = Object.keys(CLIPS) as (keyof Clips)[];
+  await Promise.all(
+    ids.map(async (id) => {
+      const sample = id === 'dialogue.breath' ? undefined : await bank.buffer('sfx/' + id).catch(() => undefined);
+      if (sample) {
+        const { buffer } = sample;
+        clips[id] = { wave: buffer.getChannelData(0), rate: buffer.sampleRate, approved: true };
+      } else {
+        const fallback = (await decodeClips(audio, load, [id]))[id];
+        if (fallback) clips[id] = fallback;
+      }
+    }),
+  );
+  return clips;
+}
 
 /** The hull breach's level: still the mission's loudest sound, and no longer 12 dB over a grenade. */
 const BLAST = 0.4;

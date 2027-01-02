@@ -132,6 +132,7 @@ export const ART = {
   'album/sky': ['derived/album/sky.mp3', 'ae3f03f8efd9c86165790921f9950c68f07223a717606811cef92584013baf31', 317612],
   'album/siege': ['derived/album/siege.mp3', 'b93c835024e8171db90441417ad83e56ae80b0032e90e1f6e7e0c8ed1d85c6a8', 624812],
   'album/siege.drums': ['derived/album/siege.drums.mp3', 'f278a104a5bd2384dc4ae8b746ec780a1318dfff2810bc2360c1b08cedbe3c12', 390524],
+  'sfx-01/bank': ['derived/sfx/bank.bin', '366d95bfc08693059b5e62b200d4484a72b25d31f6703abe6849edbe730fc019', 6443878],
   'audio-v3/index': ['derived/score/index.json', '396e734b9961801c5af1c48a34eb122593708fd983ce17bf68880c8ba97726b8', 51638],
   'audio-v3/effects': ['derived/score/effects.bin', '31931caa4a0e219dc7ab1380f909e326fcd4d4b55dbd2b6e83103bb688e6dc81', 2097030],
   'audio-v3/cave': ['audio-v3/Runtime/Audio/cave.wav', '1910936530319b4e3df4e9e68b7195cc02d7fc336a06c96d70d5fbe18c4560bd', 669440],

@@ -28,8 +28,18 @@ export const CLIPS = {
   'body.knee': 0.371,
   'dialogue.breath': 0.07,
 } as const;
+/** Match the approved takes' loudest 50 ms to the old contacts. Leave headroom for the breach layers. */
+const picked: Record<keyof typeof CLIPS, number> = {
+  'rescue.arc': 0.283,
+  'rescue.cable': 0.234,
+  'rescue.blast': 1.66,
+  'rescue.debris': 0.647,
+  'body.buckle': 0.209,
+  'body.knee': 0.491,
+  'dialogue.breath': CLIPS['dialogue.breath'],
+};
 /** The recordings that loaded. The prints go without any other. */
-export type Clips = Partial<Record<keyof typeof CLIPS, Clip>>;
+export type Clips = Partial<Record<keyof typeof CLIPS, Clip & { readonly approved?: boolean }>>;
 
 const turn = 2 * Math.PI;
 const cycle = Float32Array.from({ length: 16384 }, (_value, i) => Math.sin((turn * i) / 16384));
@@ -45,7 +55,9 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
 
   function lay(id: keyof typeof CLIPS, when: number, size = 1, pitch = 1) {
     const clip = clips[id];
-    if (clip) layClip(wave, rescueRate, clip, Math.round(when * rescueRate), size * CLIPS[id], pitch);
+    if (!clip) return;
+    const gain = clip.approved ? picked[id] : CLIPS[id];
+    layClip(wave, rescueRate, clip, Math.round(when * rescueRate), size * gain, pitch);
   }
 
   // Damped band-pass noise. The envelope controls the RMS of the contact
@@ -109,12 +121,16 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
   }
 
   switch (name) {
-    case 'wire':
-      // The hum's own loop, as long as the print, so its seam holds.
-      lay('rescue.cable', 0);
-      for (const when of [0.16, 0.38, 1.71, 2.84, 2.99, 3.37, 4.75, 5.91, 7.2])
-        lay('rescue.arc', when, 0.46 + random() * 0.62, 0.85 + random() * 0.35);
+    case 'wire': {
+      // Only the old hum is a loop. The new take is the cable snapping loose at the breach.
+      if (!clips['rescue.cable']?.approved) lay('rescue.cable', 0);
+      // The longer arc already contains several sparks. Leave space to finish before the seam.
+      const sparks = clips['rescue.arc']?.approved
+        ? [0.16, 1.71, 2.84, 4.75, 5.91, 6.89]
+        : [0.16, 0.38, 1.71, 2.84, 2.99, 3.37, 4.75, 5.91, 7.2];
+      for (const when of sparks) lay('rescue.arc', when, 0.46 + random() * 0.62, 0.85 + random() * 0.35);
       break;
+    }
     case 'find':
       lay('dialogue.breath', 0.9);
       lay('dialogue.breath', 4.7, 0.8, 0.94);
@@ -154,8 +170,13 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
       break;
     case 'blast': {
       const hit = 0.52;
-      lay('rescue.arc', 0, 0.95);
-      lay('rescue.arc', 0.24, 1.45, 0.9);
+      // The snap peaks 506 ms into its take, on the frame the light and the pressure wave arrive.
+      if (clips['rescue.cable']?.approved) lay('rescue.cable', hit - 0.506);
+      if (clips['rescue.arc']?.approved) lay('rescue.arc', 0, 1.2, 1.1);
+      else {
+        lay('rescue.arc', 0, 0.95);
+        lay('rescue.arc', 0.24, 1.45, 0.9);
+      }
       tone(0, hit, 0.113, 145, 0.5, 5, -78);
       air(0, hit, 0.1, 1900, 1.1, 0.485, 6);
       // The hull goes, then a second low wall collapse, and the ears ring.
@@ -188,6 +209,11 @@ export function printRescue(name: Print, clips: Clips = {}): Float32Array<ArrayB
       air(0.24, 2.76, 0.005, 460, 1.1, 0.29, 0.82);
       fabric(1.41, 0.54, 0.25);
       break;
+  }
+  // The longer contacts can cross the pose boundary. Fade their last 16 ms without moving any onset.
+  if (name === 'lift' || name === 'lower' || name === 'scatter') {
+    const tail = Math.round(0.016 * rescueRate);
+    for (let i = 0; i < tail; i++) wave[wave.length - 1 - i]! *= i / tail;
   }
   return wave;
 }

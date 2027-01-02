@@ -12,7 +12,7 @@ function room() {
   Object.assign(setup.context, {
     createBuffer(_channels: number, length: number, rate: number) {
       const wave = new Float32Array(length);
-      return { duration: length / rate, getChannelData: () => wave };
+      return { duration: length / rate, sampleRate: rate, getChannelData: () => wave };
     },
   });
   return setup;
@@ -160,8 +160,10 @@ test('a recording is laid at its contact, at its own rate, and one that never lo
   );
   assert.ok(Math.abs(added[Math.round(0.6 * rescueRate)]! - 0.3 * 0.6) < 1e-4);
   const { audio, load } = room();
-  const found = await rescueClips(audio, (name) =>
-    name === 'freesound/rescue.arc' ? Promise.reject(Error('offline')) : load(name),
+  const found = await rescueClips(
+    audio,
+    (name) => (name === 'freesound/rescue.arc' ? Promise.reject(Error('offline')) : load(name)),
+    { buffer: () => Promise.resolve(undefined) },
   );
   assert.deepEqual(Object.keys(found).sort(), [
     'body.buckle',
@@ -171,4 +173,54 @@ test('a recording is laid at its contact, at its own rate, and one that never lo
     'rescue.cable',
     'rescue.debris',
   ]);
+});
+
+test('the six approved bay contacts load from the bank while the original breath stays separate', async () => {
+  const { audio, load, files } = room();
+  const requests: string[] = [];
+  const buffer = audio.createBuffer(1, 48_000, 48_000);
+  buffer.getChannelData(0).fill(0.05);
+  const approved = await rescueClips(audio, load, {
+    buffer(name) {
+      requests.push(name);
+      return Promise.resolve({ buffer, rate: 1, gain: 1 });
+    },
+  });
+  assert.deepEqual(requests.sort(), [
+    'sfx/body.buckle',
+    'sfx/body.knee',
+    'sfx/rescue.arc',
+    'sfx/rescue.blast',
+    'sfx/rescue.cable',
+    'sfx/rescue.debris',
+  ]);
+  assert.deepEqual(files, ['freesound/dialogue.breath']);
+  const release = { 'rescue.cable': approved['rescue.cable']! };
+  assert.deepEqual(printRescue('wire', release), printRescue('wire'), 'the cable release must never loop');
+  const hit = printRescue('blast', release);
+  const before = printRescue('blast');
+  const cable = hit.map((sample, i) => sample - before[i]!);
+  assert.equal(
+    cable.findIndex((sample) => sample !== 0),
+    Math.round(0.014 * rescueRate),
+  );
+  assert.ok(energy(cable, 0.5, 0.6) > 0, 'the release is part of the breach');
+  assert.equal(energy(cable, 1.1, 3.6), 0);
+  const lift = printRescue('lift', approved);
+  assert.equal(lift.at(-1), 0, 'the final knee landing decays before the carry takes over');
+});
+
+test('a missing cable release alone falls back to the old wire bed and cannot replay it at the breach', async () => {
+  const { audio, load, files } = room();
+  const buffer = audio.createBuffer(1, 48_000, 48_000);
+  const found = await rescueClips(audio, load, {
+    buffer(name) {
+      if (name === 'sfx/rescue.cable') return Promise.reject(Error('offline'));
+      return Promise.resolve({ buffer, rate: 1, gain: 1 });
+    },
+  });
+  assert.deepEqual(files.sort(), ['freesound/dialogue.breath', 'freesound/rescue.cable']);
+  const fallback = { 'rescue.cable': found['rescue.cable']! };
+  assert.ok(energy(printRescue('wire', fallback), 0, 0.02) > 0);
+  assert.deepEqual(printRescue('blast', fallback), printRescue('blast'));
 });

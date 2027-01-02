@@ -4,6 +4,7 @@
 import { fullHealth } from '../platform/fieldSoldier.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { injury } from '../platform/portrait/portraitMood.ts';
+import { shrikeBeats } from '../mission/hostiles/shrikeFlight.ts';
 import { rifleTravel } from '../mission/hostiles/soldierIssue.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
 import { crossesCue, hollowCues } from '../mission/hollowCues.ts';
@@ -74,6 +75,11 @@ class Nearest {
   sound(place: Place): void {
     for (const [voice, [, foe, half]] of this.makers) place(voice, foe.x, foe.z, half);
   }
+}
+
+// A take contains several wingbeats. Leave air between them, even for a nearby hovering Shrike.
+function wingPass(foe: MissionEnemy): number {
+  return Math.floor(shrikeBeats(foe.t, foe.id) / 6);
 }
 
 export class MomentTrack {
@@ -150,7 +156,18 @@ export class MomentTrack {
     for (const foe of army) {
       const key = friendly ? -1 - foe.id : foe.id;
       const was = last.get(foe.id);
-      // The room voices Flickers and Shrikes. Neither leaves footfalls.
+      // The room sends the attack and stun. Wingbeats follow the same clock as the flight cels.
+      const flight = foe.shrike?.phase;
+      if (
+        (flight === 'cruise' || flight === 'recover') &&
+        was?.shrike &&
+        was.t >= 0 &&
+        foe.hp > 0 &&
+        was.hp > 0 &&
+        !(foe.hurt > 0) &&
+        wingPass(foe) > wingPass(was)
+      )
+        nearest.add('shrike.wing', foe, 6);
       const feet = FEET[foe.kind];
       if (!feet || !was || foe.hp <= 0 || foe.t < 0 || foe.flicker || foe.shrike) {
         this.walked.delete(key);

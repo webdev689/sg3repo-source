@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sfxFixture } from './sfxFixture.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { UtilitySound, utilityTake } from './utilitySound.ts';
@@ -9,7 +10,7 @@ test('the tool starts once, runs in a loop until it stops, and its stop fades in
   const dry = audio.createGain();
   const sound = new UtilitySound(audio, { dry }, load);
   await Promise.all([sound.prepare('repairTool'), sound.trigger('start'), sound.trigger('start')]);
-  assert.deepEqual(files, ['freesound/utility.start', 'freesound/utility.stop']);
+  assert.deepEqual(files, ['sfx-01/bank', 'freesound/utility.start', 'freesound/utility.stop']);
   context.currentTime += 0.35;
   await sound.trigger('stop');
   await sound.trigger('stop');
@@ -62,7 +63,8 @@ test('the crate waits for each event, drops stale sounds and only reloads missin
   await sound.trigger('supply');
   context.currentTime += 0.68;
   await sound.trigger('ready');
-  assert.equal(files.length, 3);
+  assert.equal(files.filter((file) => file === 'sfx-01/bank').length, 1);
+  assert.equal(files.length, 4);
   assert.deepEqual(
     voices.map((voice) => voice.buffer!.file),
     ['mission/utility/unclip', 'mission/utility/supply', 'mission/utility/ready'],
@@ -106,4 +108,30 @@ test('mission cuts and pauses silence both loaded and delayed utility cues, even
   const motors = played('freesound/utility.start');
   assert.equal(motors.length, 2);
   assert.ok(motors.every((motor) => motor.stopTime));
+});
+
+test('the selected tool loop, release and crate cues share one bank and one decode per cue', async () => {
+  const { audio, voices, context, labels, decoded } = studio();
+  const cues = ['start', 'stop', 'unclip', 'supply', 'ready'] as const;
+  labels[42] = 'selected';
+  const asked: string[] = [];
+  const sound = new UtilitySound(audio, { dry: audio.createGain() }, (file) => {
+    asked.push(file);
+    return Promise.resolve(sfxFixture(...cues.map((name) => 'utility.' + name)));
+  });
+  await Promise.all([sound.prepare('repairTool'), sound.prepare('ammoCrate'), sound.trigger('start')]);
+  for (const name of ['stop', 'unclip', 'supply', 'ready'] as const) {
+    context.currentTime += 0.37;
+    await sound.trigger(name);
+  }
+  assert.deepEqual(asked, ['sfx-01/bank']);
+  assert.deepEqual(
+    decoded,
+    cues.map(() => 'selected'),
+  );
+  assert.deepEqual(
+    voices.map(({ buffer, loop }) => [buffer?.file, loop]),
+    cues.map((name) => ['selected', name === 'start']),
+  );
+  assert.ok(voices[0]!.stopTime);
 });

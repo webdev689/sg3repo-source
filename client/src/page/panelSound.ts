@@ -3,6 +3,7 @@
 import type { ArtName } from '../platform/art.ts';
 import { soundOf } from '../platform/soundSheet.ts';
 import { type LoadAudio, fetchAudio } from './audioBank.ts';
+import { localTakes } from './sfx.ts';
 import { effectGain } from './soundMeasure.ts';
 
 export type PanelCue = 'menu.move' | 'menu.open' | 'menu.close' | 'menu.wear' | 'court.buy' | 'court.refuse';
@@ -18,7 +19,7 @@ type Context = Pick<
 
 export class PanelSound {
   private audio: Context | null = null;
-  private readonly takes = new Map<PanelCue, Promise<AudioBuffer>>();
+  private readonly take = localTakes();
   private playing = 0;
   private last = -Infinity;
   private readonly make: () => Context;
@@ -40,20 +41,17 @@ export class PanelSound {
       return;
     }
     const audio = this.audio;
-    let take = this.takes.get(cue);
-    if (!take) {
-      take = this.load(`freesound/${soundOf(cue).recording}` as ArtName).then((bytes) => audio.decodeAudioData(bytes));
-      this.takes.set(cue, take);
-      take.catch(() => this.takes.delete(cue));
-    }
-    void take
-      .then(async (buffer) => {
+    void this.take(audio, this.load, cue, async () =>
+      audio.decodeAudioData(await this.load(`freesound/${soundOf(cue).recording}` as ArtName)),
+    )
+      .then(async (sample) => {
+        if (this.audio !== audio) return;
         await audio.resume();
         if (this.audio !== audio || this.clock() - asked > LATE_MS) return this.rest();
         const source = audio.createBufferSource();
         const level = audio.createGain();
-        source.buffer = buffer;
-        level.gain.value = effectGain(cue, { buffer, gain: 1 }) * volume;
+        source.buffer = sample.buffer;
+        level.gain.value = effectGain(cue, sample) * volume;
         source.connect(level).connect(audio.destination);
         this.playing++;
         source.onended = () => {
