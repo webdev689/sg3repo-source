@@ -482,3 +482,32 @@ test('the register may answer a plain read that nothing changed since the revisi
   pulse = { pulse: true, revision: 5, positions: {} };
   await assert.rejects(link.unions({ slot: 1, revision: 4 }), /out of reach/);
 });
+
+test('only a saved sign-in’s first successful run ticket starts a fresh deck', async () => {
+  const store = memoryStore(new Map([['session@' + ORIGIN, token('a')]]));
+  const bodies: unknown[] = [];
+  const ask = ((url: string, init: RequestInit) => {
+    if (url.endsWith('/v1/login')) return Promise.resolve(Response.json({ token: token('b') }));
+    assert.ok(typeof init.body === 'string');
+    bodies.push(JSON.parse(init.body));
+    return Promise.resolve(
+      bodies.length === 2 ? new Response(null, { status: 503 }) : Response.json({ ticket: 'ticket', room: 'test' }),
+    );
+  }) as typeof fetch;
+  const link = new AccountLink(ORIGIN, store, ask);
+  await link.ticket('court');
+  await assert.rejects(link.ticket('run'), SignInDown);
+  await link.ticket('run');
+  await link.ticket('run', 1);
+  await new AccountLink(ORIGIN, store, ask).ticket('run');
+  assert.equal(await link.signIn('Kestrel', 'a long password'), null);
+  await link.ticket('run');
+  assert.deepEqual(bodies, [
+    { room: 'court', slot: 0 },
+    { room: 'run', slot: 0, fresh: true },
+    { room: 'run', slot: 0, fresh: true },
+    { room: 'run', slot: 1 },
+    { room: 'run', slot: 0, fresh: true },
+    { room: 'run', slot: 0 },
+  ]);
+});

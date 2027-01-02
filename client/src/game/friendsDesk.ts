@@ -3,14 +3,16 @@
 // player can answer it, then is shown once.
 import type { SocialLink, Ties } from '../net/socialLink.ts';
 import type { Choice, MenuSaid, Paused } from '../platform/messages.ts';
-import { inCompany, type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
+import { canReadService, inCompany, type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { accountsFailed } from './accountDesk.ts';
+import { pilotDisplays } from './pilotTraffic.ts';
 
 /** `place` with the player's `ties` over it: those there marked with theirs, and the Friends column filled, first by
  *  the Company, then requests. A friend in the city can be joined where the player may go there (`visits`). */
-export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean): SocialSnapshot {
+export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boolean, showBoard = true): SocialSnapshot {
   if (!ties) return place;
-  if (ties.username === null) return { ...place, account: 'guest', ...(ties.watch && { watch: ties.watch }) };
+  const pilots = ties.watch && { watch: ties.watch, pilotDisplays: pilotDisplays(ties.watch) };
+  if (ties.username === null) return { ...place, account: 'guest', ...pilots };
   const { company, friends, asking, asked, invites, invited, blocked } = ties;
   const known = new Map([...(company?.members ?? []), ...friends].map((friend) => [friend.name, friend]));
   const tie = (name: string) => ({
@@ -49,8 +51,8 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
   return {
     ...place,
     account: 'named',
-    ...(ties.watch && { watch: ties.watch }),
-    ...(city && { departures, postedBy: ties.username }),
+    ...pilots,
+    ...(city && showBoard && { departures, postedBy: ties.username }),
     leads: company?.leader === ties.username,
     game: place.game.map((player) => {
       if (player.id[0] !== '@') return player;
@@ -91,10 +93,12 @@ export class FriendsDesk {
   /** Who is in the place the menu was opened in, and the ties last laid over them. */
   private place: SocialSnapshot | null = null;
   private last = '';
+  private displays: SocialSnapshot['pilotDisplays'];
   private ties: Ties | null = null;
   private news: string[] = [];
   private open = false;
   private finder = false;
+  private inspecting = '';
 
   constructor(link: SocialLink, out: FriendsOut) {
     [this.link, this.out] = [link, out];
@@ -104,6 +108,7 @@ export class FriendsDesk {
   opens(menu: Paused): Paused {
     if (menu.context === undefined || menu.context === 'intro') return menu;
     this.finder = !!menu.terminal;
+    this.inspecting = '';
     const browse = menu.context === 'city' || this.finder;
     this.link.watchCourt(browse);
     if (!browse) this.link.read();
@@ -117,10 +122,13 @@ export class FriendsDesk {
    *  city as `court` has them. Where one could be opened (`can`), news is shown once. */
   frame(menu: 'open' | 'can' | 'cannot', court: SocialSnapshot | null): void {
     this.open = menu === 'open';
+    const here = court ?? this.place;
+    if (!this.open || (this.inspecting && !here?.game.some((member) => member.id === this.inspecting)))
+      this.inspecting = '';
     const recruiting = this.link.recruiting;
     this.link.watchCourt(
       this.open
-        ? this.finder || (court ?? this.place)?.place === 'space'
+        ? this.finder || here?.place === 'space' || (here?.place === 'orbit' && !!this.inspecting)
         : recruiting && !!court && court.place !== 'mission',
       this.open,
     );
@@ -153,9 +161,18 @@ export class FriendsDesk {
   }
 
   private async answer({ ask, action, id }: Extract<Choice, { kind: 'social' }>): Promise<void> {
-    const name = action === 'watch' ? id : id.slice(1);
+    const name = action === 'watch' ? id : action === 'leave' ? '' : id.slice(1);
     let refused: string | null = null;
-    if (action !== 'join') refused = await this.link.ask(action, name).catch(accountsFailed);
+    if (action === 'inspect') {
+      const here = this.place && withTies(this.place, this.link.ties, false);
+      if (id && (!this.open || !here || !canReadService(here, id))) refused = 'Player is no longer here.';
+      this.inspecting = refused ? '' : id;
+      // Outside the terminal, subscribe to the orbit copy only while reading the card.
+      if (this.inspecting && here?.place === 'orbit' && !this.finder) this.link.watchCourt(true, true, true);
+      const result = await this.link.ask('inspect', this.inspecting.slice(1)).catch(accountsFailed);
+      refused ??= result;
+    } else if (action === 'leave' && (!this.open || id !== this.place?.selfId)) refused = 'Select your own card.';
+    else if (action !== 'join') refused = await this.link.ask(action, name).catch(accountsFailed);
     else if (this.out.canVisit()) this.out.visit(name);
     else refused = 'Board your vessel at Raum first.';
     // The tab hears how things stand now before it says the ask is done.
@@ -168,8 +185,12 @@ export class FriendsDesk {
     if (!this.place) return null;
     const visits = this.out.canVisit();
     const key = JSON.stringify([this.place, visits]);
-    if (key === this.last) return null;
+    const watch = this.link.ties?.watch;
+    const displays = watch && pilotDisplays(watch);
+    if (key === this.last && displays === this.displays) return null;
+    this.displays = displays;
     this.last = key;
-    return withTies(this.place, this.link.ties, visits);
+    // The record uses the terminal's attendance check. Keep orbit listings at the terminal.
+    return withTies(this.place, this.link.ties, visits, this.place.place !== 'orbit' || this.finder);
   }
 }

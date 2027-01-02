@@ -8,6 +8,10 @@ import type { Board, PublicService } from '../../shared/rooms/departures.ts';
 import { accounts } from './accountsForTests.ts';
 import { stay } from './places.ts';
 import { deleteSave } from './saves.ts';
+import { act, register } from '../../shared/union/registry.ts';
+import { pagesFor, snapshot } from './unionStore.ts';
+import type { Db } from './database.ts';
+import { service } from './departures.ts';
 
 async function square() {
   const api = accounts();
@@ -298,4 +302,238 @@ test('upgrading a populated Court retains eligible posts, applicants and deletio
   } finally {
     sqlite.close();
   }
+});
+
+test('Inspect reads the selected slot’s outfit and insignia from its own Union handle, even for identical callsigns', async () => {
+  const { database, ada, ben, arrive, clock } = await square();
+  const world = await snapshot(database, clock.now);
+  const { state } = world;
+  const look = { face: 3, skin: 2, hair: 4, color: 1, beard: 3, headset: 1, outfit: 6 };
+  const sigil = { base: 2, mark: 1, tint: 3, accent: 1, frame: 2, metal: 0, pattern: 1 };
+  const alias = 'Mercer';
+  const { crew } = crewOf(1, alias);
+  const hull = { vessel: 'Bright Star', modules: 53, livery: 47 };
+  for (const slot of [1, 0]) {
+    const id = 'private-handle-' + slot;
+    const game = savedGame(slot);
+    const save = {
+      alias,
+      pledge: 'Jovian',
+      look: { ...look, face: slot ? 3 : 0, private: 'secret' },
+      intro: { ...hull, vessel: slot ? hull.vessel : 'Other Ship', seed: 9000 + slot },
+      haul: { bank: { credits: 500 } },
+    };
+    await database.batch([
+      database
+        .prepare('INSERT INTO saves VALUES (?1,?2,?3,?4)')
+        .bind(ada.account, game, JSON.stringify(save), clock.now + (slot ? 0 : 1000)),
+      database.prepare('INSERT INTO crews VALUES (?1,?2,?3)').bind(ada.account, game, JSON.stringify(crew())),
+      database
+        .prepare('INSERT INTO union_handles(account_id,game,actor) VALUES (?1,?2,?3)')
+        .bind(ada.account, game, id),
+    ]);
+    const member = register(state, { id, name: alias, foundry: 'Jovian', ai: false, credits: 500 });
+    act(state, id, { type: 'apply' });
+    act(state, id, { type: 'found', name: slot ? 'Blue Haven' : 'Rogue Band', tag: slot ? 'BLUE' : 'BAND', sigil });
+    member.owned = { outfit: 1, insignia: 1 };
+    act(state, id, { type: 'equip', item: slot ? 'outfit' : 'insignia' });
+  }
+  const publish = (stamp: string) =>
+    database.batch([
+      database.prepare('UPDATE union_clock SET stamp=?1,revision=revision+1').bind(stamp),
+      ...pagesFor(database, world, stamp),
+    ]);
+  await publish('first');
+  await arrive();
+  const card = (await ben.look('Ada')).inspected!;
+  const expected = {
+    alias,
+    foundry: 'Jovian',
+    ...hull,
+    look: { ...look, officer: false },
+    union: { name: 'Blue Haven', tag: 'BLUE', sigil, rank: 'Leader', outfit: true, insignia: false },
+  };
+  assert.deepEqual(card.commander, expected);
+  assert.equal(card.kit?.weapon, 'Horizon');
+  assert.doesNotMatch(
+    JSON.stringify(card),
+    /secret|private-handle|credits|seed|serial|owner|account|roster|owned|BAND|Other Ship/,
+  );
+  assert.equal(JSON.stringify(card).includes(ada.account), false);
+  assert.equal((await ada.look('Ada')).inspected, null);
+  const pages: number[] = [];
+  const binding: Db = {
+    prepare: (sql) => database.prepare(sql),
+    async batch<Row>(statements: Parameters<Db['batch']>[0]) {
+      const answer = await database.batch<Row>(statements);
+      pages.push(answer[1]!.results.length);
+      return answer;
+    },
+  };
+  const inspect = () => service(binding, ben.account, 'Ada', clock.now);
+  assert.deepEqual((await inspect())?.commander, expected);
+  assert.deepEqual((await inspect())?.commander, expected);
+  assert.deepEqual(pages, [1, 0], 'a different binding reads its own register only once per stamp');
+  const newSigil = { ...sigil, mark: 3 };
+  act(state, 'private-handle-1', { type: 'sigil', sigil: newSigil });
+  act(state, 'private-handle-1', { type: 'equip', item: 'insignia' });
+  act(state, 'private-handle-1', { type: 'equip', item: 'outfit' });
+  register(state, { id: 'peer', name: alias, foundry: 'Jovian', ai: false, credits: 0 });
+  act(state, 'private-handle-1', { type: 'invite', id: 'peer' });
+  act(state, 'peer', { type: 'accept', tag: 'BLUE' });
+  act(state, 'private-handle-1', { type: 'transfer', id: 'peer' });
+  await publish('changed');
+  const changed = { ...expected.union, rank: 'Officer', outfit: false, insignia: true, sigil: newSigil };
+  assert.deepEqual((await ben.look('Ada')).inspected?.commander?.union, changed);
+  assert.deepEqual((await inspect())?.commander?.union, changed);
+  assert.equal(pages.at(-1), 1, 'the new revision invalidates the projection');
+  ada.place.slot = 0;
+  await arrive();
+  assert.equal((await ben.look('Ada')).inspected?.commander?.union?.tag, 'BAND');
+  assert.equal((await ben.look('Ada')).inspected?.commander?.vessel, 'Other Ship');
+  assert.equal((await inspect())?.commander?.union?.tag, 'BAND');
+  assert.equal(pages.at(-1), 0, 'a second handle in the same revision uses its own entry');
+  await ben.ask('block', 'Ada');
+  assert.equal(await inspect(), null, 'a warm roll never authorizes a blocked player');
+  await ben.ask('unblock', 'Ada');
+  await database.batch([
+    database.prepare("UPDATE union_clock SET stamp='damaged',revision=revision+1"),
+    database.prepare("UPDATE union_pages SET body='broken'"),
+  ]);
+  const damaged = (await ben.look('Ada')).inspected!;
+  assert.equal(damaged.commander?.union, undefined);
+  assert.equal(damaged.commander?.look?.face, 0);
+  assert.equal(damaged.kit?.weapon, 'Horizon');
+  await ben.ask('block', 'Ada');
+  assert.equal((await ben.look('Ada')).inspected, null);
+});
+
+test('a public look survives a missing crew, filtered hull or damaged roster without inventing service totals', async () => {
+  const { database, ada, ben, arrive, clock } = await square();
+  const game = savedGame(1);
+  const look = { face: 0, skin: 1, hair: 5, color: 2, beard: 2, headset: 0, outfit: 3 };
+  const save = { alias: 'Admin', pledge: 'Crimson', look, intro: { vessel: 'Moderator', seed: 5 } };
+  await database
+    .prepare('INSERT INTO saves VALUES (?1,?2,?3,?4)')
+    .bind(ada.account, game, JSON.stringify(save), clock.now)
+    .run();
+  await arrive();
+  const expected = {
+    name: 'Ada',
+    faction: 'Crimson Foundry',
+    recordUnavailable: true,
+    commander: {
+      alias: 'Commander',
+      foundry: 'Crimson',
+      vessel: '',
+      livery: -1,
+      modules: 0,
+      union: null,
+      look: { ...look, officer: false, outfit: 2 },
+    },
+  };
+  assert.deepEqual((await ben.look('Ada')).inspected, expected);
+  await database.prepare("INSERT INTO crews VALUES (?1,?2,'broken')").bind(ada.account, game).run();
+  assert.deepEqual((await ben.look('Ada')).inspected, expected);
+  await database
+    .prepare('UPDATE crews SET body=?1')
+    .bind(JSON.stringify(crewOf(1, 'Admin').crew()))
+    .run();
+  assert.deepEqual(
+    (await ben.look('Ada')).inspected,
+    expected,
+    'a conflicting crew faction cannot supply totals or gear',
+  );
+  await database
+    .prepare('UPDATE saves SET body=?1')
+    .bind(JSON.stringify({ ...save, cleared: true, intro: undefined }))
+    .run();
+  assert.equal((await ben.look('Ada')).inspected?.commander?.vessel, 'Iron Vow');
+  await database
+    .prepare('UPDATE saves SET body=?1')
+    .bind(JSON.stringify({ ...save, look: { face: 42 } }))
+    .run();
+  assert.equal((await ben.look('Ada')).inspected?.commander?.look, undefined);
+  await database
+    .prepare('UPDATE saves SET body=?1')
+    .bind(JSON.stringify({ ...save, pledge: 'constructor' }))
+    .run();
+  assert.equal((await ben.look('Ada')).inspected, null);
+});
+
+test('a Court seat overrides an older orbit slot and a departed peer cannot still be inspected', async () => {
+  const { database, ada, ben, cat, arrive, clock } = await square();
+  for (const slot of [0, 1]) {
+    const save = { alias: slot ? 'Court' : 'Orbit', pledge: 'Saturnian', intro: { vessel: 'Light Star' } };
+    await database
+      .prepare('INSERT INTO saves VALUES (?1,?2,?3,?4)')
+      .bind(ada.account, savedGame(slot), JSON.stringify(save), clock.now)
+      .run();
+  }
+  for (const { account } of [ada, ben, cat])
+    await database
+      .prepare(
+        `INSERT INTO orbits(account_id,ship,planet,copy,place,callsign,vessel,livery,slot,until)
+    VALUES (?1,?1,'Raum',?2,0,'Orbit','Other Ship',0,0,?3)`,
+      )
+      .bind(account, Number(account === cat.account), clock.now + 100000)
+      .run();
+  assert.equal((await ben.look('Ada')).inspected?.commander?.alias, 'Orbit');
+  assert.equal((await cat.look('Ada')).inspected, null);
+  await arrive(1, [ada.place]);
+  assert.equal((await ben.look('Ada')).inspected, null);
+  await arrive();
+  assert.equal((await ben.look('Ada')).inspected?.commander?.alias, 'Court');
+  await deleteSave(database, ada.account, savedGame(1));
+  assert.equal((await ben.look('Ada')).inspected, null);
+});
+
+test('only cleared returning commanders can show their appearance before pledging to a foundry', async () => {
+  const { database, ada, ben, arrive, clock } = await square();
+  const game = savedGame(1);
+  const alias = 'Vale';
+  const look = { face: 1, skin: 2, hair: 3, color: 4, beard: 1, headset: 0, outfit: 4 };
+  const base = { version: 3, save: 'orbit', cleared: true, alias, look };
+  const write = (extra: object) =>
+    database
+      .prepare('INSERT INTO saves VALUES (?1,?2,?3,?4) ON CONFLICT(account_id,game) DO UPDATE SET body=excluded.body')
+      .bind(ada.account, game, JSON.stringify({ ...base, ...extra }), clock.now)
+      .run();
+  const expected = {
+    name: 'Ada',
+    faction: 'Unpledged',
+    recordUnavailable: true,
+    commander: {
+      alias,
+      look: { ...look, officer: false },
+      foundry: null,
+      union: null,
+      vessel: 'Iron Vow',
+      livery: -1,
+      modules: 0,
+    },
+  };
+  await arrive();
+  for (const extra of [
+    { cleared: false },
+    { cleared: 1 },
+    { cleared: false, pledge: null },
+    { pledge: 'Unknown' },
+    { pledge: '' },
+  ]) {
+    await write(extra);
+    assert.equal((await ben.look('Ada')).inspected, null);
+  }
+  await write({});
+  assert.deepEqual((await ben.look('Ada')).inspected, expected);
+  await write({ pledge: null });
+  await database
+    .prepare('INSERT INTO crews VALUES (?1,?2,?3)')
+    .bind(ada.account, game, JSON.stringify(crewOf(1, alias).crew()))
+    .run();
+  assert.deepEqual((await ben.look('Ada')).inspected, expected, 'a stale crew cannot pledge for a returning commander');
+  await write({ pledge: 'Jovian' });
+  const card = (await ben.look('Ada')).inspected;
+  assert.equal(card?.commander?.foundry, 'Jovian');
+  assert.equal(card?.kit?.weapon, 'Horizon');
 });

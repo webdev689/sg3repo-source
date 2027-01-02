@@ -1,3 +1,4 @@
+import { lifeOf, type Life } from './commandLife.ts';
 import { inclination } from './commandAcademy.ts';
 import { custom, sameUnion } from './commandSociety.ts';
 import { readProcedure, study, teachPeer } from './commandLearning.ts';
@@ -12,6 +13,10 @@ interface Bond {
   respect: number;
   resentment: number;
   affinity: number;
+  // One bit per milestone in this surviving bond. Neither recovery nor
+  // another disagreement can recount the same friendship every hour.
+  milestones?: number;
+  defeats?: number;
 }
 
 const significance = {
@@ -37,6 +42,7 @@ interface Story {
 }
 
 export interface SocialLife {
+  life?: Life;
   peers: Bond[];
   stories: Story[];
   landmark?: Story;
@@ -94,6 +100,19 @@ function recall(person: Temper, event: Story) {
 
 export function agePeers(record: RecordOfService, hour: number, canFlyWith?: (id: number) => boolean) {
   const person = record.temper!;
+  if (person.life) {
+    for (const peer of person.peers) {
+      const old = peer.milestones ?? 0;
+      if (peer.trust >= 63 && peer.affinity >= 58 && peer.resentment < 20 && !(old & 1)) {
+        person.life.friends = (person.life.friends ?? 0) + 1;
+        peer.milestones = old | 1;
+      }
+      if (peer.resentment >= 32 && !(old & 2)) {
+        person.life.conflicts = (person.life.conflicts ?? 0) + 1;
+        peer.milestones = old | 2;
+      }
+    }
+  }
   if (person.landmark && hour - person.landmark.at > 24 * 180) delete person.landmark;
   if (person.flight && hour > person.flight.until) delete person.flight;
   if (person.heard && hour - person.heard.story.at > 72) delete person.heard;
@@ -232,18 +251,28 @@ function prefer(record: RecordOfService, other: number) {
   record.trust = mate ? Math.max(0, Math.min(12, Math.round((mate.trust - mate.resentment - 50) / 4))) : 0;
 }
 
-export function debrief(records: RecordOfService[], index: number, other: number, hour: number) {
+export function debrief(records: RecordOfService[], index: number, other: number, hour: number, accompanying = false) {
   const record = records[index]!;
   const mate = records[other]!;
   const person = record.temper!;
+  lifeOf(index, record);
   const peer = bond(person, other, hour);
   const success = record.losses === 0 && mate.losses === 0;
   const stoodBy = person.loyalty >= 65;
-  if (success) adjust(peer, 9, 5, -10, 6);
-  else if (stoodBy) adjust(peer, 1, 0, 1, 2);
-  else adjust(peer, -8, -6, 13, -4);
-  person.loyalty = rating(person.loyalty + (success ? 2 : stoodBy ? 0 : -3));
-  person.warmth = rating(person.warmth + (success ? 2 : -2));
+  // Even loyal friends grow cautious after repeated defeats. A soldier
+  // cannot get the same mood boost three times on a four-person drop.
+  if (success) {
+    delete peer.defeats;
+    adjust(peer, 9, 5, -10, 6);
+  } else {
+    peer.defeats = Math.min(4, (peer.defeats ?? 0) + 1);
+    if (stoodBy && peer.defeats === 1) adjust(peer, 1, 0, 1, 2);
+    else adjust(peer, -6 - peer.defeats * 2, -6, 9 + 4 * peer.defeats, -4 - peer.defeats);
+  }
+  if (!accompanying) {
+    person.loyalty = rating(person.loyalty + (success ? 2 : stoodBy ? 0 : -3));
+    person.warmth = rating(person.warmth + (success ? 2 : -2));
+  }
   recall(person, { at: hour, kind: success ? 'won' : 'lost', id: other, site: record.front.split('/')[0]! });
   if (person.flight?.id === other) delete person.flight;
   prefer(record, other);

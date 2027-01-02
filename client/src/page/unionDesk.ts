@@ -45,6 +45,7 @@ export class Desk {
   name = '';
   tag = '';
   query = '';
+  inspectedMember = '';
   pledge = '';
   sigil: Sigil = firstSigil;
   layer = 0;
@@ -153,6 +154,7 @@ export class Desk {
     this.confirm = undefined;
     this.page = 0;
     this.query = '';
+    this.inspectedMember = '';
     this.filter = 'All';
     this.held = false;
     this.notice = '';

@@ -1,8 +1,9 @@
 // A pilot notices the kit of the crews they actually fly with. Repeating one
 // report never creates a crowd. No account, serial, chat or private order is copied.
+import { ageModels, type Loadouts, nextModel, passModel, rememberModel, specialistNotes } from './commandMeta.ts';
 import { FOUNDRY_MODELS, type Foundry } from '../../shared/armory.ts';
 import { describeSteps, matchesPlan, validPlan } from '../../shared/commandPlan.ts';
-import { PILOT_LIMIT } from '../../shared/commanders.ts';
+import { PILOT_LIMIT, type Pilot } from '../../shared/commanders.ts';
 import { itemName, skins } from '../../shared/crew/cargo.ts';
 import { outfits } from '../../shared/crew/marketStock.ts';
 import { presets } from '../../shared/crew/marketBanners.ts';
@@ -16,6 +17,7 @@ type Seen = [source: number, hour: number, model: number, coat: number, glyph: n
 type Route = [team: number, planet: string, visits: number, hour: number, meeting: number];
 export interface Scene {
   seen: Seen[];
+  meta?: Loadouts;
   route?: Route;
 }
 const week = 24 * 7;
@@ -131,7 +133,7 @@ export function noticeFlight(
 ) {
   if (
     !group.every((id) => known(id) && records[id]) ||
-    group.length < 2 ||
+    group.length < 1 ||
     group.length > 4 ||
     group.length !== issued.length ||
     new Set(group).size !== group.length
@@ -153,6 +155,8 @@ export function noticeFlight(
     })
   )
     return;
+  for (const [index, id] of group.entries()) rememberModel(records[id]!, hour, issued[index]!);
+  if (group.length === 1) return;
   const observations = group.map((id, index): Seen => {
     const row = records[id]!;
     const gun = issued[index]!.gun!;
@@ -176,6 +180,7 @@ export function noticeFlight(
       if (source === id || !allowed(row, source) || !allowed(mate, id)) continue;
       // Equipment is visible to the flight. Sharing a drill needs the same
       // mutual trust as a personal lesson, even when the plan is popular.
+      passModel(id, row, source, mate, hour);
       const sighting: Seen = [...item];
       if (item[6] && (!trusts(row, source, hour) || !trusts(mate, id, hour))) sighting[6] = 0;
       shared.push(sighting);
@@ -200,13 +205,14 @@ export function watchTrends(
       continue;
     }
     const scene = row.scene;
-    const current = (other: number) => records[other] && records[other].retired === undefined;
+    const current = (other: number) => !!records[other] && records[other].retired === undefined;
     scene.seen = sightings(row, hour).filter(([other]) => other !== id && current(other));
     if (scene.route) {
       const partners = members(scene.route[0]);
       if (hour - scene.route[3] > week * 3 || !partners.includes(id) || !partners.every(current)) delete scene.route;
     }
-    if (!scene.seen.length && !scene.route) delete row.scene;
+    ageModels(row, hour, current);
+    if (!scene.seen.length && !scene.route && !scene.meta) delete row.scene;
   }
   // A debrief between friends from different wings can spread a look across
   // the Union. Both participants must have checked in and recorded the exchange.
@@ -220,13 +226,14 @@ export function watchTrends(
     if (!groupOf(id) || groupOf(id) !== groupOf(event.id)) continue;
     const other = records[event.id]!;
     if (
-      !other.wishes ||
       other.retired !== undefined ||
       !allowed(row, event.id) ||
       !allowed(other, id) ||
       !other.temper?.stories.some((story) => story.id === id && story.at === hour && story.kind === event.kind)
     )
       continue;
+    passModel(id, row, event.id, other, hour);
+    if (!other.wishes) continue;
     const [, , coat, glyph] = other.wishes;
     if (!coat && !glyph) continue;
     const scene = (row.scene ??= { seen: [] });
@@ -268,6 +275,10 @@ export function popular(row: RecordOfService, hour: number) {
   };
 }
 
+export function kitAdvice(row: RecordOfService, hour: number, role: Pilot['role']) {
+  return { fashion: popular(row, hour).frame, ...nextModel(row, hour, role) };
+}
+
 export function trendExercise(record: RecordOfService, hour: number, context: number) {
   const plan = popular(record, hour).drill;
   if (!plan || !matchesPlan(plan, context) || record.research?.pages.some((page) => page[0] === plan)) return;
@@ -283,5 +294,5 @@ export function trends(row: RecordOfService, hour: number, pledge: Foundry) {
   if (glyph) lines.push('I’ve seen the ' + presets[glyph]![0] + ' banner a few times lately.');
   if (finish) lines.push('I’ve seen more than one gun with the ' + itemName(finish) + ' finish.');
   if (drill) lines.push('A couple of crews run the same drill. They ' + describeSteps(drill) + '.');
-  return lines;
+  return lines.concat(specialistNotes(row, hour, pledge));
 }

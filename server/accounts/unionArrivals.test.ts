@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POPULATION } from '../../shared/commanders.ts';
+import { commanderLook } from '../../shared/crew/portrait.ts';
 import type { UnionView } from '../../shared/union/types.ts';
 import { readArchive } from './commandArchive.ts';
+import { identity } from './commandNames.ts';
 import { population, startWatch } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
 import { sqliteForTests } from './sqliteForTests.ts';
@@ -77,4 +79,14 @@ test('a pilot who joined the register after the page read the watch is left as t
   await manifest(sqliteForTests(), view, startWatch());
   assert.ok(view.union!.roster[0]!.vessel);
   assert.deepEqual(view.union!.roster[1], { id: 'p' + POPULATION, name: 'Late', ai: true });
+});
+
+test('a pilot in the Union roster wears the same earned coat as their watch contact', async () => {
+  const records = startWatch();
+  const look = commanderLook(identity(0).seed);
+  const outfit = look.outfit === 8 ? 1 : 8;
+  records[0]!.wishes = ['', 0, outfit, 0];
+  const view = { formations: [], union: { roster: [{ id: 'p0', ai: true }] } } as unknown as UnionView;
+  await manifest(sqliteForTests(), view, records);
+  assert.deepEqual(view.union!.roster[0]!.look, { ...look, outfit });
 });

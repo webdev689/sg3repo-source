@@ -98,6 +98,20 @@ export function recognition(raw: string | undefined, seen: number, now: number) 
   let lastSoldier: string | undefined;
   const place = latest && location(latest.region);
   const site = latest && place && assignment(latest.order) ? latest.order + ' at ' + place : undefined;
+  // The pair can recognise a favourite place without identifying an
+  // individual recruit. Equal timestamps count as one visit at most.
+  let routine: string | undefined;
+  if (site && latest) {
+    const visits = notes.filter(
+      (trip) =>
+        trip.at <= now &&
+        now - trip.at < 45 * 24 * HOUR &&
+        trip.region === latest.region &&
+        trip.order === latest.order,
+    );
+    if (new Set(visits.map((trip) => trip.at)).size >= 3)
+      routine = 'We’ve flown ' + site + ' together at least three times.';
+  }
   let highlight: Veteran | undefined;
   let best = -1;
   for (const item of notes) {
@@ -112,9 +126,9 @@ export function recognition(raw: string | undefined, seen: number, now: number) 
     }
   }
   const result = { lastMission: seen, ...(site && { missionSite: site }), ...(lastSoldier && { lastSoldier }) };
-  if (!highlight?.call || !highlight.deed) return { result, bonus: 0 };
+  if (!highlight?.call || !highlight.deed) return { result, bonus: 0, routine };
   const spot = location(highlight.region);
-  if (!spot) return { result, bonus: 0 };
+  if (!spot) return { result, bonus: 0, routine };
   const soldier = highlight.call;
   const saves = notes.filter(
     (entry) =>
@@ -124,5 +138,5 @@ export function recognition(raw: string | undefined, seen: number, now: number) 
       now - entry.at <= 90 * 24 * HOUR,
   );
   const lesson = soldier + lessons[highlight.deed] + ' at ' + spot + '.';
-  return { result: { ...result, soldier, lesson }, bonus: Math.min(8, Math.max(0, saves.length - 1) * 2) };
+  return { result: { ...result, soldier, lesson }, routine, bonus: Math.min(8, Math.max(0, saves.length - 1) * 2) };
 }

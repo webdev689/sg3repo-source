@@ -22,6 +22,8 @@
     "tools/crawl/*.test.ts",
     "tools/deploy",
     "tools/stargrim/academy.ts",
+    "tools/stargrim/month.ts",
+    "tools/stargrim/telemetry.ts",
     "tools/patch-notes",
     "tools/site",
     "tools/freesound",

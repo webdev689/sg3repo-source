@@ -1,3 +1,6 @@
+import type { Paint } from '../platform/inspection.ts';
+import { profilePictures } from './socialControls.ts';
+import { memberDisplay } from './inspectionView.ts';
 import type { UnionChoice, UnionSaid, HullPortrait } from '../platform/union.ts';
 import { updateUnionTags } from '../platform/unionTags.ts';
 import type { Pad } from '../platform/input.ts';
@@ -21,7 +24,6 @@ import { market, equipment } from './unionMarket.ts';
 import { frigate, builder } from './unionFrigate.ts';
 import { arrange, arrangeStyle, draftAt, adjust } from './unionArrange.ts';
 import { unionStyle } from './unionStyle.ts';
-
 const sheets: Record<Tab, (desk: Desk) => string> = {
   Invites: invitations,
   Directory: directory,
@@ -169,7 +171,9 @@ export function unionScreen(
   sound: (cue: PanelCue) => void,
   focus: (active: boolean) => void,
   spatial = true,
+  paint?: Paint,
 ) {
+  const pictures = profilePictures(paint);
   let desk = new Desk();
   let root: HTMLDialogElement | undefined;
   let listeners: AbortController | undefined;
@@ -235,6 +239,9 @@ export function unionScreen(
       patch(content, fresh, patching);
     } else content.innerHTML = output;
     if (desk.view && (desk.tab === 'Equipment' || desk.tab === 'Market')) fitGear(content, desk, coat);
+    const union = desk.view?.union,
+      person = union?.roster.find((row) => row.id === desk.inspectedMember);
+    pictures.show(content, person?.id ?? '', person && union ? memberDisplay(person, union) : undefined);
     const canvas = content.querySelector<HTMLCanvasElement>('[data-paint]');
     if (model && canvas && model.foundry === desk.view?.union?.foundry)
       printHull(canvas, model, Number(canvas.dataset.paint));
@@ -256,6 +263,7 @@ export function unionScreen(
         ? (wasPrompt && same) || button('.uhCancel')
         : same || (fitting ? button('.uhTray button') : (button('nav [aria-pressed=true]') ?? button('.uhQuit')));
       target?.focus({ preventScroll: true });
+      if (trigger?.matches('.uhInspect')) button('.uhMember')?.scrollIntoView({ block: 'nearest' });
       if (changed || changing || wasPrompt !== !!desk.confirm)
         target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -386,6 +394,7 @@ export function unionScreen(
     else if (!said.place || (said.view && !said.view.union)) coat = undefined;
     if (!said.place) {
       if (root) {
+        pictures.clear();
         listeners?.abort();
         listeners = undefined;
         root.removeAttribute('data-fitting');
@@ -524,7 +533,6 @@ export function unionScreen(
     },
   };
 }
-
 // Across a grid, up and down take the tile that stands nearest: a deck has an aisle, a wide tile fills two columns and
 // a short line leaves a gap. With no tile further on, they leave the grid, as Tab always does.
 function traverse(root: HTMLElement, step: number, vertical: boolean, tab = false) {

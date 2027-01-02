@@ -117,7 +117,7 @@ test('online, each join takes a ticket, opens the room in this build, and says h
   const channel = await dial(into, OPTIONS);
   const socket = sockets[0];
   assert.ok(socket);
-  assert.deepEqual(asked, [{ room: RUN, slot: 2 }], 'a ticket for the commander chosen');
+  assert.deepEqual(asked, [{ room: RUN, slot: 2, fresh: true }], 'the first ticket starts a new visit');
   assert.equal(socket.url, `ws://127.0.0.1:8787/room/run-1?v=${PROTOCOL}`);
   assert.equal(socket.binaryType, 'arraybuffer');
   assert.equal(socket.sent.length, 0, 'nothing is sent before the socket opens');
@@ -133,6 +133,9 @@ test('online, each join takes a ticket, opens the room in this build, and says h
   assert.deepEqual(heard, [new Uint8Array([7]), { code: 1006, reason: '' }], 'a close is heard once');
   channel.close();
   assert.equal(socket.closedWith, CLOSES.left.code);
+  const rejoined = await dial(hearing().into, OPTIONS);
+  assert.deepEqual(asked[1], { room: RUN, slot: 2 }, 'a reconnect keeps the current visit');
+  rejoined.close();
 });
 
 test('a channel the game let go hears nothing more', async () => {

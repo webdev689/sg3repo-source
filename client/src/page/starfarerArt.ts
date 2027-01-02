@@ -11,7 +11,7 @@ import { C, painter } from '../platform/portrait/painter.ts';
 import type { Condition } from '../platform/portrait/portraitMood.ts';
 import { rankForService } from '../../../shared/crew/serviceRank.ts';
 import { starfarerLook, factions } from '../../../shared/crew/portrait.ts';
-import { style, type Ramp } from '../../../shared/crew/look.ts';
+import { style, type Config, type Ramp } from '../../../shared/crew/look.ts';
 import { artAt } from '../platform/art.ts';
 import { fetchArt } from '../platform/fetchArt.ts';
 
@@ -146,11 +146,7 @@ async function drawPhoto(canvas: HTMLCanvasElement, soldier: Subject, run: Portr
 }
 
 // The owner has a saved look and no field rank or damage state. `sigil` is on the Union coat they wear over it.
-export async function drawCommanderFace(
-  canvas: HTMLCanvasElement,
-  look: Readonly<Record<string, number>>,
-  sigil?: Sigil,
-) {
+export async function drawCommanderFace(canvas: HTMLCanvasElement, look: NonNullable<Config>, sigil?: Sigil) {
   await load();
   const shown = sigil ? worn(style(look), { outfit: true, headgear: 0, sigil }) : look;
   framePortrait(canvas, { portrait: portrait(shown, 0, false) }, C.gold);

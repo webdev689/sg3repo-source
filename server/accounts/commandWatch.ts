@@ -13,7 +13,7 @@ import {
 } from '../../shared/commanders.ts';
 import { closeHost, hostRelief } from './hostRelief.ts';
 import { affinity, orders } from './commandOrders.ts';
-import { lease, reserve } from './commandDuty.ts';
+import { boardingReply, leadReply, lease, reserve } from './commandDuty.ts';
 import { leading, leadOf, tellLead } from './commandLead.ts';
 import { references } from './commandReferences.ts';
 import { currentFlight } from './commandFlights.ts';
@@ -37,6 +37,7 @@ interface Tie extends Experience {
   auxiliary: number;
   invited: number;
   cooldown: number;
+  refill_after: number;
 }
 
 interface Preferences {
@@ -60,7 +61,6 @@ const defaults: Preferences = { fill: 0, radio: 1, invites: 1, regiment: '', ask
 // Resolve these replies from the current agreement. A saved sentence can contradict a later
 // cancellation, a settled mission or the expiry of the plan.
 const planReply = '@agreement';
-const leadReply = '@lead';
 function lastReply(tie: Tie | undefined, now: number, lead?: Lead) {
   if (!tie || tie.muted || tie.bond === 'blocked' || (tie.invited && tie.invited <= now)) return '';
   if (tie.line === leadReply) return lead?.by === tie.pilot ? tellLead(lead) : '';
@@ -186,7 +186,8 @@ async function staff(database: Db, own: string, view: Desk, people: Pilot[], now
         volunteer(person) &&
         !excluded.has(person.id) &&
         !busy.has(person.id) &&
-        (ties.get(person.id)?.cooldown ?? 0) <= now,
+        (ties.get(person.id)?.cooldown ?? 0) <= now &&
+        (ties.get(person.id)?.refill_after ?? 0) <= now,
     );
     // Break otherwise identical ties differently across leaders arriving on the same watch.
     const rotation = Array.from(own).reduce((seed, char) => roll(seed + char.charCodeAt(0)), Math.floor(now / HOUR));
@@ -552,7 +553,7 @@ export async function watchAction(database: Db, own: string, name: unknown, now:
               'UPDATE command_contacts SET invited = 0, line = ?3 WHERE account_id = ?1 AND pilot = ?2 AND ' +
                 confirmed,
             )
-            .bind(own, id, leads ? leadReply : 'I’ll meet you at the pads.'),
+            .bind(own, id, leads ? leadReply : boardingReply),
         );
         const result = await database.batch(edits);
         return result[spot]?.meta.changes ? null : 'That spot has already been taken.';

@@ -1,3 +1,4 @@
+import type { InspectionPicture, Paint } from '../platform/inspection.ts';
 // The Social tab's host on the page: who the game's thread says is there, and its answer to each thing the tab asks.
 import type { Choice, MenuSaid } from '../platform/messages.ts';
 import {
@@ -14,6 +15,14 @@ export class SocialDesk implements SocialHost {
   private readonly updates = new Set<() => void>();
   private now = soloRoster('', 'space', '');
   private asks = 0;
+  private readonly pictures = new Map<number, (picture: InspectionPicture) => void>();
+
+  readonly paint: Paint = (commander, draw) => {
+    const ask = ++this.asks;
+    this.pictures.set(ask, draw);
+    this.choose({ kind: 'inspection', ask, commander });
+    return () => this.pictures.delete(ask);
+  };
 
   constructor(choose: (choice: Choice) => void) {
     this.choose = choose;
@@ -36,11 +45,21 @@ export class SocialDesk implements SocialHost {
     return () => this.updates.delete(update);
   }
 
-  heard(said: Extract<MenuSaid, { kind: 'roster' | 'socialAnswer' }>): void {
+  heard(said: Extract<MenuSaid, { kind: 'roster' | 'socialAnswer' | 'inspection' }>): void {
     if (said.kind === 'roster') {
       this.now = said.social;
       // A copy: a watcher may stop and watch again while it is called, and the set would come round to it for ever.
       for (const update of [...this.updates]) update();
+      return;
+    }
+    if (said.kind === 'inspection') {
+      const draw = this.pictures.get(said.ask);
+      this.pictures.delete(said.ask);
+      try {
+        draw?.(said);
+      } finally {
+        said.vessel?.close();
+      }
       return;
     }
     const { ask, refused } = said;

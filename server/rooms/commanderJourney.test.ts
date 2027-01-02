@@ -73,6 +73,7 @@ test('a pilot selected in Court stays the same through the room, mission, paymen
   const fresh = login.body['token'];
   assert.ok(typeof fresh === 'string');
   const returned = await read(fresh);
+  assert.deepEqual(returned.party, [], 'the visit ended, but the shared sortie can still lead to a request');
   const familiar = returned.contacts.find((row) => row.id === card.id)!;
   assert.equal(familiar.bond, 'request');
   assert.equal(familiar.shared, 1);

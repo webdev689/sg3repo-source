@@ -145,8 +145,6 @@ export const slotOf = (index: number) => Math.floor(index / 4);
 export const nameOf = (index: number) => callsign(tagOf(index));
 export const foundryOf = (index: number) => FACTIONS[slotOf(index) % FACTIONS.length]!;
 export const groupOf = (index: number) => groups[slotOf(index) % groups.length]!;
-/** Each commander's Union as the real register last had it, empty for none. Before it opened, their wing's old one. */
-export const unionOf = (records: readonly { union?: string }[]) => (id: number) => records[id]!.union ?? groupOf(id);
 export function identity(index: number) {
   return {
     seed: seedOf(index),

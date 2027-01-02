@@ -5,7 +5,9 @@ import { reservedGear } from '../../shared/crew/recruitRoster.ts';
 import type { Honours } from './commandHonours.ts';
 import { kindsOf } from '../../shared/war/cause.ts';
 import { objectives } from '../../shared/crew/commandPayment.ts';
-import { type Wishlist, regalia, soughtKind, jointTask } from './commandGoals.ts';
+import { learnedMission } from './commandTelemetry.ts';
+import { preferredMission } from './commandLife.ts';
+import { type Wishlist, regalia, jointTask } from './commandGoals.ts';
 import type { CauseBook } from './commandCause.ts';
 import type { MindRecord } from './commandCognition.ts';
 import { packArchive, readArchive } from './commandArchive.ts';
@@ -18,10 +20,17 @@ import type { Notebook } from './commandDiscovery.ts';
 import { introduce, startWatch } from './commandIntake.ts';
 import { challenges, type Pilot, POPULATION } from '../../shared/commanders.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
-import { slotOf, groupOf, unionOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
+import { slotOf, groupOf, foundryOf, callsigns, identity, vesselName, nameOf } from './commandNames.ts';
 export { pilotNames, nameOf, identity, vesselName } from './commandNames.ts';
 import { motivation, type Ambition, reviewAmbition, routinePace, rememberDeployment } from './commandAmbition.ts';
-import { type UnionBook, linkUnions, rememberUnions } from './commandSociety.ts';
+import {
+  type UnionBook,
+  linkUnions,
+  rememberUnions,
+  type UnionSeat,
+  unionName,
+  musterUnions,
+} from './commandSociety.ts';
 import { posted, scheduleFarewell } from './commandVisits.ts';
 export { locations } from './commandVisits.ts';
 import { PLANETS } from '../../shared/war/galaxy.ts';
@@ -57,6 +66,7 @@ export interface RecordOfService extends MindRecord {
   society?: UnionBook;
   /** Their Union's tag as the register last had it, empty for none. */
   union?: string;
+  membership?: UnionSeat;
   honours?: Honours;
   wishes?: Wishlist;
   pursuit?: Ambition;
@@ -137,8 +147,8 @@ export function dispatch(
   if (!target) return;
   const choices = kindsOf(target);
   const choice = roll(slotOf(index) + hour);
-  const preferred = choice % 5 < 3 ? soughtKind(records[index]!, choices) : undefined;
-  const kind = preferred ?? choices[choice % choices.length]!;
+  const preferred = preferredMission(records[index]!, choices, choice);
+  const kind = preferred ?? learnedMission(choices, choice, records[index]!.losses > 0);
   const order = objectives[kind];
   const level = Math.min(...group.map((id) => grade(id, records[id]!, hour)));
   const plan = map.order(target.region, kind, level, records[index]!.wins, group.map(foundryOf));
@@ -210,6 +220,7 @@ export function dispatch(
     project(record);
   }
   map.resolve(plan, report);
+  map.flew(plan, group.map(foundryOf), won);
   noticeFlight(
     records,
     group,
@@ -284,7 +295,7 @@ function schedule(
 ) {
   // Rotate a pair of duty watches through each system. They have a single posting, including
   // while the room is empty. A pilot on patrol cannot also earn an off-screen combat victory.
-  linkUnions(records, unionOf(records));
+  musterUnions(records, hour, fronts, leave, world?.state);
   const roster = attendance(records, hour, leave, fronts);
   const active = new Set(roster);
   // IDs arrive in contiguous wings. Do not send an entire intake to guard duty
@@ -314,8 +325,8 @@ function choices(
 ) {
   for (const group of plan.groups) dispatch(records, hour, map, group, world);
   confer(records, plan.roster, hour, foundryOf);
-  rememberUnions(records, hour, unionOf(records));
-  watchTrends(records, hour, plan.roster, unionOf(records));
+  rememberUnions(records, hour, groupOf);
+  watchTrends(records, hour, plan.roster, (id) => unionName(id, records[id]!));
   for (const record of records) scheduleFarewell(record, hour);
   return records;
 }
@@ -373,7 +384,7 @@ export async function population(database: Db, requested: number, opening = fals
     if (row && !saved) continue;
     const records = saved?.records ?? startWatch();
     const founded = saved?.founded ?? hour;
-    linkUnions(records, unionOf(records));
+    linkUnions(records, groupOf);
     if (row)
       records.forEach((record, index) => {
         // Only the private table may supply equipment, even on a resumed watch.
@@ -389,13 +400,14 @@ export async function population(database: Db, requested: number, opening = fals
       const [map, attached, queued] = await database.batch<{
         body: string;
         pilot: string;
+        version: number;
         reports: number;
         talks: number;
         equipped: number;
         deferred: number;
         enabled: number;
       }>([
-        database.prepare('SELECT body FROM war WHERE id = 1'),
+        database.prepare('SELECT version, body FROM war WHERE id = 1'),
         database
           .prepare(
             `SELECT pilot FROM command_duty WHERE until > ?1 UNION
@@ -408,6 +420,7 @@ export async function population(database: Db, requested: number, opening = fals
           EXISTS(SELECT 1 FROM command_vessels) AS equipped,(SELECT enabled FROM union_clock) AS enabled`),
       ]);
       const war = map?.results[0]?.body;
+      const version = map?.results[0]?.version ?? null;
       const source = war ? (JSON.parse(war) as War) : undefined;
       const incidents: Incidents = saved?.incidents ?? { serial: 0, sites: {} };
       const watchAt = (tick: number) => missionWatch(campaignAt(source, tick, founded), incidents);
@@ -450,8 +463,10 @@ export async function population(database: Db, requested: number, opening = fals
       else choices(records, hour, current, schedule(records, hour, leave, current.war.fronts));
       // The first board also needs a recruiting round. Do it after this
       // watch's flights so a new charter earns no retroactive mission credit.
-      if (world && !world.revision && Math.floor(from / 24) === Math.floor(hour / 24))
+      if (world && !world.revision && Math.floor(from / 24) === Math.floor(hour / 24)) {
         await unions.watchDawn(database, world, records, hour, true);
+        musterUnions(records, hour, current.war.fronts, leave, world.state);
+      }
       // A new archive may only insert. Matching the artificial previous hour on conflict
       // would overwrite a real checkpoint if two cold requests straddled the hour.
       const stamp = crypto.randomUUID();
@@ -471,11 +486,27 @@ export async function population(database: Db, requested: number, opening = fals
             .bind(previousSeq, lastSeq, held, stamp),
         );
       }
+      // Only the current watch can influence a front. A delayed job never
+      // replays past victories against today's map. Where missions or Union orders
+      // won every other try, the last one saves the hour and leaves the map alone.
+      const supported = attempt < 3 && current.close();
+      if (supported && (!source || (source.hour <= hour && source !== supported))) {
+        saves.push(
+          database
+            .prepare(
+              `INSERT INTO war(id,version,body)
+          SELECT 1,?1,?2 WHERE EXISTS(SELECT 1 FROM command_population WHERE id=1 AND stamp=?3)
+          ON CONFLICT(id) DO UPDATE SET version=excluded.version,body=excluded.body`,
+            )
+            .bind((version ?? 0) + 1, JSON.stringify(supported), stamp),
+        );
+      }
       if (world) saves.push(...unions.saveRegister(database, world, records, stamp, now));
       const packed = packArchive(database, records, stamp, founded, incidents);
       const checkpoint = database
         .prepare(
           `INSERT INTO command_population(id,hour,body,last_seq,last_talk,stamp) SELECT 1,?1,?2,?4,?5,?6 WHERE EXISTS(SELECT 1 FROM union_clock WHERE enabled=?8 AND (?9 IS NULL OR (revision=?9 AND coalesce((SELECT max(seq) FROM union_events),0)=?10)))
+          AND (?12 OR (SELECT version FROM war WHERE id=1) IS ?11)
         ON CONFLICT(id) DO UPDATE SET hour=?1,body=?2,last_seq=?4,last_talk=?5,stamp=?6
         WHERE hour=?3 AND stamp=?7`,
         )
@@ -490,6 +521,8 @@ export async function population(database: Db, requested: number, opening = fals
           pending.enabled,
           world?.revision ?? null,
           world?.frontier ?? null,
+          version,
+          Number(!supported),
         );
       const [write] = await database.batch([checkpoint, ...packed.writes, ...saves]);
       if (!write!.meta.changes || hour < target) continue;
@@ -497,7 +530,7 @@ export async function population(database: Db, requested: number, opening = fals
     const savedHour = Math.max(row?.hour ?? hour, hour);
     if (cache?.database === database && cache.hour > savedHour) return cache.records;
     // The turn may have opened the register, or moved someone to another Union.
-    linkUnions(records, unionOf(records));
+    linkUnions(records, groupOf);
     cache = { database, hour: savedHour, records };
     return records;
   }
@@ -543,7 +576,7 @@ export function pilot(index: number, record: RecordOfService, now: number): Pilo
         field,
         campaign: campaign(index, record, hour, nameOf),
       },
-      union: groupOf(index),
+      union: unionName(index, record),
       task,
       planet: port[0]!.toUpperCase() + port.slice(1),
       online,

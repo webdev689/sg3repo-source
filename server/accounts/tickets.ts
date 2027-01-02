@@ -7,7 +7,7 @@
 
 import { COURT, VESSEL } from '../../shared/rooms/roomNames.ts';
 import { glyphsOf } from './glyphs.ts';
-import type { Db } from './database.ts';
+import type { Db, Statement } from './database.ts';
 import { MINUTE } from './limits.ts';
 import { hashOf, randomToken } from './secrets.ts';
 
@@ -33,12 +33,15 @@ export async function newTicket(
   room: string,
   slot: number,
   now: number,
+  arrival: Statement[] = [],
 ): Promise<string> {
   const ticket = randomToken();
-  await database
+  const issue = database
     .prepare('INSERT INTO tickets (ticket_hash, session_hash, room, expires_at, slot) VALUES (?1, ?2, ?3, ?4, ?5)')
-    .bind(await hashOf(ticket), sessionHash, room, now + TICKET_MS, slot)
-    .run();
+    .bind(await hashOf(ticket), sessionHash, room, now + TICKET_MS, slot);
+  // If the session has ended, a rejected ticket must roll back the deck changes with it.
+  if (arrival.length) await database.batch([...arrival, issue]);
+  else await issue.run();
   return ticket;
 }
 

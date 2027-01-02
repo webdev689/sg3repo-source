@@ -37,12 +37,16 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair, crest?: Sigil) 
   p(right?dark:base,15,42,16,35,19,35,20,41,27,48,26,51);
   if(union){
    // The cape falls from a stand collar and opens on the plastron, each edge in the sigil's metal.
-   const {cape,metal:[dim,lit]}=union;
+   const {cape,inlay,metal:[dim,lit]}=union;
+   const braid=right?dim!:lit!;
    p(cape[right?0:1]!,0,50,10,44,14,43,20,47,20,57,0,57);
    p(cape[right?1:2]!,0,50,10,44,14,43,15,45,10,47,0,53);
-   p(cape[1]!,18,47,28,51,28,57,18,57);
-   p(right?dim!:lit!,14,42,17,42,28,49,28,51,16,46);
-   r(right?dim!:lit!,16,48,2,9);
+   p(inlay,0,54,12,48,14,48,8,56,0,56);
+   p(ink,12,44,16,44,22,50,22,56,14,56);
+   p(cape[0]!,18,47,28,51,28,57,18,57);
+   p(braid,14,42,17,42,28,49,28,51,16,46);
+   r(braid,6,44,8,2);r(braid,14,46,2,2);
+   r(braid,16,50,2,2);
   }else if(o.outfit===courtCut.breach){
    // Rescue webbing and its reflector run over the shoulder.
    p(badge,7,45,15,42,21,56,13,56);
@@ -77,7 +81,10 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair, crest?: Sigil) 
   g.restore();
  }
  if(union){
-  r(union.device,26,50,4,4);
+  r(ink,24,50,8,6);
+  r(union.metal[0]!,26,50,4,6);
+  r(union.device,26,50,4,2);
+  r(union.cape[1]!,26,52,4,2);
  }else if(o.outfit===courtCut.breach){
   p(badge,16,41,28,45,40,41,38,47,28,51,18,47);
   r(ink,27,48,2,8);

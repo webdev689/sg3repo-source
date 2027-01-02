@@ -1,4 +1,6 @@
-import type { Sigil } from '../../../shared/union/types.ts';
+import { memberDisplay, showcase } from './inspectionView.ts';
+import { gearLabel } from './unionMarket.ts';
+import type { Person, Sigil, Union } from '../../../shared/union/types.ts';
 import {
   accents,
   bases,
@@ -235,19 +237,39 @@ export function directory(desk: Desk) {
  )}`;
 }
 
+function memberDetails(person: Person, union: Union) {
+  const gear = person.equipped?.map(gearLabel);
+  const equipment = gear ? gear.join(' · ') || 'None' : 'Unavailable';
+  return `<div class="uhStats uhMember" role="region" aria-label="${text(person.name)}">
+  ${person.level === undefined ? '' : info('Level', metric(person.level))}
+  ${showcase(memberDisplay(person, union))}
+  ${info('Union equipment', text(equipment), false)}</div>`;
+}
+
 export function members(desk: Desk) {
   const { me, union } = desk.view;
   const own = union!;
+  if (!own.roster.some((person) => person.id === desk.inspectedMember)) desk.inspectedMember = '';
   return `${heading('Members', reading(own.size + ' / ' + capacity))}<div class="uhActions">${desk.search('a member')}${desk.foreman ? desk.link('Recruit', 'Recruit · ' + reading(plural(own.applications.length, 'application'))) : ''}
  ${desk.action('Leave Union', { type: 'leave' }, own.size === 1 ? 'Dissolve this Union and permanently lose all shared funds, fittings and the frigate?' : 'Leave the Union? Gifts stay aboard. If you lead, command will pass to a successor.', false, 'danger')}</div>
  ${desk.list(
    own.roster.filter((person) => person.name.toLowerCase().includes(desk.query.toLowerCase())),
    (person) => {
      const { id, rank, name, aboard } = person;
-     return `<div class="uhRow" data-scope="member-${text(id)}">${marketMark(person.foundry)}<div><b>${desk.who(id)}${id === me.id ? ' · You' : ''}</b>
- <small>${rank} · ${person.foundry}${aboard ? ' · Aboard ' + text(aboard) : ''}</small></div>
+     const expanded = desk.inspectedMember === id;
+     const identity = `${marketMark(person.foundry)}<span><b>${desk.who(id)}${id === me.id ? ' · You' : ''}</b>
+ <small>${rank} · ${person.foundry}${aboard ? ' · Aboard ' + text(aboard) : ''}</small></span>`;
+     const inspect = desk.button(
+       identity + '<em>' + (expanded ? 'Close' : 'Inspect') + '</em>',
+       () => {
+         desk.inspectedMember = expanded ? '' : id;
+       },
+       { css: 'uhInspect', more: 'aria-expanded="' + expanded + '"', label: 'Inspect ' + name },
+     );
+     return `<div class="uhRow uhPerson" data-scope="member-${text(id)}">${inspect}
+ ${expanded ? memberDetails(person, own) : ''}
  ${
-   me.rank === 'Leader' && id !== me.id
+   expanded && me.rank === 'Leader' && id !== me.id
      ? `<div class="uhActions">${rank === 'Member' ? desk.action('Promote', { type: 'promote', id }, 'Make ' + name + ' an officer?') : desk.action('Demote', { type: 'demote', id }, 'Return ' + name + ' to member rank?')}
  ${desk.action('Transfer command', { type: 'transfer', id }, 'Make ' + name + ' the new leader? You become an officer.')}
  ${desk.action('Remove', { type: 'remove', id }, 'Remove ' + name + ' from the Union?', false, 'danger')}</div>`

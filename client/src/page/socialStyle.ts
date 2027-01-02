@@ -1,3 +1,4 @@
+import { inspectionStyle } from './inspectionStyle.ts';
 import { kit } from '../platform/kitSurface.ts';
 
 // The same glyph, sky, type, title bar and raised controls as Commander.
@@ -55,6 +56,19 @@ export const socialStyle = `
 #pause .soDeferred>div:after{inset:.37em;border-color:#59789150}
 #pause .soDeferred h3{font:1.56em var(--title);color:#bccbd6;letter-spacing:.08em}
 #pause #soCard{width:min(94vw,31em);max-height:92dvh;overflow-y:auto}
+${inspectionStyle}
+#pause #soCard:has(.soShowcase){width:min(94vw,53em);max-height:96dvh}
+#pause #soBody:has(.soShowcase){gap:.45em;padding:.48em .6em}
+#pause #soBody:has(.soShowcase) .soHero{min-height:4.8em;padding-left:5.4em}
+#pause #soBody:has(.soShowcase) .soWhere{margin-top:-.45em;padding:.42em .85em}
+#pause #soBody:has(.soShowcase) .soButtons{order:3}
+#pause #soBody:has(.soShowcase) .soButtons button{padding:.56em .9em;min-height:max(40px,2.95em)}
+#pause #soBody:has(.soShowcase) .soRecord{display:flex;gap:.35em 1em;flex-wrap:wrap;padding:.55em .85em;align-items:center}
+#pause #soBody:has(.soShowcase) .soRecord.soService{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:auto auto auto;gap:.21em 1.1em}
+@media(max-height:530px){
+ #pause #soBody:has(.soShowcase) .soHero{min-height:4.35em}
+ #pause #soBody:has(.soShowcase) .soStage{height:33dvh}
+}
 #pause .soBoard,#pause .soComposer,#pause .soNotice,#pause .soRecord{display:grid;grid-template-columns:minmax(0,1fr);gap:.38em}
 #pause .soBoard{gap:.72em}
 #pause .soBoard button{display:block;min-width:0;min-height:max(44px,3em);background:var(--plate);box-shadow:var(--raised);border:1px solid #607b8c;font:1.05em Space;text-transform:none;overflow-wrap:anywhere}
@@ -82,6 +96,10 @@ export const socialStyle = `
 #pause .soButtons button{display:flex;align-items:center;gap:.9em;padding:.84em 1.1em;min-height:max(42px,3.6em);background:var(--plate);border-color:#607b8c;box-shadow:var(--raised);justify-content:flex-start}
 #pause .soButtons button b{font:1.08em Space;letter-spacing:.012em;text-transform:none}
 #pause .soButtons button .pSymbol{height:1.26em;color:var(--ice)}
+#pause .soButtons [data-profile] svg{width:1.45em;flex:none;color:var(--ice)}
+#pause .soButtons [data-profile][aria-expanded=true] i:last-child{transform:rotate(-135deg)}
+#pause .soButtons [data-social-action=leave]{color:var(--gold);border-color:#ac754c}
+#pause #soBody .soRecord span{overflow-wrap:anywhere}
 #pause .soButtons button i:last-child{margin-left:auto;width:.55em;aspect-ratio:1;border:solid var(--ice);border-width:2px 2px 0 0;transform:rotate(45deg)}
 #pause .soButtons button:disabled{opacity:1;background:#091420ba;border-color:#35485a;box-shadow:var(--socket);color:#9aaec1}
 #pause .soButtons button:disabled .pSymbol{color:#7e94a7}

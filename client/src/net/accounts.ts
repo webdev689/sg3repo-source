@@ -9,7 +9,7 @@ import { readChatFeed } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk } from '../platform/chat.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { isTitleRecord } from '../../../shared/crew/titleTasks.ts';
-import { SLOTS } from '../../../shared/rooms/roomNames.ts';
+import { RUN, SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { AccountSaid, DiscordCame } from '../platform/accountMessages.ts';
 import type { Store } from '../platform/platform.ts';
@@ -128,6 +128,8 @@ export class AccountLink {
   /** The session as it is being asked for, or as it was found: one at a time, so two asks make one guest. */
   private session: Promise<string> | null = null;
   private changes = 0;
+  /** A saved token opens a new game once. Room retries and commander selection reuse it. */
+  private entered = -1;
 
   /** Changes when a different account could answer. No token leaves the link. */
   get revision(): number {
@@ -163,7 +165,14 @@ export class AccountLink {
    *  `answered` does. */
   ticket(room: string, slot = 0, beside: string | null = null): Promise<Ticket> {
     return this.answered(
-      (token) => this.send('POST', '/v1/ticket', { room, slot, ...(beside !== null && { beside }) }, token),
+      async (token) => {
+        const revision = this.changes;
+        const fresh = room === RUN && this.entered !== revision;
+        const body = { room, slot, ...(beside !== null && { beside }), ...(fresh && { fresh }) };
+        const answer = await this.send('POST', '/v1/ticket', body, token);
+        if (fresh && answer.status === 200 && this.changes === revision) this.entered = revision;
+        return answer;
+      },
       ({ status, body: { ticket, room: named, copy, back } }) =>
         status === 200 && typeof ticket === 'string' && typeof named === 'string'
           ? { ticket, room: named, ...(typeof copy === 'number' && { copy, back: back === true }) }
@@ -414,6 +423,8 @@ export class AccountLink {
     if (typeof token !== 'string' || !TOKEN.test(token)) return false;
     await this.locks(this.key, () => this.store.keep(this.key, token));
     this.changes++;
+    // Password and Discord sign-in have already cleared the previous visit on the server.
+    this.entered = this.changes;
     [this.session, this.said] = [Promise.resolve(token), null];
     return true;
   }
