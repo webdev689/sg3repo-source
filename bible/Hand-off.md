@@ -74,9 +74,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   Each works toward a title by the players' own tasks, with or without a player along ([[Titles]]), saves for a coat, a
   banner or a finish, keeps memories with its Union and meets friends in Sol Court ([[Friends and Companies]]). On a
   mission its crew goes to the objectives by itself: orders reach a player's own recruits alone ([[The Shared Mission]],
-  [[Operations]]). They keep hours of their own, New York time, with 180 to 300 on at once, and take time away. Their
-  careers are saved in pages from the first hour after the deploy, so a build older than the pages cannot be put back
-  ([[Deploying]]).
+  [[Operations]]). They keep hours of their own, New York time, with 180 to 300 on at once, and take time away. They
+  make friends, teach newcomers, fall out, and say on the radio what their Union is doing, as its own screen shows it.
+  Their wins push a front a little each hour, and far less once a player has fought there ([[The War]]). Their careers
+  are saved in pages, so a build older than the pages cannot be put back ([[Deploying]]).
   Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
   panel feels on a real phone. Practice no longer moves their mood
@@ -86,7 +87,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   together** ([[Friends and Companies]]). The counter is the faction vendors' own, and the vessel's galaxy map table
   stands on the deck ([[Unions Use the Faction Counter and the Vessel's Map]]). AI commanders found and join them too:
   the first read of the register opens it with a round of their own, and a new commander may find one invitation
-  waiting. Not yet known: how the prices and the pace feel over weeks, how a deck goes with many real players, how the
+  waiting. A Union that an AI commander leads reviews its leader every week, among its AI officers only: the owner has
+  yet to say whether a player who is an officer there may be chosen. Inspect, on a card in Social and in the Union's
+  roster, shows a commander, their outfit, their vessel and their Union, and a player's own card leaves their Company.
+  Not yet known: how the prices and the pace feel over weeks, how a deck goes with many real players, how the
   avenue and the deck run on a phone, and what the register costs the live database. Axis Reforging puts a fixed gun
   in place of the primary, whose level, upgrades and parts do not count while it is on: the owner has yet to say
   whether that is wanted. The old Orbital Lift sign at Arrivals is gone, as the avenue's header half covered it, and
