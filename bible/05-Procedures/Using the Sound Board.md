@@ -29,6 +29,7 @@ and each room. The game plays from it and the board reads it, so a setting is in
 | `recording` | The take it plays |
 | `takes` | Where it has several, how much over `level` each plays, dB: the recording's own, then `<recording>.2` and on. Each plays once in a new order, then round again |
 | `level` | Louder or quieter than the levelling rule puts it, dB |
+| `sfx` | It plays its one take in SFX 01 ([[The Score and the Sounds]]), at this level in place of `level`. `recording`, `takes`, `level` and `rate` are then for the recording it falls back to |
 | `rate`, `stray` | Its speed, and how far each play may stray from it |
 | `gap` | The least time between two of it, seconds |
 | `rank`, `lifts`, `ducks`, `far` | Which sound gives way in a crowd, and what it does to the music |

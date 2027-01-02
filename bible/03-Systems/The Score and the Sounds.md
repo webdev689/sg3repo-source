@@ -7,6 +7,9 @@ code:
   - client/src/page/shotTiming.test.ts
   - client/src/page/scoreMixer.ts
   - client/src/page/audioBank.ts
+  - client/src/page/sfx.ts
+  - client/src/page/eventTake.ts
+  - client/src/page/shapeTake.ts
   - client/src/page/passage.ts
   - client/src/page/musicChange.ts
   - client/src/page/soundMeasure.ts
@@ -41,6 +44,7 @@ code:
   - client/src/speech/speechWorker.ts
   - tools/stargrim/derive_vessel.py
   - tools/stargrim/derive_album.py
+  - tools/stargrim/derive_sfx.py
 ---
 # The Score and the Sounds
 
@@ -49,6 +53,14 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 
 ## Where the sounds come from
 
+- **Most effects, the rooms and the ambience** play a take of ChatGPT's SFX 01, all in one file, `sfx-01/bank`
+  (`tools/stargrim/derive_sfx.py`). A sound or a room has one where its line on the sheet has an `sfx` level. Guns,
+  blades, reloads and the music have none. The page downloads the bank once, as it opens, for the game, the field
+  tools and the menus (`page/sfx.ts`), and decodes a take as it is readied. `page/shapeTake.ts` cuts the quiet start
+  of some and brings up the first moment of a warning, which keeps its full length.
+- **Until that bank is in hand** a sound plays its recording from the sources below (`page/eventTake.ts`), and no sound
+  waits for the download. A bank that failed is asked for again as sounds play, at most every five seconds. Only
+  the Shrike's wings have no older recording, and wait for it.
 - **The score** plays the takes of the owner's v3 mix where a sound has no Freesound pick
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's shared audio context, from
@@ -108,8 +120,10 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 ## The sounds of play
 
 - **What no rule sends a sound for** is heard from the run's own state in the client: enemies' steps, calls and cries,
-  a round passing close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). The
-  menus' sounds play on a context of their own, as pause suspends the game's (`page/panelSound.ts`).
+  a round passing close, low health, the fall, a crouch, orbital calls and landing loot (`game/momentTrack.ts`). A
+  Shrike's wings are heard on the beat they are drawn at (`shrikeBeats` in `mission/hostiles/shrikeFlight.ts`), while
+  it flies unhurt. The menus' sounds play on a context of their own, as pause suspends the game's
+  (`page/panelSound.ts`).
 - **An enemy's sound** plays from where the enemy stands, and the ear follows the player's place and look while it
   does ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
   (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both. A soldier's fall plays
@@ -188,6 +202,7 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 - Measured and tested offline, with no word yet of how they are in play: the later recordings, the vessel's theme, the
   flight over Raum, the enemies' steps, the heartbeat, the close rounds, the Bulwark's roar from where it stands, and
   Sol Court's and the menus' sounds. Hale's breathing was heard as a clip.
+- SFX 01 was measured in its pull request, with no word yet of how it is in play.
 - The squad's lines and the Expedition's echoes shipped on the owner's word that they were good to go. They were played
   on the real rules in each kind of mission with a squad of four, but not yet by a Company of real players.
 - The takes a Freesound pick replaces stay in the art's table on purpose, so that a dropped pick falls back.

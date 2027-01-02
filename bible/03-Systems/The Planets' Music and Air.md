@@ -54,13 +54,15 @@ is made with (`tools/stargrim/scoreKit.cjs.in`).
 The thread starts with the first mission and makes two parts of about ten seconds ahead. Every part carries the
 extraction layer, silent until the call. That lets the voices and drums enter on the next half beat even if the player
 calls halfway through a part. Until the first part arrives, only the planet's air is heard. If the music fails, the
-album's *Last open ground* and *Run in low* stand in for it, as they played before, and an alarm and a chime stand in
-for the call of enemies and a job done.
+album's *Last open ground* and *Run in low* stand in for it, as they played before. An alarm and a chime stand in for
+the call of enemies and a job done if the recordings of SFX 01 are missing too.
 
 ## The moments
 
-Each is said twice: by the thing itself, a recording from where it stands, and by the planet's own music, in its key and
-on its beat (`stings.ts`). Everybody on the mission hears them, whoever does the work (`jobTrack.ts`).
+Each is said twice: by the thing itself, a recording from where it stands, and by a short piece on the beat of the
+planet's music. That piece is a recording of SFX 01, the same on every planet. Until its bank is in hand
+([[The Score and the Sounds]]), the planet's own music says it in its key (`stings.ts`), as the table has it. Everybody
+on the mission hears them, whoever does the work (`jobTrack.ts`).
 Somebody who comes back to a mission hears nothing of what they missed.
 
 | Moment | The thing | The music |
@@ -79,14 +81,16 @@ Somebody who comes back to a mission hears nothing of what they missed.
 
 The game makes it up as the player walks (`airTrack.ts`), on the Ambience slider.
 
-- **Ground recordings.** Only the current terrain loads its twenty-second recording from `score-r5/planets`.
-  Its extra 120 ms overlaps the next pass. Cover and the passing weather change how much carries to the player.
+- **Ground recordings.** Only the current terrain's recording is kept decoded: its take in SFX 01, or until that is in
+  hand the twenty-second one from `score-r5/planets`, whose extra 120 ms overlaps the next pass. A quiet bed of
+  SFX 01, the same on every planet, lies under it (the sheet's room `planet`). Cover and the passing weather change
+  how much carries to the player.
 - **Weather and wildlife.** Wind, rain, surf, lava, cinders and insects follow
   the weather that is drawn, to the metre: rain is heard as its front comes over, and the insects stop under it. The
   wind comes in gusts with quiet between them, and from its own side as the player turns. None of them hisses like
   static ([[A Planet's Air Has No Static]]), so the rain is muffled.
-- **What is heard now and then:** creatures, ice, falling rock, eruptions, and crystals that ring in the key of the
-  planet's music. Thunder follows its lightning, later the farther off it is.
+- **What is heard now and then:** creatures, ice, falling rock, eruptions, and crystals that ring, in the key of the
+  planet's music until SFX 01 is in hand. Thunder follows its lightning, later the farther off it is.
 - **Each planet is its own.** Its name sets how loud and how fast each of its beds is, and how large its creatures are,
   so two planets of one ground differ.
 
@@ -101,6 +105,8 @@ sound bench plays a whole mission on one planet of each ground ([[Changing a Sou
 
 ## Limits
 
+- [[Each Planet Has Its Own Music and Air, and a Mission's Moments Are Heard]] has the moments told in the planet's own
+  music. SFX 01 plays one recording for each on every planet. No word of the owner's on that change is recorded.
 - The owner has heard the air, and had its static taken out ([[A Planet's Air Has No Static]]). No one has said how the
   softer rain, the fuller music and a mission's own sounds are in play: they are measured, and were played by the game
   in a local browser.
