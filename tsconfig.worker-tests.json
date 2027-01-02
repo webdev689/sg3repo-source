@@ -17,6 +17,7 @@
     "client/src/rules/**/*.test.ts",
     "client/src/room/**/*.test.ts",
     "client/src/speech/**/*.test.ts",
-    "tools/company/*.ts"
+    "tools/company/*.ts",
+    "tools/minds/*.ts"
   ]
 }

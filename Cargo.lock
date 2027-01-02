@@ -159,10 +159,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mind-wasm"
+version = "0.0.0"
+dependencies = [
+ "door",
+ "mind",
+]
+
+[[package]]
 name = "mission"
 version = "0.0.0"
 dependencies = [
  "libm",
+ "mind",
  "roots",
  "rules",
 ]

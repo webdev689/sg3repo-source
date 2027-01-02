@@ -11,7 +11,7 @@ use super::goals::Goal;
 use super::steer::ROOM;
 use super::{RUNS, STOPPED};
 use crate::chores::Chore;
-use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
+use crate::extraction::Phase as Exit;
 use crate::json::Writer;
 use crate::operation::Operation;
 use crate::run::Run;
@@ -43,13 +43,6 @@ const SEARCHES: f64 = 20.;
 /// With the work done: how far about them and for how many seconds they still search.
 const SWEEPS: f64 = 60.;
 const SWEEP: f64 = 75.;
-/// They call the way out once every player is this near it, metres, or this many seconds after the work was done if
-/// every player can still be there in time.
-const GATHERED: f64 = 25.;
-const PATIENCE: f64 = 90.;
-/// How much further than a straight line a way is taken to be, and how fast a player runs it, metres a second.
-const ROUND: f64 = 1.35;
-const PACE: f64 = 6.;
 
 /// What they pick up or search: what an enemy let fall, or something of the place's own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,7 +75,7 @@ pub(in crate::squad) struct Duty {
     /// A drill has them elsewhere.
     drills: bool,
     /// Since when the way out has stood ready.
-    open: Option<f64>,
+    pub(super) open: Option<f64>,
     calls: bool,
 }
 
@@ -113,13 +106,18 @@ impl Mate {
         self.mind.duty.drills = drills;
     }
 
+    /// Whether they are about something of the mission's, or have something to search.
+    pub(super) const fn occupied(&self) -> bool {
+        self.mind.duty.chore.is_some() || self.mind.duty.search.is_some()
+    }
+
     /// Whether they are badly off, with nothing of their own left for it.
     fn needs(&self) -> bool {
         self.body.hp < super::HURT && self.patches == 0
     }
 
     /// On their own feet, with nobody to see to.
-    fn at_leisure(&self) -> bool {
+    pub(super) fn at_leisure(&self) -> bool {
         self.up() && !self.out && self.seat.is_none() && self.errand.is_none()
     }
 }
@@ -165,10 +163,11 @@ impl Run {
         if !laden && !works && !there && !duty.rests {
             return;
         }
-        // They see to who shoots at them first, and to whoever is in sight where that ever ends.
-        let bold = duty.calls || matches!(self.operation.as_deref(), Some(Operation::Hold(_)));
+        // They see to who shoots at them first, and to whoever is in sight where that ever ends. To call everybody out
+        // takes a moment and saves them all, so nothing keeps them from that.
+        let bold = matches!(self.operation.as_deref(), Some(Operation::Hold(_)));
         let quiet = bold || mate.hurt == 0. && (works || laden || mate.mind.target.is_none());
-        let clear = free && quiet && !self.beset(mate);
+        let clear = free && (duty.calls || quiet && !self.beset(mate));
         let holds = there && clear && !duty.rests && !duty.drills && !mate.sprint && mate.mind.mending.is_none();
         let (calls, needs, drops) = (duty.calls, mate.needs(), laden && (!clear || duty.chore.is_none()));
         let done = self.as_visitor(at, |run| {
@@ -326,27 +325,6 @@ impl Run {
             let since = before.search.filter(|(old, _)| *old == goods).map_or(self.t, |(_, since)| since);
             (duty.search, duty.spot) = (Some((goods, since)), Some(at));
         }
-    }
-
-    /// Whether it is time to call everybody out: no AI is still at something, nobody lies who could be brought back or
-    /// carried here, and every player is by the way out, or has had their time and can still be there when it goes.
-    fn leaves(&self, squad: &Squad, at: usize, exit: &Transmitter, open: Option<f64>) -> bool {
-        let waited = open.is_some_and(|open| self.t - open > PATIENCE);
-        let far = |place: [f64; 2]| apart(place, [exit.x, exit.z]);
-        let busy = |mate: &Mate| {
-            let duty = &mate.mind.duty;
-            mate.errand.is_some() || squad.carries(mate.slot) || duty.chore.is_some() || duty.search.is_some()
-        };
-        let me = (squad.down.is_none(), true, [self.player.x, self.player.z]);
-        let others = squad.mates.iter().filter(|mate| !mate.out);
-        let all = others.map(|mate| (mate.up(), squad.played(mate), mate.at())).chain([me]);
-        let free = |(n, mate): (usize, &Mate)| n == at || !mate.up() || squad.hands_of(mate).is_none() || !busy(mate);
-        squad.mates.iter().enumerate().all(free)
-            && all.into_iter().all(|(up, player, place)| match (up, player) {
-                (false, _) => far(place) < CIRCLE || waited,
-                (true, true) => far(place) < GATHERED || waited && far(place) * ROUND / PACE < exit.wait() * 0.8,
-                (true, false) => true,
-            })
     }
 }
 

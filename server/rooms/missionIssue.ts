@@ -8,6 +8,7 @@ import type { ReturnedPack } from '../../shared/crew/recovery.ts';
 import { portableFrame } from '../../shared/crew/recruitRoster.ts';
 import { crewLabel } from '../../shared/crew/starfarer.ts';
 import { isSupplyTier, type Supplies } from '../../shared/crew/supplies.ts';
+import { type Life, mindLike } from '../../shared/minds/life.ts';
 import type { Soldier } from '../../shared/rooms/rally.ts';
 
 export interface Issue {
@@ -39,6 +40,19 @@ export function checkedIssue({
 const issued = new WeakMap<Soldier, Issue>();
 export const issueFor = (soldier: Soldier) => issued.get(soldier);
 export const assignIssue = (soldier: Soldier, issue: Issue) => issued.set(soldier, issue);
+
+// A mind stays as private as the issue, and apart from it: what somebody has learned since is no reason to stop a
+// countdown, as a change of their kit is.
+const lives = new WeakMap<Soldier, Life>();
+export const lifeFor = (soldier: Soldier) => lives.get(soldier);
+export const assignLife = (soldier: Soldier, life: Life) => lives.set(soldier, life);
+
+/** The life the accounts sent with a pilot, if it is whole. Without one they fly as they did before there were any. */
+export function checkedLife(value: unknown): Life | undefined {
+  const { mind, nature, hour } = (value ?? {}) as Partial<Life>;
+  if (!mindLike(mind) || typeof nature !== 'string' || !/^[0-9a-z.-]{1,80}$/.test(nature)) return;
+  return Number.isSafeInteger(hour) && hour! >= 0 ? { mind, nature, hour: hour! } : undefined;
+}
 
 // The rules distinguish deployed gear from new field-* finds. Substitutes are local
 // to a single pack, never cross a pad and are discarded before settling the receipt.

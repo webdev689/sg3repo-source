@@ -14,13 +14,15 @@ use std::process::{Command, Stdio};
 /// each other file whole, the ones its Rust includes, its pinned agreement, the shapes of a Company's JSON and the
 /// marks of the ground that the room and the page each make (`pinnedGround.test.ts`). The protocol crate's build takes
 /// them the same way, to refuse a version made before they last changed.
-const MISSION: [&str; 10] = [
+const MISSION: [&str; 12] = [
     "crates/company/src",
+    "crates/mind/src",
     "crates/mission/src",
     "crates/roots/src",
     "crates/rules/src",
     "client/src/mission/operations/ground-marks.tsv",
     "crates/mission/agreed.txt",
+    "crates/mission/src/squad/wits/instinct.txt",
     "shared/crew/meleeStats.ts",
     "shared/rooms/rally.ts",
     "tools/stargrim/bulwark-poses.tsv",

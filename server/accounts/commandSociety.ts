@@ -9,12 +9,13 @@ import {
   type Council,
   debriefUnion,
   deliberate,
+  type Leanings,
   rivalOf,
   soundBoard,
   unionName,
   willingness,
 } from './commandPolitics.ts';
-export { type UnionSeat, unionName } from './commandPolitics.ts';
+export { type Leanings, type UnionSeat, unionName } from './commandPolitics.ts';
 import { location } from './commandEncounter.ts';
 import { familiarRoute } from './commandTrends.ts';
 import { discoveries } from './commandDiscovery.ts';
@@ -388,9 +389,10 @@ export function musterUnions(
   fronts: readonly Front[],
   leave: Set<string>,
   register?: Registry,
+  leans?: Leanings,
 ) {
   const rolls = groups(records, originalRoster);
-  if (!deliberate(records, rolls, hour, fronts, leave, register)) return;
+  if (!deliberate(records, rolls, hour, fronts, leave, register, leans)) return;
   for (const row of records) if (row.society) delete row.society;
   for (const [book, ids] of rolls) records[ids[0]!]!.society = book;
   linkUnions(records, originalRoster);

@@ -79,8 +79,14 @@ fn company() -> Run {
             Commander { profile, kit: Loadout::new(Gun::Jovian, 0, 0), options: Options::default() }
         })
         .collect();
-    let manifest =
-        Manifest { commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Default::default(), cargo: None };
+    let manifest = Manifest {
+        commanders,
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        worlds: Default::default(),
+        cargo: None,
+        minds: Default::default(),
+    };
     Run::company(land, op, &manifest, 7).expect("four commanders")
 }
 

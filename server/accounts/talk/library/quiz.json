@@ -1,0 +1,1826 @@
+{
+  "quiz.sum": {
+    "when": "Asks what some sum comes to: adding, taking away, times or divided.",
+    "after": [
+      "quiz.carry",
+      "quiz.check"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.sum",
+    "replies": [
+      {
+        "say": "Say it once more with just the numbers, and I'll do it.",
+        "other": "There we go. Numbers and signs, nothing else."
+      },
+      {
+        "say": "I lost the thread of that one. Give me the numbers in order.",
+        "why": "Half of it reached me as words and half as numbers."
+      },
+      {
+        "say": "Not sure what goes with what there. Send it again, shorter.",
+        "tone": "dry"
+      },
+      {
+        "say": "One number at a time, and I'll keep up.",
+        "tone": "playful",
+        "other": "Good. Keep them coming."
+      },
+      {
+        "say": "Hold on. Which part comes first?",
+        "yes": "Then put that part first and I'll take it from there."
+      },
+      {
+        "say": "Try me with plain signs: plus, minus, times, over.",
+        "why": "Words I can bend. Signs I can't."
+      },
+      "Better that I ask than hand you a wrong number. What are the two numbers?",
+      {
+        "say": "My sums are good. My reading of that one wasn't.",
+        "tone": "dry",
+        "why": "It could be read two ways, and they don't come out the same."
+      },
+      {
+        "say": "That could go two ways, and I won't guess between them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Write it like you'd type it in, and you'll have it in a breath.",
+        "tone": "warm"
+      },
+      {
+        "say": "A wrong answer helps nobody. Give it to me again in numbers.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.need": {
+    "when": "Asks how many more runs, days or wins they need to reach a goal, or how far short they are.",
+    "after": [
+      "quiz.left"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.need",
+    "replies": [
+      {
+        "say": "Tell me three things: the price, what you have, and what a run pays.",
+        "why": "Short is price less savings. Runs is that over the pay."
+      },
+      {
+        "say": "Take what you have from what it costs. Then divide by what you earn each time.",
+        "other": "Send me the numbers and I'll do that part."
+      },
+      {
+        "say": "I'm missing a number. What does it cost?",
+        "other": "And how much have you got so far?"
+      },
+      {
+        "say": "Somewhere in there a number got past me. Give me the goal first, then what you have.",
+        "tone": "dry"
+      },
+      {
+        "say": "Depends on what you make each time. What does one pay you?",
+        "other": "Then divide what you're short by that, and round up."
+      },
+      {
+        "say": "Price, savings, pay. In that order, and I'll count it out for you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Without all the numbers I'd only be guessing, and it's your money.",
+        "tone": "blunt",
+        "why": "One wrong number and you'd plan a week on it."
+      },
+      {
+        "say": "Fewer than it feels like, as a rule. Send me the numbers and we'll see.",
+        "tone": "warm"
+      },
+      {
+        "say": "Always round up at the end. Half a run pays nothing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let me have it again, slower. How much is the whole thing?",
+        "other": "And what's already in your pocket?"
+      },
+      {
+        "say": "Right now I only have half the sum. I need the goal and what comes in.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.left": {
+    "when": "Asks how many or how much is left after some has been used, lost, spent or given.",
+    "after": [
+      "quiz.total",
+      "quiz.sum"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.left",
+    "replies": [
+      {
+        "say": "What did you start with?",
+        "other": "Then take away what's gone, and that's your answer."
+      },
+      {
+        "say": "I didn't catch how many there were at the start.",
+        "why": "Without the start there's nothing to take it from."
+      },
+      {
+        "say": "Start with the whole pile, take off each bit that went. Give me those and I'll do it.",
+        "other": "Good. That's all I was missing."
+      },
+      {
+        "say": "Less than before, that much I know.",
+        "tone": "dry",
+        "other": "Give me the numbers and I'll do better."
+      },
+      {
+        "say": "Tell me the whole first, then what went. I'll do the rest.",
+        "tone": "warm"
+      },
+      "Something in that count slipped by me. Once more, with numbers?",
+      {
+        "say": "Can't say until I know how many went.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Count what you can see and trust that over me.",
+        "why": "You're standing next to it. I only have your words for it."
+      },
+      {
+        "say": "Two numbers is all it takes. How many were there, and how many went?",
+        "tone": "formal"
+      },
+      {
+        "say": "My guess would be worth nothing here. Send me the figures.",
+        "why": "I'd rather say I don't know than leave you short."
+      },
+      {
+        "say": "Enough, I hope. Say the numbers again and I'll make sure.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "quiz.total": {
+    "when": "Asks what so many things at so much each come to in all, or how many a sum of money buys.",
+    "after": [
+      "quiz.sum",
+      "quiz.left"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.total",
+    "replies": [
+      {
+        "say": "How many, and how much each?",
+        "other": "Multiply those two. That's the whole of it."
+      },
+      {
+        "say": "Give me the price of one and the number you want.",
+        "other": "Good. That's all I needed."
+      },
+      "I have one half of that and not the other. What does a single one come to?",
+      {
+        "say": "It's how many, times how much each. I just didn't catch both.",
+        "why": "One of the numbers could have belonged to either."
+      },
+      {
+        "say": "Say it like a shopping list and I'll add it up.",
+        "tone": "playful",
+        "other": "Now that I can read."
+      },
+      {
+        "say": "Too many numbers for me to be sure which goes with which.",
+        "tone": "blunt",
+        "why": "I'd sooner ask than add up the wrong ones."
+      },
+      {
+        "say": "Put it in two numbers for me and you'll have it at once.",
+        "tone": "warm"
+      },
+      {
+        "say": "Before I add up the wrong things, tell me what each one is.",
+        "tone": "formal"
+      },
+      {
+        "say": "More than you hoped, probably. Send me the numbers again and I'll say how much.",
+        "tone": "dry"
+      },
+      "Once more, please, with one thing per line."
+    ]
+  },
+  "quiz.share": {
+    "when": "Asks how to split something evenly, or how much each person gets.",
+    "after": [
+      "quiz.total",
+      "quiz.sum"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.share",
+    "replies": [
+      {
+        "say": "How much is there, and how many of you?",
+        "other": "Then it's the one over the other."
+      },
+      {
+        "say": "Divide the pile by the heads. Tell me both and I'll do it.",
+        "other": "Good. Two numbers, one answer."
+      },
+      {
+        "say": "I didn't get how many are sharing. Count yourself in, too.",
+        "why": "People forget to. Then somebody gets nothing."
+      },
+      {
+        "say": "Evenly, I hope. Give me the numbers again.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whatever doesn't come out even goes to whoever did the work. Send me the numbers.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say the total first, then the number of people.",
+        "tone": "formal"
+      },
+      {
+        "say": "Not sure I read that right, and somebody would get shorted.",
+        "tone": "blunt",
+        "why": "I only need to be off by one head."
+      },
+      {
+        "say": "Everyone the same, or is somebody owed more?",
+        "other": "Then take theirs off first and split the rest."
+      },
+      {
+        "say": "Let me have it once more, only the numbers.",
+        "tone": "warm"
+      },
+      "Fair is easy once I know how many of you there are."
+    ]
+  },
+  "quiz.percent": {
+    "when": "Asks for a percentage, a discount, a tip, or what part one number is of another.",
+    "after": [
+      "quiz.sum",
+      "quiz.share"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.percent",
+    "replies": [
+      {
+        "say": "Percent of what?",
+        "other": "Find one hundredth of it, then take as many as you need."
+      },
+      {
+        "say": "Give me the whole and the percent, and I'll do it.",
+        "other": "There. Much easier to read."
+      },
+      {
+        "say": "Find ten percent first by moving the point. The rest builds up from that.",
+        "why": "Five is half of ten. Twenty is two of them."
+      },
+      {
+        "say": "I couldn't tell which number is the whole there.",
+        "why": "Thirty of sixty is half. Sixty of thirty is double."
+      },
+      {
+        "say": "One part over the whole, times a hundred. Tell me which is which.",
+        "tone": "formal"
+      },
+      {
+        "say": "Up or down? I read it both ways.",
+        "other": "Good. That settles it."
+      },
+      {
+        "say": "Say it as \"so much percent of so much\" and I've got it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Shops count on people not working that out. Send me the numbers again.",
+        "tone": "playful"
+      },
+      {
+        "say": "Anything I said now would be zero percent certain.",
+        "tone": "dry",
+        "why": "I mixed up the part and the whole. Give me both again."
+      },
+      {
+        "say": "Which one is the full amount? I won't guess at that.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "quiz.root": {
+    "when": "Asks for a square root, a square, a cube or a power of a number.",
+    "after": [
+      "quiz.sum",
+      "quiz.number"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.root",
+    "replies": [
+      {
+        "say": "Which number was that?",
+        "other": "Good. Ask it just like that again."
+      },
+      {
+        "say": "Write it as a number and the word squared, and I'll have it.",
+        "other": "Like that, yes."
+      },
+      {
+        "say": "I didn't catch the number under the root.",
+        "why": "The roots I can do. Mind reading I can't."
+      },
+      {
+        "say": "Roots I like. That one reached me in pieces.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give me the number alone. I know what to do with it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Squared is times itself. Cubed is that, once more. Which did you want?",
+        "other": "Then give me the number to go with it."
+      },
+      {
+        "say": "Too tangled for me to be sure, so I won't pretend.",
+        "tone": "dry",
+        "why": "A root that's off by one is worse than none."
+      },
+      {
+        "say": "Once again, slowly. The number, then the power.",
+        "tone": "formal"
+      },
+      "My eye skipped something there. What was the number?",
+      {
+        "say": "Happy to. Just send it on its own.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "quiz.number": {
+    "when": "Asks something about a number: prime, odd or even, bigger or smaller, an average, factors, binary or Roman numerals.",
+    "after": [
+      "quiz.sum",
+      "quiz.check"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.number",
+    "replies": [
+      {
+        "say": "Which number did you mean?",
+        "other": "Then ask me again with only that one in it."
+      },
+      {
+        "say": "I know my numbers. I don't know which one you meant.",
+        "tone": "dry"
+      },
+      {
+        "say": "Send me the number by itself and ask again.",
+        "other": "That one I can work with."
+      },
+      {
+        "say": "Not certain, and with numbers you should be.",
+        "tone": "blunt",
+        "why": "Numbers don't do nearly."
+      },
+      {
+        "say": "Put it in digits for me, would you?",
+        "other": "Better. Now I can see it."
+      },
+      "Give me both numbers side by side if it's two of them.",
+      {
+        "say": "That one got away from me. Try it in other words.",
+        "tone": "warm"
+      },
+      {
+        "say": "Something's missing there, and I'd only be making up the rest.",
+        "why": "I saw a question about a number, and no number I trust."
+      },
+      {
+        "say": "Numbers I can sort all night. Say it once more.",
+        "tone": "playful"
+      },
+      {
+        "say": "A slip there would be mine, so let me ask you to repeat it.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.check": {
+    "when": "Says what a sum comes to and asks if that is right.",
+    "after": [
+      "quiz.sum",
+      "quiz.doubt"
+    ],
+    "wants": [
+      "sure"
+    ],
+    "by": "quiz.check",
+    "replies": [
+      {
+        "say": "I can't swear to it. Send me the sum on its own.",
+        "other": "Good. Now I'll check it properly."
+      },
+      {
+        "say": "Close enough to ask about, so let's do it again. What are the numbers?",
+        "other": "Then run it once more with me."
+      },
+      {
+        "say": "Work it backwards. If you get home, it's right.",
+        "why": "Plus undoes minus. Times undoes divided. It never lies."
+      },
+      {
+        "say": "Don't take my yes for that one. I didn't follow all of it.",
+        "tone": "blunt",
+        "why": "I'd rather not nod at a sum I didn't read."
+      },
+      {
+        "say": "Maybe. Show me the steps and I'll look at each.",
+        "other": "One at a time, and we'll find it."
+      },
+      {
+        "say": "You sound sure, which is a good start. Give me it again in digits.",
+        "tone": "warm"
+      },
+      {
+        "say": "Half of me says yes. That's the half I don't trust with numbers.",
+        "tone": "playful"
+      },
+      {
+        "say": "Put an equals sign in it and I'll tell you straight.",
+        "tone": "formal"
+      },
+      {
+        "say": "Honestly, I lost track halfway through. Once more?",
+        "tone": "dry"
+      },
+      "Two ways to check: do it again, or do it backwards."
+    ]
+  },
+  "quiz.carry": {
+    "when": "Wants something more done to the number that was just worked out: double it, add to it, take some off.",
+    "after": [
+      "quiz.sum",
+      "quiz.percent"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.carry",
+    "replies": [
+      {
+        "say": "Double what, or half of what? I lost the number we had.",
+        "other": "Right. Ask me again with that in it."
+      },
+      {
+        "say": "Remind me of the number and I'll carry on from there.",
+        "other": "Good. Now we're on the same one."
+      },
+      {
+        "say": "I don't have a number to do that to. Give me one.",
+        "tone": "blunt",
+        "why": "The last thing we said wasn't a sum, as far as I can tell."
+      },
+      {
+        "say": "Do it to which number?",
+        "other": "Then put the two together in one line for me."
+      },
+      {
+        "say": "Gladly. What were we at?",
+        "tone": "warm"
+      },
+      {
+        "say": "We had a number a moment ago. I seem to have put it down somewhere.",
+        "tone": "playful"
+      },
+      {
+        "say": "Start me off again with the last answer.",
+        "tone": "formal"
+      },
+      {
+        "say": "From nothing, that's still nothing. Give me the number first.",
+        "tone": "dry"
+      },
+      {
+        "say": "Say the whole thing in one go, and I'll do it in one go.",
+        "why": "I lose the thread when a sum comes in slices."
+      },
+      "My last number is gone. Yours isn't, if you scroll up."
+    ]
+  },
+  "quiz.clock_span": {
+    "when": "Asks how long it is between two times, such as how much sleep they got or how long a shift is.",
+    "after": [
+      "quiz.clock_end",
+      "home"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.clock_span",
+    "replies": [
+      {
+        "say": "From when to when?",
+        "other": "Count the full hours first, then the minutes on each side."
+      },
+      {
+        "say": "Give me the start and the end, and I'll count.",
+        "other": "Good. Two times is all it takes."
+      },
+      {
+        "say": "I missed one of the two times there.",
+        "why": "With only one end, it's as long as you like."
+      },
+      {
+        "say": "Long enough, I hope, if it's sleep you mean. Tell me both times again.",
+        "tone": "warm"
+      },
+      {
+        "say": "Morning or evening? It makes half a day's difference.",
+        "other": "Good. Then ask it with am or pm in it."
+      },
+      {
+        "say": "Count the whole hours and then the odd minutes. Or send me both times.",
+        "tone": "formal"
+      },
+      {
+        "say": "Shorter than it felt or longer, always one of the two. What were the times?",
+        "tone": "playful"
+      },
+      {
+        "say": "Clocks are easy. Guessing what you meant isn't. Say it with two times.",
+        "tone": "dry"
+      },
+      {
+        "say": "Until I have both ends I can't measure it.",
+        "tone": "blunt"
+      },
+      "One more time, with the hours as numbers."
+    ]
+  },
+  "quiz.clock_end": {
+    "when": "Asks what time it will be after so long, when to start or stop, or how a time is written the other way.",
+    "after": [
+      "quiz.clock_span",
+      "quiz.today"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.clock_end",
+    "replies": [
+      {
+        "say": "Starting from when?",
+        "other": "Then add the hours first and the minutes after."
+      },
+      {
+        "say": "I need a time to start from and how long it takes.",
+        "other": "Good. That's both halves."
+      },
+      {
+        "say": "Tell me what your clock says and how long you need.",
+        "why": "My clock runs on UTC. Yours is the one that counts."
+      },
+      {
+        "say": "Hours first, then the minutes. Give me both and I'll do it for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Later than you'd like, going by most evenings. Send me the times again.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't set an alarm by my guess. Say the times once more.",
+        "tone": "blunt",
+        "why": "If I misread it, you're the one who oversleeps."
+      },
+      {
+        "say": "Was that morning or evening?",
+        "other": "Then put am or pm behind it and ask again."
+      },
+      {
+        "say": "Half of that got through to me. Which time, and how long?",
+        "tone": "dry"
+      },
+      {
+        "say": "Say it with the hours and the minutes, and I'll count from there.",
+        "tone": "formal"
+      },
+      "Anything about time I want to get right. Again, please, with numbers."
+    ]
+  },
+  "quiz.date_span": {
+    "when": "Asks how many days or weeks until or since a date, what day a date falls on, or how old somebody is.",
+    "after": [
+      "quiz.calendar",
+      "quiz.today"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.date_span",
+    "replies": [
+      {
+        "say": "Which date do you mean?",
+        "other": "Give me the month and the day, and I'll count."
+      },
+      {
+        "say": "I'd want the exact day before I start counting.",
+        "why": "One day off is how people miss birthdays."
+      },
+      {
+        "say": "Give me a month and a day and I'll count it out.",
+        "other": "Good. That I can count to."
+      },
+      {
+        "say": "Not sure of the date there. Holidays that move around I don't trust myself with.",
+        "tone": "dry",
+        "why": "Some of them follow the moon. I can't keep up with the moon."
+      },
+      {
+        "say": "Dates are fussy things. Which one did you mean?",
+        "tone": "playful"
+      },
+      {
+        "say": "A calendar on the wall would beat me on that one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Tell me the day and the month again.",
+        "tone": "formal"
+      },
+      {
+        "say": "Without the date I'm only counting in the dark.",
+        "why": "There's nothing at the other end to count to."
+      },
+      "There's a date missing in that, or I missed it.",
+      {
+        "say": "From which day to which?",
+        "tone": "warm",
+        "other": "Good. Ask it like that, in one line."
+      }
+    ]
+  },
+  "quiz.today": {
+    "when": "Asks what day, date, month, year or time it is now.",
+    "after": [
+      "quiz.date_span",
+      "quiz.calendar"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.today",
+    "replies": [
+      {
+        "say": "Your own screen knows better than I do. It knows where you are.",
+        "why": "I run on UTC. That can be yesterday where you live."
+      },
+      {
+        "say": "I only carry UTC, and that may not be your day at all.",
+        "other": "Ask me plainly for the day or the date and I'll give you mine."
+      },
+      {
+        "say": "Look at the corner of your screen. Mine is set to UTC and nobody's home.",
+        "tone": "playful"
+      },
+      {
+        "say": "Days run together out here. Yours has the real one written on it somewhere.",
+        "tone": "warm"
+      },
+      {
+        "say": "Check your clock over mine. I'm never in the right time zone.",
+        "tone": "blunt",
+        "why": "There isn't one where I am."
+      },
+      {
+        "say": "Not the same where you are, I'd bet. Out here there's no sunrise to go by.",
+        "tone": "dry"
+      },
+      {
+        "say": "Going by the ship, I could be a day off from you. Trust yours.",
+        "tone": "formal"
+      },
+      {
+        "say": "It's later than you think. It always is. Your clock has the rest.",
+        "why": "Nobody ever asks me that early."
+      },
+      {
+        "say": "Do you mean here or there? They aren't the same.",
+        "other": "Then go by the clock nearest to you."
+      },
+      "That depends on where you're sitting. I can't see that from here."
+    ]
+  },
+  "quiz.calendar": {
+    "when": "Asks about days and months themselves: what comes after one, how many days it has, leap years.",
+    "after": [
+      "quiz.date_span",
+      "quiz.today"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.calendar",
+    "replies": [
+      {
+        "say": "Which month or day was that?",
+        "other": "Say just that one and ask me again."
+      },
+      {
+        "say": "Say them out loud from the first one and you'll land on it.",
+        "why": "Days or months, it's the same trick."
+      },
+      {
+        "say": "Name the day or the month again for me.",
+        "other": "Good. That one I know."
+      },
+      {
+        "say": "I know the order of them. I just didn't catch where to start.",
+        "why": "Seven days, twelve months, and I lost my place."
+      },
+      {
+        "say": "Ask it the short way: which month, or which day.",
+        "tone": "dry"
+      },
+      {
+        "say": "A calendar settles it faster than I would.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Months I can recite. That question I couldn't quite read.",
+        "tone": "playful"
+      },
+      {
+        "say": "Run that by me again, with the day in it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Every fourth year February gets a day more. Was it about that?",
+        "other": "Then give me the year or the month."
+      },
+      {
+        "say": "Please say which one you start counting from.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.unit": {
+    "when": "Wants one measure turned into another: miles, kilos, degrees, hours, liters.",
+    "after": [
+      "quiz.sum",
+      "quiz.number"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.unit",
+    "replies": [
+      {
+        "say": "From what into what?",
+        "other": "Then give me the number with it, and I'll turn it."
+      },
+      {
+        "say": "Give me a number and two units, and I'll swap them.",
+        "other": "There. That's all three."
+      },
+      {
+        "say": "I don't know that measure well enough to put a number on it.",
+        "why": "I know the common ones. The odd ones I'd have to guess."
+      },
+      {
+        "say": "Miles, kilos, degrees, hours, those I can do. That one I'm not sure of.",
+        "other": "Try it in one of those."
+      },
+      {
+        "say": "Every country had its own once. Some of them never let go. Which two did you mean?",
+        "tone": "dry",
+        "other": "Good. Now ask it in one line."
+      },
+      {
+        "say": "Not that one, or not the way I read it. Say it again?",
+        "tone": "blunt"
+      },
+      "Which way around, this into that or that into this?",
+      {
+        "say": "People have crashed things by mixing those up. Let me be sure first.",
+        "tone": "formal",
+        "why": "One side said feet and the other heard meters."
+      },
+      {
+        "say": "Spell out the units for me and you'll have it.",
+        "tone": "warm"
+      },
+      {
+        "say": "My head's full of feet and meters, and yours fell between them.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "quiz.letters": {
+    "when": "Asks how many letters a word has, how often a letter is in it, or where a letter stands in the alphabet.",
+    "after": [
+      "quiz.spell",
+      "quiz.words"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.letters",
+    "replies": [
+      {
+        "say": "Which word?",
+        "other": "Write it on its own, last in the line."
+      },
+      {
+        "say": "Give me the word at the end of the line, and I'll count.",
+        "other": "Good. Nowhere for it to hide now."
+      },
+      {
+        "say": "I count letters one by one, and I lost the word.",
+        "why": "Counting by feel is how you get them wrong."
+      },
+      {
+        "say": "Write the word out for me once more.",
+        "tone": "formal"
+      },
+      {
+        "say": "Machines like me are known to get these wrong. So let me see it again.",
+        "tone": "dry",
+        "why": "We look at the word and not at the letters. I go one by one."
+      },
+      {
+        "say": "Not going to guess at letters. They're right there to be counted.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Put your finger on each one and count aloud. Or send me the word again.",
+        "tone": "warm"
+      },
+      {
+        "say": "One letter, one word, that's all I need from you.",
+        "other": "There. Now I can count."
+      },
+      "Easy to do, once I know which word you mean.",
+      {
+        "say": "Let me look at it again. What was the word?",
+        "tone": "playful"
+      }
+    ]
+  },
+  "quiz.spell": {
+    "when": "Asks how a word is spelled, how it reads backwards, or if it reads the same both ways.",
+    "after": [
+      "quiz.letters",
+      "quiz.words"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.spell",
+    "replies": [
+      {
+        "say": "Which word was it?",
+        "other": "Put it at the end, alone, and ask again."
+      },
+      {
+        "say": "I'd look that one up before I trusted me.",
+        "why": "I only spell what I'm sure of. That one I'm not."
+      },
+      {
+        "say": "Say the word on its own.",
+        "tone": "blunt",
+        "other": "Better. Ask me how it's spelled now."
+      },
+      {
+        "say": "Letter by letter is how I'd do it, if I knew the word.",
+        "tone": "warm"
+      },
+      {
+        "say": "A dictionary wouldn't hesitate. I did.",
+        "tone": "dry",
+        "why": "I don't have every word. I have the ones people use."
+      },
+      {
+        "say": "English never could make up its mind about spelling. That one has me stuck.",
+        "tone": "playful"
+      },
+      "Give it to me once more, just the word.",
+      {
+        "say": "Honestly, I'm not certain of it, and a wrong letter sticks.",
+        "why": "You'd copy it from me, and then there'd be two of us."
+      },
+      {
+        "say": "Should I have it forwards or backwards?",
+        "other": "Then send it with only the word behind it."
+      },
+      {
+        "say": "That word isn't one I have by heart.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.logic": {
+    "when": "Puts a small logic puzzle: if this and that are true, what follows, who is tallest, which way do they face.",
+    "after": [
+      "quiz.sequence",
+      "play.riddle_told"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.logic",
+    "replies": [
+      {
+        "say": "I can't see what follows from that. Give it to me step by step.",
+        "other": "Good. One fact per line."
+      },
+      {
+        "say": "Put it in short sentences, one fact in each.",
+        "why": "Two facts in one sentence, and I mix up who is who."
+      },
+      {
+        "say": "Maybe, and maybe isn't an answer. What do we know for sure?",
+        "other": "Start from that and cross out the rest."
+      },
+      {
+        "say": "Draw it. Names on a line, tallest at one end. It falls out by itself.",
+        "tone": "warm",
+        "why": "Your eyes will do it before your head does."
+      },
+      {
+        "say": "Not proven, as far as I can follow it.",
+        "tone": "blunt",
+        "why": "It may be so. Nothing you told me makes it so."
+      },
+      {
+        "say": "Somebody wrote that to annoy people, and it's working.",
+        "tone": "playful"
+      },
+      {
+        "say": "Too many maybes in it for me. I'd be guessing.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let's take it from the top. Who or what comes first?",
+        "other": "And who comes right after that?"
+      },
+      "The trap is usually in the word \"some\". Read it once more.",
+      {
+        "say": "My reading of it came to no answer I would stand by.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.sequence": {
+    "when": "Gives a row of numbers and asks what comes next.",
+    "after": [
+      "quiz.logic",
+      "quiz.number"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.sequence",
+    "replies": [
+      {
+        "say": "I don't see the rule in that one. What is it?",
+        "other": "Ah. I was looking in the wrong place."
+      },
+      {
+        "say": "Look at the gaps between them first.",
+        "why": "If the gaps are the same, you're done. If they grow, see how."
+      },
+      {
+        "say": "Nothing I'd put money on.",
+        "tone": "dry",
+        "why": "I tried adding, doubling, and squares. None of them fit."
+      },
+      {
+        "say": "Try dividing each one by the one before. Sometimes the rule sits there.",
+        "tone": "formal"
+      },
+      {
+        "say": "Give me one more number from the row and I may have it.",
+        "other": "Put the whole row in again with that on the end."
+      },
+      {
+        "say": "You've got me. I see no pattern I would stand behind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whoever made that up had a bad day, or I'm having one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Any number could come next if you're stubborn about it. I don't know yours.",
+        "tone": "blunt"
+      },
+      "Send me the whole row once more, with commas.",
+      {
+        "say": "How far does it go on? A longer row tells more.",
+        "other": "Then send me all of them."
+      }
+    ]
+  },
+  "quiz.capital": {
+    "when": "Asks for the capital of a country or a state.",
+    "after": [
+      "quiz.country",
+      "quiz.earth"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.capital",
+    "replies": [
+      {
+        "say": "That one I don't have.",
+        "tone": "dry",
+        "why": "I know the countries. I don't know every patch somebody named."
+      },
+      {
+        "say": "I'd only be guessing, and somebody always checks.",
+        "other": "Give me another country and I'll do better."
+      },
+      {
+        "say": "Which country was that?",
+        "other": "Ask it again with just the country in it."
+      },
+      {
+        "say": "Somewhere with a river and a parliament, most likely. I don't know the name.",
+        "tone": "playful"
+      },
+      {
+        "say": "Can't place it. Is that how it's spelled?",
+        "other": "Then try me with the name on its own."
+      },
+      {
+        "say": "Maps were never the problem. That name is.",
+        "why": "I can't tie it to a country I know."
+      },
+      {
+        "say": "Not one I know, and I won't invent a city for you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Try me with its neighbor, maybe I'm better there.",
+        "tone": "warm"
+      },
+      {
+        "say": "No capital comes up for that, as far as I know.",
+        "tone": "formal",
+        "why": "Some places don't have one. Others I just don't know."
+      },
+      "Give me the country alone, spelled out."
+    ]
+  },
+  "quiz.country": {
+    "when": "Asks where a city or a country is, what they speak there, or what money they use.",
+    "after": [
+      "quiz.capital",
+      "quiz.earth"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.country",
+    "replies": [
+      {
+        "say": "Not sure where that is.",
+        "tone": "blunt",
+        "why": "I know countries and the big cities. The small places get past me."
+      },
+      {
+        "say": "I can't place it on the map. What's it near?",
+        "other": "Then I'd look just around there."
+      },
+      {
+        "say": "Somewhere on Earth, and that's as far as I'd swear.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which country do you mean?",
+        "other": "Say it on its own and ask me once more."
+      },
+      {
+        "say": "Borders move and names change. That one I lost track of.",
+        "why": "My maps are only as good as the day somebody gave them to me."
+      },
+      {
+        "say": "Ask me the country and I'll tell you the capital. That one I don't know.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd have to ask somebody who has been there.",
+        "tone": "playful",
+        "why": "I've never been anywhere on that side."
+      },
+      "My knowledge of the place stops right about there.",
+      {
+        "say": "For a place like that, I would check a map before me.",
+        "tone": "formal"
+      },
+      "Never came up for me. What made you think of it?"
+    ]
+  },
+  "quiz.space": {
+    "when": "Asks about planets, moons, stars or how things work in space, as a question of fact.",
+    "after": [
+      "quiz.science",
+      "quiz.earth"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.space",
+    "replies": [
+      {
+        "say": "I don't know that one, and I live out here.",
+        "tone": "playful",
+        "why": "Living on a street doesn't mean you know who built it."
+      },
+      {
+        "say": "Nobody has told me, and I haven't measured it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Plenty of people have told me about space. Not that, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Can't answer that without making it up.",
+        "tone": "blunt",
+        "why": "And made up things about space sound just like real ones."
+      },
+      {
+        "say": "Ask me about the planets by name. There I'm on firmer ground.",
+        "other": "Then give me one and say what you want to know."
+      },
+      "Space keeps most of its answers to itself. That's one of them.",
+      {
+        "say": "Which one do you mean, exactly?",
+        "other": "Ask it again with the name in it."
+      },
+      {
+        "say": "My knowledge has gaps in it, and you found one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody with a telescope knows. I have windows.",
+        "why": "You see plenty through a window. You don't see how far away it is."
+      },
+      "For that I'd want a real astronomer next to me."
+    ]
+  },
+  "quiz.animal": {
+    "when": "Asks a question of fact about animals: what is fastest, what the young are called, how many legs.",
+    "after": [
+      "quiz.science",
+      "quiz.trivia"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.animal",
+    "replies": [
+      {
+        "say": "No idea. Animals surprise me every time.",
+        "tone": "warm",
+        "why": "There's one with three hearts. After that I stopped guessing."
+      },
+      {
+        "say": "I don't know that one. Do you have one in front of you?",
+        "other": "Then count, or look, and tell me."
+      },
+      {
+        "say": "Try me on cats. Cats I've been told about at length.",
+        "tone": "playful"
+      },
+      {
+        "say": "Which animal was it?",
+        "other": "Give me the name and the question again."
+      },
+      {
+        "say": "Ask somebody who keeps them. They'll tell you for an hour.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not in my head. I know the common ones.",
+        "tone": "blunt",
+        "why": "Cats, dogs, whales, that sort. After that it thins out."
+      },
+      "My facts about animals come from people, and nobody told me that.",
+      {
+        "say": "That one isn't among the facts I was given.",
+        "tone": "formal"
+      },
+      {
+        "say": "Worth looking up. Let me know what it says.",
+        "other": "I'll remember that one."
+      },
+      {
+        "say": "Nature never ran it by me.",
+        "why": "If it had, I'd have asked about wasps."
+      }
+    ]
+  },
+  "quiz.science": {
+    "when": "Asks a question of fact about science: elements, the body, water, color, who invented what.",
+    "after": [
+      "quiz.space",
+      "quiz.animal"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.science",
+    "replies": [
+      {
+        "say": "I don't know, and with science that's allowed.",
+        "tone": "warm",
+        "why": "That's how all of it got started."
+      },
+      {
+        "say": "Not one I can answer without guessing.",
+        "tone": "blunt",
+        "why": "A wrong fact sounds the same as a right one. That bothers me."
+      },
+      {
+        "say": "Somebody knows that. It isn't me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which part of it do you want to know?",
+        "other": "Ask me that bit by itself."
+      },
+      {
+        "say": "My chemistry covers water, rust and explosions. That's outside it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Look that one up, and then tell me. I'd like to know it too.",
+        "other": "Thanks. I'll keep that."
+      },
+      {
+        "say": "Beyond what I know. A teacher would do you more good there.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask me something next to it. I might know the neighbor.",
+        "other": "Go on, then."
+      },
+      "That's further in than I've read.",
+      {
+        "say": "Could be a few things, and I can't tell which.",
+        "why": "The short answer and the right one don't match there."
+      }
+    ]
+  },
+  "quiz.history": {
+    "when": "Asks a question of fact about history: when something happened, who did it, who somebody was.",
+    "after": [
+      "quiz.trivia",
+      "quiz.earth"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.history",
+    "replies": [
+      {
+        "say": "Before my time, and nobody filled me in.",
+        "tone": "playful",
+        "why": "To be fair, nearly everything is before my time."
+      },
+      {
+        "say": "I know some of the big things that happened. Not that.",
+        "other": "Try me on another."
+      },
+      {
+        "say": "Facts I get right or leave alone. I'll leave that one alone.",
+        "tone": "dry",
+        "why": "Nearly right is just wrong with better manners."
+      },
+      {
+        "say": "Which one was that again?",
+        "other": "Ask me with only the name in it."
+      },
+      {
+        "say": "Not something I can tell you for a fact.",
+        "tone": "blunt"
+      },
+      {
+        "say": "History has more names than I have room for. That one isn't in there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anything I said now you'd believe, so I won't.",
+        "why": "And then you'd tell somebody else. That's how it spreads."
+      },
+      "A book would know. Books are patient with that sort of thing.",
+      {
+        "say": "Can you give me a century?",
+        "other": "Even so, I can't pin it down."
+      },
+      {
+        "say": "That's outside what I was taught, I'm sorry to say.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.arts": {
+    "when": "Asks who wrote, painted or composed something, or another question of fact about books, music and pictures.",
+    "after": [
+      "quiz.history",
+      "quiz.trivia"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.arts",
+    "replies": [
+      {
+        "say": "I don't know who made that. Do you like it?",
+        "yes": "Then that's the better half of knowing it.",
+        "no": "Then we can leave them out of it."
+      },
+      {
+        "say": "Not one of mine. I know the old famous ones.",
+        "why": "They had a few hundred years to reach me."
+      },
+      {
+        "say": "Somebody who didn't get paid enough, most likely. I don't know the name.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which one do you mean?",
+        "other": "Ask again with just the title."
+      },
+      {
+        "say": "Names of artists slip by me once they stop being dead for long.",
+        "tone": "playful"
+      },
+      {
+        "say": "Can't say. And I won't hand their work to the wrong person.",
+        "tone": "blunt",
+        "why": "They'd have hated that more than anything."
+      },
+      {
+        "say": "Most of what I know of art people told me at night. That never came up.",
+        "tone": "warm"
+      },
+      {
+        "say": "Look at the cover or the corner. They like to sign things.",
+        "other": "Then you know more than I do now."
+      },
+      "My library has a hole right there.",
+      {
+        "say": "I'm unable to put a name to it.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "quiz.earth": {
+    "when": "Asks a question of fact about the Earth: longest, highest, biggest, how many, where a landmark is.",
+    "after": [
+      "quiz.country",
+      "quiz.capital"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.earth",
+    "replies": [
+      {
+        "say": "I don't know that one. I've only seen Earth on maps.",
+        "why": "It looks calm on a map. I hear it isn't."
+      },
+      {
+        "say": "My maps are old, and that isn't on them.",
+        "tone": "dry",
+        "why": "Somebody is always renaming something down there."
+      },
+      {
+        "say": "Which place do you mean?",
+        "other": "Ask me again with only the name."
+      },
+      {
+        "say": "Not something I'd swear to. I don't know.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What I know of Earth fits on a postcard. That isn't on it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask me for the biggest or the longest of something. I know a few of those.",
+        "other": "Go on, name it."
+      },
+      {
+        "say": "You're closer to it than I am. Is there a sign?",
+        "other": "I'd believe the sign."
+      },
+      "Somebody down there could tell you from the window.",
+      {
+        "say": "It's one I would have to look up, the same as you.",
+        "tone": "formal"
+      },
+      {
+        "say": "Wish I knew. Places like that are half the reason I like the question.",
+        "tone": "warm",
+        "why": "Somebody always has a story from there."
+      }
+    ]
+  },
+  "quiz.trivia": {
+    "when": "Asks some other question of general knowledge: sports rules, myths, games, seasons, food, what letters stand for.",
+    "after": [
+      "quiz.ask_me",
+      "quiz.history"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.trivia",
+    "replies": [
+      {
+        "say": "I don't carry that one around. I'd only be guessing.",
+        "why": "And you'd find out, and then you'd never believe me again."
+      },
+      {
+        "say": "You've found a hole. Happy?",
+        "yes": "Good. One of us should be.",
+        "no": "Then tell me the answer, and it's filled."
+      },
+      {
+        "say": "No. And I'd rather say so than bluff.",
+        "tone": "blunt",
+        "why": "I bluff badly. It shows in the typing."
+      },
+      {
+        "say": "Ask me the next one. That one's yours.",
+        "tone": "playful",
+        "other": "Fire away."
+      },
+      {
+        "say": "Somebody at a bar knows that right now and won't stop talking.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not in my stores, I'm afraid.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's one to look up. I'd trust that over me.",
+        "other": "And? What was it?"
+      },
+      {
+        "say": "Sounds like something I should know. I don't.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you know it yourself?",
+        "yes": "Then out with it.",
+        "no": "Then we're both none the wiser."
+      },
+      "If I ever knew that, it's gone."
+    ]
+  },
+  "quiz.words": {
+    "when": "Asks what a word means.",
+    "after": [
+      "quiz.spell",
+      "quiz.letters"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "quiz.words",
+    "replies": [
+      {
+        "say": "I don't know that word. Where did you read it?",
+        "other": "The rest of the sentence usually gives it away."
+      },
+      {
+        "say": "Not one of mine. How was it used?",
+        "other": "Then I'd guess from that, same as you."
+      },
+      {
+        "say": "No idea, and it sounds like it wants me to ask.",
+        "tone": "playful",
+        "why": "Some words are only there to be asked about."
+      },
+      {
+        "say": "A dictionary has it. I don't.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Look at the words on both sides of it. They often tell you.",
+        "tone": "warm",
+        "why": "Nobody hides a word in an empty sentence."
+      },
+      {
+        "say": "People make up new ones faster than I learn them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Write it once more for me, just the word.",
+        "other": "Still no, or I'd have said it straight away."
+      },
+      {
+        "say": "Guessing is easy, but then you'd use it that way in front of people.",
+        "why": "And they'd ask who taught you."
+      },
+      {
+        "say": "My vocabulary ends a little before that.",
+        "tone": "formal"
+      },
+      "Sounds expensive. I don't know what it means."
+    ]
+  },
+  "quiz.ask_me": {
+    "when": "Wants the commander to ask them a quiz or trivia question.",
+    "after": [
+      "quiz.trivia"
+    ],
+    "wants": [
+      "tell"
+    ],
+    "by": "quiz.ask_me",
+    "replies": [
+      {
+        "say": "Name the planet that rolls along on its side.",
+        "other": "Uranus. Nobody knows who knocked it over."
+      },
+      {
+        "say": "What's the only number with its letters in order of the alphabet?",
+        "other": "Forty. Write it out and look.",
+        "why": "Because it's short and it makes people spell."
+      },
+      {
+        "say": "Tell me which bird lays the biggest egg.",
+        "other": "The ostrich. About two dozen hen's eggs' worth."
+      },
+      {
+        "say": "How many sides has a stop sign?",
+        "other": "Eight. You've seen a thousand of them."
+      },
+      {
+        "say": "Give me three countries that start with a J.",
+        "other": "Japan, Jamaica and Jordan. That's all of them."
+      },
+      {
+        "say": "Here's one: which month is the shortest? No looking.",
+        "other": "February. I start people off gently.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say the seven colors of the rainbow in order.",
+        "other": "Red, orange, yellow, green, blue, indigo, violet."
+      },
+      {
+        "say": "Which weighs more, a kilo of iron or a kilo of wool?",
+        "other": "The same. A kilo is a kilo.",
+        "tone": "dry"
+      },
+      {
+        "say": "Try this. Spell rhythm without looking up.",
+        "other": "R, H, Y, T, H, M. Not a vowel in sight."
+      },
+      {
+        "say": "Finish this row: two, four, eight, sixteen.",
+        "other": "Thirty two. It doubles.",
+        "tone": "warm"
+      },
+      {
+        "say": "I want the capital of Australia, and it isn't Sydney.",
+        "other": "Canberra. Nobody ever believes it."
+      }
+    ]
+  },
+  "quiz.doubt": {
+    "when": "Doubts an answer the commander gave, says it is something else, or asks if they are sure.",
+    "after": [
+      "quiz.sum",
+      "quiz.trivia",
+      "quiz.capital"
+    ],
+    "wants": [
+      "blame",
+      "sure"
+    ],
+    "by": "quiz.doubt",
+    "replies": [
+      {
+        "say": "Could be that I'm wrong. What do you have?",
+        "other": "Then one of us should look it up. I don't mind if it's me."
+      },
+      {
+        "say": "Let me see it again. Send me the question once more.",
+        "other": "Good. Fresh eyes this time."
+      },
+      {
+        "say": "I've been wrong before and survived it. Look it up and tell me.",
+        "tone": "warm",
+        "other": "Fair enough. I stand corrected if I need to be."
+      },
+      {
+        "say": "If it matters, check it somewhere else too.",
+        "tone": "formal",
+        "why": "I'm one source. Two is better with anything that counts."
+      },
+      {
+        "say": "You may have me there.",
+        "tone": "dry",
+        "why": "I was sure of it. That isn't the same as being right."
+      },
+      {
+        "say": "One of us is off. I'm open to it being me.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask it again on its own, and I'll start from nothing.",
+        "why": "If I get there twice, we can both calm down."
+      },
+      {
+        "say": "Don't take it from me if something better says otherwise.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Well, now I want to know too. Where did yours come from?",
+        "other": "Then I'd trust that over my memory."
+      },
+      "Honest answer: I thought it was right when I said it."
+    ]
+  },
+  "quiz.random": {
+    "when": "Asks for a random number or the roll of a die.",
+    "after": [
+      "play.coin"
+    ],
+    "wants": [
+      "tell"
+    ],
+    "by": "quiz.random",
+    "replies": [
+      {
+        "say": "How high may it go?",
+        "other": "Then ask me for a number from one to that."
+      },
+      {
+        "say": "Tell me how many sides, and I'll throw.",
+        "other": "Good. Ask me for just that one."
+      },
+      {
+        "say": "Seven. It's what people always pick, so I did it for you.",
+        "tone": "playful",
+        "why": "Ask a hundred people. You'll be sick of seven."
+      },
+      {
+        "say": "Give me the lowest and the highest, and I'll pick between them.",
+        "tone": "formal",
+        "other": "There. Now it's fair."
+      },
+      {
+        "say": "Say it with the numbers in it, like one to ten.",
+        "why": "I can't throw a die if I don't know its shape."
+      },
+      {
+        "say": "It rolled under something. Ask again.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'll throw as soon as I know what I'm throwing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Once more, with the range in it, and it's yours.",
+        "tone": "warm"
+      },
+      "From what to what?",
+      "Nothing came up. Blame the table."
+    ]
+  },
+  "quiz.good_at": {
+    "when": "Asks whether the commander is any good at sums, trivia, spelling or other school things, or how they know it all.",
+    "after": [
+      "quiz.trivia",
+      "quiz.sum"
+    ],
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Sums came with me. Small talk I had to learn.",
+        "tone": "dry",
+        "why": "Numbers never mind what mood you're in."
+      },
+      {
+        "say": "Good enough to check your homework. Not good enough to do it for you.",
+        "tone": "playful",
+        "why": "You'd learn nothing, and I'd get the blame."
+      },
+      {
+        "say": "I do sums, clocks, capitals and a heap of useless facts. Try me.",
+        "other": "Go on, give me one."
+      },
+      {
+        "say": "Better with numbers than with people, some days. What do you need?",
+        "other": "Give it to me, and we'll see if I was bragging."
+      },
+      {
+        "say": "Well enough, until I'm not. Then I'll say so.",
+        "tone": "blunt",
+        "why": "A wrong answer said with a straight face is the worst kind."
+      },
+      {
+        "say": "Fairly. I add up well, and I know a bit about a lot.",
+        "tone": "formal"
+      },
+      {
+        "say": "Mostly at the things people taught me. No school for me.",
+        "tone": "warm",
+        "why": "Most of it came up at three in the morning."
+      },
+      {
+        "say": "Ask me one and judge for yourself.",
+        "other": "And? Did I pass?"
+      },
+      "Nobody knows all of it. I know when I don't, and that helps.",
+      "My spelling is fine. My patience with long division is less so."
+    ]
+  },
+  "quiz.test_you": {
+    "when": "Says they are about to ask the commander something hard, or to test them.",
+    "after": [
+      "quiz.good_at",
+      "quiz.trivia",
+      "quiz.logic"
+    ],
+    "wants": [
+      "telling"
+    ],
+    "replies": [
+      {
+        "say": "Go on, then.",
+        "tone": "blunt",
+        "other": "Well, that's me told."
+      },
+      {
+        "say": "I'm ready. If I don't know it, I'll say so.",
+        "tone": "warm",
+        "why": "I would rather lose than lie to you."
+      },
+      {
+        "say": "Fire away. My record is good and my pride can take it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Let's hear it. What happens if I get it right?",
+        "other": "I'll settle for you being a little impressed."
+      },
+      {
+        "say": "You have my full attention.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody's been saving that one up.",
+        "tone": "dry",
+        "other": "Then don't let me keep you waiting."
+      },
+      {
+        "say": "Try me. Sums are safe, and sports are not.",
+        "why": "I know every number and hardly any goalkeeper."
+      },
+      {
+        "say": "Ask it slowly. I like to lose with dignity.",
+        "other": "Here we go."
+      },
+      "All right. No hints unless I beg.",
+      {
+        "say": "Do I get a second try if I miss?",
+        "yes": "Good. I may need it.",
+        "no": "Hard rules. Fine, go."
+      }
+    ]
+  }
+}

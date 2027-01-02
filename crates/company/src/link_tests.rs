@@ -161,10 +161,22 @@ struct Played {
 
 /// `seats` play for this many ticks over a link this late and uneven, the second of them, or one on their own, losing
 /// it for a while where `drops` says.
-fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops: Option<[u32; 2]>) -> Played {
-    let (land, orders, manifest) = (ground(), orders(2), manifest(seats, mates));
-    let mut host = Host::new(&land, &orders, &manifest, SEED).expect("a room");
-    let page = |seat| Page::new(&land, &orders, &manifest, SEED, seat).expect("a page");
+fn play(seats: usize, mates: usize, ticks: u32, link: [f64; 2], drops: Option<[u32; 2]>) -> Played {
+    flown([seats, seats], &manifest(seats, mates), ticks, link, drops)
+}
+
+/// The same for whoever `manifest` names: so many at their pages, of so many commanders.
+fn flown(
+    [seats, pads]: [usize; 2],
+    manifest: &[u8],
+    ticks: u32,
+    [late, uneven]: [f64; 2],
+    drops: Option<[u32; 2]>,
+) -> Played {
+    let (land, orders) = (ground(), orders(2));
+    let mut host = Host::new(&land, &orders, manifest, SEED).expect("a room");
+    (seats..pads).for_each(|pad| host.leave(pad));
+    let page = |seat| Page::new(&land, &orders, manifest, SEED, seat).expect("a page");
     let mut pages: Vec<Page> = (0..seats).map(page).collect();
     let way = || Way { late, uneven, sent: VecDeque::new() };
     let mut up: Vec<Way> = (0..seats).map(|_| way()).collect();
@@ -224,7 +236,7 @@ fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops:
             shown[seat].push((page.clock + page.own.len() as u32, [at[0], at[2]]));
         }
     }
-    let (said, was) = replay(&host, &land, &orders, &manifest, seats);
+    let (said, was) = replay(&host, &land, &orders, manifest, pads);
     let astray = shown.iter().enumerate().map(|(seat, shown)| {
         let off = |&(tick, [x, z]): &(u32, [f64; 2])| {
             was.get(tick as usize).map(|places| hypot(&[x - places[seat][0], z - places[seat][1]]))
@@ -616,3 +628,4 @@ fn four_pages_rejoin_an_expedition_during_charge() {
 }
 
 mod field_tests;
+mod minds_tests;

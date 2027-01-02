@@ -1,0 +1,2562 @@
+{
+  "facts.planet_holder": {
+    "when": "Asks who holds a planet or a region, or how it stands there.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_holder",
+    "replies": [
+      {
+        "say": "Open the galaxy map and pick it. Every region shows its color.",
+        "why": "The map is never out of date. My memory can be.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I would check the map before I swore to it.",
+        "why": "It can change hands between one drop and the next.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ask the map, it moves every hour.",
+        "tone": "dry"
+      },
+      "Too close to call from here. Look at the colors on the map.",
+      "My last look is old by now. The galaxy map has it live.",
+      {
+        "say": "Hard to say without the map open. Are you thinking of flying there?",
+        "yes": "Then look for an open fight first. Nothing else there counts.",
+        "no": "Fair. It will have changed by the time you care.",
+        "other": "Look for an open fight on it, then decide."
+      },
+      {
+        "say": "Whoever it was this morning, check again.",
+        "why": "Regions fall and come back in a day or two.",
+        "tone": "playful"
+      },
+      {
+        "say": "Color tells you. More than half in one color means control.",
+        "why": "That is all control is, over half the regions."
+      },
+      "Not sure enough to say it out loud. The map is.",
+      "Give me a moment with the map. Or beat me to it, it is on the bridge."
+    ]
+  },
+  "facts.planet_count": {
+    "when": "Asks how many of a planet's regions somebody has.",
+    "after": [
+      "war",
+      "facts.planet_holder"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_count",
+    "replies": [
+      {
+        "say": "Count the colors on the map, that is the whole of it.",
+        "why": "No trick to it. More than half is control.",
+        "tone": "dry"
+      },
+      "The planet card lists every region with its holder.",
+      {
+        "say": "Fewer than I would like, whatever it says. Check the map.",
+        "tone": "playful"
+      },
+      "I lose count when it moves this fast. The galaxy map does not.",
+      {
+        "say": "Let the map count for us.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody is always one short of control, it feels like. Are we?",
+        "yes": "Then that last region is where I would fly.",
+        "no": "Good. Let us keep it that way.",
+        "other": "Count it on the map and tell me. I want to know now."
+      },
+      {
+        "say": "Numbers like that go stale in an hour. Look before you plan on it.",
+        "why": "I planned a week around one region once. It was gone by evening."
+      },
+      {
+        "say": "What matters is whether it is over half.",
+        "why": "Over half is control, and control helps the whole faction."
+      },
+      "Pick the planet on the map and it shows region by region.",
+      "Honestly, I would have to look."
+    ]
+  },
+  "facts.planet_control": {
+    "when": "Asks whether a side has control of a planet, or whether it is contested.",
+    "after": [
+      "war",
+      "facts.planet_holder",
+      "facts.planet_count"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_control",
+    "replies": [
+      {
+        "say": "Over half the regions in one color and somebody has it. Look at the map.",
+        "why": "Control is counting, nothing more."
+      },
+      "I would count before I said yes. The map has it.",
+      {
+        "say": "Depends on one or two regions, as a rule. Check them on the map.",
+        "tone": "dry"
+      },
+      {
+        "say": "Control slips quietly. Look again before you lean on it.",
+        "why": "One region falls overnight and it is gone.",
+        "tone": "blunt"
+      },
+      "See what the map calls it. Controlled, contested or dominated.",
+      {
+        "say": "Last I heard is not good enough for that one. Look it up with me.",
+        "tone": "formal"
+      },
+      {
+        "say": "Were you hoping so?",
+        "yes": "Then look, and if it is one short we fly there.",
+        "no": "Good. Then whatever it says will not spoil your night.",
+        "other": "Look and see. It is one tap on the map."
+      },
+      {
+        "say": "That word is right there on the planet card.",
+        "tone": "dry"
+      },
+      {
+        "say": "Half does not count, mind. It has to be more.",
+        "why": "Three of six feels like control. It is not."
+      },
+      "Could be either by now. An hour is a long time on that map."
+    ]
+  },
+  "facts.control_need": {
+    "when": "Asks how many more regions it takes to get control of a planet.",
+    "after": [
+      "facts.planet_count",
+      "facts.planet_control",
+      "war"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.control_need",
+    "replies": [
+      {
+        "say": "More than half, so count ours and see what is missing.",
+        "why": "Six regions take four. Five take three."
+      },
+      {
+        "say": "Fewer than it feels like, as a rule. Count them on the map.",
+        "tone": "dry"
+      },
+      "Whatever gets us past half. Halfway does not do it.",
+      "Work it from the total. Half of it, and then one.",
+      "Take the number of regions, halve it, go one over. That is the line.",
+      {
+        "say": "You want the last one, or the first of many?",
+        "other": "Then start where a fight is open. Nothing else counts anyway."
+      },
+      {
+        "say": "I would rather count than guess. The map lists every region.",
+        "why": "I guessed once and told a whole Union the wrong number.",
+        "tone": "playful"
+      },
+      {
+        "say": "Just past half. And then somebody has to hold it.",
+        "why": "Taking it is one evening. Keeping it is all the others."
+      },
+      "One more than half is enough. All of them is called dominated.",
+      {
+        "say": "See which regions there have an open fight. The rest have to wait.",
+        "why": "A region nobody is fighting over cannot be taken that day."
+      }
+    ]
+  },
+  "facts.control_rule": {
+    "when": "Asks what counts as control of a planet, or whether some number of regions is enough.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "sure"
+    ],
+    "by": "facts.control_rule",
+    "replies": [
+      {
+        "say": "More than half the regions. Half is not enough.",
+        "why": "A tie is a tie. Somebody has to be past the middle."
+      },
+      {
+        "say": "Past half is control. Every one of them is dominated.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Having the most is not enough. It has to be over half.",
+        "why": "Two of five can be the most and still be nothing."
+      },
+      {
+        "say": "Count the regions, halve it, go one over.",
+        "tone": "dry"
+      },
+      "Anything under that and the map calls it contested.",
+      {
+        "say": "One region can make or break it, which is why people get loud.",
+        "why": "I have seen a whole Union argue over one rock.",
+        "tone": "playful"
+      },
+      "It lasts only while you hold them. Lose one too many and it is gone.",
+      "The same rule goes for everybody, the Lattice too.",
+      {
+        "say": "No need for all of them. Are you close on one?",
+        "yes": "Then find the open fight there and go.",
+        "no": "Then start with a planet that is nearly there.",
+        "other": "Look for a planet where we are one short. Those are worth the flight."
+      },
+      {
+        "say": "Over half, and the whole faction gets something for it.",
+        "why": "Each kind of planet helps the squads in its own way."
+      }
+    ]
+  },
+  "facts.place_where": {
+    "when": "Asks which planet a named place is on.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.place_where",
+    "replies": [
+      {
+        "say": "Type it out for me once more? I may have the name wrong.",
+        "other": "Got it. The map will show it under its planet.",
+        "tone": "formal"
+      },
+      "The map has every region under its planet. Zoom in till the names show.",
+      {
+        "say": "Not one I can place from memory.",
+        "why": "There are well over a hundred of them. I know the ones I have lost sleep over.",
+        "tone": "dry"
+      },
+      "Somewhere I have not flown, by the sound of it.",
+      "Check the planet cards. Each lists its own regions.",
+      {
+        "say": "Names blur after the first fifty. Look on the map with me.",
+        "tone": "playful"
+      },
+      "It is a region, so it sits on some planet. Which one escapes me.",
+      {
+        "say": "Ask me one from my own flights and I am quicker.",
+        "why": "You remember a place once something has chased you through it."
+      },
+      "Could be any of thirty-odd planets. I would only be guessing.",
+      "You will find it faster than I will. Galaxy map, then the planet."
+    ]
+  },
+  "facts.planet_regions": {
+    "when": "Asks which regions a planet has, or how many.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_regions",
+    "replies": [
+      "Zoom in on the planet. The names come up one by one.",
+      {
+        "say": "Between four and seven, on the ones you can land on.",
+        "why": "I have never seen one with eight."
+      },
+      {
+        "say": "The planet card has the list.",
+        "tone": "blunt"
+      },
+      {
+        "say": "More than I can name in one breath. The map has them.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some have four, some have seven. It changes how hard they are to hold.",
+        "why": "More regions means more to win before it is control."
+      },
+      {
+        "say": "Names I know, lists I do not. Look at the card.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which are you after, one to fight at?",
+        "yes": "Then only the ones with an open fight matter today.",
+        "no": "Just curious, then. The card on the map has every name.",
+        "other": "Start with the ones that show a fight. The rest are quiet."
+      },
+      "Open it on the map and count. It is quicker than me.",
+      {
+        "say": "Every region is the same ground each time you visit. Learn one and it stays learned.",
+        "why": "That is why I keep going back to the same few."
+      },
+      "I know the ones that went badly. The map knows the rest."
+    ]
+  },
+  "facts.planet_land": {
+    "when": "Asks whether you can land on a planet.",
+    "after": [
+      "war",
+      "facts",
+      "start"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_land",
+    "replies": [
+      {
+        "say": "Gas giants have no ground. Everywhere else does.",
+        "why": "Four of them, and they are for looking at.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Look for an open fight on it. Without one there is nothing to fly.",
+        "why": "Only regions being fought over have missions that count."
+      },
+      "If it has regions you can fight in, you can land.",
+      {
+        "say": "Pick it on the map. It tells you before you waste the trip.",
+        "tone": "dry"
+      },
+      "Aurum, Ferro, Oxbow and Umbra are the four you cannot. The rest have ground.",
+      "Most planets, yes. The gas giants, no.",
+      {
+        "say": "Ground or no ground, it also needs a fight today.",
+        "why": "We do not drop on quiet places."
+      },
+      {
+        "say": "Somewhere in mind?",
+        "yes": "Then check it for an open region first.",
+        "no": "Pick by the fight, then. Look for an open front.",
+        "other": "Check whether a region there is open. That decides it."
+      },
+      {
+        "say": "Anything with clouds all the way down is out. Otherwise, yes.",
+        "tone": "playful"
+      },
+      "You would know from the map. A planet with no landing site says so."
+    ]
+  },
+  "facts.planet_near": {
+    "when": "Asks what planets border a planet.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_near",
+    "replies": [
+      {
+        "say": "The lines on the map are the borders. Follow them.",
+        "why": "An attack only comes along one of those lines."
+      },
+      {
+        "say": "Anything a line runs to. That is where trouble comes from.",
+        "why": "Attacks start on the same planet or one beside it."
+      },
+      {
+        "say": "Borders I have to look up. Fights I remember.",
+        "tone": "dry"
+      },
+      "Trace it on the galaxy map, it is drawn there.",
+      {
+        "say": "What matters is who sits next door.",
+        "why": "A quiet neighbor is worth more than a strong one.",
+        "tone": "dry"
+      },
+      "Check the chart. Distance on it can fool you, the lines do not.",
+      {
+        "say": "Planning a push from there?",
+        "yes": "Then pick a neighbor with a fight already open.",
+        "no": "Sensible to know what is next door anyway.",
+        "other": "Look at who holds the ones beside it first."
+      },
+      "More than one, or nobody would bother with it.",
+      "I go by the chart for that one.",
+      {
+        "say": "Every planet has at least one neighbor. Few of them are friendly.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "facts.planet_kind": {
+    "when": "Asks what kind of planet one is, or which planets are of some kind.",
+    "after": [
+      "war",
+      "facts",
+      "start"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.planet_kind",
+    "replies": [
+      {
+        "say": "The planet card says what it is. Ice, forest, desert and so on.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Seven kinds you can land on, and the gas giants besides.",
+        "why": "Ice, forest, ocean, desert, volcanic, crystal and storm."
+      },
+      "Look at the color of it on the map. It rarely lies.",
+      {
+        "say": "Each kind helps a faction that controls it, in its own way.",
+        "why": "Only once for each kind, however many you have."
+      },
+      {
+        "say": "Weather first, war second. Which would you want to stand in?",
+        "other": "Then look for one with an open fight. Scenery alone gets dull.",
+        "tone": "playful"
+      },
+      "Terrain is on the card, top line.",
+      {
+        "say": "I go by what the squad says when they come back. Mostly it is about the mud.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give me the name again and we look it up.",
+        "other": "Right. Open it on the map and the card will say."
+      },
+      {
+        "say": "Hot, cold or wet, they all shoot back. The card has the kind.",
+        "tone": "dry"
+      },
+      "You can tell most of them from orbit."
+    ]
+  },
+  "facts.front_list": {
+    "when": "Asks which fights or fronts are open.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.front_list",
+    "replies": [
+      {
+        "say": "The map marks every one of them. Look for the bars.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Always a few. It never goes fully quiet out there.",
+        "why": "One closes and another opens, sometimes within the hour."
+      },
+      "Open the map and look for a region with a bar on it.",
+      "Some against the Lattice, some between factions. The map has today's.",
+      {
+        "say": "Pick one where the bar is near an end. That is where one mission tells.",
+        "why": "In the middle you move it and nobody notices. Near the end you finish it."
+      },
+      {
+        "say": "Anybody can join against the Lattice. Faction fights are for the two in them.",
+        "why": "That part catches new commanders out."
+      },
+      {
+        "say": "Looking for one to fly?",
+        "yes": "Then take the one closest to falling.",
+        "no": "All right. They will keep without us for an hour.",
+        "other": "The map has them all, with how far along each is."
+      },
+      {
+        "say": "It changes by the hour, so look before you promise anybody anything.",
+        "tone": "dry"
+      },
+      "I would only be reading you the map. It is quicker to look.",
+      {
+        "say": "Wherever the bars are. I try to go where we are losing.",
+        "why": "A front that is going well does not need me."
+      }
+    ]
+  },
+  "facts.front_here": {
+    "when": "Asks how the fight at some place is going, or how close it is.",
+    "after": [
+      "war",
+      "facts.front_list",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.front_here",
+    "replies": [
+      {
+        "say": "The bar on the map says it better than I can. Past the middle, the attackers are ahead.",
+        "why": "Full means they have it. Empty means they were beaten off."
+      },
+      {
+        "say": "Watch the bar for a minute. If it is moving, somebody is there.",
+        "tone": "dry"
+      },
+      "Closer than it looks, usually. One good mission moves it a fair way.",
+      {
+        "say": "Bars move by themselves too, when nobody fights.",
+        "why": "Leave one alone for a day and it settles without you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Check how long it has left as well as the bar.",
+        "why": "When time runs out, whoever is ahead has it."
+      },
+      "Last I looked is not now. Open it on the map.",
+      {
+        "say": "Do you want to go?",
+        "yes": "Then let us not stand here talking about it. Pick the region.",
+        "no": "Then watch it from here with me.",
+        "other": "Look at the bar first. It tells you if one mission helps."
+      },
+      {
+        "say": "I would not call it until it is settled.",
+        "why": "I have seen one turn in the last hour.",
+        "tone": "formal"
+      },
+      "Hard to tell from up here. The map has the bar to the hour.",
+      "Nobody has told me how it went today. The map will."
+    ]
+  },
+  "facts.front_close": {
+    "when": "Asks which fight is closest to being settled, or needs help most.",
+    "after": [
+      "war",
+      "facts.front_list",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.front_close",
+    "replies": [
+      {
+        "say": "Look for the bar nearest either end. That is the one.",
+        "why": "In the middle a mission only nudges it."
+      },
+      {
+        "say": "Whichever bar is nearly full. Somebody is about to lose a region there.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Sort them by how long is left. Time decides more of them than people do.",
+        "why": "When the time is up, whoever is ahead gets it."
+      },
+      {
+        "say": "One near the end beats three in the middle.",
+        "tone": "dry"
+      },
+      "Check the map for it. I would hate to send you to one already over.",
+      {
+        "say": "The Lattice ones go fast when nobody turns up.",
+        "why": "Left alone, a region falls in about a day."
+      },
+      {
+        "say": "Are you free to fly one?",
+        "yes": "Then open the map and take the worst of them.",
+        "no": "No shame in that. Somebody else will see the same bar.",
+        "other": "Look at the worst bar on the map, then decide."
+      },
+      "There is always one. It is usually the one nobody is talking about.",
+      {
+        "say": "I look for a bar nearly lost with an hour or two in it.",
+        "why": "That is enough for two missions, if we are quick."
+      },
+      {
+        "say": "Any bar past three quarters would like some company.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "facts.front_ours": {
+    "when": "Asks where a faction is fighting, whom it attacks or who attacks it.",
+    "after": [
+      "war",
+      "facts.front_list",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.front_ours",
+    "replies": [
+      {
+        "say": "Each faction is usually at one front with another. The map shows ours.",
+        "why": "When one closes the next opens, and the Council has a say where."
+      },
+      "Our own front is marked on the map. Only the two sides in it can fly there.",
+      {
+        "say": "Somebody, always. Peace has never lasted a week.",
+        "tone": "dry"
+      },
+      {
+        "say": "The Council votes on where we open the next one.",
+        "why": "It only picks the place. Somebody still has to win it.",
+        "tone": "formal"
+      },
+      "Look for our color against another on the map. That is the one.",
+      {
+        "say": "Whoever it is, the Lattice is at all of us.",
+        "why": "That one we can fight together, all four."
+      },
+      {
+        "say": "Check the map before you take it personally. They move on to someone else soon enough.",
+        "tone": "playful"
+      },
+      "Wherever we are, they are usually somewhere else. Open the map.",
+      {
+        "say": "Ready to go and see?",
+        "yes": "Then pick our front on the map and plan a Conquest.",
+        "no": "Fine by me. It runs for two days.",
+        "other": "It is on the map. The fight runs up to two days."
+      },
+      {
+        "say": "I follow our front closely, and still I check before I speak.",
+        "why": "Get that wrong once and nobody lets you forget it."
+      }
+    ]
+  },
+  "facts.time_left": {
+    "when": "Asks how long an open fight has left.",
+    "after": [
+      "facts.front_here",
+      "facts.front_list",
+      "war"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.time_left",
+    "replies": [
+      {
+        "say": "Two days at the most for a front. After that, whoever is ahead has it.",
+        "why": "That goes for the factions and for the Lattice."
+      },
+      "The map gives the hours under the bar. Trust that over me.",
+      {
+        "say": "Less than you would like, if you are asking. Check the map.",
+        "tone": "dry"
+      },
+      {
+        "say": "It ends early if somebody fills the bar.",
+        "why": "A full bar settles it on the spot. Time only matters in between."
+      },
+      {
+        "say": "Enough for one more mission, usually.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody waits for us. If you can go tonight, go tonight.",
+        "why": "The side that turns up last is usually the side that loses it."
+      },
+      {
+        "say": "Will you be on later?",
+        "yes": "Look at the hours now, then, so you know.",
+        "no": "Then do not plan around it. There will be another.",
+        "other": "Check the hours on the map and go by that."
+      },
+      "Hours go by faster than bars do. Look at both.",
+      {
+        "say": "When it runs out, being ahead is enough.",
+        "why": "By a little or a lot, it makes no difference."
+      },
+      "I do not keep the clock in my head. It is on the map."
+    ]
+  },
+  "facts.war_news": {
+    "when": "Asks what was won, lost or changed in the war lately.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.war_news",
+    "replies": [
+      {
+        "say": "The map keeps a list of what fell and who took it. It is the honest version.",
+        "why": "People tell you the wins first."
+      },
+      {
+        "say": "Something changed, it always does. Look at the news on the map.",
+        "tone": "dry"
+      },
+      "More than I can keep in my head. The map lists the latest.",
+      {
+        "say": "Won some, lost some, and the map has the count.",
+        "tone": "playful"
+      },
+      "I have been busy with my own corner of it. The map will tell you better.",
+      {
+        "say": "Regions, mostly. Planets take longer.",
+        "why": "It takes several regions to turn a planet, so that is days of work."
+      },
+      {
+        "say": "Did you have one you care about?",
+        "yes": "Then open it on the map and see who has it.",
+        "no": "Then look at the whole map and see what color grew.",
+        "other": "See who has it now. That says most of it."
+      },
+      {
+        "say": "Nobody rings a bell when a region falls. You find out from the map.",
+        "why": "I found out about one of ours that way, hours late."
+      },
+      {
+        "say": "Only what I flew myself I can swear to.",
+        "tone": "formal"
+      },
+      "The short of it is on the galaxy map, newest first."
+    ]
+  },
+  "facts.axis_where": {
+    "when": "Asks where the Axis is or how long it stays.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.axis_where",
+    "replies": [
+      {
+        "say": "It comes on Fridays, to one planet, for three days.",
+        "why": "Three regions at once. Taking two or more is how it wins.",
+        "tone": "blunt"
+      },
+      "Look out from the bridge over whichever planet it is. You cannot miss it.",
+      {
+        "say": "Nobody knows where it goes in between.",
+        "why": "What it is, nobody knows either. I have heard twenty guesses.",
+        "tone": "formal"
+      },
+      "The map shows it when it is here. Nothing on the map, no Axis.",
+      {
+        "say": "If you cannot see it, enjoy that.",
+        "tone": "dry"
+      },
+      "It picks a planet on Friday. We find out when everybody else does.",
+      {
+        "say": "Three days and then it is over, one way or the other.",
+        "why": "It is driven off if it takes one region or none."
+      },
+      {
+        "say": "Have you seen it up close?",
+        "yes": "Then you know why people go quiet.",
+        "no": "You will. Take a friend along.",
+        "other": "Once is enough for most people."
+      },
+      {
+        "say": "Wherever it is, that planet needs people.",
+        "why": "Anybody can help there, all four factions."
+      },
+      "I check the map for it first thing on Fridays."
+    ]
+  },
+  "facts.war_standing": {
+    "when": "Asks who is winning the war overall.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.war_standing",
+    "replies": [
+      {
+        "say": "Count the colors on the map and you have it.",
+        "why": "There is no other score that I know of.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody for long. Lead by much and the whole map leans on you.",
+        "why": "The biggest side is stretched thin. I like that about it."
+      },
+      {
+        "say": "Whoever it is this week will not be next week.",
+        "tone": "playful"
+      },
+      {
+        "say": "The Lattice would say it is. I would not.",
+        "why": "It cannot win the war, and nobody can be rid of it either."
+      },
+      {
+        "say": "No faction is stronger than another in a fight. Only the map differs.",
+        "why": "Same guns, same people. It comes down to who turns up."
+      },
+      {
+        "say": "It goes back and forth. Nobody is ever put out of it altogether.",
+        "why": "Each faction's last few regions are safe."
+      },
+      {
+        "say": "Are you asking because of ours?",
+        "yes": "Then look at our share, and at who sits next to it.",
+        "no": "Good, a neutral question. Look at the colors.",
+        "other": "Look at the colors and tell me what you make of it."
+      },
+      {
+        "say": "Size of color is one thing. Planets under control is another.",
+        "why": "A side can hold a lot and control little."
+      },
+      {
+        "say": "You could call it a draw on most days.",
+        "tone": "blunt"
+      },
+      "From here it looks close. From the map you would know."
+    ]
+  },
+  "facts.our_standing": {
+    "when": "Asks how much of the galaxy one side has, or how it is doing in the war.",
+    "after": [
+      "war",
+      "facts.war_standing",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.our_standing",
+    "replies": [
+      {
+        "say": "Look at how much of the map is that color. That is the whole report.",
+        "tone": "dry"
+      },
+      {
+        "say": "Better some weeks than others. The map has this one's.",
+        "why": "It swings. Nobody stays down and nobody stays up."
+      },
+      {
+        "say": "Some days I would rather not count. The map will.",
+        "tone": "playful"
+      },
+      {
+        "say": "Count planets under control, not only regions.",
+        "why": "Control is what helps the squads. Loose regions do not."
+      },
+      {
+        "say": "Enough to be worth fighting over.",
+        "tone": "blunt"
+      },
+      {
+        "say": "The Lattice never gets all of it and never goes away. The rest is up to people.",
+        "why": "Every faction has a few regions nothing can take."
+      },
+      {
+        "say": "Were you worried?",
+        "yes": "Do not be. Nobody gets wiped off that map.",
+        "no": "Good. It is a long war.",
+        "other": "It is a long war. One bad week is only a week."
+      },
+      "My own missions I can count. For a whole faction I need the map.",
+      {
+        "say": "Somewhere between proud and nervous, like everybody.",
+        "why": "When we are big we get hit more. When we are small our missions count for more."
+      },
+      "Numbers are on the map. What they feel like depends on your last flight."
+    ]
+  },
+  "facts.front_push": {
+    "when": "Asks how much a mission or a harder mission moves a front.",
+    "after": [
+      "war",
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.front_push",
+    "replies": [
+      {
+        "say": "Harder pushes more. Losing pushes nothing.",
+        "why": "So pick the hardest one you are sure to win.",
+        "tone": "blunt"
+      },
+      {
+        "say": "No single mission carries a front, however hard. It takes a few.",
+        "why": "A quarter of the bar is the most one can do."
+      },
+      {
+        "say": "More when your side is outnumbered.",
+        "why": "The fewer of us there are, the more each win counts. Somebody was being fair."
+      },
+      {
+        "say": "A win you get beats a harder one you do not.",
+        "tone": "dry"
+      },
+      "Finish the job before anything else. Kills alone do not move the bar.",
+      {
+        "say": "Squad size makes no difference to it. The push is shared.",
+        "why": "Four people do not push four times as hard. They only win more often."
+      },
+      "Every win tells, even an easy one.",
+      {
+        "say": "Is it close, the one you are looking at?",
+        "yes": "Then even a small push may settle it.",
+        "no": "Then it needs several of us, whatever the difficulty.",
+        "other": "See where the bar is first. Near the end, anything helps."
+      },
+      {
+        "say": "Look at the bar before and after your next one. You will see it move.",
+        "tone": "playful"
+      },
+      "The debrief tells you how far you moved it."
+    ]
+  },
+  "facts.gun_damage": {
+    "when": "Asks how much damage a gun does.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_damage",
+    "replies": [
+      {
+        "say": "Inspect it in your inventory. Damage is the first number.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Depends how it fires. Slow hits hard, fast hits often.",
+        "why": "By the second they come out close to each other."
+      },
+      {
+        "say": "Same place in the line, same damage, whoever made it.",
+        "why": "A carbine is a carbine. The foundries differ in how they fire."
+      },
+      {
+        "say": "Less past its range. A lot less.",
+        "why": "At twice the range it does about a third.",
+        "tone": "dry"
+      },
+      {
+        "say": "More if the round lands near the middle of your aim.",
+        "why": "Aim and stand still. It counts half again."
+      },
+      "Fire type matters more than the name on it.",
+      {
+        "say": "Which one are you holding?",
+        "other": "Inspect it and read me the fire type. That decides most of it."
+      },
+      {
+        "say": "On paper or in my hands? On paper, it is on the card.",
+        "tone": "playful"
+      },
+      "I know how they sound. The card knows the numbers.",
+      "A leveled one hits harder, so go by your own copy."
+    ]
+  },
+  "facts.gun_rate": {
+    "when": "Asks how fast a gun fires.",
+    "after": [
+      "gear",
+      "facts.gun_damage",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_rate",
+    "replies": [
+      {
+        "say": "Inspect the gun. Rate of fire sits beside the damage.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Faster means softer. It evens out more than you would think.",
+        "why": "The fast type and the slow type do much the same each second."
+      },
+      {
+        "say": "It changes with the fire type. Check which one yours has.",
+        "why": "The same gun comes in three. Two people with one name can hold different guns.",
+        "tone": "formal"
+      },
+      {
+        "say": "Quick enough to empty it before you mean to.",
+        "tone": "dry"
+      },
+      "Hold the trigger and count, or read the card. The card is cheaper.",
+      {
+        "say": "Sniper slow, carbine fast, the rest between.",
+        "why": "A heavy carbine keeps it up longest."
+      },
+      {
+        "say": "Do you like them fast?",
+        "yes": "Then bring more ammo than you think.",
+        "no": "Slow and sure. I trust that.",
+        "other": "Try both kinds on an easy one and see."
+      },
+      {
+        "say": "Nothing you fit to it changes that.",
+        "why": "Parts help the aim, the reach or the reload. Not the speed."
+      },
+      "What the card says is what you get, if you hold it down.",
+      "I would only misquote it. It is on the card."
+    ]
+  },
+  "facts.gun_mag": {
+    "when": "Asks how many rounds a gun holds.",
+    "after": [
+      "gear",
+      "facts.gun_damage",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_mag",
+    "replies": [
+      {
+        "say": "Crimson guns have no magazine. They heat up and you vent them. Everybody else reloads.",
+        "why": "It means a Crimson gun never clicks empty at a bad time. It hisses instead."
+      },
+      "Look at the inspect card. Magazine first, then the total.",
+      {
+        "say": "Too few in a sniper, more than you need in a heavy carbine.",
+        "tone": "playful"
+      },
+      {
+        "say": "An extended magazine helps, and adds to the total as well.",
+        "why": "It is the one attachment you feel in every fight."
+      },
+      {
+        "say": "Count your shots for one mission. You will not ask again.",
+        "tone": "dry"
+      },
+      "The fire type changes it, so check yours.",
+      {
+        "say": "Running dry a lot?",
+        "yes": "Then bring an Ammo Box, or slow down a little.",
+        "no": "Then whatever it holds is enough.",
+        "other": "An enemy drops some now and then. Look as you go."
+      },
+      {
+        "say": "Not many of us remember the number. We remember when it clicked.",
+        "why": "Mine was at a gate. Somebody covered for us."
+      },
+      "Total matters more than the magazine on a long one.",
+      "It is on the card with the rest of the numbers."
+    ]
+  },
+  "facts.gun_range": {
+    "when": "Asks how far a gun is good to.",
+    "after": [
+      "gear",
+      "facts.gun_damage",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_range",
+    "replies": [
+      {
+        "say": "Past its range it still hits, only softer. At double the range it does about a third.",
+        "why": "So a bad range is not no range. It is a slow way to win."
+      },
+      {
+        "say": "Inspect it. Range is given in meters.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Shotguns are for rooms, snipers are for valleys. The rest is between.",
+        "tone": "dry"
+      },
+      "Shorter than it looks through the sight.",
+      {
+        "say": "If you have to ask, you are standing too far back.",
+        "tone": "playful",
+        "why": "Most people fight from further off than their gun likes."
+      },
+      {
+        "say": "An optic stretches it a little.",
+        "why": "A scope stretches it more, and only fits a sniper."
+      },
+      {
+        "say": "Saturnian guns keep more of it as you stay on one target.",
+        "why": "The longer you hold on one enemy, the better they reach."
+      },
+      {
+        "say": "Do you fight up close?",
+        "yes": "Then range is the last number you should care about.",
+        "no": "Then it is the first.",
+        "other": "See where you do most of your shooting, and pick for that."
+      },
+      "Fire type moves it too. The card shows yours.",
+      "I judge it by when they stop flinching."
+    ]
+  },
+  "facts.gun_reload": {
+    "when": "Asks how long a gun takes to reload or vent.",
+    "after": [
+      "gear",
+      "facts.gun_mag",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_reload",
+    "replies": [
+      {
+        "say": "Around two seconds for most of them. It feels like ten.",
+        "tone": "dry"
+      },
+      {
+        "say": "Long enough that somebody should be covering you.",
+        "why": "Call it out before you do it. That is all covering is."
+      },
+      "Everybody waits for it. Nobody has found a way around it yet.",
+      {
+        "say": "Inspect it, the seconds are on the card.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Crimson guns vent instead. Same wait, different noise.",
+        "tone": "playful"
+      },
+      {
+        "say": "Never in the open, whatever the number is.",
+        "why": "Most people I have seen go down were reloading."
+      },
+      "Reload early. Do it in the quiet moment, not in the loud one.",
+      {
+        "say": "Is it getting people killed?",
+        "yes": "Then find cover first, reload second.",
+        "no": "Then it is fast enough.",
+        "other": "Try stepping behind something first. It changes how long it feels."
+      },
+      "A light magazine is the cure, if it bothers you.",
+      "Two of you should never do it at once. That is my only rule."
+    ]
+  },
+  "facts.gun_about": {
+    "when": "Asks what a gun is, whose it is or whether it is any good.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "think"
+    ],
+    "by": "facts.gun_about",
+    "replies": [
+      {
+        "say": "Inspect it and try it once on an easy one. You will know by the second fight.",
+        "why": "Numbers tell you what it does. They do not tell you if you like it."
+      },
+      {
+        "say": "Each foundry makes five. A carbine, a heavy carbine, a sniper, a shotgun and a handgun.",
+        "tone": "formal"
+      },
+      {
+        "say": "Good in the right place. None of them are bad.",
+        "why": "They all have the same numbers, place for place.",
+        "tone": "dry"
+      },
+      {
+        "say": "Guns are like ships, you defend the one you have.",
+        "tone": "playful"
+      },
+      "Somebody swears by it, whichever it is.",
+      {
+        "say": "Look at the grade before the name.",
+        "why": "A better grade brings perks. The name only says what shape it is."
+      },
+      {
+        "say": "Have you fired it yet?",
+        "yes": "Then you know more than the card does.",
+        "no": "Then take it out somewhere easy first.",
+        "other": "Give it two missions before you judge."
+      },
+      {
+        "say": "What matters is how it fires. Bullets, heat, beams or fluid.",
+        "why": "Dorset, Crimson, Saturnian and Jovian, in that order."
+      },
+      {
+        "say": "If it came free, it is a good gun.",
+        "tone": "blunt"
+      },
+      "I would want to see it on the card before I judged."
+    ]
+  },
+  "facts.gun_compare": {
+    "when": "Asks which of two guns is better, or how they differ.",
+    "after": [
+      "gear",
+      "facts.gun_about",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "think"
+    ],
+    "by": "facts.gun_compare",
+    "replies": [
+      {
+        "say": "Whichever you hit with. The gap between them is smaller than the gap between us.",
+        "why": "I have seen a plain gun in steady hands win a lot of arguments."
+      },
+      {
+        "say": "Same kind of gun, same numbers, whoever made it.",
+        "why": "It is how they fire that differs.",
+        "tone": "blunt"
+      },
+      "Put them side by side in the inventory. The card shows both.",
+      {
+        "say": "Close rooms or open ground?",
+        "other": "Then take the one that suits that, and do not look back.",
+        "why": "A gun is only good or bad for a place."
+      },
+      {
+        "say": "Take the better grade, if they are the same kind.",
+        "why": "Perks beat a few points of damage."
+      },
+      {
+        "say": "One hits hard, one hits often. Pick your temper.",
+        "tone": "playful"
+      },
+      {
+        "say": "I would fly both once. Keep the one you did not have to think about.",
+        "why": "If you notice the gun, it is the wrong gun."
+      },
+      {
+        "say": "Depends who else is coming. Two snipers and no one at the door is a bad squad.",
+        "tone": "dry"
+      },
+      "Neither, without ammo. Check what they carry in total.",
+      "Honestly, the one you have more hours with."
+    ]
+  },
+  "facts.gun_armor": {
+    "when": "Asks which gun is good against armor or big enemies.",
+    "after": [
+      "gear",
+      "fight",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "should"
+    ],
+    "by": "facts.gun_armor",
+    "replies": [
+      {
+        "say": "Slow and heavy. A sniper if there is room, a shotgun on slow fire if not.",
+        "why": "You only get a few clean shots at a shoulder. Make each of them count.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Big single rounds. Spraying a shell does nothing at all.",
+        "why": "Rounds on the shell of a Bulwark are wasted. It is the amber shoulders, then the core."
+      },
+      {
+        "say": "Something that hits hard once.",
+        "why": "Fast guns scratch. You want the shoulder gone in a few shots."
+      },
+      {
+        "say": "Aim matters more than the gun there. Both amber shoulders, then the core.",
+        "why": "Until both are broken the core cannot be hurt at all."
+      },
+      {
+        "say": "Bring the sniper and let somebody else keep the small ones off you.",
+        "why": "You cannot line up a shot with something on your leg.",
+        "tone": "warm"
+      },
+      {
+        "say": "Slow fire over fast, whatever the gun. The same gun on fast fire tickles it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Are you going alone?",
+        "yes": "Then a shotgun as well. It will get close.",
+        "no": "Good. One breaks shoulders, the rest watch the floor.",
+        "other": "Whoever has the steadiest aim takes the big gun."
+      },
+      {
+        "say": "Level the gun you use for that job.",
+        "why": "Every level is a little more damage on each shot.",
+        "tone": "dry"
+      },
+      "Anything that lands where you point it. The weak spots are small.",
+      "Frags on the little ones, rounds on the big one."
+    ]
+  },
+  "facts.gun_crowd": {
+    "when": "Asks which gun is good against crowds of small enemies.",
+    "after": [
+      "gear",
+      "fight",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "should"
+    ],
+    "by": "facts.gun_crowd",
+    "replies": [
+      {
+        "say": "Something fast with a deep magazine. The heavy carbine is made for it.",
+        "why": "Small ones die to a few rounds each. What kills you is stopping to reload.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fast fire, big magazine, back to a wall.",
+        "why": "The wall is half of it. They come from every side otherwise."
+      },
+      {
+        "say": "A heavy carbine, and somebody beside you with another.",
+        "why": "You take turns reloading. It is the only trick there is.",
+        "tone": "dry"
+      },
+      {
+        "say": "Shotgun at a door, heavy carbine in the open.",
+        "why": "A door lines them up for you."
+      },
+      {
+        "say": "Anything but a sniper.",
+        "tone": "playful",
+        "why": "One round each is fine for three of them. Not for thirty."
+      },
+      {
+        "say": "Save a Frag for when they bunch up, whatever you carry.",
+        "why": "They bunch at doors and gates. Wait for it."
+      },
+      {
+        "say": "Do they get behind you?",
+        "yes": "Then it is not the gun. Stand closer to your people.",
+        "no": "Then more rounds is all you need.",
+        "other": "Stay close to the others. A swarm picks the one alone."
+      },
+      "Extended magazine, if you have one lying about.",
+      {
+        "say": "Shoot the near ones, not the many.",
+        "tone": "formal"
+      },
+      "Keep firing and keep walking back. The gun hardly matters after that."
+    ]
+  },
+  "facts.gun_most": {
+    "when": "Asks which of all the guns hits hardest, fires fastest, holds most or reaches furthest.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.gun_most",
+    "replies": [
+      {
+        "say": "Snipers hit hardest and reach furthest. Carbines fire fastest.",
+        "why": "Everything in between is a compromise with a name on it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "No gun wins at all of it. What one gains it pays for.",
+        "why": "The hard hitters hold four rounds. That is the bill."
+      },
+      {
+        "say": "On paper, a sniper on slow fire.",
+        "why": "One round and then a long second. Be sure of the one."
+      },
+      {
+        "say": "Best at one thing is easy. Best for you takes a few missions.",
+        "tone": "warm"
+      },
+      {
+        "say": "The same from every foundry, place for place.",
+        "why": "Nobody's sniper hits harder than anybody else's."
+      },
+      {
+        "say": "Ask ten commanders and you get ten guns. The card settles it.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do you want it for?",
+        "other": "Then start from that and not from the biggest number.",
+        "why": "A big number in the wrong room is only heavy."
+      },
+      {
+        "say": "Whichever it is, it will not help if you miss.",
+        "tone": "dry"
+      },
+      "A perk or two beats the top of any list.",
+      "Mine is the one that came home the most."
+    ]
+  },
+  "facts.blade_damage": {
+    "when": "Asks how hard a blade hits, or which blade is best.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "think"
+    ],
+    "by": "facts.blade_damage",
+    "replies": [
+      {
+        "say": "Slow blades hit hard, quick ones hit twice.",
+        "why": "The Cleaver is the slow one, the Shank the quick one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "The Honorblade does a bit of everything, and it is free.",
+        "why": "I have yet to see anyone regret keeping it."
+      },
+      {
+        "say": "Reach matters more than damage with a blade.",
+        "why": "The Estoc keeps them a step further off. A step is a lot."
+      },
+      "Heavy swings for anything standing still. Light ones for everything else.",
+      "Inspect it. Quick, heavy and reach are on the card.",
+      {
+        "say": "A blade is for when the gun is empty. Do not fall in love with it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you get that close on purpose?",
+        "yes": "Then take reach over weight.",
+        "no": "Then the Honorblade will do you fine.",
+        "other": "Start with the Honorblade. It forgives a lot."
+      },
+      {
+        "say": "Cleaver if you are patient. You will be hit while you swing.",
+        "tone": "playful"
+      },
+      "Better grades cut deeper, a little each time.",
+      "Small ones drop to a couple of light cuts."
+    ]
+  },
+  "facts.armor_worth": {
+    "when": "Asks what a vest or a helm gives.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "think"
+    ],
+    "by": "facts.armor_worth",
+    "replies": [
+      {
+        "say": "Health or stamina, never both for free.",
+        "why": "Siege is the heavy one, Scout the light one, Field sits between.",
+        "tone": "blunt"
+      },
+      "It adds health, and the heavy kind takes some stamina for it.",
+      {
+        "say": "Worth it once you have people to put it on.",
+        "why": "A full squad in plain clothes beats two in good vests."
+      },
+      {
+        "say": "A few points, and a few points is often the whole story.",
+        "tone": "dry"
+      },
+      "Siege for whoever holds the gate. Scout for whoever runs.",
+      "The vest gives more than the helm does. Start there.",
+      {
+        "say": "Does your soldier run a lot?",
+        "yes": "Scout, then. Stamina is what keeps them alive.",
+        "no": "Then Siege, and let them stand.",
+        "other": "Field is the safe guess. It takes nothing away."
+      },
+      {
+        "say": "Better grades add more. They come out of the same purse as your guns.",
+        "why": "I would buy a third soldier before a second vest."
+      },
+      "Look at the card. It says what it gives and what it takes.",
+      {
+        "say": "If they are left behind, it is gone. Remember that before you buy the best.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "facts.part_worth": {
+    "when": "Asks what an attachment does for a gun.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.part_worth",
+    "replies": [
+      {
+        "say": "Small help, but you feel it every time you fire.",
+        "tone": "dry"
+      },
+      {
+        "say": "Grips calm the kick, lasers tighten the spread, magazines speak for themselves.",
+        "why": "None of them makes a bad shot a good one."
+      },
+      {
+        "say": "One under the barrel, one sight, one magazine. Three choices for each gun.",
+        "tone": "formal"
+      },
+      "Worth it on a gun you mean to keep.",
+      "A better grade does more of the same thing.",
+      {
+        "say": "The long scope only goes on a sniper. The rest fit anything.",
+        "why": "I have watched people buy one before they owned a sniper.",
+        "tone": "playful"
+      },
+      {
+        "say": "Which gun is it for?",
+        "other": "Then fix what annoys you about it. That is all they are for."
+      },
+      "You can move them from gun to gun, so it is not wasted.",
+      {
+        "say": "Fit an extended magazine first, if you ask me.",
+        "why": "Everything else helps your aim. That one helps when your aim has failed."
+      },
+      "Inspect it with and without. The card shows the change."
+    ]
+  },
+  "facts.price_gun": {
+    "when": "Asks what a gun costs.",
+    "after": [
+      "job",
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_gun",
+    "replies": [
+      {
+        "say": "Look at the shelf on your vessel. The price is under each one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "More than a recruit, every one of them.",
+        "why": "A recruit comes with a gun. Worth thinking about before you pay for only the gun."
+      },
+      {
+        "say": "Grade sets it. The name on the side does not.",
+        "why": "A rare sniper and a rare handgun cost the same."
+      },
+      {
+        "say": "Wait and see what you find first, perhaps. Cases turn up on every mission.",
+        "why": "I hate paying for something I could have picked up."
+      },
+      {
+        "say": "Less from your own foundry than from anybody else's.",
+        "tone": "dry"
+      },
+      {
+        "say": "Enough to hurt once. After that it is yours.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it for you or for a soldier?",
+        "other": "Either way, buy the one that will be fired the most."
+      },
+      {
+        "say": "Save for the grade you want. The step between does not resell well.",
+        "why": "You get back about a fifth of what you paid."
+      },
+      "Everybody asks that after their first good mission. The shop has the list.",
+      "Not cheap, and worth it only if it stays with you."
+    ]
+  },
+  "facts.price_armor": {
+    "when": "Asks what armor costs: a vest, a helm.",
+    "after": [
+      "job",
+      "gear",
+      "facts.price_gun",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_armor",
+    "replies": [
+      {
+        "say": "A vest and a helm cost the same at each grade. The shelf shows it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Plain ones cost about what a recruit does.",
+        "why": "So I ask myself whether I need a vest or another pair of hands."
+      },
+      {
+        "say": "Start with the vest. The helm gives about half as much for the same money.",
+        "why": "Same price, half the help. It is not a hard choice."
+      },
+      "Cheaper than a gun of the same grade, by a good bit.",
+      {
+        "say": "Look on your vessel before the market. Yours may be on the shelf already.",
+        "tone": "dry"
+      },
+      {
+        "say": "It climbs steeply past rare. Look twice before you pay.",
+        "why": "The top grades cost more than a whole squad of recruits."
+      },
+      {
+        "say": "Who is it for?",
+        "other": "Then buy for how they move, and not for the color of it.",
+        "why": "The heavy ones take stamina."
+      },
+      {
+        "say": "More than it looks, and you lose it if they are left behind.",
+        "why": "That goes for whatever they wear and carry."
+      },
+      "Your shop has the prices, grade by grade.",
+      {
+        "say": "Less than losing somebody. That is how I talk myself into it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "facts.price_recruit": {
+    "when": "Asks what a recruit costs.",
+    "after": [
+      "job",
+      "after",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_recruit",
+    "replies": [
+      {
+        "say": "Not much, and they bring their own gun.",
+        "why": "It is the best money you can spend early on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Every recruit costs the same. Pick for the traits.",
+        "why": "The price does not change with how good they look. So read them."
+      },
+      {
+        "say": "The envoy has six to choose from, and the price is on the card.",
+        "tone": "blunt"
+      },
+      {
+        "say": "About what one decent win pays.",
+        "tone": "dry"
+      },
+      "Cheaper than most guns, and worth more than any of them.",
+      {
+        "say": "First one or a replacement?",
+        "other": "Either way, take your time reading the six.",
+        "why": "You will be stuck with each other for a while."
+      },
+      "Two of the faces change at midnight. No need to rush into a bad one.",
+      {
+        "say": "Less than it should, if you ask me.",
+        "why": "I would feel better if it cost more to get somebody killed."
+      },
+      {
+        "say": "One win on Normal and you can usually afford somebody.",
+        "tone": "formal"
+      },
+      "Nobody gives you the first one free. They are close to it, though."
+    ]
+  },
+  "facts.price_item": {
+    "when": "Asks what a supply or a piece of kit costs.",
+    "after": [
+      "job",
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_item",
+    "replies": [
+      {
+        "say": "Once, and then you have it for good. The shop has the price.",
+        "why": "You do not buy supplies again every mission.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Under a gun and over a handful of small change.",
+        "tone": "playful"
+      },
+      "Grade decides it, same as with everything on that shelf.",
+      "Look in the market. Prices are on the cards.",
+      {
+        "say": "Ask what it saves and not what it costs.",
+        "why": "One more Medpatch is one more person standing at the end."
+      },
+      {
+        "say": "Cheap next to the trouble it keeps you out of.",
+        "tone": "warm"
+      },
+      "Not sure I have that one right in my head. Your shop does.",
+      {
+        "say": "Do you need it for the next mission?",
+        "yes": "Then buy it and stop looking at the price.",
+        "no": "Then wait. You may find one.",
+        "other": "Buy for the mission in front of you. The rest can wait."
+      },
+      {
+        "say": "Sights and grips are the cheapest way to make a gun better.",
+        "why": "They move to the next gun with you as well."
+      },
+      {
+        "say": "Small things add up. Buy one and fly with it before the next.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "facts.price_union": {
+    "when": "Asks what founding a Union or its frigate costs.",
+    "after": [
+      "job",
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_union",
+    "replies": [
+      {
+        "say": "More than a gun for the charter, a great deal more for the ship.",
+        "why": "The ship is meant to be bought together. One purse would take forever."
+      },
+      {
+        "say": "Joining costs nothing. Founding one does.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Save for the charter alone and for the frigate together.",
+        "why": "A ship everybody paid for is a ship everybody looks after.",
+        "tone": "warm"
+      },
+      "The Union desk shows the price before you sign anything.",
+      {
+        "say": "Less than people think to start, more than they think to fly.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there somebody to found it with?",
+        "yes": "Then split it in your heads, and one of you signs.",
+        "no": "Then join one first. It costs nothing to look.",
+        "other": "Ask who would join before you pay for it."
+      },
+      "Pricey for one, easy for ten.",
+      {
+        "say": "Worth it if the same people keep turning up.",
+        "why": "A Union is people first. The charter only gives them a name."
+      },
+      {
+        "say": "Nobody has regretted the charter. A few have regretted the name.",
+        "tone": "playful"
+      },
+      "Look at it in the Union screen. I would only be guessing."
+    ]
+  },
+  "facts.price_looks": {
+    "when": "Asks what outfits, glyphs or finishes cost.",
+    "after": [
+      "job",
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.price_looks",
+    "replies": [
+      {
+        "say": "Shards, not Credits. They buy looks and nothing else.",
+        "why": "Nobody can buy an edge with them. I like that.",
+        "tone": "blunt"
+      },
+      {
+        "say": "A few missions' worth of Shards, if they turn up at all.",
+        "why": "They turn up in about one mission in four."
+      },
+      "Outfits cost the most, then glyphs, then finishes.",
+      {
+        "say": "Less than a gun, and nobody shoots better for it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing you wear changes what you can take. Buy what you like.",
+        "tone": "warm"
+      },
+      "The market has it. Bring Shards.",
+      {
+        "say": "Saving for something?",
+        "yes": "Good. It is nicer when you waited for it.",
+        "no": "Then keep them. They do not go off.",
+        "other": "Keep them until something makes you stop and look."
+      },
+      {
+        "say": "Looks are the only thing here with no wrong answer.",
+        "tone": "dry"
+      },
+      {
+        "say": "Cheapest first would be a finish. You see the gun more than the coat.",
+        "why": "It is in front of your eyes the whole mission. Your coat is for other people."
+      },
+      "Check the card in the shop, it says how many."
+    ]
+  },
+  "facts.pay": {
+    "when": "Asks what a mission pays.",
+    "after": [
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.pay",
+    "replies": [
+      {
+        "say": "More the harder it is, and nothing if you lose.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Everybody gets the full amount. Nobody splits it.",
+        "why": "So bring people. They cost you nothing."
+      },
+      {
+        "say": "Get out and it is paid in full. Die on the way and it shrinks to a quarter.",
+        "why": "That is why I fuss about the last minute of every mission."
+      },
+      "The difficulty sets it. The kind of mission does not.",
+      "Look at the planning table, it says before you go.",
+      {
+        "say": "Never enough, says everyone with an empty purse.",
+        "tone": "playful"
+      },
+      {
+        "say": "Steady wins on an easy setting beat brave losses.",
+        "why": "A loss pays nothing at all, whatever the difficulty said."
+      },
+      {
+        "say": "Are you saving for something?",
+        "yes": "Then fly what you can win in your sleep.",
+        "no": "Then fly what you enjoy.",
+        "other": "Pick the hardest one you are sure of. That is the best rate."
+      },
+      {
+        "say": "Finishing is what pays. Kills hardly do.",
+        "tone": "dry"
+      },
+      "What you find on the ground is often worth more than the pay."
+    ]
+  },
+  "facts.pay_runs": {
+    "when": "Asks how many missions it takes to afford something.",
+    "after": [
+      "job",
+      "facts.pay",
+      "facts.price_gun"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.pay_runs",
+    "replies": [
+      {
+        "say": "Price, less what you have, divided by what a win pays. Round up.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fewer if you go one harder, but only if you win them.",
+        "why": "A lost one pays nothing, so the sum gets worse fast."
+      },
+      {
+        "say": "Not as many as it feels like. Sell what you do not use.",
+        "why": "Old guns on a shelf are Credits that forgot what they were."
+      },
+      {
+        "say": "Count only the ones you get out of.",
+        "tone": "blunt"
+      },
+      "A handful, for most things. More for the top grades.",
+      {
+        "say": "What you find on the way counts too. It can save you the whole trip.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it worth that many, to you?",
+        "yes": "Then start now and do not buy small things on the way.",
+        "no": "Then you have your answer, and your Credits.",
+        "other": "Sleep on it. If you still want it tomorrow, save."
+      },
+      {
+        "say": "You would get there quicker with a friend. The pay is not split.",
+        "why": "Each of you gets the full amount, and two win more often than one."
+      },
+      {
+        "say": "Three or four evenings for the dear things, I would think.",
+        "tone": "playful"
+      },
+      {
+        "say": "Tell me the price and what you have, and we can work it out.",
+        "other": "Then it is that gap over the pay for a win."
+      }
+    ]
+  },
+  "facts.alloy_found": {
+    "when": "Asks how much Alloy or how many Shards a mission gives.",
+    "after": [
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "how"
+    ],
+    "by": "facts.alloy_found",
+    "replies": [
+      {
+        "say": "On the ground, and you dig it out by hand. Harder places hold more.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Everybody gets all of it, if one of you gets out.",
+        "why": "Alloy does not ride in a pack. One survivor is enough for it."
+      },
+      {
+        "say": "Look for it as you walk. Few people find all of it.",
+        "why": "It sits away from the fighting, and nobody likes to leave the fight."
+      },
+      {
+        "say": "Shards are luck. Alloy is legwork.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do not split up for it unless it is quiet.",
+        "why": "I have carried people out who only wanted the last piece.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some of it is always behind something.",
+        "tone": "playful"
+      },
+      "Any difficulty has it. The hard ones have about three times as much.",
+      {
+        "say": "Short of it?",
+        "yes": "Then give one mission over to looking, and take it slow.",
+        "no": "Then pick it up when you pass it and no more.",
+        "other": "It adds up if you pick up what you pass."
+      },
+      "It buys ordnance and parts for the ship. I never have enough either.",
+      "Nobody sells it. You have to go and get it."
+    ]
+  },
+  "facts.rare_odds": {
+    "when": "Asks the odds of finding a good gun.",
+    "after": [
+      "gear",
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.rare_odds",
+    "replies": [
+      {
+        "say": "Better the harder you go. Never good enough to plan on.",
+        "why": "I plan on what I can buy and call the rest a present.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Slim for the best ones, and somebody finds one every day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Open every case you pass. It is the only part you control.",
+        "why": "There are two or three for each of us, and people walk past them."
+      },
+      {
+        "say": "Luck, with a thumb on the scale for the hard ones.",
+        "tone": "dry"
+      },
+      "Poor on Easy. Decent from Brutal up.",
+      {
+        "say": "Is it one gun in particular you want?",
+        "yes": "Then save for it. Waiting for that one to fall is misery.",
+        "no": "Then open everything and be surprised.",
+        "other": "Open everything. Something will turn up you did not ask for."
+      },
+      {
+        "say": "You have to get it out as well. A find in a dead pack is gone.",
+        "why": "Guns only come home with somebody who walked out."
+      },
+      "Worse than you hope and better than it feels after a dry week.",
+      {
+        "say": "Low enough that I remember mine.",
+        "tone": "playful"
+      },
+      "The planning table gives the odds for each difficulty."
+    ]
+  },
+  "facts.harder": {
+    "when": "Asks what a difficulty changes, or how two of them differ.",
+    "after": [
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.harder",
+    "replies": [
+      {
+        "say": "More of them, sooner, and better things to find.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fewer second chances, mostly. That is the part you feel.",
+        "why": "The pay goes up, the revives go down. Count the second one first."
+      },
+      {
+        "say": "Better pay, more Alloy, better guns. And a good deal more company.",
+        "tone": "dry"
+      },
+      "Each step pays more and forgives less.",
+      {
+        "say": "The jump to Brutal is bigger than it reads on the table.",
+        "why": "The waves grow and the revives shrink at the same time."
+      },
+      "Same job, less room for mistakes.",
+      {
+        "say": "Are you winning where you are now?",
+        "yes": "Then go one up and see. You can always come back down.",
+        "no": "Then stay. Losing pays nothing anywhere.",
+        "other": "If you win more than you lose, go one up."
+      },
+      {
+        "say": "It is not the count, it is how little time you get between them.",
+        "why": "On Normal you can breathe and think. Higher up you do one or the other.",
+        "tone": "formal"
+      },
+      {
+        "say": "Go one step at a time. Nobody is keeping score.",
+        "tone": "warm"
+      },
+      "Try it with friends once. You will know by the first ten minutes."
+    ]
+  },
+  "facts.level_open": {
+    "when": "Asks what level a difficulty opens at.",
+    "after": [
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.level_open",
+    "replies": [
+      {
+        "say": "It opens with your commander level. The table shows which one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fly with somebody who has it and you can go tonight.",
+        "why": "Only the leader's level counts in a Company.",
+        "tone": "warm"
+      },
+      {
+        "say": "Your level comes from what missions pay you. Win a few and it opens.",
+        "why": "Every Credit a mission pays counts toward it, spent or not."
+      },
+      "Not long, if you keep getting out alive.",
+      {
+        "say": "Hard first, then Brutal, then Grim. In that order for a reason.",
+        "tone": "dry"
+      },
+      "Locked ones show the level they want. Look at the planning table.",
+      {
+        "say": "In a hurry to get there?",
+        "yes": "Then find a leader who has it open.",
+        "no": "Good. It is worth being bored before you go.",
+        "other": "A leader with it open can bring you along meanwhile."
+      },
+      "Each opens a few levels after the one before.",
+      "No way around it alone. In company, yes.",
+      {
+        "say": "By the time it opens you will be ready for it. Mostly.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "facts.level_need": {
+    "when": "Asks how much experience a commander level takes.",
+    "after": [
+      "job",
+      "facts.level_open",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.level_need",
+    "replies": [
+      {
+        "say": "Your experience is what missions have paid you. Win and it climbs.",
+        "why": "Spending it does not take it away again.",
+        "tone": "blunt"
+      },
+      "A little more for each level than for the last one.",
+      {
+        "say": "Faster on the hard ones, since they pay more. Only if you win.",
+        "why": "It is the same number as your pay. A loss adds nothing."
+      },
+      {
+        "say": "It comes on its own if you keep finishing missions.",
+        "tone": "warm"
+      },
+      {
+        "say": "Losing gives you nothing but stories.",
+        "tone": "playful"
+      },
+      {
+        "say": "Level goes by pay, not by kills.",
+        "why": "So finish the job and get out. Chasing kills slows you down."
+      },
+      {
+        "say": "The bar on your profile shows what is left.",
+        "tone": "formal"
+      },
+      {
+        "say": "Is there something waiting at that level?",
+        "yes": "Then a leader with it open can take you there sooner.",
+        "no": "Then do not count. It comes.",
+        "other": "Keep finishing missions and it takes care of itself."
+      },
+      "Not as slow as it looks at the start. Early levels are short.",
+      {
+        "say": "I stopped watching mine, and it went faster.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "facts.rank_points": {
+    "when": "Asks what service points a soldier's rank takes.",
+    "after": [
+      "after",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "how"
+    ],
+    "by": "facts.rank_points",
+    "replies": [
+      {
+        "say": "They get it by coming back. Finish the job, get out, do it again.",
+        "why": "One point for the job and more for getting out.",
+        "tone": "blunt"
+      },
+      "Harder missions give more for getting out. Only if they do get out.",
+      {
+        "say": "Slowly at first. Veterans are rare for a reason.",
+        "why": "Every one of them has walked out of a lot of bad places.",
+        "tone": "formal"
+      },
+      "Recruit, Trooper, Corporal, Sergeant, Veteran. That is the ladder.",
+      "Look at their card. It shows the points and the next step.",
+      {
+        "say": "Somebody close to it?",
+        "yes": "Then take them on an easy one and bring them home.",
+        "no": "It comes. Keep them breathing.",
+        "other": "Bring them home a few more times and you will see."
+      },
+      {
+        "say": "Being carried out is still being out. Just less proud of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "A Veteran can train a new one. That speeds the first step up.",
+        "why": "It pays off after their first success together."
+      },
+      {
+        "say": "No shortcut that I know of, only flights.",
+        "tone": "dry"
+      },
+      {
+        "say": "What counts is that they lived. Points are how we write it down.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "facts.heal_time": {
+    "when": "Asks how long an injured soldier is out.",
+    "after": [
+      "after",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.heal_time",
+    "replies": [
+      {
+        "say": "An evening's patience at the most. Less if you fly with others meanwhile.",
+        "why": "Each mission the rest of you fly shortens it."
+      },
+      {
+        "say": "Their card counts it down.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Not long. Long enough to take somebody else for once.",
+        "why": "A soldier nobody takes never gets any better.",
+        "tone": "dry"
+      },
+      "Fly with the healthy ones and it goes quicker.",
+      {
+        "say": "They all come back from an injury. It is being left behind that kills.",
+        "tone": "warm"
+      },
+      {
+        "say": "Let them lie there. The war will still be on.",
+        "tone": "playful"
+      },
+      {
+        "say": "Was it a bad one?",
+        "yes": "They are being looked after. That part is done.",
+        "no": "Good. Then it is only waiting.",
+        "other": "Either way they are in a bed and out of the rain."
+      },
+      {
+        "say": "Real time, yes. You can go and do something else.",
+        "why": "It runs on while you are away. Sleep on it and they are fit."
+      },
+      "Sooner than you would let them, if you had your way.",
+      {
+        "say": "No Medpatch helps with that, only time.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "facts.death_odds": {
+    "when": "Asks the odds that a downed or left behind soldier dies.",
+    "after": [
+      "after",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "sure"
+    ],
+    "by": "facts.death_odds",
+    "replies": [
+      {
+        "say": "Carry them. The odds are far better that way, and so is the walk home.",
+        "why": "I have done it both ways. I only sleep after one of them.",
+        "tone": "blunt"
+      },
+      "Left behind is a coin toss. Carried out is good odds.",
+      {
+        "say": "Some come back. Their gun and armor do not.",
+        "why": "Whatever they had on them stays there."
+      },
+      {
+        "say": "Dead is dead here. Nobody gets undone.",
+        "tone": "formal"
+      },
+      {
+        "say": "On their feet, nobody dies. That is the best odds of all.",
+        "why": "So patch people up before the ship, not after."
+      },
+      {
+        "say": "Better than you fear if you carry them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is somebody down right now?",
+        "yes": "Then pick them up. Talk later.",
+        "no": "Good. Remember it for when somebody is.",
+        "other": "If anybody is, pick them up first."
+      },
+      "Never leave somebody over a few seconds. The ship waits a little.",
+      {
+        "say": "A lost limb is the other way it can go. They get a new one.",
+        "why": "It costs nothing, and most fly again.",
+        "tone": "dry"
+      },
+      "Worse the further they are from the pad when it lands."
+    ]
+  },
+  "facts.squad_size": {
+    "when": "Asks how many can go on a mission together.",
+    "after": [
+      "war",
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.squad_size",
+    "replies": [
+      {
+        "say": "One squad, and friends and soldiers both take a place in it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "A full squad is best, and soldiers fill the empty places.",
+        "why": "They do not argue about who flies.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fewer is allowed. I would not, but it is allowed.",
+        "why": "One person down in a small squad is half of it gone.",
+        "tone": "dry"
+      },
+      {
+        "say": "Too many for one ship means two ships. Split and race home.",
+        "tone": "warm"
+      },
+      "Count yourself as well. People forget that one.",
+      "Alone works on Easy. Above that, bring somebody.",
+      {
+        "say": "How many are you?",
+        "other": "Fill up with soldiers if you are short, take turns if you are over."
+      },
+      {
+        "say": "The planning table shows the places. When they are full, they are full.",
+        "tone": "formal"
+      },
+      "Same limit for every kind of mission.",
+      {
+        "say": "You can keep more people than you can take. The rest stay and rest.",
+        "why": "It gives the hurt ones time."
+      }
+    ]
+  },
+  "facts.carry_count": {
+    "when": "Asks how many Medpatches, grenades or the like each soldier carries.",
+    "after": [
+      "gear",
+      "job",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.carry_count",
+    "replies": [
+      {
+        "say": "A few each, and the case and the pouch add to it.",
+        "why": "Medpatch case for one more patch. Pouch and sling for more Frags.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Fewer than you will want by the end.",
+        "tone": "dry"
+      },
+      {
+        "say": "Every soldier carries their own. Ask them to use theirs.",
+        "why": "I have watched people die next to somebody with a full kit."
+      },
+      "Check the loadout before you drop. The count is on each piece.",
+      {
+        "say": "Field supplies bring more grenades down to you.",
+        "why": "They bring ammo and some health as well. Call it before you need it."
+      },
+      {
+        "say": "Are you running out?",
+        "yes": "Of patches or of Frags? One has a case, the other a pouch.",
+        "no": "Then you have enough. Keep one back for the exit.",
+        "other": "Keep one back for the walk to the ship, whatever happens."
+      },
+      {
+        "say": "Use them. The ones you take home did nothing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep the last one for somebody else.",
+        "tone": "warm"
+      },
+      {
+        "say": "More with the right kit. It is a one time buy.",
+        "tone": "formal"
+      },
+      "An ocean planet under our control gives one more patch each."
+    ]
+  },
+  "facts.perk_count": {
+    "when": "Asks how many perks a gun has or when they wake.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "how"
+    ],
+    "by": "facts.perk_count",
+    "replies": [
+      {
+        "say": "Better grades bring more of them, and each wakes as the gun levels.",
+        "tone": "blunt"
+      },
+      {
+        "say": "One more for each grade up. They sleep until you have used the gun a while.",
+        "why": "That is why a new gun feels plain at first."
+      },
+      {
+        "say": "Fire it more. They wake with the gun's level, not yours.",
+        "why": "So stay with one gun. Swapping all the time wakes none of them."
+      },
+      "Inspect the gun. Each perk shows the level it wants.",
+      {
+        "say": "Not all at once. You earn them a few levels apart.",
+        "tone": "formal"
+      },
+      {
+        "say": "Patience with the gun, not the shop, gets you those.",
+        "tone": "dry"
+      },
+      {
+        "say": "Which gun is it?",
+        "other": "Then carry it every time for a while. It adds up."
+      },
+      {
+        "say": "The first comes soon enough. The last takes a friendship.",
+        "tone": "playful"
+      },
+      "Nothing below Uncommon has any.",
+      {
+        "say": "Keep the gun you level, even if a shinier one falls.",
+        "why": "A woken perk beats a sleeping one."
+      }
+    ]
+  },
+  "facts.gun_level": {
+    "when": "Asks what a gun's level gives, or what it takes to raise or push it.",
+    "after": [
+      "gear",
+      "facts"
+    ],
+    "wants": [
+      "fact",
+      "how"
+    ],
+    "by": "facts.gun_level",
+    "replies": [
+      {
+        "say": "A little more damage each level. It shows once you have a stack of them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Use it until its bar is full, then finish the job in the workshop.",
+        "why": "It does not level by itself. You have to take it there."
+      },
+      {
+        "say": "Perks are the real prize. They wake on the way up.",
+        "tone": "warm"
+      },
+      "Materials and patience, in that order.",
+      {
+        "say": "Stay with one gun. Five half leveled ones are five plain guns.",
+        "why": "They only learn while you carry them."
+      },
+      {
+        "say": "The workshop shows the cost and the odds before you agree.",
+        "tone": "formal"
+      },
+      {
+        "say": "Is it a gun you mean to keep?",
+        "yes": "Then feed it everything you have.",
+        "no": "Then take it apart for its Materials.",
+        "other": "If you are not sure, wait for a better one."
+      },
+      {
+        "say": "Never wasted on a gun you like. Always wasted on one you do not.",
+        "tone": "dry"
+      },
+      "Further than you would think, if you keep at it.",
+      {
+        "say": "Spare guns break down into what the good one needs.",
+        "why": "So there is no such thing as a useless find."
+      }
+    ]
+  },
+  "facts.union_size": {
+    "when": "Asks how many people a Union can hold.",
+    "after": [
+      "war",
+      "facts"
+    ],
+    "wants": [
+      "fact"
+    ],
+    "by": "facts.union_size",
+    "replies": [
+      {
+        "say": "More than you will ever get online at once.",
+        "tone": "dry"
+      },
+      {
+        "say": "There is a limit, and most never come near it.",
+        "why": "Ten who turn up beat forty who do not.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Big enough for your friends and their friends.",
+        "tone": "warm"
+      },
+      "The Union screen shows how many you are and how many fit.",
+      {
+        "say": "Small ones are better company, for what it is worth.",
+        "why": "You learn the names. In a big one you learn the tags."
+      },
+      {
+        "say": "Are you close to full?",
+        "yes": "Then look who has not been on for a month.",
+        "no": "Then ask the next good stranger you fly with.",
+        "other": "Keep a place or two free for people you meet out there."
+      },
+      {
+        "say": "Plenty of room. Filling it with the right people is the hard part.",
+        "tone": "playful"
+      },
+      "Nobody counts until it matters, and then it is on the Union screen.",
+      {
+        "say": "Room for a good few squads.",
+        "why": "Enough that somebody is always up for a mission."
+      },
+      "It is not the size that gets you help at midnight."
+    ]
+  }
+}

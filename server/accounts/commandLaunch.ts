@@ -1,7 +1,7 @@
 import { currentLessons } from './commandLessons.ts';
 import { validPilot } from '../../shared/commanders.ts';
 import { identity, population, type RecordOfService } from './commandPopulation.ts';
-import { applyReceipt } from './commandReturns.ts';
+import { applyReceipt, publicResult } from './commandReturns.ts';
 import { embark, unload, type Manifest } from './commandStores.ts';
 import { prepare } from './commandVessel.ts';
 import type { Db } from './database.ts';
@@ -40,7 +40,7 @@ export async function issue(database: Db, ids: string[], now: number) {
     while (last < cursor.through) {
       const { results } = await database
         .prepare(
-          `SELECT seq,pilot,receipt,won,result,at FROM command_sorties
+          `SELECT seq,pilot,receipt,won,${publicResult},at FROM command_sorties
           WHERE pilot IN (SELECT value FROM json_each(?1)) AND seq>?2 AND seq<=?3
           AND (deferred=1 OR seq>?4) ORDER BY seq LIMIT 128`,
         )

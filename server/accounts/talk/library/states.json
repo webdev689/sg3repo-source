@@ -1,0 +1,4485 @@
+{
+  "states.a_year": {
+    "when": "It has been a year since something, good or bad.",
+    "replies": [
+      {
+        "say": "Did it go fast or slow?",
+        "of": "other",
+        "then": "now",
+        "other": "Both, I suppose. Years do that."
+      },
+      {
+        "say": "A whole year. Every date has come round once now.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Name one thing that's different since then.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Longer or shorter than you'd have guessed?",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.afraid": {
+    "when": "Somebody is or was afraid.",
+    "replies": [
+      {
+        "say": "How do you get {them} through it?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Does {who} let anyone close at times like that?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then somebody did something right.",
+        "no": "Then it's slow work, and quiet work."
+      },
+      {
+        "say": "Was there a day it started, or was it always there?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Has anything helped {them} so far?",
+        "of": "other",
+        "then": "now",
+        "yes": "Hold on to that one, then.",
+        "no": "Not yet, then."
+      },
+      {
+        "say": "Fear has good ears. It hears things long before we do.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "When did it let go of you?",
+        "of": "you",
+        "then": "past",
+        "gap": "when"
+      },
+      {
+        "say": "Afraid and still there counts for more than not afraid.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Which part of it is the worst to think about?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Did {who} come any closer?",
+        "of": "other",
+        "then": "past",
+        "not": true,
+        "yes": "Bold.",
+        "no": "Close enough for both of you, then."
+      },
+      {
+        "say": "The ones who aren't afraid of us are usually the hungry ones.",
+        "of": "other",
+        "then": "past",
+        "not": true
+      }
+    ]
+  },
+  "states.alive": {
+    "when": "Somebody or something is or was alive.",
+    "replies": [
+      {
+        "say": "Fully alive, or just about?",
+        "of": "you",
+        "then": "now",
+        "other": "I'll count it."
+      },
+      {
+        "say": "Good. It suits you.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "If you could ask {them} one thing now, which one?",
+        "of": "other",
+        "then": "past",
+        "other": "I'd have liked to hear the answer."
+      },
+      {
+        "say": "Which things about {them} do you still know by heart?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "And what did you say to that?",
+        "of": "you",
+        "then": "past",
+        "other": "That would settle it."
+      }
+    ]
+  },
+  "states.allergic": {
+    "when": "Somebody is allergic to something.",
+    "replies": [
+      {
+        "say": "How did you find out?",
+        "of": "you",
+        "other": "That is one way to learn it."
+      },
+      {
+        "say": "What happens when it gets you, sneezing or worse?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Is it the kind you need a shot for?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then I hope it is never far from your hand.",
+        "no": "Good. Then it is only a nuisance."
+      },
+      {
+        "say": "Who gives way in the end, {who} or the animal?",
+        "of": "other"
+      },
+      {
+        "say": "Love and a runny nose. People manage.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "A body picks the strangest enemies.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.angry": {
+    "when": "Somebody is or was angry.",
+    "replies": [
+      {
+        "say": "Where does it sit, in your jaw or in your hands?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Still as hot as when it started?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then it'll take a while yet.",
+        "no": "Then it's burning down. Give it time."
+      },
+      {
+        "say": "Anger keeps you warm, and it eats everything in the house.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Has it worn off since?",
+        "of": "you",
+        "then": "past",
+        "yes": "Good. It's a heavy thing to fly with.",
+        "no": "Then it still has something to say."
+      },
+      {
+        "say": "What's different about this one?",
+        "of": "you",
+        "then": "past",
+        "not": true
+      },
+      {
+        "say": "Is {who} the loud kind or the quiet kind?",
+        "of": "other"
+      },
+      {
+        "say": "Does {who} usually stay that way for long?",
+        "of": "other",
+        "then": "now",
+        "gap": "long",
+        "yes": "That's a long time to walk around it.",
+        "no": "Then it's half over already."
+      },
+      {
+        "say": "Good. That's one door that isn't shut.",
+        "of": "other",
+        "not": true
+      },
+      {
+        "say": "What would take the edge off?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Anger fills a whole room, no matter who brings it.",
+        "of": "other",
+        "then": "past now"
+      }
+    ]
+  },
+  "states.ashamed": {
+    "when": "Somebody is ashamed, or is not.",
+    "replies": [
+      {
+        "say": "Have you told anybody else?",
+        "of": "you",
+        "then": "now",
+        "yes": "Good. It weighs less that way.",
+        "no": "Then it took something to say it."
+      },
+      {
+        "say": "What would you do differently now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Would you judge a friend for the same thing?",
+        "of": "you",
+        "then": "past now",
+        "yes": "Then at least you're fair.",
+        "no": "Then you know what I'm going to say."
+      },
+      {
+        "say": "Only people who care get ashamed.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Take your time. I'm in no hurry.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Who gave you a hard time about it?",
+        "not": true,
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Good. I wouldn't be either.",
+        "not": true,
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.asleep": {
+    "when": "Somebody is asleep, half asleep, or should be.",
+    "replies": [
+      {
+        "say": "We keep our voices down on the night watch too.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "What a thing to wake up to.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Who's the lightest sleeper where you are?",
+        "then": "now"
+      },
+      {
+        "say": "I'm a little jealous of anything that can sleep.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Somebody has to stay awake. It looks like it's you.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.awake": {
+    "when": "Somebody is awake, mostly when they should not be.",
+    "replies": [
+      {
+        "say": "What does it look like outside right now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "How does the place sound at this hour?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "The night watch always has room for one more.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What do you do with hours like these?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What will you do until then?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "A clock gets louder when you look at it.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Who will fall asleep first, you or {them}?",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.awful": {
+    "when": "Something was awful, or somebody was.",
+    "replies": [
+      {
+        "say": "The worst of it, what was that?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "At what point did you know?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Was anybody else saying so?",
+        "of": "other",
+        "then": "past",
+        "yes": "Good. Then it wasn't only you.",
+        "no": "Everybody waits for somebody to say it."
+      },
+      {
+        "say": "Any good thing in it at all?",
+        "of": "other",
+        "then": "now",
+        "yes": "Hold on to that one.",
+        "no": "Not one. Noted."
+      },
+      {
+        "say": "Ever told them that?",
+        "of": "you",
+        "then": "past",
+        "yes": "That's the hard part done.",
+        "no": "It keeps. It doesn't get lighter, but it keeps."
+      },
+      {
+        "say": "I've heard worse over this radio. Go on.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Awful makes a better story than fine. Later, anyway.",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.awkward": {
+    "when": "Something was, is or will be awkward, or the player feels so.",
+    "replies": [
+      {
+        "say": "What was the worst second of it?",
+        "then": "past",
+        "other": "I felt that from here."
+      },
+      {
+        "say": "Did anybody else notice, or only you?",
+        "then": "past",
+        "other": "They'll have had their own to think about."
+      },
+      {
+        "say": "Somebody has to go first. It's awful, and then it's done.",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "Which is the awkward bit, the talking or the quiet?",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "What do your hands do when it gets like that?",
+        "of": "you",
+        "then": "now",
+        "other": "Mine would do worse, if I had any."
+      },
+      {
+        "say": "Most of the room is busy worrying about themselves.",
+        "of": "you",
+        "then": "past now"
+      }
+    ]
+  },
+  "states.bad": {
+    "when": "Somebody says they are bad at something, or something is or was bad.",
+    "replies": [
+      {
+        "say": "Who says so, besides you?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Bad how, exactly?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Know anybody who's worse at it?",
+        "of": "you",
+        "then": "now",
+        "yes": "Stand next to them, then.",
+        "no": "Somebody has to hold the record."
+      },
+      {
+        "say": "Bad at it and still trying counts for a lot on my ship.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Something clicked, then. What?",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "How bad, out of ten?",
+        "of": "other",
+        "then": "now",
+        "gap": "many"
+      },
+      {
+        "say": "Can anything be done about it?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then there's a place to start.",
+        "no": "Then it's a thing to carry, not to fix."
+      },
+      {
+        "say": "At least you're not pretending it's fine.",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "What was the worst of it?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Is it done with now?",
+        "of": "other",
+        "then": "past",
+        "yes": "Good. Boots off, then.",
+        "no": "Then save some breath for the rest."
+      },
+      {
+        "say": "What had you braced for?",
+        "then": "past",
+        "not": true
+      },
+      {
+        "say": "Good. Dread usually quotes too high.",
+        "then": "past",
+        "not": true
+      }
+    ]
+  },
+  "states.beautiful": {
+    "when": "Something is beautiful, or somebody says they are not.",
+    "replies": [
+      {
+        "say": "Which part of it gets you most?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Good. Somebody has to say so out loud.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "There isn't much of that out here. I'd have stood still too.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Loud, or hardly any sound at all?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Who told you that?",
+        "of": "you",
+        "not": true,
+        "gap": "who"
+      },
+      {
+        "say": "Everybody is mostly busy worrying about their own face.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Did you stay until the end?",
+        "of": "other",
+        "then": "past",
+        "yes": "Good. Those don't come twice.",
+        "no": "Some of it is better than none."
+      }
+    ]
+  },
+  "states.bed": {
+    "when": "Somebody is in bed, or off to it.",
+    "replies": [
+      {
+        "say": "Where does your head go before you drop off?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What's the last thing you do before the light goes out?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "A flat place and a shut door. There are wars over less.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Any real sleep in it, at least?",
+        "of": "you",
+        "then": "past",
+        "yes": "Something, then.",
+        "no": "Lying down is not the same thing. I know."
+      },
+      {
+        "say": "How's it going in there?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What was the first thing you said?",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.best": {
+    "when": "Somebody or something is, or was, the best.",
+    "replies": [
+      {
+        "say": "Best out of how many?",
+        "of": "other",
+        "then": "now",
+        "gap": "many"
+      },
+      {
+        "say": "What makes {them} better than the rest?",
+        "of": "other",
+        "then": "now",
+        "gap": "why",
+        "other": "That's a good reason."
+      },
+      {
+        "say": "What made {them} the best?",
+        "of": "other",
+        "then": "past",
+        "gap": "why",
+        "other": "That's worth remembering."
+      },
+      {
+        "say": "Somebody out there would argue with you. Somebody always does.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Did you tell anybody else, or just me?",
+        "of": "you",
+        "then": "past",
+        "yes": "Good. It's no use to anybody in a drawer.",
+        "no": "Then I'll hold on to it for you."
+      },
+      {
+        "say": "Best is a hard job. You have to do it again tomorrow.",
+        "of": "you"
+      }
+    ]
+  },
+  "states.better": {
+    "when": "Something or somebody is better, or better than another.",
+    "replies": [
+      {
+        "say": "Is {who} better by a little, or by a lot?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Not many things can say that.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "What went wrong with today?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "What made the difference?",
+        "of": "other",
+        "then": "past",
+        "gap": "why"
+      },
+      {
+        "say": "How can you tell that {who} is better?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How was it a week ago?",
+        "of": "you",
+        "then": "now past",
+        "gap": "when"
+      },
+      {
+        "say": "Slow is still a direction.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.big": {
+    "when": "Somebody or something is big, or too big.",
+    "replies": [
+      {
+        "say": "Staring at it won't make it any smaller. I've tried.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Big is mostly a matter of what you stand next to.",
+        "of": "other"
+      },
+      {
+        "say": "Did somebody say something, or is it you saying it?",
+        "of": "you",
+        "then": "now",
+        "other": "Either way, that's a lot to take along to a door."
+      },
+      {
+        "say": "There's always somebody in there who feels the same way.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.birthday": {
+    "when": "It is somebody's birthday, mostly the player's.",
+    "replies": [
+      {
+        "say": "Then happy birthday, from me and the whole deck.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What would make it a good one, from here?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What's the best one you ever had?",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "It counts as a birthday even when nobody makes a fuss of it.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Do you do anything the same way each year?",
+        "of": "other",
+        "then": "now",
+        "yes": "Good. Keep hold of that.",
+        "no": "Then this year can be anything it likes."
+      },
+      {
+        "say": "What do you want to be doing when it starts?",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "Will there be cake?",
+        "of": "other",
+        "then": "ahead",
+        "yes": "Then it's official.",
+        "no": "There's still time to put that right."
+      }
+    ]
+  },
+  "states.bored": {
+    "when": "Somebody is or was bored.",
+    "replies": [
+      {
+        "say": "What have you tried already?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What's the last thing that really held you?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Bored of it, or bored of everything?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Does {who} come back when it passes?",
+        "of": "other",
+        "then": "now",
+        "yes": "Like a cat, then.",
+        "no": "Then it was never about you."
+      },
+      {
+        "say": "Nobody ever went home angry about a quiet evening.",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "Bored out here means nobody's shooting. I'll take it.",
+        "of": "you"
+      },
+      {
+        "say": "My gunner counts rivets. She's on her third wall.",
+        "of": "you",
+        "then": "now past"
+      }
+    ]
+  },
+  "states.born": {
+    "when": "Somebody was born.",
+    "replies": [
+      {
+        "say": "Somebody that small, and the whole world is a different size.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "You were there, and you're the only one who can't remember it.",
+        "of": "you",
+        "then": "past now"
+      },
+      {
+        "say": "Did anybody ever tell you how that day went?",
+        "of": "you",
+        "then": "past",
+        "yes": "I bet it gets better every year.",
+        "no": "Then somebody owes you a story."
+      },
+      {
+        "say": "That date never goes back to being an ordinary one.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "That's a day to write down somewhere.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.boss": {
+    "when": "Somebody is the boss, or thinks so.",
+    "replies": [
+      {
+        "say": "Who put {who} in charge?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Do you do what {who} says?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then it's working.",
+        "no": "Good. Somebody has to say no."
+      },
+      {
+        "say": "What's the first thing you'll change?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who do you complain to now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "It gets quieter around you once you run things.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who is, then?",
+        "of": "other",
+        "then": "now",
+        "not": true
+      }
+    ]
+  },
+  "states.broke": {
+    "when": "Somebody is or was out of money.",
+    "replies": [
+      {
+        "say": "When does the next bit come in?",
+        "of": "you",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "Money leaves like heat does. You never see the hole.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What goes first when it gets tight?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Broke and still standing. Half my crew lives like that.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Does {who} ever pay you back?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then it is a loan. That is fine.",
+        "no": "Then it is a tax."
+      },
+      {
+        "say": "What did you live on back then?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Is anything left for food?",
+        "of": "you",
+        "then": "ahead",
+        "yes": "Then you can hold the line.",
+        "no": "Then I like this a lot less."
+      }
+    ]
+  },
+  "states.busy": {
+    "when": "Somebody or a place is or was busy.",
+    "replies": [
+      {
+        "say": "Did {who} say with what?",
+        "of": "other",
+        "then": "past",
+        "yes": "And did you believe it?",
+        "no": "Busy covers a lot of things."
+      },
+      {
+        "say": "And was it true, you think?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then it was only bad timing.",
+        "no": "You usually know."
+      },
+      {
+        "say": "Busy is a word people hide behind. Not always, though.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Is it always like that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "When did you last hear {their} voice?",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "Was it clear to you at the time?",
+        "of": "you",
+        "then": "past",
+        "yes": "That's the worst kind.",
+        "no": "Nobody does, in the middle of it."
+      },
+      {
+        "say": "Busy eats the day and never leaves a note.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.close": {
+    "when": "Somebody was or is very close to something.",
+    "replies": [
+      {
+        "say": "What was missing at the end?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "How close are we talking?",
+        "of": "you",
+        "then": "past now"
+      },
+      {
+        "say": "That's the kind you replay in your head.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Will you try again?",
+        "of": "you",
+        "then": "past",
+        "yes": "Good. You know the way now.",
+        "no": "Then leave it at close."
+      },
+      {
+        "say": "What happens once you get there?",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.closed": {
+    "when": "Something is or was closed: a shop, a school, a door.",
+    "replies": [
+      {
+        "say": "When does {who} open again?",
+        "of": "other",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "And what was the plan, before that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How far did you come for that?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "And did you knock anyway?",
+        "of": "other",
+        "then": "past",
+        "yes": "I would have too.",
+        "no": "More dignity than I have."
+      },
+      {
+        "say": "They always close on the one day you need them.",
+        "of": "other"
+      }
+    ]
+  },
+  "states.cold": {
+    "when": "Somebody or something is cold.",
+    "replies": [
+      {
+        "say": "Is there a warm corner anywhere near you?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then that's your post for tonight.",
+        "no": "Then it's blankets and stubbornness."
+      },
+      {
+        "say": "Cold finds the one gap you forgot.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Space is colder, but at least we have a wall against it.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What does it take to warm you up?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What had you been hoping for?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "It's odd what stays with you. Cold is one of those.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Could it be nerves, then, if it isn't the cold?",
+        "of": "other",
+        "then": "now",
+        "not": true,
+        "yes": "Then it's waiting for something to pass.",
+        "no": "Then I'd keep a close eye on it."
+      }
+    ]
+  },
+  "states.cool": {
+    "when": "Somebody or something is cool.",
+    "replies": [
+      {
+        "say": "What sold you on {who}?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Cool is hard to explain. You see it or you don't.",
+        "of": "other",
+        "then": "now past"
+      },
+      {
+        "say": "Good. That makes two of us.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What was your best trick back then?",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.country": {
+    "when": "Somebody or something is in another country.",
+    "replies": [
+      {
+        "say": "Which country is it?",
+        "then": "now",
+        "gap": "where"
+      },
+      {
+        "say": "A border is a strange thing to have in between.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What's the first thing you would eat back home?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who do you hear from at home?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Home gets louder when you are far from it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Where would you go first?",
+        "of": "you",
+        "then": "past",
+        "not": true
+      }
+    ]
+  },
+  "states.crazy": {
+    "when": "Somebody is called crazy, or wants to hear they are not.",
+    "replies": [
+      {
+        "say": "Does it matter to you what they think?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then it must sting a bit.",
+        "no": "Good. That saves a lot of time."
+      },
+      {
+        "say": "I've flown with crazy. You're nowhere near it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Try me. I've heard worse over this radio.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Who's been telling you that you are?",
+        "of": "you",
+        "not": true,
+        "gap": "who"
+      },
+      {
+        "say": "What made you start to doubt it?",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "You don't read that way to me. Tired, maybe.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Has it always been like that?",
+        "of": "other",
+        "then": "now",
+        "gap": "long",
+        "yes": "Then you've had practice, at least.",
+        "no": "Then something changed it."
+      }
+    ]
+  },
+  "states.dad": {
+    "when": "The player is or will be a dad, or does not count as one.",
+    "replies": [
+      {
+        "say": "Who did you tell first?",
+        "of": "you",
+        "then": "ahead",
+        "gap": "who",
+        "other": "Good choice."
+      },
+      {
+        "say": "Nobody's ready. The ones who wonder about it do all right.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "What's the first thing you'd like to show them?",
+        "of": "you",
+        "then": "ahead",
+        "other": "They'll want to see it twice."
+      },
+      {
+        "say": "What part of it surprised you most?",
+        "of": "you",
+        "then": "now",
+        "other": "Nobody mentions that one beforehand."
+      },
+      {
+        "say": "It's a short word for a big job.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "What do they call you, at home?",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "There's more than one way to become one. Paper is the smallest.",
+        "of": "you",
+        "then": "now",
+        "not": true
+      }
+    ]
+  },
+  "states.dark": {
+    "when": "It is or was dark.",
+    "replies": [
+      {
+        "say": "Is there a light on where you are?",
+        "of": "other",
+        "then": "now",
+        "yes": "Good. That does more than it should.",
+        "no": "Then it's you and the screen."
+      },
+      {
+        "say": "It's always dark where we are. You stop waiting for morning.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What time was it?",
+        "of": "other",
+        "then": "past",
+        "gap": "when"
+      },
+      {
+        "say": "When did you last see the sun?",
+        "of": "other",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "Night has its own timetable, and it never posts it.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "The dark always gets there before you're ready for it.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.dead": {
+    "when": "Somebody or something is dead, or the player is worn out or got killed in the game.",
+    "replies": [
+      {
+        "say": "You type well for somebody dead.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What would have saved you?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "And what does the other side look like?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Could anybody have seen it coming?",
+        "of": "other",
+        "then": "now",
+        "yes": "It doesn't help as much as people think.",
+        "no": "No. It never sends word first."
+      },
+      {
+        "say": "There's never a good day for that.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "I'll tell them you went down fighting.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "There's still time. That's the worst part of it.",
+        "of": "you",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.dumb": {
+    "when": "Somebody or something is dumb, or somebody calls it so.",
+    "replies": [
+      {
+        "say": "Who says so?",
+        "then": "now",
+        "gap": "who",
+        "of": "you"
+      },
+      {
+        "say": "If a friend told you that, would you call it dumb?",
+        "of": "other",
+        "then": "now",
+        "yes": "Honest. I like that.",
+        "no": "There you go."
+      },
+      {
+        "say": "What part of it won't go in?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "You noticed. That rules out dumb.",
+        "of": "you"
+      },
+      {
+        "say": "I've seen dumber things get a medal.",
+        "of": "other",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.excited": {
+    "when": "Somebody is excited.",
+    "replies": [
+      {
+        "say": "What are you looking forward to most?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Who did you tell first?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Is anybody else as excited as you are?",
+        "of": "you",
+        "then": "now ahead",
+        "yes": "Good. It goes further with two.",
+        "no": "More for you, then."
+      },
+      {
+        "say": "Good. Somebody on this channel should be.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "What did you think it would be?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Does {who} talk about anything else?",
+        "of": "other",
+        "then": "now",
+        "yes": "There are worse subjects.",
+        "no": "Then it must be serious."
+      },
+      {
+        "say": "You don't get many days like that.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.fast": {
+    "when": "Somebody or something is or was fast.",
+    "replies": [
+      {
+        "say": "Is there anything that slows {them} down?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then you know what to reach for.",
+        "no": "Then get out of the way, I suppose."
+      },
+      {
+        "say": "Things that quick don't stop to think. They haven't got the time.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Do you ever look back at that?",
+        "of": "you",
+        "then": "past",
+        "yes": "It's a hard one to outrun.",
+        "no": "Forward, then."
+      },
+      {
+        "say": "Fast is good. Being seen is the dangerous part.",
+        "of": "you",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.fault": {
+    "when": "Something is or was somebody's fault, or is said to be.",
+    "replies": [
+      {
+        "say": "Who decided that?",
+        "then": "now"
+      },
+      {
+        "say": "Blame lands on whoever was standing nearest.",
+        "then": "now"
+      },
+      {
+        "say": "One person is rarely the whole reason.",
+        "then": "now"
+      },
+      {
+        "say": "Settled by now, or still hanging there?",
+        "then": "past"
+      },
+      {
+        "say": "I've got a few of those. They're heavier at night.",
+        "then": "past"
+      },
+      {
+        "say": "Good to hear it said out loud.",
+        "not": true
+      }
+    ]
+  },
+  "states.favorite": {
+    "when": "Somebody or something is a favorite.",
+    "replies": [
+      {
+        "say": "What makes {who} better than the rest?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Which one held the title before that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Favorites get looked after. I've seen it with rifles.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "And what would you do with the title?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "I keep no list. If I did, you'd be on it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "So who do you think came first?",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.fine": {
+    "when": "Somebody says that they or something is fine, or is not.",
+    "replies": [
+      {
+        "say": "Fine as in good, or fine as in still standing?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "And if I asked you again tomorrow?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Fine will do. I've flown on less.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What does fine look like for you?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Not fine, then. I'd rather hear that than the other thing.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Since when?",
+        "of": "you",
+        "not": true,
+        "gap": "when"
+      },
+      {
+        "say": "Who else can tell?",
+        "of": "other",
+        "not": true
+      },
+      {
+        "say": "Fine covers a lot of ground.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How sure are you, out of ten?",
+        "of": "other",
+        "then": "now",
+        "gap": "many"
+      },
+      {
+        "say": "Fine is fragile. It only takes one thing.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.finished": {
+    "when": "Something is finished at last, or is not.",
+    "replies": [
+      {
+        "say": "Is there a mistake in it only you can see?",
+        "of": "other",
+        "then": "now",
+        "yes": "Leave it. That's your signature.",
+        "no": "Then I'd like to see it."
+      },
+      {
+        "say": "Who gets to see it first?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "What will your hands do tomorrow?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "There's always a strange quiet after the last piece.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How much more does it want from you?",
+        "not": true
+      },
+      {
+        "say": "Take your time. I'm still on.",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.first": {
+    "when": "Somebody is or was first.",
+    "replies": [
+      {
+        "say": "Nobody remembers the second one in. I have checked.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Who was second?",
+        "of": "you",
+        "then": "past",
+        "gap": "who"
+      },
+      {
+        "say": "What was it like, with nobody in front of you?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Somebody has to be. It is cold up front.",
+        "of": "you",
+        "then": "now ahead",
+        "gap": "many"
+      },
+      {
+        "say": "The first one always finds out what the floor is like.",
+        "of": "you",
+        "then": "now ahead",
+        "gap": "many"
+      },
+      {
+        "say": "No. But the others did not ask so nicely.",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.floor": {
+    "when": "Somebody is or was on the floor.",
+    "replies": [
+      {
+        "say": "Can you get up, or not yet?",
+        "of": "you",
+        "then": "now",
+        "yes": "Slowly, then.",
+        "no": "Then stay put a minute."
+      },
+      {
+        "say": "How long have you been down there?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "Who's there with you?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "What put you down there?",
+        "of": "you",
+        "gap": "why"
+      },
+      {
+        "say": "Did anybody come?",
+        "of": "you",
+        "then": "past",
+        "yes": "Good. Remember who.",
+        "no": "They should have."
+      },
+      {
+        "say": "There's nowhere further to fall, at least.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.free": {
+    "when": "Somebody is free for a while, or something costs nothing.",
+    "replies": [
+      {
+        "say": "What will you do with the first hour of it?",
+        "of": "you",
+        "then": "now ahead",
+        "other": "I'd sign up for that."
+      },
+      {
+        "say": "Does anybody know you're free yet?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then it won't last.",
+        "no": "Keep it quiet. They'll find you a job."
+      },
+      {
+        "say": "Free time flies faster than anything we've got up here.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "How long have you got?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "What's the catch?",
+        "of": "other",
+        "then": "now",
+        "other": "There's always one."
+      }
+    ]
+  },
+  "states.friend": {
+    "when": "Somebody is or was a friend, or a friend comes up.",
+    "replies": [
+      {
+        "say": "And if I asked your friend, what would I hear?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "It's different when it's a friend.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Had you seen that coming?",
+        "of": "you",
+        "not": true,
+        "yes": "That doesn't make it any softer.",
+        "no": "Out of nowhere, then. That's worse."
+      },
+      {
+        "say": "That's a heavy thing to have said to you.",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.full": {
+    "when": "Something is full.",
+    "replies": [
+      {
+        "say": "Where do you even start?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "When did it last look empty?",
+        "of": "other",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "How did it get to that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Not room for one more thing, then.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.fun": {
+    "when": "Something was, is or isn't fun.",
+    "replies": [
+      {
+        "say": "Best bit?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Will you do it again?",
+        "of": "other",
+        "then": "past",
+        "yes": "Good. Put it on the calendar before life does.",
+        "no": "Once can be enough, if it was a good one."
+      },
+      {
+        "say": "I'm glad. Everybody ought to have one of those now and then.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "When did it stop being fun?",
+        "of": "other",
+        "then": "past",
+        "not": true,
+        "gap": "when"
+      },
+      {
+        "say": "What would make it fun for you?",
+        "of": "other",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "You don't have to be fun here. Being here will do.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Fun is a lot to ask of anybody every single night.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Everybody's idea of fun needs a second opinion.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.game": {
+    "when": "Somebody says it is just a game.",
+    "replies": [
+      {
+        "say": "It's a game where you sit. Up here it's work.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Just a game can still keep you up until three.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Tell that to my gunner. He sulks for days.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Somebody always says just. I've never found out just what.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Would you say that about football?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then you're fair, at least.",
+        "no": "There you go, then."
+      }
+    ]
+  },
+  "states.gone": {
+    "when": "Somebody or something is gone, or the player is or was away.",
+    "replies": [
+      {
+        "say": "Gone is a short word for it.",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "How long ago was that?",
+        "of": "other",
+        "then": "past now",
+        "gap": "long"
+      },
+      {
+        "say": "Who else knows {they} {is} gone?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "It's hard not to keep looking where {they} {was}.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What was the last thing you saw of {who}?",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "Half a second is all it takes, sometimes.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "So what did you come back to?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "How much had changed by the time you were back?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "I'll keep an eye on things here. Nothing brave, I promise.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "So how long do I have the place to myself?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "Then I'll leave the light on in the hatch.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What will the house be like without {who}?",
+        "of": "other",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.good": {
+    "when": "Somebody or something is good, or is not.",
+    "replies": [
+      {
+        "say": "What made {who} that good?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "What makes {who} that good?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "I'll take your word for it.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Good things should be said out loud more often.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Is there any left, or is it all gone?",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "What was the best bit?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "And on a scale of one to ten?",
+        "of": "you",
+        "then": "now",
+        "gap": "many"
+      },
+      {
+        "say": "Good. I'll hold you to that.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Somebody should have written that down.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "You said it straight. That's something.",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "What would good look like?",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "Nobody up here was good on the first day either.",
+        "of": "you",
+        "then": "ahead",
+        "not": true
+      },
+      {
+        "say": "Who says so, you or somebody else?",
+        "of": "you",
+        "then": "ahead",
+        "not": true
+      },
+      {
+        "say": "You'd hoped for better.",
+        "of": "other",
+        "then": "past",
+        "not": true
+      },
+      {
+        "say": "I was hoping you'd say something else.",
+        "of": "other",
+        "then": "now",
+        "not": true
+      }
+    ]
+  },
+  "states.great": {
+    "when": "Something was or is great, or the player is not.",
+    "replies": [
+      {
+        "say": "Which five minutes of it were the best?",
+        "of": "other",
+        "then": "past",
+        "other": "Worth it for that alone."
+      },
+      {
+        "say": "Who else was there for it?",
+        "of": "other",
+        "then": "past",
+        "gap": "who"
+      },
+      {
+        "say": "Would you do it all again tomorrow?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then it really was.",
+        "no": "Once a year, then. That's allowed."
+      },
+      {
+        "say": "Did you expect it to be?",
+        "of": "other",
+        "then": "now",
+        "yes": "And for once it kept its word.",
+        "no": "Those are the best ones."
+      },
+      {
+        "say": "Great doesn't come by every day. Write it down somewhere.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Which part of it is the worst today?",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Not great is an honest answer. I'll take it.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Good to hear that one of us is.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.happy": {
+    "when": "Somebody is happy, or is not.",
+    "replies": [
+      {
+        "say": "Which bit of it keeps coming back to you?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who else knows?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "I'd take a crate of that, if it shipped.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "I'll take good news from anywhere. We run short.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What are you looking forward to most?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "How long did it last?",
+        "of": "you",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "Happy doesn't send a warning. It just turns up.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "How can you tell, with {them}?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What did {their} face do?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Now {they} will expect it every time.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "What would have to change?",
+        "not": true
+      },
+      {
+        "say": "Since when has it been like this?",
+        "of": "you",
+        "then": "now",
+        "not": true,
+        "gap": "long"
+      }
+    ]
+  },
+  "states.hard": {
+    "when": "Something is or was hard.",
+    "replies": [
+      {
+        "say": "Which part bites the hardest?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Some things don't get easy. You get better at them.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What was the hardest minute of it?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "You're on the other side of it now, at least.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Forget it. My own gunner says worse before breakfast.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.harder": {
+    "when": "Something is harder than it looked, or than something else.",
+    "replies": [
+      {
+        "say": "Which part of it is the worst?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Was it sold to you as easy?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Has it got any easier since the start?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then something is sinking in.",
+        "no": "Then it's still early."
+      },
+      {
+        "say": "It always looks easier from the outside.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.honest": {
+    "when": "Somebody says something and adds that it is honest, or is too honest.",
+    "replies": [
+      {
+        "say": "Honest is good. I'd rather have it plain.",
+        "then": "now past"
+      },
+      {
+        "say": "Have you said that to anybody else?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then it's out in the open.",
+        "no": "Then thank you for telling me."
+      },
+      {
+        "say": "Is it easier to say at night?",
+        "of": "you",
+        "then": "now",
+        "yes": "Most true things are.",
+        "no": "Then you have more nerve than most."
+      },
+      {
+        "say": "Then I'd rather know that than get the polite answer.",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "Nobody up here will hold that against you.",
+        "then": "now"
+      }
+    ]
+  },
+  "states.horrible": {
+    "when": "Somebody was horrible, or something is or was horrible.",
+    "replies": [
+      {
+        "say": "What was the worst of it?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Was it over quickly, or did it drag on?",
+        "of": "other",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "That kind of thing gets smaller once it's behind you.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Which bit is the worst?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Does it get any easier?",
+        "of": "other",
+        "then": "now",
+        "yes": "Slowly is fine too.",
+        "no": "No. Maybe it shouldn't."
+      },
+      {
+        "say": "Some things don't get prettier when you look twice.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Have you said so to them since?",
+        "of": "you",
+        "then": "past now",
+        "yes": "That takes more than most people have.",
+        "no": "It keeps knocking until you do."
+      },
+      {
+        "say": "What set you off?",
+        "of": "you",
+        "then": "past now",
+        "gap": "why"
+      },
+      {
+        "say": "The ones who still think about it aren't the bad ones.",
+        "of": "you",
+        "then": "past now"
+      }
+    ]
+  },
+  "states.hospital": {
+    "when": "Somebody is or was in a hospital, or at one.",
+    "replies": [
+      {
+        "say": "Who is there with you?",
+        "of": "you",
+        "then": "now ahead",
+        "gap": "who"
+      },
+      {
+        "say": "What can you see from where you are?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Which thing did you miss most while you were in there?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Can you get in to see {them}?",
+        "of": "other",
+        "then": "now ahead",
+        "yes": "Then bring some news from outside. It gets scarce in there.",
+        "no": "Then send word. Somebody will read it out."
+      },
+      {
+        "say": "Is anybody sitting with {them}?",
+        "of": "other",
+        "then": "now ahead",
+        "yes": "That helps more than the clock does.",
+        "no": "Then a call will count double."
+      },
+      {
+        "say": "Did they say how long it will be?",
+        "then": "now ahead",
+        "gap": "long"
+      },
+      "Time in there is slower than any watch aboard."
+    ]
+  },
+  "states.hot": {
+    "when": "Something is hot: the day, the tea, a gun.",
+    "replies": [
+      {
+        "say": "Has {who} cooled down yet?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then the worst is over.",
+        "no": "Patience, then. Hot things take their time."
+      },
+      {
+        "say": "Everything hot cools down in the end. It just takes its time.",
+        "of": "other",
+        "then": "now past"
+      },
+      {
+        "say": "Too hot to touch, or only too hot to like?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How cold do you want the water?",
+        "of": "other",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.hours": {
+    "when": "Something lasts for hours, or is hours away.",
+    "replies": [
+      {
+        "say": "Hours like that don't pass. They pull up a chair.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "I'll still be on watch by then.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Is there anything to chew on until then?",
+        "of": "other",
+        "not": true,
+        "yes": "Then you'll live.",
+        "no": "Cruel. Even the galley keeps crackers."
+      },
+      {
+        "say": "Does it feel longer than that, or shorter?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Was it worth the hours?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then they were well spent.",
+        "no": "You won't get those back."
+      }
+    ]
+  },
+  "states.huge": {
+    "when": "Something or somebody is huge.",
+    "replies": [
+      {
+        "say": "What would you compare it to?",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "I'd have to see that to believe it.",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "Were you warned?",
+        "of": "other",
+        "then": "past",
+        "yes": "And here you are all the same.",
+        "no": "Nobody ever is."
+      },
+      {
+        "say": "Huge makes its own rules. Everything else moves over.",
+        "of": "other",
+        "then": "past now"
+      }
+    ]
+  },
+  "states.hungry": {
+    "when": "Somebody is hungry, or says they are not.",
+    "replies": [
+      {
+        "say": "If it could be anything, what would you eat right now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "When did you last eat?",
+        "of": "you",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "Anything good in the house?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then you're halfway there.",
+        "no": "That's the worst kind of hungry."
+      },
+      {
+        "say": "My crew gets mean at that stage.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "They never are, until you sit down with a plate.",
+        "not": true,
+        "of": "other"
+      },
+      {
+        "say": "Next time, hide the good bit under something green.",
+        "not": true,
+        "of": "other"
+      }
+    ]
+  },
+  "states.ill": {
+    "when": "Somebody is or was ill.",
+    "replies": [
+      {
+        "say": "What's the worst of it?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Anybody brought you soup?",
+        "of": "you",
+        "then": "now",
+        "yes": "Good. Keep that one.",
+        "no": "Then toast, and a blanket, and no heroics."
+      },
+      {
+        "say": "Days, or longer?",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "Who's looking after {them}?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Ships go quiet when somebody's ill. Even the loud ones whisper.",
+        "of": "other"
+      },
+      {
+        "say": "Ever find out what it was?",
+        "of": "other",
+        "then": "past",
+        "yes": "A name makes it smaller.",
+        "no": "Just gone, then. I'll take that."
+      },
+      {
+        "say": "Everything tastes of nothing for a while. It comes back.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Funny how you remember who came by.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.jealous": {
+    "when": "Somebody is jealous of somebody.",
+    "replies": [
+      {
+        "say": "Which part of it do you want most?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Do they know?",
+        "of": "you",
+        "then": "now",
+        "yes": "And they still talk to you. Good sign.",
+        "no": "They won't hear it from me."
+      },
+      {
+        "say": "It only means you want something too.",
+        "of": "you"
+      },
+      {
+        "say": "How did they take it?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "What would make it even, for {them}?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "How does {who} show it?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Coming second is hard at any size.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.kid": {
+    "when": "Somebody talks of when they were a kid.",
+    "replies": [
+      {
+        "say": "Does it still feel close, or a long way off?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Things from that age set hard. They hold for a long time.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "I never got to be one. I came with the job already started.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "What do people get wrong about you, because of that?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What changed your mind?",
+        "of": "you",
+        "then": "past",
+        "not": true
+      },
+      {
+        "say": "Did it come up again afterwards?",
+        "of": "other",
+        "then": "past",
+        "yes": "Of course it did.",
+        "no": "Some things get left at the door."
+      }
+    ]
+  },
+  "states.late": {
+    "when": "Somebody is late, was late or will be.",
+    "replies": [
+      {
+        "say": "What held you up?",
+        "of": "you",
+        "then": "now",
+        "gap": "why"
+      },
+      {
+        "say": "The usual, or one of those days?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Keys in your hand already?",
+        "of": "you",
+        "then": "ahead",
+        "yes": "Then you're already winning.",
+        "no": "It's always the keys."
+      },
+      {
+        "say": "How far do you have to go?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Did anybody notice?",
+        "of": "you",
+        "then": "past",
+        "yes": "Somebody always has one eye on the clock.",
+        "no": "Then it never happened."
+      },
+      {
+        "say": "How late was it, in the end?",
+        "of": "you",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "There's a special kind of running for that.",
+        "of": "you",
+        "then": "past ahead"
+      },
+      {
+        "say": "Written down. Word for word.",
+        "not": true,
+        "of": "you",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.lazy": {
+    "when": "Somebody is lazy, or is called lazy.",
+    "replies": [
+      {
+        "say": "And you believe it?",
+        "of": "you",
+        "then": "now",
+        "yes": "I'd want a second witness.",
+        "no": "Good. Keep it that way."
+      },
+      {
+        "say": "What would they say if they saw your whole week?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Really lazy people never bring it up.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "So what should you be doing right now?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Was that the reason you gave them?",
+        "of": "you",
+        "then": "past",
+        "yes": "That takes some nerve.",
+        "no": "They may have guessed."
+      },
+      {
+        "say": "My best engineer is lazy. She fixes things once.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.level": {
+    "when": "Somebody or something is at a level.",
+    "replies": [
+      {
+        "say": "Where were you a week ago?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Somebody put a lot of nights into that.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "A level only says how long somebody kept at it.",
+        "then": "now"
+      },
+      {
+        "say": "What number would you be happy with?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Did you finish it?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then you outrank it.",
+        "no": "A wise retreat."
+      }
+    ]
+  },
+  "states.lonely": {
+    "when": "Somebody is lonely, or something is.",
+    "replies": [
+      {
+        "say": "When is it at its worst?",
+        "of": "you",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "Who would you call, if calling were easy?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Since when has it been like that?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "There's a light on at this end, for what it's worth.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "When does it get the quietest?",
+        "of": "other",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "It gets in even when there are people about.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.lost": {
+    "when": "Somebody or something is lost.",
+    "replies": [
+      {
+        "say": "Where were you when it still made sense?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Would you rather be led, or left to work it out?",
+        "of": "you",
+        "then": "now",
+        "other": "Fair enough. I can do both."
+      },
+      {
+        "say": "When did you admit it to yourself?",
+        "of": "you",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "Lost is a place you just haven't named yet.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Is anybody else on it?",
+        "of": "other",
+        "then": "now",
+        "yes": "Two see more than one.",
+        "no": "Then it falls to you, I suppose."
+      },
+      {
+        "say": "That is not the same as gone. Not yet.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "The first hour is when you walk the furthest the wrong way.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.loud": {
+    "when": "Something or somebody is loud.",
+    "replies": [
+      {
+        "say": "Louder than a launch deck?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then I'd wear the helmet.",
+        "no": "Then there's room to grow."
+      },
+      {
+        "say": "And when does it stop, usually?",
+        "of": "other",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "The engines here never stop. People only wake up when they do.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Speak up, then. I'll manage.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "And how is it now, without all that noise?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Somewhere in the middle there's a volume nobody finds.",
+        "of": "you"
+      }
+    ]
+  },
+  "states.love": {
+    "when": "Somebody is in love, or is not.",
+    "replies": [
+      {
+        "say": "Who else knows?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "It comes without warning, I'm told. Like meteors.",
+        "then": "now"
+      },
+      {
+        "say": "Does it look mutual?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then there is hope.",
+        "no": "Poor thing."
+      },
+      {
+        "say": "What would you call it, then?",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "Never is only the score so far.",
+        "of": "you",
+        "then": "past",
+        "not": true
+      }
+    ]
+  },
+  "states.mad": {
+    "when": "Somebody is or was mad, or is not.",
+    "replies": [
+      {
+        "say": "What did {who} say?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Will {who} still be mad tomorrow?",
+        "of": "other",
+        "then": "now",
+        "yes": "A long memory, then.",
+        "no": "Then it blows over like weather."
+      },
+      {
+        "say": "Who usually says sorry first, you or {them}?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What's the worst {who} could do?",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "What would make it right?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "How long do you usually stay mad?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "Staying mad is tiring work.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Is there any of it left now?",
+        "of": "you",
+        "then": "past",
+        "yes": "It goes slowly.",
+        "no": "Good. It's heavy to carry."
+      },
+      {
+        "say": "So what are you, if you're not mad?",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.married": {
+    "when": "Somebody is married, was married, or is to be.",
+    "replies": [
+      {
+        "say": "How did the two of you meet?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who owned the first chair, you or the other one?",
+        "of": "you",
+        "then": "past now"
+      },
+      {
+        "say": "Which one of you gives in first?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "How well do you know {who}'s other half?",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "Who asked whom?",
+        "of": "other",
+        "then": "now"
+      },
+      "Most of it comes down to who makes the tea, I'm told.",
+      {
+        "say": "And did your eyes stay dry?",
+        "of": "other",
+        "then": "past",
+        "yes": "I'm impressed.",
+        "no": "Good. I'd have worried otherwise."
+      }
+    ]
+  },
+  "states.mess": {
+    "when": "A place, a thing or a person is a mess.",
+    "replies": [
+      {
+        "say": "Where would you even start?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Will anybody look closely?",
+        "of": "other",
+        "then": "ahead",
+        "yes": "Then the front of it matters most.",
+        "no": "Then half of it can stay."
+      },
+      {
+        "say": "Does anybody know, or are you hiding it well?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "You still write straight. That's something.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Who laughed first?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "I've got a locker nobody's allowed to open. Same reason.",
+        "of": "other",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.minutes": {
+    "when": "Something is minutes away, late, or lasts only minutes.",
+    "replies": [
+      {
+        "say": "Minutes stretch. Nobody has ever fixed that.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "The last ten minutes are always the longest.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Did they still let you in?",
+        "of": "you",
+        "then": "past",
+        "yes": "Then the clock forgave you.",
+        "no": "Over a few minutes. That's petty."
+      },
+      {
+        "say": "Take ten. Nobody up here is counting.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "What length would have been right?",
+        "of": "other",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "The length is never the trouble. The ending is.",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.months": {
+    "when": "Something has gone on for months, or is months away.",
+    "replies": [
+      {
+        "say": "Does it feel longer than that, or shorter?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Which of those months was the longest?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Who else is counting?",
+        "then": "now"
+      },
+      {
+        "say": "Months are slow when you can count them.",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Any word at all in between?",
+        "of": "other",
+        "not": true,
+        "yes": "That's something, at least.",
+        "no": "Silence gets loud after that long."
+      },
+      {
+        "say": "What was the first week of it like?",
+        "of": "you"
+      }
+    ]
+  },
+  "states.nervous": {
+    "when": "Somebody is nervous.",
+    "replies": [
+      {
+        "say": "Which bit of it worries you most?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Do you go quiet when you're nervous, or talk too much?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Will anybody be there with you?",
+        "of": "you",
+        "then": "ahead",
+        "yes": "Good. One friendly face is plenty.",
+        "no": "Then you'll do it on your own feet."
+      },
+      {
+        "say": "Would you call it off if you could?",
+        "of": "you",
+        "then": "ahead",
+        "yes": "And yet you haven't.",
+        "no": "Then it's the good kind of nerves."
+      },
+      {
+        "say": "Nerves mean it matters. The ones who feel nothing worry me.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Did anybody notice?",
+        "of": "you",
+        "then": "past",
+        "yes": "They've all been there.",
+        "no": "They never do."
+      },
+      {
+        "say": "What did you tell {them}?",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "What's different about this one?",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.new": {
+    "when": "Somebody is new to something, or something is new.",
+    "replies": [
+      {
+        "say": "Who's showing you round, or did nobody bother?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What's confused you most so far?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Since when?",
+        "of": "you",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "Everybody was, once. Some of them still hide it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Nobody expects much from you yet. Enjoy that.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "How new is new?",
+        "of": "other",
+        "then": "now",
+        "gap": "long"
+      }
+    ]
+  },
+  "states.nice": {
+    "when": "Somebody or something is or was nice.",
+    "replies": [
+      {
+        "say": "Is it always like that?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then I see why you stay.",
+        "no": "Then catch it while it lasts."
+      },
+      {
+        "say": "Did that surprise you?",
+        "of": "other",
+        "then": "past",
+        "yes": "Good surprises are rare. Keep that one.",
+        "no": "Then you know where to go for more."
+      },
+      {
+        "say": "Nice never gets a medal. It should.",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "Write that one down. Nice gets forgotten first.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Who is hard for you to be nice to?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Has it ever cost you anything?",
+        "of": "you",
+        "then": "now",
+        "yes": "It's still the better habit.",
+        "no": "Then it's free. Keep at it."
+      }
+    ]
+  },
+  "states.normal": {
+    "when": "Something is or is not normal.",
+    "replies": [
+      {
+        "say": "Does it feel normal, or does everyone just act like it?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who gets to decide what's normal, over there?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "It's a small word for a lot of things, normal.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What would normal look like for you?",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "Normal is a town everyone talks about and nobody has lived in.",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "When did you last have a day that didn't feel like that?",
+        "of": "you",
+        "then": "now",
+        "not": true,
+        "gap": "when"
+      }
+    ]
+  },
+  "states.old": {
+    "when": "Somebody or something is old, or has an age.",
+    "replies": [
+      {
+        "say": "What did you think this age would be like?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What still feels the same as ever?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Age is just how many times you got up again.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What's best about {them}?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Every year leaves a mark somewhere.",
+        "of": "other",
+        "then": "now",
+        "gap": "long"
+      }
+    ]
+  },
+  "states.older": {
+    "when": "Somebody or something is older than somebody else.",
+    "replies": [
+      {
+        "say": "By how much?",
+        "of": "you",
+        "gap": "many",
+        "then": "now"
+      },
+      {
+        "say": "Do you act it?",
+        "of": "you",
+        "then": "now",
+        "yes": "Somebody has to.",
+        "no": "Good. It's overrated."
+      },
+      {
+        "say": "Which part of it can't come soon enough?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Anything that lasts that long has earned some respect.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "That's a long time to have been around.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "And which of the two is in better shape?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What do you remember {them} for?",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.perfect": {
+    "when": "Something or somebody is or was perfect.",
+    "replies": [
+      {
+        "say": "What made it so good?",
+        "of": "other",
+        "then": "past",
+        "gap": "why"
+      },
+      {
+        "say": "Will there be another one like it?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then you have something coming.",
+        "no": "Then you were lucky to be there."
+      },
+      {
+        "say": "Perfect never lasts. That's why people remember it.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "What would you change, if you had to?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Who decides when it is?",
+        "of": "other",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.phone": {
+    "when": "Somebody is or was on the phone.",
+    "replies": [
+      {
+        "say": "How's the battery holding up?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Short answers are fine. I've run a war on less.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Where did the time go, do you know?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Phones can eat a whole day and still be hungry.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "A phone always picks its moment.",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.pregnant": {
+    "when": "Somebody is pregnant, or is not any more.",
+    "replies": [
+      {
+        "say": "How far along {is} {they}?",
+        "of": "other",
+        "then": "now ahead",
+        "gap": "long"
+      },
+      {
+        "say": "Has anybody started arguing about names yet?",
+        "of": "other",
+        "then": "now ahead",
+        "yes": "It can take all nine months.",
+        "no": "Enjoy the peace."
+      },
+      {
+        "say": "One more at the table, then.",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Does {who} get any sleep these days?",
+        "of": "other",
+        "then": "now",
+        "yes": "Good. Stock up while it lasts.",
+        "no": "That's a hard way to spend a night."
+      },
+      {
+        "say": "You don't owe anybody the whole story.",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Does anybody know all of it?",
+        "of": "you",
+        "not": true,
+        "yes": "Good. One person is a lot.",
+        "no": "Well, I know this much now."
+      },
+      {
+        "say": "People either ask too much or not at all.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Is anybody carrying things for you?",
+        "of": "you",
+        "then": "now",
+        "yes": "As it should be.",
+        "no": "Somebody should be."
+      }
+    ]
+  },
+  "states.problem": {
+    "when": "Something or somebody is called a problem.",
+    "replies": [
+      {
+        "say": "How long has it been one?",
+        "of": "other",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "Is it getting bigger or smaller?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Whose job is it to fix?",
+        "of": "other",
+        "then": "ahead"
+      },
+      {
+        "say": "Says who?",
+        "of": "you",
+        "then": "past now"
+      },
+      {
+        "say": "Most problems here get a bucket under them and a number.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Then I'll stop worrying about it.",
+        "of": "other",
+        "not": true
+      }
+    ]
+  },
+  "states.proud": {
+    "when": "Somebody is proud of something or somebody, or is not.",
+    "replies": [
+      {
+        "say": "Which part are you proudest of?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who did you tell first?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Would you have believed it a year ago?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then you knew yourself well.",
+        "no": "There it is, then."
+      },
+      {
+        "say": "You can say that twice. I don't mind.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Are you still, when you think back?",
+        "of": "you",
+        "then": "past",
+        "yes": "Then nobody can take it off you.",
+        "no": "I still think you had it right the first time."
+      },
+      {
+        "say": "Is {who} the type to say things out loud?",
+        "of": "other",
+        "then": "past",
+        "yes": "Handy. Most aren't.",
+        "no": "Some people never learn how."
+      },
+      {
+        "say": "Pride shows, even when nobody says a word.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Does anybody else know about it?",
+        "of": "you",
+        "not": true,
+        "yes": "Then you don't carry it alone.",
+        "no": "Then thank you for trusting me with it."
+      },
+      {
+        "say": "Most of us carry a few of those.",
+        "of": "you",
+        "not": true
+      }
+    ]
+  },
+  "states.quiet": {
+    "when": "Somebody or somewhere is or was quiet.",
+    "replies": [
+      {
+        "say": "Is it the good kind of quiet, or the other kind?",
+        "then": "now",
+        "other": "There are a few kinds. I know most of them.",
+        "of": "other"
+      },
+      {
+        "say": "What can you hear, when it's like that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Quiet on a ship means somebody turned something off.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "You don't owe anybody noise.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Going quiet says more than people think.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.ready": {
+    "when": "Somebody or something is ready, or is not.",
+    "replies": [
+      {
+        "say": "Is anybody ever? I have yet to meet one.",
+        "of": "you",
+        "then": "now ahead",
+        "not": true
+      },
+      {
+        "say": "If somebody gave you more time, how much would you ask for?",
+        "of": "you",
+        "then": "now ahead",
+        "not": true
+      },
+      {
+        "say": "Would anything have made you ready?",
+        "of": "you",
+        "then": "past",
+        "not": true,
+        "yes": "Some warning is better than none.",
+        "no": "No. I don't think there is such a thing."
+      },
+      {
+        "say": "What {is} {they} still waiting for?",
+        "of": "other",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "What could still stop you now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Ready is half of it. The rest is going.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Who is first in line for it?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "People always say that word ten minutes too early.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Then go while it's hot.",
+        "of": "other",
+        "then": "ahead"
+      }
+    ]
+  },
+  "states.rude": {
+    "when": "Somebody was rude, or something is.",
+    "replies": [
+      {
+        "say": "What did {they} say, word for word?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Was anybody else there to hear it?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then you didn't imagine it.",
+        "no": "Just you, then. And now me."
+      },
+      {
+        "say": "Manners cost nothing. You'd think more people could afford them.",
+        "of": "other",
+        "then": "past now"
+      },
+      {
+        "say": "What would you say to them, if they walked past now?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Who knows you better than that?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "It bothers you. It never bothers the ones who mean it.",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.sad": {
+    "when": "Somebody is sad, or something is.",
+    "replies": [
+      {
+        "say": "Is there somebody in the house with you?",
+        "of": "you",
+        "then": "now",
+        "yes": "Good. Sit in the same room, even if nobody talks.",
+        "no": "Then there's a radio, at least. It's on."
+      },
+      {
+        "say": "We can keep it slow. I've got the whole watch.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "It sits heavier in the evening. Mornings are better at hiding it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who else knows?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "What helps a little, on days like this?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "When did you notice it had changed?",
+        "of": "you",
+        "then": "now",
+        "not": true,
+        "gap": "when"
+      },
+      {
+        "say": "Somebody noticing is half of it.",
+        "of": "other",
+        "then": "now"
+      }
+    ]
+  },
+  "states.scared": {
+    "when": "Somebody is or was scared of something.",
+    "replies": [
+      {
+        "say": "Does anybody else know that you are?",
+        "of": "you",
+        "then": "now ahead",
+        "yes": "Good. It weighs less with two on it.",
+        "no": "Now there's one. I'll keep it to myself."
+      },
+      {
+        "say": "Is that an old fear, or a new one?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Said out loud, it usually comes out a size smaller.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "I've never met a good soldier who wasn't.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What would take the edge off it?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Scared only means you're paying attention. We teach that here.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What's worse, the waiting or the thing itself?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Who knew, at the time?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "It hardly ever shows from the outside.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Has {who} always been like that?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then you know the drill by now.",
+        "no": "Something started it, then."
+      },
+      {
+        "say": "Who does {who} run to when it happens?",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Everyone has one thing. Our biggest man won't go near a balloon.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Something shifted. What was it?",
+        "of": "you",
+        "then": "past",
+        "not": true
+      }
+    ]
+  },
+  "states.serious": {
+    "when": "Somebody or something is serious, or is meant that way.",
+    "replies": [
+      {
+        "say": "All right. I believe you.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Good. Somebody out here should be.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "And all of that with a straight face?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "When did you see that it was meant?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "How did you keep your face straight?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Will they want to look at it again?",
+        "of": "other",
+        "then": "now ahead",
+        "yes": "Better one look too many.",
+        "no": "Then that's a page you can turn."
+      }
+    ]
+  },
+  "states.sick": {
+    "when": "Somebody is sick, was sick, or is sick of something.",
+    "replies": [
+      {
+        "say": "How long has it been now?",
+        "of": "you",
+        "then": "now",
+        "gap": "long"
+      },
+      {
+        "say": "What's the worst of it?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "What would help, right now?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "You remember who showed up, and who didn't.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Is {who} getting any better?",
+        "of": "other",
+        "then": "now",
+        "yes": "Good. Slow is fine.",
+        "no": "Then it's still a long road."
+      },
+      {
+        "say": "Who's on nursing duty?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "Days like that are long for everybody in the house.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Good. One thing less to carry.",
+        "not": true,
+        "of": "you"
+      }
+    ]
+  },
+  "states.slow": {
+    "when": "Somebody or something is slow.",
+    "replies": [
+      {
+        "say": "Slow is fine. Nothing's on fire at this end.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Does anybody rush you?",
+        "of": "you",
+        "then": "now",
+        "yes": "Let them wait. They'll live.",
+        "no": "Good. Keep those people."
+      },
+      {
+        "say": "Slow and still here beats quick and gone.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Did anybody hold it against you?",
+        "of": "you",
+        "then": "past",
+        "yes": "They've been slow too. Ask them.",
+        "no": "Good. Nobody should."
+      },
+      {
+        "say": "Everybody's been the slow one, some day or other.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Was {who} always like that, or is it new?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Slow things pick the day you're in a hurry.",
+        "of": "other",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.small": {
+    "when": "Somebody or something is or was small.",
+    "replies": [
+      {
+        "say": "Small is only a size. It's no verdict.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "They stay that size somewhere in your head.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Everything was taller then.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "So that goes back a long way.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Have the big ones said anything since?",
+        "of": "you",
+        "then": "now",
+        "yes": "I hope they said it quietly.",
+        "no": "Nothing to say. Good."
+      }
+    ]
+  },
+  "states.stupid": {
+    "when": "Somebody calls themselves stupid, or says that a thing is.",
+    "replies": [
+      {
+        "say": "Stupid, or only tired?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Stupid people never wonder about it.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Would you say that to somebody in your squad?",
+        "of": "you",
+        "then": "now",
+        "yes": "Hm. Harsh captain.",
+        "no": "Then it's a strange thing to say to you."
+      },
+      {
+        "say": "Stupid how, funny or sad?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Stupid or not, I'm listening.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Which one did you get away with?",
+        "of": "you",
+        "then": "past"
+      }
+    ]
+  },
+  "states.terrible": {
+    "when": "Somebody or something is terrible, or terrible at something.",
+    "replies": [
+      {
+        "say": "Does anybody mind?",
+        "of": "you",
+        "then": "past now",
+        "yes": "They can do it better, then.",
+        "no": "Then carry on."
+      },
+      {
+        "say": "Who told you so first?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "What was the worst minute of it?",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "Was there one good thing in it?",
+        "of": "other",
+        "then": "past",
+        "yes": "Keep that one.",
+        "no": "Not even the end of it?"
+      },
+      {
+        "say": "How bad, from one to ten?",
+        "of": "other",
+        "then": "now",
+        "gap": "many"
+      },
+      {
+        "say": "Being good at everything would be unbearable anyway.",
+        "of": "you"
+      }
+    ]
+  },
+  "states.terrified": {
+    "when": "Somebody is terrified.",
+    "replies": [
+      {
+        "say": "Does anybody know how scared you are?",
+        "of": "you",
+        "then": "now ahead",
+        "yes": "Good. One person is enough.",
+        "no": "Then I do now."
+      },
+      {
+        "say": "Would anything make it a little easier?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "Which is worse, the waiting or the thing itself?",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Scared and still going. That's most of what brave is.",
+        "of": "you",
+        "then": "past ahead"
+      },
+      {
+        "say": "What got you through it?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Does {who} hide, or freeze?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Has {who} always been scared of that?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then it goes deep.",
+        "no": "Then something started it."
+      }
+    ]
+  },
+  "states.tired": {
+    "when": "Somebody is tired, or says they are not.",
+    "replies": [
+      {
+        "say": "Has it been building for long, or is it just today?",
+        "of": "you",
+        "then": "now",
+        "gap": "long",
+        "other": "Either way, it counts."
+      },
+      {
+        "say": "When did you last have a whole day off from it?",
+        "of": "you",
+        "then": "now",
+        "gap": "when"
+      },
+      {
+        "say": "There's tired, and there's tired down to the boots.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Has {who} earned it, at least?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then no complaints.",
+        "no": "Tired for free. Some people have the gift."
+      },
+      {
+        "say": "What's keeping you going, then?",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Say that again in an hour.",
+        "of": "you",
+        "then": "now",
+        "not": true
+      },
+      {
+        "say": "Is {who} ever the first to admit it?",
+        "of": "other",
+        "then": "now",
+        "not": true,
+        "yes": "That's rarer than it should be.",
+        "no": "No. They never are."
+      }
+    ]
+  },
+  "states.ugly": {
+    "when": "Something or somebody is called ugly.",
+    "replies": [
+      {
+        "say": "People called my ship ugly too. I wouldn't trade her.",
+        "of": "other"
+      },
+      {
+        "say": "Who put that in your head?",
+        "of": "you",
+        "gap": "who"
+      },
+      {
+        "say": "That's a rotten thing to carry around.",
+        "of": "you"
+      },
+      {
+        "say": "Did they have one of their own to show?",
+        "of": "other",
+        "then": "past",
+        "yes": "Was it any better? I doubt it.",
+        "no": "They never do."
+      },
+      {
+        "say": "Would you swap it for a prettier one?",
+        "of": "other",
+        "then": "now",
+        "yes": "Fair enough. Looks count.",
+        "no": "Then it's not that ugly."
+      }
+    ]
+  },
+  "states.useless": {
+    "when": "Somebody or something is useless, or calls themselves so.",
+    "replies": [
+      {
+        "say": "Who says so, you or somebody else?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      },
+      {
+        "say": "The useless ones never worry about it.",
+        "of": "you"
+      },
+      {
+        "say": "And a good day, what does that look like?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Did anybody say so, or was that only you?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "What has {who} done this time?",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Did {who} at least try?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then there's something to work with.",
+        "no": "That's worse than being bad at it."
+      },
+      {
+        "say": "Every crew has one. Ours is the coffee machine.",
+        "of": "other"
+      },
+      {
+        "say": "Would you swap {them} for another?",
+        "of": "other",
+        "then": "now",
+        "yes": "I'd look the other way while you did.",
+        "no": "So there's something you like."
+      }
+    ]
+  },
+  "states.weeks": {
+    "when": "Something has been, or is still, some weeks away or long.",
+    "replies": [
+      {
+        "say": "Counting the days as well?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then you know exactly.",
+        "no": "Weeks are easier to carry."
+      },
+      {
+        "say": "Weeks look short on a calendar and long from the inside.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Go and see to it. The war will keep.",
+        "of": "you",
+        "then": "ahead"
+      },
+      {
+        "say": "Who else is keeping count?",
+        "of": "other",
+        "then": "now",
+        "gap": "who"
+      }
+    ]
+  },
+  "states.weird": {
+    "when": "Something, or somebody, is weird.",
+    "replies": [
+      {
+        "say": "Is it the good kind of weird, or the other kind?",
+        "of": "other",
+        "then": "now ahead",
+        "other": "Somewhere in the middle, then."
+      },
+      {
+        "say": "Which bit of it is the strangest?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Does it get less weird when you say it out loud?",
+        "of": "other",
+        "then": "now ahead",
+        "yes": "Then say it again. I've got time.",
+        "no": "Then it's properly weird."
+      },
+      {
+        "say": "Some weird goes away by itself. Some you get fond of.",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Every crew I know has a weird one. They'd fall apart without them.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who told you that?",
+        "of": "you",
+        "then": "now",
+        "gap": "who"
+      }
+    ]
+  },
+  "states.wet": {
+    "when": "Somebody or something is wet.",
+    "replies": [
+      {
+        "say": "Did it have to be today, of all days?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "What's the driest thing you own right now?",
+        "then": "now"
+      },
+      {
+        "say": "Wet gets into everything and leaves when it likes.",
+        "then": "now"
+      },
+      {
+        "say": "Do you have anything dry to change into?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then go and be a person again.",
+        "no": "Then we wait, and drip."
+      },
+      {
+        "say": "I won't ask. I'll only picture it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Will it be dry by then, you think?",
+        "of": "other",
+        "then": "ahead",
+        "yes": "Good. One thing less.",
+        "no": "Nobody will look that closely."
+      }
+    ]
+  },
+  "states.work": {
+    "when": "Somebody is at work, off work or out of work, or something is a lot of work.",
+    "replies": [
+      {
+        "say": "Is the clock running today, or standing still?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Who or what is keeping you going today?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Was the shift a long one?",
+        "of": "you",
+        "then": "past",
+        "gap": "long",
+        "yes": "I hope somebody had the kettle on.",
+        "no": "Good. Some are long without trying."
+      },
+      {
+        "say": "What was waiting for you when you got out?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "A day with work in it is long. A day without can be longer.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Work has a way of getting into everything else.",
+        "of": "other"
+      }
+    ]
+  },
+  "states.worried": {
+    "when": "Somebody is or was worried.",
+    "replies": [
+      {
+        "say": "Which part of it keeps coming back?",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "When will you know more?",
+        "of": "you",
+        "then": "now ahead",
+        "gap": "when"
+      },
+      {
+        "say": "Who else knows it's on your mind?",
+        "of": "you",
+        "then": "now ahead",
+        "gap": "who"
+      },
+      {
+        "say": "Worry is a watch nobody relieves you from.",
+        "of": "you",
+        "then": "now ahead"
+      },
+      {
+        "say": "For how long did you carry that around?",
+        "of": "you",
+        "then": "past",
+        "gap": "long"
+      },
+      {
+        "say": "Half of what I've worried about never showed up. I still set a watch.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "In what words did {who} put it?",
+        "of": "other",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.worse": {
+    "when": "Something got worse, or is worse than something else.",
+    "replies": [
+      {
+        "say": "By how much?",
+        "of": "other",
+        "then": "now",
+        "gap": "many",
+        "other": "That settles it, then. Worse it is."
+      },
+      {
+        "say": "What got you through that one?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Holding steady counts. Some weeks it's all you get.",
+        "of": "other",
+        "not": true
+      },
+      {
+        "say": "Worse always finds room for one more.",
+        "of": "other",
+        "then": "now ahead"
+      },
+      {
+        "say": "Is it really worse, or just louder about it?",
+        "of": "other",
+        "then": "now ahead"
+      }
+    ]
+  },
+  "states.worst": {
+    "when": "Somebody or something is the worst.",
+    "replies": [
+      {
+        "say": "How did {they} earn that?",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Every list needs something at the bottom.",
+        "of": "other",
+        "then": "now"
+      },
+      {
+        "say": "Is there a close second?",
+        "of": "other",
+        "then": "now",
+        "yes": "A strong field, then.",
+        "no": "A clear winner. Or loser."
+      },
+      {
+        "say": "The worst ones never lose any sleep over it.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Being last in a room you chose to walk into is no shame.",
+        "of": "you",
+        "then": "past ahead"
+      },
+      {
+        "say": "Not the worst. So who was it this time?",
+        "of": "you",
+        "not": true
+      },
+      {
+        "say": "Worst is a big word for one day.",
+        "of": "you",
+        "then": "now"
+      }
+    ]
+  },
+  "states.worth": {
+    "when": "Something was worth it, or is not.",
+    "replies": [
+      {
+        "say": "What did it cost you, in the end?",
+        "of": "other",
+        "then": "past",
+        "gap": "many"
+      },
+      {
+        "say": "If it cost the same again, would you pay?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then it was cheap.",
+        "no": "Once was the right number, then."
+      },
+      {
+        "say": "The list of things that are is short. Good that it's on there.",
+        "of": "other",
+        "then": "past"
+      },
+      {
+        "say": "When did you know?",
+        "of": "other",
+        "not": true,
+        "gap": "when"
+      },
+      {
+        "say": "Knowing it is the first half of letting it go.",
+        "of": "other",
+        "not": true
+      },
+      {
+        "say": "So what would be?",
+        "of": "other",
+        "not": true,
+        "other": "That's a fair price for it."
+      }
+    ]
+  },
+  "states.wrong": {
+    "when": "Somebody or something is or was wrong.",
+    "replies": [
+      {
+        "say": "And are you?",
+        "of": "you",
+        "then": "now",
+        "yes": "At least you can say it. Most can't.",
+        "no": "Then stand where you are."
+      },
+      {
+        "say": "I have been wrong at full speed. It saves time.",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Is it at least wrong the same way every time?",
+        "of": "other",
+        "then": "now",
+        "yes": "Then it is a rule, not a fault.",
+        "no": "Then I would not trust it with my breakfast."
+      },
+      {
+        "say": "Did {who} ever say so?",
+        "of": "other",
+        "then": "past",
+        "yes": "That costs people a lot.",
+        "no": "I would not wait up for it."
+      },
+      {
+        "say": "Being right costs a lot, some days.",
+        "of": "other",
+        "then": "past"
+      }
+    ]
+  },
+  "states.years": {
+    "when": "Something is, was or has lasted a number of years.",
+    "replies": [
+      {
+        "say": "Does it feel that long?",
+        "then": "now",
+        "yes": "Every single one of them, then.",
+        "no": "Years do that. They fold up small."
+      },
+      {
+        "say": "That's a lot of mornings.",
+        "then": "now"
+      },
+      {
+        "say": "Is it what you thought it would be, back at the start?",
+        "of": "you",
+        "then": "now",
+        "yes": "Then you chose with open eyes.",
+        "no": "It never reads the plan."
+      },
+      {
+        "say": "Do you still know what the weather was like?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then you were paying attention.",
+        "no": "The rest of it must have been louder."
+      }
+    ]
+  },
+  "states.young": {
+    "when": "Somebody is young, or was young once.",
+    "replies": [
+      {
+        "say": "Is that one of the things that still comes back?",
+        "of": "you",
+        "then": "past",
+        "yes": "Some things keep their place.",
+        "no": "Only now and then. All right."
+      },
+      {
+        "say": "You were working with what you had back then.",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Who else remembers it?",
+        "of": "you",
+        "then": "past"
+      },
+      {
+        "say": "Who decides what's too young?",
+        "of": "you",
+        "then": "now"
+      },
+      {
+        "say": "Can you see {them} in yourself?",
+        "of": "other",
+        "then": "past",
+        "yes": "Then something got passed on.",
+        "no": "Look again in ten years."
+      }
+    ]
+  }
+}

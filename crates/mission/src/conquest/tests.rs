@@ -543,8 +543,14 @@ fn every_company_seat_sees_one_shared_army_order_and_replays_it() {
                 Commander { profile, options: Options::default(), kit: None }
             })
             .collect();
-        let manifest =
-            Manifest { cargo: None, commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default() };
+        let manifest = Manifest {
+            cargo: None,
+            commanders,
+            mates: Vec::new(),
+            soldiers: Vec::new(),
+            worlds: Worlds::default(),
+            minds: Default::default(),
+        };
         let mut room = Run::company(ground.clone(), operation.clone(), &manifest, 7).expect("a Company");
         let mut replay = room.clone();
         let pads: [Input; SEATS] = core::array::from_fn(|seat| Input {

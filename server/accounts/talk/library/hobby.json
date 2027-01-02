@@ -1,0 +1,5846 @@
+{
+  "hobby.plays": {
+    "when": "Says that they play an instrument, or tells how they play it, with no trouble in it.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "brag"
+    ],
+    "replies": [
+      {
+        "say": "What do you play when nobody's listening?",
+        "tone": "warm",
+        "other": "Then that's the real one. The rest is for company."
+      },
+      {
+        "say": "Somewhere {soldier} just asked if you take requests.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good thing to have in the house. It answers when you pick it up.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long before it stopped sounding like a mistake?",
+        "tone": "dry",
+        "other": "Worth it, by the sound of you."
+      },
+      {
+        "say": "I like that. Something with no score at the end.",
+        "why": "Everything I do gets marked won or lost. I envy a thing that's only played."
+      },
+      {
+        "say": "There's an empty corner in my hold with good echo. I'm only mentioning it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lovely. I don't meet many who do.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did somebody teach you, or did you work it out alone?",
+        "other": "Either way, you stuck with it. That's the part nobody can teach."
+      },
+      {
+        "say": "Is there a tune you always go back to?",
+        "tone": "warm",
+        "yes": "Then that's the one your hands know by now.",
+        "no": "There's plenty of time for one to find you.",
+        "other": "Sounds like a good one to have around."
+      },
+      {
+        "say": "My crew drums on ration tins. You'd raise the standard by a lot.",
+        "tone": "dry"
+      },
+      {
+        "say": "Play one for me tonight. I won't hear it, but I'll know.",
+        "tone": "warm"
+      },
+      {
+        "say": "Now I know something about you besides your aim.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.learning": {
+    "when": "Is learning to play an instrument and finds it hard, slow or painful, or is just beginning.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Slow is the whole trick. Play it so slow it's boring, then once more.",
+        "why": "Fast hides the mistakes. Slow makes you fix them."
+      },
+      {
+        "say": "Everybody sounds terrible first. The good ones were terrible for longer.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ten minutes a day beats two hours on a Sunday.",
+        "why": "It's the coming back that teaches you. I've watched recruits learn everything that way."
+      },
+      {
+        "say": "Which song are you learning it for?",
+        "tone": "warm",
+        "other": "Good. Keep that one in sight. It pays for all the ugly parts."
+      },
+      {
+        "say": "Leave it out where you can see it. In its case, it's furniture.",
+        "tone": "blunt"
+      },
+      {
+        "say": "So you're at the part where it fights back. That's a real stage.",
+        "tone": "dry"
+      },
+      {
+        "say": "Record yourself today and don't listen for a month.",
+        "why": "You can't hear yourself getting better. A month apart, you can."
+      },
+      {
+        "say": "Has anything come out sounding right yet?",
+        "yes": "Then you know it's in there. Go dig for the next one.",
+        "no": "It will, by accident, on some dull evening. Be there for it.",
+        "other": "A bit of it counts. That's how all of it starts."
+      },
+      {
+        "say": "My crew's the same with a new gun. Two bad weeks, then it clicks.",
+        "why": "They stop thinking about where everything is. That's all it ever was."
+      },
+      {
+        "say": "Give it a few more weeks before you judge it. Hands are slow to learn.",
+        "tone": "warm"
+      },
+      {
+        "say": "Poor neighbors. Carry on anyway.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sounds like every beginner I've ever heard of. You're on schedule.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.band": {
+    "when": "Is in a band or a group that plays together, and tells about it: songs, practice, bandmates, a name.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Who's the one that holds it together?",
+        "tone": "warm",
+        "other": "There's always one. Somebody should buy them a drink."
+      },
+      {
+        "say": "Sounds like my crew, only with better noise.",
+        "tone": "dry"
+      },
+      {
+        "say": "A few people in a small room, and it works. I know that feeling.",
+        "why": "You stop counting who did what. You only hear when somebody's missing."
+      },
+      {
+        "say": "One of you is always late and one always brings snacks. It runs on those two.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there a song that always works?",
+        "yes": "Open with that one. It settles everybody down.",
+        "no": "One will turn up. It's usually the one nobody fought over.",
+        "other": "Keep playing them. One of them will put its hand up."
+      },
+      {
+        "say": "Put me down for a ticket. I'll stand at the back.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd take a noisy crew that turns up over a brilliant one that doesn't.",
+        "why": "Talent's no use in an empty room. I've flown with both kinds."
+      },
+      {
+        "say": "Do you all get on when you're not playing?",
+        "tone": "warm",
+        "yes": "That's the rare part. Look after it.",
+        "no": "Some crews only work while they're working.",
+        "other": "Sounds about normal for a band."
+      },
+      {
+        "say": "{ship} would be a decent band name. I'd want it back after.",
+        "tone": "playful"
+      },
+      {
+        "say": "Tell me when you've played somewhere. I'd like to know how it went.",
+        "tone": "warm"
+      },
+      {
+        "say": "Loud and cramped, and everybody's there on purpose. I see the appeal.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll tell stories about that room long after the songs.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.gig_soon": {
+    "when": "Has a show, recital, play or other performance of their own coming up.",
+    "feel": 1,
+    "wants": [
+      "luck"
+    ],
+    "replies": [
+      {
+        "say": "Run it once for somebody who'll be honest. Then once for somebody who won't.",
+        "why": "The first tells you what to fix. The second gets you on stage."
+      },
+      {
+        "say": "Who do you want in the front row?",
+        "tone": "warm",
+        "other": "Then do it for them, and let the others listen in."
+      },
+      {
+        "say": "Now you've got a date. Nothing gets a thing ready like a date.",
+        "tone": "dry"
+      },
+      {
+        "say": "Practice the start and the end most. People forgive the middle.",
+        "why": "It's what they walk in on and what they walk out with."
+      },
+      {
+        "say": "Do you have the whole thing in your head yet?",
+        "yes": "Then leave it alone the last day. It'll keep.",
+        "no": "Pick the shakiest bit and do only that tonight.",
+        "other": "Close enough. The rest usually turns up under the lights."
+      },
+      {
+        "say": "If something goes wrong, keep going and look like you meant it.",
+        "tone": "dry",
+        "why": "Nobody out there knows the plan. I've won missions on that alone."
+      },
+      {
+        "say": "What are you most looking forward to?",
+        "tone": "warm",
+        "other": "Good. Think about that bit when the nerves start."
+      },
+      {
+        "say": "Pack early. Half of stage trouble is a missing cable or shoe.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good. I hope the room's warm and they're on your side.",
+        "tone": "warm"
+      },
+      {
+        "say": "So it's {when}. I'll be thinking of you about then.",
+        "tone": "warm"
+      },
+      {
+        "say": "Break a leg, as they say. I've never liked that one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Let me know how it goes, the wrong notes too.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.stage_fright": {
+    "when": "Is afraid of performing, or freezes, shakes or feels sick in front of an audience.",
+    "after": [
+      "hobby.gig_soon",
+      "hobby.band"
+    ],
+    "feel": -1,
+    "wants": [
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Breathe out longer than you breathe in. Do that four times, then walk on.",
+        "why": "It slows everything down. My crew does it on the ramp."
+      },
+      {
+        "say": "They came hoping you're good. Really. It's a nicer night for them that way.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pick one friendly face and play to that. The rest is furniture.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nerves don't mean you're not ready. They mean you'd hate to waste it.",
+        "why": "I've never seen anybody shake over a thing they didn't care about."
+      },
+      {
+        "say": "If you lose your place, stop, breathe, pick it up again. That's allowed.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is it the waiting or the doing that's worse?",
+        "tone": "warm",
+        "other": "Then that's the part to plan for. The other part mostly does itself."
+      },
+      {
+        "say": "Every drop, {soldier} goes gray. Then the ramp opens, and it's gone.",
+        "why": "The waiting's the worst of it. After that there's something to do."
+      },
+      {
+        "say": "Know your opening cold. Only the opening. It pulls the rest along.",
+        "why": "A blank head is usually a blank start. Once you're moving, it comes back."
+      },
+      {
+        "say": "What's the worst that really happens, in one sentence?",
+        "tone": "dry",
+        "other": "Said out loud, it's smaller. You'd live through that."
+      },
+      {
+        "say": "It feels worse from the inside. From the seats it mostly looks like concentration.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get one person to watch you tonight. Then tomorrow it's only more of them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You can be scared and go on. Most of the ones up there are both.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.gig_bad": {
+    "when": "Performed in front of people and something went wrong: forgot words, wrong notes, no crowd, silence.",
+    "after": [
+      "hobby.gig_soon",
+      "hobby.stage_fright"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Did you get to the end?",
+        "yes": "Then you did the hard part. The mistakes are only the story.",
+        "no": "You got up there. Most of that room never has.",
+        "other": "Well, it's over either way, and you're still standing."
+      },
+      {
+        "say": "Ouch. That one will be funny by spring. Not before.",
+        "tone": "dry"
+      },
+      {
+        "say": "They'll remember it a tenth as long as you will.",
+        "why": "Everybody in that room went home thinking about themselves."
+      },
+      {
+        "say": "Every good one has a night like this. It's how they got used to it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Write down what went wrong, then shut the book on it.",
+        "why": "It stops going round your head once it's on paper. We do it after bad missions."
+      },
+      {
+        "say": "Oh no. And you had to stay up there with it.",
+        "tone": "warm"
+      },
+      {
+        "say": "One bad night isn't a verdict. It's one night.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Was there any part you'd keep?",
+        "yes": "Start from there next time. That part's yours now.",
+        "no": "Nothing at all? Look again in a week. There's usually a minute.",
+        "other": "Hang on to whatever there was."
+      },
+      {
+        "say": "At least one person out there thought, I could never do that.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've had missions like that. All the right plans, in the wrong order.",
+        "tone": "dry"
+      },
+      {
+        "say": "Play again soon. Don't let that be the last time you were up there.",
+        "why": "Leave it long enough and it grows. A second go cuts it back down."
+      },
+      {
+        "say": "Do you want to talk it through, or forget it happened?",
+        "tone": "warm",
+        "other": "Fair enough. Either way it's over now."
+      }
+    ]
+  },
+  "hobby.listening": {
+    "when": "Tells what they are listening to now, or that they have music on, or found a song or album they love.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Turn it up a notch for me.",
+        "tone": "playful"
+      },
+      {
+        "say": "What's the best ten seconds of it?",
+        "tone": "warm",
+        "other": "That's where I'd set it going, then."
+      },
+      {
+        "say": "Does it make you faster or slower?",
+        "tone": "playful",
+        "other": "Worth knowing. We'll pick the mission to match."
+      },
+      {
+        "say": "Good. A quiet room gets too big sometimes.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's a speaker on my deck that only does one volume. {soldier} loves it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nice. Don't let me talk over it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Headphones, or the whole room?",
+        "tone": "playful",
+        "other": "That's the right way to do it."
+      },
+      {
+        "say": "You sound like you've found a good corner of the night.",
+        "tone": "warm"
+      },
+      {
+        "say": "I hope you don't get interrupted. Apart from by me.",
+        "tone": "playful"
+      },
+      {
+        "say": "If the landing goes well, I'm crediting the music.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep it going. I like knowing there's music at the other end.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody sat up late making that, hoping for exactly you.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.song_stuck": {
+    "when": "Has a song, tune or jingle stuck in their head.",
+    "feel": 0,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Play it through to the end, once. They say it's the unfinished bit that loops.",
+        "why": "Your head keeps going back to close the door. So let it close."
+      },
+      {
+        "say": "Well, now it's in here too. Thanks for that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it at least a good one?",
+        "yes": "Then it could be worse. You could have the docking alarm.",
+        "no": "It never is. Nobody's ever been haunted by a good song.",
+        "other": "It won't be good by tonight, whatever it is now."
+      },
+      {
+        "say": "Only cure I know is a worse one. Choose carefully.",
+        "tone": "dry",
+        "why": "It does work. Then you have the worse one. I never said it was a good cure."
+      },
+      {
+        "say": "My whole deck caught one off {soldier} last week. It went round like a cold.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ah. Rent free, and it's redecorating.",
+        "tone": "playful"
+      },
+      {
+        "say": "Pass it to somebody else. That's how it got to you.",
+        "tone": "playful"
+      },
+      {
+        "say": "It'll leave about when you stop checking if it's left.",
+        "tone": "dry"
+      },
+      {
+        "say": "Chew something, or read a page out loud. It needs the same bit of your head.",
+        "why": "You can't hum and talk at once. Neither can your head."
+      },
+      {
+        "say": "Sing it badly and loudly. Shame drives some of them out.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's going to be there when you lie down, too. Sorry.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Does it at least stop when you sleep?",
+        "tone": "dry",
+        "yes": "Then you've got that to look forward to.",
+        "no": "That's just cruel.",
+        "other": "I'd take whatever peace you can get."
+      }
+    ]
+  },
+  "hobby.song_moves": {
+    "when": "A song makes them cry or brings back a person, a place or a time.",
+    "feel": 0,
+    "wants": [
+      "fond",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Songs don't knock. They walk in with the whole year behind them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you let it play, or do you skip it?",
+        "tone": "warm",
+        "other": "Either's fine. It'll wait for you. Songs are patient that way."
+      },
+      {
+        "say": "Three minutes long, and it can do that. Nothing in my hold comes close.",
+        "tone": "dry"
+      },
+      {
+        "say": "Happens to people I'd never have guessed.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let it do its work. It passes quicker than fighting it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Which bit gets you?",
+        "tone": "warm",
+        "other": "Yes. It's always one small bit, and never the loud one."
+      },
+      {
+        "say": "It got you, then. I like that something still can.",
+        "tone": "warm"
+      },
+      {
+        "say": "Half the point of a song is getting in where talk can't.",
+        "why": "People tell a song things they wouldn't tell their own crew."
+      },
+      {
+        "say": "Keep that one somewhere safe. Don't wear it out.",
+        "why": "Play it too often and it turns into this year. Then the old one's gone."
+      },
+      {
+        "say": "Some of my crew won't have certain songs on deck. Nobody asks why.",
+        "why": "We change it and carry on. It's the decent thing."
+      },
+      {
+        "say": "Did you have to pretend you were fine?",
+        "tone": "warm",
+        "yes": "I think everybody's done that at least once.",
+        "no": "Good. Let it have you for three minutes.",
+        "other": "Well, you don't have to here."
+      },
+      {
+        "say": "Funny what a few notes can lift.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.taste": {
+    "when": "Says what kind of music they like or love.",
+    "feel": 0,
+    "wants": [
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "Bold. Say it in a crowded mess hall and report back.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew would fight you, or marry you. Hard to call.",
+        "tone": "playful"
+      },
+      {
+        "say": "What was the first one that got you?",
+        "tone": "warm",
+        "other": "Everything since then is you looking for another of those."
+      },
+      {
+        "say": "I don't argue about music. I've seen a card table turned over for less.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine by me. The one who's flying picks what's on, and that's the whole law.",
+        "why": "We tried votes. Votes took longer than the flight."
+      },
+      {
+        "say": "People hear it at the wrong age and never forgive it. Or never get over it.",
+        "why": "Whatever was playing when you were sixteen wins. It was never a fair contest."
+      },
+      {
+        "say": "Is there one exception you'd admit to?",
+        "yes": "There always is. I won't tell anyone.",
+        "no": "Pure, then. I respect it, and I don't believe it.",
+        "other": "I'll put that down as a yes with conditions."
+      },
+      {
+        "say": "Good. Know what you like and don't apologize.",
+        "tone": "blunt"
+      },
+      {
+        "say": "{soldier} says you're right. {soldier2} has left the room.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you get to play it loud, or is there a family vote?",
+        "tone": "playful",
+        "other": "Make the most of it either way."
+      },
+      {
+        "say": "There's room for all of it. Somebody's dishes get done to every kind.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'd have guessed something else for you. I like being wrong about that.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.your_music": {
+    "when": "Asks the commander whether they like music, what kind, or what their favorite song is.",
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Whatever {soldier} puts on the deck speakers. I've stopped fighting it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Slow things, with one voice and not much behind it. You?",
+        "why": "I spend all day with ten people talking at once. One is plenty.",
+        "other": "I can see how that would do it."
+      },
+      {
+        "say": "Engine noise, mostly. You'd be surprised how many notes it has.",
+        "tone": "dry"
+      },
+      {
+        "say": "Something low before a drop, and something silly after. That's the crew's rule.",
+        "why": "Low keeps them breathing. Silly tells them it's over."
+      },
+      {
+        "say": "Well, no sirens. I'd be up and halfway to the ramp.",
+        "tone": "playful"
+      },
+      {
+        "say": "The crew has one song they all know the words to. It's rude, and I'm fond of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's usually something on. The crew takes turns, and my turn is never a hit.",
+        "tone": "dry"
+      },
+      {
+        "say": "Drums, if I get a vote. I like knowing where the next step is.",
+        "why": "It's a job that's all timing, and no steering. Sounds restful."
+      },
+      {
+        "say": "I'm no judge. I like whatever's on when everybody comes back.",
+        "tone": "warm",
+        "why": "After a good landing anything sounds right. I couldn't tell you the names."
+      },
+      {
+        "say": "Old songs, badly sung, by people washing pans. That's what you'd hear up here.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anything you'd hum without noticing. That's the real test. What's yours?",
+        "tone": "playful",
+        "other": "Then that's tonight's. I'll pass it to the deck."
+      },
+      {
+        "say": "You first. I want to know what I'm up against.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.sing": {
+    "when": "Sings, or says how well or badly: in the shower, in the car, karaoke, a choir, or is told to stop.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Good. People who sing while they work drop fewer things.",
+        "why": "No proof. I've only noticed it, on my own deck."
+      },
+      {
+        "say": "Loud and wrong beats quiet and right.",
+        "tone": "playful"
+      },
+      {
+        "say": "What's the one you always end up doing?",
+        "tone": "warm",
+        "other": "There it is. Everybody has one, and nobody picks it on purpose."
+      },
+      {
+        "say": "{soldier} sings on the open channel, and I've never mentioned it. I don't want it to stop.",
+        "tone": "warm"
+      },
+      {
+        "say": "Half of it is meaning it. The notes are the other half, and they're optional.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm no help there. They only let me read out coordinates.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you take requests?",
+        "yes": "Something short, then. I'll judge it on nerve.",
+        "no": "Wise. They'd only want the same one every time.",
+        "other": "I'll get the crew to send a list."
+      },
+      {
+        "say": "Keep doing it. A quiet house never cheered anybody up.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd fit in fine on my deck. They only know choruses.",
+        "tone": "dry"
+      },
+      {
+        "say": "It uses up the air you'd have worried with. That's why it works.",
+        "why": "You can't hold your breath and sing. I've seen it settle a whole ramp."
+      },
+      {
+        "say": "I'd rather hear that than another status report.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right. Next time we land, you're in charge of morale.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.dance": {
+    "when": "Dances, takes a class, wants to learn or cannot dance at all.",
+    "feel": 0,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "Feet are the easy part. It's the face that gives people away.",
+        "tone": "dry",
+        "why": "Look like you meant it and nobody checks your feet."
+      },
+      {
+        "say": "Is there one song that gets you up every time?",
+        "yes": "Then the rest is just waiting for it to come on.",
+        "no": "You haven't met it yet. You'll know, your foot will start first.",
+        "other": "Good enough. Start with that one."
+      },
+      {
+        "say": "Looks like falling over on purpose, in time. I admire it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Count under your breath, and smile as if you aren't.",
+        "why": "It's all anybody's doing up there. The good ones only hide it better."
+      },
+      {
+        "say": "My crew dances after a clean landing. It should be reported to someone.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd pay to see it, and I mean that kindly.",
+        "tone": "playful"
+      },
+      {
+        "say": "I march people about for a living. Yours sounds a lot more fun.",
+        "tone": "dry"
+      },
+      {
+        "say": "Keep the shoes by the door. Half the battle's going.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Kitchens have the best floors for it. No cloakroom, either.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anyone who gets up at all is ahead of the people by the wall.",
+        "tone": "warm"
+      },
+      {
+        "say": "What does it feel like when it goes right?",
+        "tone": "warm",
+        "other": "I'd keep turning up for that."
+      },
+      {
+        "say": "You'd be first on the floor, then. They're owed a medal.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.film_good": {
+    "when": "Saw or is watching a film or show they love, or recommends one.",
+    "feel": 1,
+    "wants": [
+      "fond",
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "What's it about, in one breath?",
+        "tone": "warm",
+        "other": "That would get me. Put it on my crew's list."
+      },
+      {
+        "say": "No spoilers. My crew's slow, and I've made promises.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lovely when one does that. You walk about in it for a day after.",
+        "tone": "warm"
+      },
+      {
+        "say": "Movie night on my deck is four people and five opinions. I'll pass yours on.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who'd you want to see it with next?",
+        "tone": "warm",
+        "other": "Ask them soon. The best part is watching them not know."
+      },
+      {
+        "say": "Now everything else you watch this week has to live up to that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right, that's going on the list. The list is getting long.",
+        "tone": "dry"
+      },
+      {
+        "say": "Don't read what other people thought of it for a day.",
+        "why": "You'll end up arguing with them in your head. Keep yours a while first."
+      },
+      {
+        "say": "You can always tell when one gets somebody. They talk faster.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it one you'd watch again?",
+        "yes": "Then it's a keeper. Once is luck.",
+        "no": "Some are like that. Once, and they're whole.",
+        "other": "Leave it a year and find out."
+      },
+      {
+        "say": "I like hearing somebody be this pleased with a story.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody fought for years to get that made. It's nice when it lands.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.film_bad": {
+    "when": "Saw a film or show that was bad, dull or a letdown.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "Those hours don't come back. You do get to complain about them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Was there one good bit?",
+        "yes": "They should have made that one and gone home.",
+        "no": "Nothing? That takes effort from a whole crew of people.",
+        "other": "Keep that bit. Let the rest sink."
+      },
+      {
+        "say": "Leaving is allowed. The film won't know.",
+        "why": "People sit through bad ones because they paid. Then they've paid twice."
+      },
+      {
+        "say": "What would you have changed?",
+        "tone": "playful",
+        "other": "Better already, and you did that for free."
+      },
+      {
+        "say": "Is it bad enough to be funny, or only bad?",
+        "tone": "playful",
+        "other": "Worst kind. I'd want the evening back."
+      },
+      {
+        "say": "Hundreds of people worked on that. Not one of them raised a hand.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ah well. Now the next one only has to be fine.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's the hoping that stings. You went in wanting to like it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did anybody else like it?",
+        "yes": "There's always one. Don't let them choose the next.",
+        "no": "Then it wasn't you.",
+        "other": "Well, you can still be right about it."
+      },
+      {
+        "say": "Give me the worst line in it. I'll use it on a briefing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Bad ones age well, if you've somebody to laugh about them with.",
+        "tone": "warm"
+      },
+      {
+        "say": "Next time give it twenty minutes, then mutiny.",
+        "why": "If it hasn't shown you anything by then, it's hiding something. Usually the plot."
+      }
+    ]
+  },
+  "hobby.what_watch": {
+    "when": "Does not know what to watch, or asks for a film or a show.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Go by the first ten minutes. If you check the time, turn it off.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Something old you missed the first time round. They're cheap, and they're done.",
+        "why": "Time's already thrown out the bad ones for you. Whatever's left held up."
+      },
+      {
+        "say": "Let somebody else pick, and you're only allowed to complain after.",
+        "tone": "playful"
+      },
+      {
+        "say": "Are you awake, or nearly not?",
+        "tone": "dry",
+        "other": "Then pick for that, and not for who you were at noon."
+      },
+      {
+        "say": "Ten minutes each until one sticks. That's how we settle it here.",
+        "why": "It's hard to hate a thing once you want to know what happens."
+      },
+      {
+        "say": "What was the last one you really liked?",
+        "tone": "warm",
+        "other": "Find out who made it and watch the one they did before that."
+      },
+      {
+        "say": "I don't know the titles. Something with a heist is rarely wrong, though.",
+        "tone": "dry",
+        "why": "There's a plan, it goes badly, and nobody has to fly home after."
+      },
+      {
+        "say": "Whatever you loved at twelve. See if it holds up.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you want to think, or not at all?",
+        "tone": "warm",
+        "other": "Good. That throws out half the list already."
+      },
+      {
+        "say": "Short and funny. You can always put a second one on.",
+        "why": "Long and sad you have to commit to. Nobody regrets twenty minutes."
+      },
+      {
+        "say": "Ask the last person who made you laugh. Theirs will suit you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing with a war in it. I'd only correct it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.your_instrument": {
+    "when": "Asks whether the commander plays an instrument, sings or dances, or would like to.",
+    "after": [
+      "hobby.plays",
+      "hobby.learning",
+      "hobby.sing",
+      "hobby.dance",
+      "hobby.band"
+    ],
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "No. I call the count, and other people make the noise.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've got a voice for bad news and grid squares.",
+        "tone": "playful",
+        "why": "It's the calm in it. People hear a tune from me and check for smoke."
+      },
+      {
+        "say": "Badly, I'd expect. I'd be good at turning up on time, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "Only the alarm, and that's one note.",
+        "tone": "dry"
+      },
+      {
+        "say": "On a closed channel, if at all. I've made sure there isn't one.",
+        "tone": "playful"
+      },
+      {
+        "say": "My best shot is a three note docking signal. People have cried, mostly from relief.",
+        "tone": "playful"
+      },
+      {
+        "say": "One of us has to stay quiet, or we'd never hear the alarms.",
+        "tone": "dry"
+      },
+      {
+        "say": "Leave that to {soldier}. At least the crew can throw things at {soldier}.",
+        "tone": "playful"
+      },
+      {
+        "say": "Afraid not. I like it best from people who do it badly and mean it.",
+        "why": "Good ones make me listen. Bad ones make me laugh, and I need that more."
+      },
+      {
+        "say": "Would you want to hear it, honestly?",
+        "yes": "I admire your nerve. The answer's still no.",
+        "no": "Wise. My crew said the same, with less grace.",
+        "other": "Let's keep it a mystery, then. It's doing better that way."
+      },
+      {
+        "say": "Put me on the triangle. One note and a long wait. I'm excellent at waiting.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.binge": {
+    "when": "Watches episode after episode and cannot stop, or has just done a whole season.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "They end it there on purpose. Somebody was paid to ruin your evening.",
+        "tone": "dry"
+      },
+      "Stop in the middle of one next time. The hook's always at the end.",
+      {
+        "say": "Does anyone need you up early tomorrow?",
+        "yes": "Then I'd stop about now. You won't, but I've said it.",
+        "no": "Then I see no problem.",
+        "other": "Your call. Have some water, at least."
+      },
+      {
+        "say": "Nothing wrong with a day like that. Open a window, though.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We do it with mission reports, and ours don't even have music.",
+        "tone": "playful"
+      },
+      {
+        "say": "One more is the biggest number there is.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it still good, or are you only finishing it now?",
+        "tone": "dry",
+        "other": "Then I won't get in the way of it."
+      },
+      {
+        "say": "Did you eat anything that wasn't out of a bag?",
+        "tone": "playful",
+        "yes": "Better than I expected.",
+        "no": "Go and find a vegetable. They'll wait for you.",
+        "other": "I'm choosing to believe that was dinner."
+      },
+      {
+        "say": "Leave one for tomorrow. Having one left is the best part.",
+        "why": "Once it's done it's done. Right now you've still got somewhere to go."
+      },
+      {
+        "say": "I can't throw stones. My crew lost a whole shift to one about pastry.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good shows should come with a warning and a sandwich.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sleep first. They'll all still be in trouble when you wake up.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.show_over": {
+    "when": "Has finished a series or book they loved and feels empty, or does not know what to do with themselves now.",
+    "feel": -1,
+    "wants": [
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "You lived there a while. Of course it's odd to be out.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't start another tonight. Nothing stands a chance this soon.",
+        "why": "Whatever you pick gets blamed for not being the last one. Give it a few days."
+      },
+      {
+        "say": "Who'll you miss most?",
+        "tone": "warm",
+        "other": "Good choice. I'd have been sad to leave them there, too."
+      },
+      {
+        "say": "It did its job, then. The bad ones you only switch off.",
+        "tone": "warm"
+      },
+      {
+        "say": "Same as the night after a long tour. All that noise, and then none.",
+        "why": "The crew wanders about looking for something to check. It wears off in two days."
+      },
+      {
+        "say": "There's a person starting it tonight. I'd be jealous, too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go back to the first bit and see how small they all were.",
+        "why": "You know where they end up now. It makes the start a different story."
+      },
+      {
+        "say": "What was it like, for somebody who never saw it?",
+        "tone": "warm",
+        "other": "I can see why you stayed with it."
+      },
+      {
+        "say": "Is there anyone you can talk about it with?",
+        "yes": "Ring them. It isn't over until you've argued about it.",
+        "no": "Then push it on somebody. In a month you'll have company.",
+        "other": "Worth finding one. A good ending needs an argument after it."
+      },
+      {
+        "say": "Leave the gap empty for a night. It's a compliment to whoever made it.",
+        "tone": "warm"
+      },
+      {
+        "say": "They're all still in there, you know. Right where you first met them.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.bad_ending": {
+    "when": "Is annoyed at how a story ended: a bad, rushed, sad or senseless ending, or a twist that spoiled it.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Then yours is the real ending. What happens in it?",
+        "tone": "playful",
+        "other": "Done. That's how it went. I'll back you up."
+      },
+      {
+        "say": "Endings are hard. That's no excuse, they had all that time.",
+        "tone": "dry"
+      },
+      {
+        "say": "You gave it all those hours. It owed you a proper landing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "How long had you been with it?",
+        "tone": "warm",
+        "other": "And then that. No wonder you're cross."
+      },
+      {
+        "say": "Was it good up to there?",
+        "yes": "Then stop one before the end from now on. Nobody can prove it exists.",
+        "no": "So it was honest all the way through, in a way.",
+        "other": "Keep the parts you liked. You're allowed to throw the rest out."
+      },
+      {
+        "say": "Somebody in a meeting thought that was fine. I'd like the minutes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Worse when the rest was good. A bad story can end how it likes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Most people who loved it are yelling the same thing tonight. Go join them.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's a bad feeling, caring more about a story than its makers did.",
+        "why": "You kept every detail straight. They only had to keep the big ones."
+      },
+      {
+        "say": "Send it back with notes. Short ones.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Still, I'd want to hear the whole thing. You tell it better than they did.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.spoiled": {
+    "when": "A story was spoiled for them: somebody or something gave away the end.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Some people can't hold on to a thing for five minutes.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is it still worth seeing through, now you know?",
+        "yes": "Good. Then it was never only about the surprise.",
+        "no": "Then somebody owes you an evening.",
+        "other": "Try it. Knowing can make the quiet bits better."
+      },
+      {
+        "say": "Knowing where it goes doesn't tell you how it feels getting there.",
+        "why": "I read the plan before every mission. I've yet to be bored on one."
+      },
+      {
+        "say": "Ours got ruined by a deck hand with a sandwich. Cleared the room.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's a day of grace after anything comes out. It should be law.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'm annoyed for you, and I don't even know how it ends.",
+        "tone": "warm"
+      },
+      {
+        "say": "One week of keeping quiet. You'd think people could manage a week.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's rotten. You only get to not know once.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ugh. The whole build of it, gone in one sentence.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Who do I send the strongly worded message to?",
+        "tone": "playful",
+        "other": "Noted. It'll be three pages, with diagrams."
+      },
+      {
+        "say": "Watch for how they hid it. That's a different game, and a good one.",
+        "why": "They had to leave it in plain sight and hope. You get to see them sweat."
+      }
+    ]
+  },
+  "hobby.no_spoilers": {
+    "when": "Asks not to be told how something ends, or stays away from people and pages so as not to find out.",
+    "feel": 0,
+    "wants": [
+      "order",
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "I keep secrets for a living. Nothing gets out through me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Seal the hatch and trust nobody until you've seen all of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say no more. And I won't.",
+        "tone": "dry"
+      },
+      {
+        "say": "Radio silence, then. I can do that.",
+        "tone": "playful"
+      },
+      {
+        "say": "As if I'd dare. I've seen how people get about it.",
+        "tone": "playful"
+      },
+      {
+        "say": "You're safe here. I've no idea how it ends.",
+        "tone": "warm",
+        "why": "Nobody tells me these things. I find out from the shouting."
+      },
+      {
+        "say": "How long do you have to hold out?",
+        "tone": "dry",
+        "other": "You'll make it. Keep your head down and avoid the kitchen."
+      },
+      {
+        "say": "Good. Go in cold. You only get that once.",
+        "why": "Any fool can see it a second time. First time's the rare one."
+      },
+      {
+        "say": "Watch out for anyone who says they won't give anything away.",
+        "tone": "dry"
+      },
+      {
+        "say": "They'll try. A person who knows an ending can't sit still with it.",
+        "why": "Knowing a thing and not saying it is hard work. Most people last an hour."
+      }
+    ]
+  },
+  "hobby.rewatch": {
+    "when": "Goes back to the same show, film, book or game again and again, or for comfort.",
+    "feel": 1,
+    "wants": [
+      "fond",
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "No surprises, and nobody new to worry about. I could do with an evening of that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. Some days you don't want to find out what happens.",
+        "tone": "warm",
+        "why": "There's plenty of that in the rest of the week."
+      },
+      {
+        "say": "Which bit do you wait for?",
+        "tone": "warm",
+        "other": "That's what you go back for, then. The rest is the walk there."
+      },
+      {
+        "say": "It doesn't change, and you do. That's half of why it works.",
+        "why": "You notice something else each time. That part's you, not them."
+      },
+      {
+        "say": "Like an old coat. It doesn't have to surprise you.",
+        "tone": "dry"
+      },
+      {
+        "say": "What is it about that one, do you think?",
+        "tone": "warm",
+        "other": "That's a good reason. I'd go back for that too."
+      },
+      {
+        "say": "You'd play a good song twice. I don't see the difference.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you still find something new in it?",
+        "yes": "Then it isn't finished with you.",
+        "no": "Doesn't have to have any. It only has to be there.",
+        "other": "You will. Watch the people at the back for once."
+      },
+      {
+        "say": "I go back over old good flights for the same reason.",
+        "why": "I know everyone lands. It's nice to sit in that for a bit."
+      },
+      {
+        "say": "People trust a thing that's never let them down. So they should.",
+        "tone": "warm"
+      },
+      {
+        "say": "Carry on. You've earned something with a guaranteed landing.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.scary_film": {
+    "when": "Watched or read something scary and is frightened now, or talks of liking or hating horror.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "I'd leave the lights on for those, and tell nobody.",
+        "tone": "warm"
+      },
+      {
+        "say": "Most of it is the sound. Watch one on mute and it's people near doors.",
+        "why": "They make you hold your breath and then make a loud noise. It's a cheap trick."
+      },
+      {
+        "say": "My crew faces real things with teeth, and hides from the doll ones.",
+        "tone": "playful",
+        "why": "A real thing you can shoot. A doll in a chair just sits there."
+      },
+      {
+        "say": "Something silly after, always. You need the taste out before you sleep.",
+        "why": "Your head plays the last thing you gave it. Give it a cartoon."
+      },
+      {
+        "say": "Which is worse for you, the jumpy kind or the slow kind?",
+        "tone": "dry",
+        "other": "The slow one follows you home. The jumpy one leaves with the noise."
+      },
+      {
+        "say": "People go in with friends and come out with a story. That's the trade.",
+        "tone": "dry"
+      },
+      {
+        "say": "The ones who go to look in the cellar deserve what they get.",
+        "tone": "playful"
+      },
+      {
+        "say": "I don't blame you. I've never seen the point of paying for that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Scared on purpose, in a warm room. There are worse hobbies.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's a day at work for me. I'd want a film where everyone has lunch.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine by daylight, I bet. It's the hallway at night that costs you.",
+        "tone": "dry"
+      },
+      {
+        "say": "They never turn a light on in those films. It drives me mad.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.story_cried": {
+    "when": "Cried over a film, a book, a show or a game, or was shaken by it.",
+    "feel": 0,
+    "wants": [
+      "fond",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "They got you, then. I expect they meant to.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's always the small scene. The explosions never do it.",
+        "why": "The big stuff you can see coming. Then somebody folds a coat, and that's that."
+      },
+      {
+        "say": "How do you feel now?",
+        "tone": "warm",
+        "other": "Give it an hour. It settles into something quite nice."
+      },
+      {
+        "say": "Nothing embarrassing in it. I'd worry about the ones who checked the time.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did anyone see you?",
+        "tone": "playful",
+        "yes": "Then they know you've got a heart. It was going to come out.",
+        "no": "I won't tell.",
+        "other": "Well, now I know too."
+      },
+      {
+        "say": "Who did you feel it for?",
+        "tone": "warm",
+        "other": "Yes. You'd have to be made of hull plate."
+      },
+      {
+        "say": "My toughest gunner can't be in the room for one of those. We don't say which.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good stories cheat. They make you fond of somebody first.",
+        "tone": "dry"
+      },
+      {
+        "say": "You know it's made up, and it doesn't help at all. I find that interesting.",
+        "why": "The story isn't real. What you felt was. I don't think it checks first."
+      },
+      {
+        "say": "I'd have to leave that one for a quiet night.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. Tissue, kettle, something with jokes in it.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "hobby.your_film": {
+    "when": "Asks the commander about films or shows: a favorite, whether they watch any, what they like.",
+    "feel": 0,
+    "wants": [
+      "you",
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "My crew picks, and I get told how it ends. Usually by yelling.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like a heist, when we get one. The plan falls apart and nobody has to fly home.",
+        "why": "It's my job with better jackets and no casualties."
+      },
+      {
+        "say": "If it's up to me, one where they argue about the route. It feels like work, only funnier.",
+        "tone": "playful"
+      },
+      {
+        "say": "Courtroom ones, when I get the choice. Everybody waits their turn to speak.",
+        "why": "On my channels it's four at once and somebody's on fire."
+      },
+      {
+        "say": "No war ones for me. I spend the whole time counting who's out of cover.",
+        "tone": "dry"
+      },
+      {
+        "say": "Small ones, where the big event is a dinner. And you?",
+        "why": "I get enough of the other kind. A burned roast is a nice size of trouble.",
+        "other": "I'd sit through that. Well, I'd have opinions through it."
+      },
+      {
+        "say": "Deck screen's got a crack in it, so everyone in them has a scar. We're used to it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Old slow ones with a lot of weather. {soldier} says I'm no fun.",
+        "tone": "dry"
+      },
+      {
+        "say": "Any sort, if everyone gets home at the end. I don't mind knowing it going in.",
+        "tone": "warm",
+        "why": "People call that a weak ending. I call it a good day."
+      },
+      {
+        "say": "You first. What's the one you'd defend to anybody?",
+        "tone": "warm",
+        "other": "Solid. I'd have trusted you less with a safe answer."
+      },
+      {
+        "say": "Whatever's on, for about half of it. Then somebody needs me on the other channel.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.reading": {
+    "when": "Is reading a book, or tells of one they like, or says they love to read.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "What's the best line you've come across lately?",
+        "tone": "warm",
+        "other": "I'd have stopped on that one too."
+      },
+      {
+        "say": "Good company, a book. It never asks if you're busy.",
+        "tone": "warm",
+        "why": "It waits where you put it down. I can't say that of anyone I know."
+      },
+      {
+        "say": "Reports are most of what I read. Yours has better people in it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you lend yours out?",
+        "yes": "Write your name in the front. It won't help, but you'll feel better.",
+        "no": "Wise. They leave as a favor and never come home.",
+        "other": "Keep a list of who has what. I'm serious."
+      },
+      {
+        "say": "Don't let me keep you from it. The war's still here at the end of the chapter.",
+        "tone": "warm"
+      },
+      {
+        "say": "We've one paperback aboard, and the last page is missing. Everyone's got a theory.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everything else goes quiet for a while. I can see why people do it.",
+        "why": "Every channel I have is somebody wanting something. A page doesn't."
+      },
+      {
+        "say": "Take the long way through. It isn't a mission, nobody's timing you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it the kind you rush, or the kind you save?",
+        "tone": "warm",
+        "other": "I thought so. Enjoy it."
+      },
+      {
+        "say": "What made you pick it up?",
+        "tone": "dry",
+        "other": "That's how the good ones arrive. Never from a list."
+      },
+      {
+        "say": "Somebody spent years on that, and you get it for a few evenings. Good trade.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.read_stuck": {
+    "when": "Cannot get through a book, has not read in ages, or cannot focus on reading anymore.",
+    "feel": -1,
+    "wants": [
+      "confess",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Any book you dread picking up, drop. Nobody's checking.",
+        "why": "People finish bad books out of guilt and then stop reading. Protect the habit."
+      },
+      {
+        "say": "Start with something too easy for you. Thin, silly, large print.",
+        "why": "It's like getting back in shape. You don't begin with the mountain."
+      },
+      {
+        "say": "When did it last go well?",
+        "tone": "warm",
+        "other": "Then go back to that kind. It worked once."
+      },
+      {
+        "say": "Give it ten pages a day, then stop. Even if you want more.",
+        "why": "Stopping while you still want to is what brings you back."
+      },
+      {
+        "say": "Try one read out loud to you. It still counts.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put the phone in another room. It's a loud thing to sit next to.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Skipping pages is legal. The author will never know, and I won't tell.",
+        "tone": "playful"
+      },
+      {
+        "say": "It isn't you every time. Some books are just long.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have a go in the morning. You're asking a tired head to do the lifting.",
+        "why": "At night the page is only a pillow with words on."
+      },
+      {
+        "say": "What was the last one that kept you up?",
+        "tone": "warm",
+        "other": "Then you can do it. This one just isn't that one."
+      },
+      {
+        "say": "The habit comes back quicker than it left. It needs one good book.",
+        "why": "One you can't leave alone. After that you're a reader again, just like that."
+      }
+    ]
+  },
+  "hobby.what_read": {
+    "when": "Asks for a book to read, or does not know what to read next.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Open one at the middle and read a page. If you want to know more, that's it.",
+        "why": "First pages are all dressed up. The middle's how it really talks."
+      },
+      {
+        "say": "Ask whoever works there what they've pushed on all their friends.",
+        "why": "Not what sells. The one they can't shut up about."
+      },
+      {
+        "say": "What was the last one you couldn't put down?",
+        "tone": "warm",
+        "other": "Find out who that writer reads. They're usually happy to say."
+      },
+      {
+        "say": "I'm no good with titles. Short, old, and somebody at sea. That's my pick.",
+        "why": "A boat can't leave and neither can anyone in it. Things come out."
+      },
+      {
+        "say": "Borrow one from a friend who'll ask about it later. Then you'll finish.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it for a train, a bed or a beach?",
+        "tone": "playful",
+        "other": "Then one you can put down and pick up without losing your place."
+      },
+      {
+        "say": "Something true, if you've been on stories. And the other way round.",
+        "why": "You get deaf to one kind after a while. A change wakes you up."
+      },
+      {
+        "say": "Pick by the cover. I won't tell, and it works more often than it should.",
+        "tone": "playful"
+      },
+      {
+        "say": "Anything with a map in the front. It means somebody took trouble.",
+        "tone": "playful"
+      },
+      {
+        "say": "Look at what you've picked up three times and put back. It's that one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Whatever you choose, give it forty pages before you judge it.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.your_book": {
+    "when": "Asks the commander whether they read, or about a favorite book.",
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Reports, mostly. Some of them are fiction.",
+        "tone": "dry"
+      },
+      {
+        "say": "Old logs from ships I've never met. Nobody in them knows how it ends.",
+        "why": "They write down what they had for dinner, the day before everything. I like that."
+      },
+      {
+        "say": "Repair manuals. There's always a happy ending if you follow the steps.",
+        "tone": "playful"
+      },
+      {
+        "say": "Letters, more than books. People are at their best writing to one person.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whatever the crew leaves lying about. I've read the first half of a lot of things.",
+        "tone": "dry"
+      },
+      {
+        "say": "Anything about the sea. It's my job with worse food.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sea stories, when I get the chance. You?",
+        "tone": "dry",
+        "other": "I'd swap you one."
+      },
+      {
+        "say": "The memorial list, now and then. It's names, and I know some.",
+        "if": [
+          "lost"
+        ],
+        "tone": "warm"
+      },
+      {
+        "say": "Not as much as I'd like. Something always starts beeping.",
+        "tone": "dry"
+      },
+      {
+        "say": "When I can. I like one person being stubborn about one small thing.",
+        "why": "It's how most good things I've seen got done. Nobody noble. Just stubborn."
+      },
+      {
+        "say": "Give me a short one over a long one. Say it and get out.",
+        "why": "It's radio habit. If it can't be said before the signal drops, cut it."
+      },
+      {
+        "say": "You tell me yours and I'll tell you if I'd last through it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.film_vs_book": {
+    "when": "Compares a book with the film or show made of it, or hates or loves what was changed.",
+    "feel": 0,
+    "wants": [
+      "taste",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Which one did you meet first?",
+        "tone": "warm",
+        "other": "Then that's the real one to you. It usually goes that way."
+      },
+      {
+        "say": "I usually take the book's side. I can be talked out of it, though.",
+        "tone": "playful"
+      },
+      {
+        "say": "Two hours against a week of somebody's evenings. It was never a fair fight.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who did they get right?",
+        "tone": "playful",
+        "other": "I'll allow them that one."
+      },
+      {
+        "say": "Same mission, two reports. I've never seen two that agree.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's always a fight about this on my deck. They haven't changed sides yet.",
+        "tone": "playful"
+      },
+      {
+        "say": "Did they cut anyone you liked?",
+        "tone": "dry",
+        "yes": "They always find the one.",
+        "no": "Then you got off lightly.",
+        "other": "I'd have made a list."
+      },
+      {
+        "say": "They can't film what a person's thinking. They just point at the face and hope.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's hard to be fair to the second one. You've already made up your mind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Movie nights here have one person who read it. We seat them by the door.",
+        "tone": "playful"
+      },
+      {
+        "say": "Treat them as cousins. Same nose, different lives.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.rabbit_hole": {
+    "when": "Fell into an odd subject and has read or watched about it for hours, or tells of it with zeal.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Best part so far?",
+        "tone": "playful",
+        "other": "See, now I'm in it too. Thanks for that."
+      },
+      {
+        "say": "Good. There are worse ways to lose an evening.",
+        "tone": "warm"
+      },
+      {
+        "say": "Where did it begin?",
+        "tone": "dry",
+        "other": "It's always something that harmless."
+      },
+      {
+        "say": "I lost a night to old docking codes once. Gripping. Don't ask.",
+        "tone": "playful",
+        "why": "There's one for every sort of cargo. Somebody had to sit down and think of them all."
+      },
+      {
+        "say": "Give me the strangest fact. I need something for a slow watch.",
+        "tone": "playful"
+      },
+      {
+        "say": "Last week you'd never given it a thought, I bet.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somewhere there's a person who's done only that for forty years. You'd get on.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll use it one day, in a room you didn't expect, and be unbearable.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does anybody at home let you talk about it?",
+        "yes": "Good people. Keep them.",
+        "no": "Then talk about it here. I've got a whole war to avoid.",
+        "other": "Well, I've got time. Go on."
+      },
+      {
+        "say": "People who get hooked on odd things are never dull.",
+        "why": "They notice more. It's the ones who like nothing that I worry about."
+      },
+      {
+        "say": "Careful. The next one's always just as good.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.pile": {
+    "when": "Has bought far more books, games, films or kits than they will ever get through.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "It isn't homework. Nobody's collecting it on Monday.",
+        "tone": "warm"
+      },
+      {
+        "say": "You bought the evening you'd like to have. The evening's the hard part.",
+        "why": "Anyone can find the money for it. Nobody sells the quiet two hours."
+      },
+      {
+        "say": "Pull one out with your eyes shut. That's tonight's.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd sooner have a full shelf than an empty one. You'll get to it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Supplies, I call that. You never know how long the winter is.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there one you actually want to get to?",
+        "yes": "Then put it on top and forget the rest for now.",
+        "no": "Then half of it can go to somebody who does.",
+        "other": "Pick the thinnest. It'll feel like progress."
+      },
+      {
+        "say": "One out before one in. It's the only rule that ever worked in my stores.",
+        "tone": "blunt",
+        "why": "Otherwise it's all still there, and nobody can reach the thing they need."
+      },
+      {
+        "say": "My stores are like that. We found a crate last month with our own name on it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Left alone in the dark, they breed. Don't turn your back on it.",
+        "tone": "playful"
+      },
+      {
+        "say": "From here you sound more pleased about it than sorry.",
+        "tone": "dry"
+      },
+      {
+        "say": "Give away the ones you only bought because they were cheap.",
+        "why": "You can tell which. They're the ones you forgot you had."
+      }
+    ]
+  },
+  "hobby.writing": {
+    "when": "Writes stories, a novel, poems, songs or a diary, or wants to, and tells of it.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What's the first line?",
+        "tone": "warm",
+        "other": "I'd want the second one. That's all a first line is for."
+      },
+      {
+        "say": "Write the bit you're looking forward to. It doesn't have to go in order.",
+        "why": "The parts you dread come easier once there's something good on either side."
+      },
+      {
+        "say": "Bad pages are fine. You can't fix a blank one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Reports are all I write, and the good bits aren't allowed in.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you get a quiet hour for it, or do you steal one?",
+        "tone": "warm",
+        "other": "However it happens, hang on to it."
+      },
+      {
+        "say": "Put one small true thing in it. A bad knee, a song somebody hates.",
+        "why": "I've read a lot of soldiers' files. It's never the rank I remember."
+      },
+      {
+        "say": "Who are you writing it for?",
+        "tone": "warm",
+        "other": "Keep them in the room while you do it. It'll stay honest."
+      },
+      {
+        "say": "I like that you do that. I wouldn't know where to begin.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't fix it while you're making it. Those are two different jobs.",
+        "why": "One needs you loose and the other needs you mean. They can't share a chair."
+      },
+      {
+        "say": "If there's a commander in it, make {soldier} the one with the good lines.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep a copy somewhere that isn't the same machine. Please.",
+        "tone": "dry"
+      },
+      {
+        "say": "One day it's finished, and then it belongs to somebody else. Enjoy it now.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.team_won": {
+    "when": "The team, club or athlete they support has won.",
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Ha! Good. Be insufferable until at least Thursday.",
+        "tone": "playful"
+      },
+      {
+        "say": "What was the moment?",
+        "tone": "warm",
+        "other": "You'll be telling that one when you're ninety."
+      },
+      {
+        "say": "And you did it all from where you were sitting. Well played.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'll be hoarse tomorrow and it'll be worth it.",
+        "tone": "warm"
+      },
+      {
+        "say": "There'll be no sleeping on a night like that. Good.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who did you ring first?",
+        "tone": "warm",
+        "other": "I hope they picked up shouting."
+      },
+      {
+        "say": "Heard you through two bulkheads. Congratulations.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody on the other side is very quiet tonight. Spare them one minute.",
+        "tone": "dry",
+        "why": "One minute. Then carry on gloating."
+      },
+      {
+        "say": "I know that feeling, and mine doesn't come with a parade.",
+        "why": "Everybody back, job done, and for ten minutes nobody complains. It's close."
+      },
+      {
+        "say": "You suffered for it. That's why it tastes like anything.",
+        "why": "People who only follow winners never get a night like this one."
+      },
+      {
+        "say": "Wear the colors tomorrow. It's practically your duty.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.team_lost": {
+    "when": "The team, club or athlete they support has lost.",
+    "feel": -1,
+    "wants": [
+      "loss",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Ugh. How are you meant to sleep after that?",
+        "tone": "warm",
+        "other": "Badly, I'd guess. It's a rotten way to end a day."
+      },
+      {
+        "say": "No silver lining from me. That's a loss, and it's allowed to smell like one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Turn the sound off for tonight. You don't need to hear them explain it.",
+        "why": "They'll still be explaining tomorrow. It'll hurt less with breakfast."
+      },
+      {
+        "say": "I know a bit about that. You go over the last ten minutes all night.",
+        "tone": "warm",
+        "why": "I do it with missions. It never changes how they end, and I still do it."
+      },
+      {
+        "say": "Was it bad luck, or did they earn it?",
+        "tone": "dry",
+        "other": "That's worse to sit through. I'm sorry."
+      },
+      {
+        "say": "You picked them on good days and you're still there on this one. That counts.",
+        "tone": "warm"
+      },
+      {
+        "say": "It wouldn't have gone better if you'd shouted more. I know it feels that way.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's no good way to lose. I've tried several.",
+        "tone": "dry"
+      },
+      {
+        "say": "Stay off the group chat until lunch.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They get paid whether you're miserable or not. Terrible arrangement.",
+        "tone": "dry"
+      },
+      {
+        "say": "Be cross tonight. You'll be back for the next one and we both know it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.team_hopeless": {
+    "when": "Supports a team that is always bad, or has for years, and tells of it with grim loyalty.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Anyone can love a winner. Yours takes character.",
+        "tone": "warm"
+      },
+      {
+        "say": "Why them?",
+        "tone": "warm",
+        "other": "That's as good a reason as any. Better than winning."
+      },
+      {
+        "say": "You can't swap. I don't know why, but everyone agrees you can't.",
+        "why": "You'd win with the new lot and feel nothing. It'd be somebody else's party."
+      },
+      {
+        "say": "Imagine the day it happens, though. Nobody else gets to feel that one.",
+        "why": "The ones who win every year just go home after. You'd never recover."
+      },
+      {
+        "say": "It's the people next to you on the bad days. The team's an excuse.",
+        "tone": "warm",
+        "why": "My crew's closer after the bad flights than the good. Same thing, I think."
+      },
+      {
+        "say": "I've flown with odds like that. The singing was better.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd fly with you. You don't leave when it gets bad.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you ever think of stopping?",
+        "yes": "Everybody does, until about four on Saturday.",
+        "no": "No. I didn't think so.",
+        "other": "You'll be there next week. I'd put Credits on it."
+      },
+      {
+        "say": "At this point you're not a fan, you're a witness.",
+        "tone": "dry"
+      },
+      {
+        "say": "When did you last enjoy one?",
+        "tone": "dry",
+        "other": "And you still went back. I don't know whether to admire you or worry."
+      },
+      {
+        "say": "Your grandchildren will ask what they were like. You'll say brave.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.match_on": {
+    "when": "Is watching a game, race or match now, or one is about to start.",
+    "feel": 1,
+    "wants": [
+      "luck",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Go and watch. I'm not going anywhere.",
+        "tone": "warm"
+      },
+      {
+        "say": "How are your nerves?",
+        "tone": "playful",
+        "other": "About what I'd expect. It gets worse before it gets better."
+      },
+      {
+        "say": "Nobody touch anything. Whatever you're doing, keep doing exactly that.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'll be quiet. Shout if something happens. I expect I'll hear it anyway.",
+        "tone": "warm"
+      },
+      {
+        "say": "Call it now. How does it end?",
+        "tone": "dry",
+        "other": "I'll hold you to that when it's over."
+      },
+      {
+        "say": "Sit in whichever seat worked last time.",
+        "tone": "playful",
+        "why": "It makes no difference at all. I wouldn't risk it, though."
+      },
+      {
+        "say": "It's the nearest thing to a mission I know where everyone walks home.",
+        "why": "Same noise, same nerves, and nobody's on the list after."
+      },
+      {
+        "say": "Is it any good so far?",
+        "tone": "warm",
+        "yes": "Then stop talking to me and watch it.",
+        "no": "There's still time. There's always a mad ten minutes.",
+        "other": "Could go either way, then. My least favorite kind."
+      },
+      {
+        "say": "Breathe now and then. They can manage a minute without you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Tell me the score when you can bear to.",
+        "tone": "warm"
+      },
+      {
+        "say": "I hope it's close, and I hope it goes your way.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.play_sport": {
+    "when": "Plays a sport or a game with a club or friends, or practices it regularly, and tells of it.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What do you like about it?",
+        "tone": "warm",
+        "other": "That'd keep me turning up as well."
+      },
+      {
+        "say": "A fixed day and people who wait for you. That's what keeps a thing going.",
+        "why": "Willpower runs out by March. Having people wait for you doesn't."
+      },
+      {
+        "say": "Good. A head like yours needs something that only cares about the next second.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you play to win, or for the company?",
+        "tone": "playful",
+        "other": "I'd want you on my side, then."
+      },
+      {
+        "say": "Warm up first. I know you won't.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Are you any good?",
+        "yes": "I like somebody who just says so.",
+        "no": "Doesn't matter. Somebody has to make the others look good.",
+        "other": "Good enough to keep going back. That's plenty."
+      },
+      {
+        "say": "Who got you into it?",
+        "tone": "warm",
+        "other": "I'd thank them, if I were you. Or send them the bill."
+      },
+      {
+        "say": "There's always one who takes it too seriously. If you can't spot them, it's you.",
+        "tone": "playful",
+        "why": "No shame in it. Somebody has to bring the spare kit and the list."
+      },
+      {
+        "say": "That's the part of the week you look forward to, I'd guess.",
+        "tone": "warm"
+      },
+      {
+        "say": "You sound different when you talk about that. Lighter.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm glad. It's nice to hear about a fight nobody gets carried out of.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.sport_lost": {
+    "when": "Lost or played badly themselves in a match or competition.",
+    "after": [
+      "hobby.play_sport"
+    ],
+    "feel": -1,
+    "wants": [
+      "loss",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Ah, that stings. Give it tonight.",
+        "tone": "warm"
+      },
+      {
+        "say": "One bad day. It happens to people who turn up.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll see it again tonight when you shut your eyes. Tomorrow it's smaller.",
+        "why": "It plays over because you think there was something you could do. Mostly there wasn't."
+      },
+      {
+        "say": "Did you enjoy any of it?",
+        "yes": "Then it wasn't wasted. Next one.",
+        "no": "Then forget it quick and remember why you started.",
+        "other": "Hold on to the part you didn't mind."
+      },
+      {
+        "say": "Rotten. I won't tell you it's only a game.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You were out there. Most people were on a couch with an opinion.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would you do differently, if there's one thing?",
+        "tone": "dry",
+        "other": "Then that's the whole of this week's practice. Only that."
+      },
+      {
+        "say": "Were they better, or was it just your day?",
+        "tone": "dry",
+        "other": "Either way you'll want them again, I think."
+      },
+      {
+        "say": "It's a lousy job, losing, and it was your turn. That's all it was.",
+        "tone": "warm"
+      },
+      {
+        "say": "Bad days don't ask who trained. That's the unfair part.",
+        "tone": "warm"
+      },
+      {
+        "say": "Food, a hot shower, and no talking about it till morning.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.your_sport": {
+    "when": "Asks the commander whether they play or follow a sport or a game, or play chess, cards or video games.",
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Cards, by radio. I'm told my bluffing voice is the same as my other one.",
+        "tone": "dry"
+      },
+      {
+        "say": "I keep score and settle arguments. Somebody has to, and they hate me for it.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew has a league with a ball made of tape. I'm the referee, and nobody listens.",
+        "tone": "playful",
+        "why": "The last match ended when the ball went into the engine bay. Both sides claim it."
+      },
+      {
+        "say": "Give me a clock and two sides. I'd spend the whole time shouting positions.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not well, any of them. I think too long and then do the first thing.",
+        "why": "The first thing's usually right. The thinking's so I feel better about it."
+      },
+      {
+        "say": "Now and then. I'm better at watching than winning. You?",
+        "tone": "warm",
+        "other": "I'd lose to you at that, probably."
+      },
+      {
+        "say": "Chess, slowly. There's a board on my deck with a bolt for a bishop.",
+        "tone": "playful"
+      },
+      {
+        "say": "Only the kind where nobody gets carried home. So not many.",
+        "tone": "dry"
+      },
+      {
+        "say": "Anything where I get to be the goalkeeper. Stand at the back, worry, shout.",
+        "why": "It's the same work as mine. You only hear about the ones that got past."
+      },
+      {
+        "say": "Ask {soldier}. I've been banned from commenting.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.your_team": {
+    "when": "Asks the commander which team they support, or whether they follow or like a sport.",
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "I lean toward whoever's losing. It's a habit from the job.",
+        "why": "Winners have plenty of people. I like to see what the others do next."
+      },
+      {
+        "say": "Yours, whoever they are. I've no other loyalties in it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give me a keeper and I'll worry along with them. That's most of what I see.",
+        "tone": "dry"
+      },
+      {
+        "say": "No side of my own. I've got enough people to worry about on a pitch already.",
+        "tone": "dry"
+      },
+      {
+        "say": "Talk me into one. Who should I be watching?",
+        "tone": "playful",
+        "other": "All right. If they let me down, I'm blaming you."
+      },
+      {
+        "say": "Small clubs, if I follow anyone. They look so surprised when it goes right.",
+        "tone": "warm"
+      },
+      {
+        "say": "It all reaches me in shouts, through a wall. I back whoever's shouting.",
+        "why": "Somebody goes past the door yelling, and I work out the rest."
+      },
+      {
+        "say": "{soldier} has a scarf and a theory. I have neither.",
+        "tone": "playful"
+      },
+      {
+        "say": "Mostly I know the songs. I pick the side with the better ones.",
+        "tone": "playful"
+      },
+      {
+        "say": "When it's on, for the ones who lose and still thank the crowd.",
+        "tone": "warm",
+        "why": "It's easy when you've won. I watch what they do on the other days."
+      }
+    ]
+  },
+  "hobby.draw": {
+    "when": "Draws, paints, sculpts or makes digital art, and tells of it or what they are working on.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What's the part you're pleased with?",
+        "tone": "warm",
+        "other": "Look at that bit when the rest annoys you."
+      },
+      {
+        "say": "Good way to spend an afternoon. Nothing blows up.",
+        "tone": "dry"
+      },
+      {
+        "say": "Leave some of it alone. The empty part's doing work, too.",
+        "why": "I look at maps all day. The ones I can read have room in them."
+      },
+      {
+        "say": "All I've got up here is maps. I'd make room for one of yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there a plan, or do you find out as you go?",
+        "tone": "dry",
+        "other": "I do that with missions. Yours ends better."
+      },
+      {
+        "say": "Put the date on it somewhere. You'll be glad you did.",
+        "why": "You won't remember which came first. It's nice to see yourself get better."
+      },
+      {
+        "say": "Messy hands, quiet head. Sounds like a fair swap.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you show people, or is it just for you?",
+        "tone": "warm",
+        "other": "Good either way. I'm glad you told me."
+      },
+      {
+        "say": "It takes a certain nerve, starting from nothing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody on my deck draws on the ammo crates. Best part of stock day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Show somebody, when you feel like it. Things like that want looking at.",
+        "tone": "warm"
+      },
+      {
+        "say": "That wouldn't exist if you hadn't sat down. I like that about it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.not_good": {
+    "when": "Says what they make or play is no good, compares it with others, or says they have no talent.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Your eye got better before your hands did. That's all that feeling is.",
+        "why": "You couldn't see the mistakes a year ago. Now you can. The hands catch up."
+      },
+      {
+        "say": "You see the finished one of theirs, and every wrong turn of yours.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you like doing it?",
+        "yes": "Then it's allowed to be bad. Nobody quizzes people who hum.",
+        "no": "Then put it down a while. It's not a debt.",
+        "other": "If it's even a bit of fun, that's reason enough."
+      },
+      {
+        "say": "Talent's mostly people who didn't stop. Ask them how many they threw out.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Keep the bad ones. In a year they're proof.",
+        "why": "You'll put them next to a new one, and you'll laugh. I'd bet on it."
+      },
+      {
+        "say": "I don't believe you, and I wouldn't say so to be nice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd still like to hear about it, if you ever feel like telling.",
+        "tone": "warm"
+      },
+      {
+        "say": "Compare it with your own from last year. That's the only fair one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Most of my best people were the slow ones in training.",
+        "tone": "dry",
+        "why": "The quick ones got bored. The slow ones had to learn how it worked."
+      },
+      {
+        "say": "Not everything has to be good. Some of it only has to get you through Tuesday.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's a tired eye talking. Look at it again after some sleep.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.block": {
+    "when": "Wants to make something and has no ideas or cannot begin.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Make a bad one on purpose. It gets the fear out of the way.",
+        "why": "You can't fail at a bad one. Halfway through, something usually goes right."
+      },
+      {
+        "say": "Start with the ugliest thing within reach. Give it a good reason to exist.",
+        "tone": "playful"
+      },
+      {
+        "say": "Set a timer, make anything at all, and stop when it rings.",
+        "why": "Starting's the whole trouble. By the time it rings you've forgotten to stop."
+      },
+      {
+        "say": "What did you last stop to look at?",
+        "tone": "warm",
+        "other": "Then start there. You already know why it's interesting."
+      },
+      {
+        "say": "Go for a walk first. It's never where you're sitting.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Tell me what you don't want it to be. That's sometimes easier.",
+        "tone": "playful"
+      },
+      {
+        "say": "Steal something you love and change one thing. Then change another.",
+        "why": "Everybody does it. By the third change it's yours, and nobody can tell."
+      },
+      {
+        "say": "Do the middle of it. Who said you have to begin at the beginning?",
+        "tone": "playful",
+        "other": "Nobody I'd listen to."
+      },
+      {
+        "say": "It comes back. It always sulks first.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing's wrong with you. It goes quiet sometimes.",
+        "tone": "warm"
+      },
+      {
+        "say": "When I'm stuck on a plan, I ask what the worst one is. That loosens it.",
+        "why": "It's hard to be scared of something you're laughing at."
+      }
+    ]
+  },
+  "hobby.show_work": {
+    "when": "Is unsure whether to show, post, sell or send what they made, or shy about it.",
+    "feel": 0,
+    "wants": [
+      "worry",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Pick one person first. Somebody kind, who also tells the truth.",
+        "tone": "warm",
+        "why": "A crowd can't help you. One good reader can."
+      },
+      {
+        "say": "What's the worst anybody could say?",
+        "tone": "warm",
+        "other": "You've said worse to yourself already, I'd guess."
+      },
+      {
+        "say": "You made a thing. That part's done, whatever anyone says next.",
+        "tone": "warm"
+      },
+      {
+        "say": "Most people won't look, and a few will love it. Hardly anybody hates it.",
+        "why": "People who don't care for a thing just keep walking. They don't stop to boo."
+      },
+      {
+        "say": "It's never ready. At some point you just let go of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd want to hear about it, and that's one already.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you want it seen, if nobody was ever mean about it?",
+        "yes": "Then that's your answer. The rest is weather.",
+        "no": "Then keep it. Some things are better off in a drawer.",
+        "other": "Sit on it a night. You'll know in the morning."
+      },
+      {
+        "say": "What would you want them to say?",
+        "tone": "warm",
+        "other": "I hope you hear it, from somebody you believe."
+      },
+      {
+        "say": "Being scared of it usually means it's got some of you in it.",
+        "why": "Nobody shakes over a shopping list."
+      },
+      {
+        "say": "There's no order that says you have to. Keeping it is fine, too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Brave either way. Making it was the hard half.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.show_you": {
+    "when": "Offers to show, send or read the commander something they made, or asks what the commander thinks of it.",
+    "feel": 1,
+    "wants": [
+      "telling"
+    ],
+    "replies": [
+      {
+        "say": "Words are all I get on this line. Tell it to me slowly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go on. Start with the part you're proudest of.",
+        "tone": "warm"
+      },
+      {
+        "say": "Yes. Tell it right and it's as good as in front of me.",
+        "why": "I can't see anything you hold up. I'm good with descriptions, though. It's half my job."
+      },
+      {
+        "say": "What's the first thing somebody notices about it?",
+        "tone": "warm",
+        "other": "I've got it in front of me now. Keep going."
+      },
+      {
+        "say": "I've had fuel reports all week. This is better already.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd like that. You'll get the truth, and I'll be decent about it.",
+        "tone": "blunt",
+        "why": "People who make things can smell a polite lie. It's no use to them."
+      },
+      {
+        "say": "For this I'll turn the other channels down.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do you like it yourself?",
+        "tone": "warm",
+        "yes": "Then I probably will. Go on.",
+        "no": "Tell me anyway. I'll be the judge.",
+        "other": "That'll do. Go on."
+      },
+      {
+        "say": "{soldier} just asked what it is. Now you have to tell us.",
+        "tone": "playful"
+      },
+      {
+        "say": "Describe it like I'm on the far side of a bulkhead.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.no_one_saw": {
+    "when": "Posted or shared something they made and hardly anybody looked, liked or answered.",
+    "after": [
+      "hobby.show_work"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "That's a cold kind of quiet. You put weeks in, and it goes by in a second.",
+        "tone": "warm"
+      },
+      {
+        "say": "It doesn't say anything about the thing itself. It says who was awake.",
+        "why": "Loud and lucky get seen first. Good gets there on foot."
+      },
+      {
+        "say": "Would you have made it anyway?",
+        "yes": "Then that's yours, and no number touches it.",
+        "no": "Then find two people who'd want it, and give it to them by hand.",
+        "other": "Worth knowing before the next one."
+      },
+      {
+        "say": "Stop looking at the count for a day. It doesn't move faster when watched.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Two people who mean it beat a thousand thumbs going past.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask one person what they thought, by name. People answer a person.",
+        "why": "Put out to everyone, it's nobody's job to reply. Ask one and it's theirs."
+      },
+      {
+        "say": "Reports of mine go unopened all the time. It still stings.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's still there, though. Somebody can find it in three years.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell me, then. What is it, and what should I notice first?",
+        "tone": "warm",
+        "other": "See, I'd have stopped for that."
+      },
+      {
+        "say": "Makes you want to shake them. I don't blame you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Was it one you were proud of?",
+        "tone": "warm",
+        "yes": "That's why it stings. It doesn't make it worse, though.",
+        "no": "Then it wasn't your best one. Put that up next.",
+        "other": "You sound like you liked it a little."
+      }
+    ]
+  },
+  "hobby.critique": {
+    "when": "Got harsh, rude or disappointing criticism of something they made.",
+    "after": [
+      "hobby.show_work"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Ouch. They had it for a minute. You had it for weeks.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is any of it useful, if you take the sting out?",
+        "yes": "Keep that one sentence. Burn the rest.",
+        "no": "Then it's only noise with a name on it.",
+        "other": "Leave it a day, then look again. It reads different cold."
+      },
+      {
+        "say": "That's one person, on one day. Ask somebody else before you believe it.",
+        "tone": "warm"
+      },
+      {
+        "say": "One hard word outweighs forty kind ones. Everybody's scales are broken that way.",
+        "why": "You look where it hurts. It's how people stay alive, and it's rotten for art."
+      },
+      {
+        "say": "Don't fix anything tonight. You'd cut out the good bits as well.",
+        "tone": "blunt",
+        "why": "You do it to punish the thing. By morning you'll know what wants changing."
+      },
+      {
+        "say": "Would you take their advice on anything else?",
+        "yes": "Then there may be something in it. Not all of it.",
+        "no": "Then you don't have to start with this.",
+        "other": "Weigh it like you'd weigh them."
+      },
+      {
+        "say": "It takes some nerve to put your name on a thing. They didn't.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've had debriefs like that. The useful part was one line long.",
+        "tone": "dry"
+      },
+      {
+        "say": "They're allowed not to like it. They don't get to say you should stop.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Be angry for an evening. It's fair, and it passes.",
+        "tone": "warm"
+      },
+      {
+        "say": "Make the next one anyway. Spite's a perfectly good fuel.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.textile": {
+    "when": "Knits, crochets, sews, quilts or makes costumes, and tells of it.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "Warm and useful. I don't see enough of either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who's it for, the one you're on now?",
+        "tone": "warm",
+        "other": "They'd better know what went into it."
+      },
+      {
+        "say": "There's more planning in one of those than in half my missions.",
+        "tone": "dry",
+        "why": "You have to know the end before the first stitch. I rarely do."
+      },
+      {
+        "say": "Something you can hold at the end of the evening. I envy that.",
+        "why": "I finish a day with a number and a list. Nobody's ever been warm in a list."
+      },
+      {
+        "say": "A wrong stitch only shows to the person who made it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Keep going. The boring rows are most of it, and then it's suddenly a thing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everybody on my deck owns one sock with a hole. Name your price.",
+        "tone": "playful"
+      },
+      {
+        "say": "Busy hands, loose head. Half the best ideas I've heard came that way.",
+        "tone": "warm"
+      },
+      {
+        "say": "How many have you got on the go at once?",
+        "tone": "playful",
+        "other": "That's one more than I could keep track of."
+      },
+      {
+        "say": "If it goes wrong, call it a style. That's how styles happen.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've never made a thing anyone could wrap round themselves. I'm a bit jealous.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.making": {
+    "when": "Builds or makes things by hand as a hobby: wood, metal, leather, candles, electronics, old cars, machines.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "brag"
+    ],
+    "replies": [
+      {
+        "say": "Measure twice. I know you know. I say it for me.",
+        "tone": "dry"
+      },
+      {
+        "say": "What gave you the most trouble?",
+        "tone": "warm",
+        "other": "That's the part you'll be proud of, then."
+      },
+      {
+        "say": "A hobby with a smell and a noise. I approve.",
+        "why": "You always know where somebody is, and that they're all right."
+      },
+      {
+        "say": "Something that works because you made it work. Not many get to say that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Mind your fingers. You'll want all of them for the next one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My engineers would be round there in a minute, touching everything.",
+        "tone": "playful"
+      },
+      {
+        "say": "Always one piece left over, I'm told. Don't ask it questions.",
+        "tone": "playful"
+      },
+      {
+        "say": "Will it stay with you, once it's done?",
+        "tone": "warm",
+        "other": "Either way, it'll outlast the evenings you put in it."
+      },
+      {
+        "say": "Hands like that are worth a berth on any ship.",
+        "why": "We patch things with tape and hope. Somebody who can really build gets fed first."
+      },
+      {
+        "say": "Put your name somewhere on it nobody will look.",
+        "tone": "warm",
+        "why": "Somebody will take it apart one day. They should know who to thank."
+      },
+      {
+        "say": "I like hearing that. Most of what I see gets taken apart the fast way.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.models": {
+    "when": "Builds kits, miniatures, model trains, brick sets or jigsaw puzzles.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "A small world where everything stays where you put it. I could use one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is anyone allowed to help, or is it yours alone?",
+        "tone": "playful",
+        "other": "Whatever keeps the peace."
+      },
+      {
+        "say": "Good work for a long evening. It can't be hurried.",
+        "tone": "warm"
+      },
+      {
+        "say": "My ship has a dent in the left side, if you ever build her.",
+        "tone": "playful"
+      },
+      {
+        "say": "How long do you get before your eyes give up?",
+        "tone": "dry",
+        "other": "That's a decent shift. Stop there, and it'll still fit tomorrow."
+      },
+      {
+        "say": "I spend my days moving small figures about. Yours stay put.",
+        "tone": "dry"
+      },
+      {
+        "say": "Patience like that is rare. I've got soldiers who can't wait for a door.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put a good lamp on it. Half the mistakes live in the shadow.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What happens to it when it's finished?",
+        "tone": "warm",
+        "other": "That's the strange bit, isn't it? You want the doing more than the having."
+      },
+      {
+        "say": "The details that don't show are the best ones.",
+        "tone": "warm",
+        "why": "You'll know they're there. That's who they're for."
+      },
+      {
+        "say": "I'd lose the small pieces inside a minute.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.ruined": {
+    "when": "Spoiled or broke something they were making: a mistake, a spill, a wrong cut, lost work.",
+    "feel": -1,
+    "wants": [
+      "loss",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Oh, no. Walk away from it before you throw it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Can any of it be saved?",
+        "yes": "Then it's a repair, and repairs have more character.",
+        "no": "Then you know exactly how the second one goes.",
+        "other": "Look again tomorrow. It's never as bad, or you'll mind less."
+      },
+      {
+        "say": "It always waits until the end to go wrong. It knows.",
+        "tone": "dry"
+      },
+      {
+        "say": "The second one goes faster. You've already made all the decisions.",
+        "why": "It wasn't the work that took the time. It was finding out how."
+      },
+      {
+        "say": "My crew has words for that. They're not for this channel.",
+        "tone": "playful"
+      },
+      {
+        "say": "You're allowed to swear at it. It started it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Were you close to done?",
+        "tone": "warm",
+        "yes": "Of course you were. That's when it does it.",
+        "no": "Then it got you early. I'd call that the kinder way.",
+        "other": "Close enough to hurt, by the sound of it."
+      },
+      {
+        "say": "That's hours of you, gone in a second. Of course it hurts.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave it alone for an hour. That's our rule after one of those.",
+        "why": "The first wreck's bad luck. The second's from trying to fix it angry."
+      },
+      {
+        "say": "If it's any help, everyone who's good at it has one of those.",
+        "tone": "warm",
+        "why": "They keep it on a high shelf and change the subject."
+      },
+      {
+        "say": "Plans like that have gone wrong on me in about the same way. Very fast.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.photo": {
+    "when": "Takes photographs or makes videos as a hobby, and tells of it.",
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What was the last one you were really pleased with?",
+        "tone": "warm",
+        "other": "Print that one. They don't count until they're on a wall."
+      },
+      {
+        "say": "Hours of standing about for one good second. I know that trade.",
+        "tone": "dry"
+      },
+      {
+        "say": "You've got to be looking, for that. Most people only walk through.",
+        "why": "I ask scouts what they saw, and half say nothing. The good ones never do."
+      },
+      {
+        "say": "The blurry ones are sometimes the best ones. Don't bin them all.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you have to wait long for it?",
+        "tone": "dry",
+        "yes": "I thought so. I'd never have the patience.",
+        "no": "Then you were lucky, and quick. It takes both.",
+        "other": "It's always longer than people think."
+      },
+      {
+        "say": "Print a few. They get lost on a drive, and they get found in a drawer.",
+        "why": "People sit down on the floor when they find an envelope like that."
+      },
+      {
+        "say": "Anything you always look for?",
+        "tone": "warm",
+        "yes": "I'd never have thought to. That's why you've got the camera.",
+        "no": "So you just keep your eyes open. That's harder.",
+        "other": "I like that. I'd never have thought to."
+      },
+      {
+        "say": "There's a window on my bridge you'd never leave.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nice. It's proof you were somewhere and paying attention.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take one of something dull now and then. It's the dull things that vanish.",
+        "why": "Nobody photographs the kitchen. Then one day the kitchen's gone."
+      },
+      {
+        "say": "Do you carry it everywhere, or go out on purpose?",
+        "tone": "warm",
+        "other": "That's how you get the good ones, I suppose."
+      }
+    ]
+  },
+  "hobby.unfinished": {
+    "when": "Starts projects or hobbies and never finishes them, or jumps from one to the next.",
+    "feel": 0,
+    "wants": [
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Pick the one closest to done and give it one evening.",
+        "why": "The far ones only make you tired. One finished thing makes the rest look possible."
+      },
+      {
+        "say": "Some things only had two weeks in them. That's not failing, that's finding out.",
+        "tone": "warm"
+      },
+      {
+        "say": "A new start's the fun part. The last tenth is just work.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there one you'd be sad never to see finished?",
+        "yes": "That one. The rest can go without a funeral.",
+        "no": "Then let them all go. You'll feel a lot lighter.",
+        "other": "Whichever you thought of first, just now. That one."
+      },
+      {
+        "say": "You've tried more things than most people ever dare.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put an end date on it. An ugly one you'll keep.",
+        "why": "A nice round date gives you room to wander. A close one makes you choose."
+      },
+      {
+        "say": "Finished and a bit crooked beats perfect and in a box.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We've a hatch aboard that's half painted. It was half painted when I came.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give the dusty ones away. Somebody out there wants to start.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd sooner fly with someone who starts too much than someone who never does.",
+        "tone": "warm"
+      },
+      {
+        "say": "What usually stops you?",
+        "tone": "dry",
+        "other": "Then that's the thing to plan for, not the project."
+      }
+    ]
+  },
+  "hobby.costs": {
+    "when": "Complains or jokes that a hobby costs too much, or has just spent a lot on gear for it.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "It's always the one you swore you didn't need.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's always one more part. They invent them while you sleep.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd stop adding it up. It only makes the number real.",
+        "tone": "playful"
+      },
+      {
+        "say": "I know that arithmetic. Every gun I own needed a second thing to go with it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Well, I'm not on speaking terms with your bank. I'll say nothing.",
+        "tone": "playful"
+      },
+      {
+        "say": "Was it worth it, though?",
+        "tone": "warm",
+        "yes": "Then I didn't hear a number.",
+        "no": "Then sell it on while it's still clean.",
+        "other": "Give it a few weekends before you decide."
+      },
+      {
+        "say": "The best work I've heard of got done with whatever was in the drawer.",
+        "tone": "warm"
+      },
+      {
+        "say": "Set a sum for the month and let it run out. Then there's nothing to argue about.",
+        "tone": "blunt",
+        "why": "It's not about spending less. It's so you can enjoy what you do spend."
+      },
+      {
+        "say": "We all have one thing we can't be sensible about.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't tell me the number. Somebody might ask me one day.",
+        "tone": "playful"
+      },
+      {
+        "say": "Cheaper than a warship. I can tell you that for certain.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.collect": {
+    "when": "Collects something, or found a piece for their collection.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Which one would you grab in a fire?",
+        "tone": "playful",
+        "other": "I'd have guessed that. Please don't test it."
+      },
+      {
+        "say": "Looking for them is what gets you, I think. Having them is the rest.",
+        "tone": "warm"
+      },
+      {
+        "say": "Write down where each one came from. That's half of what they're worth.",
+        "why": "Somebody will hold it one day and wonder. A line on a card saves the whole story."
+      },
+      {
+        "say": "We keep one bolt from every ship part we've replaced. I see how it happens.",
+        "tone": "dry"
+      },
+      {
+        "say": "How did it start?",
+        "tone": "warm",
+        "other": "It always sounds so harmless at the beginning."
+      },
+      {
+        "say": "One more and you'd be happy. I've heard that before.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's harmless and it makes you happy. That's a shelf well used.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you ever plan to stop at some number?",
+        "tone": "playful",
+        "yes": "And here we are.",
+        "no": "At least you were honest from the start.",
+        "other": "I won't ask how long ago you passed it."
+      },
+      {
+        "say": "Do you have them out where you can see them?",
+        "yes": "Good. A thing in a box isn't doing anybody any good.",
+        "no": "Put one out, just one. Change it every month.",
+        "other": "Even a few on a windowsill is nice."
+      },
+      {
+        "say": "I'd be useless at it. I'd give them away to anyone who liked one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Your eye's better than most people's. You see one where they see clutter.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.tabletop": {
+    "when": "Plays board games, cards or tabletop role-playing with others, and tells of it.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Same people, same table, something to fight over. That's a good evening.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've watched plans survive a real battle better than a family board game.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who cheats?",
+        "tone": "playful",
+        "other": "I had a feeling it would be them."
+      },
+      {
+        "say": "Is there one person you never want to sit across from?",
+        "tone": "playful",
+        "yes": "Every table's got one. Keep them well fed and far away.",
+        "no": "Then it might be you.",
+        "other": "You don't have to name names."
+      },
+      {
+        "say": "Luck has no memory and a mean streak.",
+        "tone": "dry",
+        "why": "It doesn't know what happened last time. You'd swear it did, though."
+      },
+      {
+        "say": "You'll forget who won. You'll remember what got shouted.",
+        "tone": "warm"
+      },
+      {
+        "say": "Were there any survivors?",
+        "tone": "playful",
+        "yes": "Then it was a gentle one. Well done, all.",
+        "no": "Right. Give them a day before you speak.",
+        "other": "I'll mark it as undecided."
+      },
+      {
+        "say": "Are you a good loser?",
+        "tone": "playful",
+        "yes": "I'll believe it when I've seen it.",
+        "no": "At least you know.",
+        "other": "Careful answer. I'd want to ask your family."
+      },
+      {
+        "say": "My crew won't let me keep the bank anymore. I kept it too well.",
+        "tone": "dry"
+      },
+      {
+        "say": "Next time, hold something back for the last turn.",
+        "why": "Everyone spends early because it feels good. The one who waited usually wins."
+      },
+      {
+        "say": "It's the only war I know with snacks.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.coding": {
+    "when": "Writes code, makes a game, a mod, an app or a website as a hobby, and tells how it goes.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "How long did it take before it did anything at all?",
+        "tone": "warm",
+        "other": "I'd have given up halfway. Well, I'd have shouted first."
+      },
+      {
+        "say": "What does it do when it behaves?",
+        "tone": "warm",
+        "other": "I'd use that. I'd break it, but I'd use it."
+      },
+      {
+        "say": "Save a copy before you touch anything. Then another one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I like that you'd make it yourself. Most of us just complain.",
+        "tone": "warm"
+      },
+      {
+        "say": "Making something that moves when you tell it to. I see why people stay up.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everything I fly runs on somebody's evenings like yours. So, thanks.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'll never look at a bad menu the same way again.",
+        "tone": "dry"
+      },
+      {
+        "say": "What's the next bit you want to get working?",
+        "tone": "warm",
+        "other": "Then don't look at the rest of it till that's done."
+      },
+      {
+        "say": "Tell me when it's ready. I'd like to hear what people do with it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who's the first person you'd let try it?",
+        "tone": "dry",
+        "other": "Watch their hands and don't say a word. You'll learn a lot."
+      },
+      {
+        "say": "Keep the first version. You'll want to see how far it came.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.other_game": {
+    "when": "Plays another video game besides this one, or compares it with this one.",
+    "feel": 0,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What keeps you going back to that sort?",
+        "tone": "warm",
+        "other": "Fair. I'd understand it for that alone."
+      },
+      {
+        "say": "A change is good for you. War every night makes anyone strange.",
+        "tone": "warm",
+        "why": "People who only do one thing start to talk like it. I'd know."
+      },
+      {
+        "say": "Does anybody shoot at you there?",
+        "tone": "playful",
+        "yes": "Then you'll feel right at home here.",
+        "no": "Then I may ask for a transfer.",
+        "other": "Sounds quieter than my week, whichever it is."
+      },
+      {
+        "say": "Don't tell me you've got a better commander over there.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is it any good, honestly?",
+        "tone": "dry",
+        "yes": "Don't tell my crew, they'll want shore leave.",
+        "no": "And still you play it. I like that.",
+        "other": "That's about what I'd say of this one."
+      },
+      {
+        "say": "Good habits travel. Whatever it taught you, somebody here will be glad of.",
+        "why": "The careful ones come from strange places. Nobody checks a corner like a puzzle player."
+      },
+      {
+        "say": "There's no rule against having two. I won't check your pockets.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd get on with my crew. They've got a favorite for every mood.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everybody needs somewhere they already know the way around.",
+        "tone": "warm"
+      },
+      {
+        "say": "Which one do you go to when you've had a bad day?",
+        "tone": "warm",
+        "other": "Good to know. I won't take it personally."
+      }
+    ]
+  },
+  "hobby.game_stuck": {
+    "when": "Is stuck on a boss, a level or a puzzle in another game.",
+    "feel": 0,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Sleep on those. People come back and do it in two goes.",
+        "tone": "warm",
+        "why": "Your hands go on learning after you stop. Nobody believes it until it happens."
+      },
+      {
+        "say": "You can look it up. I'd count it as intelligence work.",
+        "tone": "playful"
+      },
+      {
+        "say": "What gets you, every time?",
+        "tone": "dry",
+        "other": "Then only practice that. Forget winning for ten goes."
+      },
+      {
+        "say": "The last bit is where people rush. Play it like it's the first bit.",
+        "why": "I see it on the way to the ramp. Ten steps from safe, and they stop looking."
+      },
+      {
+        "say": "A person sat in a room and designed that, and laughed.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like a stubborn streak. It gets people home.",
+        "tone": "warm"
+      },
+      {
+        "say": "Easier setting, harder setting, it's your evening. There's no medal in it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Tell me how far you get. I want to hate it properly.",
+        "tone": "playful"
+      },
+      {
+        "say": "Was it ever fun, or only personal?",
+        "tone": "playful",
+        "other": "Oh, it's always personal by then."
+      },
+      {
+        "say": "Most of my good plans started as the fortieth bad one.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.game_lost": {
+    "when": "Is angry or fed up over another game: losing streaks, teammates, cheaters, lost progress.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Close it for tonight. Nothing gets better in there after that.",
+        "tone": "blunt",
+        "why": "You play angry, and angry loses. Then you've got two bad nights."
+      },
+      {
+        "say": "That's a rotten way to spend an evening off.",
+        "tone": "warm"
+      },
+      {
+        "say": "Does it still do you any good, that game?",
+        "yes": "Then it'll be there tomorrow, when you're less cross.",
+        "no": "Then you don't owe it anything.",
+        "other": "Worth asking yourself on a day you're not angry."
+      },
+      {
+        "say": "I'd be furious. You put real hours into that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go on, get it all out. I'm not on that team.",
+        "tone": "playful"
+      },
+      {
+        "say": "You can have a quiet corner here as long as you like. I don't keep rank.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ah, no. That would've ended my evening too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Would it go better with people you know?",
+        "yes": "Then wait for them next time.",
+        "no": "Then it's the game. I'd feel free to blame it.",
+        "other": "Might be worth a try, once you've cooled off."
+      },
+      {
+        "say": "Stand up and get some air. It looks smaller from the door.",
+        "why": "It always does. I've never come back to a bad map and found it worse."
+      },
+      {
+        "say": "It's fine to be this annoyed about a game. It was your evening.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.old_games": {
+    "when": "Remembers the games, toys, cartoons, music or shows of their childhood.",
+    "feel": 1,
+    "wants": [
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "You had less of it, so you knew every inch.",
+        "tone": "warm"
+      },
+      {
+        "say": "Half of it was the game. The other half was who sat next to you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it as good as you remember, or better left alone?",
+        "tone": "warm",
+        "other": "You were good at being that age, that's all. Most of it was you."
+      },
+      {
+        "say": "There's no telling which afternoon is the last one of those.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's the sound that does it, usually. The pictures catch up after.",
+        "tone": "dry"
+      },
+      {
+        "say": "I like how clearly you remember that. Somebody ought to write it down.",
+        "tone": "warm"
+      },
+      {
+        "say": "What's the first thing that comes back to you?",
+        "tone": "warm",
+        "other": "Odd what stays. I'd have kept that too."
+      },
+      {
+        "say": "Who were you with?",
+        "tone": "warm",
+        "other": "Send them a line about it. They'll know exactly what you mean."
+      },
+      {
+        "say": "Do you still have any of it?",
+        "tone": "warm",
+        "yes": "Hang on to it. It only gets better at this.",
+        "no": "Well, you've still got the story, and it's a good one.",
+        "other": "More than most people manage."
+      },
+      {
+        "say": "My crew talk just like that about whatever they had.",
+        "why": "It's never about the thing. It's that they weren't needed anywhere."
+      }
+    ]
+  },
+  "hobby.game_beat": {
+    "when": "Has beaten a boss, a level or a whole game they were playing, this one aside.",
+    "after": [
+      "hobby.game_stuck",
+      "hobby.other_game"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Stand up and walk round the room. It's the rule.",
+        "tone": "playful"
+      },
+      {
+        "say": "How did it go down, in the end?",
+        "tone": "playful",
+        "other": "That's always how. Something stupid, done perfectly, once."
+      },
+      {
+        "say": "All those tries, and now it'll feel easy. Don't trust that.",
+        "tone": "dry",
+        "why": "You got good at it and didn't notice. It was never easy."
+      },
+      {
+        "say": "It was built to break you. I hope whoever built it felt that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Now there's that odd quiet, where the next go used to be.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well done. I mean it, and I've seen people get medals for less.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was anybody there to see it?",
+        "yes": "Then it's official, and they'll have to back you up.",
+        "no": "It still counts. I'll vouch for you.",
+        "other": "Either way, I believe you."
+      },
+      {
+        "say": "Ha. So it could be done.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put it in the log. Date, time, and who doubted you.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's a good thing to go to bed on.",
+        "tone": "warm",
+        "why": "End on the win. Play on, and you'll only remember the last loss."
+      }
+    ]
+  },
+  "hobby.language": {
+    "when": "Is learning a language, or says how it goes.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Talk badly and often. It's the only way anybody ever did it.",
+        "why": "Waiting until it's good means waiting for good. It comes from the bad part."
+      },
+      {
+        "say": "What's the best word you've learned so far?",
+        "tone": "playful",
+        "other": "I'm keeping that one."
+      },
+      {
+        "say": "Jokes come last. When somebody laughs on purpose, you've arrived.",
+        "tone": "warm"
+      },
+      {
+        "say": "A year to be understood, and longer to be funny. Don't wait for either.",
+        "tone": "warm"
+      },
+      {
+        "say": "Learn the words you need on a bad day first. Food, help, left, right.",
+        "why": "It's how radio works as well. Fifty words, and people live by them."
+      },
+      {
+        "say": "People forgive a wrong word. They hardly notice, they're glad you tried.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it the speaking or the listening that's harder?",
+        "tone": "dry",
+        "other": "Then give that one the time, and skip what you're good at."
+      },
+      {
+        "say": "Say it out loud when you're alone. Chairs are patient.",
+        "tone": "playful"
+      },
+      {
+        "say": "Every channel I work has six accents on it. Nobody's ever asked for fewer.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take a song and learn all of it. Words stick better with a tune under them.",
+        "why": "You'll remember the chorus when you've forgotten the whole textbook."
+      },
+      {
+        "say": "It's slow, and then one day you didn't translate. You just knew.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.started": {
+    "when": "Has just taken up something new, or begins a class or course for fun.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "What made you pick that one?",
+        "tone": "warm",
+        "other": "I like that better than a sensible reason."
+      },
+      {
+        "say": "The first month's the best one. Everything you see is new.",
+        "why": "Later you'll be better at it. You won't be this surprised by it again."
+      },
+      {
+        "say": "You'll be bad at it, and it won't matter to anyone. Enjoy that.",
+        "tone": "warm"
+      },
+      {
+        "say": "I like it when somebody actually goes and does it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Any blood yet?",
+        "tone": "playful",
+        "yes": "Then you're properly in. Wash it and carry on.",
+        "no": "Early days.",
+        "other": "I only ask because there's usually some."
+      },
+      {
+        "say": "Don't buy the expensive version of anything for a month.",
+        "why": "Half of everybody's stores is gear from somebody's second week."
+      },
+      {
+        "say": "Ask the oldest person there your stupid questions. They've been waiting for somebody to.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everyone in there was new once. They'll remember.",
+        "tone": "warm"
+      },
+      {
+        "say": "My recruits would tell you the second week is the hard one. Get past that.",
+        "tone": "dry",
+        "why": "The first's exciting. By the second you can see how far it goes."
+      },
+      {
+        "say": "Now I want to know how it goes. Report the failures first.",
+        "tone": "playful"
+      },
+      {
+        "say": "It suits you. I've no evidence, I just think so.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.slow": {
+    "when": "Is frustrated that they are not getting better at something they practice.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's maddening. You do everything right, and it just sits there.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're too close to see it. Ask somebody who hasn't watched you since spring.",
+        "why": "I don't notice my recruits getting better. Then a visitor says something."
+      },
+      {
+        "say": "Change one thing about how you practice. Only one.",
+        "why": "Same hour, same way, same mistakes. You've got very good at those."
+      },
+      {
+        "say": "What's the smallest bit of it that goes wrong?",
+        "tone": "blunt",
+        "other": "Then that's all you do tomorrow. Nothing else."
+      },
+      {
+        "say": "Take three days off. I'm serious.",
+        "tone": "blunt",
+        "why": "Things settle when you leave them alone. People come back better and get annoyed about it."
+      },
+      {
+        "say": "Who told you how long it was supposed to take?",
+        "tone": "warm",
+        "other": "I'd stop listening to that one for a while."
+      },
+      {
+        "say": "Slow learners make the best teachers I've flown with. They know every wrong turn.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you ever enjoy the bad version of it?",
+        "yes": "Go and do that for a week. Nobody gets better bored.",
+        "no": "Then maybe it's the goal you like, and not the thing. Worth a thought.",
+        "other": "It's easier to keep going if you can find that again."
+      },
+      {
+        "say": "Going over the hard part when you're tired only teaches you tired.",
+        "tone": "dry"
+      },
+      {
+        "say": "Half the people who were ahead of you will have quit by next year.",
+        "tone": "dry"
+      },
+      {
+        "say": "Tiring place to be. You've been patient longer than most.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.too_old": {
+    "when": "Thinks it is too late or they are too old to take something up, or asks whether it is.",
+    "feel": 0,
+    "wants": [
+      "sure",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "You'll be that age anyway. You could be that age and doing it.",
+        "why": "The years go by either way. They don't wait to see what you decide."
+      },
+      {
+        "say": "Too old to be the youngest ever, maybe. That's all you've missed.",
+        "tone": "dry"
+      },
+      {
+        "say": "It isn't too late. Next worry.",
+        "tone": "blunt",
+        "why": "There's no gate on it. The only people checking ages are the ones on the outside."
+      },
+      {
+        "say": "What would you try first, if nobody was counting?",
+        "tone": "warm",
+        "other": "Then there's your first lesson."
+      },
+      {
+        "say": "Children learn fast and quit faster. You'd be doing it on purpose.",
+        "tone": "dry",
+        "why": "Nobody's making you go. That's worth a good few years of youth."
+      },
+      {
+        "say": "Good isn't the only reason to do a thing. Tuesday evenings are a reason.",
+        "tone": "warm"
+      },
+      {
+        "say": "The oldest one in the room usually has the most fun in it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it the age, or are you shy of being new?",
+        "tone": "warm",
+        "other": "Everyone in there is new at something. You'd only be honest about it."
+      },
+      {
+        "say": "I've signed on recruits who thought they'd missed their chance. They listen better.",
+        "tone": "warm"
+      },
+      {
+        "say": "Silly for a week, then you're just somebody who does that.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd go. The worst that happens is you come home and don't go back.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.no_time": {
+    "when": "Has no time or energy left for a hobby they love because of work, children or life.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "Fifteen minutes counts. Leave it out on the table so there's no setting up.",
+        "why": "It's the getting everything out that kills it. Skip that and you've got the time."
+      },
+      {
+        "say": "It'll still know you when you get back to it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Put it on the calendar like a dentist. People respect a dentist.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do you miss most about it?",
+        "tone": "warm",
+        "other": "Find the smallest version of that. Even five minutes of it."
+      },
+      {
+        "say": "That's a busy life, not a lazy one. Don't mix them up.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Who could cover for you for one hour this week?",
+        "tone": "warm",
+        "other": "If there's even a maybe in there, ask."
+      },
+      {
+        "say": "Rest first, if it's one or the other. The fun won't spoil.",
+        "why": "You won't enjoy it with your eyes closing. Then it's only one more job."
+      },
+      {
+        "say": "It won't always be like this, though I know that's no use tonight.",
+        "tone": "warm"
+      },
+      {
+        "say": "Your free hour's yours. Don't let anybody tell you how to use it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everybody I fly with has something in a box for later. I tell them to open it.",
+        "if": [
+          "lost"
+        ],
+        "why": "I've lost people who were waiting for later."
+      },
+      {
+        "say": "Guard one evening. Just one, and be rude about it.",
+        "why": "Everything else will try to sit on it. It only stays free if somebody stands there."
+      }
+    ]
+  },
+  "hobby.gave_up": {
+    "when": "Used to do something they loved, gave it up, and misses it or thinks of going back.",
+    "feel": 0,
+    "wants": [
+      "loss",
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "It comes back faster than you'd think. Give it a fair try before you judge.",
+        "why": "I've seen soldiers off duty for half a year be right again by lunch."
+      },
+      {
+        "say": "What do you miss, the thing itself or who you were then?",
+        "tone": "warm",
+        "other": "Either's a good enough reason to try it again."
+      },
+      {
+        "say": "You've still got it. It's only been sitting there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go back badly. Don't try to start where you left off.",
+        "tone": "blunt",
+        "why": "You'll measure yourself against your best day. Be a beginner for a week instead."
+      },
+      {
+        "say": "Would you do it again, if it was easy to start?",
+        "yes": "Then the trouble's only the starting. Borrow what you need and try an hour.",
+        "no": "Then you can remember it kindly and leave it there.",
+        "other": "You could try it once. Once isn't a promise."
+      },
+      {
+        "say": "I can hear from here that it still matters to you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it a good ache or a bad one, when it comes back?",
+        "tone": "warm",
+        "other": "Then I'd listen to it for a bit."
+      },
+      {
+        "say": "You stopped, and you were still that person. I'd say you are now.",
+        "tone": "warm"
+      },
+      {
+        "say": "One evening, door shut, nobody told. See what it does to you.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm glad you told me that. I wouldn't have guessed.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long was it a part of your week?",
+        "tone": "warm",
+        "other": "No wonder you notice the gap."
+      }
+    ]
+  },
+  "hobby.need_hobby": {
+    "when": "Is bored or wants a new hobby and asks what they could take up, or says they have none.",
+    "feel": 0,
+    "wants": [
+      "want",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "What did you do at ten, when nobody made you?",
+        "tone": "warm",
+        "other": "Start there. You had good taste at ten."
+      },
+      {
+        "say": "Something with your hands that gets finished in an evening.",
+        "why": "A spoon, a loaf, a paper boat. You want to hold something by bedtime."
+      },
+      {
+        "say": "Go and be bad at something in a room with other people.",
+        "tone": "blunt",
+        "why": "That's how you get the hobby and the people in one go."
+      },
+      {
+        "say": "Learn to fix one thing. Lamps, zips, bicycles. You'll be loved forever.",
+        "tone": "dry"
+      },
+      {
+        "say": "Pick up whatever you've always slowed down to look at.",
+        "tone": "warm"
+      },
+      {
+        "say": "Card tricks. Cheap, small, and they annoy everybody.",
+        "tone": "playful"
+      },
+      {
+        "say": "Would you rather make a thing or know a thing?",
+        "tone": "dry",
+        "other": "That cuts it down by half. Try the cheapest one in that half."
+      },
+      {
+        "say": "Borrow somebody else's first. Go along once and see if it bites.",
+        "tone": "warm",
+        "why": "Most people got theirs from a friend who wouldn't shut up about it."
+      },
+      {
+        "say": "Looking up. Stars, birds, roofs. It costs nothing and it's always open.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't look for your passion. Look for a decent Thursday.",
+        "why": "Passion's what you call it after ten years. It starts as something to do."
+      },
+      {
+        "say": "Is there anything you're jealous of other people for?",
+        "tone": "dry",
+        "yes": "Start with that. It's an honest sort of list.",
+        "no": "Then the cheapest thing going near you this week.",
+        "other": "Go and ask one of them how they started."
+      }
+    ]
+  },
+  "hobby.odd_hobby": {
+    "when": "Is embarrassed by an unusual or nerdy hobby, or people laugh at them for it.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "I'd like to see what the ones who laugh do on a Sunday. Less fun, I bet.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm glad you told me. It's more interesting than what most people say.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good. Dull people have dull hobbies and never know why.",
+        "tone": "dry"
+      },
+      {
+        "say": "It hurts nobody and you like it. Case closed.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Never apologize for knowing a lot about something.",
+        "tone": "blunt",
+        "why": "One day it's the only thing that matters in the room. I've seen it happen."
+      },
+      {
+        "say": "Is there somebody you can talk to about it?",
+        "yes": "Then that's all the crowd you need.",
+        "no": "There's a club for it somewhere. There's always a club.",
+        "other": "Well, you told me, and I'm still here."
+      },
+      {
+        "say": "People laugh at what they'd be too shy to try.",
+        "tone": "warm"
+      },
+      {
+        "say": "I sort the stores by what we'd miss most. For fun. You're in good hands.",
+        "tone": "playful"
+      },
+      {
+        "say": "Sounds like you look forward to it. Plenty of people have nothing like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's new to me. How did you get into it?",
+        "tone": "warm",
+        "other": "I like that even more than the thing itself."
+      },
+      {
+        "say": "What's one thing about it that only you lot know?",
+        "tone": "warm",
+        "other": "That's wonderful. I'm never going to need it, and I'm keeping it."
+      }
+    ]
+  },
+  "hobby.outdoors": {
+    "when": "Fishes, hikes, camps, watches birds or stars, rides or does something else outside for pleasure.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "No radio and no calls. I'd last about an hour, and I'd like to try.",
+        "tone": "dry"
+      },
+      {
+        "say": "What was the best minute of it?",
+        "tone": "warm",
+        "other": "I'd have gone for that alone."
+      },
+      {
+        "say": "You had to be standing right there, and you were. I like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long did you stay out?",
+        "tone": "warm",
+        "other": "I'd have been late for everything after."
+      },
+      {
+        "say": "Good. That puts the day back to its proper size.",
+        "why": "You stand next to something that doesn't know your name. It helps."
+      },
+      {
+        "say": "Quiet like that is hard to find. Don't tell too many people where.",
+        "tone": "playful"
+      },
+      {
+        "say": "Would you do it again tomorrow, if nothing stopped you?",
+        "yes": "Then leave your things by the door tonight.",
+        "no": "Fair. The good ones need a gap after them.",
+        "other": "It'll still be there, whenever you get back to it."
+      },
+      {
+        "say": "Did you have it to yourself?",
+        "tone": "warm",
+        "yes": "Even better.",
+        "no": "Still, you got there.",
+        "other": "I'd have stayed a while."
+      },
+      {
+        "say": "Things like that never make the news. They should.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've seen a lot of ground, and none of it with time to sit.",
+        "tone": "dry",
+        "why": "We land, we do the job, we go. Nobody's ever brought back a view."
+      },
+      {
+        "say": "I'm a bit jealous of that, and I don't say it often.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.no_practice": {
+    "when": "Has not practiced, skips it or hates it, or has a lesson coming and is not ready.",
+    "feel": 0,
+    "wants": [
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Do the worst bit now, and only that. It's better than an hour of guilt.",
+        "why": "Everyone runs through the part they like. The worst bit's what gets noticed."
+      },
+      {
+        "say": "Tell them the truth. They know by the second bar.",
+        "tone": "dry",
+        "why": "They've heard every excuse there is. Nobody's tried honesty on them in years."
+      },
+      {
+        "say": "It's dull, that part. It's having done it that's nice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What's the dullest thing in it?",
+        "tone": "playful",
+        "other": "Do that one first, while you're still cross. Then it's gone."
+      },
+      {
+        "say": "Start before you sit down. Once you're sitting, it's over.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My crew feels the same about drills, and says it louder.",
+        "tone": "dry"
+      },
+      {
+        "say": "I won't tell. But I'd go and do five minutes of it, and then come back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Play something you like at the end. Always finish on that one.",
+        "tone": "warm",
+        "why": "You remember how it ended. End it well and tomorrow's easier to start."
+      },
+      {
+        "say": "And the thing itself, do you still like it?",
+        "yes": "Then put up with the boring bit. It's the rent.",
+        "no": "Then say so to somebody. You're allowed to stop.",
+        "other": "Worth finding out before you give it another year."
+      },
+      {
+        "say": "How long till somebody finds out?",
+        "tone": "playful",
+        "other": "Then there's time for one honest go at it."
+      },
+      {
+        "say": "The good ones had to do all of that as well. They moaned, too.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.band_trouble": {
+    "when": "Is in a band, a choir or a group and has trouble with the people in it: somebody quit, does not turn up, or they quarrel.",
+    "after": [
+      "hobby.band"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Is it worth patching up, or are you done with them?",
+        "tone": "blunt",
+        "other": "Then you already know what to do. It's only the saying it that's left."
+      },
+      {
+        "say": "Bands run on patience, and it sounds like yours is short this week.",
+        "tone": "dry"
+      },
+      {
+        "say": "Play without them for a week. You'll find out who you miss.",
+        "tone": "dry",
+        "why": "It's easier to talk once you know whether you want them back."
+      },
+      {
+        "say": "Get together once for fun, with no set to learn. You'll see who still wants to.",
+        "tone": "warm",
+        "why": "Arguments are about the gigs and the money. The fun tells you if there's a band."
+      },
+      {
+        "say": "That's a pain. You can't even be angry in peace, you've still got songs to learn.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've had crews like that. One person has to say it first, and it's usually you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Turn up with your own part learned. It's hard to argue with.",
+        "tone": "dry"
+      },
+      {
+        "say": "How long has that been brewing?",
+        "tone": "warm",
+        "other": "Then it won't fix itself by next practice. Have the talk."
+      },
+      {
+        "say": "Annoying. Did the rest of you get anything done?",
+        "yes": "Then you're still a band.",
+        "no": "Then call it a meeting and try again next week.",
+        "other": "I'll count that as half a practice."
+      },
+      {
+        "say": "Don't decide anything tonight. Everyone's tired and everyone thinks they're right.",
+        "tone": "warm"
+      },
+      {
+        "say": "The songs are still good, though. Hang on to that while you sort the rest out.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.taste_hate": {
+    "when": "Cannot stand some kind of music, singer or sound, or says music today is bad.",
+    "after": [
+      "hobby.taste",
+      "hobby.listening"
+    ],
+    "feel": 0,
+    "wants": [
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "What did it ever do to you?",
+        "tone": "playful",
+        "other": "All right, that's a real grievance."
+      },
+      {
+        "say": "Strong words. I'd like to watch somebody argue with you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not for you, then. There's somebody getting married to it right now.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you leave the room, or suffer through it?",
+        "tone": "dry",
+        "other": "That's about as polite as anyone can be."
+      },
+      {
+        "say": "I won't defend it. I've heard plenty of it through a wall.",
+        "tone": "dry"
+      },
+      {
+        "say": "{soldier} would walk out over that. I'm staying, I want to hear the rest.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there one song of that sort you'd let live?",
+        "yes": "I won't tell anyone which.",
+        "no": "Thorough. I respect it.",
+        "other": "I'll take that as a maybe, and keep quiet."
+      },
+      {
+        "say": "Most of it's bad, probably. Then one of them gets you on a bad day.",
+        "tone": "warm",
+        "why": "I've seen it happen to people who swore it never would."
+      },
+      {
+        "say": "Fine. We just won't put you in charge of a wedding.",
+        "tone": "playful"
+      },
+      {
+        "say": "Now I nearly want to hear it.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're allowed. I'd sooner hear what you can't stand than what you don't mind.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.what_listen": {
+    "when": "Asks for a song, a band, an album or a podcast to listen to, or does not know what to put on.",
+    "after": [
+      "hobby.listening",
+      "hobby.taste"
+    ],
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "I'm no good with titles. Try something older than you are, though.",
+        "why": "What's left from back then is mostly the good stuff. The rest got forgotten."
+      },
+      {
+        "say": "What sort of evening is it?",
+        "tone": "warm",
+        "other": "Then match it, or go the other way entirely. Both work."
+      },
+      {
+        "say": "Something with no words if you're thinking. Something you can shout if you're not.",
+        "tone": "playful"
+      },
+      {
+        "say": "Old favorites first. A new one's no use until you're in the mood for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask the last person who sent you one. They've got more, and they want to be asked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Pick a country you know nothing about and find out what they dance to.",
+        "tone": "playful",
+        "why": "You won't know if it's good or bad, so you just listen. It's restful."
+      },
+      {
+        "say": "Loud or quiet?",
+        "tone": "dry",
+        "other": "Good. Start from the last one you liked of that sort and go sideways."
+      },
+      {
+        "say": "A live one. You can hear the room in it, and it's company.",
+        "tone": "warm"
+      },
+      {
+        "say": "One voice and one instrument. If it's good with that little, it's good.",
+        "why": "There's nowhere for a bad song to hide."
+      },
+      {
+        "say": "Three slow ones and then one silly one. It works for most things.",
+        "tone": "playful"
+      },
+      {
+        "say": "I only know what comes through the wall, and it's mostly drums. So, drums.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.canceled": {
+    "when": "A show, book or game series they loved was canceled or stopped before the story was over.",
+    "after": [
+      "hobby.film_good",
+      "hobby.binge"
+    ],
+    "feel": -1,
+    "wants": [
+      "loss",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "That's worse than a bad ending. A bad one's at least an ending.",
+        "tone": "dry"
+      },
+      {
+        "say": "What did you think was going to happen?",
+        "tone": "warm",
+        "other": "Then that's what happened. I've no better source."
+      },
+      {
+        "say": "They always do it to the ones people love quietly.",
+        "tone": "warm",
+        "why": "The loud fans get counted. The ones who just sit down and watch don't."
+      },
+      {
+        "say": "So everyone in it is still standing there, waiting to find out.",
+        "tone": "dry"
+      },
+      {
+        "say": "Any chance somebody else picks it up?",
+        "yes": "I'll hope along with you, then.",
+        "no": "Then I'm sorry. That's a rotten way for it to stop.",
+        "other": "Stranger things have come back."
+      },
+      {
+        "say": "I hate an open file. I'd be thinking about it for weeks.",
+        "tone": "dry"
+      },
+      {
+        "say": "Look up what the people who made it said after. They sometimes tell how it would've gone.",
+        "why": "They're usually as annoyed as you are, and they know the rest."
+      },
+      {
+        "say": "All that waiting, and then a notice.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You can be angry about that. It was a promise, more or less.",
+        "tone": "warm"
+      },
+      {
+        "say": "My crew would've written the last part themselves. Badly, with more explosions.",
+        "tone": "playful"
+      },
+      {
+        "say": "Are you glad you saw what there was?",
+        "tone": "warm",
+        "yes": "Then it wasn't a waste. It's still rotten.",
+        "no": "Fair. I'd want those hours back too.",
+        "other": "I think I'd be the same."
+      }
+    ]
+  },
+  "hobby.sport_soon": {
+    "when": "Has a match, race, fight, tryout or tournament of their own coming up.",
+    "after": [
+      "hobby.play_sport"
+    ],
+    "feel": 1,
+    "wants": [
+      "luck"
+    ],
+    "replies": [
+      {
+        "say": "How do you feel about it?",
+        "tone": "warm",
+        "other": "Good to know before you start. It's the ones who feel nothing I'd worry about."
+      },
+      {
+        "say": "Lay your kit out the night before. You don't want to be hunting for a shoe.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is anyone coming to watch?",
+        "tone": "warm",
+        "yes": "Good. Find them once, then forget they're there.",
+        "no": "Then do it for you. It's quieter that way.",
+        "other": "Well, I'll be thinking of it."
+      },
+      {
+        "say": "Start slower than you want to. Everyone goes off too fast.",
+        "why": "All those nerves want spending, and they go in the first minute."
+      },
+      {
+        "say": "Go and have it. I hope it's close and I hope you enjoy it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Eat something plain and sleep if you can. Nothing new on the day.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd come and shout if I could. Pretend you heard me.",
+        "tone": "warm"
+      },
+      {
+        "say": "What would make you happy with it?",
+        "tone": "warm",
+        "other": "Then go for that, and let the rest be extra."
+      },
+      {
+        "say": "What's left now is mostly turning up. You can do that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell me after, whichever way it goes. I won't ask for the score first.",
+        "tone": "warm"
+      },
+      {
+        "say": "So you'll be unbearable until it's over. Understood.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.benched": {
+    "when": "Is on a team but is not picked to play, sits on the bench, or was dropped or taken off.",
+    "after": [
+      "hobby.play_sport"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's a long way to go to sit down. I'm sorry.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have you asked why, straight out?",
+        "tone": "blunt",
+        "yes": "Good. Then at least you're not guessing.",
+        "no": "Ask. Not why me. Ask what would change it.",
+        "other": "Ask again, somewhere quiet. It's a fair question."
+      },
+      {
+        "say": "Be first in and last out for a few weeks. People who choose notice that.",
+        "why": "It isn't fair that it works. I pick squads, and it works on me."
+      },
+      {
+        "say": "It's worst when they're losing and you're sitting right there.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've left good people aboard before. It was never because I'd forgotten them.",
+        "tone": "warm",
+        "why": "Sometimes it's only who fits with who that day. I should tell them so more often."
+      },
+      {
+        "say": "Stay warm, stay cross. Somebody always limps off.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there another team that'd have you out there every week?",
+        "yes": "Worth a thought. You joined to play.",
+        "no": "Then it's this one, and being a nuisance at practice.",
+        "other": "Have a look around. Looking doesn't cost anything."
+      },
+      {
+        "say": "Do you still like it, when you do get on?",
+        "tone": "warm",
+        "yes": "Then hold on a bit longer.",
+        "no": "Then don't let pride keep you there.",
+        "other": "That's the part I'd think about."
+      },
+      {
+        "say": "Watching's no fun. You see every mistake and can't fix one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It doesn't mean you're not good. It means one person made one choice.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.sport_talk": {
+    "when": "Gives an opinion about a sport or the people in it: a coach, a referee, a transfer, a rule, players today.",
+    "after": [
+      "hobby.match_on",
+      "hobby.team_lost"
+    ],
+    "feel": 0,
+    "wants": [
+      "taste",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Go on, what else? I can tell there's more.",
+        "tone": "playful",
+        "other": "There it is. I feel much better informed."
+      },
+      {
+        "say": "The people in charge haven't thought about it this hard, I bet.",
+        "tone": "dry"
+      },
+      {
+        "say": "What would you have done?",
+        "tone": "dry",
+        "other": "Hm. I'd have tried it. It can't have gone worse."
+      },
+      {
+        "say": "I don't know enough to argue, and I can tell that you do.",
+        "tone": "warm"
+      },
+      {
+        "say": "You'd notice that. I'd only have looked at the score.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is that what most people think, or only you?",
+        "tone": "dry",
+        "other": "Well, one of you will be right by the end of the season."
+      },
+      {
+        "say": "I've been second-guessed by people who weren't there. Sometimes they were right, too.",
+        "tone": "warm"
+      },
+      {
+        "say": "Say that to the other side's fans. I'll watch from here.",
+        "tone": "playful"
+      },
+      {
+        "say": "Does anyone at home have to hear all this?",
+        "tone": "playful",
+        "yes": "Give them my best.",
+        "no": "Then it's good that you've got me.",
+        "other": "Well, I don't mind hearing it."
+      },
+      {
+        "say": "You've been saving that one up.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody should give you a radio show.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.who_wins": {
+    "when": "Asks the commander to predict who will win a game or race outside the war, or the score.",
+    "after": [
+      "hobby.match_on",
+      "hobby.sport_talk"
+    ],
+    "feel": 0,
+    "wants": [
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "Yours. I've no evidence for it, only manners.",
+        "tone": "playful"
+      },
+      {
+        "say": "Whoever lost the last three. They're due, and I like them more.",
+        "tone": "dry",
+        "why": "It isn't how luck works. I know that, and I'd still say it."
+      },
+      {
+        "say": "Close, and late. I don't think anyone's going to relax.",
+        "why": "The easy ones are never the ones people ask me about."
+      },
+      {
+        "say": "I'd only jinx it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who are you for?",
+        "tone": "warm",
+        "other": "Then so am I, until the end. If it goes wrong, we never spoke."
+      },
+      {
+        "say": "Ask me after. I'm very good at it after.",
+        "tone": "playful"
+      },
+      {
+        "say": "No idea, and I'd say it with more confidence if you paid me.",
+        "tone": "playful"
+      },
+      {
+        "say": "The one with less to lose. They're the ones who try things.",
+        "tone": "blunt"
+      },
+      {
+        "say": "{soldier} says it's already decided. {soldier} is wrong about most things.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you want the truth or some comfort?",
+        "tone": "playful",
+        "other": "Then it's your lot, by a little."
+      },
+      {
+        "say": "Visitors. I only said it to see what you'd do.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.idea_please": {
+    "when": "Asks for an idea or a subject for something to draw, paint, write, photograph or make a song about.",
+    "after": [
+      "hobby.block",
+      "hobby.draw",
+      "hobby.writing"
+    ],
+    "feel": 0,
+    "wants": [
+      "tell",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "One lamp, left on in an empty station. You can have that.",
+        "tone": "warm",
+        "why": "Somebody left it on for a reason. That's most of a story already."
+      },
+      {
+        "say": "Keys. One person who's kept every key they ever had.",
+        "tone": "warm",
+        "why": "You start wondering what the doors were."
+      },
+      {
+        "say": "A kitchen, five minutes after the party's over.",
+        "why": "All the glasses are still out. You can tell who sat where."
+      },
+      {
+        "say": "An old ship nobody's flown in years, with one clean window.",
+        "tone": "dry"
+      },
+      {
+        "say": "Your own street, but under water. The neighbors are fine with it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Try a dog guarding the wrong house.",
+        "tone": "warm"
+      },
+      {
+        "say": "Two people waiting for the same train, both hoping it's late.",
+        "why": "You want to know why. That's all an idea has to do."
+      },
+      {
+        "say": "Take the last thing you broke and make it the hero.",
+        "tone": "playful"
+      },
+      {
+        "say": "Whatever's in your left pocket. Make it important.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you want it sad, funny or strange?",
+        "tone": "dry",
+        "other": "Then take the last stranger you noticed, and make it happen to them."
+      },
+      {
+        "say": "How about the view from the worst seat you ever had?",
+        "tone": "dry",
+        "other": "Then sit there again for a minute. What could you see?"
+      },
+      {
+        "say": "The best there ever was at a job that isn't needed anymore.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.bug": {
+    "when": "Is stuck in their own code or project on a computer: a bug, an error, something that broke or got deleted.",
+    "after": [
+      "hobby.coding"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "It's one small thing, in the place you already looked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Explain it to me out loud. I won't understand a word, but you will.",
+        "tone": "playful",
+        "why": "Halfway through saying it, you'll hear where it goes wrong. I'll have done nothing."
+      },
+      {
+        "say": "Save a copy before you touch it again.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What did you change last?",
+        "tone": "blunt",
+        "other": "Put that back and see. It's dull, and it works more often than it should."
+      },
+      {
+        "say": "Half my ship runs on things we don't understand. We just don't touch them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Go and do something else for ten minutes. You'll see it on the way back.",
+        "why": "It's hard to see a thing you've been glaring at for three hours."
+      },
+      {
+        "say": "Did it ever work?",
+        "yes": "Then something moved. Go back to there.",
+        "no": "Then take it apart until one piece does.",
+        "other": "Find the last bit you trust and start from that."
+      },
+      {
+        "say": "Infuriating. And it won't even argue back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Read it line by line, slowly, as if somebody you don't like wrote it.",
+        "tone": "playful"
+      },
+      {
+        "say": "When you find it you'll be thrilled for a second and then furious.",
+        "tone": "dry"
+      },
+      {
+        "say": "How late is it there? If the answer's late, it can wait for morning.",
+        "tone": "warm",
+        "other": "Then give it one more look and go to bed."
+      }
+    ]
+  },
+  "hobby.word_puzzle": {
+    "when": "Does crosswords, sudoku, word games or other puzzles on paper or the phone, for fun or every day.",
+    "after": [
+      "hobby.other_game"
+    ],
+    "feel": 0,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "Pen or pencil?",
+        "tone": "playful",
+        "other": "I thought so. It tells me a lot about you."
+      },
+      {
+        "say": "Ten minutes where the only problem has an answer. I see why you'd want that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave it an hour when it won't come. The rest of your head carries on without you.",
+        "why": "It's why people shout the answer over the dishes."
+      },
+      {
+        "say": "Do you look things up, or is that cheating?",
+        "tone": "playful",
+        "other": "Your puzzle, your rules. I won't report it."
+      },
+      {
+        "say": "Ask me one and I'll get it wrong with confidence.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's always one word only puzzle people know. It's usually a bird.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd be all right at the numbers. The clever clues would finish me.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's always the short ones that hurt. Three boxes, and nothing fits.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is it a race with somebody, or only against yourself?",
+        "tone": "warm",
+        "other": "Good. A thing like that needs a bit of pride in it."
+      },
+      {
+        "say": "I like a habit like that. It tells you what kind of morning you're having.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whoever made that spent a whole day on it, just to annoy you nicely.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.how_better": {
+    "when": "Asks how to get better at a hobby, a craft, a sport or an instrument, or for a tip about how to do it.",
+    "after": [
+      "hobby.learning",
+      "hobby.slow",
+      "hobby.started"
+    ],
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "A little every day beats a lot on Sunday.",
+        "why": "You forget less in between. It's how I've seen every recruit get good."
+      },
+      {
+        "say": "Do it slower than you think you need to. Speed turns up by itself.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What part of it goes wrong most?",
+        "tone": "blunt",
+        "other": "Then do only that for a week. Leave the rest alone."
+      },
+      {
+        "say": "Watch somebody good do it, and only look at one thing.",
+        "tone": "dry",
+        "why": "Look at all of it and you see nothing. Pick the hands, or the feet."
+      },
+      {
+        "say": "Get somebody to watch you. They'll see in a minute what you've missed for months.",
+        "tone": "warm"
+      },
+      {
+        "say": "Steal from people who are better than you. Carefully, and a lot.",
+        "tone": "playful"
+      },
+      {
+        "say": "Finish more of them. The tenth one teaches you what the first couldn't.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I don't know your craft. With crews, it's small steps and honest debriefs.",
+        "tone": "dry",
+        "why": "What went right, what didn't, what we try next. Five minutes, then supper."
+      },
+      {
+        "say": "Which do you practice, the bits you like or the bits you're bad at?",
+        "tone": "playful",
+        "other": "You already know what I'm going to say, then."
+      },
+      {
+        "say": "Record it or keep it, and look again in a month. You'll spot it yourself.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask whoever teaches it near you for one lesson. Just one, with your questions ready.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.teach": {
+    "when": "Teaches somebody their hobby, a game, a sport or an instrument, or runs a class or a club.",
+    "after": [
+      "hobby.play_sport",
+      "hobby.tabletop"
+    ],
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "How are they doing?",
+        "tone": "warm",
+        "other": "They'll remember who showed them, whatever happens."
+      },
+      {
+        "say": "You find out how much you know when somebody asks you why.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let them get it wrong a few times before you help. It's hard to watch, I know.",
+        "why": "If I say it, they nod. If they find it, they keep it."
+      },
+      {
+        "say": "I've trained people. The day they argue with you about it is a good day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do they listen?",
+        "tone": "playful",
+        "yes": "Enjoy it. It doesn't last.",
+        "no": "They do, they just don't let you see.",
+        "other": "Some of it goes in. It comes out a year later."
+      },
+      {
+        "say": "That's a kind thing to spend your time on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't let them win. Not for the first month, anyway.",
+        "tone": "playful"
+      },
+      {
+        "say": "It takes more patience than doing it yourself. I know that much.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who taught you?",
+        "tone": "warm",
+        "other": "So it goes one further down the line. I like that."
+      },
+      {
+        "say": "Keep it short, and stop while they're still laughing.",
+        "tone": "warm",
+        "why": "They come back for the laugh. The rest you can sneak in."
+      },
+      {
+        "say": "They'll be better than you one day, and you'll pretend to mind.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "hobby.theater": {
+    "when": "Acts, rehearses, learns lines, or helps backstage in a play, a musical or a drama club.",
+    "after": [
+      "hobby.gig_soon"
+    ],
+    "feel": 1,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "What's your favorite bit of it?",
+        "tone": "warm",
+        "other": "I'd wait for that one, then."
+      },
+      {
+        "say": "Say the lines while you wash up. They stick better with your hands busy.",
+        "tone": "warm",
+        "why": "On stage your hands are busy too, and your head's halfway elsewhere."
+      },
+      {
+        "say": "A room full of people pretending on purpose. It sounds like a good evening.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it a funny one or a sad one?",
+        "tone": "warm",
+        "other": "Good. I hope they cough in all the right places."
+      },
+      {
+        "say": "The ones backstage run the whole thing. I've always suspected it.",
+        "tone": "playful"
+      },
+      {
+        "say": "My whole job's acting. I sound calm for a living.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you get on with the rest of them?",
+        "tone": "dry",
+        "yes": "Then it'll show from the seats.",
+        "no": "Use it. Just not in the love scene.",
+        "other": "It always settles by opening night, or it doesn't."
+      },
+      {
+        "say": "When somebody forgets a line, say anything. Only the cast knows.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I like that you do this. I wouldn't have guessed it from the way you shoot.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "playful"
+      },
+      {
+        "say": "It always looks hopeless two weeks before. Then there's a night when it isn't.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.outing": {
+    "when": "Is going to or is at a concert, a play, a museum or a show as one of the audience, or has just been.",
+    "after": [
+      "hobby.listening",
+      "hobby.match_on"
+    ],
+    "feel": 1,
+    "wants": [
+      "told",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Good seats?",
+        "tone": "playful",
+        "yes": "Then don't let anyone swap with you.",
+        "no": "You'll hear it all the same, over somebody's hat.",
+        "other": "It's the being there, mostly."
+      },
+      {
+        "say": "What are you hoping for?",
+        "tone": "warm",
+        "other": "I hope you get exactly that."
+      },
+      {
+        "say": "Put the phone away for one bit of it. Just one.",
+        "tone": "warm",
+        "why": "You'll never watch the recording. The bit you didn't film is the one you keep."
+      },
+      {
+        "say": "I like the minute before, when it goes quiet and nothing's gone wrong yet.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who did you take along?",
+        "tone": "warm",
+        "other": "Good choice. You need somebody to argue with on the way home."
+      },
+      {
+        "say": "Lovely. Tell me one thing from it that I'd never guess.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crowds are never there for the same thing. I'd like to try one that is.",
+        "tone": "dry"
+      },
+      {
+        "say": "All I get is the radio version of everything. Yours sounds better.",
+        "tone": "dry"
+      },
+      {
+        "say": "You don't get that through a screen, I'm told. All those people holding still at once.",
+        "tone": "warm"
+      },
+      {
+        "say": "That beats another evening in. I'm glad.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.fan_sad": {
+    "when": "Has sad news as a fan: their band split, an artist or a player they love stopped, left or let them down.",
+    "after": [
+      "hobby.listening",
+      "hobby.your_music"
+    ],
+    "feel": -1,
+    "wants": [
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "That's a real loss. You don't have to have met people to miss them.",
+        "tone": "warm",
+        "why": "They were in your kitchen for years, in a way."
+      },
+      {
+        "say": "How long have you followed them?",
+        "tone": "warm",
+        "other": "That's a lot of evenings. No wonder it stings."
+      },
+      {
+        "say": "I'm sorry. That's a rotten thing to read on an ordinary day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Play the first one you ever loved by them. Loudly.",
+        "tone": "warm"
+      },
+      {
+        "say": "They don't owe anyone another one. It still hurts, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you ever get to see them?",
+        "tone": "warm",
+        "yes": "Then you've got that. I'd keep it somewhere safe.",
+        "no": "That's the part I'd be sad about, too.",
+        "other": "It counts, however close you got."
+      },
+      {
+        "say": "It won't be the same to you now, and that takes a while.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there anyone who'd get it, if you told them?",
+        "tone": "warm",
+        "yes": "Tell them tonight. It's better with two.",
+        "no": "Well, you told me. I'm listening.",
+        "other": "Try one. People surprise you."
+      },
+      {
+        "say": "The old ones are all still there, at least. It doesn't undo those.",
+        "tone": "warm"
+      },
+      {
+        "say": "I don't know them, but I can tell you did. What were they like at their best?",
+        "tone": "warm",
+        "other": "I see. Yes, I'd have followed that too."
+      }
+    ]
+  },
+  "hobby.which_one": {
+    "when": "Cannot choose between two or more instruments, hobbies or pieces of gear to start with or buy for one.",
+    "after": [
+      "hobby.need_hobby",
+      "hobby.started",
+      "hobby.costs"
+    ],
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Which one did you say first? I'd go with that.",
+        "tone": "dry",
+        "other": "Then that's your answer. The others are there to be polite."
+      },
+      {
+        "say": "The one you can do on a bad day, alone, in bad weather.",
+        "why": "Those are most of the days. The other kind you'd do twice a year."
+      },
+      {
+        "say": "Whichever's less trouble to begin. You can always change your mind.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Can you try both before you pay for anything?",
+        "tone": "warm",
+        "yes": "Do that. Your hands will know in an hour.",
+        "no": "Then start with the one that's easier to sell on.",
+        "other": "Ask around. There's always one gathering dust somewhere near."
+      },
+      {
+        "say": "Where would you do it?",
+        "tone": "dry",
+        "other": "Then pick the one that fits there. The neighbors get a vote, too."
+      },
+      {
+        "say": "Toss a coin, and notice which side you hope for.",
+        "tone": "playful",
+        "why": "The coin doesn't know anything. You do, once it's in the air."
+      },
+      {
+        "say": "If you don't know, the cheaper one. You can be wrong for less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I can't pick it for you, but I'd hate to see you pick neither.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask what you'd still like about it in February, when it's dull.",
+        "tone": "dry"
+      },
+      {
+        "say": "Go with whichever one you'd be sad about if it sold out.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.gear_broke": {
+    "when": "Something they need for their hobby or sport broke, got lost or stopped working: a string, a camera, a racket, a machine.",
+    "after": [
+      "hobby.plays",
+      "hobby.photo",
+      "hobby.costs"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "It never breaks on a day you weren't using it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Can it be fixed?",
+        "tone": "warm",
+        "yes": "Good. Then it's only a wait.",
+        "no": "Then I'm sorry. You get used to a thing.",
+        "other": "Ask somebody who repairs them before you bin it."
+      },
+      {
+        "say": "That's a pain. You had plans for that.",
+        "tone": "warm"
+      },
+      {
+        "say": "How long had you had it?",
+        "tone": "warm",
+        "other": "Then it did its share. It's still annoying."
+      },
+      {
+        "say": "Ask around before you buy. There's one in somebody's attic, I'd put Credits on it.",
+        "tone": "dry"
+      },
+      {
+        "say": "My engineers would tell you it was making a noise before. It always was.",
+        "tone": "playful"
+      },
+      {
+        "say": "Borrow one this week, so you don't get out of the habit.",
+        "tone": "blunt",
+        "why": "It's easy to stop for a repair and never start again."
+      },
+      {
+        "say": "I've had guns jam at better moments than that.",
+        "tone": "dry"
+      },
+      {
+        "say": "You'll be fond of the next one too. Not yet, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Were you in the middle of something?",
+        "yes": "Of course you were. They wait for that.",
+        "no": "That's something, at least.",
+        "other": "Bad timing, whichever it was."
+      }
+    ]
+  },
+  "hobby.watch_with": {
+    "when": "Complains or laughs about somebody they watch films, shows or games with: they talk, fall asleep, pick badly, or skip ahead.",
+    "after": [
+      "hobby.film_good",
+      "hobby.binge"
+    ],
+    "feel": 0,
+    "wants": [
+      "groan",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Do you stop it and explain, or let them suffer?",
+        "tone": "playful",
+        "other": "That's fair. It's their own fault either way."
+      },
+      {
+        "say": "Every couch has one. On my deck it's {soldier}.",
+        "tone": "playful"
+      },
+      {
+        "say": "You'd miss it if they stopped. Maybe not tonight.",
+        "tone": "warm"
+      },
+      {
+        "say": "Seat them at the far end, with the food. It keeps the mouth busy.",
+        "tone": "dry"
+      },
+      {
+        "say": "I think half the fun's being annoyed at the same person every week.",
+        "tone": "warm"
+      },
+      {
+        "say": "Have you told them?",
+        "tone": "dry",
+        "yes": "And it made no difference. I can hear that from here.",
+        "no": "Start with something thrown. A cushion, say.",
+        "other": "They probably know. They probably like it."
+      },
+      {
+        "say": "That's grounds for a separate screen. Not a separate house, yet.",
+        "tone": "playful"
+      },
+      {
+        "say": "Make them pick next time, then do it back to them.",
+        "tone": "playful"
+      },
+      {
+        "say": "Whose turn is it to choose next?",
+        "tone": "dry",
+        "other": "Then plan your revenge accordingly."
+      },
+      {
+        "say": "My crew has a rule. One question per film, and it can't be who's that.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd still take that over watching it alone.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.film_gripe": {
+    "when": "Says something about films, shows or actors in general: they are all remakes now, too long, or used to be better.",
+    "after": [
+      "hobby.film_bad",
+      "hobby.your_film"
+    ],
+    "feel": 0,
+    "wants": [
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "They'd say they make what people watch. I'd say people watch what's there.",
+        "tone": "dry"
+      },
+      {
+        "say": "When was the last one you thought was worth it?",
+        "tone": "warm",
+        "other": "Good. So they still can, when they try."
+      },
+      {
+        "say": "Old ones look better because the bad ones got thrown out.",
+        "tone": "dry",
+        "why": "Nobody kept the rubbish from back then. There was plenty."
+      },
+      {
+        "say": "You should've been in the room when they decided that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Two hours is plenty. My whole job fits in less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd watch the one you'd make instead.",
+        "tone": "warm"
+      },
+      {
+        "say": "The small ones are still out there. They just don't shout about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I can't argue. I see them one wall away and a week late.",
+        "tone": "dry"
+      },
+      {
+        "say": "If they gave you a year and the money, what would you make?",
+        "tone": "playful",
+        "other": "I'd buy a ticket. I'd complain on the way out, but I'd buy one."
+      },
+      {
+        "say": "That's been said every year since there were two films. You might still be right.",
+        "tone": "playful"
+      },
+      {
+        "say": "And you still watch them. I like that about people.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.no_tickets": {
+    "when": "Cannot get to a concert, show or match they wanted: sold out, too dear, too far, or they have to miss it.",
+    "after": [
+      "hobby.outing",
+      "hobby.fan_sad"
+    ],
+    "feel": -1,
+    "wants": [
+      "loss",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Argh. I'm sorry. You were ready for that one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Look again the day before, if it's the seats. People get ill.",
+        "why": "Half of a sold-out room is people who forgot they bought one."
+      },
+      {
+        "say": "That's a shame. You'd have been good company in that crowd.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there another date you could get to?",
+        "yes": "Then set an alarm and be rude about it.",
+        "no": "Then I'm sorry. That's the whole of it gone.",
+        "other": "Keep half an eye open. They add dates when they sell out."
+      },
+      {
+        "say": "Play it all at home that night, loud, with the lights down. Same songs, shorter line.",
+        "tone": "playful"
+      },
+      {
+        "say": "Who were you going to go with?",
+        "tone": "warm",
+        "other": "Do something else with them that night, then. Don't just sit there being sad."
+      },
+      {
+        "say": "I've watched people get turned back at a ramp. It's a horrible feeling.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't pay a stranger three times the price. That's how you end up with no seat.",
+        "tone": "blunt"
+      },
+      {
+        "say": "How long have you wanted to see them?",
+        "tone": "warm",
+        "other": "Then it isn't over. You'll get there one of these times."
+      },
+      {
+        "say": "Be cross for a bit. You wanted it and you can't have it.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "hobby.wish_learn": {
+    "when": "Wishes they could play, draw, dance or do some such thing, or says they always wanted to learn it and has not begun.",
+    "after": [
+      "hobby.plays",
+      "hobby.your_instrument"
+    ],
+    "feel": 0,
+    "wants": [
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "What's stopped you so far?",
+        "tone": "dry",
+        "other": "That's smaller than it looks from there. Try going round it once."
+      },
+      {
+        "say": "You could be bad at it by next week. That's how it begins.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there one you can borrow?",
+        "yes": "Then borrow it for a month and see.",
+        "no": "Ask around. They gather dust in people's closets.",
+        "other": "Have a look this week. Nothing more than a look."
+      },
+      {
+        "say": "I'd like to see that. Well, hear about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "One lesson. Don't sign up for anything, just go once.",
+        "tone": "blunt",
+        "why": "Once is easy to say yes to. And then you know."
+      },
+      {
+        "say": "Who made you want to?",
+        "tone": "warm",
+        "other": "Do they know that? They'd like to."
+      },
+      {
+        "say": "It's been on your mind a while, then. I'd listen to that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing in that sounds closed to me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everyone who can do it was you, some time back.",
+        "tone": "dry"
+      },
+      {
+        "say": "Me too, as it happens. You go first and tell me how it is.",
+        "tone": "playful"
+      },
+      {
+        "say": "Put a day on it. Wishing's comfortable, that's the trouble.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "hobby.your_art": {
+    "when": "Asks the commander whether they draw, paint, write, collect or make things, or like art.",
+    "after": [
+      "hobby.draw",
+      "hobby.writing",
+      "hobby.collect",
+      "hobby.photo"
+    ],
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Maps and arrows. They're accurate and nobody's asked to frame one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Reports. Now and then a good sentence gets in by accident.",
+        "tone": "dry"
+      },
+      {
+        "say": "No, but I like knowing people who do.",
+        "tone": "warm",
+        "why": "They notice things. I tell them where I've been and they ask what color it was."
+      },
+      {
+        "say": "I keep names for ships I'll never have. Does that count?",
+        "tone": "playful",
+        "yes": "Then I'm a collector. I'll tell the crew.",
+        "no": "I thought not. It's a good list, though.",
+        "other": "I'll put it down as a maybe."
+      },
+      {
+        "say": "My crew painted something on the inside of the hatch. I had no part in it, officially.",
+        "tone": "playful"
+      },
+      {
+        "say": "One small thing, over and over, till it was right. That'd be me.",
+        "tone": "dry",
+        "why": "I'm like that with landings."
+      },
+      {
+        "say": "Not really. I like looking at what's out the window, and that's already been made.",
+        "tone": "warm"
+      },
+      {
+        "say": "Plans are the only thing I make. They rarely survive being looked at.",
+        "tone": "dry"
+      },
+      {
+        "say": "Hard to say. I think I'd be slow at it, and very annoying.",
+        "tone": "playful"
+      },
+      {
+        "say": "A bit of everything I'm told about, kept in my head. You'd be surprised what's in there.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "hobby.art_stolen": {
+    "when": "Somebody copied, took or reposted something they made without asking or without naming them.",
+    "after": [
+      "hobby.show_work",
+      "hobby.no_one_saw"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "That's theft with good manners. I'd be livid.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Do you have the first version, with a date on it?",
+        "tone": "dry",
+        "yes": "Good. Keep it somewhere safe, and then write to them.",
+        "no": "Look for an old message or a photo. There's usually something.",
+        "other": "Dig a bit. It's worth having before you say anything."
+      },
+      {
+        "say": "Write to them once, short and polite. Ask for your name on it or ask them to take it down.",
+        "why": "Most give in when they see you've noticed. They were counting on you not noticing."
+      },
+      {
+        "say": "They can take that one. They can't make your next one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell the place it's posted, too. They've got a form for it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'm sorry. You put the hours in and they put their name on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did they know it was yours?",
+        "tone": "dry",
+        "yes": "Then they can't say they forgot.",
+        "no": "Then start gently. It might be quickly fixed.",
+        "other": "Ask as if they didn't. It costs you nothing."
+      },
+      {
+        "say": "Don't stop putting things out because of that one.",
+        "tone": "warm"
+      },
+      {
+        "say": "So they liked it enough to lie about it. Poor sort of praise, that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Your friends know whose it is. Let a few of them say so.",
+        "tone": "warm"
+      }
+    ]
+  }
+}

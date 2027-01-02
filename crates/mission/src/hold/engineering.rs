@@ -96,6 +96,10 @@ impl Hold {
         }
         self.trip.map_or(0., |until| (until - self.t).clamp(0., 30.))
     }
+    /// What is left of the machine: two is all of it.
+    pub(crate) fn progress(&self) -> f64 {
+        2. * self.machine / self.core_full()
+    }
     pub(crate) const fn machine_lost(&self) -> bool {
         self.machine <= 0.
     }

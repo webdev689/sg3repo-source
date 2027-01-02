@@ -334,8 +334,11 @@ impl Squad {
         mate.evacuate = lift;
         mate.focus = None;
         mate.mind.forget();
-        let slot = mate.slot;
-        self.say(run.t, slot, what);
+        let helper = mate.slot;
+        if let Some(wits) = &mut self.wits[helper as usize] {
+            wits.told(slot);
+        }
+        self.say(run.t, helper, what);
         run.sound("comm");
     }
 }

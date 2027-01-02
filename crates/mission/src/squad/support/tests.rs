@@ -206,6 +206,7 @@ fn guest_strike(nest_z: f64) -> (Run, Input) {
         soldiers: Vec::new(),
         worlds: Default::default(),
         cargo: None,
+        minds: Default::default(),
     };
     let mut run = Run::company(land, operation, &manifest, 7).unwrap();
     run.host.clear();
@@ -239,6 +240,7 @@ fn an_ai_commander_calls_their_own_strike_and_nobody_elses() {
             soldiers: vec![Default::default(), soldier],
             worlds: Default::default(),
             cargo: None,
+            minds: Default::default(),
         };
         let mut run = Run::company(land, operation, &manifest, 7).unwrap();
         run.host.clear();

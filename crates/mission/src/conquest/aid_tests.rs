@@ -231,6 +231,7 @@ fn company_of(soldiers: Vec<Soldier>) -> Run {
         mates: Vec::new(),
         soldiers,
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     Run::company(land, operation, &manifest, 7).expect("a Company")
 }

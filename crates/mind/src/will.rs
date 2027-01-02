@@ -12,20 +12,19 @@ pub struct Choice {
 }
 
 impl Mind {
-    /// The act it thinks best, of those it may do. It likes to find out what it does not know, but only where the
-    /// safest thing it can do is safe, and it stays at what it is doing where there is little in it.
+    /// The act it thinks best, of those it may do and how it leans to each: to what it is at already, or to what the
+    /// others are about. It likes to find out what it does not know, but only where the safest thing it can do is safe.
     #[must_use]
-    pub fn choose(&self, nature: &Nature, cues: &[u16], may: &[u16], now: Option<u16>) -> Option<Choice> {
-        let guesses: Vec<(u16, Guess)> = may.iter().map(|&act| (act, self.expect(nature, cues, act))).collect();
-        let fear = guesses.iter().map(|(_, guess)| guess.worth[HARM]).fold(1., |a, b| if b < a { b } else { a });
+    pub fn choose(&self, nature: &Nature, cues: &[u16], may: &[(u16, f64)]) -> Option<Choice> {
+        let guesses: Vec<(f64, u16, Guess)> =
+            may.iter().map(|&(act, lean)| (lean, act, self.expect(nature, cues, act))).collect();
+        let fear = guesses.iter().map(|(.., guess)| guess.worth[HARM]).fold(1., |a, b| if b < a { b } else { a });
         let calm = (1. - fear).clamp(0., 1.);
-        let score = |act: u16, guess: &Guess| {
-            weigh(&nature.needs, &guess.worth)
-                + nature.wonder * calm * roots::sqrt(guess.doubt)
-                + if Some(act) == now { nature.habit } else { 0. }
+        let score = |lean: f64, guess: &Guess| {
+            lean + weigh(&nature.needs, &guess.worth) + nature.wonder * calm * roots::sqrt(guess.doubt)
         };
         let mut rows: Vec<(f64, u16, Guess)> =
-            guesses.into_iter().map(|(act, guess)| (score(act, &guess), act, guess)).collect();
+            guesses.into_iter().map(|(lean, act, guess)| (score(lean, &guess), act, guess)).collect();
         // Of two as good, the one it was offered first.
         rows.sort_by(|a, b| b.0.total_cmp(&a.0));
         let &(_, act, guess) = rows.first()?;

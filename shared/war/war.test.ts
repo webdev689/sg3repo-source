@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { LIVE } from '../minds/live.ts';
 import { hasGround, planetOf, REGIONS } from './galaxy.ts';
 import {
   begin,
@@ -268,4 +269,34 @@ test('a year nobody plays leaves every faction its land and the Lattice at bay',
     for (const faction of FACTIONS) assert.ok(held.get(faction)! >= 12, `${faction} has ${held.get(faction)}`);
     assert.ok(held.get('Lattice')! <= 164 * 0.4, `the Lattice has ${held.get('Lattice')}`);
   }
+});
+
+test('where the Lattice does well it comes for more often, no more in all, and only once it is let', (context) => {
+  context.after(() => {
+    LIVE.lattice = false;
+  });
+  const liked = new Set(REGIONS.filter((_region, index) => index % 2));
+  const favours = Object.fromEntries(REGIONS.map((region) => [region, liked.has(region) ? 2 : 0.5]));
+  const play = (war: War) => {
+    const opened = new Set<string>();
+    for (let hour = 0; hour < 24 * 60; hour++) {
+      for (const front of war.fronts.filter(fronts.incursion))
+        if (planetOf(front.region)!.id !== war.axis?.planet) opened.add(front.region + ' ' + front.opened);
+      war = step(war, war.hour + 1);
+    }
+    return { war, opened: [...opened].map((one) => one.split(' ')[0]!) };
+  };
+  const wars = Array.from({ length: 12 }, (_war, index) => begin(START + index * 1009));
+  const plain = wars.map(play);
+  for (const [index, war] of wars.slice(0, 2).entries()) {
+    const { favours: kept, ...rest } = play({ ...war, favours }).war;
+    assert.deepEqual([rest, kept], [plain[index]!.war, favours], 'to the bit');
+  }
+  LIVE.lattice = true;
+  assert.deepEqual(play(wars[0]!), plain[0], 'nor does it do anything where it has learned nothing');
+  const led = wars.map((war) => play({ ...war, favours }));
+  const all = (games: typeof plain) => games.flatMap(({ opened }) => opened);
+  const share = (games: typeof plain) => all(games).filter((region) => liked.has(region)).length / all(games).length;
+  assert.ok(share(led) > share(plain) + 0.1, [share(led), share(plain)].join());
+  assert.ok(Math.abs(all(led).length / all(plain).length - 1) < 0.15, [all(led).length, all(plain).length].join());
 });

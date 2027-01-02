@@ -64,6 +64,7 @@ fn mission(seed: u32, fitted: bool) -> Run {
             mates,
             soldiers: vec![Soldier::default(); 3],
             worlds: Worlds::default(),
+            minds: Default::default(),
         },
         seed,
     )

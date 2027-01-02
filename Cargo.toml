@@ -52,5 +52,7 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.company]
 opt-level = 1
+[profile.dev.package.mind]
+opt-level = 1
 [profile.dev.package.room]
 opt-level = 1

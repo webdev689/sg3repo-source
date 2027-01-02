@@ -1,6 +1,8 @@
 import { makeGround } from '#ground';
 import { DurableObject } from 'cloudflare:workers';
+import mind from '../../generated/wasm/mind.wasm';
 import room from '../../generated/wasm/room.wasm';
+import { useMinds } from '../../shared/minds/door.ts';
 import { realClock } from '../../shared/rooms/clock.ts';
 import { openCompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import type { RadioMission } from '../../shared/rooms/radioMission.ts';
@@ -26,6 +28,8 @@ import { type MissionDoor, openMissionDoor } from './mission.ts';
 import { accountReply, MissionOrders } from './missionOrders.ts';
 import type { Arrived } from './missionWords.ts';
 import type { Env } from './worker.ts';
+
+useMinds(mind);
 
 /** How long a player may be away from a mission of their own, milliseconds. */
 const SOLO_AWAY_MS = 600_000;

@@ -6,7 +6,7 @@ import { rollTraits, tuningOf } from '../../shared/crew/weaponKit.ts';
 import { openingRecruit, standardRoll } from '../../shared/crew/recruitRoster.ts';
 import { trainingSlots } from '../../shared/crew/serviceRank.ts';
 import { crewLabel, crewRow, fieldRecord, starfarerRecord } from '../../shared/crew/starfarer.ts';
-import { assignIssue, checkedIssue, type Issue } from './missionIssue.ts';
+import { assignIssue, assignLife, checkedIssue, checkedLife, type Issue } from './missionIssue.ts';
 import { PADS, type Soldier } from '../../shared/rooms/rally.ts';
 
 const roles = {
@@ -104,6 +104,8 @@ export function reliefOf(value: unknown): Soldier[] {
       },
     };
     if (issue) assignIssue(soldier, issue);
+    const life = 'life' in entry && checkedLife(entry.life);
+    if (life) assignLife(soldier, life);
     reserves.push(soldier);
     seen.add(id);
     if (reserves.length === PADS - 1) break;

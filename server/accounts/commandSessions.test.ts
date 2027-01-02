@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PILOT_LIMIT, POPULATION } from '../../shared/commanders.ts';
+import { LIVE } from '../../shared/minds/live.ts';
 import { begin } from '../../shared/war/war.ts';
 import {
   advance,
@@ -180,6 +181,33 @@ test('retirees keep their careers and stop flying, while founding pilots and liv
   assert.ok(retained.length > 0 && retained.length < 50);
   advance(rows, hour + 1, begin(hour).fronts, new Set());
   assert.ok(retained.every((row) => row.order === 'Retired' && row.sorties === 250 && row.retired === hour));
+});
+
+test('once the owner lets careers end for everybody, founders leave by the rule of later arrivals', (context) => {
+  const rows = startWatch();
+  introduce(rows, first, complete);
+  for (const row of rows) Object.assign(row, { sorties: 250, order: 'Off duty' });
+  const leaving = (ageing: boolean, hour: number, all = structuredClone(rows)) => {
+    LIVE.ageing = ageing;
+    attendance(all, hour, new Set(), []);
+    return all.flatMap((row, id) => (row.retired === undefined ? [] : [id]));
+  };
+  context.after(() => {
+    LIVE.ageing = false;
+  });
+  const late = first + 24 * 560;
+  const before = leaving(false, late);
+  assert.ok(before.length > 0 && before.every((id) => id >= POPULATION));
+  const all = leaving(true, late);
+  assert.deepEqual(
+    all.filter((id) => id >= POPULATION),
+    before,
+    'nobody else is asked to go',
+  );
+  const founders = all.length - before.length;
+  assert.ok(founders > 0 && founders < POPULATION / 20, String(founders));
+  assert.deepEqual(leaving(true, first + 24 * 179), [], 'nobody before half a year');
+  assert.deepEqual(leaving(true, late, startWatch()), [], 'nor where nobody knows when they began');
 });
 
 test('the last intake commits exactly once across workers and can fly from a clean starter kit', async () => {

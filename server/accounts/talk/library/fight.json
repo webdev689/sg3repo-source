@@ -1,0 +1,4545 @@
+{
+  "fight.bulwark_how": {
+    "when": "Asks how to beat or kill a Bulwark, or where its weak spot is.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Two amber shoulders first, then the core in the middle. Anything else you hit is wasted.",
+        "tone": "dry",
+        "why": "The core stays shut until both shoulders are gone. I don't make the rules, it does."
+      },
+      {
+        "say": "Shoulders, then core. In that order, every time.",
+        "tone": "blunt",
+        "why": "Shoot the core early and you only make noise."
+      },
+      "Break one amber shoulder, then the other. The core opens after that, and you finish it there.",
+      {
+        "say": "Amber shoulders first, core last. Let it charge a wall, and shoot while it's stuck there.",
+        "why": "Cover stops the charge dead. That's the longest it'll hold still for you."
+      },
+      {
+        "say": "It can be hurt in three places. Left shoulder, right shoulder, and then the core.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bullets, not grenades. Both amber shoulders, and the core once they're broken.",
+        "why": "Blasts do nothing to a Bulwark. Keep those for whatever is standing around it."
+      },
+      {
+        "say": "Dodge a swing, shoot an amber shoulder, dodge again. Once both are gone, the core.",
+        "tone": "warm"
+      },
+      {
+        "say": "{soldier} calls it opening a jar. Two lids on the shoulders, then the core inside.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everybody on the same amber shoulder, then the other, then the core. Are you alone for this?",
+        "yes": "Then it's slower, not different. Keep cover beside you and never stand in the open to shoot.",
+        "no": "Good. Let it chase one of you. The rest shoot the side it turns away.",
+        "other": "Either way, one shoulder at a time. Splitting your fire only gives it longer."
+      },
+      {
+        "say": "Look for the amber. When both shoulders are broken, wait a breath before you shoot the core.",
+        "why": "For about a second after a break it shrugs most of it off. Then it stops shrugging."
+      },
+      {
+        "say": "Don't waste a round on the plates. Amber shoulders, one after the other, then the core.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Think of two locks and a door. The amber shoulders are the locks, the core's behind the door.",
+        "tone": "playful",
+        "why": "It sounds silly until you're tired and shooting at the door."
+      }
+    ]
+  },
+  "fight.bulwark_nothing": {
+    "when": "Says their shots do nothing to a Bulwark or bounce off it, or asks why it takes no damage.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "That's the shell. Until both amber shoulders are broken, everything else on it is just wall.",
+        "why": "Everything else on it is plate. Good aim at the wrong place still counts as nothing."
+      },
+      {
+        "say": "You're shooting the part that doesn't mind. Go for the shoulders, both of them, then the core.",
+        "tone": "dry"
+      },
+      "Nothing wrong with your gun. That armor stops everything except a hit on a glowing shoulder.",
+      {
+        "say": "Both shoulders have to go before the core takes anything. Hit the amber, not the plates.",
+        "tone": "blunt",
+        "why": "The middle looks like the weak spot, so everybody shoots there first. It isn't open yet."
+      },
+      {
+        "say": "Everybody does that once. Aim for the amber on its shoulders and watch it change its mind.",
+        "tone": "warm"
+      },
+      "Rounds on the plates just spark. Amber shoulders first, one after the other, then the core.",
+      {
+        "say": "It's a door with two locks. You've been knocking on the door.",
+        "tone": "playful",
+        "why": "The locks are the shoulders. Break both and the core opens up."
+      },
+      {
+        "say": "Is there still amber on either shoulder?",
+        "yes": "Then that's your target. The core won't take a scratch while one of them is left.",
+        "no": "Then the core is open. Give it a second after the break, and pour it in.",
+        "other": "Look for the glow. As long as one shoulder has it, the core stays shut."
+      },
+      {
+        "say": "Sadly it's built like that. Two weak shoulders, one weak core, and the rest shrugs.",
+        "tone": "dry"
+      },
+      {
+        "say": "Hold your fire until you can see amber. You'll use a tenth of the ammo.",
+        "why": "A shot at the plates costs the same as a shot that counts."
+      },
+      "Half the crews I know started the same way. Shoulders first, and suddenly the gun works."
+    ]
+  },
+  "fight.bulwark_dodge": {
+    "when": "Asks how to avoid a Bulwark's attacks, or complains that it keeps hitting or knocking them about.",
+    "feel": -1,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Watch where it points itself. Once it commits it can't turn, so step out of the line.",
+        "why": "Its warning locks before the hit. After that the danger stays where it was drawn."
+      },
+      {
+        "say": "Stay more than four steps away and be ready to jump. Half of what it does can't reach you there.",
+        "tone": "dry",
+        "why": "The stomp and the throw are both for people who stand close."
+      },
+      "Put something solid between you. A charge stops at cover, and so does most of what it throws.",
+      {
+        "say": "Jump the wave, sidestep the charge, back off from the stomp.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hop over the low wave. For everything else, step sideways as soon as it winds up.",
+        "why": "Backwards keeps you in its line. Sideways takes you out of it."
+      },
+      {
+        "say": "You get about a second of warning each time. It feels like less, and it gets longer with practice.",
+        "tone": "warm"
+      },
+      {
+        "say": "Stop shooting when it winds up. Move first, then shoot while it recovers.",
+        "why": "Most people get caught finishing a magazine. I've had to say it to my own crew."
+      },
+      {
+        "say": "Do you fight it near cover?",
+        "yes": "Then stay beside it. Step behind when it winds up, and shoot when it's done.",
+        "no": "Then pull it over to some. It'll follow you that far.",
+        "other": "Find some first. A wall or a big rock turns that into a fair fight."
+      },
+      {
+        "say": "Nobody outruns it. It turns like a barge, though, so go sideways.",
+        "tone": "playful"
+      },
+      "Look at the ground, not at its face. The ground shows you where it'll land.",
+      "Keep moving around it, and keep your distance. Standing still is what it wants."
+    ]
+  },
+  "fight.bulwark_died": {
+    "when": "Tells that a Bulwark killed them or beat their squad, without asking how to beat it.",
+    "feel": -1,
+    "wants": [
+      "loss",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "It does that to people. What got you, the charge or the stomp?",
+        "tone": "dry",
+        "other": "Cover for the charge, distance for the stomp. You get about a second for either."
+      },
+      "They've flattened better squads than ours. Any shoulder you break is further than most get.",
+      {
+        "say": "Ugh, sorry. That one takes a few goes for everybody.",
+        "tone": "warm"
+      },
+      {
+        "say": "Rough. At least you've seen what it does now, and that's half of it.",
+        "tone": "blunt",
+        "why": "It has the same few attacks every time. You get a bit better at each one."
+      },
+      {
+        "say": "On the bright side, it has to live with being that ugly.",
+        "tone": "playful"
+      },
+      "No shame in it. Whole crews come home quiet after one of those.",
+      {
+        "say": "Next time let it charge into cover first. Most of the damage you take is from standing in front.",
+        "why": "A charge that hits a wall is a free few seconds on a shoulder."
+      },
+      {
+        "say": "I'd hold that against it too. It has an unfair amount of armor and no manners.",
+        "tone": "dry"
+      },
+      "Take a break before the next try. It'll still be standing there, just as ugly.",
+      "{soldier} says the first few never count. I've decided to believe that.",
+      {
+        "say": "Most people lose to it a few times before it goes down. So did we.",
+        "tone": "warm",
+        "why": "It's slow, loud and very hard to kill. Losing to it isn't a sign of anything."
+      }
+    ]
+  },
+  "fight.bulwark_two": {
+    "when": "Worries about or plans for fighting two Bulwarks at once.",
+    "after": [
+      "fight.bulwark_how",
+      "fight.bulwark_kit"
+    ],
+    "feel": 0,
+    "wants": [
+      "how",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "I've only ever met them one at a time. If that changes, one gets cover and the other gets shot.",
+        "why": "You can't watch two charges at once. A wall has to watch one for you."
+      },
+      {
+        "say": "One at a time. We hide from one and break the other.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We'd leave by the door we came in, and discuss it outside.",
+        "tone": "dry",
+        "why": "I'm not proud. A Bulwark doesn't follow far from its nest."
+      },
+      "Keep a wall between us and the far one. Everybody on the near one's shoulder until it drops.",
+      "Never had two together, and I'm not asking for it. I'd run first and plan second.",
+      {
+        "say": "Then you take the big one and I'll take the big one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Somebody keeps the second busy, and never shoots. The rest finish the first.",
+        "why": "Running in circles is a job too. It only goes wrong when that person gets greedy."
+      },
+      {
+        "say": "That's a worry you can put down. They come alone, as far as I've seen.",
+        "tone": "warm"
+      },
+      {
+        "say": "Split their attention, never our fire. Two half-broken Bulwarks hit as hard as two whole ones.",
+        "why": "Finish one and there's half as much to dodge. Hurt both and nothing changes."
+      },
+      {
+        "say": "I'd like to see somebody get them both to charge the same wall. From far away.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "fight.bulwark_adds": {
+    "when": "The small creatures get in the way of the fight with a Bulwark, or they ask whether to clear those first.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Small ones first, always. The Bulwark is slow to kill and they aren't.",
+        "why": "You can't hold an aim on a shoulder while something chews on you."
+      },
+      "Somebody has to keep them off whoever's shooting. Otherwise clear them first and take your time.",
+      {
+        "say": "Clear the small ones, then look at the big one. Repeat.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Grenades are for exactly this. They do nothing to a Bulwark and plenty to what's around it.",
+        "why": "So you lose nothing by spending them all on the little ones."
+      },
+      {
+        "say": "Is there a nest feeding them?",
+        "yes": "Then the nest goes before the Bulwark does. Otherwise you never run out of small ones.",
+        "no": "Good, then there's an end to them. Clear the lot, and take your time with the big one.",
+        "other": "Have a look for one. If it's there, that goes first."
+      },
+      {
+        "say": "You can't aim at a shoulder with something on your leg. Clear the small ones, then go back to it.",
+        "tone": "dry"
+      },
+      "Keep walking while you shoot. The little ones bunch up behind you, and that's one grenade.",
+      {
+        "say": "Get one person to do nothing but watch for the small ones. The rest can look at the shoulders.",
+        "why": "People get bitten because they were all admiring the same monster."
+      },
+      {
+        "say": "My vote goes to the ankle biters. Nobody ever wrote a song about them, and they do all the work.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_skip": {
+    "when": "Asks whether they have to fight a Bulwark at all, or can avoid, leave or run from it.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "You can leave it alone. It guards its own ground and goes back there when you're gone.",
+        "tone": "dry",
+        "why": "It's a guard, not a hunter. Stay out of its sight and it stays put."
+      },
+      "On open ground, yes, you can go around. It has to see you, and fairly close, before it cares.",
+      {
+        "say": "If there's a way round, take it. Nobody pays extra for a dead Bulwark.",
+        "tone": "blunt",
+        "why": "A Bulwark costs ammo, time and usually a revive. Spend those on the job."
+      },
+      "Sure. Keep something solid between you and don't stop to admire it.",
+      {
+        "say": "Walking away is a real plan. I've never thought less of anybody for it.",
+        "tone": "warm"
+      },
+      "Give it a wide berth and keep something between you. It won't go far from its nest.",
+      {
+        "say": "Is it standing on something you need?",
+        "yes": "Then it's shoulders first, and no hurry. You pick the moment, not it.",
+        "no": "Then let it stand there. You've better things to do.",
+        "other": "Find out first. Half the time the way round is shorter."
+      },
+      {
+        "say": "Some of my best fights are the ones we didn't have.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd go around. Every Bulwark you skip is a magazine you still have at the ring.",
+        "why": "The way out is when you want ammo, and that's usually when you've none."
+      },
+      {
+        "say": "Only the job has to get done. Nobody checks what you left standing behind you.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "fight.flicker_how": {
+    "when": "Asks how to beat a Flicker or dodge its beam.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Watch its line. Dashed means it's still following you, solid means it's about to fire. Step aside then.",
+        "why": "Move early and the line comes with you. Once it's solid it can't."
+      },
+      {
+        "say": "Wait for the line to go solid. Then one step sideways.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Most people move too soon. It tracks you until the line turns solid, so that's your moment.",
+        "tone": "dry"
+      },
+      {
+        "say": "Cover works. So does one sidestep, once its line goes solid.",
+        "why": "A straight run keeps you on the line the whole way. You'd be doing the aiming for it."
+      },
+      {
+        "say": "Shoot while it charges. You've about a second, and a few quick hits stop the shot.",
+        "why": "Three hits in one charge will do it for the common ones. The orange-barred ones take five."
+      },
+      {
+        "say": "Trust the line and it gets easier. Solid, sideways, shoot. That's the whole dance.",
+        "tone": "warm"
+      },
+      {
+        "say": "Start from far back. The beam reaches about seventeen meters, and most guns reach further.",
+        "why": "It wants a fight across a room. Give it one across a street."
+      },
+      {
+        "say": "Rudest creature here, and the most honest. It tells you exactly when it'll fire.",
+        "tone": "playful",
+        "why": "The line goes solid right before. You won't get a better warning from anything else."
+      },
+      {
+        "say": "It charges for about a second before it fires. Is there usually a wall near you?",
+        "yes": "Then duck behind it, and come out shooting when the beam stops.",
+        "no": "Then it's the sidestep. Wait for the solid line, and go.",
+        "other": "Wall or sidestep, either works. Standing there hoping doesn't."
+      },
+      "Solid line, then the shot, then it needs a moment to recover. That moment is yours.",
+      "Dodge first, shoot second. Trying both while the line is on you is how people get cooked."
+    ]
+  },
+  "fight.flicker_hit": {
+    "when": "Tells that a Flicker's beam hit or killed them.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "Classic. They always wait until you've something else to do.",
+        "tone": "dry"
+      },
+      {
+        "say": "It stings. Next time the line goes solid, step sideways and let it burn the wall.",
+        "why": "It can't follow you once the line is solid. Before that it can."
+      },
+      {
+        "say": "Do you usually see the line before it fires?",
+        "yes": "Then you're nearly there. Move when it goes solid, not before.",
+        "no": "Look for it first thing in every room. A thin dashed line, usually pointing at you.",
+        "other": "It's easy to lose in a busy room. Make it the first thing you look for."
+      },
+      {
+        "say": "Ouch. The first few always land. After that you start to feel the timing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Corners. Look before you step out, every time.",
+        "tone": "blunt",
+        "why": "The beam is already charging when you arrive. A second's look saves you half your health."
+      },
+      {
+        "say": "Happens to my crew as well. We kill the Flicker first now, and then look at the rest.",
+        "why": "A Husk has to walk over to hurt you. That thing only has to see you."
+      },
+      {
+        "say": "Somewhere a Flicker is telling its friends about this.",
+        "tone": "playful"
+      },
+      "Hate that. If anybody's left standing, patch up before you go near it again.",
+      {
+        "say": "Next one, put a few rounds in it while it charges. Enough hits and it never fires.",
+        "why": "It staggers out of the shot. Three hits for a common one, more for the bigger ones."
+      },
+      "That beam takes more than it has any right to. I don't blame you for being sour about it.",
+      {
+        "say": "In its defense, it did draw a line first.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "fight.flicker_corridor": {
+    "when": "Wants to talk about a Flicker in a narrow or long place: a corridor, a doorway, a tunnel, with no room to sidestep.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Make it fire at the doorway. Lean out, let the line go solid, step back, then go.",
+        "why": "It has to recover after every shot. That gap is your corridor."
+      },
+      {
+        "say": "Shoot down it before you walk down it. From the far end, one corner at a time.",
+        "tone": "dry"
+      },
+      {
+        "say": "One draws the beam from cover, one shoots while it charges. Swap if it picks the wrong one.",
+        "why": "It can only point at one of us. The other gets a clean shot for free."
+      },
+      {
+        "say": "Enough quick hits while it charges, and it never fires at all. A corridor makes those easy.",
+        "why": "It has as little room in there as you do."
+      },
+      {
+        "say": "Never be in the middle when the line goes solid. Be at one end or behind something.",
+        "tone": "blunt"
+      },
+      {
+        "say": "From far enough back the beam falls short. Your rifle doesn't. Start there and take your time.",
+        "why": "It reaches about seventeen meters. In a long passage that leaves you room to be rude."
+      },
+      {
+        "say": "Somebody has to be the bait. One of mine can do it while you shoot.",
+        "tone": "warm",
+        "why": "It can only aim at one of us. Somebody who chose to be that one does it better."
+      },
+      "Wait for a shot to miss, then move up one doorway. Next shot, next doorway.",
+      {
+        "say": "Long hall, one laser, nowhere to stand. Make it shoot the door frame, then go.",
+        "tone": "playful"
+      },
+      "Look for a side room first. One step of cover halfway changes everything in there."
+    ]
+  },
+  "fight.flicker_stop": {
+    "when": "Asks whether shooting a Flicker, or hitting it hard, stops its shot, or how to stun it.",
+    "after": [
+      "fight.flicker_how",
+      "fight.flicker_corridor"
+    ],
+    "feel": 0,
+    "wants": [
+      "fact",
+      "sure"
+    ],
+    "replies": [
+      {
+        "say": "Only while it's charging. Three hits in that time for a common one, five for the orange-barred ones.",
+        "why": "It only counts hits inside one charge. Start late and it gets its shot off."
+      },
+      {
+        "say": "Count hits, not damage. Three quick ones in one charge, whoever fires them.",
+        "why": "A slow heavy round is one hit to it. A burst is three."
+      },
+      {
+        "say": "If you're fast, it works. If you aren't, keep your sidestep ready.",
+        "tone": "dry"
+      },
+      "Spread the hits over two charges and they do nothing. Get them all into one.",
+      {
+        "say": "A fast gun, a full magazine, and start the moment it charges.",
+        "tone": "blunt",
+        "why": "You have about a second. Waiting for a perfect shot uses most of it."
+      },
+      {
+        "say": "Two of you can do it together. Same target, same charge, and the hits add up.",
+        "tone": "warm"
+      },
+      {
+        "say": "The common ones, yes, with three quick hits. The really big ones take a dozen, so dodge those.",
+        "why": "You won't land twelve by yourself in one charge. Cover is cheaper."
+      },
+      "All the hits have to fit inside one charge. Then stay on it while it's stunned.",
+      {
+        "say": "It hates being interrupted. Three quick hits while it charges, and it forgets the whole idea.",
+        "tone": "playful",
+        "why": "They have to land in the same charge. After that it just stands there, thinking about it."
+      },
+      {
+        "say": "Shoot until the line goes solid. If it's still up by then, stop shooting and step aside.",
+        "why": "The last moment is for moving. Being right about the third hit won't help you."
+      }
+    ]
+  },
+  "fight.skitter_how": {
+    "when": "Asks how to deal with Skitterlings, or the small fast ones that come in swarms.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Put the sights away and use your blade. Two light swings and a Skitterling's done.",
+        "why": "They come to you anyway. At that distance a swing is quicker than an aim."
+      },
+      {
+        "say": "Back up against a wall. It halves the places they can come from.",
+        "why": "They're quick, but each one is weak. What kills you is the one behind you."
+      },
+      {
+        "say": "Fast gun, short bursts, closest one first.",
+        "tone": "blunt"
+      },
+      "Walk backwards and let them line up. They run straight at you, so the aiming does itself.",
+      {
+        "say": "Don't chase them. They come to you, so have the blade ready and let them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Grenades, if they're bunched. I never think that's a waste.",
+        "why": "One grenade for eight of them is good business. Eight magazines isn't."
+      },
+      "Look up in tight places. They drop out of vents and low ceilings.",
+      {
+        "say": "They're scarier than they are strong. Almost anything kills one, so just keep firing.",
+        "tone": "warm"
+      },
+      "One you can swing at. A crowd wants a grenade, a wall at your back and somebody beside you.",
+      {
+        "say": "They crouch for most of a second before they jump. Step aside then, and hit them when they land.",
+        "why": "Once it's in the air it can't turn. So let it go past."
+      },
+      {
+        "say": "{soldier} just swings and apologizes afterwards. It works better than my way.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.grabbed": {
+    "when": "Asks how to get a creature off them, or says one grabbed them, latched on or is holding them.",
+    "feel": -1,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Jump. That breaks it, even when you've no stamina left.",
+        "why": "They can't hold on to somebody who leaves the ground. Nobody knows why, we only use it."
+      },
+      {
+        "say": "Hit jump. Then step away before it tries again.",
+        "tone": "blunt"
+      },
+      {
+        "say": "A jump shakes them loose. Or somebody else can shoot it while it's holding on.",
+        "why": "Hurting it makes it let go too. A friend with a clear shot is a fine thing."
+      },
+      {
+        "say": "Jumping. It looks silly and it works, even when you're out of stamina.",
+        "tone": "dry"
+      },
+      {
+        "say": "You get a second or so of warning before a Husk grabs. Back off when it reaches.",
+        "why": "It's slow to start. Most grabs happen to people who are reloading."
+      },
+      {
+        "say": "It feels worse than it is. Jump, take two steps back, and breathe.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anybody near you can shoot it off, too. Jumping is quicker than asking, though.",
+        "why": "Any damage can make it let go. It just depends on somebody looking your way."
+      },
+      "Don't try to shoot your way out. Jump first, and then shoot it from a distance.",
+      {
+        "say": "They're very affectionate. Jump, and they take the hint.",
+        "tone": "playful"
+      },
+      "Once you're loose it can't grab again straight away. Use that to get clear."
+    ]
+  },
+  "fight.husk_how": {
+    "when": "Asks how to fight Husks.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Distance, mostly. Everything a Husk does happens within arm's reach, except the charge.",
+        "why": "Distance is free armor. Start shooting early and keep walking back."
+      },
+      {
+        "say": "Shoot early, back up, shoot again. Don't let it pick the distance.",
+        "tone": "blunt"
+      },
+      "Middle of the body, and keep hitting. Three good swings of a blade also do it.",
+      {
+        "say": "They walk in a straight line and hate you. Use the first part.",
+        "tone": "dry",
+        "why": "Get something between you and they'll bunch up going round. Then it's one grenade."
+      },
+      "When it charges, step sideways. When it raises both arms, step back. Otherwise, shoot.",
+      {
+        "say": "One is easy. The trouble is the second one while you look at the first.",
+        "why": "At most two of them swing at you at once. Count to two, and check behind you."
+      },
+      {
+        "say": "Take the nearest and stay calm about the rest. They only win if you rush.",
+        "tone": "warm"
+      },
+      {
+        "say": "Keep shooting while you back off, and never reload with one close by.",
+        "why": "A Husk needs about a second to grab you. A reload takes longer."
+      },
+      "Any gun will do for one. A crowd wants a grenade and room to walk backwards.",
+      "Open floor and steady shooting. Don't trust a crate, they climb.",
+      {
+        "say": "Treat it like an awkward relative. Keep a table between you at all times.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.husk_charge": {
+    "when": "Says a Husk's charge, slam or swipe keeps hitting them, or asks how to avoid it.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Sideways for the charge, back for the slam. Once it starts, it can't steer.",
+        "why": "Going back keeps you on its line. In a charge it's faster than you."
+      },
+      "It goes still for about a second before the big ones. Use that second to step aside.",
+      {
+        "say": "When it stops walking, you start. Sideways.",
+        "tone": "blunt",
+        "why": "A Husk that stands still is about to do something. They never rest."
+      },
+      {
+        "say": "They look slow right up to the moment it matters. Step across it, not away from it.",
+        "tone": "dry"
+      },
+      "Keep two long steps between you and it. Most of their hits don't reach that far.",
+      {
+        "say": "You'll start to see it soon. First it's a blur, then it's a big slow arm.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whatever it's winding up, don't be in front of it when it lands. Shoot after, not during.",
+        "why": "They can't change their mind once they've started. You can."
+      },
+      "Put a crate between you. It won't stop them for long, but it ruins a good charge.",
+      {
+        "say": "Hit it hard enough and it forgets what it was doing. A shotgun up close is good at that.",
+        "why": "A spread of pellets knocks it off balance. Then it has to start over."
+      },
+      {
+        "say": "That's the only way it knows to say hello. Lean out of it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.shrike_how": {
+    "when": "Asks how to hit or beat Shrikes, the flying ones, or complains that they cannot.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Shoot it while it's aiming. It holds still for about a second, and a hit ruins its shot.",
+        "why": "That's the only time it stays put. It's your best target and its worst moment."
+      },
+      {
+        "say": "Wait for it to hover and aim, then shoot. One clean hit is often all it takes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get under something. It has to come and look for you, and then it's close.",
+        "why": "They need a clear line, same as you. A roof takes that away."
+      },
+      {
+        "say": "Look for the line it draws. Follow it up to the Shrike and shoot.",
+        "tone": "blunt"
+      },
+      "Steady rifle, and don't chase it across the sky. Wait for the hover.",
+      {
+        "say": "Put one person on the sky and the rest on the ground. That person waits until it stops to aim.",
+        "why": "Shrikes get people who are busy with something else. Somebody has to be not busy."
+      },
+      {
+        "say": "Missing them is normal at first. Wait until it lines up on you, and then it's easy.",
+        "tone": "warm"
+      },
+      {
+        "say": "Deal with them before anything else. A Husk takes time to reach you and a Shrike doesn't.",
+        "why": "It won't get bored, either. Left alone, it just keeps shooting."
+      },
+      {
+        "say": "Does it get you when you're in the open?",
+        "yes": "Then move from cover to cover, and shoot when it stops to aim.",
+        "no": "Then it's found an angle. Shift a few steps, and make it line up again.",
+        "other": "Either way, a roof or a wall buys you the second you need."
+      },
+      {
+        "say": "Let it think it has you. Then shoot it in the middle of being proud.",
+        "tone": "playful"
+      },
+      "Step aside when its line stops moving. It fires where you were."
+    ]
+  },
+  "fight.shrike_what": {
+    "when": "Asks what the flying things are, or where the shots from above come from.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "We call those Shrikes. They hover, aim for about a second, and then they shoot.",
+        "why": "You'll see a thin line before the shot. That's your warning."
+      },
+      {
+        "say": "They're Shrikes. Lattice, and about as friendly as the rest of them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Lattice with wings. The name's Shrike, and they stay away on Easy.",
+        "why": "From Normal up you can meet them. It explains a few surprised recruits."
+      },
+      "Shrikes, we call them. Very little health, if you can hit one.",
+      {
+        "say": "Flying Lattice, name of Shrike. Shoot them while they aim at you.",
+        "tone": "blunt"
+      },
+      "There are three kinds, all called Shrikes. They differ in shape and in how fast they shoot.",
+      {
+        "say": "Shrike is the word for anything that flies and shoots. Get under a roof and you've spoiled its fun.",
+        "tone": "warm"
+      },
+      {
+        "say": "Those with wings are Shrikes. If there's a thin line in the air and you're at the end, move.",
+        "why": "The line stops following you just before the shot. That's when you step."
+      },
+      {
+        "say": "Bad news with wings. The proper name is a Shrike.",
+        "tone": "playful"
+      },
+      {
+        "say": "The Lattice took all sorts, and some of it flies. Those are Shrikes.",
+        "why": "Plants, animals, people, whatever was there when the wave came. That's what we're fighting."
+      }
+    ]
+  },
+  "fight.nest_how": {
+    "when": "Asks how to destroy a nest.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "One grenade right at its foot. That's what they're for.",
+        "why": "At the foot, one frag finishes it. A few steps short, and you've only annoyed it."
+      },
+      {
+        "say": "Grenade at the base, from a distance. Then shoot what came out.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Throw from well over five steps off. It whips, and it bursts if you stand too close.",
+        "why": "You get about a second of warning before the burst. It's easier to just not be there."
+      },
+      "A strike or a grenade. Put it at the foot, and make sure nobody friendly is near.",
+      {
+        "say": "Frag at its foot, from far away. Not your sword, it takes that personally.",
+        "tone": "dry"
+      },
+      "Rounds will do it, they just take longer. A frag at its foot does it in one.",
+      {
+        "say": "Save a grenade for each nest. Rifles are for whatever comes out of it.",
+        "why": "A throw that lands short is wasted. Get close enough to put it at the foot."
+      },
+      {
+        "say": "It can't walk, so there's no rush. Stand well back and land one grenade at the base.",
+        "tone": "warm"
+      },
+      {
+        "say": "Have you any grenades left?",
+        "yes": "Then put one right against it and step back. That's the whole nest gone.",
+        "no": "Then shoot it from a good way off. It takes longer, and it can't go anywhere.",
+        "other": "One's enough. Put it at the foot of the nest, not near it."
+      },
+      "Deal with the guards quietly, then one grenade at its foot. It hatches faster once the camp is awake.",
+      {
+        "say": "The only thing down there that holds still. Throw something at it and enjoy that.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.nest_first": {
+    "when": "Asks whether to kill the nest or what comes out of it first, or says it keeps hatching more.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "The nest, as soon as you can get a grenade to it. Everything else there is a symptom.",
+        "why": "While it stands, you're emptying a boat with the hole still in it."
+      },
+      {
+        "say": "Guards close enough to bite you go first. After that, straight to the nest.",
+        "why": "You can't throw well with something on your arm."
+      },
+      {
+        "say": "Nest. They stop coming when it stops hatching.",
+        "tone": "blunt"
+      },
+      "One throws at the nest while the rest keep the crowd off. Everybody gets a turn at shouting.",
+      {
+        "say": "Go for the nest. You can't out-shoot something that doesn't get tired.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nearest nest first, then the next. Each one you break makes the other ones easier.",
+        "why": "Fewer hatching means fewer in your back while you walk over."
+      },
+      {
+        "say": "If it's calm, pick off the guards quietly. If it's loud already, go for the nest.",
+        "why": "A nest hatches early only once its camp is after somebody. Quiet keeps it slow."
+      },
+      {
+        "say": "Don't try to do both by yourself. Clear a path, throw, and get out of the way.",
+        "tone": "warm"
+      },
+      {
+        "say": "Could you reach it with a grenade from where you stand?",
+        "yes": "Then that's the move. Everything around it can wait three seconds.",
+        "no": "Then cut a way closer and nothing more. You don't need them all dead.",
+        "other": "If you're not sure, get closer. A grenade that falls short is a gift to them."
+      },
+      {
+        "say": "Shut the door first, then deal with the guests.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.ravager": {
+    "when": "Talks about the Ravager: how to fight it, or that it killed them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "Step across its rush, not back. Then watch for the second cut, it swings on the way past.",
+        "why": "People dodge the charge and relax. The blade that gets them is the one behind it."
+      },
+      {
+        "say": "Shoulders, then the core, like a Bulwark. Only this one runs.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Walls won't save you from it. It goes around cover, and it can come off a wall at you.",
+        "why": "A Bulwark stops at cover. This one treats it as a suggestion."
+      },
+      "Look at its back legs. They coil before it goes, and that's your moment to step.",
+      {
+        "say": "It rushes twice in a row. Keep moving until the second one's past, then shoot.",
+        "tone": "dry"
+      },
+      {
+        "say": "Shoot it after the second pass, when it has to recover. Before that, just move.",
+        "why": "Two rushes, then a pause. That pause is the whole fight."
+      },
+      {
+        "say": "It's the fastest of the big ones. Looking good against it isn't the goal.",
+        "tone": "warm"
+      },
+      "Two glowing shoulders first, and the core after. Use its pauses, because it won't give you long.",
+      {
+        "say": "Spread out. It can only rush one of you, and the others get its shoulders.",
+        "why": "Bunched up, one good rush catches two people. Apart, somebody's always free to shoot."
+      },
+      {
+        "say": "Quick, and it always rushes twice. Do you run from it, or step aside?",
+        "tone": "warm",
+        "other": "Running never works, it's faster than any of us. Step across it, twice, then shoot in the pause."
+      },
+      {
+        "say": "Imagine a Bulwark that's late for something. Same shoulders, less patience.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.amalgam": {
+    "when": "Talks about the Amalgamation: how to fight it, or that it killed them.",
+    "feel": 0,
+    "wants": [
+      "loss",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Keep off the marked ground and away from bodies. When the arms come, step aside.",
+        "why": "The dead ones near you are its grenades. Fight where the floor is clean."
+      },
+      {
+        "say": "Shoulders, then the core. And mind your feet the whole time.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Spread out, and leave yourself room to step. It hits under several people at once.",
+        "why": "If you stand shoulder to shoulder, you dodge into each other's patch."
+      },
+      {
+        "say": "It fights with the floor and with its reach. Keep moving, and look down more than you'd like.",
+        "tone": "dry"
+      },
+      "Its arms reach across most of a room. Distance helps less than a clear way sideways.",
+      {
+        "say": "Watch the small hands. They move one after the other before it reaches for somebody.",
+        "why": "That order is its warning. Once you've seen it, you can't miss it."
+      },
+      {
+        "say": "That one turns everybody's stomach. Take it slow, and always know your next clean spot.",
+        "tone": "warm"
+      },
+      {
+        "say": "Move the fight when the ground gets bad. There's no rule that says you finish where you started.",
+        "why": "The bad patches pile up in one place. Walking away from them costs you nothing."
+      },
+      "Two glowing shoulders and a core, same as the other big ones. The hard part is where to stand.",
+      {
+        "say": "Is it the arms that get you, or the ground?",
+        "other": "Room around you helps with both. Start in the widest bit and back away from bodies."
+      },
+      {
+        "say": "Nobody has ever said it's pretty. Shoot the glowing bits and don't shake hands.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.tyrant": {
+    "when": "Talks about the Tyrant: how to fight it, or that it killed them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "Break a shoulder, then watch who it sends at you next. That's who you shoot.",
+        "why": "It fights through the others. Every order tells you where the trouble comes from."
+      },
+      {
+        "say": "Shoulders, then the core. Thin out its friends between shots.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hanging back doesn't help. It likes to pick the soldier who's furthest away.",
+        "why": "People hide at the back and wonder why it's raining on them."
+      },
+      "When it lifts the crown, move. Something's about to come down where you stand.",
+      {
+        "say": "It's a manager with a cannon. Cut down the staff first if they get close.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get out from the middle when the barrage starts. The gaps are between its arms, not under them.",
+        "why": "The center of the pattern is the worst place to be. Everybody freezes there."
+      },
+      {
+        "say": "Meanest of the four, I think. Thin out its crowd until there's a gap, then take a shoulder.",
+        "tone": "warm"
+      },
+      {
+        "say": "Two people on the Tyrant, everybody else on the crowd. Trade when somebody runs dry.",
+        "why": "All on the boss and the crowd eats you. All on the crowd and it just sends more."
+      },
+      {
+        "say": "Are its friends what kills you, or the barrage?",
+        "other": "Move for the barrage and shoot for the friends. Doing it the other way round is how we all start."
+      },
+      "Same rule as the other big ones. Two glowing shoulders, and then the core opens.",
+      {
+        "say": "It shouts and the rest run at you. Shoot the loud one in the shoulders whenever they let you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.soldiers_how": {
+    "when": "Asks how to fight human enemy soldiers, or complains that they keep getting shot by them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Break their line of sight. You see a line from the barrel first, so step behind something.",
+        "why": "The line stays where it was drawn. If you aren't on it, they shoot the wall."
+      },
+      {
+        "say": "Cover, one shot, cover. Never stand still to admire your work.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Monsters run at you, soldiers wait for you. So you have to be the one who goes around.",
+        "why": "A soldier behind a wall is safe from the front only. Two of you make two fronts."
+      },
+      {
+        "say": "They like it when you fight from the open. Stop being kind to them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Stay behind something and all shoot the same one. Three half-hurt soldiers shoot like three healthy ones.",
+        "why": "A wounded rifleman hits just as hard. Only a fallen one stops."
+      },
+      "One of us keeps their heads down, the other walks around the side. Then we swap.",
+      {
+        "say": "It's a different sort of fight, and everybody finds it harder. Slow down, use walls, move between shots.",
+        "tone": "warm"
+      },
+      "Don't peek out of the same corner twice. They remember it better than you do.",
+      {
+        "say": "Is it one of them that gets you, or all of them together?",
+        "other": "One you can out-wait behind a wall. A group you have to see from the side."
+      },
+      {
+        "say": "Use a grenade on anybody who has settled in. It's the quickest way to unsettle them.",
+        "why": "Most cover only works from one direction. A grenade doesn't care which."
+      },
+      {
+        "say": "Husks want to hug you. These want to watch you from a window. Keep the curtains shut.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.heavy": {
+    "when": "Asks how to fight a Heavy, the slow armored soldier with the big gun, or says one beat them.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Go around. A Heavy is slow on his feet, and that gun only points one way.",
+        "why": "From the front you trade with him, and he has more to trade."
+      },
+      {
+        "say": "Stay in cover until the burst ends. Then shoot. Then back in.",
+        "tone": "blunt"
+      },
+      {
+        "say": "He takes about a second to start and a while to stop. Live in the gap after.",
+        "why": "A long burst is a long time facing one way. That's when somebody walks round."
+      },
+      "One of us keeps him busy, the other gets his side. You pick which.",
+      {
+        "say": "He's built to win a staring contest. So don't stare.",
+        "tone": "dry"
+      },
+      {
+        "say": "Grenade at his feet. He isn't quick enough to leave.",
+        "why": "Slow is his one real weakness. Anything he has to run from is a good idea."
+      },
+      "Keep him at a distance. Up close he hits you with the gun instead.",
+      {
+        "say": "Nobody out-shoots one from the front. Go round him, or wait until the burst ends.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everybody on him at once, then everybody back to work. Half-killing a Heavy is no use.",
+        "why": "He shoots just as well hurt. All that matters is how long he stands."
+      },
+      {
+        "say": "Have you got somebody who can walk round behind him?",
+        "yes": "Then shoot from cover so he looks at you. Your friend does the rest.",
+        "no": "Then wait out each burst and take your shots after. It's dull, and it works.",
+        "other": "If anybody's free, send them round. If not, patience and a good wall."
+      },
+      {
+        "say": "A wardrobe with a machine gun. You don't outfight a wardrobe, you walk around it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.scout_how": {
+    "when": "Asks how to deal with enemy Scouts, the snipers, or says a sniper keeps killing them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Watch his line. Dashed means he's still following you. When it goes solid, change direction.",
+        "why": "He shoots where you were going. So go somewhere else, late."
+      },
+      {
+        "say": "Solid line, sharp turn. Early doesn't count.",
+        "tone": "blunt"
+      },
+      "Keep a wall between you and him, and come at him from another way.",
+      {
+        "say": "He needs a second and a half to aim. Wait for the solid line, then turn sharply.",
+        "tone": "dry",
+        "why": "It's about a second and a half from aim to shot. That's long enough to reach a rock."
+      },
+      {
+        "say": "Look back along the line. It starts at his barrel, so it tells you exactly where he is.",
+        "why": "He can hide, but his aim can't. That line is a map to him."
+      },
+      "One of us runs, one of us looks. He can only follow the one.",
+      {
+        "say": "Snipers get under everybody's skin. Cross between shots, never during one.",
+        "tone": "warm"
+      },
+      "Block his view before you do anything else. That goes double before a revive.",
+      {
+        "say": "Can you see where his line starts?",
+        "yes": "Then shoot back right after he fires. He needs a moment before the next.",
+        "no": "Get behind something first. Then lean out and look for it.",
+        "other": "Cover first, looking second. He's only dangerous while he can see you."
+      },
+      {
+        "say": "Cross right after he fires, and keep closing in. Up close he's not much.",
+        "why": "That rifle wants distance. Inside a room he has to settle for a blade."
+      },
+      {
+        "say": "All day he's waited for you to stand still. Disappoint him.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.sword_guys": {
+    "when": "Says enemy soldiers attack them with a blade up close, or asks what to do about it.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "The blade goes up most of a second before it swings. One step back and he cuts air.",
+        "why": "It only reaches a little over two meters. You don't need to run, just leave."
+      },
+      {
+        "say": "Step back. Then shoot him.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hit him first. A solid hit knocks most of them out of the swing.",
+        "why": "He has to start the whole thing again. You don't."
+      },
+      "Jumping clears it too, if there's a wall behind you.",
+      {
+        "say": "They draw when you're within a few steps, and I've never seen one blocked. Stay further off.",
+        "tone": "dry"
+      },
+      {
+        "say": "That'll be an Honorblade, same as yours. They only bother with it when you're close.",
+        "why": "Keep your distance and it stays on the belt."
+      },
+      "Shotgun, right as he raises it. It staggers him, and then he has to start over.",
+      {
+        "say": "It's a nasty surprise the first time. Next time, look for the arm going up.",
+        "tone": "warm"
+      },
+      "Back first, then attack. A swing you aren't there for can't hurt you.",
+      {
+        "say": "Don't reload with one of them near. Draw your own blade, or back away first.",
+        "why": "A reload takes longer than his swing. You'd lose that race every time."
+      },
+      {
+        "say": "All that practice on one big swing. Be somewhere else when it lands.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.straggler": {
+    "when": "Met a lone human who shot at them where there should be none, and asks who that was.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "odd"
+    ],
+    "replies": [
+      {
+        "say": "Lone scavengers, no faction. We call them stragglers, and they tend to shoot first.",
+        "why": "They're after what's lying around out there. To them you're competition."
+      },
+      {
+        "say": "Scavenger. He isn't ours, and he isn't friendly.",
+        "tone": "blunt"
+      },
+      "Somebody living off what gets left behind. They'll shoot the Lattice too, if it's nearer.",
+      {
+        "say": "He belongs to nobody. No Foundry, no squad, just a rifle and a crate.",
+        "tone": "dry",
+        "why": "They live off what gets left behind. Nobody I know has ever talked one round."
+      },
+      "That's a straggler. There's never more than one, and on Easy you won't meet them.",
+      {
+        "say": "People turn up in odd places. That kind won't thank you for stopping to chat.",
+        "why": "I've never heard of one who talked first. I'd like to, one day."
+      },
+      {
+        "say": "Treat him as an enemy. Hold your fire and he won't hold his.",
+        "why": "They're after the same crates as you. They don't stop to ask whose side you're on."
+      },
+      {
+        "say": "It bothers me a little, every time. He's alone out there, and he still won't put the gun down.",
+        "tone": "warm"
+      },
+      "Nobody's coming to help him, so there's no hurry. Keep your head down and deal with him or go round.",
+      {
+        "say": "The locals are a bit short on manners. And on locals.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.worst_enemy": {
+    "when": "Says which enemy they hate most, or argues or asks in general which one is the hardest or worst to fight.",
+    "feel": 0,
+    "wants": [
+      "taste",
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "For me it's Flickers. One of those in a long room and everybody's plan gets worse.",
+        "tone": "dry",
+        "why": "Every other plan assumes you can stand in a doorway. It takes the doorway away."
+      },
+      {
+        "say": "Skitterlings kill more careful people than anything else. Nobody respects them until then.",
+        "why": "Everybody watches the big one. The small one's already behind you."
+      },
+      {
+        "say": "Whatever's behind you.",
+        "tone": "blunt",
+        "why": "I don't care what it is. The one you can see is never the problem."
+      },
+      "I'd put Shrikes high on any list. My crew forgets there's an up.",
+      "Heavies, if you count people. The Lattice at least has the decency to come closer.",
+      {
+        "say": "Whichever one hurt my crew last. It changes, and I'm never fair about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did something get you lately?",
+        "yes": "Then it's the worst one for a week. That's how it works here too.",
+        "no": "Give it time. Everybody gets a favorite to hate.",
+        "other": "You'll have a new one by next week. My crew does."
+      },
+      {
+        "say": "A Bulwark costs the most. You finish it and there's nothing left for the walk home.",
+        "tone": "dry",
+        "why": "Ammo, revives, time. It takes all three even when you win."
+      },
+      {
+        "say": "Anything that calls for help. One of those turns a quiet walk into a bad evening.",
+        "why": "Kill the caller and it's a small fight. Miss it and it's thirty of them."
+      },
+      {
+        "say": "Nests get my vote. They don't even chase you. They just sit there and have more.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.shoot_first": {
+    "when": "Asks what to shoot first when several kinds of enemy come together.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "The one calling for help. Then anything that shoots. Then whatever walks.",
+        "why": "A caller brings dozens. A shooter hurts you from across the room. The rest have to come over."
+      },
+      {
+        "say": "Whatever can hurt you from furthest away.",
+        "tone": "blunt",
+        "why": "You can back away from a Husk. You can't back away from a beam."
+      },
+      "Closest first if it's already on you. Otherwise the ones who shoot.",
+      {
+        "say": "Whichever one the others are already shooting. Two guns on one beats one on each.",
+        "tone": "dry",
+        "why": "A half-dead enemy hits as hard as a fresh one. Finish things."
+      },
+      "Small and close, then far and dangerous, then big and slow. Big ones can wait.",
+      "Flickers and snipers before anything with claws. Claws have to travel.",
+      {
+        "say": "If you can't decide, pick one and say it out loud. We'll all shoot that.",
+        "tone": "warm",
+        "why": "A plain choice that four people follow beats a clever one nobody hears."
+      },
+      "Call one and mark it with Focus fire. Your crew will all go for the same thing.",
+      {
+        "say": "Anything you can't walk away from. That's beams and bullets, mostly. Husks can wait their turn.",
+        "why": "Most of what has claws needs to reach you. The rest doesn't."
+      },
+      "First, anything that stops you moving. After that, take the rest in any order.",
+      {
+        "say": "Alphabetically, if you've time. If you haven't, whatever's pointing at you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.swarmed": {
+    "when": "Gets surrounded or overwhelmed by many enemies at once, or asks what to do then.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Pick one side and go through it. Standing in the middle is the only wrong answer.",
+        "why": "They close from every side, but they're thin everywhere. A hole in the ring is all you need."
+      },
+      {
+        "say": "Move first. Shoot second. Grenade behind you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Get a wall behind you, or a doorway in front. Then they have to come one way.",
+        "why": "You can only look one way. So let there be only one way to look."
+      },
+      "Don't spin. Take a direction, clear it, and walk out through the gap.",
+      {
+        "say": "They'd like you to stand still. Do anything else, and do it early.",
+        "tone": "dry"
+      },
+      {
+        "say": "Only two can hit you at once. It feels like all of them, so keep your feet moving.",
+        "why": "So you've more time than you think. Use it to walk, not to aim."
+      },
+      {
+        "say": "Crowds like that start as one fight too long. Leave a little earlier next time.",
+        "tone": "warm"
+      },
+      "Walk backwards in a big circle. They bunch up, and a bunch is what grenades are for.",
+      {
+        "say": "Is it usually just you in the middle of it?",
+        "yes": "Then the way out matters more than the kills. Know it before you start shooting.",
+        "no": "Then stand back to back, and each of you take a half. It's half the crowd.",
+        "other": "Either way, decide where you'll run before it gets busy. Nobody decides well in the middle."
+      },
+      "Never start a fight in a dead end. Look for your second door before the first shot.",
+      {
+        "say": "Popular, aren't you. Throw something loud and leave by the side.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bars": {
+    "when": "Asks what the colors, bars, marks or ranks on enemies mean, or why some are tougher than others.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "The colors are ranks. Orange is a Major, yellow is worse. No bar at all means it's weak.",
+        "why": "Same creature, same tricks, more health. Fight it the same way for longer."
+      },
+      {
+        "say": "Orange means tougher. Yellow with chevrons means bring friends.",
+        "tone": "blunt"
+      },
+      "They come in ranks. A Major has two thirds more health than a common one, and hits harder.",
+      {
+        "say": "It's the same enemy with more life in it. The color tells you how much more.",
+        "why": "So you don't need a new trick. You need more patience and a fuller magazine."
+      },
+      {
+        "say": "Somebody in the Lattice takes promotion seriously. Orange first, then yellow.",
+        "tone": "dry"
+      },
+      {
+        "say": "Yellow with two chevrons is the worst of them, nearly seven times the health. Orange is well below that.",
+        "why": "That one's a whole fight by itself. Clear the room before you start on it."
+      },
+      "More color, more health. No bar dies fast, orange takes longer, yellow takes everything you've got.",
+      {
+        "say": "Some are simply built tougher. The bar tells you which before you've wasted a magazine.",
+        "tone": "warm"
+      },
+      {
+        "say": "Lesser, Minor, Major, and then the huge ones. Same creature each time, with more life in it.",
+        "why": "A Lesser has half the health of a Minor. A Major has two thirds more."
+      }
+    ]
+  },
+  "fight.bad_aim": {
+    "when": "Says or jokes that their own aim is bad.",
+    "feel": -1,
+    "wants": [
+      "confess",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Get closer and it matters less. Most guns forgive you at ten steps.",
+        "why": "Range is where bad aim gets expensive."
+      },
+      {
+        "say": "Nobody in the squad cares. Be where you're needed and the shots sort themselves out.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's more to do out there than hit things. Somebody has to carry, revive and mind the door.",
+        "why": "I'd take somebody who's always there over somebody who never misses."
+      },
+      {
+        "say": "Shotgun. Stand closer. Done.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Turn on aim assistance in Settings. That's exactly what it's for.",
+        "tone": "dry",
+        "why": "It's there to be used. Nobody at the other end can tell, and nobody minds."
+      },
+      "Slow down by half. You'll fire less and hit more, which the ammo will thank you for.",
+      {
+        "say": "I've got soldiers who can't hit a door. They come home, and that's the number I keep.",
+        "why": "Give me a bad shot who stays close. The good ones always run off alone."
+      },
+      {
+        "say": "Is it worse when they're running at you?",
+        "yes": "Then walk backwards while you shoot. They line themselves up for you.",
+        "no": "Then it's distance. Get a few steps closer and see what changes.",
+        "other": "Try it from closer first. It's the easiest thing to change."
+      },
+      "Keep your grenades for it, then. Nobody ever asks how good your aim was with those.",
+      {
+        "say": "Good. The Lattice can't dodge what you don't know you're doing either.",
+        "tone": "playful"
+      },
+      "Try stopping for the shot. Most misses happen on the run."
+    ]
+  },
+  "fight.aim_how": {
+    "when": "Asks how to aim better or hit more.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Use the sights and stand still for the shot. Then move again.",
+        "why": "Sights tighten your fire to about a third. Walking opens it up again."
+      },
+      {
+        "say": "Stop, aim, shoot, move. In that order.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Settings has aim assistance. Try that first, it's the quickest fix there is.",
+        "why": "The hard way doesn't pay any better."
+      },
+      {
+        "say": "Middle of the body. A head is a small thing that moves a lot.",
+        "why": "A sure hit in the chest beats two near misses at the ear."
+      },
+      "Short bursts. The first few rounds go where you point, the rest go where they like.",
+      {
+        "say": "An Easy mission and no hurry. Pick one Husk and hit it slowly until it's boring.",
+        "tone": "warm"
+      },
+      {
+        "say": "Let them walk into your sights. Chasing a target around is how you miss it.",
+        "why": "They nearly always come straight at you. Put the sight where they'll be."
+      },
+      "Know what your gun's good to. Past its range it does less and less, hit or not.",
+      {
+        "say": "Get closer. It's the oldest trick there is, and nobody wants to hear it.",
+        "tone": "dry"
+      },
+      {
+        "say": "What are you shooting with at the moment?",
+        "other": "Give it a week before you blame it. A gun you know is worth more than a better one."
+      },
+      "Try the firing range on your own ship. Ten minutes with targets that don't walk helps a lot."
+    ]
+  },
+  "fight.cover": {
+    "when": "Asks how to use cover, when to leave it, or whether to hide or move.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Use it to choose when you're seen, not to hide forever. Lean out, shoot, step back.",
+        "why": "If you never come out, they get to decide how this ends."
+      },
+      {
+        "say": "Shooters, use a wall. Claws, use your legs.",
+        "tone": "blunt",
+        "why": "A wall stops a bullet. A Husk just walks around it, or over it."
+      },
+      "Know your next spot before you lose this one. Then move while they're busy with somebody else.",
+      {
+        "say": "Any wall's a good wall until somebody walks round it. Look sideways now and then.",
+        "tone": "dry"
+      },
+      {
+        "say": "Two shots from one place, then another place. They learn where you are quicker than you'd think.",
+        "why": "The third time you lean out, somebody is already aiming there."
+      },
+      "Stay while it helps, leave when they start coming round it. And never pick one with no exit.",
+      {
+        "say": "A good wall near you is never a mistake. Staying there after it stops helping is.",
+        "tone": "warm"
+      },
+      {
+        "say": "Reload and heal behind it, and do the rest from its edge. That's most of what it's for.",
+        "why": "Those are the moments you can't shoot back. Spend them where nobody sees you."
+      },
+      {
+        "say": "Is it mostly things that shoot, or things that bite?",
+        "other": "Against guns, stay put and pick your moment. If they bite, keep walking and keep room."
+      },
+      "Lean out after they've fired, not before. And cross between spots while they're reloading.",
+      {
+        "say": "I've never seen anybody get a medal for standing in the open. I have seen the other thing.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.reload": {
+    "when": "Asks when or how to reload, or says they reload too often or forget to.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Reload when it's quiet, not when it's empty. Every doorway is a good reminder.",
+        "why": "The fight always starts on the other side of the door."
+      },
+      {
+        "say": "Step back first. Then reload. Never in the open.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Say it out loud. Somebody can look your way for two seconds.",
+        "why": "If you all reload together, nobody's shooting. It only takes one word to avoid that."
+      },
+      "Close to a claw, use your blade. Reload after, from further off.",
+      {
+        "say": "The gun knows when you're in trouble. It waits for that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Half a magazine before a new room is a yes. Half a magazine in a fight is a no.",
+        "why": "Rounds now are worth more than a full one in two seconds."
+      },
+      {
+        "say": "Look at the counter whenever you get behind something. Under half with nothing close, top it up.",
+        "tone": "warm",
+        "why": "Doing it on a habit beats doing it on a feeling. The feeling comes too late."
+      },
+      "Take turns. One shoots, one reloads, then swap. My crew got much quieter about dying after that.",
+      {
+        "say": "Is it that you forget, or that you do it too early?",
+        "other": "Tie it to something. Last one down, or next door ahead, and only then."
+      },
+      {
+        "say": "Finish the nearest one before you reach for a magazine. A dead thing can't interrupt.",
+        "why": "Most people reload because they're nervous, not because they're empty."
+      },
+      {
+        "say": "Nobody ever lost a fight by starting it with too many rounds.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.friendly_fire": {
+    "when": "Asks whether they can hurt their own side, or be hurt by it.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Bullets are fine, as far as I've seen. Grenades, strikes and fire will hurt other commanders.",
+        "why": "And you. So shout before you throw, and count to two."
+      },
+      {
+        "say": "Shoot past people all you like. Never throw past them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Recruits come through a strike all right. You and the other commanders don't. Bullets hurt nobody.",
+        "why": "So it's yourself you should worry about when you call one close."
+      },
+      {
+        "say": "Fire, grenades and strikes, yes. Those don't check whose side you're on.",
+        "why": "They hurt whoever called them, too. I've seen people learn that one twice."
+      },
+      {
+        "say": "With a gun, no. With anything that explodes, very much so.",
+        "tone": "dry"
+      },
+      {
+        "say": "Your shooting won't hurt anybody here. Keep the loud things well away from us and we're friends.",
+        "tone": "warm"
+      },
+      {
+        "say": "Rounds are safe. A strike isn't, and it'll take whoever called it along with the rest.",
+        "why": "They cover a lot of ground, and they don't stop to ask."
+      },
+      "Shooting's fine. For anything that explodes, warn everybody, then move away from it yourself.",
+      {
+        "say": "Are you thinking of the gun or the things that blow up?",
+        "other": "The gun's harmless to your own. Everything that burns or bursts needs a warning first."
+      },
+      "Guns, no. Anything that bursts or burns, yes, so shout before you throw.",
+      {
+        "say": "Not with bullets. With a grenade you can make yourself very unpopular.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.blade_how": {
+    "when": "Asks about the blade: when to use it, how it works, whether it is any good.",
+    "feel": 0,
+    "wants": [
+      "think",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "For anything already too close. Two light swings drop a Skitterling, three a Husk.",
+        "why": "By then you can't aim anyway. A swing needs no aim and no ammo."
+      },
+      {
+        "say": "Use it when you'd otherwise be reloading. That's its whole job.",
+        "tone": "blunt"
+      },
+      "Quiet, free and never empty. Good for anything that's already on top of you.",
+      {
+        "say": "Fine against Husks and the small ones. Keep it away from nests and anything with a beam.",
+        "why": "A nest whips back and a Flicker likes you close and busy."
+      },
+      {
+        "say": "It won't win you a battle. It wins the two seconds you were about to lose.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good for a small crowd. One swing catches more than one of them.",
+        "why": "The ones on the edge take about half. It's enough to finish a small crowd."
+      },
+      "Short visits. Swing, step back, swing, and only at what's already on top of you.",
+      {
+        "say": "Everybody loves it, and everybody gets greedy. Close things only, two swings, then leave.",
+        "tone": "warm"
+      },
+      {
+        "say": "What would you be swinging at, mostly?",
+        "other": "It suits small ones and Husks. Anything with a beam or a gun, I'd shoot."
+      },
+      {
+        "say": "The quick strike is for a fright. Draw it properly if there's more than one coming.",
+        "why": "Drawn, you can chain the swings. The quick one is a single hit and back to the gun."
+      },
+      {
+        "say": "Somebody in every crew tries a whole mission with only that. They come back with stories and no health.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.heal_when": {
+    "when": "Asks when to heal in a fight, or says they heal too late or died with patches left.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "At about half, and behind something. Below that, one good hit decides for you.",
+        "why": "A Medpatch takes half a second. At half health you still have that."
+      },
+      {
+        "say": "Before the next room. Not in it.",
+        "tone": "blunt"
+      },
+      "Heal when you've a wall, not when you've a fright. The wall is what makes it work.",
+      {
+        "say": "If you have three, use one. A patch in a dead man's pocket heals nobody.",
+        "why": "They're issued fresh for every mission. Saving them gets you nothing."
+      },
+      {
+        "say": "Sooner than you'd like. Most people who die still have one in their pocket.",
+        "tone": "dry"
+      },
+      {
+        "say": "Kill what's hitting you, or get away from it. Then heal. Never while it's still swinging.",
+        "why": "You'd heal a quarter and lose a quarter, and be one patch down."
+      },
+      {
+        "say": "Earlier than feels right. It's a small waste at most, and the other mistake is a big one.",
+        "tone": "warm"
+      },
+      "Keep one for the walk to the ring. Spend the rest as you need them.",
+      {
+        "say": "Is anything shooting at you right now?",
+        "yes": "Then move first. Patch up as soon as it loses sight of you.",
+        "no": "Then do it now. Quiet is what you were waiting for.",
+        "other": "If it's quiet, take it. Quiet never lasts."
+      },
+      "Under half, yes. Over that, finish what you're doing and do it in the next calm."
+    ]
+  },
+  "fight.low_now": {
+    "when": "Is very low on health or about to die right now.",
+    "feel": -1,
+    "wants": [
+      "report",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Get behind something and stay there. Everything else can wait.",
+        "why": "You're no use to anybody on the floor. One minute of hiding costs us nothing."
+      },
+      {
+        "say": "Stop fighting. Move away. Patch up if you have one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hold where you are and let us come to you. Don't run past anything.",
+        "if": [
+          "mission"
+        ]
+      },
+      {
+        "say": "Out of sight first. If you've any supplies left to call, call them now.",
+        "why": "A box of supplies is forty health. It lands loud, so pick a quiet corner."
+      },
+      "Let the others go in front. You're the back of the line until further notice.",
+      {
+        "say": "Breathe, and get small. Nothing can hit what it can't see.",
+        "tone": "warm"
+      },
+      {
+        "say": "Then don't be brave. Brave is for people with health.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have you got a Medpatch left?",
+        "yes": "Use it. This is the rainy day.",
+        "no": "Then stay behind the others and touch nothing that moves.",
+        "other": "Check the slot. If there's one in there, this is what it's for."
+      },
+      {
+        "say": "Stay close to somebody who can pick you up. If you go down, go down near friends.",
+        "why": "Three seconds and a friend, and you're back. Alone on a hill, you aren't."
+      },
+      "Forget the kills and watch the ground. Most last hits come from something small.",
+      {
+        "say": "That's still more than none. Keep it that way and walk softly.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.revive_how": {
+    "when": "Asks how to revive somebody, or why it does not work or takes so long.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Get right up to them and hold E for three seconds. Let go early and it starts over.",
+        "why": "It only costs the squad a revive once it's finished. Stopping halfway is free."
+      },
+      {
+        "say": "Stand close and hold E for three seconds. Don't let go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It takes three seconds of holding E, closer than feels natural. Clear the space around you first.",
+        "why": "Anything that makes you move or let go sends you back to the start."
+      },
+      "No item needed. Hold E for three seconds, and have one revive left in the squad's pool.",
+      {
+        "say": "Hold E, don't tap it. If you aim at them and tap, you lift them instead.",
+        "why": "Lifting is for carrying somebody out. Holding is for getting them back on their feet."
+      },
+      {
+        "say": "Kneel down, hold E, and trust the others to watch your back. Three seconds and they're up.",
+        "tone": "warm"
+      },
+      {
+        "say": "You can hold E yourself, or send a recruit. Their order is T and then four.",
+        "why": "Sending one leaves you free to shoot what put them there."
+      },
+      {
+        "say": "It's E, held for three seconds, right beside them. Is anything still shooting at you two?",
+        "yes": "Deal with that first. They can wait on the floor, and you can't.",
+        "no": "Then walk right up, hold it down, and count to three.",
+        "other": "Look around first. Three seconds is long if somebody's watching."
+      },
+      "Walk right up and hold E. Anybody with First Responder does it a little quicker.",
+      {
+        "say": "Three seconds on E, without letting go. Every one of them feels like ten.",
+        "tone": "dry"
+      },
+      "If E won't start, you're too far off or the revives are gone. Then you carry them."
+    ]
+  },
+  "fight.revive_hit": {
+    "when": "Says they get shot or killed while reviving, or asks how to revive safely under fire.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Clear first, then kneel. They aren't getting any worse down there.",
+        "why": "There's no clock on somebody who's down. You have more time than it feels like."
+      },
+      {
+        "say": "Two on the floor is worse than one. Shoot first.",
+        "tone": "blunt"
+      },
+      {
+        "say": "One revives, one watches. If you're alone, kill what did it before you kneel.",
+        "why": "Whatever put them down is still looking at that spot."
+      },
+      {
+        "say": "If it's bad ground, lift them and carry them behind something. Then do it there.",
+        "why": "The lift takes about two seconds. The long part happens behind a wall, where nobody's watching."
+      },
+      {
+        "say": "Running straight over is a kind instinct. Give it a few seconds and clear the spot first.",
+        "tone": "warm"
+      },
+      "Look at what got them before you look at them. It's usually still there.",
+      {
+        "say": "Rushing in turns one casualty into a pile. Somebody has to be boring and keep shooting.",
+        "tone": "dry"
+      },
+      {
+        "say": "Send a recruit to do it, and stand over them both. You shoot better than they revive.",
+        "why": "Your gun is worth more than your hands in that moment."
+      },
+      {
+        "say": "Do you usually have somebody covering you?",
+        "yes": "Then wait until they say it's clear. Shooting near you isn't the same as watching you.",
+        "no": "That's the one thing I'd change. Ask for it out loud before you go.",
+        "other": "Ask for it by name. Somebody never turns round, a name does."
+      },
+      "Throw a grenade between you and them, then go. It buys you the three seconds.",
+      {
+        "say": "Go second, after the shooting stops. It's less noble and works a lot better.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.one_down": {
+    "when": "Somebody in the squad goes down in a fight, and they ask whether to revive, keep fighting, pull back or push on.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Clear what's around them, then get them up, then decide. In that order.",
+        "why": "You can't think about the next room with somebody lying in this one."
+      },
+      {
+        "say": "Shoot what did it. One picks them up. Then we move.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Get the ground clear, pick them up, then back a little. Nobody pushes on from a pile.",
+        "why": "Somebody who just got up is hurt and short of everything. Give them a minute."
+      },
+      "One goes, the rest shoot. If everybody runs over, everybody's in the same bad spot.",
+      {
+        "say": "We don't leave until we've tried. But we try with our heads on.",
+        "tone": "warm"
+      },
+      {
+        "say": "They can lie there a while. Nothing gets worse until the way out closes.",
+        "why": "People die hurrying to somebody who could have waited a minute."
+      },
+      "If we've revives left, we use one. If not, somebody carries and we head for the way out.",
+      {
+        "say": "Gun first, then help. With one down we stay. With two, I start looking at the door.",
+        "why": "At two down there's nobody left to cover the one who's helping."
+      },
+      {
+        "say": "Finish whatever's chewing on them. It's hard to revive somebody who's being eaten.",
+        "tone": "dry"
+      },
+      "Pull back once they're on their feet, not before. Going back for somebody costs double."
+    ]
+  },
+  "fight.im_down": {
+    "when": "Is down right now and calls for help.",
+    "feel": -1,
+    "wants": [
+      "order",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Say what's near you. Whoever comes needs to know that before they kneel.",
+        "why": "The worst help is two people on the floor. Tell us what's watching you."
+      },
+      {
+        "say": "Stay put. Clear first, then you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Coming, as soon as it's safe to kneel. What's still standing near you?",
+        "if": [
+          "mission"
+        ],
+        "other": "Right. That goes first, then you. Don't go anywhere."
+      },
+      {
+        "say": "Hold on. You won't get any worse lying there, so nobody has to be stupid.",
+        "why": "Lying still costs you nothing until the way out closes. We can do it properly."
+      },
+      {
+        "say": "I've heard of worse places to lie down. Stay there, somebody will get to you.",
+        "tone": "dry"
+      },
+      "Give a recruit a moment if you have one standing. They'll go for you by themselves.",
+      {
+        "say": "Nobody's leaving you there. Keep telling us what you can see.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who's closest to you right now?",
+        "other": "Then that's who you want. Call them by name, it works better than shouting."
+      },
+      {
+        "say": "Use the time. Look around and call out where they're coming from.",
+        "why": "You've the best view of anybody now. Lying down is a fine place to be a lookout."
+      },
+      {
+        "say": "You picked a fine spot for it. Lie still and look innocent.",
+        "tone": "playful"
+      },
+      "Whatever did that is still about. That gets dealt with, and then somebody gets you up."
+    ]
+  },
+  "fight.come_back": {
+    "when": "Asks whether the commander would come back for them, save them or leave them if they were down.",
+    "feel": 0,
+    "wants": [
+      "sure",
+      "would"
+    ],
+    "replies": [
+      {
+        "say": "If there's any time at all, we come back. If there isn't, I'll say so and not pretend.",
+        "why": "A promise I can't keep is worse than no promise."
+      },
+      {
+        "say": "We'd come. I'd complain the whole way back, but we'd come.",
+        "tone": "warm"
+      },
+      {
+        "say": "We go back for people. Unless it only gets somebody else killed.",
+        "tone": "blunt",
+        "why": "One lost is bad. Two lost for the same mistake is worse, and you'd say the same."
+      },
+      {
+        "say": "Distance and seconds, that's what decides it. Inside a minute's walk, we're coming.",
+        "why": "Somebody carrying you can't run. I do that sum early, so I don't need it late."
+      },
+      {
+        "say": "Failing a mission with you in the ring beats finishing it without you.",
+        "why": "A mission comes round again tomorrow."
+      },
+      {
+        "say": "You'd have to be really annoying before I left you there.",
+        "tone": "dry"
+      },
+      "Nobody of ours gets left if we can reach them. Do me the same favor.",
+      {
+        "say": "I've lost somebody already. It didn't make me any quicker to leave people.",
+        "if": [
+          "lost"
+        ],
+        "why": "I lost {lost}. You don't forget what it's like to come home one short."
+      },
+      {
+        "say": "What makes you ask?",
+        "other": "Whatever's behind it, I go back while there's time to go back."
+      },
+      {
+        "say": "You know the answer after all we've flown, and so does my crew.",
+        "if": [
+          "bonded"
+        ]
+      },
+      "Stay near us and you won't have to find out. We'd come, though."
+    ]
+  },
+  "fight.carry_how": {
+    "when": "Asks how to carry somebody, or how to put them down.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Aim at them and press E. Two seconds to lift, and the same key sets them down again.",
+        "why": "It costs no revive, which is why it's worth knowing."
+      },
+      {
+        "say": "Look at them, aim, press E. You can't run like that, so start early.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Lift them with aim and E, and walk them into the ring. They don't have to stand for it.",
+        "why": "Inside the circle counts, standing or not. Anybody left outside it stays behind."
+      },
+      {
+        "say": "Order number eight, if you want a recruit to do it. Then your gun stays free.",
+        "why": "The best carrier is somebody who isn't also the best shot."
+      },
+      "Right click and E to lift, E to set down. Shooting drops them, so leave that to somebody else.",
+      "Press E while you aim at them. Holding it without aiming revives them instead.",
+      {
+        "say": "Slowly. Aim, press E, and accept that nobody looks graceful.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's easier than it looks. Aim, press E, and have the others clear the way.",
+        "tone": "warm"
+      },
+      {
+        "say": "You aim at them and press E. How far do they need to go?",
+        "other": "Count on walking all of it. Two people to clear the road makes it a lot shorter."
+      },
+      "Somebody with Bearer loses less speed, if you have one. Otherwise aim, press E and walk.",
+      {
+        "say": "E while you aim, and you've a very heavy, very grateful backpack.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.carry_shoot": {
+    "when": "Asks whether they can shoot, fight or call strikes while carrying somebody, or says they dropped them.",
+    "after": [
+      "fight.carry_how",
+      "job.out_ring"
+    ],
+    "feel": 0,
+    "wants": [
+      "fact",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Fire and you drop them. Somebody else has to do the shooting.",
+        "why": "You can do one or the other. Better to have a friend do the other."
+      },
+      {
+        "say": "No shooting. Carry or fight, pick one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You can't do both. Set them down, deal with it, and lift again. It's four seconds.",
+        "why": "They don't get any worse for being put down. You would, for walking into it."
+      },
+      "Pulling the trigger puts them down. So your job is walking, and somebody else clears the road.",
+      {
+        "say": "Both hands are busy. It only works with company.",
+        "tone": "dry"
+      },
+      {
+        "say": "Neither guns nor strikes while you carry. Call what you need before you lift.",
+        "why": "Once somebody's on your shoulder, all you have left is your feet."
+      },
+      {
+        "say": "A dropped soldier forgives you. Shoot what you have to and pick them up again.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not while they're on your back. Is there anybody who could walk in front of you?",
+        "yes": "Then you carry and they shoot. Tell them not to run ahead.",
+        "no": "Then clear the way first, all of it. Go back for the lift once it's quiet.",
+        "other": "Alone, clear the road before you lift. In company, let them do it."
+      },
+      "One or the other, I'm afraid. While you carry, walls are the only defense you get.",
+      {
+        "say": "Firing drops them. Give the lift to a recruit, and keep the gun yourself.",
+        "why": "Anybody can carry. Not everybody can shoot."
+      }
+    ]
+  },
+  "fight.carry_or_leave": {
+    "when": "Asks whether to carry out or leave somebody who is down, such as a recruit or an AI's soldier.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Carry them. Nine in ten live if they're carried out, and only half if they're left.",
+        "why": "That's the whole argument. There's nothing else you can do in a minute that's worth as much."
+      },
+      {
+        "say": "Bring them. Leave only if it costs you as well.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Anybody's soldier, yours or mine. Get them into the ring and they've a real chance.",
+        "why": "They don't have to be awake for it. Inside the circle counts."
+      },
+      {
+        "say": "If you can reach the ring at a walk, go for it. If you can't, don't add yourself.",
+        "why": "A carrier can't run. Work out the distance at walking pace before you lift."
+      },
+      "Down isn't dead. It only turns into dead for some of them, and carrying makes it fewer.",
+      {
+        "say": "I'd want mine brought home. So I'd say carry, and thank you.",
+        "tone": "warm"
+      },
+      "Left behind is a coin toss. Their gun and pack are gone either way.",
+      {
+        "say": "How long until the ring closes?",
+        "other": "Over a minute, go and get them. Under that, only if they're close."
+      },
+      {
+        "say": "A new recruit's a hundred Credits. That was never the reason, though.",
+        "tone": "dry",
+        "why": "You know who they are by then. That's the reason."
+      },
+      "With two down, take the nearer one and send somebody for the other. Don't stand there choosing.",
+      {
+        "say": "One of mine is healing right now. That beats the other thing, so carry.",
+        "if": [
+          "hurt"
+        ]
+      }
+    ]
+  },
+  "fight.fall_back": {
+    "when": "Asks when to fall back or retreat in a fight, or whether to push on.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "When you've stopped choosing where you stand. That's the sign, and it comes before the health bar.",
+        "why": "By the time the health's gone, the way out usually is as well."
+      },
+      {
+        "say": "Two hurt and nothing dead. Then we go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Only to the last place that felt safe, not all the way. Then look at it again.",
+        "why": "A fight you step out of is one you can start again better. Most of them let you."
+      },
+      "I'd rather leave early and come back from another side. The job doesn't get offended.",
+      {
+        "say": "It's never cowardly if everybody gets home. I've yet to hear a soldier complain about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Count magazines and patches. When you couldn't do this fight twice, don't do it once more.",
+        "why": "There's always one more between you and the ring."
+      },
+      {
+        "say": "Decide it before you start. Pick the spot you'd fall back to while it's still quiet.",
+        "why": "Nobody makes a good plan with a Husk on them."
+      },
+      {
+        "say": "About a minute before it feels necessary. Everybody's late to that one, me too.",
+        "tone": "dry"
+      },
+      {
+        "say": "What have you got left when it turns bad?",
+        "other": "If it's enough for the walk home, you can stay a little. If it isn't, you're already late."
+      },
+      {
+        "say": "Push when they're fewer than a minute ago. Step back when they aren't.",
+        "why": "It's the only number that matters, and nobody looks at it."
+      },
+      {
+        "say": "Back, if you have to ask. I call it advancing toward the ship.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.roles": {
+    "when": "Asks how to split the work in a squad, or who should do what.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Put one in front, one on the job and two on the sides. Everything else is detail.",
+        "why": "Most squads die from the side nobody was given."
+      },
+      {
+        "say": "Somebody shoots, somebody works, somebody looks back. Nobody does two of those.",
+        "tone": "blunt"
+      },
+      "Give everybody one thing. People with one job do it, people with four do none.",
+      {
+        "say": "Whoever revives fastest revives. Whoever shoots best covers them. It really is that plain.",
+        "why": "Traits matter here. First Responder for reviving, Bearer for carrying."
+      },
+      {
+        "say": "Whoever's nearest does it, most of the time. It helps to say that out loud before you land.",
+        "why": "Anybody can revive, shoot and carry. Waiting for the right person is how nobody goes."
+      },
+      {
+        "say": "Keep the calm one near the others. It spreads.",
+        "tone": "warm"
+      },
+      {
+        "say": "Recruits hold the sides and shoot. Do the thinking and the grenades yourself.",
+        "why": "They won't throw and they won't decide. They're good at staying where you put them."
+      },
+      "Pairs, mostly. Two stay together and take turns, and with four, one pair always looks behind.",
+      "Long guns at the back, short guns at the front. Then nobody has to aim past anybody.",
+      {
+        "say": "Same as on any ship. One person's busy, one person's helping, and one person's watching the door.",
+        "tone": "dry"
+      },
+      {
+        "say": "One leads, one follows, and one gets lost. Decide early which one you are.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.my_role": {
+    "when": "Asks what they themselves should do in the squad, or says they are not much use there.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Stay close and keep people on their feet. A good reviver saves more missions than a good shot.",
+        "why": "It needs no aim at all. Only eyes, and three seconds of nerve."
+      },
+      {
+        "say": "Watch our backs. It's the job that's always free.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Do the jobs. While the rest of us shoot, somebody has to hold the button.",
+        "why": "Half of every mission is standing beside a machine. That's as useful as any gun."
+      },
+      "Carry things. It's half the work out there, and it never goes out of style.",
+      {
+        "say": "Being near is most of the job. Stay close, help whoever needs it, and you're worth having.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pick one person and stick to them. Shoot what they shoot, go where they go.",
+        "why": "Two guns on one target does more than two heroes. And you'll learn by watching."
+      },
+      "Call out what you see. Good eyes are worth a lot, even with a bad gun.",
+      {
+        "say": "Be the one who still has Medpatches at the end. You'll be very popular.",
+        "tone": "dry"
+      },
+      {
+        "say": "What do you like more, doing things or watching things?",
+        "other": "There's room for it. Doers take the machines, watchers take the back."
+      },
+      {
+        "say": "Stand a step behind somebody steady. Anything that gets past them is yours.",
+        "why": "By then it's hurt and busy. It's a gentle way to start."
+      },
+      {
+        "say": "Somebody has to be calm while the rest of us shout. I'd hire you for that alone.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bait": {
+    "when": "Proposes that one draws the fire or distracts while the other shoots or goes round.",
+    "feel": 0,
+    "wants": [
+      "order",
+      "come"
+    ],
+    "replies": [
+      {
+        "say": "I like it. Whoever's being chased does nothing but stay alive, and the other one shoots.",
+        "why": "It goes wrong when the bait starts shooting too. Then nobody's watching the feet."
+      },
+      {
+        "say": "One makes noise, one makes the shot. Keep moving, and don't get clever.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good. Whoever goes round should go wide, wider than they think.",
+        "why": "Too close and you walk straight into their side. I've watched it happen."
+      },
+      "Loud one goes first, quiet one a few seconds later. Never both at once.",
+      {
+        "say": "All a good decoy does is be annoying, then be elsewhere. The shooting can wait.",
+        "why": "The shooting is somebody else's job for once. Yours is to still be there after it."
+      },
+      {
+        "say": "Any plan where they look the wrong way is fine by me. Mind your own side while you do it.",
+        "tone": "dry"
+      },
+      "Agree on a signal first. I've seen both people be the bait, and then it went quiet.",
+      {
+        "say": "Only if the one doing the running is happy to. It's a lonely job.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there something to hide behind on the way round?",
+        "yes": "Then it's on. Move from one to the next while they're busy.",
+        "no": "Then it's a run in the open, and they'll see it. Make the noise bigger or don't go.",
+        "other": "If you aren't sure, look first. A bad way round is worse than straight ahead."
+      },
+      {
+        "say": "Two sides beats one side every time. Just don't end up shooting toward each other.",
+        "why": "They can only face one way. Whoever they aren't facing has an easy evening."
+      },
+      {
+        "say": "The trick to being bait is not being eaten. People forget the second half.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.panic": {
+    "when": "Says they panic, freeze or lose their head in a fight.",
+    "feel": -1,
+    "wants": [
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Do one thing. Step back. That's always right, and it gives you a second to think.",
+        "why": "A panicking person needs a small job. Walking backwards is a small job."
+      },
+      {
+        "say": "It fades once you've seen each thing twice. The first while is like that for anybody new.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pick one enemy and only look at that one. The rest of the room can wait.",
+        "why": "It isn't the number that freezes you. It's trying to look at all of it."
+      },
+      {
+        "say": "Breathe out. Nearest one first. Then the next.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Say what you see out loud. It's hard to freeze while you're talking.",
+        "why": "My crew does it all the time. Half of it's nonsense, and it still helps."
+      },
+      "An Easy mission with nothing at stake is good for this. Get bored of being scared.",
+      {
+        "say": "The Lattice screams so you'll do exactly that. It works on my crew too, if that helps.",
+        "tone": "dry"
+      },
+      {
+        "say": "Decide one thing before the fight, like which wall you'll run to. Then you don't have to think.",
+        "why": "Your head goes, but the plan stays. Mine are very short for that reason."
+      },
+      "Turn the sound down a little and take them one at a time. It isn't you being bad at it.",
+      "Stay next to somebody steady. You borrow a bit of it without noticing.",
+      "If it stops being any fun, get up and have a glass of water. It'll keep."
+    ]
+  },
+  "fight.survive": {
+    "when": "Asks how to stay alive longer in fights, or why they take so much damage or die so fast.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Stop standing still. Most people who die fast were aiming when they should've been walking.",
+        "why": "Nearly everything out there warns you first. It only works if your feet are free."
+      },
+      {
+        "say": "Probably too far forward. Stay level with the others.",
+        "tone": "blunt"
+      },
+      "Look behind you every time you finish something. That's where most of it comes from.",
+      {
+        "say": "Leave fights sooner. Half your health and no plan is the time to step back.",
+        "why": "The second half goes much faster than the first. I don't know why, but it does."
+      },
+      {
+        "say": "Each of them has a tell. A pause, a line, a lifted arm. When you see one, move first.",
+        "why": "Shooting can wait a second. Being hit takes more than a second to fix."
+      },
+      {
+        "say": "Being first down just means you were first in. Let somebody else go first for a bit.",
+        "tone": "warm"
+      },
+      {
+        "say": "Turn on Reduced damage in Settings while you learn. Turn it off when it gets dull.",
+        "why": "It cuts what you take by more than half. Nobody will know, and nobody would mind."
+      },
+      {
+        "say": "Do you know what it is that gets you, mostly?",
+        "yes": "Then learn that one thing's warning and ignore the rest for now.",
+        "no": "Then it's from behind or from above. Start looking there.",
+        "other": "Next time, look at what's standing over you. That's the one to learn."
+      },
+      "Stand near a wall, near a friend, and never in a doorway. That's most of it.",
+      {
+        "say": "A better vest gives you a few more points. A better habit gives you the whole bar.",
+        "tone": "dry"
+      },
+      {
+        "say": "Don't do the Lattice's work for it. Make it come to you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.recruits_die": {
+    "when": "Complains that their own soldiers keep dying, do something stupid or stand in the way in fights.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Tell them where to stand. Left alone, they stand near you, and you're where the trouble is.",
+        "why": "Hold T and give them Hold or Move and hold. They're good at staying put."
+      },
+      {
+        "say": "Park them behind something before you start. Then start.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They go where you go. If you stop in the open, so do they.",
+        "why": "Think of it as four people standing wherever you stand. It changes where you stop."
+      },
+      "Use Focus fire. Otherwise everybody picks a different one, and nothing dies.",
+      {
+        "say": "Mine do daft things as well. You learn to plan around it, like weather.",
+        "tone": "warm"
+      },
+      {
+        "say": "Give them a vest and a decent gun before you give up on them. It shows.",
+        "why": "A few points of health is one more hit. One more hit is time to reach them."
+      },
+      "Experience helps a bit, but orders help more. Regroup before a door, Hold once you're in.",
+      {
+        "say": "Recruits follow orders beautifully. The trouble is mostly in the gaps between them.",
+        "tone": "dry",
+        "why": "Nobody told them to move, so they didn't. I've had that argument with my own ship."
+      },
+      {
+        "say": "Are they on Follow the whole time?",
+        "yes": "There it is. Put them on Hold when a fight starts, and call them back after.",
+        "no": "Then it's where you put them. Further back, and off to one side.",
+        "other": "Try Hold for the next fight. It's the quickest thing to change."
+      },
+      "Two to one side of you, not behind. Then they can see something and you're not in the way.",
+      {
+        "say": "{soldier} says recruits are fine, it's the commanders who wander off. I had no answer.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.orders_how": {
+    "when": "Asks how to give their soldiers orders, or which orders there are.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Hold T and press a number. One's Follow, two's Hold, three's Regroup, four's Revive.",
+        "why": "Those four do most of the work. The rest you'll pick up when you need them."
+      },
+      {
+        "say": "T, then a number. Look at the one you mean.",
+        "tone": "blunt"
+      },
+      "There are eight, all on T. Follow, Hold and Regroup for where they stand, the rest for what they do.",
+      {
+        "say": "One is Follow, two is Hold, six is Focus fire. Hold T first, then the number.",
+        "why": "Focus fire puts four guns on one thing. That's worth learning a key for."
+      },
+      {
+        "say": "Five's my favorite. Hold T, press five, and they go where you're looking.",
+        "why": "It gets them out of the doorway you're about to fight in."
+      },
+      "Your recruits listen to T and a number. Only yours, though. My crew won't.",
+      {
+        "say": "With T held down, press one to follow or two to stay. Those cover most of a mission.",
+        "tone": "warm"
+      },
+      "Look at one soldier, hold T, press a number. It's only for them. Look away and it's for everybody.",
+      {
+        "say": "Keep hold of T, pick a number, then wait. They do listen, in their own time.",
+        "tone": "dry"
+      },
+      {
+        "say": "It's T and a number for all of them. What do you want them to do?",
+        "other": "There's likely an order for it. Hold T and read down the list once, it's short."
+      },
+      {
+        "say": "Most things they do by themselves. For the rest, hold T and pick from the list.",
+        "why": "They shoot, reload and patch themselves up. Where to stand is the part they need from you."
+      }
+    ]
+  },
+  "fight.range": {
+    "when": "Asks how close or how far to fight from, or at what distance guns work.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Across a street for a rifle, across a room for a shotgun. Further off, both get weak.",
+        "why": "Past its range a gun fades fast. At double the distance it does about a third."
+      },
+      {
+        "say": "Shotguns, ten steps. Rifles, thirty. Snipers, the rest.",
+        "tone": "blunt"
+      },
+      {
+        "say": "As far as your gun still hurts, and no further. That way they have to walk.",
+        "why": "Most of what's out there has to touch you. Every step between you is free."
+      },
+      "Keep them where you can hit them and they can't hit you. For most guns that's twenty meters or so.",
+      {
+        "say": "If you can smell it, you're too close. I'm told that's reliable.",
+        "tone": "dry"
+      },
+      {
+        "say": "Walk back as they walk forward. Keep that up and they never quite arrive.",
+        "why": "It's the simplest trick there is. It only needs an empty floor behind you."
+      },
+      {
+        "say": "Further back than feels brave. You can always step forward, and it's harder the other way.",
+        "tone": "warm"
+      },
+      {
+        "say": "What are you carrying?",
+        "other": "Look at its range in the numbers and stay just inside it. Most people stand too far off or too near."
+      },
+      {
+        "say": "Stay near enough to the others to be picked up. That matters more than the gun.",
+        "why": "The perfect spot is no use if you go down in it alone."
+      },
+      "When nothing seems to die, take ten steps closer. Half the time that's all it was.",
+      {
+        "say": "Close enough to hit it, far enough to change your mind.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.beat_it": {
+    "when": "Brags or is pleased that they killed a hard enemy or won a hard fight against one.",
+    "feel": 1,
+    "wants": [
+      "brag",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Well done. How did it go at the end?",
+        "other": "That's the bit I'd tell people too. Tell it again tomorrow, it'll be even better."
+      },
+      {
+        "say": "Good. I hope somebody was there to see it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nice work. Do it again tomorrow, so nobody can call it luck.",
+        "tone": "blunt",
+        "why": "The second time's when you find out what you learned. I think you'll be fine."
+      },
+      "Ha, look at you. I'll tell my crew, they could use the encouragement.",
+      {
+        "say": "And there I was, about to offer advice.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's a proper one to have behind you. They get smaller after the first.",
+        "why": "They don't really. But you stop seeing the size and start seeing where to shoot."
+      },
+      {
+        "say": "The Lattice has asked me to ask you to stop.",
+        "tone": "playful"
+      },
+      {
+        "say": "Was it close, at the end?",
+        "yes": "Those are the good ones. You'll be telling that one for weeks.",
+        "no": "Even better. That means you've got it worked out.",
+        "other": "Either way it's dead and you aren't. That's the right way round."
+      },
+      "I'd have paid to watch that. Enjoy it before the next one turns up.",
+      {
+        "say": "Remember how you did it. You'll want that on a worse day.",
+        "why": "It's easy to forget you were ever good. I'd write it on a wall."
+      },
+      {
+        "say": "You sound pleased, and you've every right.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "fight.unseen": {
+    "when": "Says something hits or killed them and they cannot see what or where from.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "odd"
+    ],
+    "replies": [
+      {
+        "say": "Get something solid at your back, then look for a thin line. It leads home.",
+        "why": "Anything that shoots draws one first. Anything that bites has to come round the front."
+      },
+      {
+        "say": "Move first. Work out what it was from behind a wall.",
+        "tone": "blunt"
+      },
+      {
+        "say": "From above or behind, nine times out of ten. Check the vents and the sky.",
+        "why": "People look where they're walking. That's the one place it never is."
+      },
+      "Look for a thin line. Anything that shoots at you draws one first, right back to itself.",
+      {
+        "say": "It would be nice if they knocked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Check your Codex. It shows what's near you, so give it a look before each door.",
+        "why": "About sixty meters, for anything that's moving. It beats guessing."
+      },
+      {
+        "say": "That's the worst kind, when you can't even be angry at the right thing.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it a bite or a shot?",
+        "other": "A bite's close and low, usually behind you. A shot has a line, so follow it back."
+      },
+      "Stand still and listen for a second, behind something. Most of them can't keep quiet.",
+      {
+        "say": "Keep the squad close when you can't see. Four people look in four directions.",
+        "why": "Alone you have a front and a mystery. With company, there's less mystery."
+      },
+      {
+        "say": "I'd guess something with too many legs. It's a safe guess out there.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.creepy": {
+    "when": "Says the enemies are creepy, scary or disgusting to look at or listen to.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "I don't blame you. My crew never got used to them either, they only got quicker.",
+        "why": "I'd worry more about somebody who didn't mind."
+      },
+      {
+        "say": "Turn the sound down a bit and keep somebody next to you. Both help more than they should.",
+        "tone": "warm"
+      },
+      {
+        "say": "The scraps of uniform are what get me. They were somebody.",
+        "why": "The wave took whoever was there. I try to be quick about it, for their sake."
+      },
+      {
+        "say": "Good. Stay scared of them. It keeps you at the right distance.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Up close they don't improve. I keep hoping.",
+        "tone": "dry"
+      },
+      {
+        "say": "Look at the part you have to shoot and nothing else. It gets easier to bear.",
+        "why": "Once it's a shoulder or a leg, it's a job. Before that it's a nightmare."
+      },
+      {
+        "say": "Put something cheerful on in the background. It's hard to be scared of a Husk over trumpets.",
+        "why": "Half of it is the sound. Take that away and it's only a slow, ugly thing with arms."
+      },
+      {
+        "say": "And that's them on a good day.",
+        "tone": "playful"
+      },
+      "If they follow you to bed, play something else for an evening. Nobody here minds.",
+      "It's the small ones for most people. Nobody minds a Bulwark, it at least walks in by the door.",
+      "There's no shame in a lamp on. I'd say half the squad has one."
+    ]
+  },
+  "fight.together": {
+    "when": "Asks or argues whether the squad should stay together or split up.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "taste"
+    ],
+    "replies": [
+      {
+        "say": "Together, but not in a heap. Close enough to help, far enough not to share a grenade.",
+        "why": "Ten steps or so. One bad moment shouldn't catch two people."
+      },
+      {
+        "say": "Never alone. Two and two, if you must.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Splitting is quicker right up until somebody goes down. Then it's much slower.",
+        "why": "The one who goes down alone is the one nobody reaches."
+      },
+      "Pairs work well. One does the job and the other looks around.",
+      {
+        "say": "I've seen that plan. It usually ends with one of us looking for the other three.",
+        "tone": "dry"
+      },
+      {
+        "say": "On an easy one, spread out a bit. On anything hard, I want to see everybody.",
+        "why": "It's about how long you'd last by yourself. On Easy, quite long."
+      },
+      {
+        "say": "I like having people where I can count them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Could each half get out of trouble without the other?",
+        "yes": "Then split up, and say where you'll meet.",
+        "no": "Then we do it together, one thing at a time.",
+        "other": "If you aren't sure, stay together. Being sure is the whole condition."
+      },
+      {
+        "say": "Go at the pace of the slowest. Whoever runs ahead meets everything first.",
+        "why": "And then the rest of us run into it, late and out of breath."
+      },
+      "A bit of wandering is fine, as long as you say where. It goes wrong when nobody knows.",
+      {
+        "say": "You know who gets eaten in those stories. It's whoever says \"let's split up\".",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.rush": {
+    "when": "Says they rush in, play aggressively or act before thinking in fights, or asks whether that is bad.",
+    "feel": 0,
+    "wants": [
+      "brag",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "There's a place for it. Just let us know a second before you go.",
+        "why": "Going first works if the rest arrive with you. Alone, it's only being early."
+      },
+      {
+        "say": "Fine. Take a shotgun and a friend.",
+        "tone": "blunt"
+      },
+      "Somebody has to go first. I'd only ask that you look through the door before it.",
+      {
+        "say": "I see. I'll keep a revive warm for you.",
+        "tone": "dry"
+      },
+      {
+        "say": "It wins more than people admit. Standing around gives them time to come from behind.",
+        "why": "Most fights are decided early. You're just doing it loudly."
+      },
+      {
+        "say": "Keep it up, but know where you'd run if it goes wrong. That's the only bit missing.",
+        "why": "The charge is easy. It's the coming back that needs a thought."
+      },
+      {
+        "say": "My crew has one like that. We grumble, and then we follow.",
+        "tone": "warm"
+      },
+      {
+        "say": "Does it work, most of the time?",
+        "yes": "Then I won't talk you out of it. Save some for the walk back, that's all.",
+        "no": "Then try one thing. Count to three at each door, and go after that.",
+        "other": "Somewhere between you and a wall is the right speed. You'll find it."
+      },
+      {
+        "say": "Every squad needs somebody the enemy didn't expect. They rarely expect that.",
+        "tone": "playful"
+      },
+      "Going second is my advice. It's nearly as brave, and you see what hit the first one."
+    ]
+  },
+  "fight.bulwark_kit": {
+    "when": "Asks what weapon, ordnance or vehicle to pack or bring for a Bulwark.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "A Gatling, if you have a slot for it. Blasts do nothing to a Bulwark, steady rounds do.",
+        "why": "It comes free and it holds plenty. All of it goes into the shoulders."
+      },
+      {
+        "say": "Leave the explosives for the nest. A Bulwark wants bullets in the shoulders.",
+        "tone": "blunt",
+        "why": "The shell doesn't care about a blast. I've never seen one even flinch."
+      },
+      "Keep grenades and strikes for whatever stands around it. Guns are for the big one.",
+      {
+        "say": "If the ground lets you drive, the gun on a Panther does shoulders nicely.",
+        "why": "Six hundred rounds, and it moves. A Bulwark is best at people who stand still."
+      },
+      {
+        "say": "It's the one thing out there you can't solve from orbit. I've seen people try for a while.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bullets, and lots of them. Pack Field supplies so they last, and forget the fireworks.",
+        "why": "People run dry halfway. It's a bad moment for that."
+      },
+      {
+        "say": "Your own gun, plenty of ammo, and somebody to watch your back. You don't need a miracle.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anything that fires rounds will do. What you can't do is skip the aiming.",
+        "why": "Only the glowing parts take damage, whatever you point at them."
+      },
+      {
+        "say": "Is there much open ground around it?",
+        "yes": "Then bring the Gatling and use the space. Shoot, move, shoot.",
+        "no": "Then it's rifles and corners. Leave the heavy toys for somewhere else.",
+        "other": "Look at the ground before you choose. That decides more than the gun does."
+      },
+      "Bombs for the nest, bullets for the Bulwark. Mix those up and you've wasted both.",
+      {
+        "say": "Something with a big magazine. You'll be shooting at small glowing parts for a while.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "fight.bulwark_where": {
+    "when": "Asks where or when Bulwarks turn up, how common they are, or whether one will chase them.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "At nests, from Hard upwards. Now and then one goes for a walk between two places.",
+        "why": "They're sentries. Leave their ground and they go home."
+      },
+      {
+        "say": "Hard and above. Look for the nest nobody wants to go near.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Most places don't have one. Big nests on the hard settings do, and not every time.",
+        "why": "So you usually get to look at it before it looks at you. Use that."
+      },
+      {
+        "say": "Play a recorder in an Expedition and you might wake one. That's the other place.",
+        "why": "One of four things answers that recorder. It's a bad lottery."
+      },
+      {
+        "say": "Wherever you've just used your last Medpatch. Otherwise it's mostly nests, on Hard and up.",
+        "tone": "dry"
+      },
+      "Not on the gentle settings, unless you go poking at recorders. Below Hard the nests do without.",
+      {
+        "say": "You'll know it when you're near one. Everything else there looks small.",
+        "tone": "warm"
+      },
+      {
+        "say": "Which difficulty are you flying?",
+        "other": "On Hard and up, check the nests. Below that, you can relax a little."
+      },
+      {
+        "say": "I'd look for them where the nests are, on Hard. They stay home and let you come to them.",
+        "why": "They stand guard. Get out of sight and they lose interest in you."
+      },
+      {
+        "say": "They don't get out much. Try Hard, find a big nest, and knock.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.nest_close": {
+    "when": "Got hurt or killed by a nest itself, or asks how near one they can stand.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Stay more than five steps off and it can't touch you. Everything it does is close up.",
+        "why": "It lashes at about that distance, and the burst is shorter still."
+      },
+      {
+        "say": "Never closer than you have to be. Throw from there.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It swells for about a second before it bursts. That second is for leaving.",
+        "why": "You'll see it coming, if you're looking at the nest and not the crowd."
+      },
+      "They lash out at anybody within about five steps. It can't walk, so it makes the most of you.",
+      {
+        "say": "Nests don't get many visitors. Come within five steps and they get excited.",
+        "tone": "dry"
+      },
+      {
+        "say": "Five steps back and shoot from there. A blade is the one thing I wouldn't bring.",
+        "why": "By the time a sword reaches it, it reached you first."
+      },
+      {
+        "say": "Most people find that out by getting hurt. Five steps away is safe, two is asking for it.",
+        "tone": "warm"
+      },
+      "Further than five steps, whatever it's doing. It swells before it bursts, so you do get a second.",
+      {
+        "say": "Back off the moment it swells. Better still, don't get that close at all.",
+        "why": "The burst is short, about four steps. You only have to not be there."
+      },
+      {
+        "say": "Looks like furniture, hits like a Husk. Keep five steps between you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.revive_me": {
+    "when": "Asks whether their soldiers or an AI can revive them, or what happens when they are down alone.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Your recruits can, and they come without being told. You can't get up by yourself, though.",
+        "why": "It costs one of the squad's revives, same as for anybody. That's the best reason to hire some."
+      },
+      {
+        "say": "Anybody standing can. Nobody can do it for themselves.",
+        "tone": "blunt"
+      },
+      {
+        "say": "With nobody else along, going down ends it. One recruit changes that.",
+        "why": "They cost a hundred Credits. It's the cheapest second chance you'll find."
+      },
+      {
+        "say": "Mine would. They go to somebody who's down before they go to anything else.",
+        "why": "Helping comes first for them, whoever's crew it is."
+      },
+      "There's no getting up by yourself. You need one other person on their feet.",
+      {
+        "say": "You don't have to ask. As long as there's a revive left and somebody standing, they come.",
+        "tone": "warm"
+      },
+      {
+        "say": "Recruits can, and they do. Some of them are better at it than at shooting.",
+        "tone": "dry"
+      },
+      {
+        "say": "It takes somebody else to get you up. Do you usually go alone?",
+        "yes": "Then take one recruit, even a bad one. Alone, the first mistake is the last.",
+        "no": "Then you're fine. Anybody still standing can pull you up.",
+        "other": "Alone is the only time it's really over. With anybody beside you, it isn't."
+      },
+      {
+        "say": "Conquest is the one place you can go down alone. The army's medics may reach you there.",
+        "why": "They use the same shared revives. So it isn't endless there either."
+      },
+      {
+        "say": "Never alone. A recruit with no aim and two good arms is worth their weight then.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.orders_who": {
+    "when": "Asks whether they can give orders to the commander, to AI commanders or to another player's soldiers.",
+    "feel": 0,
+    "wants": [
+      "you",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Your orders reach your own recruits, and nobody else. My crew works things out for itself.",
+        "why": "Two people ordering one soldier is how soldiers end up in the wrong place."
+      },
+      {
+        "say": "Not with a button. Tell me what you're doing, and we'll work around it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We do the jobs and pick up whoever falls. You don't need to order that.",
+        "why": "A machine that needs guarding gets somebody beside it. A person on the floor gets help first."
+      },
+      {
+        "say": "Ask me for things, by all means. There's no button for it, that's all.",
+        "tone": "warm"
+      },
+      {
+        "say": "You're welcome to try. My own crew only listens about half the time.",
+        "tone": "dry"
+      },
+      "Everybody runs their own recruits. It saves a lot of shouting.",
+      {
+        "say": "Say what you need instead. Is there something you want us to do differently?",
+        "yes": "Then say it before we land. It's much easier to agree on a quiet ship.",
+        "no": "Then carry on. We'll find something useful.",
+        "other": "Good to know. I'll keep it in mind when we're down there."
+      },
+      {
+        "say": "Other commanders run their own people. It looks untidy and it mostly works.",
+        "why": "They go where the work is. You'll see them at whatever nobody else is doing."
+      },
+      "Only your own crew hears you. Plan around the rest of us like you'd plan around a friend.",
+      {
+        "say": "You may salute me now and then. That's as far as it goes.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.high_safe": {
+    "when": "Asks or finds out whether enemies can reach them on a roof, a rock or anything high.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "They climb whatever you climb. Husks, Skitterlings, even the soldiers.",
+        "why": "Up there you've bought a few seconds, not a holiday."
+      },
+      {
+        "say": "No safe spots. Only slower ones.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They'll come up. Shoot them on the way, something halfway up a wall can't dodge.",
+        "why": "That's what height is good for. They come one at a time and they come slowly."
+      },
+      {
+        "say": "I've yet to find a place they can't get to. My crew has really looked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have a second way down before you go up. They'll be using the first one.",
+        "why": "They come up the easy side. You'll want to leave by the other one."
+      },
+      {
+        "say": "It was a fair idea. I've yet to see it end without company.",
+        "tone": "warm"
+      },
+      "What keeps you safe is moving. They're always a little behind where you are.",
+      {
+        "say": "Everything out there climbs. Is there another way off where you stand?",
+        "yes": "Then it's still a decent spot. Shoot until they're close, and leave by the back.",
+        "no": "Then I'd find another one. One way up means no way down.",
+        "other": "Look for that first. The way off matters more than the height."
+      },
+      "Distance beats height. Across the street, they have to run. Below you, they only have to climb.",
+      {
+        "say": "Ladders are for people. That lot never needed one.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.high_good": {
+    "when": "Asks whether high ground is good to fight from, or wants to put somebody up there.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "Good for seeing and for shooting first. Leave once they start climbing.",
+        "why": "Nothing out there minds a wall. So it's a place to start, not a place to stay."
+      },
+      {
+        "say": "High with a long gun. Low with a shotgun.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I like having somebody up high with good eyes. They call it out, and the rest of us relax.",
+        "why": "Half of what hurts us is something nobody saw in time."
+      },
+      "Two ways down, then it's a good spot. One way down, and it's a trap with a view.",
+      {
+        "say": "Lovely up there, until the sky starts shooting. Watch for Shrikes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Only if the job isn't at the bottom. Somebody still has to do the boring part.",
+        "why": "A hill doesn't finish a mission. The person at the machine does."
+      },
+      {
+        "say": "Somebody steady with a rifle does a lot of good up there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Can you still reach us from up there, if somebody goes down?",
+        "yes": "Then it's a fine place. Shout when something comes round the side.",
+        "no": "Then come a bit lower. Three seconds of help is worth more than the view.",
+        "other": "Check that first. The best spot is no use if it's half a minute away."
+      },
+      "Keep low up there, and don't stand on the edge. Against the sky you're the easiest target on the map.",
+      {
+        "say": "King of the rock, right up until the rock gets company.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.range_weak": {
+    "when": "Says their shots do little from far away, or asks whether guns get weaker with distance.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Guns fade past their range. At double the distance you've about a third of the punch left.",
+        "why": "The hit still counts, it just counts for little. That's why it feels like throwing gravel."
+      },
+      {
+        "say": "You're too far off. Move up.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ten steps closer, then try again. That's nearly always the answer.",
+        "why": "It falls off quickly once you're past what the gun is made for."
+      },
+      {
+        "say": "Shotguns are good across a room. Rifles across a street. Only the long guns do hills.",
+        "why": "Roughly ten meters, thirty, and sixty or more."
+      },
+      {
+        "say": "Past its range a gun mostly tells them where you live. Move up.",
+        "tone": "dry"
+      },
+      "Look at the range in the gun's numbers. Inside it you get all of it, outside you get leftovers.",
+      {
+        "say": "The distance does that, not your aim. Guns fade once you're past their range.",
+        "tone": "warm"
+      },
+      {
+        "say": "What are you shooting with?",
+        "other": "Check how far it's good to, and stay just inside that. They'll start falling over."
+      },
+      {
+        "say": "Let them come to you. From far off, a round does about a third of the harm.",
+        "why": "They walk toward you anyway. In five seconds the same shot does three times as much."
+      },
+      {
+        "say": "They do get weaker with distance. From back there it probably thinks it's weather.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.fall_rule": {
+    "when": "Asks about fall damage: whether there is any, how high is safe, how to land or get down.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Three meters is free. After that it's about twelve health for every meter more.",
+        "why": "So one floor is a bruise and two floors is a Medpatch."
+      },
+      {
+        "say": "One floor, fine. Two, no.",
+        "tone": "blunt"
+      },
+      "If you can't see the bottom, walk around. The bottom's always further than it looks.",
+      {
+        "say": "Do it in two bits. A ledge halfway turns one bad drop into two free ones.",
+        "why": "Every drop starts the count again. Short ones cost nothing at all."
+      },
+      "A Boost pack can brake a fall, if you burn it in time. Otherwise, stairs.",
+      {
+        "say": "Assume the ground never misses.",
+        "tone": "dry",
+        "why": "Anything over about three meters hurts, and it adds up fast."
+      },
+      {
+        "say": "Short drops only, and none at all if you're hurt already. It's a silly way to lose the last of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "How much health have you got?",
+        "other": "Each meter past the first three costs about twelve. Do that sum before you jump."
+      },
+      "Anything you'd think twice about at home, think twice about here.",
+      {
+        "say": "You can always get down. The question is in what condition.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.fell": {
+    "when": "Tells that they or a soldier fell off something and got hurt or died from it.",
+    "feel": -1,
+    "wants": [
+      "laugh",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "The ground's undefeated.",
+        "tone": "dry"
+      },
+      {
+        "say": "It happens to everybody, and somebody's always watching when it does.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ouch. If you got up again, patch up before something comes to look.",
+        "tone": "blunt",
+        "why": "Anything that heard you land will want to know what it was."
+      },
+      {
+        "say": "Craters and edges catch more people than they admit. It never makes it into the stories.",
+        "why": "They say \"overwhelmed by the enemy\". The enemy had nothing to do with it."
+      },
+      {
+        "say": "Counts as one for the cliff. We don't put those on the board.",
+        "tone": "dry",
+        "why": "If we did, it would be the longest list on the ship."
+      },
+      {
+        "say": "Was something chasing you at the time?",
+        "yes": "Then anybody would have gone over. Next time, look where the edge is before the fight.",
+        "no": "Then it's only between you and the planet. I won't tell anybody.",
+        "other": "It's always the moment you look at something else."
+      },
+      {
+        "say": "One floor is a bruise. Three floors is paperwork."
+      },
+      "Plenty of bad injuries would sound better with a monster in them.",
+      "I won't laugh. Somebody on my deck already did.",
+      {
+        "say": "Gravity's the one enemy that never misses a shift. Patch up and come back round.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "fight.aim_settings": {
+    "when": "Asks whether there is aim assist or a setting that makes shooting easier.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Open Settings and turn on Aim assistance. It's there to be used.",
+        "why": "It helps when you're nearly on target. The nearly is still yours to do."
+      },
+      {
+        "say": "Aim assistance on, look speed down. Both are in Settings.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Start with Aim assistance, in Settings. Then lower the look speed until it feels too slow.",
+        "why": "Most people run it too fast. Slow feels wrong for an hour and then it feels steady."
+      },
+      "Two things in Settings help with that. Aim assistance, and a slower camera while you aim.",
+      {
+        "say": "There is help for it, and nobody minds you using it. Look under Settings for Aim assistance.",
+        "tone": "warm"
+      },
+      {
+        "say": "Settings has help for that, and I'd use all of it. The Lattice doesn't play fair either.",
+        "tone": "dry"
+      },
+      "Turn the help on first, then change the speeds one at a time. Two changes at once teach you nothing.",
+      {
+        "say": "Have you had a look in Settings yet?",
+        "yes": "Then try the range on your vessel next. Change one thing at a time there.",
+        "no": "Start there. Aim assistance first, then the look speed.",
+        "other": "It's the quickest fix there is. Five minutes, and you'll know if it helped."
+      },
+      {
+        "say": "Reduced damage is in Settings as well. It buys you time to aim, which comes to the same thing.",
+        "why": "You aim better when you aren't about to fall over."
+      },
+      {
+        "say": "Look in Settings, change what you like, and tell nobody. I won't ask.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.practice": {
+    "when": "Asks where they can practice shooting, try a gun or train before a mission.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "There's a firing range aboard your vessel, off the passage. Nothing in there bites.",
+        "why": "You can change gun and sight as you go. It's the best free thing on the ship."
+      },
+      {
+        "say": "The range, on your own ship. Look for the door with the lit target.",
+        "tone": "blunt"
+      },
+      {
+        "say": "First the range on your vessel, then one mission on Easy. Those two teach different things.",
+        "why": "The range teaches your hands. Easy teaches your nerves."
+      },
+      {
+        "say": "Aboard your vessel there's a range for exactly that. Miss all you like in there.",
+        "tone": "warm"
+      },
+      {
+        "say": "Your ship's firing range. Ten minutes there with a new gun saves you a bad surprise.",
+        "why": "Every gun pulls its own way. I'd sooner find out at a target than at a Husk."
+      },
+      {
+        "say": "You own a whole firing range and nobody told you. It's across the passage from your crew.",
+        "tone": "dry"
+      },
+      "Start with the fixed targets on your range, then the drills. The drills keep score, if you like that.",
+      {
+        "say": "What is it you want to practice?",
+        "other": "Shooting, you can do at the range on your vessel. Everything else, I'd learn on an Easy mission."
+      },
+      {
+        "say": "For aim, the range on your ship. For the rest, an Easy mission and one thing to work on.",
+        "why": "Pick one thing, like reloading behind cover. Trying to fix it all at once fixes nothing."
+      },
+      {
+        "say": "On your ship there's a room full of targets that can't hit back. Dream opponents.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_blast": {
+    "when": "Asks whether explosives, strikes or grenades hurt a Bulwark, or says they used some on it and nothing happened.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Nothing that explodes will hurt it. Bullets in both amber shoulders, then the core.",
+        "why": "The shell shrugs off any blast. Only the glowing parts take harm, and only from a direct shot."
+      },
+      {
+        "say": "Blasts don't count on a Bulwark. Spend them on whatever's standing around it.",
+        "tone": "blunt",
+        "why": "The little ones die to a grenade. The big one doesn't even look up."
+      },
+      "You could drop the whole fleet on it. It still wants rounds in the shoulders.",
+      {
+        "say": "Keep the loud stuff for the nest and the small ones. A Bulwark only minds bullets.",
+        "why": "A nest goes to one frag at its foot. That's a much better trade."
+      },
+      {
+        "say": "It seems unfair, and I agree. Grenades and strikes do nothing, aimed rounds do everything.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's everybody's first idea. The second one is shooting the amber shoulders, and that one works.",
+        "tone": "dry"
+      },
+      {
+        "say": "Strikes are good near a Bulwark, just not on it. They clear the crowd so you can aim.",
+        "why": "Most people lose that fight to the small ones. So it isn't wasted, only aimed elsewhere."
+      },
+      "Save your grenades. Shoulders first, one and then the other, and it has to be rounds.",
+      {
+        "say": "All a blast does is make it dusty. Shoot the shoulders.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_half": {
+    "when": "Has broken one or both of a Bulwark's shoulders and asks or tells what comes next.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "report"
+    ],
+    "replies": [
+      {
+        "say": "Any amber left goes first. Once both shoulders are gone, everything you've got into the core.",
+        "why": "The core stays shut while one shoulder still glows."
+      },
+      "Good, that's the worst part. Finish whatever's still glowing, then the middle.",
+      {
+        "say": "Give it a breath after a break. For about a second it shrugs most of it off.",
+        "why": "After a shoulder goes it takes about a quarter of the harm. Then it's back to normal."
+      },
+      {
+        "say": "Two shoulders, then the core. Don't skip ahead.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You're doing fine. Same again on anything amber, and the core when there's none left.",
+        "tone": "warm"
+      },
+      {
+        "say": "Reload now, if it lets you. Then the other shoulder, or the core if both are done.",
+        "why": "The core is where you want a full magazine. Running dry with it open is a sad way to lose."
+      },
+      {
+        "say": "Keep moving while you do it. It hits just as hard with a shoulder missing.",
+        "why": "People stop dodging once it's going well. That's when it gets them."
+      },
+      "If one side still glows, shoot that. If neither does, the core's open and it's nearly over.",
+      {
+        "say": "I'd say it's having a worse day than you now. Amber first, core last.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_pairs": {
+    "when": "Asks whether two Bulwarks can turn up in one place or one mission.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "I've only ever heard of them one at a time. I wouldn't swear it can't happen.",
+        "why": "They keep to their own nests, and not every nest has one. That makes two together very bad luck."
+      },
+      {
+        "say": "One is what you plan for. They stand guard by themselves.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Not that any crew of mine has seen. If it happens, tell me where, so I can avoid it.",
+        "tone": "dry"
+      },
+      {
+        "say": "They don't go about in pairs. Each one sits at its own nest and stays there.",
+        "why": "It goes home once you're out of sight. So they don't wander into each other."
+      },
+      {
+        "say": "Never met two together, and I'm happy to keep it that way.",
+        "tone": "warm"
+      },
+      "I can't rule it out. I can say nobody's ever reported it to me.",
+      {
+        "say": "Somebody's always heard about two. It's never the person telling you.",
+        "tone": "dry",
+        "why": "One that comes back for another go looks a lot like a second one."
+      },
+      "As far as I know it's one or none. None is the better number.",
+      {
+        "say": "If there were two, I think we'd both remember it. One fills a room.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_share": {
+    "when": "Offers or asks to split the work in a fight with a Bulwark: one takes the big one, the other the small ones.",
+    "feel": 0,
+    "wants": [
+      "order"
+    ],
+    "replies": [
+      {
+        "say": "Works for me. One of us on the shoulders, the other on whatever runs at that one.",
+        "why": "Nobody can hold an aim with something on their leg. It's the only split that ever works."
+      },
+      {
+        "say": "Deal. Shout when a shoulder breaks.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good split. Whoever has the big one never looks down. The other one says so if they get past.",
+        "why": "You have to trust each other for it. Looking over your shoulder costs more than it saves."
+      },
+      {
+        "say": "Fine by us. Just stay close enough that the small ones have to pass both of us.",
+        "tone": "warm"
+      },
+      {
+        "say": "Happy to. I'll complain about my half whichever one it is.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then that's settled. If there's a nest feeding them, that goes before anything else.",
+        "why": "While it stands the small ones never run out. Whoever's on that job never gets to stop."
+      },
+      "Yes. And if one of us goes down, the other drops everything.",
+      {
+        "say": "Agreed, and we swap if somebody runs dry. It eats a lot of ammo, that thing.",
+        "why": "People run out halfway and don't like to say. Saying it is the whole trick."
+      },
+      {
+        "say": "All right. Half of this job is glory and half is ankles.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.bulwark_alone": {
+    "when": "Asks whether one person can beat a Bulwark, or tells how they fought one by themselves.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "report"
+    ],
+    "replies": [
+      {
+        "say": "It can be done. One shoulder, the other, the core, and never far from something solid.",
+        "why": "Alone you can't shoot while it's looking away, because it never is. So cover does the other half."
+      },
+      {
+        "say": "Possible. Slow. Bring ammo.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Bring one recruit, if there's any way to. Somebody has to be there to pick you up.",
+        "why": "When you go down with nobody near, that's the end of it. A hundred Credits fixes that."
+      },
+      {
+        "say": "Use the charges. It stops when it hits cover, and that's the only free time you'll get.",
+        "why": "With company, somebody else distracts it. By yourself, a wall has to."
+      },
+      {
+        "say": "If it isn't guarding something you need, walk away from it. Nobody would blame you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Clear the small ones first. By yourself you can't watch both, and the small ones know it.",
+        "why": "It's nearly always a Husk from behind that ends it."
+      },
+      "There's no hurry when it's one against one. Dodge three times for every time you shoot.",
+      {
+        "say": "Brave. Or something that looks like it from here.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody has to win that one day, and it might as well be you. Shoulders, then core.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.boss_spot": {
+    "when": "Asks where the weak spot is on a Ravager, an Amalgamation, a Tyrant or a boss in general.",
+    "after": [
+      "fight.ravager",
+      "fight.amalgam",
+      "fight.tyrant"
+    ],
+    "feel": 0,
+    "wants": [
+      "fact",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Two glowing shoulders, then the core. All the big ones work that way.",
+        "why": "Bulwark, Ravager, Amalgamation, Tyrant. Same locks on four very different doors."
+      },
+      {
+        "say": "Shoulders. Then the core.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Same as a Bulwark. Break both shoulders and the core opens, and until then it's all armor.",
+        "why": "Anywhere else you hit is wasted. It looks like damage and it isn't."
+      },
+      "Look for what glows on its shoulders. Take those one at a time, and finish with the middle.",
+      {
+        "say": "It isn't your gun. The core can't be hurt until both shoulders are broken.",
+        "tone": "warm",
+        "why": "Everybody shoots the middle first, because it looks like the middle matters. It does, only later."
+      },
+      {
+        "say": "You'd think they'd hide them. Two lit shoulders and a core, every one of them.",
+        "tone": "dry"
+      },
+      "Not the head. Shoulders first, all of you on the same one. Then the core.",
+      {
+        "say": "The weak spots are the easy part, two shoulders and a core. Staying on your feet is the rest.",
+        "why": "They each move differently. That's what you learn from one to the next, not where to shoot."
+      },
+      {
+        "say": "Aim where it's lit. Whoever built them was very considerate about that.",
+        "tone": "playful",
+        "why": "Two shoulders light up, and when they're gone the core does. You just follow the light."
+      }
+    ]
+  },
+  "fight.tells": {
+    "when": "Asks how to know when an enemy is about to attack, or says they cannot read or never see the attacks coming.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Nearly everything winds up for about a second first. Watch the body, not the teeth.",
+        "why": "A pause, a raised arm, a line on the floor. Something always changes just before."
+      },
+      {
+        "say": "When it stops moving, you start.",
+        "tone": "blunt",
+        "why": "They walk until they're ready to hit you. Standing still is them getting ready."
+      },
+      {
+        "say": "Shoot less and look more for one fight. You'll see it after that.",
+        "why": "People miss the warning because they're watching their own sights."
+      },
+      "Things that shoot draw a line first. Things that bite stop and pull back. Either way you get a second.",
+      {
+        "say": "It isn't slow reactions. You just have to know what you're waiting for, and that comes.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pick one kind of enemy and learn that one. Then the next. All at once is just noise.",
+        "why": "There are only a handful of moves each. Twenty minutes on Easy will show you most of them."
+      },
+      {
+        "say": "They're terrible at keeping secrets. Every big hit has a big windup.",
+        "tone": "dry"
+      },
+      "Wait for the warning to finish before you step. Go too early and it turns with you.",
+      {
+        "say": "Give yourself more room. The further off you stand, the longer you've got to notice.",
+        "why": "Up close you see a chest. From ten steps you see what the arms are doing."
+      }
+    ]
+  },
+  "fight.cover_what": {
+    "when": "Asks what works as cover, whether it breaks or whether shots go through it, or finds that it did not protect them.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Anything solid stops a round. Most of it breaks sooner or later, so don't get attached.",
+        "why": "Crates go first, walls take longer. Have the next one picked before this one goes."
+      },
+      {
+        "say": "Solid, chest high, and a way out behind it.",
+        "tone": "blunt",
+        "why": "The way out matters most. A corner with no exit is a trap with a nice wall."
+      },
+      {
+        "say": "It works against guns and not against claws. Those walk around it, or climb over.",
+        "why": "A wall only stops what comes in a straight line. Most of the Lattice doesn't."
+      },
+      "A vehicle will do, a good wall is better. Keep away from anything that looks like it could blow up.",
+      {
+        "say": "Check what it covers from the side. Most people get hit from there and blame the wall.",
+        "why": "Cover has a front. Somebody who walks round it isn't behind anything anymore."
+      },
+      {
+        "say": "There's no button for it. Put it between you and them, and crouch if it's low.",
+        "tone": "warm"
+      },
+      "If you can see most of them, they can see most of you. Tuck in further.",
+      {
+        "say": "Thin or wooden, I don't trust it. Stone and hull plate, I trust a little.",
+        "tone": "dry"
+      },
+      {
+        "say": "Assume it's temporary. Everything out there is, apart from the rocks, and I have doubts about those.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.caught_empty": {
+    "when": "Tells that they got caught with an empty gun or in the middle of a reload, as they often do.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "They do pick their moment. I'd swear they can hear the click.",
+        "tone": "dry"
+      },
+      {
+        "say": "That click is the worst sound in the war. My crew all know it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Happens in every squad. The blade never needs reloading, if you want something to reach for.",
+        "why": "Two light swings drop a Skitterling, three a Husk. Quicker than any reload."
+      },
+      {
+        "say": "Always at the door, too. Never on the nice quiet walk before it.",
+        "why": "The fight starts when you stop thinking about the gun. That's usually at a door."
+      },
+      {
+        "say": "Ouch. That's two long seconds.",
+        "tone": "blunt",
+        "why": "It's less than that on a good day. It never feels like one."
+      },
+      {
+        "say": "Did you have a second gun on you?",
+        "yes": "Then swap to it next time. It's faster than any reload.",
+        "no": "Then it's the blade. Nobody likes that answer until it works once.",
+        "other": "Check before the next one. Swapping beats reloading every time."
+      },
+      "No worse way to go. You do everything right and then the gun has an opinion.",
+      {
+        "say": "Some people count their rounds out loud. It drives everybody mad, and they're all still here.",
+        "tone": "warm",
+        "why": "You can't forget a number you've just said."
+      },
+      {
+        "say": "At least you went out trying. The gun can't say the same.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.heal_early": {
+    "when": "Says they heal too soon or too often, or burn through their Medpatches at the start.",
+    "feel": 0,
+    "wants": [
+      "confess",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Hold it until about half. Above that, most of the patch goes to waste.",
+        "why": "Even a plain one gives back a quarter of your health. At ninety you get ten of that."
+      },
+      {
+        "say": "Wait for half. Then use it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Better than the other kind. Plenty of people die with all three still in their pocket.",
+        "tone": "warm",
+        "why": "Too early costs you a patch. Too late costs you everything."
+      },
+      "You've three for a whole mission. One for the first half, one for the second, one for the walk out.",
+      {
+        "say": "Look at what's near you before you look at the bar. If nothing's hitting you, it can wait.",
+        "why": "A patch is for the next hit, not the last one. No next hit, no hurry."
+      },
+      {
+        "say": "A full bar is a nice thing to look at. Shame it costs a Medpatch.",
+        "tone": "dry"
+      },
+      {
+        "say": "Call for Field supplies early, if you have them. That covers the scratches.",
+        "why": "It comes round again every couple of minutes. A patch doesn't."
+      },
+      "The case gives you a fourth one. It's money well spent on somebody who heals like that.",
+      {
+        "say": "Count to three first. If you still want it after that, you probably need it.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.classes": {
+    "when": "Asks whether there are classes or fixed roles such as tank, healer or medic, or what mix a good squad needs.",
+    "feel": 0,
+    "wants": [
+      "fact",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "There aren't any classes. What you carry and how you act decides what you are.",
+        "why": "Anybody can revive, carry and shoot. So you can change your mind on the way down."
+      },
+      {
+        "say": "No classes. Mix the guns.",
+        "tone": "blunt",
+        "why": "A long one, a short one, and two that do everything. Then nobody's stuck at the wrong distance."
+      },
+      {
+        "say": "Anybody can pick people up. First Responder makes it quicker, so that one's your medic.",
+        "why": "It's a trait, not a class. You'll see it on them when you hire."
+      },
+      "You want somebody for far, somebody for close, and somebody who looks behind. Who it is doesn't matter.",
+      {
+        "say": "One long gun is a help. Three of them, and nobody's looking at what's under the table.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bring different utilities. That does more than any title would.",
+        "why": "Three with Medpatches and one with an Ammo Box goes a long way. Four of the same runs out together."
+      },
+      {
+        "say": "I've seen four of the same gun come home fine. They just agreed who stood where.",
+        "tone": "warm"
+      },
+      "Nobody here soaks up hits for the rest. If you want to help them, draw the fire and keep moving.",
+      {
+        "say": "A healer's whoever has a Medpatch left. A tank's a mistake with a good vest.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.flank_how": {
+    "when": "Asks how to get round or behind enemies, whether it works, or how to pull their attention.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Go wider than you think, and only while somebody else keeps them busy.",
+        "why": "A short way round walks you into their side. A long one takes you behind it."
+      },
+      {
+        "say": "They go after whoever's close or whoever hurts them. Use that.",
+        "tone": "blunt",
+        "why": "Shoot one and it turns. So the one who shoots first decides where they all look."
+      },
+      {
+        "say": "Wait until the shooting starts. Then move from one bit of cover to the next.",
+        "why": "Nobody looks sideways while they're being shot at. Before that, they've nothing better to do."
+      },
+      "Crouch for the first part. They spot somebody crouching from about half as far.",
+      {
+        "say": "It works on soldiers, and best on Heavies. The Lattice mostly comes to you anyway.",
+        "why": "Soldiers pick a spot and face one way. A Husk has no front worth walking round."
+      },
+      {
+        "say": "Have one person be loud. The other one gets to be clever.",
+        "tone": "dry"
+      },
+      "Don't go alone, and don't go far. If it goes wrong round there, somebody has to come and get you.",
+      {
+        "say": "Feels slow, and it's worth it. One good shot from the side does more than ten from the front.",
+        "tone": "warm"
+      },
+      {
+        "say": "Make a noise, then don't be where the noise was.",
+        "tone": "playful",
+        "why": "They run to the last place they saw or heard you. That gives you a few seconds."
+      }
+    ]
+  },
+  "fight.caller": {
+    "when": "Tells or asks about a creature that calls for more, or why new ones keep arriving in crowds.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "One of the Husks calls them. Kill it or stagger it before it's done, and nobody comes.",
+        "why": "The call takes nearly three seconds. That's longer than it sounds, if somebody's looking."
+      },
+      {
+        "say": "Shoot the one that's calling. Everything else waits.",
+        "tone": "blunt",
+        "why": "One dead caller saves you twenty or thirty of its friends."
+      },
+      {
+        "say": "A Husk stops walking and howls. If it gets to the end, the ground opens a few seconds later.",
+        "why": "You've about eight seconds then. Use them to move, not to reload."
+      },
+      "If the call goes through, don't stay and count them. Back off and let them come out of a hole you aren't beside.",
+      {
+        "say": "Any good hit will break the call. You don't even have to kill it.",
+        "why": "It has to start over if you knock it about. A shotgun up close is good for that."
+      },
+      {
+        "say": "They do run out, a bit at a time. It only feels like they don't.",
+        "tone": "warm",
+        "why": "Each pack gets a try or two at calling. After that it's only whoever's already there."
+      },
+      "Hit a pack quickly or leave it alone. It's the slow fights that bring the neighbors.",
+      {
+        "say": "It's nearly always one loud Husk at the back. There's one in every family.",
+        "tone": "dry"
+      },
+      {
+        "say": "They're very good at inviting people. Shoot the host.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.sneak": {
+    "when": "Asks how to get past enemies unnoticed, or whether and from how far they see and hear you.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Stay low and take your time. Crouched, they spot you from about half as far.",
+        "why": "Standing, it's around thirty meters. Crouched, nearer fifteen."
+      },
+      {
+        "say": "Crouch. Don't shoot. Go round.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It works until somebody fires. They hear a shot from about fifty meters, and a grenade from further.",
+        "why": "A strike's the worst. That wakes things up nearly a hundred meters off."
+      },
+      "Use the blade if you have to use something. Nobody's ever come running for that.",
+      {
+        "say": "Watch a patrol go by and then move. They'd rather keep walking than find you.",
+        "tone": "warm"
+      },
+      {
+        "say": "If they've seen you, get something between you and keep going. They search for a bit, then go home.",
+        "why": "They head for the last place they saw you. So don't be there."
+      },
+      "You can do a lot of it quietly. Then the machine starts and everybody knows.",
+      {
+        "say": "I like quiet. It lasts until the first person gets bored.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whoever has the itchiest finger walks at the back. That's the whole secret.",
+        "tone": "playful",
+        "why": "One shot undoes ten minutes of crouching. It's never the one you'd expect."
+      }
+    ]
+  },
+  "fight.run_away": {
+    "when": "Asks whether they can outrun enemies, or says they run out of breath or get caught while running.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "A Husk, yes, even at a brisk walk. Skitterlings you only beat at a sprint, and not for long.",
+        "why": "You've about eight seconds of sprint in you. They don't get tired."
+      },
+      {
+        "say": "Run early. Stop before you're empty.",
+        "tone": "blunt",
+        "why": "The last bit of breath is for jumping out of something's way. Don't spend it on the road."
+      },
+      {
+        "say": "Sprint to somewhere, not away from something. A door, a wall, a friend.",
+        "why": "You get a few seconds. They should end at a better place than they started."
+      },
+      "It comes back as fast as you spent it, so walk for a bit. Shoot while you do.",
+      {
+        "say": "For Skitterlings I wouldn't bother. Turn round, put a wall behind you and swing.",
+        "why": "They're quick and there's nothing to them. Two light swings each."
+      },
+      {
+        "say": "Everybody runs dry at the wrong moment at first. Walk more than feels right between fights.",
+        "tone": "warm"
+      },
+      "Break their line of sight while you run. Out in the open they just follow you.",
+      {
+        "say": "Running works better with something between you. Distance alone only makes them feel included.",
+        "tone": "dry"
+      },
+      {
+        "say": "You only need to be faster than they are for about ten seconds. After that you need a plan.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.incoming": {
+    "when": "Asks how to avoid enemy grenades, artillery rings, traps or barrages, or tells that one got them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "If there's a ring on the ground, leave it. You've about three seconds.",
+        "tone": "blunt",
+        "why": "The ring is exactly where it lands. One step outside and it's somebody else's problem."
+      },
+      {
+        "say": "Move the moment you see it, and keep moving. They throw at people who've settled in.",
+        "why": "A grenade is how they get you out from behind a wall. So don't live behind one wall."
+      },
+      {
+        "say": "You get a few seconds and no more. Go the moment you see it, and spread out as you go.",
+        "why": "One of those shouldn't be able to catch two of you."
+      },
+      {
+        "say": "Look down now and then. Everything that lands on you marks the floor first.",
+        "why": "People watch the soldiers and miss the circle. It's the brightest thing out there."
+      },
+      {
+        "say": "Run out the near side. Don't cross the middle to get to your friends.",
+        "why": "You only have a few seconds. The shortest way out is the only good one."
+      },
+      {
+        "say": "Hide behind something else. It's annoying, and it's the whole answer.",
+        "tone": "dry"
+      },
+      "Shout when you see one. Somebody next to you is looking the other way.",
+      {
+        "say": "It's a horrible surprise the first few times. After that your feet do it for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "When the floor lights up, be somewhere darker.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.enemy_vehicle": {
+    "when": "Asks how to fight an enemy tank, walker or other vehicle, or tells that one is beating them.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Explosives. Grenades, strikes, or a bigger vehicle of your own.",
+        "tone": "blunt",
+        "why": "Rounds mostly scratch the plate. A blast goes straight past it."
+      },
+      {
+        "say": "A Railcannon goes for the biggest thing near where you call it. This is what it's for.",
+        "why": "One shot, and it does most of a tank's hull. You wait a while for the next."
+      },
+      "Get a wall between you and it, then grenades. Don't trade shots with it from the front.",
+      {
+        "say": "Keep out of its way and take the post. It can't hold ground by itself.",
+        "why": "A post goes to whoever has more soldiers in the circle. A tank is just scenery with a gun."
+      },
+      {
+        "say": "An Artillery Strike, when it stops to shoot. They sit still longer than they should.",
+        "why": "The bomb takes about three seconds to land. So pick the moment it parks."
+      },
+      {
+        "say": "It has a limited supply of shells. Hide well enough and it becomes a very large paperweight.",
+        "tone": "dry",
+        "why": "They can't refill out there. When it's empty the crew gets out and leaves it."
+      },
+      "Worth killing if you can. They lose far more reinforcements over one of those than over a soldier.",
+      {
+        "say": "Nobody enjoys that one. Get everybody off the road first, then decide.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask it nicely with something that explodes.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.cover_me": {
+    "when": "Asks the commander or the squad to cover them or watch their back while they do something.",
+    "feel": 0,
+    "wants": [
+      "order"
+    ],
+    "replies": [
+      {
+        "say": "On it. Go in short runs, and say when you're about to move.",
+        "why": "It's easier to cover somebody when you know where they'll be next."
+      },
+      {
+        "say": "Covered. Go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good. One moves, one shoots, and nobody does both at once.",
+        "why": "Two people running is just two people nobody's covering."
+      },
+      "You do your bit, we'll do ours. Shout if something gets past.",
+      {
+        "say": "Right behind you. Don't stop halfway to look at anything.",
+        "tone": "warm",
+        "why": "Halfway is the worst place to be. It's far from both ends."
+      },
+      {
+        "say": "Gladly. It's the best seat there is.",
+        "tone": "dry"
+      },
+      "Understood. We'll keep it loud on this side, so they look here.",
+      {
+        "say": "Fine, but keep out of the line between us and them. Then everybody can shoot.",
+        "why": "Most bad cover is somebody good standing in the way."
+      },
+      {
+        "say": "That's what the rest of us are for. Mostly.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.stay_close": {
+    "when": "Asks the commander or the squad to slow down, wait, stay near or stop running ahead during a mission.",
+    "feel": 0,
+    "wants": [
+      "order"
+    ],
+    "replies": [
+      {
+        "say": "Fair. We go at your pace.",
+        "tone": "blunt",
+        "why": "Whoever gets there alone gets there first and regrets it. There's no prize for it."
+      },
+      {
+        "say": "Sorry, that's on us. Take your time, the job isn't going anywhere.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good call. Nobody starts anything until everybody's there.",
+        "why": "A fight three of us start is a fight with one missing. I don't like those numbers."
+      },
+      "All right, closer together from here. Say when you're level with us.",
+      {
+        "say": "Understood. Shout if you lose sight of us again, and don't wait to do it.",
+        "why": "It's easier to stop after ten meters than after a hundred."
+      },
+      {
+        "say": "You're right. Some of us treat every mission like a bus that's leaving.",
+        "tone": "dry"
+      },
+      "No hurry. Come up along the wall, and keep an eye on what's behind you.",
+      {
+        "say": "Yes. I'd much rather be slow than short of one.",
+        "tone": "warm"
+      },
+      {
+        "say": "Noted. We'll pretend to admire the view until you get here.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.contact": {
+    "when": "Calls out an enemy or a danger to the squad as it happens.",
+    "feel": 0,
+    "wants": [
+      "order",
+      "report"
+    ],
+    "replies": [
+      {
+        "say": "Seen. Nearest first, and nobody stands in the open.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good eyes. Get something solid beside you before it starts.",
+        "why": "The first few seconds decide most of it. Use them for your feet."
+      },
+      "Right, everybody on the same one. Call it if you want a different target.",
+      {
+        "say": "Nice shout. Keep calling them, it does half the work.",
+        "tone": "warm",
+        "why": "If everybody knows where it is, nobody has to guess."
+      },
+      "Okay. Full magazines, and watch the side nobody's looking at.",
+      {
+        "say": "Got it. Don't back into a corner, leave yourself a way out.",
+        "why": "You always want to be able to take ten steps back. It gets crowded very quickly."
+      },
+      {
+        "say": "Naturally. All right, everybody face that way.",
+        "tone": "dry"
+      },
+      "Thanks. Anything that shoots goes down first, whatever else is running at us.",
+      {
+        "say": "And it was going so well. Let's make this quick.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.skip_fight": {
+    "when": "Asks whether they have to kill everything, or whether to fight a group or pass it by.",
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Only the job counts. Anything that isn't in the way can keep its life.",
+        "why": "You get paid for finishing and getting out. Nobody pays by the head."
+      },
+      {
+        "say": "Skip what you can. Fight what you can't.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Go round, if it's all the same. Every fight costs something you'll want at the ring.",
+        "why": "Ammo, patches, revives. They all run out on the way home, never on the way in."
+      },
+      "If they haven't seen you, leave them. If they have, finish it fast and keep walking.",
+      {
+        "say": "Clear the ones close to where you'll be working. The rest don't matter.",
+        "why": "A camp next to the machine will come over when it starts. One across the valley won't."
+      },
+      {
+        "say": "I've nothing against a fight for its own sake. I just like having bullets left after.",
+        "tone": "dry"
+      },
+      "Depends on the road home. Anything you leave behind is still there when you come back past it.",
+      {
+        "say": "It's all right to just walk away from one. Some of the best missions are mostly walking.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's no bonus for a tidy planet.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.head_or_body": {
+    "when": "Asks where on the body to shoot ordinary enemies: head, chest or legs.",
+    "feel": 0,
+    "wants": [
+      "should",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "Middle of the body. I've never seen a head count for more.",
+        "why": "What counts is how well centered the shot is. Put it in the middle of your sight and it hits harder."
+      },
+      {
+        "say": "Chest. It's bigger and it moves less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Don't bother with heads. Aim, stand still for it, and hit the biggest part.",
+        "why": "A centered, aimed shot does half again as much. That beats any part of the body."
+      },
+      "For the ordinary ones it doesn't matter much. The big ones with glowing shoulders, that's where it does.",
+      {
+        "say": "An arm or a leg gone does change what it can do. It still bites, though.",
+        "why": "A Husk with one arm has fewer tricks. I wouldn't spend a fight arranging it."
+      },
+      {
+        "say": "Wherever you'll actually hit it. A missed headshot is just noise.",
+        "tone": "dry"
+      },
+      "Low enough that you don't shoot over it. They bob about more than you'd think.",
+      {
+        "say": "The chest is fine. You haven't been doing it wrong.",
+        "tone": "warm"
+      },
+      {
+        "say": "Most of them aren't using the head anyway.",
+        "tone": "playful",
+        "why": "Hit the middle and keep hitting it. That's all there is to the ordinary ones."
+      }
+    ]
+  },
+  "fight.grenade_when": {
+    "when": "Asks when to throw grenades, how to throw them well or whether to save them.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Three or more in one place, or one nest. That's worth a grenade every time.",
+        "why": "They're made for crowds. One frag and one Husk is a bad trade."
+      },
+      {
+        "say": "Throw it where they'll be. It takes about a second and a half.",
+        "tone": "blunt",
+        "why": "At their feet means behind them by the time it goes off. In front of them is right."
+      },
+      {
+        "say": "Use them. Nobody ever came home glad they still had two.",
+        "tone": "warm",
+        "why": "They refill between missions. Saving them gets you nothing but weight."
+      },
+      "Doorways. They all want to come through the same one.",
+      {
+        "say": "Early, before they spread out. Once they're on you it's as much your problem as theirs.",
+        "why": "It'll hurt you too, and the other commanders. You want that distance."
+      },
+      {
+        "say": "Keep one back for a nest or for getting out of trouble. Spend the other when you see a crowd.",
+        "why": "A nest goes to one frag at its foot. Without it you'll be shooting for a while."
+      },
+      {
+        "say": "Pick a crowd, warn your friends, throw. In that order, if you can.",
+        "tone": "warm"
+      },
+      {
+        "say": "Yours are in very good condition, then. Try the next crowd you see.",
+        "tone": "dry"
+      },
+      {
+        "say": "Walk backwards, let them bunch up, and leave them a present.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.heal_other": {
+    "when": "Asks whether they can heal another player, or the whole group, in a mission, or asks for a heal.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "A Medpatch only works on whoever's carrying it. For everybody at once, call Field supplies.",
+        "why": "That's about forty health each, and ammo with it. It comes round every couple of minutes."
+      },
+      {
+        "say": "Field supplies. That's the one for other people.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They'll have to use their own patches. What you can do is keep them out of it while they do.",
+        "why": "It takes half a second. They only need that half second to be quiet."
+      },
+      "Put whoever's hurt at the back, and call supplies if you have them. Everybody else goes in front.",
+      {
+        "say": "No sharing patches, I'm afraid. Supplies from orbit are the way to do it.",
+        "why": "The patch goes on your own arm and that's that. It annoys everybody equally."
+      },
+      {
+        "say": "Stand in front of them until supplies land. It isn't medicine, but it helps.",
+        "tone": "warm"
+      },
+      "Nobody can hand out health down there. What you can do is take whatever's hitting them off the board.",
+      {
+        "say": "Order supplies with Support, T and seven, if a recruit's carrying them. Or call them yourself.",
+        "why": "The box lands where you aim. Put it behind something, so people can stand still beside it."
+      },
+      {
+        "say": "Kind of you, but the patches don't travel. Bring a crate down and everybody gets some.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.door": {
+    "when": "Asks how to enter a room or go through a door when enemies may be inside.",
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Full magazine, then a look, then in. And don't stop in the doorway.",
+        "why": "The doorway's the one place everything in there can already see."
+      },
+      {
+        "say": "One goes in, the next goes the other way. Nobody follows the same line.",
+        "why": "The first one sees half the room. The second one is there for the other half."
+      },
+      {
+        "say": "Reload. Look. Go.",
+        "tone": "blunt"
+      },
+      "Stand off to one side when it opens. Let whatever's in there come to you.",
+      {
+        "say": "If it sounds full, throw something in first. If it sounds quiet, look up.",
+        "why": "They like vents and ceilings. Quiet rooms are where people forget that."
+      },
+      {
+        "say": "Slowly, and with somebody behind you who isn't also looking in.",
+        "tone": "warm",
+        "why": "Half of what gets people at a door was never in the room."
+      },
+      "Look from a few steps back. You see more of the room, and less of you sticks out.",
+      {
+        "say": "Knock with a grenade. It saves the awkward introductions.",
+        "tone": "playful"
+      },
+      {
+        "say": "Let it empty itself. Make a noise, back off, and shoot what comes out through the gap.",
+        "why": "They can only come a couple at a time. In there, it's all of them."
+      }
+    ]
+  },
+  "fight.cover_offer": {
+    "when": "Offers to cover the commander or the squad while they do something.",
+    "feel": 1,
+    "wants": [
+      "order",
+      "resolve"
+    ],
+    "replies": [
+      {
+        "say": "Thanks. Going now, and I'll say when we're clear.",
+        "why": "You can't watch somebody you've lost track of. So we'll keep talking."
+      },
+      {
+        "say": "Good. Moving.",
+        "tone": "blunt"
+      },
+      {
+        "say": "That helps more than you'd think. Shout if anything gets round the side.",
+        "tone": "warm"
+      },
+      "All right. Keep them looking at you and we'll be quick about it.",
+      {
+        "say": "Much appreciated. Just stay behind something while you do it.",
+        "why": "Whoever does the covering gets all the attention. I'd like you in one piece at the end."
+      },
+      {
+        "say": "I've had worse offers. We'll make it fast.",
+        "tone": "dry"
+      },
+      "Perfect. If you have to reload, say so, and we'll stop where we are.",
+      {
+        "say": "Then we'll trade after. Your turn next, and we do the shooting.",
+        "why": "It works best if nobody has to run twice in a row."
+      },
+      {
+        "say": "You shoot, we run, nobody trips. Simple enough.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "fight.recruits_heal": {
+    "when": "Asks how the player's own recruits get healed, or whether recruits use Medpatches by themselves.",
+    "feel": 0,
+    "wants": [
+      "fact"
+    ],
+    "replies": [
+      {
+        "say": "They do it themselves, if they carry a Medpatch and get a quiet moment.",
+        "why": "First they get behind something, then they patch up. Keep the shooting off them and it happens."
+      },
+      {
+        "say": "Give them patches before you leave. They know what to do with them.",
+        "tone": "blunt",
+        "why": "A recruit without a Medpatch just stays hurt. It's the first thing I'd put in the slot."
+      },
+      {
+        "say": "Call Field supplies next to them. Everybody near it gets about forty health.",
+        "why": "It brings ammo and grenades too. So it's never wasted, even if only one of them is hurt."
+      },
+      "Your own patch won't work on them. Theirs will, and they use it without being told.",
+      {
+        "say": "Put them on Hold behind a wall for a minute. That's T and two.",
+        "tone": "warm",
+        "why": "On Follow they keep walking into the next fight. Standing still is what lets them patch up."
+      },
+      {
+        "say": "Have they got anything in the utility slot?",
+        "yes": "Then they'll use it once nobody's shooting at them. Give them a wall and a moment.",
+        "no": "Then it's Field supplies, or keep them at the back. Pack them a patch next time.",
+        "other": "Check before the next mission. A Medpatch in there saves you a lot of worrying."
+      },
+      {
+        "say": "They're better at it than most commanders, honestly. Nobody has to remind them.",
+        "tone": "dry"
+      },
+      "If they've run out, keep them behind you and call supplies. They're fine as long as nothing reaches them.",
+      {
+        "say": "Mine patch up when they think nobody's looking. Yours will too, if you look away.",
+        "tone": "playful"
+      }
+    ]
+  }
+}

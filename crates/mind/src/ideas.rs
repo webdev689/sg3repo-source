@@ -8,11 +8,13 @@ use crate::{ALWAYS, Hunch, IDEAS, Idea, MOST_HUNCHES, MOST_IDEAS, Mind, Nature};
 /// How often a pair must come up, and how hard it must lean, to become an idea.
 const TIMES: f64 = 8.;
 const LEANS: f64 = 3.;
+/// Past this many times it half forgets the older ones, so that what a pair says now still counts.
+pub(crate) const RECENT: f64 = 400.;
 /// An idea that says less than this after a night's sleep is let go, unless it is still new.
 const SAYS: f64 = 0.0009;
 
 impl Hunch {
-    fn strength(&self) -> f64 {
+    pub(crate) fn strength(&self) -> f64 {
         self.lean.abs() / roots::sqrt(self.times)
     }
 }
@@ -48,6 +50,9 @@ impl Mind {
     fn suspect(&mut self, act: u16, pair: [u16; 2], lean: f64) {
         if let Some(hunch) = self.hunches.iter_mut().find(|hunch| hunch.act == act && hunch.pair == pair) {
             (hunch.times, hunch.lean) = (hunch.times + 1., hunch.lean + lean);
+            if hunch.times > RECENT {
+                (hunch.times, hunch.lean) = (hunch.times * 0.5, hunch.lean * 0.5);
+            }
             return;
         }
         let new = Hunch { act, pair, times: 1., lean };

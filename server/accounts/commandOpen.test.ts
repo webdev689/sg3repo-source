@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readChatFeed } from '../../shared/chat.ts';
+import { ACTS } from '../../shared/minds/cues.ts';
+import { useMinds } from '../../shared/minds/door.ts';
+import { MIND_WASM, MINDS } from '../../shared/minds/mindForTests.ts';
+import { PLAIN } from '../../shared/minds/natures.ts';
+import { about, playerNumber } from '../../shared/minds/people.ts';
 import { accounts } from './accountsForTests.ts';
 import { CARE } from './commandCasualRead.ts';
 import { startWatch, roll } from './commandPopulation.ts';
 import { HOUR } from './limits.ts';
+import { mindsTurn } from './minds/turn.ts';
+import { wake } from './minds/wake.ts';
 import { sweep } from './housekeeping.ts';
 import { notebook, validNotebook, converse, exchange, initiate, type Notebook } from './commandOpen.ts';
 
@@ -92,6 +99,38 @@ test('the real private Company persists one turn on competing polls, teaches the
   await one.say('@Voss forget our chats');
   assert.equal(await one.memory(227), undefined);
   assert.ok(await one.memory(226));
+});
+test('a pilot asked to forget everything about a player forgets who they are, and one asked to forget the chats does not', async (context) => {
+  useMinds(MIND_WASM);
+  context.after(() => useMinds(undefined));
+  const { user, database, clock, rows } = await channel();
+  const one = await user('Rena');
+  await one.join(227);
+  await one.join(226);
+  const cue = about(playerNumber(one.id));
+  const known = MINDS.open('born', PLAIN, (mind) => mind.learn(1, ACTS.COMES, [0, 1, 0], [cue]))!.text;
+  const keep = database.prepare('INSERT INTO command_minds(who,body,hour) VALUES(?1,?2,?3)');
+  for (const pilot of ['p226', 'p227']) await keep.bind(pilot, known, Math.floor(clock.now / HOUR)).run();
+  const knows = async (pilot: string) => {
+    const { text } = (await wake(database, [pilot], clock.now)).get(pilot)!;
+    return MINDS.open(text, PLAIN, (mind) => mind.links().some((link) => link.cue === cue))!.said;
+  };
+  await one.say('@Voss a bristlecat can climb cliffs.');
+  for (const line of ['forget our chats', 'forget everything I told you']) {
+    assert.match((await one.say('@Voss ' + line)).text, /cleared/i);
+    assert.equal(await rows('command_forgotten'), 0, line);
+  }
+  assert.match((await one.say('@Voss forget everything about me.')).text, /cleared/i);
+  assert.deepEqual([await knows('p227'), await knows('p226')], [false, true], 'only the one who was asked');
+  const asked = () => database.prepare('SELECT who,person,at FROM command_forgotten').all<{ at: number }>();
+  const [first] = (await asked()).results;
+  assert.deepEqual(first, { who: 'p227', person: String(playerNumber(one.id)), at: clock.now });
+  clock.now += HOUR;
+  assert.ok(await mindsTurn(database, clock.now));
+  const { body } = (await database
+    .prepare("SELECT body FROM command_minds WHERE who='p227'")
+    .first<{ body: string }>())!;
+  assert.ok(!body.split('.').includes(cue.toString(36)), 'and the next turn sees to it for good');
 });
 // Written by the game before its privacy rules tightened. Two of its three notes are refused now.
 const earlier =

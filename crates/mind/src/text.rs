@@ -2,20 +2,18 @@
 //! bit: a promise in thousandths, a doubt in hundred-thousandths. Every reader takes a mind whole or not at all.
 
 use crate::{
-    Came, GAIN, HARM, Hunch, IDEAS, Idea, KIN, KINDS, Link, MOST_HUNCHES, MOST_IDEAS, MOST_LINKS, MOST_SCENES, Mind,
-    Nature, Scene, Trade,
+    Came, GAIN, HARM, Hunch, IDEAS, Idea, KIN, KINDS, Link, MOST_CUES, MOST_HUNCHES, MOST_IDEAS, MOST_LINKS,
+    MOST_SCENES, MOST_TRADES, Mind, Nature, Scene, Trade,
 };
 use alloc::string::String;
 use alloc::vec::Vec;
 
 /// The first letter of a mind written down, which changes when its form does.
-const FORM: &str = "a";
+const FORM: &str = "b";
 /// Base 36, lower case.
 const DIGITS: &[u8; 36] = b"0123456789abcdefghijklmnopqrstuvwxyz";
 const WORTH: f64 = 1e3;
 const DOUBT: f64 = 1e5;
-const MOST_CUES: usize = 32;
-const MOST_TRADES: usize = 128;
 /// No promise, turn or mark is past this.
 const FAR: f64 = 1e4;
 
@@ -116,7 +114,7 @@ impl Nature {
             && needs.iter().all(|need| need.abs() <= 10.)
             && nature.open >= 0.001
             && within(nature.open, 10.)
-            && within(nature.drift, 0.1)
+            && within(nature.drift, 1.)
             && within(nature.sight, 0.99)
             && within(nature.wonder, 10.)
             && within(nature.habit, 10.);
@@ -145,12 +143,12 @@ impl Mind {
             pen.whole(link.cue.into());
             pen.came(&link.worth);
             pen.part(link.doubt, DOUBT);
+            pen.part(link.usual, WORTH);
         }
         pen.whole(self.trades.len() as i64);
         for trade in &self.trades {
             pen.whole(trade.act.into());
             pen.whole(trade.times.into());
-            pen.part(trade.usual, DOUBT);
         }
         pen.whole(self.ideas.len() as i64);
         for idea in &self.ideas {
@@ -188,16 +186,17 @@ impl Mind {
         let mut eye = Eye(text.strip_prefix(FORM)?.strip_prefix('.')?.split('.'));
         let mut mind = Self::default();
         for _ in 0..eye.count(MOST_LINKS)? {
-            let (act, cue, worth, doubt) = (eye.cue()?, eye.cue()?, eye.came()?, eye.part(DOUBT)?);
+            let (act, cue, worth) = (eye.cue()?, eye.cue()?, eye.came()?);
+            let (doubt, usual) = (eye.part(DOUBT)?, eye.part(WORTH)?);
             let after = mind.links.last().is_none_or(|last: &Link| (last.act, last.cue) < (act, cue));
-            if !after || doubt < 0. {
+            if !after || doubt <= 0. || usual <= 0. {
                 return None;
             }
-            mind.links.push(Link { act, cue, worth, doubt });
+            mind.links.push(Link { act, cue, worth, doubt, usual });
         }
         for _ in 0..eye.count(MOST_TRADES)? {
-            let trade = Trade { act: eye.cue()?, times: eye.number()?, usual: eye.part(DOUBT)? };
-            if trade.usual <= 0. || mind.trades.iter().any(|other| other.act == trade.act) {
+            let trade = Trade { act: eye.cue()?, times: eye.number()? };
+            if mind.trades.iter().any(|other| other.act == trade.act) {
                 return None;
             }
             mind.trades.push(trade);

@@ -1,5 +1,6 @@
 //! Recruits form up on their commander. Visiting crews cover the mission, help casualties and extract.
 
+use super::super::wits::{BEAT, Task};
 use super::super::{MOST, Order, Squad, apart};
 use super::RUNS;
 use super::steer::ROOM;
@@ -11,15 +12,15 @@ use crate::soldier::{Mark, Role, Tactics};
 
 /// Where a squadmate wants to be, how near is near enough, and whether they hurry.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Goal {
-    pub(super) pad: Option<u32>,
-    pub(super) at: [f64; 2],
-    pub(super) slack: f64,
-    pub(super) hurry: bool,
+pub(in crate::squad) struct Goal {
+    pub(in crate::squad) pad: Option<u32>,
+    pub(in crate::squad) at: [f64; 2],
+    pub(in crate::squad) slack: f64,
+    pub(in crate::squad) hurry: bool,
     /// They go there whatever comes at them on the way.
-    pub(super) bent: bool,
+    pub(in crate::squad) bent: bool,
     /// How high the floor is there, where a place they hold says it.
-    pub(super) feet: Option<f64>,
+    pub(in crate::squad) feet: Option<f64>,
 }
 
 /// Where each belongs by the player, turned from the way the player goes and so far off: one ahead on either side,
@@ -86,11 +87,11 @@ impl Squad {
 
     /// Choose from the live mission markers, independently of which player happens to step this pad, once
     /// nothing wants their hands (`duty`).
-    fn mission_goal(&self, run: &Run, at: usize, role: Role) -> Option<Goal> {
+    fn mission_goal(&mut self, run: &Run, at: usize, role: Role) -> Option<Goal> {
         let mate = &self.mates[at];
         let work = run.operation.as_deref()?;
         let here = mate.at();
-        let centre = work.post(here)?;
+        let centre = run.straggler(self, at).or_else(|| work.post(here))?;
         // Spread around the marker rather than walking into a machine or blocking its controls.
         // Keep everyone within the objective radius, including in a narrow expedition room.
         let radius = match role {
@@ -111,7 +112,9 @@ impl Squad {
         let out = (radius * reach * mate.soldier.tactics.map_or(1., Tactics::reach)).clamp(3., limit);
         let land = run.land.as_deref()?;
         let file = f64::from(mate.slot) * 2.1;
-        let turn = mate.soldier.tactics.map_or(file, |plan| plan.formation(file, out).0);
+        let own = mate.soldier.tactics.map_or(file, |plan| plan.formation(file, out).0);
+        let free = mate.mind.target.is_none();
+        let turn = self.take_post(run, at, centre, own).unwrap_or(own);
         let quarter = core::f64::consts::FRAC_PI_2;
         let point = [
             (turn, out),
@@ -136,7 +139,7 @@ impl Squad {
                 && !run.hulled(point, land.height(x, z))
         })?;
         // Sprint on a clear approach. Once a target is in sight, advance with the weapon up.
-        let hurry = apart(here, point) > RUNS && mate.mind.target.is_none();
+        let hurry = apart(here, point) > RUNS && free;
         Some(Goal { pad: None, at: point, slack: 1.2, hurry, bent: false, feet: None })
     }
 
@@ -151,6 +154,10 @@ impl Squad {
         };
         let called = exit.filter(|exit| matches!(exit.phase, Exit::Arriving | Exit::Closing));
         if self.carries(slot) {
+            let load = self.mates[at].errand.filter(|_| !self.mates[at].evacuate && called.is_none());
+            if let Some(goal) = load.and_then(|patient| self.by_choice(run, at, Task::Load(patient))) {
+                return goal;
+            }
             // Visiting crews can carry to the transmitter as soon as it opens.
             let visiting = self.mates[at].soldier.role.is_some();
             let ready = exit.filter(|exit| visiting && exit.phase == Exit::Ready);
@@ -171,12 +178,22 @@ impl Squad {
             {
                 return goal;
             }
+            let time = called.is_none_or(|exit| self.in_time(exit, self.mates[at].at(), place, exit.left() - BEAT));
+            if time
+                && !self.mates[at].evacuate
+                && let Some(goal) = self.by_choice(run, at, Task::Aid(patient))
+            {
+                return goal;
+            }
             // Even a few centimetres of wall between us means we have not arrived.
             let slack = if self.aid_gap(run, slot, patient).is_infinite() { 0. } else { 1.1 };
             return Goal { pad: Some(patient), at: place, slack, hurry: true, bent: true, feet: None };
         }
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.
+            if let Some(goal) = self.by_choice(run, at, Task::Work) {
+                return goal;
+            }
             return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true, feet: None };
         }
         if let Some(at) = door {
@@ -196,6 +213,7 @@ impl Squad {
                 let duty = self.duty_goal(run, at);
                 let busy = self.mates[at].works() || self.hauls(run, at);
                 let drill = if busy { None } else { self.drill_goal(run, at, pad, me, gap) };
+                let drill = drill.or_else(|| if busy { None } else { self.by_choice(run, at, Task::Work) });
                 self.mates[at].drills(drill.is_some());
                 if let Some(goal) = drill.or(duty) {
                     return goal;

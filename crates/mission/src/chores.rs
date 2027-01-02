@@ -74,6 +74,22 @@ impl Operation {
         }
     }
 
+    /// How far the work has got: one is a task done, a post taken, or the way out called. Of a machine held, two is all
+    /// of its health.
+    pub(crate) fn progress(&self) -> f64 {
+        let part = match self {
+            Self::Hold(hold) => hold.progress(),
+            Self::Sortie(sortie) => sortie.progress(),
+            Self::Conquest(battle) => f64::from(battle.held_posts().count_ones()),
+            Self::Expedition(site) => site.progress(),
+        };
+        part + match self.exit().phase {
+            Exit::Locked => 0.,
+            Exit::Ready => 1.,
+            Exit::Arriving | Exit::Closing | Exit::Gone => 2.,
+        }
+    }
+
     /// How far from there they go for what lies about, metres.
     pub(crate) fn roams(&self) -> f64 {
         match self {

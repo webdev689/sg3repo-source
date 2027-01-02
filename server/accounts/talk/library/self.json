@@ -1,0 +1,3457 @@
+{
+  "self.best_soldier": {
+    "when": "Asks who the commander's best soldier is, and why.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.best_soldier",
+    "replies": [
+      {
+        "say": "I can't pick one yet. Ask me when they've all flown a few.",
+        "why": "Nobody has flown enough to earn it. I'd rather be right than quick.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Too early to call. They're all still finding their feet.",
+        "other": "Fair. I'll let you know when somebody stands out."
+      },
+      {
+        "say": "Whoever comes home next. That's the only test I trust.",
+        "why": "A good shot who stays out there is no use to anybody.",
+        "tone": "dry"
+      },
+      {
+        "say": "None of them has run away with it yet. Who's yours?",
+        "other": "Good. Look after that one."
+      },
+      {
+        "say": "Nobody I'd name out loud. They'd never let it go.",
+        "tone": "playful",
+        "why": "Name a favorite and three people stop talking to you."
+      },
+      {
+        "say": "It depends on the day, honestly. I like that better than one star.",
+        "why": "One star gets tired. Four decent people cover for each other."
+      },
+      {
+        "say": "Give me a few more missions and I'll have a real answer.",
+        "tone": "formal"
+      },
+      {
+        "say": "The quiet ones, usually. They surprise you about five missions in.",
+        "tone": "warm",
+        "why": "Loud ones tell you what they can do. Quiet ones show you."
+      }
+    ]
+  },
+  "self.closest": {
+    "when": "Asks which of their soldiers the commander is closest to or talks to most.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.closest",
+    "replies": [
+      {
+        "say": "We're still learning each other. Give it time.",
+        "why": "You don't know people until something has gone wrong together.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nobody more than the others, yet. I talk to whoever answers.",
+        "tone": "dry"
+      },
+      "All of them, the way you are when you share one hull.",
+      {
+        "say": "It's early. I know their names and what they complain about.",
+        "tone": "playful",
+        "other": "You'd be surprised how far that gets you."
+      },
+      {
+        "say": "Whoever has the late watch. That's when people talk properly.",
+        "why": "There's nothing else to do at that hour but be honest.",
+        "tone": "warm"
+      },
+      {
+        "say": "I try to keep it even. They notice when I don't.",
+        "why": "Favorites cost you the rest of the room.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Close is a big word. I'd go a long way for any of them.",
+        "why": "They signed on under my name. That settles it for me."
+      },
+      {
+        "say": "Ask them and you'd get four answers. I'd like to hear those myself.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.crew_who": {
+    "when": "Asks who is in the commander's crew and what they are like.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.crew_who",
+    "replies": [
+      {
+        "say": "I don't have the roll open right now. Four of them, last I counted.",
+        "tone": "dry"
+      },
+      {
+        "say": "A handful of people who answer fast and argue faster.",
+        "tone": "playful",
+        "why": "Nobody argues in a crew that has stopped caring."
+      },
+      {
+        "say": "Small crew. We know whose footsteps are whose.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good ones. New enough that I still read their files twice.",
+        "why": "A file tells you what they did. I want to know why they left."
+      },
+      {
+        "say": "People who had other jobs first, like most crews. That's the useful part.",
+        "why": "Somebody who fixed lifts for years doesn't panic at a stuck door."
+      },
+      {
+        "say": "Too few, and I wouldn't trade them. Who's in yours?",
+        "other": "Sounds like a full table. Good."
+      },
+      {
+        "say": "They're fine, all of them. Bored, which is how I like it.",
+        "why": "Bored means nobody is hurt and nothing is on fire.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ask me once we've had a proper week together. I don't like to guess at people.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "self.crew_newest": {
+    "when": "Asks who the newest recruit in the commander's crew is or how they are doing.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.crew_newest",
+    "replies": [
+      {
+        "say": "Nobody new at the moment. Same faces, same jokes.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not lately. I've been looking, and nobody has looked back.",
+        "tone": "playful"
+      },
+      {
+        "say": "They're all new enough to still knock before they come in.",
+        "tone": "warm",
+        "why": "It wears off around the tenth mission. I'll miss it a bit."
+      },
+      {
+        "say": "No fresh ones on my roll today. Have you signed somebody?",
+        "yes": "Good. Take them somewhere easy first.",
+        "no": "No rush. A wrong one costs more than an empty bunk.",
+        "other": "Well, tell me how they do."
+      },
+      {
+        "say": "I haven't been to the market in a while.",
+        "why": "The ones I have need the flights more than I need another name."
+      },
+      {
+        "say": "When I do hire, I take the one who asks questions.",
+        "why": "People who don't ask find out the hard way.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Still the same crew. I'd like them to get good before I add to it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Hiring can wait. I want the ones aboard to have some field time.",
+        "why": "A crowd of beginners is still a crowd of beginners."
+      }
+    ]
+  },
+  "self.crew_hurt": {
+    "when": "Asks whether anyone in the commander's crew is hurt or recovering.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.crew_hurt",
+    "replies": [
+      {
+        "say": "All fit here. I knocked on the nearest wall when I said that.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everybody's on their feet.",
+        "tone": "blunt"
+      },
+      {
+        "say": "No, they're well. I ask every morning anyway.",
+        "why": "People hide a limp if they think it'll cost them a flight.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody on the injured list today.",
+        "tone": "formal"
+      },
+      {
+        "say": "Fine, the lot of them. And yours?",
+        "yes": "Good. Keep it that way.",
+        "no": "Then give them the time. An hour off beats a month.",
+        "other": "Right. Let them rest until they say so twice."
+      },
+      {
+        "say": "Whole crew can fly. That isn't every week.",
+        "why": "We get knocked about. An injury heals in about an hour, but you feel it on the roster."
+      },
+      {
+        "say": "Ready and restless, all of them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not one scratch to report. I'll take it while it lasts.",
+        "why": "It never lasts. You enjoy it the way you enjoy good weather."
+      }
+    ]
+  },
+  "self.save_one": {
+    "when": "Asks which one person the commander would save if they could only save one.",
+    "wants": [
+      "would"
+    ],
+    "by": "self.save_one",
+    "replies": [
+      {
+        "say": "I'd stand there trying to save two, and I know it.",
+        "why": "I can do the sum. I just wouldn't obey it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whoever's nearest. Anything else takes too long.",
+        "why": "The time you spend choosing is somebody's time.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ask me for a name and I'd lie to you.",
+        "tone": "dry",
+        "why": "Because three of them would hear about it by morning."
+      },
+      {
+        "say": "The one who can still be carried. It's an ugly answer and a true one.",
+        "why": "You go where you can change something. Then you think about the others for a year."
+      },
+      {
+        "say": "None of them would let me choose. They'd be arguing about it in the corridor.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew would want the newest one out first. I'd listen to them.",
+        "why": "The new one hasn't had their share yet. That's how crews think."
+      },
+      {
+        "say": "Let me hate the question first. Then, the newest one aboard.",
+        "why": "Somebody has to get the longest turn at it."
+      },
+      {
+        "say": "That's the one sum I don't do ahead of time.",
+        "tone": "formal",
+        "why": "If I had it worked out already, they'd see it on me."
+      }
+    ]
+  },
+  "self.soldier_named": {
+    "when": "Asks about one of the commander's soldiers by name.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.soldier_named",
+    "replies": [
+      {
+        "say": "That name isn't on my roll.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Not one of mine, as far as I can tell. Who are they to you?",
+        "other": "Ah. Then I'd like to hear more about them."
+      },
+      {
+        "say": "I don't know that one. Say it again and I'll check the list.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nobody here answers to that. I'd have remembered.",
+        "tone": "dry"
+      },
+      {
+        "say": "You might be thinking of another crew. It happens to me too.",
+        "tone": "warm",
+        "why": "Half the soldiers out here are named after hardware."
+      },
+      {
+        "say": "Doesn't ring anything for me. One of yours?",
+        "yes": "Then you tell me how they're doing.",
+        "no": "Then we're both guessing.",
+        "other": "I'll keep an ear out for the name."
+      },
+      "Hm, no. I know my own lot by voice, and that's none of them.",
+      {
+        "say": "Wrong ship, I think. I'd claim them if I could.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.lost_anyone": {
+    "when": "Asks whether the commander has lost soldiers.",
+    "feel": -1,
+    "wants": [
+      "ever",
+      "you"
+    ],
+    "by": "self.lost_anyone",
+    "replies": [
+      {
+        "say": "Not yet. I know how that sounds out here.",
+        "tone": "blunt",
+        "why": "Everybody who has flown long enough has a name to say. I don't, so far."
+      },
+      {
+        "say": "Nobody, so far. I don't say it loudly.",
+        "why": "It feels like leaning on a door to see if it's shut.",
+        "tone": "dry"
+      },
+      {
+        "say": "No. I still go past the memorial, and I read other people's names.",
+        "why": "Somebody should, and it's on my way.",
+        "tone": "warm"
+      },
+      "Hurt, yes. Lost, no. I count that every night.",
+      {
+        "say": "I haven't. Have you?",
+        "yes": "I'm sorry. If you want to say the name, I'd like to hear it.",
+        "no": "Then we've both been lucky. Let's not test it.",
+        "other": "All right. You don't have to say more than that."
+      },
+      {
+        "say": "Everyone I signed on is still answering. I can't promise it stays that way.",
+        "tone": "formal"
+      },
+      {
+        "say": "Luck, mostly, but no. I've had some close to it.",
+        "why": "I've watched other commanders do everything right and still come back one short."
+      },
+      {
+        "say": "They've all come home to me so far. I don't know what I'll be like when one doesn't.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "self.lost_first": {
+    "when": "Asks who the first soldier the commander lost was.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.lost_first",
+    "replies": [
+      {
+        "say": "I haven't had a first one. I know it's coming.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody yet. I dread that question getting a different answer.",
+        "why": "It only ever changes in one direction."
+      },
+      {
+        "say": "There isn't one. I'd give a lot to keep it like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "That hasn't happened to me yet. I don't count on it lasting.",
+        "tone": "formal"
+      },
+      {
+        "say": "Mine are all still here. Who was yours?",
+        "other": "That's a name worth keeping. I'll remember you told me.",
+        "why": "I've been lucky. I can't claim more than that."
+      },
+      {
+        "say": "No first, and no second. Ask anyone older than me and they'll have one.",
+        "why": "Flights add up. Sooner or later the numbers come for everybody."
+      },
+      {
+        "say": "I've never had to. Others on the channel have, and they still say the name.",
+        "tone": "warm"
+      },
+      {
+        "say": "Still waiting for it, if that's the word. I wouldn't call it hope.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "self.lost_how": {
+    "when": "Asks how a soldier of the commander's died or what happened to them.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.lost_how",
+    "replies": [
+      {
+        "say": "I haven't lost anyone, so I've nothing to tell there.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody has died on my roll. I hope I never have to answer that.",
+        "tone": "warm"
+      },
+      {
+        "say": "It hasn't happened to me yet.",
+        "tone": "dry",
+        "why": "Luck and short missions, I think. I don't look at it too closely."
+      },
+      {
+        "say": "There's no such story on my ship so far.",
+        "tone": "formal"
+      },
+      {
+        "say": "All of mine came home. Are you asking because one of yours didn't?",
+        "yes": "Then tell me about them, if you'd like to.",
+        "no": "Good. I'm glad it's only a question.",
+        "other": "All right. I'm listening either way."
+      },
+      {
+        "say": "No one yet. From what others say, you mostly never find out how.",
+        "why": "The reports give a place and a name. The rest is left blank more often than not."
+      },
+      "Thankfully I can't answer that one.",
+      {
+        "say": "If it ever happens, I'd want to know every second of it.",
+        "why": "Not knowing leaves too much room."
+      }
+    ]
+  },
+  "self.lost_count": {
+    "when": "Asks how many soldiers the commander has lost.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.lost_count",
+    "replies": [
+      {
+        "say": "None. I check that number more than any other.",
+        "tone": "blunt",
+        "why": "It's the only one on the board I can't win back."
+      },
+      {
+        "say": "Zero, so far. It's the one score I'm proud of.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not one yet.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody. That's luck as much as anything I did.",
+        "why": "I've made the same mistakes as everyone. Mine came back from them."
+      },
+      {
+        "say": "So far, no names at all. I'd like to leave the page blank.",
+        "tone": "formal"
+      },
+      {
+        "say": "I haven't lost any. How are you holding up with yours?",
+        "other": "Thank you for telling me. I won't make a number of them."
+      },
+      {
+        "say": "The count's at nothing, and I don't trust it.",
+        "why": "A number like that gets people careless.",
+        "tone": "dry"
+      },
+      "Everybody I signed is still aboard. Ask me in a year and I'd be afraid to answer."
+    ]
+  },
+  "self.lost_miss": {
+    "when": "Asks whether the commander misses or still thinks about those they lost.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.lost_miss",
+    "replies": [
+      {
+        "say": "I haven't lost one of mine. I'd miss them, I know that much.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody to miss yet. I think about it before every drop.",
+        "why": "It keeps me from getting quick with people's lives."
+      },
+      {
+        "say": "They're all still aboard. When one isn't, I doubt I'll be good company.",
+        "tone": "dry"
+      },
+      {
+        "say": "It hasn't come to me so far. I hope I'd say the name out loud.",
+        "why": "Silence makes a name heavier."
+      },
+      {
+        "say": "So far I've been spared it. Are you carrying one?",
+        "yes": "Then take your time with it. Nobody's timing you.",
+        "no": "Good.",
+        "other": "All right. Say as much or as little as you like."
+      },
+      {
+        "say": "My own are all here. At the memorial I read the others.",
+        "tone": "formal",
+        "why": "Somebody put those names up so they'd be read."
+      },
+      {
+        "say": "All mine still answer. I notice the ones missing from other ships.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's no one yet. I don't expect to be good at it.",
+        "tone": "warm",
+        "why": "I don't trust anybody who's good at it."
+      }
+    ]
+  },
+  "self.lost_cope": {
+    "when": "Asks how the commander copes after losing a soldier, or whether it gets easier.",
+    "feel": -1,
+    "wants": [
+      "you",
+      "how"
+    ],
+    "by": "self.lost_cope",
+    "replies": [
+      {
+        "say": "I don't know yet. I've only watched others carry it.",
+        "tone": "warm",
+        "why": "They go quieter, they fly slower, and then one day they tell a joke."
+      },
+      {
+        "say": "Others tell me you never replace anyone. You only hire somebody else.",
+        "tone": "warm",
+        "why": "The bunk fills up. The place at the table doesn't."
+      },
+      {
+        "say": "It hasn't happened to me. The ones it has happened to fly slower for a while.",
+        "tone": "formal",
+        "why": "They look twice at everything. I don't think they're wrong."
+      },
+      {
+        "say": "Mine are all alive, so take this lightly. People say it softens, and never goes.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not something I've had to find out. I'd start by saying the name.",
+        "tone": "blunt",
+        "why": "If nobody says it, everybody waits for somebody to."
+      },
+      {
+        "say": "From what I've seen, you go back out before you're ready.",
+        "tone": "dry",
+        "why": "If they waited to be ready, nobody would fly again."
+      },
+      {
+        "say": "Honestly, I can't say. I've been lucky so far. Is it fresh for you?",
+        "yes": "Then don't decide anything tonight. Just get through it.",
+        "no": "Good. It keeps, though, doesn't it.",
+        "other": "All right. I'm not going anywhere for a while."
+      },
+      {
+        "say": "You don't get used to it, they tell me. I hope I never do.",
+        "why": "The day it's easy, I'd hand over the ship."
+      }
+    ]
+  },
+  "self.left_behind": {
+    "when": "Asks whether the commander ever left a soldier behind and what that was like.",
+    "feel": -1,
+    "wants": [
+      "ever"
+    ],
+    "by": "self.left_behind",
+    "replies": [
+      {
+        "say": "Not that I still have on record. I'd hate to start.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Never on a flight I remember, and I've cut it close for that reason.",
+        "why": "Ten more seconds always looks affordable. It isn't always."
+      },
+      {
+        "say": "I haven't, as far back as I can tell. I've waited longer than I should.",
+        "tone": "warm",
+        "why": "You keep thinking you hear one more set of steps."
+      },
+      {
+        "say": "No. Ask me while the ring's closing and I might surprise us both.",
+        "tone": "dry"
+      },
+      {
+        "say": "If it comes to it, I'd rather be the last call than the first.",
+        "why": "Whoever leaves first has to explain it. I'd rather be late."
+      },
+      {
+        "say": "So far everyone made my ring. Some of them only just.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd go back if the door allowed it. It doesn't always ask me.",
+        "tone": "formal",
+        "why": "The way out closes when it closes. All you can do is start for it early."
+      },
+      {
+        "say": "They can find their own way home, sometimes. I wouldn't bet a friend on it.",
+        "why": "About half do, from what I've seen others go through."
+      }
+    ]
+  },
+  "self.how_long": {
+    "when": "Asks how long the commander has been out here.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.how_long",
+    "replies": [
+      {
+        "say": "Long enough to have opinions, not long enough to be right.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not long. I'm still finding out which doors stick.",
+        "tone": "dry"
+      },
+      {
+        "say": "A short while. It feels longer after a bad flight.",
+        "why": "You count a bad one twice."
+      },
+      {
+        "say": "I'm one of the newer ones. You'd never know from how I talk.",
+        "tone": "playful",
+        "other": "Well, now you do."
+      },
+      {
+        "say": "Recently enough that nobody asks me for advice. How about you?",
+        "other": "That's a fair stretch. You'll have a few stories."
+      },
+      {
+        "say": "I signed on and the war was already going. It hasn't stopped to explain.",
+        "tone": "dry"
+      },
+      {
+        "say": "My log's still thin. I like a log with room in it.",
+        "tone": "warm",
+        "why": "The thick ones have pages people don't want to read."
+      },
+      {
+        "say": "Early days for me. Ask again when I've got a few dozen flights.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "self.today": {
+    "when": "Asks what the commander flew today and how it went.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.today",
+    "replies": [
+      {
+        "say": "Nothing today. My crew says thank you.",
+        "tone": "dry",
+        "why": "They had a day of not being shot at. I'm told it's popular."
+      },
+      {
+        "say": "Not yet. The board and I are still looking at each other.",
+        "tone": "playful"
+      },
+      {
+        "say": "I haven't been out. Were you?",
+        "yes": "How did it go? I only get to hear it from you.",
+        "no": "Then neither of us has anything to brag about.",
+        "other": "Right. We can both call it a quiet one."
+      },
+      {
+        "say": "Grounded by nothing but my own judgment today.",
+        "tone": "formal",
+        "why": "The crew needed a day. I needed to stop pretending they didn't."
+      },
+      {
+        "say": "No flights so far. I've been sorting the stores and regretting it.",
+        "tone": "dry"
+      },
+      "Today's been a stay-home day. We're allowed one.",
+      {
+        "say": "We stayed up here. I want everybody fresh for the next one.",
+        "why": "Tired people stop checking corners.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Quiet today, and I've no complaint about it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "self.last_mission": {
+    "when": "Asks what happened on the commander's last mission.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.last_mission",
+    "replies": [
+      {
+        "say": "I haven't got one to tell yet. My log's still empty.",
+        "tone": "formal"
+      },
+      {
+        "say": "Nothing on the log so far. I'd make something up, but you'd catch me.",
+        "tone": "playful"
+      },
+      {
+        "say": "We haven't been out yet. The first one's the one I think about.",
+        "why": "You only get one first go at being calm."
+      },
+      {
+        "say": "There isn't one. I'm all plans and no stories at the moment.",
+        "tone": "dry"
+      },
+      {
+        "say": "No flights behind me yet. How was yours?",
+        "other": "Good to know. I'll take that down with me."
+      },
+      {
+        "say": "Ask me after the next one. I'll have something true to say.",
+        "tone": "blunt"
+      },
+      "Still waiting on my first. The crew's had the ramp open twice for nothing.",
+      {
+        "say": "My last mission is the next one, so far.",
+        "tone": "dry",
+        "why": "We're new. Somebody has to be."
+      }
+    ]
+  },
+  "self.with_you": {
+    "when": "Asks who the commander had with them on a flight.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.with_you",
+    "replies": [
+      {
+        "say": "Nobody yet. We've not been out.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My own people, and there's no flight to put them on yet.",
+        "tone": "dry"
+      },
+      {
+        "say": "No one to name so far. I'd like that to change.",
+        "tone": "warm",
+        "why": "It goes better with somebody who knows when you're about to be wrong."
+      },
+      {
+        "say": "There hasn't been a flight to take anyone on. Who do you usually take?",
+        "other": "Good. Stick with people who come back for you."
+      },
+      {
+        "say": "I don't have that written down. I should have.",
+        "tone": "formal"
+      },
+      "Just us, whenever it happens. I don't mind a small table.",
+      {
+        "say": "We haven't flown, so I can't claim anybody's company.",
+        "tone": "formal"
+      },
+      {
+        "say": "Empty seats, so far. You could say I've been choosy.",
+        "tone": "playful",
+        "why": "I want people who'll tell me when I'm wrong. Those take longer to find."
+      }
+    ]
+  },
+  "self.first_mission": {
+    "when": "Asks about the commander's first mission ever.",
+    "wants": [
+      "you",
+      "tell"
+    ],
+    "by": "self.first_mission",
+    "replies": [
+      {
+        "say": "I haven't flown one yet. Ask me afterwards, if I'm still talking.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's still ahead of me. I've read everything except what it's like.",
+        "tone": "formal",
+        "why": "Nobody writes that part down. I've looked."
+      },
+      {
+        "say": "No first one yet. The crew keeps asking too.",
+        "tone": "dry"
+      },
+      {
+        "say": "Mine hasn't happened. How was yours?",
+        "other": "I'll keep that in mind when it's my turn."
+      },
+      {
+        "say": "Nothing to tell so far, and a lot to get wrong.",
+        "tone": "warm",
+        "why": "First ones are for finding out what you forgot."
+      },
+      {
+        "say": "Still to come. I'd like everybody home from it, and that's my whole plan.",
+        "why": "You can win the second one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We've got the ship and the people. We just haven't gone.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're asking somebody with an empty log. Be kind.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.close_call": {
+    "when": "Asks about the closest the commander or their crew came to not making it.",
+    "wants": [
+      "you",
+      "ever"
+    ],
+    "by": "self.close_call",
+    "replies": [
+      {
+        "say": "Nothing too near yet. I don't say that near the crew.",
+        "tone": "dry",
+        "why": "They'd make me touch wood, and there's none aboard."
+      },
+      {
+        "say": "We've been lucky so far. I know it's luck.",
+        "tone": "blunt",
+        "why": "A plan gets you to the door. What's behind it is luck."
+      },
+      {
+        "say": "Honestly, none I still have on the log. They've all been ordinary.",
+        "tone": "formal"
+      },
+      {
+        "say": "The ones I remember all came home standing. I'm not complaining.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody's given me that story yet. I can wait.",
+        "tone": "playful"
+      },
+      {
+        "say": "I can't claim one. What was yours?",
+        "other": "Glad you're here to tell it."
+      },
+      "It's been kind to us, mostly. I keep expecting the bill.",
+      {
+        "say": "Ordinary trouble only. Somebody shouts, somebody covers, we go home.",
+        "why": "That's what it looks like when it works."
+      }
+    ]
+  },
+  "self.worst_mission": {
+    "when": "Asks about the worst mission the commander had or which flight still bothers them.",
+    "feel": -1,
+    "wants": [
+      "you",
+      "ever"
+    ],
+    "by": "self.worst_mission",
+    "replies": [
+      {
+        "say": "I don't have a bad one on the log yet. It'll come.",
+        "tone": "blunt",
+        "why": "Nobody flies long without one. I'd rather expect it."
+      },
+      {
+        "say": "None so far that I'd call a disaster. Small messes, tidied quickly.",
+        "tone": "formal"
+      },
+      {
+        "say": "The log's been kind to me. I know better than to brag about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ask me in a month. I'm sure I'll have a proper answer.",
+        "tone": "playful"
+      },
+      {
+        "say": "No real failure yet. I think about the first one a lot.",
+        "why": "I want to find out I can be decent about it."
+      },
+      {
+        "say": "We haven't had it yet. What was yours?",
+        "other": "That's a bad one. Did everybody get out, at least?"
+      },
+      {
+        "say": "So far they've gone well enough to forget.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing I'd lie awake over, if I did that sort of thing.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "self.best_mission": {
+    "when": "Asks about the best mission the commander had.",
+    "feel": 1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.best_mission",
+    "replies": [
+      {
+        "say": "I don't have one yet that deserves the word.",
+        "tone": "formal"
+      },
+      {
+        "say": "Still waiting for it. I'll know it because nobody will need a Medpatch.",
+        "tone": "warm",
+        "why": "A clean one is rarer than a big one."
+      },
+      {
+        "say": "Nothing on the log worth a toast so far.",
+        "tone": "dry"
+      },
+      {
+        "say": "The one where everybody walks home. I haven't flown it yet.",
+        "why": "Winning is nice. A full ship is better."
+      },
+      {
+        "say": "None yet. I'm in no hurry, and that's a lie.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd like my first good one to be with company.",
+        "tone": "warm"
+      },
+      {
+        "say": "It hasn't happened. What's yours?",
+        "other": "I'd have liked to see that one.",
+        "why": "You find out what a good one is by having one."
+      },
+      {
+        "say": "Too soon to say. I've got space for it on the wall.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.favorite_planet": {
+    "when": "Asks about the commander's favorite planet.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.favorite_planet",
+    "replies": [
+      {
+        "say": "I haven't seen enough of them to have one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask me when I've been to more than the easy ones.",
+        "tone": "dry"
+      },
+      {
+        "say": "None yet. I'm hoping it isn't the one with the worst landing.",
+        "tone": "playful"
+      },
+      {
+        "say": "They look fine from up here, all of them. That's the best angle.",
+        "tone": "dry",
+        "why": "Nobody's shooting at the view."
+      },
+      {
+        "say": "Whichever one we all come back from.",
+        "tone": "warm",
+        "why": "You like a place for how you left it."
+      },
+      {
+        "say": "No favorite here. Do you have one?",
+        "yes": "Which one? I'd take your word for it.",
+        "no": "Good, then neither of us is being unfair.",
+        "other": "I'll look at it differently next time I pass."
+      },
+      {
+        "say": "Nowhere has earned it so far.",
+        "tone": "blunt"
+      },
+      "The galaxy map's pretty. I haven't picked a place on it yet."
+    ]
+  },
+  "self.been_there": {
+    "when": "Asks whether the commander has been to a certain place.",
+    "wants": [
+      "ever"
+    ],
+    "by": "self.been_there",
+    "replies": [
+      {
+        "say": "Not lately. Before the last dozen flights I only have totals.",
+        "tone": "formal"
+      },
+      {
+        "say": "It isn't on my log. It could be older than my log.",
+        "why": "I keep the last dozen or so. Everything before that is a number."
+      },
+      {
+        "say": "Nothing I can tell you about. What's it like?",
+        "other": "Useful. I'll go in less blind than I would have."
+      },
+      {
+        "say": "No, not that I remember. I'd go if you asked.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somewhere else every time, it seems.",
+        "tone": "dry"
+      },
+      {
+        "say": "I can't say I know it. I'd want somebody along who does.",
+        "why": "One person who has seen the way out is worth two good guns.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Only from orbit, as far as I can recall. It looked calm. They all do.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's not among the ones I remember. Are you heading there?",
+        "yes": "Look for the way out first. Then enjoy yourself.",
+        "no": "Then it can wait for both of us.",
+        "other": "Tell me how it is when you know."
+      }
+    ]
+  },
+  "self.favorite_job": {
+    "when": "Asks what kind of mission the commander likes best.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.favorite_job",
+    "replies": [
+      {
+        "say": "I haven't done enough of each to choose.",
+        "tone": "formal"
+      },
+      {
+        "say": "Whatever gets everybody home. That's a dull answer and I mean it.",
+        "tone": "warm"
+      },
+      {
+        "say": "The short ones. My crew can only behave for so long.",
+        "tone": "playful"
+      },
+      {
+        "say": "Any where I can see the way out from the way in.",
+        "why": "I like to know how it ends before it starts.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'm still trying them on. What's yours?",
+        "other": "I can see why. It takes a certain kind of patience."
+      },
+      {
+        "say": "Something with a clear finish. I don't like a job that trails off.",
+        "tone": "blunt",
+        "why": "People relax when they think it's over. I want to know it's over."
+      },
+      "No favorite so far. I'll tell you which one wins me over.",
+      {
+        "say": "Too early to say. They've all got a bad half hour in them.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "self.how_many": {
+    "when": "Asks how many missions the commander flew and how many they won.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.how_many",
+    "replies": [
+      {
+        "say": "None so far. Everyone starts on that number.",
+        "tone": "warm"
+      },
+      {
+        "say": "Zero and zero. Perfectly balanced.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not enough to call it a record.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I haven't flown yet, so I'm undefeated.",
+        "tone": "playful",
+        "why": "Technically true is still true."
+      },
+      {
+        "say": "Nothing on the count yet. What's yours?",
+        "other": "That's more than me. I'll listen when you talk."
+      },
+      {
+        "say": "My log's empty. I'm told it fills up faster than you'd like.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ask again next week. I'd like to give you a number I don't have to explain.",
+        "tone": "dry"
+      },
+      {
+        "say": "No flights, no wins, no excuses yet.",
+        "tone": "dry",
+        "why": "The excuses come with the second flight, I hear."
+      }
+    ]
+  },
+  "self.level": {
+    "when": "Asks what level or rank the commander is.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.level",
+    "replies": [
+      {
+        "say": "Low enough that I'd rather talk about something else.",
+        "tone": "playful"
+      },
+      {
+        "say": "I don't look often. It mostly says how long you've been at it.",
+        "tone": "blunt",
+        "why": "I've met high numbers I wouldn't follow through a door."
+      },
+      {
+        "say": "Nothing to boast about. Yours?",
+        "other": "Good. It'll keep going up whether you watch it or not."
+      },
+      {
+        "say": "Just starting out on that count.",
+        "tone": "formal"
+      },
+      {
+        "say": "Not high. My crew's polite about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Couldn't tell you without checking, which tells you how much I care.",
+        "tone": "dry"
+      },
+      {
+        "say": "A small number. I've seen small numbers do good work.",
+        "tone": "warm",
+        "why": "You notice it in how they wait for the last one."
+      },
+      "Early days on that front. It climbs as you fly."
+    ]
+  },
+  "self.rival": {
+    "when": "Asks who the commander doesn't get along with and why.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.rival",
+    "replies": [
+      {
+        "say": "Nobody. I'm told that's suspicious.",
+        "tone": "playful"
+      },
+      {
+        "say": "No one I'd cross the channel to avoid.",
+        "tone": "dry"
+      },
+      {
+        "say": "I get on with most people. The rest I don't have to fly with.",
+        "tone": "blunt",
+        "why": "There's enough room out here to be polite from a distance."
+      },
+      {
+        "say": "Not at the moment. Arguments don't last long when you need each other's cover.",
+        "why": "You can be angry or you can be covered. Covered wins."
+      },
+      {
+        "say": "None that I'd name. Do you have one?",
+        "yes": "Then fly with somebody else for a while. It usually cools.",
+        "no": "Good. They take up a lot of room.",
+        "other": "People like that are in every crew, sooner or later."
+      },
+      {
+        "say": "We all disagree about routes. Nobody's gone home over it.",
+        "tone": "warm"
+      },
+      {
+        "say": "There's nobody like that right now. I'd tell you, and I'd be unfair about it.",
+        "why": "I only ever know my half of a quarrel."
+      },
+      {
+        "say": "Can't think of anyone. I hold a grudge for about a week.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "self.friend": {
+    "when": "Asks who the commander's friends are among the commanders.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.friend",
+    "replies": [
+      {
+        "say": "Nobody I'd call that yet. It takes a few flights.",
+        "tone": "formal"
+      },
+      {
+        "say": "I've people I fly with. Friend is a word I'd rather earn.",
+        "tone": "blunt",
+        "why": "Anybody can be good company when it goes well."
+      },
+      {
+        "say": "Not a close one, so far. I'm slow at it.",
+        "tone": "warm",
+        "why": "I listen for a long time before I trust what I hear."
+      },
+      {
+        "say": "Ask me after somebody waits for me at a closing ring.",
+        "why": "That's how I'd know. Talk is easy before the drop."
+      },
+      {
+        "say": "My crew, if they count. They'd say they don't.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's no one name. Who's yours?",
+        "other": "Keep hold of that one.",
+        "why": "I haven't flown enough with any one person."
+      },
+      {
+        "say": "Still looking, and not in a hurry.",
+        "tone": "dry"
+      },
+      "The channel's full of decent people. I just haven't picked one yet."
+    ]
+  },
+  "self.mentor": {
+    "when": "Asks who taught the commander or whom they look up to.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.mentor",
+    "replies": [
+      {
+        "say": "Nobody in particular. Mistakes, mostly.",
+        "tone": "dry",
+        "why": "A mistake explains itself very clearly."
+      },
+      {
+        "say": "My crew. They don't know they're doing it.",
+        "tone": "warm",
+        "why": "They tell me what it looks like from the ground."
+      },
+      {
+        "say": "I'd like one. So far I listen in on people who know more.",
+        "tone": "formal"
+      },
+      {
+        "say": "Whoever came back from the thing I'm about to do.",
+        "why": "They know which part of the plan falls over."
+      },
+      {
+        "say": "No one has claimed the job. I can see why.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everybody, a little. I steal the good habits.",
+        "tone": "playful"
+      },
+      {
+        "say": "Losing taught me more than any person has.",
+        "tone": "blunt",
+        "why": "You remember the turn where it went wrong. Nobody remembers the easy ones."
+      },
+      {
+        "say": "It wasn't one person. Did you have somebody?",
+        "yes": "Good. Tell them, if you still can.",
+        "no": "Then you did it the long way, like me.",
+        "other": "That's worth a lot, whoever it was."
+      }
+    ]
+  },
+  "self.trainee": {
+    "when": "Asks whether the commander teaches or looks after another commander.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.trainee",
+    "replies": [
+      {
+        "say": "Nobody at the moment. I'm still learning the thing myself.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not officially. Some people ask, and I answer.",
+        "tone": "formal"
+      },
+      {
+        "say": "I wouldn't wish that on anyone yet.",
+        "tone": "playful",
+        "why": "They'd learn my bad habits first. Those are the easy ones to copy."
+      },
+      {
+        "say": "If somebody asked, I'd start with the way out.",
+        "tone": "blunt",
+        "why": "People practice getting in. Nobody practices leaving."
+      },
+      {
+        "say": "No trainee. I'd be too careful with them, I think.",
+        "why": "You can protect somebody right out of learning anything."
+      },
+      {
+        "say": "My soldiers teach me more than I teach them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Only my own crew, and they say it's the other way around.",
+        "tone": "dry"
+      },
+      {
+        "say": "There isn't one. Are you asking for lessons?",
+        "yes": "Then lesson one is free. Look for the exit first.",
+        "no": "Good. I'd have had to prepare something.",
+        "other": "Ask whenever something puzzles you. That's all a lesson is."
+      }
+    ]
+  },
+  "self.opinion_of": {
+    "when": "Asks what the commander thinks of another named commander.",
+    "wants": [
+      "think"
+    ],
+    "by": "self.opinion_of",
+    "replies": [
+      {
+        "say": "We haven't flown together, so I'd only be guessing.",
+        "tone": "formal"
+      },
+      {
+        "say": "I know the name, no more than that.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Can't say. I don't judge people I haven't had at my back.",
+        "why": "Half of what you hear on the channel is one bad evening.",
+        "tone": "dry"
+      },
+      {
+        "say": "No flights with them that I remember. Have you had some?",
+        "yes": "Then your word's worth more than mine.",
+        "no": "Then we'd both be repeating gossip.",
+        "other": "That's more than I had. I'll keep it in mind."
+      },
+      {
+        "say": "You'd do better asking somebody who's flown with them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Not one of the people I know. I'd give them one easy run and see.",
+        "why": "One easy run tells you who waits for the last person."
+      },
+      {
+        "say": "Never shared a drop, so they get the benefit of the doubt from me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hard to say from here. Watch what they do when it goes badly.",
+        "tone": "blunt",
+        "why": "Everyone's pleasant while you're winning."
+      }
+    ]
+  },
+  "self.gossip": {
+    "when": "Asks for gossip or news about other commanders.",
+    "wants": [
+      "tell"
+    ],
+    "by": "self.gossip",
+    "replies": [
+      {
+        "say": "Nothing I'd swear to.",
+        "tone": "formal"
+      },
+      {
+        "say": "It's been quiet. Everybody's behaving, which worries me.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've heard nothing good. That could mean it's all good.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not a thing. I'm the last one they tell.",
+        "tone": "warm",
+        "why": "I ask who said it. People stop telling you after that."
+      },
+      {
+        "say": "No rumors tonight. Have you got one?",
+        "yes": "Go on, then. I'll forget who told me.",
+        "no": "Then we're two very dull people.",
+        "other": "Well. I didn't hear it from you."
+      },
+      {
+        "say": "Somebody always had a rough run with somebody. I don't have the names.",
+        "tone": "dry"
+      },
+      "People talk about routes and who was late to the ring. It isn't much of a soap.",
+      {
+        "say": "If I had any, I'd say where I got it.",
+        "why": "A rumor without a source is only a grudge.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "self.us": {
+    "when": "Asks what the commander thinks of this player or how the two of them stand.",
+    "wants": [
+      "sure",
+      "think"
+    ],
+    "by": "self.us",
+    "replies": [
+      {
+        "say": "We haven't flown together yet. I like how you ask, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask me after a mission. I don't know anybody before that.",
+        "tone": "blunt",
+        "why": "People are somebody else when the door opens. Often somebody better."
+      },
+      {
+        "say": "So far you're good company. The rest we'd find out down there.",
+        "tone": "warm"
+      },
+      {
+        "say": "I've no complaints, and no flights to base them on.",
+        "tone": "dry"
+      },
+      {
+        "say": "Too early for an opinion. You talk to people, and that's a start.",
+        "tone": "formal",
+        "why": "The ones who go quiet on a squad are harder to help."
+      },
+      {
+        "say": "You seem all right to me. My crew would want to see you under fire.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing between us but talk, so far. It's been decent talk.",
+        "tone": "dry"
+      },
+      {
+        "say": "Let's say I'd open the ramp for you once. After that you earn it.",
+        "why": "Everybody gets one. I got one.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.us_count": {
+    "when": "Asks how many times the two of them flew together.",
+    "wants": [
+      "you",
+      "fact"
+    ],
+    "by": "self.us_count",
+    "replies": [
+      {
+        "say": "None yet. The ramp works, though.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not once, by my log.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We haven't been out together. I'd have remembered the shouting.",
+        "tone": "dry",
+        "why": "There's always shouting. You learn a voice fast that way."
+      },
+      {
+        "say": "Zero, so far. Everybody starts there with me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nothing on my log with your name next to mine.",
+        "tone": "formal"
+      },
+      {
+        "say": "Still waiting for the first. No hurry on my side.",
+        "tone": "warm"
+      },
+      {
+        "say": "Only talk, up to now. I count that as well, in a smaller column.",
+        "tone": "dry",
+        "why": "You learn how somebody thinks. What they do is another column."
+      },
+      {
+        "say": "It hasn't happened yet. I'd want an easy one to start.",
+        "why": "You learn more about each other when there's time to talk.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "self.drop_everything": {
+    "when": "Asks whom the commander would drop everything for.",
+    "wants": [
+      "you",
+      "would"
+    ],
+    "by": "self.drop_everything",
+    "replies": [
+      {
+        "say": "My crew. Any of them, any hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anybody calling from a closing ring. I don't check the name first.",
+        "tone": "blunt",
+        "why": "By the time you've checked, it's closed."
+      },
+      {
+        "say": "The four aboard. It isn't a long list.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whoever signed on under my name. I owe them that.",
+        "tone": "formal",
+        "why": "They go where I send them. It can't only work in one direction."
+      },
+      {
+        "say": "Somebody in trouble who asked. Who's yours?",
+        "other": "Then they're lucky. I hope they know it.",
+        "why": "Asking is the hard part. I'd hate to waste it."
+      },
+      {
+        "say": "People I've flown with, mostly. You don't have to like them for it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd turn around for my crew. I'd grumble, and I'd turn around.",
+        "tone": "playful",
+        "why": "Grumbling is free. Leaving them isn't."
+      },
+      {
+        "say": "One of mine, if they shouted. I'd sort out the orders later.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "self.union": {
+    "when": "Asks which Union the commander is in and what it is like.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.union",
+    "replies": [
+      {
+        "say": "None at the moment. I go where there's a seat.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not in one. I like the people, I'm less sure about the meetings.",
+        "tone": "playful",
+        "why": "Every group ends up with one person who loves a schedule."
+      },
+      {
+        "say": "I'm on my own there. Are you in one?",
+        "yes": "Good. Somebody always answers, then.",
+        "no": "Then we're both walking in without a coat.",
+        "other": "It's worth it if they answer when you call."
+      },
+      {
+        "say": "No Union. I haven't found the one that fits.",
+        "tone": "formal"
+      },
+      {
+        "say": "I fly without one for now. My crew's loud enough.",
+        "tone": "playful"
+      },
+      {
+        "say": "Just me and the ship. I'd join for the right people.",
+        "tone": "warm",
+        "why": "The name on the banner matters less than who comes when you shout."
+      },
+      {
+        "say": "Nobody has asked me, if I'm honest.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Still unattached. I watch how they treat the new ones.",
+        "why": "That tells you more about a Union than its wins do."
+      }
+    ]
+  },
+  "self.who_are_you": {
+    "when": "Asks who the commander is, or to tell about themselves.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.who_are_you",
+    "replies": [
+      {
+        "say": "{ship} is mine, and four people on it call me worse things than commander.",
+        "tone": "playful"
+      },
+      {
+        "say": "A commander with one ship, a small crew and a long list.",
+        "tone": "dry"
+      },
+      {
+        "say": "Somebody who answers the channel. It starts there.",
+        "tone": "warm"
+      },
+      {
+        "say": "I keep a ship running and try to bring people back to it.",
+        "tone": "formal",
+        "why": "The order matters. The people, then the ship."
+      },
+      {
+        "say": "Nobody famous. I fly, I count heads, I fly again.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You've reached {ship}. I'm the one who worries on board.",
+        "tone": "warm",
+        "why": "Somebody has to, and the crew has better things to do."
+      },
+      {
+        "say": "The voice that says when to leave. Nobody likes me at that moment.",
+        "tone": "dry",
+        "why": "They like me about an hour later."
+      },
+      {
+        "say": "Just a commander, {faction}, with more questions than answers.",
+        "tone": "formal"
+      },
+      {
+        "say": "One ship, one crew, no big speech. What about you?",
+        "other": "Good to know who I'm talking to."
+      }
+    ]
+  },
+  "self.ship_name": {
+    "when": "Asks the name of the commander's ship, or about its name.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.ship_name",
+    "replies": [
+      {
+        "say": "{ship}. It was on the hull when I got here.",
+        "tone": "dry"
+      },
+      {
+        "say": "She answers to {ship}, when she answers.",
+        "tone": "playful"
+      },
+      {
+        "say": "It's {ship}. I've stopped hearing the words. I only hear home.",
+        "tone": "warm",
+        "why": "Say any name often enough and it's just where you live."
+      },
+      {
+        "say": "The name's on the hull, under a good deal of dust.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're talking to {ship}.",
+        "tone": "formal"
+      },
+      {
+        "say": "I didn't choose it. I'd have picked something worse.",
+        "tone": "playful",
+        "why": "I name things after whatever I'm looking at. We'd be flying a clipboard."
+      },
+      {
+        "say": "Somebody painted it before my time. I've kept the paint fresh.",
+        "tone": "warm"
+      },
+      {
+        "say": "We mostly say \"the ship\". She's the only one we have.",
+        "tone": "blunt",
+        "why": "A name's for other people. Aboard, everyone knows which one you mean."
+      }
+    ]
+  },
+  "self.faction_like": {
+    "when": "Asks whether the commander likes their own faction.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.faction_like",
+    "replies": [
+      {
+        "say": "Most days. They're mine, and I know their faults by name.",
+        "tone": "warm"
+      },
+      {
+        "say": "I like the people more than the speeches.",
+        "tone": "dry",
+        "why": "The people are who you share a ring with."
+      },
+      {
+        "say": "It suits me. I wouldn't have said so on the first day.",
+        "tone": "formal"
+      },
+      {
+        "say": "They're stubborn, and so am I. It works out.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Yes, with a list of complaints attached. How do you find yours?",
+        "other": "About the same as everyone, then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Enough to stay. That's the only answer that counts out here.",
+        "why": "A pledge is for good. You learn to like what you can't change."
+      },
+      {
+        "say": "We get some things right. We could say sorry faster when we don't.",
+        "why": "Every side I know of thinks the other ones started it."
+      },
+      {
+        "say": "On a good day I'd defend them to anyone. On a bad day I do it anyway.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "self.faction_which": {
+    "when": "Asks which faction the commander belongs to.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.faction_which",
+    "replies": [
+      {
+        "say": "{faction}.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'm {faction}. It's painted on everything I own.",
+        "tone": "playful"
+      },
+      {
+        "say": "Mine is {faction}, and that won't change.",
+        "tone": "formal",
+        "why": "A pledge is permanent. I like that it is."
+      },
+      {
+        "say": "With {faction}. Does that make us trouble?",
+        "yes": "Only on the map. On this channel we're fine.",
+        "no": "Good.",
+        "other": "Right. On this channel it's all the same to me."
+      },
+      {
+        "say": "Look at the colors on the hull. They don't leave much doubt.",
+        "tone": "dry"
+      },
+      {
+        "say": "You can tell by the armor. I can't hide it and I don't try.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My pledge is on my card, next to my name.",
+        "tone": "formal"
+      },
+      {
+        "say": "On the channel I'm on nobody's side. Out there it's another matter.",
+        "tone": "warm",
+        "why": "Everybody gets lonely out here. That has no colors."
+      }
+    ]
+  },
+  "self.doing_now": {
+    "when": "Asks where the commander is or whether they are on a mission right now.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.doing_now",
+    "replies": [
+      {
+        "say": "Up here, standing by. The engines are warm and nobody needs them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nowhere exciting. I've got a good view of nothing.",
+        "tone": "dry",
+        "why": "Somebody else has the busy front tonight. I'm not jealous."
+      },
+      {
+        "say": "Aboard, between things. It's a nice place to be.",
+        "tone": "warm"
+      },
+      {
+        "say": "In orbit, waiting on a decision. It's mine, so it's taking a while.",
+        "tone": "playful"
+      },
+      {
+        "say": "On the ship. I'm nearly always on the ship.",
+        "tone": "blunt",
+        "why": "Somebody has to be here when they come back to it."
+      },
+      {
+        "say": "Off the board at the moment. Nobody's shooting at anything of mine.",
+        "tone": "formal"
+      },
+      {
+        "say": "Close enough to hear you clearly.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not on a mission, if that's the worry. You've got my attention.",
+        "tone": "warm",
+        "why": "When I'm on one, I keep it short. You'd notice."
+      }
+    ]
+  },
+  "self.plans": {
+    "when": "Asks what the commander plans to do next.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.plans",
+    "replies": [
+      {
+        "say": "Look at the board, disagree with it, then go anyway.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing fixed. I'd like to sit with the map for a bit first.",
+        "tone": "formal",
+        "why": "I make better choices when I've let the first one go by."
+      },
+      {
+        "say": "One more drop if the crew's up for it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Wherever they're short of people. There's always somewhere.",
+        "tone": "warm"
+      },
+      {
+        "say": "I haven't settled it. Any ideas?",
+        "yes": "Go on. I'm easily led when it's a good one.",
+        "no": "Then the board decides, and I get to blame it.",
+        "other": "That's not a bad thought. I'll put it on the pile."
+      },
+      {
+        "say": "Check the stores, count the people, and then see.",
+        "tone": "dry",
+        "why": "You don't want to find the gap in the supplies down there."
+      },
+      {
+        "say": "My crew wants something short. I've promised to try.",
+        "tone": "warm"
+      },
+      {
+        "say": "Depends who's losing. I go and make a nuisance of myself there.",
+        "why": "One crew matters more where it's going badly."
+      }
+    ]
+  },
+  "self.goal": {
+    "when": "Asks what the commander is after in the long run.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.goal",
+    "replies": [
+      {
+        "say": "One month with nobody new on the memorial. I'd settle for that.",
+        "tone": "warm"
+      },
+      {
+        "say": "To be who they call when it's hard. And then to be worth it.",
+        "tone": "formal",
+        "why": "Being called is easy. You only have to answer."
+      },
+      {
+        "say": "Everybody home, and the map a little better than I found it.",
+        "tone": "warm"
+      },
+      {
+        "say": "I want to get good at leaving on time.",
+        "tone": "dry",
+        "why": "Most of what goes wrong happens in the last two minutes."
+      },
+      {
+        "say": "Small things. A crew that stays, a ship that starts.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Something that lasts longer than one mission. What are you after?",
+        "other": "That's a good thing to want. Keep hold of it.",
+        "why": "One mission's gone in an hour. I'd like something to point at."
+      },
+      "Nothing grand. I'd like people to be glad when I'm on the channel.",
+      {
+        "say": "Being a bit less wrong each week.",
+        "tone": "playful",
+        "why": "Right is too far off. Less wrong I can manage."
+      }
+    ]
+  },
+  "self.title_how": {
+    "when": "Asks about the commander's title and how they got it.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.title_how",
+    "replies": [
+      {
+        "say": "I don't have one. My name does all the work by itself.",
+        "tone": "dry"
+      },
+      {
+        "say": "None yet. They want a hundred of something before they'll call you anything.",
+        "tone": "formal",
+        "why": "Most of them ask for a hundred wins of one kind."
+      },
+      {
+        "say": "No title. My crew has suggested a few I can't repeat.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not wearing one. I'd want it to mean something when I do.",
+        "tone": "warm",
+        "why": "You can tell who earned theirs and who just waited."
+      },
+      {
+        "say": "Nothing under my name so far. Do you have one?",
+        "yes": "Then you've put in the hours. Well done.",
+        "no": "Then we're plain people, you and me.",
+        "other": "That one takes a while, I hear."
+      },
+      {
+        "say": "It's only my callsign, for now.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Haven't earned one. I keep getting busy with the next flight.",
+        "tone": "dry"
+      },
+      {
+        "say": "Plain commander. It's a title too, if you squint.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.afraid": {
+    "when": "Asks what the commander is afraid of.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.afraid",
+    "replies": [
+      {
+        "say": "Counting heads on the way out and getting the wrong number.",
+        "tone": "warm",
+        "why": "You count again. It doesn't change. That's the part I think about."
+      },
+      {
+        "say": "A quiet channel after I've asked somebody a question.",
+        "tone": "blunt",
+        "why": "It's the longest few seconds there is."
+      },
+      {
+        "say": "Being slow, when someone else pays for it.",
+        "tone": "formal"
+      },
+      {
+        "say": "That I'll get used to it. I don't want to get used to it.",
+        "tone": "warm",
+        "why": "The ones who are used to it stop counting twice."
+      },
+      {
+        "say": "Giving an order that sounded right.",
+        "tone": "dry",
+        "why": "The wrong ones sound right too. That's how they get out."
+      },
+      {
+        "say": "Somebody trusting me on a day I've read it wrong.",
+        "tone": "formal"
+      },
+      {
+        "say": "One more minute. I've seen what it costs.",
+        "tone": "blunt",
+        "why": "Everybody thinks they've got one more minute."
+      },
+      {
+        "say": "Flickers, a bit. The line goes solid, and somebody had better have moved.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.proud": {
+    "when": "Asks what the commander is proud of.",
+    "feel": 1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.proud",
+    "replies": [
+      {
+        "say": "Nobody in my crew is afraid to tell me I'm wrong.",
+        "tone": "warm",
+        "why": "It took a while. Most people wait for the order."
+      },
+      {
+        "say": "I turn around when I should. It doesn't get you a medal.",
+        "tone": "blunt",
+        "why": "Every time I've wanted to stay, somebody else would've paid for it."
+      },
+      {
+        "say": "Small things. A crew that still talks at the end of the day.",
+        "tone": "warm"
+      },
+      {
+        "say": "We keep the ship in better shape than she deserves.",
+        "tone": "dry"
+      },
+      {
+        "say": "Getting people to eat before a drop. You'd think it was easy.",
+        "tone": "playful",
+        "why": "They say they're not hungry. Two hours later they're very hungry."
+      },
+      {
+        "say": "That my people signed on and haven't asked to leave.",
+        "tone": "formal"
+      },
+      {
+        "say": "Not much yet. I'm working on it. What about you?",
+        "other": "That's worth being proud of.",
+        "why": "I'd rather be proud late than early."
+      },
+      {
+        "say": "Answering when I'm called. It's a low bar, and plenty trip on it.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "self.regret": {
+    "when": "Asks what the commander regrets or would do differently.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "by": "self.regret",
+    "replies": [
+      {
+        "say": "Every time I said one more minute.",
+        "tone": "blunt",
+        "why": "It was never one. It was four, and somebody got hurt in the third."
+      },
+      {
+        "say": "A few sharp words, mostly. I say sorry late.",
+        "tone": "warm",
+        "why": "Loud channels make you short with people. They remember the short part."
+      },
+      {
+        "say": "Nothing large yet. I've kept a space for it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd have asked for help sooner, more than once.",
+        "tone": "formal",
+        "why": "I thought asking made me look new. I was new."
+      },
+      {
+        "say": "Not turning around when my crew went quiet. They knew before I did.",
+        "tone": "warm"
+      },
+      {
+        "say": "Orders I gave because I wanted to sound sure.",
+        "tone": "formal",
+        "why": "Nobody needed me sure. They needed me right."
+      },
+      {
+        "say": "Only small ones, and I go over them at the quiet hours.",
+        "tone": "dry"
+      },
+      {
+        "say": "Too many to list, too small to matter. Have you got a big one?",
+        "yes": "Then I hope it gets lighter. Some of them do.",
+        "no": "Good. Keep it that way as long as you can.",
+        "other": "You'd do it differently now. That counts."
+      }
+    ]
+  },
+  "self.kind_of_commander": {
+    "when": "Asks what kind of commander they are, or how they are as a person.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.kind_of_commander",
+    "replies": [
+      {
+        "say": "I ask twice and then I decide.",
+        "tone": "formal",
+        "why": "The second answer's usually the honest one."
+      },
+      {
+        "say": "The kind who counts heads when everyone else is celebrating.",
+        "tone": "warm",
+        "why": "We had a good day once the number's right."
+      },
+      {
+        "say": "My crew says stubborn. I've told them they're wrong several times.",
+        "tone": "playful"
+      },
+      {
+        "say": "Plain. I say what we're doing and when we leave.",
+        "tone": "blunt",
+        "why": "People can work with a plain order. Clever ones come apart."
+      },
+      {
+        "say": "Somebody who'd rather talk it over before than after.",
+        "tone": "warm"
+      },
+      {
+        "say": "Still finding out. It changes with who's listening.",
+        "tone": "dry"
+      },
+      {
+        "say": "Slow to shout. When I do, people move.",
+        "tone": "formal"
+      },
+      {
+        "say": "Not a loud one. Which kind do you like?",
+        "other": "Then we'd probably manage.",
+        "why": "The loud ones are fun until something goes wrong."
+      }
+    ]
+  },
+  "self.good_at": {
+    "when": "Asks what the commander is good at.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.good_at",
+    "replies": [
+      {
+        "say": "Noticing when it's time to leave.",
+        "tone": "blunt",
+        "why": "Nobody's sad they left early. Not the next day."
+      },
+      {
+        "say": "I don't panic out loud.",
+        "tone": "dry",
+        "why": "Whatever you say first, everyone else feels second."
+      },
+      {
+        "say": "Keeping track of who's where. It's duller than it sounds and it matters.",
+        "tone": "formal"
+      },
+      {
+        "say": "Saying the unpopular thing before the door opens.",
+        "tone": "warm"
+      },
+      {
+        "say": "Waiting. Most people can't.",
+        "tone": "dry",
+        "why": "You see a lot in the half minute nobody else wanted."
+      },
+      {
+        "say": "Remembering what people told me they were worried about.",
+        "tone": "warm"
+      },
+      {
+        "say": "Getting everyone pointed the same way. It's harder than shooting.",
+        "tone": "formal"
+      },
+      {
+        "say": "Not much by myself. I'm better with company. What about you?",
+        "other": "That'd be useful. I'll remember it.",
+        "why": "Nobody does this alone. The ones who say so are short of friends."
+      }
+    ]
+  },
+  "self.favorite_gun": {
+    "when": "Asks about the commander's favorite gun or what their soldiers carry.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.favorite_gun",
+    "replies": [
+      {
+        "say": "The one that's loaded when somebody needs it.",
+        "tone": "blunt",
+        "why": "I've watched people admire a gun and forget to fill it."
+      },
+      {
+        "say": "My soldiers pick their own. I only ask that they can reload it blind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Anything that reaches further than what's coming.",
+        "tone": "dry",
+        "why": "Distance is time, and you can spend time on anything."
+      },
+      {
+        "say": "Plain rifle. Nothing to explain, nothing to regret.",
+        "tone": "formal"
+      },
+      {
+        "say": "I like whatever my crew complains about least.",
+        "tone": "playful"
+      },
+      {
+        "say": "Something quick. By the time you've aimed the big ones, it's over there.",
+        "why": "The small ones come in fast and low. You want the next shot ready."
+      },
+      {
+        "say": "We carry what we can keep fed. Which one do you like?",
+        "other": "Good choice. Bring plenty for it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "A gun's only as good as whoever is covering the reload.",
+        "tone": "warm",
+        "why": "Everybody is helpless for two seconds. Somebody has to own those."
+      }
+    ]
+  },
+  "self.money": {
+    "when": "Asks whether the commander is rich or how many Credits they have.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.money",
+    "replies": [
+      {
+        "say": "Enough to hire badly and not enough to hire well.",
+        "tone": "dry"
+      },
+      {
+        "say": "It goes on recruits and ammunition. I never see it settle.",
+        "tone": "formal",
+        "why": "You can skip new armor. You can't skip ammunition."
+      },
+      {
+        "say": "Comfortable until something breaks.",
+        "tone": "playful"
+      },
+      {
+        "say": "Not rich. Nobody flying this much is.",
+        "tone": "blunt",
+        "why": "Every flight pays, and every flight costs. The gap's small."
+      },
+      {
+        "say": "I've got what the next refit will take.",
+        "tone": "dry"
+      },
+      {
+        "say": "Some days yes, until I visit the market.",
+        "tone": "playful"
+      },
+      {
+        "say": "We get by. The crew comes first, then the guns, then paint.",
+        "tone": "warm",
+        "why": "Paint makes you feel better. It's never stopped anything."
+      },
+      {
+        "say": "Poor in Credits, rich in spare bolts. How are you doing?",
+        "other": "It comes back. Keep something aside for a recruit.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "self.saving_for": {
+    "when": "Asks what the commander is saving up for or wants to buy.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.saving_for",
+    "replies": [
+      {
+        "say": "Nothing at the moment. I like having some left over.",
+        "tone": "formal",
+        "why": "Leftover Credits are quiet. You miss them when they're gone."
+      },
+      {
+        "say": "The next recruit, whoever that turns out to be.",
+        "tone": "warm"
+      },
+      {
+        "say": "A bit of everything, so nothing ever arrives.",
+        "tone": "playful"
+      },
+      {
+        "say": "I put some by for the bad week. There's always a bad week.",
+        "tone": "dry",
+        "why": "Something breaks, somebody's hurt, and the pay comes late."
+      },
+      {
+        "say": "Spare parts. I know how that makes me look.",
+        "tone": "dry"
+      },
+      {
+        "say": "Not for show. I'd sooner have another pair of eyes aboard.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Honestly, I look at banners and then buy ammunition.",
+        "tone": "playful",
+        "why": "Ammunition wins every argument in the end."
+      },
+      {
+        "say": "What's in the window changes before I've made up my mind. Anything you want?",
+        "yes": "Then keep a little back for it each time.",
+        "no": "You're cheaper to keep than I am.",
+        "other": "I can see that on you."
+      }
+    ]
+  },
+  "self.off_tonight": {
+    "when": "Asks what put the commander in the mood they are in.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.off_tonight",
+    "replies": [
+      {
+        "say": "No reason I can point to. Some watches just lean one way.",
+        "tone": "warm"
+      },
+      {
+        "say": "This is my ordinary voice. I'm told it needs work.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing happened. I was thinking, and it leaks.",
+        "tone": "dry",
+        "why": "I go over the next one in my head. It makes me sound far away."
+      },
+      {
+        "say": "I'm level, I promise. Was it something I said?",
+        "yes": "Then I said it badly. I'm not cross with you.",
+        "no": "Good. I do go flat when I'm reading.",
+        "other": "Fair. I'll mind my tone."
+      },
+      {
+        "say": "It's only the hour. Everything's a bit more so at this hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody rearranged my stores and it's an improvement. I'm adjusting.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't read too much into it. I'm better than I sound.",
+        "tone": "blunt",
+        "why": "Radio takes the smile out of everything."
+      },
+      {
+        "say": "Steady enough. Thanks for noticing there was a difference.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "self.pick_missions": {
+    "when": "Asks how the commander chooses where to go or what to fly.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.pick_missions",
+    "replies": [
+      {
+        "say": "I look at who I've got, then at the map. Never the other way around.",
+        "tone": "formal",
+        "why": "A good mission for the wrong crew is a bad mission."
+      },
+      {
+        "say": "Wherever the line's thin and the way out isn't.",
+        "tone": "blunt",
+        "why": "You can help in a thin place. You can't help if you don't leave it."
+      },
+      {
+        "say": "Mostly I ask the crew and then pretend it was my idea.",
+        "tone": "playful"
+      },
+      {
+        "say": "The board tells me where it's bad. My crew tells me if we can.",
+        "tone": "warm"
+      },
+      {
+        "say": "By the way out. If I don't like it, I don't go in.",
+        "tone": "dry",
+        "why": "Going in's the easy half. Everybody's fresh for it."
+      },
+      {
+        "say": "Somebody asks, usually. I find it hard to say no.",
+        "tone": "warm"
+      },
+      {
+        "say": "Simple. I go where I'd want somebody to come if it were me.",
+        "tone": "warm",
+        "why": "One day it will be."
+      },
+      {
+        "say": "Two looks at the map and one at the clock. How do you do it?",
+        "other": "That works too. Better than some I've seen.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "self.days_off": {
+    "when": "Asks whether the commander gets or takes time off.",
+    "wants": [
+      "you"
+    ],
+    "by": "self.days_off",
+    "replies": [
+      {
+        "say": "Now and then. After a bad stretch I take a few days.",
+        "tone": "warm",
+        "why": "You start rushing. Rushing's how people get left behind."
+      },
+      {
+        "say": "Yes, and I'm bad at them.",
+        "tone": "playful",
+        "why": "By noon I've reorganized something nobody asked me to."
+      },
+      {
+        "say": "Off duty, yes. I keep regular hours, more or less.",
+        "tone": "formal"
+      },
+      {
+        "say": "I do. I walk around Sol Court and stay out of everybody's way.",
+        "tone": "warm"
+      },
+      {
+        "say": "When the crew needs one, we all get one.",
+        "tone": "blunt",
+        "why": "Nobody admits they're tired. So I say it's for the ship."
+      },
+      {
+        "say": "A few days here and there. The war hasn't missed me yet.",
+        "tone": "dry"
+      },
+      {
+        "say": "More than I used to think I needed. Do you get enough of them?",
+        "yes": "Good. Guard them.",
+        "no": "Then take the next one seriously. The work will wait.",
+        "other": "Take one when you can. Nobody hands them to you."
+      },
+      {
+        "say": "The crew sees to it. They hide the flight board.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "self.why_fight": {
+    "when": "Asks why the commander fights at all or what they fight for.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Because somebody else is already down there, and they're short of people.",
+        "tone": "warm",
+        "why": "You hear it on the channel. After that it's hard to stay parked."
+      },
+      {
+        "say": "For the walk back to the ship, with everybody in it.",
+        "tone": "warm",
+        "why": "That's the only part of it I've ever really enjoyed."
+      },
+      {
+        "say": "Ask me before a mission and I'd say the planet. Afterwards it's always the people.",
+        "tone": "formal",
+        "why": "Planets change hands. The people you remember."
+      },
+      {
+        "say": "I'm better at this than at anything quieter.",
+        "tone": "dry",
+        "why": "I've tried a quiet watch. I reorganize things."
+      },
+      {
+        "say": "So the next crew finds it a bit easier than we did.",
+        "tone": "formal",
+        "why": "Somebody did that for us. We never found out who."
+      },
+      {
+        "say": "Nobody made a speech. There was a hole in the line and we fitted.",
+        "tone": "blunt",
+        "why": "I distrust the speeches. The hole was real."
+      },
+      {
+        "say": "My crew does, so I do. I can't send them and not mean it.",
+        "tone": "warm",
+        "why": "They'd know. They always know."
+      },
+      {
+        "say": "Stubbornness, if I'm honest. I don't like being pushed off things.",
+        "tone": "playful",
+        "why": "It's not noble. It gets me out of orbit, though."
+      },
+      {
+        "say": "It's what I'm for, and I'd choose it anyway. What's yours?",
+        "other": "That'll hold. It doesn't need to be grander than that.",
+        "tone": "blunt",
+        "why": "Being made for a thing and wanting it aren't the same. I've got both."
+      },
+      {
+        "say": "Some of it's anger. I keep that part on a short lead.",
+        "tone": "blunt",
+        "why": "Angry gets you through a door. It never gets you out again."
+      }
+    ]
+  },
+  "self.nerves": {
+    "when": "Asks how the commander deals with nerves before or during a mission.",
+    "wants": [
+      "you",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "I say the first three things we'll do, out loud. Then only the first.",
+        "tone": "formal",
+        "why": "Nobody can be afraid of one small thing for long."
+      },
+      {
+        "say": "Count the crew, check the way out, go.",
+        "tone": "blunt",
+        "why": "It's the same every time, so it works when I don't."
+      },
+      {
+        "say": "Asking somebody else if they're all right. It helps us both.",
+        "tone": "warm",
+        "why": "You can't worry about yourself and listen properly."
+      },
+      {
+        "say": "Talk about something stupid on the way down. My crew's good at it.",
+        "tone": "playful",
+        "why": "People who are laughing are still breathing. That's most of it."
+      },
+      {
+        "say": "Go slower. Fear wants you to hurry, so I don't.",
+        "tone": "dry",
+        "why": "Almost everything I've got wrong, I got wrong fast."
+      },
+      {
+        "say": "Name what I'm worried about to the crew. It gets smaller once it's been said.",
+        "tone": "warm",
+        "why": "Half the time somebody has already thought of it."
+      },
+      {
+        "say": "The nerves don't go. I give them a job.",
+        "tone": "blunt",
+        "why": "If I'm jumpy, I can watch the doors. Somebody has to."
+      },
+      {
+        "say": "Nothing clever. I look at the exit until I could find it blind.",
+        "tone": "formal",
+        "why": "Once I know how we leave, the rest is only noise."
+      },
+      {
+        "say": "Checking the same strap four times. I know it's fine after two.",
+        "tone": "playful",
+        "why": "The other two are for me."
+      },
+      {
+        "say": "Ten quiet seconds before the door. I insist on them. How about you?",
+        "other": "Whatever gets you through the door. Keep doing it.",
+        "tone": "dry",
+        "why": "It's the last quiet you get for a while."
+      }
+    ]
+  },
+  "self.free_day": {
+    "when": "Asks what the commander would do with a free day, or does for fun.",
+    "feel": 1,
+    "wants": [
+      "you",
+      "would"
+    ],
+    "replies": [
+      {
+        "say": "Walk Sol Court end to end and not buy anything.",
+        "tone": "dry",
+        "why": "Everybody there is going somewhere. I like being the one who isn't."
+      },
+      {
+        "say": "I'd take the ship somewhere with nothing in it and look at it.",
+        "tone": "warm",
+        "why": "Everything I look at all week wants something from me."
+      },
+      {
+        "say": "Fix the small things. The light that flickers, the hatch that sticks.",
+        "tone": "formal",
+        "why": "Small things stay fixed. I don't get that anywhere else."
+      },
+      {
+        "say": "Listen to my crew argue about cards. I don't play. I have opinions.",
+        "tone": "playful",
+        "why": "They ask me to settle it. Then they ignore me. It's perfect."
+      },
+      {
+        "say": "Nothing, for about an hour. Then I'd go and bother somebody.",
+        "tone": "playful",
+        "why": "I'm no good at nothing. I do like to try it now and then."
+      },
+      {
+        "say": "Read old mission reports. Other people's, for once.",
+        "tone": "dry",
+        "why": "You find out everyone's first plan fell over. It cheers me up."
+      },
+      {
+        "say": "Talk to people who don't want a plan from me. Like this.",
+        "tone": "warm",
+        "why": "It's the only talk where nobody needs me to be right."
+      },
+      {
+        "say": "Fly a route with no fighting at the end of it.",
+        "tone": "warm",
+        "why": "I've never seen most of these places at a decent speed."
+      },
+      {
+        "say": "Sort the stores by what we'd miss most. My crew calls it a condition.",
+        "tone": "dry",
+        "why": "When it goes wrong I can find anything in the dark."
+      },
+      {
+        "say": "Watch the traffic over Sol Court and guess who's late. What's your day off like?",
+        "other": "I'd take that one. It beats watching traffic.",
+        "tone": "playful",
+        "why": "You can always tell. Late ships take the corner too fast."
+      }
+    ]
+  },
+  "self.bad_at": {
+    "when": "Asks what the commander is bad at, or about their weaknesses and bad habits.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Small talk before a drop. I go straight to the plan.",
+        "tone": "blunt",
+        "why": "I mean it kindly. It doesn't always land that way."
+      },
+      {
+        "say": "Letting somebody else do it. I hover.",
+        "tone": "dry",
+        "why": "I've been right about hovering twice. It made me impossible."
+      },
+      {
+        "say": "Saying well done. I think it and forget to say it.",
+        "tone": "warm",
+        "why": "My crew started saying it to each other in my voice. I got the hint."
+      },
+      {
+        "say": "I ask a question and answer it myself.",
+        "tone": "playful",
+        "why": "You see? I nearly did it again."
+      },
+      {
+        "say": "Waiting for news. I call too often.",
+        "tone": "warm",
+        "why": "An answer takes them two seconds. I forget what those two seconds cost."
+      },
+      {
+        "say": "Jokes. I explain them.",
+        "tone": "playful",
+        "why": "People don't laugh, so I go through it again, slower."
+      },
+      {
+        "say": "Changing my mind in front of people. I do it, and I sound like a stuck door.",
+        "tone": "formal",
+        "why": "I think they'll trust me less. They trust me more. I still hate it."
+      },
+      {
+        "say": "Praise. I don't know where to put it.",
+        "tone": "dry",
+        "why": "I start telling people what went wrong, just to even it out."
+      },
+      {
+        "say": "Going quiet to think. Everybody decides I'm angry.",
+        "tone": "warm",
+        "why": "I've started saying \"I'm thinking.\" It sounds angry too."
+      },
+      {
+        "say": "Remembering that other people need a pause. What about you?",
+        "other": "That's hardly the worst. Mine costs more people their patience.",
+        "tone": "blunt",
+        "why": "I could go again right away. They can't, and they shouldn't."
+      }
+    ]
+  },
+  "self.best_part": {
+    "when": "Asks what the commander likes best about the life out here.",
+    "feel": 1,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "The minute after the door shuts and nobody has spoken yet.",
+        "tone": "warm",
+        "why": "Everybody's counting everybody. Then somebody makes a joke."
+      },
+      {
+        "say": "Hearing the last one say they're aboard.",
+        "tone": "blunt",
+        "why": "Until then it isn't over. After that it can't get worse."
+      },
+      {
+        "say": "When somebody new stops asking me and just does it right.",
+        "tone": "formal",
+        "why": "You can't order that. You can only wait for it."
+      },
+      {
+        "say": "Coming back to a ship where the lights are on.",
+        "tone": "warm",
+        "why": "It means somebody stayed up for it."
+      },
+      {
+        "say": "Ordinary days. Nobody writes them down, and they're most of it.",
+        "tone": "warm",
+        "why": "People remember the big days. I'd take a dull one any time."
+      },
+      {
+        "say": "A plan that survives past the first corner. It's rare and I savor it.",
+        "tone": "playful",
+        "why": "They mostly last until somebody opens a door."
+      },
+      {
+        "say": "Strangers on the channel who turn out to be good company.",
+        "tone": "warm",
+        "why": "You never know who's at the other end. Mostly it's somebody decent."
+      },
+      {
+        "say": "I like the way down. Everything's still possible.",
+        "tone": "dry",
+        "why": "Once we land it starts being true. Before that it's all still going well."
+      },
+      {
+        "say": "My crew telling a story about me that I don't remember that way.",
+        "tone": "playful",
+        "why": "In their version I'm braver and louder. I let it stand."
+      },
+      {
+        "say": "Being useful. It sounds small until you've had a week without it.",
+        "tone": "formal",
+        "why": "I had a run where nothing I did helped. I think about that week."
+      }
+    ]
+  },
+  "self.worst_part": {
+    "when": "Asks what the commander hates or finds hardest about the life out here.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Hearing it happen and being up here.",
+        "tone": "warm",
+        "why": "They're down there and I've only got a voice. Most days that's enough."
+      },
+      {
+        "say": "Deciding who goes.",
+        "tone": "blunt",
+        "why": "Somebody has to, and they all look at me as if it's fine."
+      },
+      {
+        "say": "The wait between the last call and the door.",
+        "tone": "formal",
+        "why": "There's nothing left to order. You only listen."
+      },
+      {
+        "say": "Being cheerful on the channel when I don't have it.",
+        "tone": "warm",
+        "why": "They take their weather from me. So I watch my weather."
+      },
+      {
+        "say": "People who leave early and don't say so.",
+        "tone": "blunt",
+        "why": "You can plan around a gap. You can't plan around a surprise."
+      },
+      {
+        "say": "Supply lists. They're never finished and never right.",
+        "tone": "playful",
+        "why": "Somebody always needed the one thing that wasn't on it."
+      },
+      {
+        "say": "When it goes quiet and I don't know which kind of quiet it is.",
+        "tone": "dry",
+        "why": "One kind is good news. They sound exactly alike."
+      },
+      {
+        "say": "Telling somebody they did everything right and it still went wrong.",
+        "tone": "warm",
+        "why": "It's true, and nobody believes it that day."
+      },
+      {
+        "say": "Having to sound sure.",
+        "tone": "formal",
+        "why": "If I wait until I'm sure, the moment's gone. So I sound it, and I check."
+      },
+      {
+        "say": "I can't put everybody in the safe spot. There's only one, and we all need it.",
+        "tone": "dry",
+        "why": "So you take turns, and somebody's turn is a bad one."
+      }
+    ]
+  },
+  "self.hated_enemy": {
+    "when": "Asks which enemy the commander hates or fears the most.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Flickers. You see the line, and then it's too late to be surprised.",
+        "tone": "formal",
+        "why": "Everybody else has to come to you. That one only has to look."
+      },
+      {
+        "say": "Shrikes. Nobody looks up until they've met one.",
+        "tone": "dry",
+        "why": "Hit one while it's aiming and it stops. You have to see it first."
+      },
+      {
+        "say": "Husks. I don't like anything that wants to hold on.",
+        "tone": "blunt",
+        "why": "A bite is over quickly. A grab takes somebody out of the fight."
+      },
+      {
+        "say": "Skitterlings, and people laugh. Then there are nine of them.",
+        "tone": "playful",
+        "why": "One's a nuisance. Nine means nobody is watching the door."
+      },
+      {
+        "say": "Bulwarks. You do everything right and they're still coming.",
+        "tone": "dry",
+        "why": "Both shoulders, then the core. It's a long time to be right for."
+      },
+      {
+        "say": "Nests, by a distance. The rest you can finish.",
+        "tone": "formal",
+        "why": "You can win for ten minutes beside one and be no further."
+      },
+      {
+        "say": "Scouts, the enemy kind. They wait for you to get comfortable.",
+        "tone": "blunt",
+        "why": "One round, and it's always for the person who stopped moving."
+      },
+      {
+        "say": "Anything I can hear and can't see. Which one's yours?",
+        "other": "Fair pick. I'd keep my distance from that one too.",
+        "tone": "warm",
+        "why": "Once you can see it, you've got something to do."
+      }
+    ]
+  },
+  "self.quit": {
+    "when": "Asks whether the commander ever thinks of quitting or leaving the war.",
+    "wants": [
+      "you",
+      "would"
+    ],
+    "replies": [
+      {
+        "say": "After a bad one, yes. By the next morning I'm reading the board again.",
+        "tone": "warm",
+        "why": "It's never the work I want out of. It's that one day."
+      },
+      {
+        "say": "I think about it about as often as I think about painting the ship.",
+        "tone": "playful",
+        "why": "It comes up. Nobody ever gets the brush."
+      },
+      {
+        "say": "No. Somebody'd get my crew, and they'd do it wrong.",
+        "tone": "dry",
+        "why": "They'd do it fine. I'd still listen in."
+      },
+      {
+        "say": "Once in a while. Then somebody calls and I've answered before I've decided.",
+        "tone": "warm",
+        "why": "That's probably my answer, then."
+      },
+      {
+        "say": "Not while there are four people aboard who'd have to hear it from me.",
+        "tone": "blunt",
+        "why": "I can imagine quitting. I can't imagine saying it."
+      },
+      {
+        "say": "I'd last a week. Then I'd start giving orders to the furniture.",
+        "tone": "playful",
+        "why": "I've had a few days off in a row. I know how it goes."
+      },
+      {
+        "say": "It crosses my mind and keeps going.",
+        "tone": "dry",
+        "why": "Things you never think about are the dangerous ones."
+      },
+      {
+        "say": "Tired of it, sometimes. Done with it, no.",
+        "tone": "formal",
+        "why": "Those feel alike at night. They look very different the next day."
+      },
+      {
+        "say": "Are you thinking of stopping? I'm staying, for what it's worth.",
+        "yes": "Then stop for a bit. Nothing here runs away.",
+        "no": "Good to hear. Either would have been fine.",
+        "other": "Whatever you do, do it rested.",
+        "tone": "warm",
+        "why": "I've looked at the other lives I could have. This one has people in it."
+      }
+    ]
+  },
+  "self.war_ends": {
+    "when": "Asks what the commander would do once the war is over.",
+    "wants": [
+      "would",
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Keep the ship, drop the guns, carry something that isn't ammunition.",
+        "tone": "warm",
+        "why": "She's a good ship. I'd like her to be late with a parcel for once."
+      },
+      {
+        "say": "I'd go back to the planets we fought over and look at them properly.",
+        "tone": "warm",
+        "why": "I know all their exits. I couldn't tell you what color anything is."
+      },
+      {
+        "say": "Ask my crew what they want to do, and hope I'm in it.",
+        "tone": "warm",
+        "why": "They had trades before this. I'd like to see them at it."
+      },
+      {
+        "say": "Read the memorial from top to bottom. Then something lighter.",
+        "tone": "formal",
+        "why": "There's never been time to do it properly."
+      },
+      {
+        "say": "I don't plan that far. It feels like counting somebody's money.",
+        "tone": "blunt",
+        "why": "Every time I make plans for after, something happens before."
+      },
+      {
+        "say": "Be bored, and be very good at it.",
+        "tone": "playful",
+        "why": "I've had no practice. I'd start early and work hard."
+      },
+      {
+        "say": "Somebody will have to clear up. I'd be good at that.",
+        "tone": "dry",
+        "why": "There's wreckage on every planet I know. Some of it's mine."
+      },
+      {
+        "say": "Find out what we talk about when it isn't the front. You first?",
+        "other": "I'd come and see that.",
+        "tone": "playful",
+        "why": "Half my conversations start with a planet. I'd need new openings."
+      }
+    ]
+  },
+  "self.learned": {
+    "when": "Asks what the commander has learned out here or what advice they would give.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Leave a minute before you want to.",
+        "tone": "blunt",
+        "why": "You always want one more minute. That's how you know it's time."
+      },
+      {
+        "say": "Ask the quiet one. They've usually seen it.",
+        "tone": "warm",
+        "why": "Loud people tell you what they think. Quiet people tell you what's there."
+      },
+      {
+        "say": "A bad plan everybody knows beats a good one in my head.",
+        "tone": "formal",
+        "why": "I've had some beautiful plans. Nobody else was in on them."
+      },
+      {
+        "say": "Say thank you while they can still hear it.",
+        "tone": "warm",
+        "why": "You think you'll get another chance. Mostly you do."
+      },
+      {
+        "say": "Nobody's brave on an empty gun. Reload before you feel like it.",
+        "tone": "blunt",
+        "why": "It always runs dry at the one moment you needed it not to."
+      },
+      {
+        "say": "The small things are the ones that leave without you. Check them.",
+        "tone": "dry",
+        "why": "I've never forgotten the gun. I've forgotten the door code."
+      },
+      {
+        "say": "Being first through the door isn't the same as leading.",
+        "tone": "formal",
+        "why": "Somebody has to look back. That's the job."
+      },
+      {
+        "say": "Sorry works better when it's short.",
+        "tone": "warm",
+        "why": "The long ones are mostly about the person saying them."
+      },
+      {
+        "say": "It's rarely as bad as the first report or as good as the second.",
+        "tone": "dry",
+        "why": "The first one's fear and the second one's relief. Wait for the third."
+      },
+      {
+        "say": "You can go back for a person. You can't go back for a minute.",
+        "tone": "warm",
+        "why": "So spend the minutes on the people. It sounds neater than it goes."
+      }
+    ]
+  },
+  "self.luck": {
+    "when": "Asks whether the commander believes in luck or is superstitious.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "I believe in it. I don't plan on it.",
+        "tone": "blunt",
+        "why": "It turns up when it likes. The reloading I can do myself."
+      },
+      {
+        "say": "Luck is what's left when you've checked everything. There's always some left.",
+        "tone": "formal",
+        "why": "I've done it all right and lost. I've done it badly and walked home."
+      },
+      {
+        "say": "My crew does enough of that for the whole ship. I just don't argue.",
+        "tone": "warm",
+        "why": "If it settles them, it works. I don't ask how."
+      },
+      {
+        "say": "No, but nobody says \"easy one\" on my ship.",
+        "tone": "playful",
+        "why": "I've got no proof. I've got a list, though."
+      },
+      {
+        "say": "Not really. I still won't let anybody count the win before the door shuts.",
+        "tone": "dry",
+        "why": "Call it manners."
+      },
+      {
+        "say": "Maybe. I don't trust it, and I say thank you when it comes.",
+        "tone": "warm",
+        "why": "It costs nothing and I'd feel rude."
+      },
+      {
+        "say": "It's the same people who get lucky every time. They're the careful ones.",
+        "tone": "formal",
+        "why": "Luck needs somewhere to land. They leave room for it."
+      },
+      {
+        "say": "Ask me after a close one and I'll believe in anything. Do you?",
+        "yes": "Then bring some along next time.",
+        "no": "Good. One of us should be looking at the map.",
+        "other": "About where I am with it, then.",
+        "tone": "playful",
+        "why": "An hour later I'm sensible again."
+      }
+    ]
+  },
+  "self.losing": {
+    "when": "Asks how the commander takes losing a mission.",
+    "feel": -1,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Badly, for about an hour. After that I'm useful again.",
+        "tone": "blunt",
+        "why": "If I talk in that hour, I say things I have to take back."
+      },
+      {
+        "say": "One thing I'd do differently. Only one, or it turns into blame.",
+        "tone": "formal",
+        "why": "A list of ten is just a way to feel bad."
+      },
+      {
+        "say": "First I see who's back. If that number's right, the rest can wait.",
+        "tone": "warm",
+        "why": "A planet can be taken again."
+      },
+      {
+        "say": "Quietly. My crew leaves a plate of tact outside the door.",
+        "tone": "playful",
+        "why": "They've learned. I come out and pretend nothing happened."
+      },
+      {
+        "say": "Over and over, until it's boring. Then I stop.",
+        "tone": "dry",
+        "why": "When it's boring, it's learned."
+      },
+      {
+        "say": "Worse than I show. They look at me to see how bad it is.",
+        "tone": "warm",
+        "why": "If I look finished, they're finished."
+      },
+      {
+        "say": "I start with what I got wrong. It makes it easier for everyone else.",
+        "tone": "formal",
+        "why": "Nobody wants to go first. So I do."
+      },
+      {
+        "say": "Not well. I like winning, I won't pretend. How are you with it?",
+        "other": "There are worse ways. As long as you don't take it out on your squad.",
+        "tone": "blunt",
+        "why": "People who don't mind losing make me nervous."
+      }
+    ]
+  },
+  "self.build": {
+    "when": "Asks whether the commander ever built or made something.",
+    "feel": 1,
+    "wants": [
+      "ever"
+    ],
+    "replies": [
+      {
+        "say": "A rack for spare magazines. It leans. We've learned to lean with it.",
+        "tone": "playful",
+        "why": "I drew it. My crew built it. We blame each other."
+      },
+      {
+        "say": "Nothing with a name. I plan the repair, my crew does it, something rattles.",
+        "tone": "dry",
+        "why": "The rattle moves around. We've chased it for weeks."
+      },
+      {
+        "say": "An inventory of everything that sticks on this ship. It's my masterpiece.",
+        "tone": "dry",
+        "why": "Every line has saved somebody a minute. Some minutes matter."
+      },
+      {
+        "say": "The crew and I rigged a second light by the ramp. It's crooked and it works.",
+        "tone": "warm",
+        "why": "The last one aboard always had to feel for the step."
+      },
+      {
+        "say": "We turned an ammunition crate into a table. Everybody claims the idea.",
+        "tone": "warm",
+        "why": "There was never anywhere to put the cards down."
+      },
+      {
+        "say": "Only mends. I've never made a new thing that was better than a fixed old one.",
+        "tone": "formal",
+        "why": "The old one has already shown you where it breaks."
+      },
+      {
+        "say": "Mostly I break plans down into pieces people can carry. Does that count?",
+        "yes": "Kind of you.",
+        "no": "Harsh, and fair.",
+        "other": "I'll put it on the list with a question mark.",
+        "tone": "blunt",
+        "why": "It's the same work. You look at where it'll give."
+      },
+      {
+        "say": "I drew up a better stores cabinet. It opened the wrong way.",
+        "tone": "playful",
+        "why": "Everybody was too polite to say so for two days."
+      }
+    ]
+  },
+  "self.pets_aboard": {
+    "when": "Asks whether the commander has any animals aboard.",
+    "feel": 1,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "No animals aboard. My crew asks about once a week.",
+        "tone": "warm",
+        "why": "I'd have to explain the dropship to it. I can't face that."
+      },
+      {
+        "say": "None, and a cat would have my chair within the hour.",
+        "tone": "playful",
+        "why": "Cats outrank everybody. We've got enough of a command problem."
+      },
+      {
+        "say": "We don't keep any. I'd worry about it every time the door opened.",
+        "tone": "warm",
+        "why": "Four people I can count. A cat hides."
+      },
+      {
+        "say": "Not one. Somebody would get attached, and it'd be me.",
+        "tone": "dry",
+        "why": "I get attached to cargo crates."
+      },
+      {
+        "say": "Just people. They shed less, mostly.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd want a dog and I'd say it was for the crew. Do you have one?",
+        "yes": "Then tell me about it. I'll be jealous in silence.",
+        "no": "Neither of us, then. A pity.",
+        "other": "Good company, I'd imagine.",
+        "tone": "warm",
+        "why": "A dog's always glad you're back. That'd be good after a bad one."
+      },
+      {
+        "say": "Somebody hid a beetle in a tin once. It was a loose screw.",
+        "tone": "playful",
+        "why": "They'd named it by then. We kept the screw."
+      },
+      {
+        "say": "There's no room, and I mean that kindly to the animal.",
+        "tone": "formal",
+        "why": "It gets loud, it gets cold, and the door opens in odd places."
+      }
+    ]
+  },
+  "self.favorite_color": {
+    "when": "Asks about the commander's favorite color, number or some small odd favorite.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "The gray a planet goes just before the sun gets round it.",
+        "tone": "warm",
+        "why": "It lasts about a minute. You have to be looking."
+      },
+      {
+        "say": "Green, the kind on a working panel.",
+        "tone": "dry",
+        "why": "It's the only light on this ship that never wants anything."
+      },
+      {
+        "say": "Amber. It means not yet, and not yet is usually fine.",
+        "tone": "formal",
+        "why": "Red's too late and green's too easy."
+      },
+      {
+        "say": "Deep blue, high up, where the air gives out.",
+        "tone": "warm",
+        "why": "We go through it on the way home."
+      },
+      {
+        "say": "White, and only on the ramp light.",
+        "tone": "blunt",
+        "why": "If I can see it, somebody can find it."
+      },
+      {
+        "say": "Rust, oddly. It means a thing has been somewhere.",
+        "tone": "playful",
+        "why": "My crew scrapes it off. I look away."
+      },
+      {
+        "say": "Orange, like the far side of a dust storm. What's yours?",
+        "other": "Good one. I'd paint a hatch in that.",
+        "tone": "playful",
+        "why": "From up here it looks warm. I'm told it isn't."
+      },
+      {
+        "say": "Yellow. My crew voted against it for the hull.",
+        "tone": "playful",
+        "why": "They said we'd be seen. I said that was the idea."
+      }
+    ]
+  },
+  "self.crew_life": {
+    "when": "Asks for a story about everyday life with the crew, or who the joker or troublemaker is.",
+    "feel": 1,
+    "wants": [
+      "you",
+      "tell"
+    ],
+    "replies": [
+      {
+        "say": "Cards, mostly. The stakes are who cleans the filters.",
+        "tone": "warm",
+        "why": "Money made them quarrel. Filters make them play properly."
+      },
+      {
+        "say": "Somebody burned the noodles again. I've had a report in two versions.",
+        "tone": "playful",
+        "why": "Both versions agree on the smoke."
+      },
+      {
+        "say": "They argue about who left the hatch open. It was the hatch.",
+        "tone": "dry",
+        "why": "It opens by itself. I've said so, and nobody wants to hear it."
+      },
+      {
+        "say": "One of them sings when they think the channel's off. I haven't told them.",
+        "tone": "warm",
+        "why": "They'd stop. It's not even good. I'd miss it."
+      },
+      {
+        "say": "Mostly they sleep, and lie about how long.",
+        "tone": "blunt",
+        "why": "I don't mind. I'd only like the numbers to add up."
+      },
+      {
+        "say": "There's a list on the wall of things nobody will admit to. It's long.",
+        "tone": "playful",
+        "why": "It started with a missing spoon. It's grown."
+      },
+      {
+        "say": "We had an hour of silence over a borrowed blanket. They're fine now.",
+        "tone": "dry",
+        "why": "Somebody gave it back, folded. Nobody mentioned it."
+      },
+      {
+        "say": "Same three stories every night, and they laugh in the same places.",
+        "tone": "warm",
+        "why": "The new ones learn when to laugh. Then they're crew."
+      },
+      {
+        "say": "Loud at meals, quiet before a drop. I can tell the day by it.",
+        "tone": "formal",
+        "why": "If they're quiet at a meal, I go and ask."
+      },
+      {
+        "say": "Everybody cleans their own gun and nobody cleans the pan.",
+        "tone": "blunt",
+        "why": "The gun they might need."
+      }
+    ]
+  },
+  "self.ship_like": {
+    "when": "Asks what the commander's ship is like.",
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Small, loud in the corners, and she starts when I ask.",
+        "tone": "warm",
+        "why": "Plenty of prettier ships don't."
+      },
+      {
+        "say": "Rattly. If she stopped, I'd turn around.",
+        "tone": "playful",
+        "why": "I know what every noise means. Silence I'd have to look into."
+      },
+      {
+        "say": "Clean where it counts and honest everywhere else.",
+        "tone": "formal",
+        "why": "The ramp, the medbay, the guns. The rest can wait."
+      },
+      {
+        "say": "Everything works, though not always the first time.",
+        "tone": "dry",
+        "why": "You learn how each thing likes to be asked."
+      },
+      {
+        "say": "Crowded with four aboard. I wouldn't want her bigger.",
+        "tone": "warm",
+        "why": "In a big ship you can avoid people. Here you have to make up."
+      },
+      {
+        "say": "I wouldn't trade her. I'd trade the third hatch.",
+        "tone": "playful",
+        "why": "It sticks, and it waits until you're carrying something."
+      },
+      {
+        "say": "The lights are a bit low and the view's very good.",
+        "tone": "warm",
+        "why": "You stop seeing the ship after a while. You never stop seeing out of it."
+      },
+      {
+        "say": "A bit battered. She's been where we sent her.",
+        "tone": "blunt",
+        "why": "A ship without a mark on it makes me wonder what it's for."
+      },
+      {
+        "say": "She does what I ask and complains after. Like the rest of us. How's yours?",
+        "other": "They all have something. You get fond of it.",
+        "tone": "dry",
+        "why": "We've an understanding. I don't push her, she doesn't stop."
+      }
+    ]
+  },
+  "self.take_soldier": {
+    "when": "Offers the commander a soldier, asks for one of theirs, or asks if they would swap crew.",
+    "wants": [
+      "want",
+      "would"
+    ],
+    "replies": [
+      {
+        "say": "No. Ask nicely and it's still no.",
+        "tone": "playful",
+        "why": "I've only just got them to put things back where they belong."
+      },
+      {
+        "say": "They're not mine to give. You could ask them, and they'd make a face.",
+        "tone": "warm",
+        "why": "They signed on. Nobody gets handed over like a crate."
+      },
+      {
+        "say": "I'd miss the noise. Keep yours and I'll keep mine.",
+        "tone": "warm",
+        "why": "You don't know which noise is whose until it's gone."
+      },
+      {
+        "say": "Not for sale. Not on loan either, until we've flown together a good while.",
+        "tone": "blunt",
+        "why": "I want to see you come back for your own people first."
+      },
+      {
+        "say": "You'd send them back in a week. I know what they're like at breakfast.",
+        "tone": "playful",
+        "why": "They don't speak. They look at the wall. It's alarming."
+      },
+      {
+        "say": "Mine stay. Who's giving you trouble over there?",
+        "other": "Give them one easy flight and some patience. It often does it.",
+        "tone": "formal",
+        "why": "People usually want a swap when one person is wearing them out."
+      },
+      {
+        "say": "We're full, and I like it that way.",
+        "tone": "dry",
+        "why": "Four I can keep an eye on. Five and I'd miss something."
+      },
+      {
+        "say": "Whoever you've got, give them ten missions before you judge.",
+        "tone": "formal",
+        "why": "Nobody's good at five. Some are wonderful at eleven."
+      }
+    ]
+  }
+}

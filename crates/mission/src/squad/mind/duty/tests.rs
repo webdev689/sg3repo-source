@@ -6,9 +6,17 @@ use crate::land::field;
 use crate::operation::Operation;
 use crate::soldier::{Role, Soldier};
 use crate::sortie::Sortie;
+use crate::squad::Run;
 use crate::squad::tests::two_commanders;
-use crate::squad::{Run, apart};
 use crate::tables::Kind;
+
+/// A while with no enemy about.
+fn calm(run: &mut Run, ticks: usize) {
+    for _ in 0..ticks {
+        run.host.clear();
+        step(run, 1);
+    }
+}
 
 /// A player who stands still at the landing, and a soldier whose own seat nobody is at, an AI commander's or not.
 fn guest(role: Option<Role>) -> Run {
@@ -50,7 +58,7 @@ fn an_ai_commander_does_the_work_and_calls_the_way_out_once_the_player_is_there(
     until(&mut run, 1200, |run| sortie(run).laden(1));
     assert!(!sortie(&run).laden(0));
     until(&mut run, 1800, |run| exit(run) == Phase::Ready);
-    step(&mut run, 1200);
+    calm(&mut run, 1200);
     assert_eq!(exit(&run), Phase::Ready, "forty metres off, the player still has time");
     (run.player.x, run.player.z) = (field::EXIT[0] + 6., field::EXIT[1]);
     until(&mut run, 900, |run| exit(run) != Phase::Ready);
@@ -60,9 +68,10 @@ fn an_ai_commander_does_the_work_and_calls_the_way_out_once_the_player_is_there(
 fn they_do_not_wait_for_ever_for_a_player_who_can_still_be_there_in_time() {
     let mut run = guest(Some(Role::Scout));
     until(&mut run, 3000, |run| exit(run) == Phase::Ready);
-    step(&mut run, 60 * 85);
+    calm(&mut run, 60 * 85);
     assert_eq!(exit(&run), Phase::Ready);
-    until(&mut run, 60 * 20, |run| exit(run) == Phase::Arriving);
+    calm(&mut run, 60 * 20);
+    assert_eq!(exit(&run), Phase::Arriving);
 }
 
 #[test]
@@ -111,8 +120,13 @@ fn they_search_what_lies_about_into_their_own_pack() {
         let Some(Value::Array(packs)) = result.get("cargo") else { panic!("packs") };
         matches!(packs[pad].get("items"), Some(Value::Array(items)) if items.is_empty())
     };
-    // The work comes first. What lies further off waits until they have nothing to do.
-    until(&mut run, 60 * 90, |run| !empty(run, 1));
+    // The work comes first. What lies further off waits until they have nothing to do and nobody to fight.
+    for _ in 0..90 {
+        if empty(&run, 1) {
+            calm(&mut run, 60);
+        }
+    }
+    assert!(!empty(&run, 1));
     assert!(empty(&run, 0), "the player's pack is the player's");
 }
 
@@ -128,12 +142,37 @@ fn what_an_enemy_lets_fall_goes_in_an_ai_commanders_pack_and_never_in_a_stand_in
     assert_eq!(run.as_commander(1, |run| run.loot_pad()), None);
 }
 
+/// The last one standing calls it, and fetches whoever lies there while it comes.
 #[test]
-fn nobody_is_left_lying_when_they_call_the_way_out() {
+fn nobody_is_left_lying_when_the_way_out_goes() {
     let mut run = guest(Some(Role::Medic));
     run.squad.as_mut().expect("team").charges = 0;
     run.operation.as_mut().expect("mission").exit_mut().unlock();
     run.drop_player();
-    until(&mut run, 60 * 60, |run| apart([run.player.x, run.player.z], field::EXIT) < crate::extraction::CIRCLE);
-    until(&mut run, 60 * 60, |run| exit(run) == Phase::Arriving);
+    calm(&mut run, 60 * 30);
+    assert_eq!(exit(&run), Phase::Arriving);
+    calm(&mut run, 60 * 60);
+    assert_eq!(run.ended(), Some(true));
+    assert!(run.squad.as_ref().expect("team").out, "and the player is out with them");
+}
+
+/// A player in a fight, forty metres off, has the time to get there while it comes. One who is in none is waited for,
+/// whatever is going on at the way out.
+#[test]
+fn they_call_it_in_a_fight_as_soon_as_everybody_can_be_there_in_time() {
+    let mut run = guest(Some(Role::Scout));
+    until(&mut run, 3000, |run| exit(run) == Phase::Ready);
+    let fight = |run: &mut Run, [x, z]: [f64; 2]| {
+        for _ in 0..60 * 12 {
+            run.host.clear();
+            run.spawn(Kind::Husk, x + 12., z, 0.);
+            run.squad.as_mut().expect("team").hot = run.t + 1.;
+            step(run, 1);
+        }
+    };
+    fight(&mut run, field::EXIT);
+    assert_eq!(exit(&run), Phase::Ready);
+    let player = [run.player.x, run.player.z];
+    fight(&mut run, player);
+    assert_ne!(exit(&run), Phase::Ready);
 }

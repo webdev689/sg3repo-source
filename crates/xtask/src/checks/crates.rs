@@ -45,6 +45,7 @@ pub const CRATES: &[CrateRule] = &[
         unsafe_code: Some(DOOR),
         no_std: false,
     },
+    CrateRule { name: "mind-wasm", workspace: &["door", "mind"], outside: &[], unsafe_code: Some(DOOR), no_std: false },
     CrateRule {
         name: "mission",
         workspace: &["mind", "roots", "rules"],

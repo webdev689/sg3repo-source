@@ -4,6 +4,7 @@ import { mechanismLine } from './commandMechanism.ts';
 // Account-private Company. These notes follow a specific player and a specific
 // pilot across watches. The public career never sees this state.
 import type { Pilot } from '../../shared/commanders.ts';
+import { playerNumber } from '../../shared/minds/people.ts';
 import type { Thread } from './commandDialogue.ts';
 import type { Db } from './database.ts';
 import {
@@ -16,7 +17,7 @@ import {
   type Notebook,
   type Thought,
 } from './commandOpen.ts';
-import { clears, forgets } from './commandForget.ts';
+import { clears, forgets, forgetsMe } from './commandForget.ts';
 import { preferCasual } from './commandCasual.ts';
 import { discreet, protectedInput } from './reasoning/privacy12.ts';
 import { mend12, messageFor } from './reasoning/memory12.ts';
@@ -108,6 +109,8 @@ interface Page {
 interface Change {
   page: Page;
   erase: boolean;
+  /** The pilot is to forget the player as well, and not only their chats. */
+  stranger?: boolean;
 }
 export interface Letter {
   text: string;
@@ -159,7 +162,9 @@ export async function privateLetter(
   const allowed = (n: number) => group.some((person) => person.id === 'p' + n);
   // A refusal carries no new lesson. In particular a first rejected prompt
   // must not persist an unassigned (-1) notebook or renew its retention time.
-  const changes: Change[] = response.kind === 'private' ? [] : [{ page, erase: response.kind === 'forgot' }];
+  const erase = response.kind === 'forgot';
+  const changes: Change[] =
+    response.kind === 'private' ? [] : [{ page, erase, stranger: erase && forgetsMe(prompt ?? '') }];
   let peer: string | null = null;
   // A private attachment is the only audience. Pass one structured proposition
   // to one present wingmate. Never relay expressions, preferences or a transcript.
@@ -221,7 +226,7 @@ export function revisions(letter: Letter) {
   return JSON.stringify(Object.fromEntries(letter.changes.map(({ page }) => [page.pilot, page.revision])));
 }
 export function storeLetter(database: Db, account: string, now: number, radio: string, letter: Letter) {
-  return letter.changes.map(({ page, erase }) =>
+  return letter.changes.flatMap(({ page, erase, stranger }) => [
     erase
       ? database
           .prepare(
@@ -235,5 +240,18 @@ export function storeLetter(database: Db, account: string, now: number, radio: s
  ON CONFLICT (account_id,pilot) DO UPDATE SET revision=excluded.revision,updated=excluded.updated,body=excluded.body`,
           )
           .bind(account, page.pilot, radio, now, JSON.stringify(page.book)),
-  );
+    // Their mind may be away on a mission. Whoever wakes it from now on finds this first, and the minds' own turn,
+    // which alone writes there, sees to it for good.
+    ...(stranger
+      ? [
+          database
+            .prepare(
+              `INSERT INTO command_forgotten(who,person,at)
+ SELECT ?1,?2,?3 WHERE EXISTS (SELECT 1 FROM command_radio WHERE id=?4)
+ ON CONFLICT (who,person) DO UPDATE SET at=excluded.at`,
+            )
+            .bind(page.pilot, String(playerNumber(account)), now, radio),
+        ]
+      : []),
+  ]);
 }

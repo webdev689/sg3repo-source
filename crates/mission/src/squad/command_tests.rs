@@ -402,6 +402,7 @@ fn a_live_reinforcement_keeps_the_body_and_cannot_claim_the_hosts_crew_in_last_s
         soldiers,
         cargo: None,
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     let mut run = Run::company(land, sortie, &manifest, 7).expect("a Company");
     let idle = Input { held: crate::Held::default(), look: None, acts: vec![] };

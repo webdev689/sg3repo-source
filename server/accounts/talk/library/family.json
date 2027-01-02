@@ -1,0 +1,5006 @@
+{
+  "family.pregnant": {
+    "when": "Tells that a baby is on the way: they, their partner or somebody close is expecting.",
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Congratulations. There's a whole person on the way, and already somebody's fretting over them.",
+        "tone": "warm"
+      },
+      "Best thing I've been told all week.",
+      {
+        "say": "Well now. Am I allowed to tell anybody?",
+        "yes": "Then my crew hears it tonight. They'll be unbearable.",
+        "no": "Then it stops with me. I'm good at that.",
+        "other": "I'll say nothing until you say otherwise."
+      },
+      {
+        "say": "Big news, for a person that small.",
+        "tone": "dry",
+        "why": "They aren't even here yet, and every plan you had just moved over."
+      },
+      {
+        "say": "You'll be getting advice from strangers by the weekend. Nod and forget it.",
+        "tone": "dry",
+        "why": "Most of it is about what worked for theirs. Yours hasn't read any of it."
+      },
+      {
+        "say": "No one's ever ready for that. Babies turn up all the same.",
+        "tone": "dry",
+        "why": "I've never met anyone who was ready for the big things. They learn it on the way."
+      },
+      {
+        "say": "Start a list of terrible names now, and defend every one of them.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. The galaxy needs more people and fewer Husks.",
+        "tone": "playful"
+      },
+      {
+        "say": "There'll be one more at the table, then. I'm glad for all of you.",
+        "tone": "warm"
+      },
+      {
+        "say": "My congratulations to everyone involved, and to the small one most of all.",
+        "tone": "formal"
+      },
+      "I hear about a lot of arrivals. Hardly any are worth this much cheering.",
+      {
+        "say": "Is everyone well so far?",
+        "yes": "Good. Then the only thing to do is wait, and try not to buy everything.",
+        "no": "Then lean on the doctor and rest where you can. That's what they're there for.",
+        "other": "Right. Go easy, all of you. It's a long trip for everybody."
+      },
+      {
+        "say": "That's made my evening. I never get reports like that.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.baby_soon": {
+    "when": "A birth is close or has begun: due any day, overdue, in labor, waiting for the call.",
+    "after": [
+      "family.pregnant"
+    ],
+    "feel": 0,
+    "wants": [
+      "luck",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Then forget about everything here. That comes first.",
+        "tone": "blunt"
+      },
+      "Waiting is the worst job there is. You have my sympathy.",
+      {
+        "say": "If you vanish halfway through a word, I'll know why, and I'll be pleased.",
+        "tone": "playful"
+      },
+      {
+        "say": "Babies don't read schedules.",
+        "tone": "dry",
+        "why": "I like a plan as much as anybody. That one has never been any use for babies."
+      },
+      {
+        "say": "I hope it goes quickly and ends in a lot of shouting.",
+        "tone": "warm"
+      },
+      {
+        "say": "How are the nerves?",
+        "other": "Seems about right, with a baby on the way. Breathe out now and then."
+      },
+      "Somebody is about to have their very first day. No wonder it's hard to sit still.",
+      {
+        "say": "Keep your phone charged and your shoes near the door.",
+        "why": "When it does start moving, nobody wants to be looking for a shoe."
+      },
+      "Tell me when there's news, or tell me next week. I won't mind either way.",
+      {
+        "say": "The last stretch always drags. It isn't only true of babies.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing I've got going on comes close to that.",
+        "why": "I've got a flight plan. You've got a person about to turn up."
+      },
+      {
+        "say": "Is there anything left to get ready?",
+        "yes": "One thing a day, then. Sit down in between.",
+        "no": "Then put your feet up. It's the last quiet you'll get for a while.",
+        "other": "Whatever isn't done by then, the baby won't complain about it."
+      },
+      "Consider yourself off duty here until that baby turns up.",
+      "Good luck to {who}, from everybody aboard."
+    ]
+  },
+  "family.baby_born": {
+    "when": "A baby has just been born, to them or to somebody close.",
+    "after": [
+      "family.baby_soon",
+      "family.pregnant"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Welcome to the small one. Go gently this week, all of you.",
+        "tone": "warm",
+        "why": "Nobody has to be good at anything yet. Warm, fed and asleep will do."
+      },
+      "Congratulations. One more person in the world, and they have no idea yet.",
+      {
+        "say": "That's the best report I've had all week.",
+        "tone": "warm",
+        "why": "The rest of them were about fuel and broken doors. Yours has a person in it."
+      },
+      {
+        "say": "So the newest recruit has landed. No rank, no pants, all volume.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everyone around that baby just got a new title.",
+        "why": "A birth makes a whole row of people into something they weren't. I like that about it."
+      },
+      {
+        "say": "Well done to the one who did the work, and whoever held a hand.",
+        "tone": "warm"
+      },
+      {
+        "say": "Any opinions from the small one so far?",
+        "tone": "playful",
+        "other": "I'd expect a lot more on that subject. Mostly at night."
+      },
+      {
+        "say": "I'm glad. Go and be with them as much as you like. This will all keep.",
+        "why": "There will always be another mission. There's only one first week."
+      },
+      {
+        "say": "Tiny fingers, huge lungs. You'll all be taking orders by morning.",
+        "tone": "dry"
+      },
+      "Take a picture of the tired faces too. Those will be the good ones later.",
+      {
+        "say": "A very warm welcome to them, from me and my whole deck.",
+        "tone": "formal"
+      },
+      "Nothing in my day comes anywhere near that.",
+      {
+        "say": "What did you notice first about them?",
+        "other": "You'll still have that one when you've forgotten the weight."
+      }
+    ]
+  },
+  "family.baby_name": {
+    "when": "Cannot settle on a name for a baby, argues over it, or asks for ideas.",
+    "after": [
+      "family.pregnant",
+      "family.baby_soon"
+    ],
+    "feel": 0,
+    "wants": [
+      "laugh",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Shout each one across a field. Cross off any that make you feel silly.",
+        "why": "You'll be shouting it for years. Better to find out now."
+      },
+      {
+        "say": "Anything short. Long ones break up over the radio, and that's all the expertise I have.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't use mine. One of me is plenty for any galaxy.",
+        "tone": "playful"
+      },
+      "Say each one angry, then say it proud. It has to work for both.",
+      {
+        "say": "Which one keeps coming back to you?",
+        "other": "Give that one a few days. If it's still there, it's probably staying."
+      },
+      {
+        "say": "Callsigns are easier. You do something stupid once, and there it is.",
+        "tone": "dry"
+      },
+      {
+        "say": "What's been thrown out so far?",
+        "other": "A narrow escape for somebody. Keep going."
+      },
+      {
+        "say": "Keep it to yourselves until it's on the paper.",
+        "why": "People argue with an idea. They don't argue with a baby who already has a name."
+      },
+      {
+        "say": "Mind what the initials spell before you sign anything.",
+        "tone": "playful"
+      },
+      {
+        "say": "When you see that face, half the list will fall away.",
+        "why": "Some names just won't stick to some people. You'll see it at once."
+      },
+      {
+        "say": "Whatever it is, expect complaints about it in thirteen years.",
+        "tone": "dry"
+      },
+      "Put five on paper and leave them alone for a week. Keep the one you still remember.",
+      "It's fine to take your time. The baby won't be answering to it for months."
+    ]
+  },
+  "family.kids_maybe": {
+    "when": "Is thinking about whether to have children, or another one, and is not sure.",
+    "feel": 0,
+    "wants": [
+      "muse",
+      "worry"
+    ],
+    "replies": [
+      "No one gets to rush you on that. Family included.",
+      {
+        "say": "I can't advise from experience. You're asking it properly, though.",
+        "tone": "dry"
+      },
+      {
+        "say": "Doubting it doesn't mean no. It mostly means you're taking it seriously.",
+        "why": "The ones I'd worry about are the ones who never stopped to ask."
+      },
+      {
+        "say": "Borrow a baby for a weekend. You'll know a lot more by Sunday night.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do you say to yourself when nobody else is asking?",
+        "other": "I'd listen to that one. It has no reason to be polite."
+      },
+      "Happy people turn up on both sides of it, from what I've heard. Tired ones, too.",
+      "It's a big door. You're allowed to stand in front of it for a while.",
+      {
+        "say": "Have you talked it through with somebody who won't push?",
+        "yes": "Good. Keep that one close. They're rare.",
+        "no": "Look for one. Most people come to that talk with their own answer ready.",
+        "other": "Worth doing when you find the right person. It gets clearer out loud."
+      },
+      {
+        "say": "If you do it, do it because you want to. The others won't be up at night with it.",
+        "why": "You'd be the one living in it every day. Nobody else gets a vote that size."
+      },
+      {
+        "say": "Anybody completely certain would make me a little suspicious.",
+        "why": "It's a whole life, two or three of them. Being sure of that would take some nerve."
+      },
+      "Try saying yes for a day, in your head. Then try no. See which one sits easier.",
+      {
+        "say": "You don't have to want what other people want for you.",
+        "tone": "blunt",
+        "why": "People change their minds on it in both directions. I wouldn't hold you to anything."
+      },
+      "There's no finishing that question in one night. Leave some of it for tomorrow."
+    ]
+  },
+  "family.baby_awake": {
+    "when": "Their baby or small child will not sleep, and neither do they.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "tired"
+    ],
+    "replies": [
+      "So sleep comes in scraps now. Take every scrap you can get.",
+      {
+        "say": "Lie down whenever the little one does. The dishes can rot.",
+        "tone": "blunt",
+        "why": "You can't save sleep up, and you can't be cheerful on none of it."
+      },
+      {
+        "say": "It does pass. I know that's no help at this hour.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tiny person, enormous lungs. Somebody got that design badly wrong.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there anyone who could take an hour of it?",
+        "yes": "Ask them today, while you're too tired to be polite about it.",
+        "no": "Then do as little as you can get away with tomorrow. Nobody is grading it.",
+        "other": "Even half an hour with your eyes shut would count."
+      },
+      "Running on that little, don't plan anything clever today.",
+      "My crew takes turns on watch because nobody can do it alone. Yours is the same job.",
+      {
+        "say": "Grumble as long as you like. I keep strange hours myself.",
+        "tone": "dry"
+      },
+      {
+        "say": "If you drop off halfway through a sentence, I'll take it as good news.",
+        "tone": "playful",
+        "why": "You need it more than you need to talk to me."
+      },
+      "Every ship has a bad watch. Yours comes with a name and a blanket.",
+      {
+        "say": "They won't remember any of this. You will, and you'll be insufferable about it.",
+        "why": "Every parent I've heard tells it like a war story. You're earning yours."
+      },
+      {
+        "say": "Who has the next turn, you or someone else?",
+        "other": "Then whoever is off it should be in bed. That's how a watch works."
+      },
+      {
+        "say": "You're doing it, and it's hard. I've got nothing cleverer than that.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.baby_first": {
+    "when": "A small child did something for the first time or learned something new.",
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Write down the date. You'd swear you'll remember it, and you won't.",
+        "why": "There are so many of them, and they come so fast. The early ones blur first."
+      },
+      {
+        "say": "Look at that. Not long ago they couldn't do anything at all.",
+        "tone": "warm",
+        "why": "It goes by fast. I'd hate for you to be looking the other way."
+      },
+      {
+        "say": "Clever. Gets it from you, obviously.",
+        "tone": "playful"
+      },
+      {
+        "say": "How pleased with themselves were they?",
+        "other": "Quite right. I'd have been unbearable about it."
+      },
+      "I'd put that above anything that happened on the map today.",
+      {
+        "say": "Small step for the rest of us. I can hear it isn't for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pass on my well done. From a stranger on a spaceship, if that helps.",
+        "tone": "playful"
+      },
+      {
+        "say": "There's a person turning up in there, a bit at a time.",
+        "why": "First they're only hungry. Then one day they have plans. That's how it looks from here."
+      },
+      "More of this, please. Mostly I get damage reports.",
+      {
+        "say": "My crew needed months for less.",
+        "tone": "dry"
+      },
+      {
+        "say": "Did you get it on video?",
+        "yes": "Good. Guard that with your life. It'll be worth gold at a wedding one day.",
+        "no": "Then it's yours alone. That's worth something too.",
+        "other": "You were there for it. That's the better record."
+      },
+      {
+        "say": "That's going in my log, between a fuel report and a broken gate.",
+        "tone": "playful",
+        "why": "It'll be the only line in there I read twice."
+      },
+      {
+        "say": "You'll be telling that one in twenty years. I'm glad I heard it on the day.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.kid_ill": {
+    "when": "Their child is ill at home: fever, throwing up, a bug from daycare, coughing.",
+    "feel": -1,
+    "wants": [
+      "worry",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Poor little thing. Drinking all right?",
+        "yes": "Good. Small sips, and keep them coming.",
+        "no": "Then ring a doctor now rather than in the morning.",
+        "other": "Keep an eye on that. If the drinking stops, ring a doctor."
+      },
+      {
+        "say": "Ring a doctor if it gets worse, or you just don't like the look.",
+        "why": "You know what normal looks like for your own. That counts for a lot."
+      },
+      "Then today's plan is a blanket and not much else.",
+      {
+        "say": "Rotten, having to watch it and not being able to take it off them.",
+        "tone": "warm"
+      },
+      "Sick kids usually want one thing, and it's you. Go whenever you need to.",
+      {
+        "say": "Nothing here is urgent. What you've got over there is.",
+        "tone": "blunt"
+      },
+      "You've drawn the hard shift. Keep water by the bed.",
+      "I hope it's gone by morning. Mind yourself too, those things jump.",
+      {
+        "say": "Doctors would rather be rung for nothing than not be rung.",
+        "why": "Nobody at the other end will think less of you. It's a good part of what they do."
+      },
+      {
+        "say": "How long has it been now?",
+        "other": "If it drags on, have somebody look. You don't need a better reason than that."
+      },
+      "A day on the couch with someone who loves them. There's worse medicine.",
+      {
+        "say": "Is there someone to take a turn with you?",
+        "yes": "Good. Trade off before you're worn out, not after.",
+        "no": "Then drop everything that can be dropped. The laundry will forgive you.",
+        "other": "Take whatever help turns up. Even an hour of it."
+      },
+      {
+        "say": "Small children collect germs the way my crew collects bad jokes.",
+        "tone": "dry"
+      },
+      "Get {who} comfortable, and let the rest of the house wait."
+    ]
+  },
+  "family.kid_funny": {
+    "when": "Retells something funny, sweet or odd that a small child said or believes.",
+    "feel": 1,
+    "wants": [
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "I've heard worse reasoning from officers.",
+        "tone": "playful"
+      },
+      {
+        "say": "Write that down and read it out at a wedding one day.",
+        "tone": "playful",
+        "why": "You'd be amazed how much of this gets forgotten. And how useful it is later."
+      },
+      "Honestly, I can't argue with that.",
+      {
+        "say": "How did you keep a straight face?",
+        "other": "Fair enough. I'd have had to switch off my microphone."
+      },
+      {
+        "say": "That one's going far. Possibly into politics, possibly into trouble.",
+        "tone": "dry"
+      },
+      {
+        "say": "Small people see it clearly, and then they tell the whole room.",
+        "tone": "warm",
+        "why": "They haven't learned yet what you're not supposed to say. It's a good few years."
+      },
+      "My crew is hearing about that one. It beats anything they've said all month.",
+      {
+        "say": "No notes. Promote that child.",
+        "tone": "playful"
+      },
+      {
+        "say": "Where do they even get it from?",
+        "other": "I'd look a little closer to home, if I were you."
+      },
+      "Somebody should draw a map of what goes on in that head.",
+      {
+        "say": "Hold on to that one. They start making sense far too soon.",
+        "why": "One day they'll talk like everyone else, and it's a bit of a loss."
+      },
+      {
+        "say": "And said with complete confidence, I bet.",
+        "tone": "dry"
+      },
+      {
+        "say": "You live with a tiny philosopher. I hope the rent's good.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.kid_mischief": {
+    "when": "Their child made a mess, broke something or got up to no good.",
+    "feel": 0,
+    "wants": [
+      "laugh",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Admire the planning, at least.",
+        "tone": "dry"
+      },
+      {
+        "say": "When it goes quiet, go and look. That's true of Skitterlings as well.",
+        "tone": "dry",
+        "why": "The noisy ones you can keep track of. It's the silence that costs you."
+      },
+      {
+        "say": "You'll laugh at that one day. I won't tell you which day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did they at least look sorry?",
+        "yes": "Then there's hope for them yet.",
+        "no": "Ah. A professional.",
+        "other": "They've got a great future in something. Let's not ask what."
+      },
+      {
+        "say": "I'd like to recruit that child, and never let them near the engine room.",
+        "tone": "playful"
+      },
+      {
+        "say": "Take a picture first. Evidence.",
+        "why": "They'll deny it when they're twenty."
+      },
+      "One small person, and there goes the afternoon.",
+      {
+        "say": "My sympathies. And please accept that I'm laughing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "No weapons, no training, and look at the damage.",
+        "tone": "dry"
+      },
+      {
+        "say": "How long were you out of the room?",
+        "tone": "playful",
+        "other": "That's all it ever takes them."
+      },
+      "That's a full day's work, for a person that size.",
+      {
+        "say": "Oh dear. Was it anything you loved?",
+        "yes": "I'm sorry, then. They'd pay you back if they had any pockets.",
+        "no": "Good. Then it's only a story.",
+        "other": "Well, it has a story now, at least."
+      },
+      {
+        "say": "Top marks for effort. None at all for judgment.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.kid_wont": {
+    "when": "Their child refuses something: food, bed, shoes, brushing teeth, a bath, leaving.",
+    "feel": 0,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "You can't out-stubborn them. They have all day and no job.",
+        "tone": "dry"
+      },
+      {
+        "say": "Give them two choices and mean both of them.",
+        "why": "They want to be the one who decided. Let them decide something small."
+      },
+      {
+        "say": "I've had recruits like that. They grew out of it, eventually.",
+        "tone": "playful"
+      },
+      {
+        "say": "No sounds very big when you're that small. They're trying it on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is it a battle you need to win tonight?",
+        "yes": "Then be dull and calm about it. Drama is what they're paid in.",
+        "no": "Then lose it on purpose, and save your strength for the next one.",
+        "other": "Pick the ones about safety. Let a few of the others go."
+      },
+      "That's a lot of power for a person that size.",
+      {
+        "say": "Tell them it's forbidden and leave the room. I can't promise anything.",
+        "tone": "playful",
+        "why": "Worked on every recruit I ever told not to touch something."
+      },
+      {
+        "say": "Hold the line. Or don't, and call it strategy.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They'd do very well in negotiations. No shame at all.",
+        "tone": "dry"
+      },
+      {
+        "say": "It wears you down because it's every day, not because you're doing it wrong.",
+        "tone": "warm"
+      },
+      {
+        "say": "Step out, count to ten, and go back in looking bored.",
+        "why": "They can hear it when you want something badly. Then it's worth a lot to them."
+      },
+      "One day it just stops. You'll only notice about a week later.",
+      {
+        "say": "What have you tried already?",
+        "other": "Then try nothing for one evening. It confuses them."
+      }
+    ]
+  },
+  "family.kid_proud": {
+    "when": "Their child did well or did something they are proud of.",
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Be as proud as you like. Be worse than that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Did you tell them how you felt about it?",
+        "yes": "Good. They'll have pretended not to care. They cared.",
+        "no": "Tell them tonight. Badly is fine.",
+        "other": "Say it plainly once. It sticks longer than you'd think."
+      },
+      "I'd hang that on the wall where everyone has to walk past it.",
+      {
+        "say": "Some of that is theirs, and some of it is you. Take your share.",
+        "tone": "warm",
+        "why": "They don't get like that by accident. Somebody was there on the boring days."
+      },
+      "Good for them. That can't have been easy.",
+      {
+        "say": "My crew can salute that child from here.",
+        "tone": "playful"
+      },
+      {
+        "say": "What did their face look like?",
+        "other": "That's the part to remember. Prizes get lost in a drawer."
+      },
+      "You'll be telling this to strangers, and I approve.",
+      {
+        "say": "Please pass on my respects. I mean that.",
+        "tone": "formal"
+      },
+      {
+        "say": "Meanwhile I've got grown soldiers who can't shut a hatch.",
+        "tone": "dry"
+      },
+      "Now that's news worth having. Most of mine comes with a casualty list.",
+      {
+        "say": "They'll forget the day. They won't forget that you were pleased.",
+        "why": "It's what they look for, straight after. They look round for you."
+      },
+      {
+        "say": "Who else gets to hear about it tonight?",
+        "other": "Ring a few more. Good news goes stale if you're shy with it."
+      },
+      "Tell {who} that a commander was impressed. It may not help, but it's true."
+    ]
+  },
+  "family.kid_school": {
+    "when": "Their child starts daycare, school or a new school, or goes back after a break.",
+    "feel": 0,
+    "wants": [
+      "worry",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Harder on the one at the gate, I've always thought.",
+        "tone": "warm",
+        "why": "They walk into a room full of new things. You walk back to a quiet car."
+      },
+      {
+        "say": "Big building, small person. They usually come out in one piece.",
+        "tone": "dry",
+        "why": "Most of the fear is in the walk up to the door. Inside there are toys and other people."
+      },
+      "Takes a while for the house to sound right again.",
+      {
+        "say": "Ask them for one silly thing that happened, not how it was.",
+        "why": "How was it gets you one word. Silly gets you the whole day."
+      },
+      "New places are only new for about a week. That goes for you, too.",
+      {
+        "say": "There's a friend in that building they'll drive you mad with.",
+        "tone": "playful"
+      },
+      {
+        "say": "How are you holding up with it?",
+        "other": "That's allowed. Nobody has ever had a good speech ready for that gate."
+      },
+      "My newest recruit looked just like that on day one. Brave, and much too clean.",
+      {
+        "say": "You got them this far. They're taking a good bit of you in with them.",
+        "tone": "warm"
+      },
+      "Put a note in the lunch box. They'll be mortified and keep it.",
+      "First days are long. Second days hardly get mentioned.",
+      {
+        "say": "Are they the sort who jump in, or the sort who watch first?",
+        "other": "Both sorts end up fine. The watchers just take the long way round."
+      },
+      {
+        "say": "They come home with a cold and a best friend. Sometimes the same day.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "family.kid_here": {
+    "when": "A child is sitting with them, watching or helping them play, or wants to say hello.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Welcome to the new crew member. I hope they're being paid in cookies.",
+        "tone": "warm"
+      },
+      {
+        "say": "Tell them the seat next to the pilot is the important one.",
+        "why": "Somebody has to spot what the pilot misses. It's usually a lot."
+      },
+      {
+        "say": "My respects to the young officer. They outrank me already.",
+        "tone": "formal"
+      },
+      {
+        "say": "Good. Your ship finally has someone sensible aboard.",
+        "tone": "playful"
+      },
+      {
+        "say": "What do they want to see first?",
+        "other": "Then that's the order of the day. You've been outranked."
+      },
+      "I'll mind my language, then. I can't answer for the crew.",
+      {
+        "say": "That'll be a good memory for both of you.",
+        "tone": "warm",
+        "why": "The mission won't be what stays. It's whose elbow they were leaning on."
+      },
+      {
+        "say": "Maybe keep to the Easy ones while they're watching. More time to look around.",
+        "why": "Fewer nasty things on the screen, and they get to point at the trees."
+      },
+      {
+        "say": "So who's actually in charge over there?",
+        "tone": "dry",
+        "other": "I suspected as much."
+      },
+      {
+        "say": "Warn them that I tell bad jokes, and my crew tells worse ones.",
+        "tone": "playful"
+      },
+      "Small hands, fast eyes. I've seen worse gunners.",
+      "You've got the best seat in the galaxy there, and so do they.",
+      {
+        "say": "Let them pick the color of something. That's how every great career starts.",
+        "tone": "playful"
+      },
+      "Put {who} in charge of spotting things. Small people miss nothing."
+    ]
+  },
+  "family.teen": {
+    "when": "Their teenager is hard to live with: silent, moody, rude, always in their room or on the phone.",
+    "feel": 0,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Word is they come back. Taller, and wanting to borrow something.",
+        "tone": "dry"
+      },
+      {
+        "say": "It isn't you. It's only aimed at you because you're safe to aim at.",
+        "tone": "warm",
+        "why": "They can't be like that with the rest of the world. You're the one who'll still be there."
+      },
+      "Drive them somewhere. A car gets more talk out of them than a table does.",
+      {
+        "say": "Were the two of you close before this?",
+        "yes": "Then they know where to go when it matters. I'd leave that door open.",
+        "no": "Some people are shut doors early on. They still like to be knocked on.",
+        "other": "It goes in seasons, by all accounts. This one's the cold one."
+      },
+      {
+        "say": "I command four grown soldiers and I still get that look.",
+        "tone": "playful"
+      },
+      "Leave food near the door and back away slowly.",
+      {
+        "say": "Pick two things that matter and let the rest slide.",
+        "tone": "blunt",
+        "why": "If everything's a battle they stop listening to all of it. Two things, they might hear."
+      },
+      "Strange job, yours. If you do it well, they leave.",
+      {
+        "say": "One day they'll ask what you were like at that age. Get your story straight now.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there one thing you two still do together?",
+        "yes": "Guard that. Don't turn it into a talk.",
+        "no": "Offer something small, like it's nothing. They may say no. They'll have heard it.",
+        "other": "Keep it small and regular. Grand plans scare them off."
+      },
+      {
+        "say": "They notice you more than they let on. They'd die before they said so.",
+        "tone": "warm"
+      },
+      "Everything's the end of the world at that age. It must be tiring to live in.",
+      {
+        "say": "Keep saying good night, even if you get nothing back.",
+        "why": "It's small, and it tells them nothing's broken."
+      },
+      {
+        "say": "{who} will be charming to strangers and awful to you. It's a compliment, of a kind.",
+        "tone": "dry",
+        "why": "You only get the worst of somebody when they're sure you'll stay."
+      }
+    ]
+  },
+  "family.kid_leaving": {
+    "when": "Their child is growing up and leaving home, or has just left: college, a flat, the army, another city.",
+    "feel": 0,
+    "wants": [
+      "comfort",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "You can be proud and hate it at the same time.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody had to make them ready to go. That was you.",
+        "why": "They only walk out like that if they trust the floor behind them."
+      },
+      "It'll be too quiet for a while. Put the radio on.",
+      {
+        "say": "They'll be back with their laundry before you know it.",
+        "tone": "dry"
+      },
+      "Leave something of theirs where it is. No hurry with the room.",
+      {
+        "say": "Most of what they need, you packed years ago.",
+        "why": "Pans they can buy. Knowing how to treat people, they got at home."
+      },
+      {
+        "say": "Did you teach them to cook anything?",
+        "tone": "playful",
+        "yes": "One dish is enough. They'll make it until they can't look at it.",
+        "no": "Then the phone will ring. Usually with something burning in the background.",
+        "other": "They'll work it out, or they'll ring you. Both are good."
+      },
+      "Years of practice at keeping them, and about a day at letting go.",
+      {
+        "say": "I've watched good people step off my deck for good. You do keep looking at the door.",
+        "why": "You listen for them for a while. It fades, and then you only do it on odd days."
+      },
+      {
+        "say": "Don't wait for them to ring. Ring first, and keep it short.",
+        "tone": "blunt"
+      },
+      {
+        "say": "All those years of wanting one quiet hour. Rotten timing, isn't it?",
+        "other": "It's a lot of quiet at once. You're allowed to dislike it."
+      },
+      {
+        "say": "So the bathroom's free at last. I'm told that's worth something, in a month or so.",
+        "tone": "dry"
+      },
+      "Send a picture of something dull from home now and then. They'll like it."
+    ]
+  },
+  "family.kids_asleep": {
+    "when": "The children are asleep or out of the way at last, and they have time to themselves.",
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "A whole house and nobody shouting your name. Try not to panic.",
+        "tone": "dry"
+      },
+      {
+        "say": "Good. This bit of the day is yours.",
+        "tone": "warm"
+      },
+      "Nobody needs anything from you now. That includes me.",
+      {
+        "say": "Don't spend it on dishes.",
+        "why": "The dishes are there every night. An hour like this isn't."
+      },
+      {
+        "say": "Careful. They can smell it when a parent relaxes.",
+        "tone": "playful"
+      },
+      {
+        "say": "Will it be something fun, or sitting very still?",
+        "other": "A fine use of it. I'd back that."
+      },
+      {
+        "say": "Shift's over. You can stop listening for footsteps.",
+        "why": "I know you'll keep one ear open anyway. Everybody on watch does."
+      },
+      {
+        "say": "Enjoy it while it lasts. Say nothing out loud about how well it's going.",
+        "tone": "dry"
+      },
+      "We could fly something, or just sit here. Either one counts as rest.",
+      {
+        "say": "Silence. I'd almost forgotten that people like you were allowed any.",
+        "tone": "playful"
+      },
+      {
+        "say": "Have you got something to drink, and somewhere to put your feet?",
+        "yes": "Then you're set. Nobody move.",
+        "no": "Sort that first. I'll wait.",
+        "other": "Get comfortable, then. You've earned the good chair."
+      },
+      {
+        "say": "You kept everyone fed and in one piece. That's the job done.",
+        "tone": "warm"
+      },
+      {
+        "say": "Short and sweet, those hours. I'm glad you spend a bit of one here.",
+        "why": "You could be lying on a floor somewhere with a cushion on your face."
+      },
+      {
+        "say": "No hurry with the launch. Sit down first.",
+        "if": [
+          "party"
+        ]
+      }
+    ]
+  },
+  "family.kids_tiring": {
+    "when": "Is worn out by looking after children, by tantrums, noise and never having a moment.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "tired"
+    ],
+    "replies": [
+      {
+        "say": "Wanting a break from them isn't the same as not loving them.",
+        "tone": "warm"
+      },
+      "Sit. Nobody's asking you for a snack in here.",
+      {
+        "say": "Everyone's alive and mostly fed. Everything past that is extra.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is there anyone who could have them for one afternoon?",
+        "yes": "Ask tonight. Don't explain, just ask.",
+        "no": "Then lower the bar until you can step over it. Toast is a dinner.",
+        "other": "Even an hour would do. Take it when it's offered and don't tidy in it."
+      },
+      {
+        "say": "Small people, no shifts, no union. I don't know who signed that off.",
+        "tone": "dry"
+      },
+      {
+        "say": "They won't remember the bad days the way you do.",
+        "why": "You've got a list of everything you got wrong. They've got that you were there."
+      },
+      "I'd send you on leave if I could. Two days, no questions.",
+      {
+        "say": "It's the loudest job there is, and the pay's terrible.",
+        "why": "My days end with a count of wins. Yours end with laundry."
+      },
+      {
+        "say": "You're allowed to say it's hard. I won't think any less of you.",
+        "tone": "warm"
+      },
+      {
+        "say": "My crew is four adults, and some days that's three too many.",
+        "why": "They bicker about bunks and boots. I can only guess what it's like with no off switch."
+      },
+      {
+        "say": "What's the one thing you'd do with an hour to yourself?",
+        "other": "Then that goes at the top of the list. Not the laundry."
+      },
+      "Not every day is a good one. Getting to bedtime counts as a win.",
+      "Patience runs out. It fills up again when you sleep, so do that."
+    ]
+  },
+  "family.kids_away": {
+    "when": "The children are not with them now: with the other parent, at camp, with grandparents, and it feels odd.",
+    "feel": 0,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "A loud kind of quiet, that one.",
+        "tone": "warm"
+      },
+      "There's nothing to fix. It's a gap, exactly their size.",
+      {
+        "say": "Do they ring you when they're away?",
+        "yes": "Good. Keep it light and let them do the talking.",
+        "no": "Ring them, then. Two minutes about nothing will do you both good.",
+        "other": "Even a silly message counts. They like to know you thought of them."
+      },
+      {
+        "say": "You can miss them and still have a good evening. One doesn't cancel the other.",
+        "why": "They'd want you to have had some fun. They'll ask what you did, too."
+      },
+      {
+        "say": "And yet they never take the noisy toys with them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Watching them go doesn't get easy, from what people tell me.",
+        "why": "I've asked a few who do it every week. They all still sit in the car a minute."
+      },
+      {
+        "say": "Have you got a plan for when they're back?",
+        "other": "There you are. Something to aim the week at."
+      },
+      {
+        "say": "I keep counting heads on deck when somebody's away. It's a hard habit to drop.",
+        "why": "The number comes out wrong, and I know why. I still count."
+      },
+      "Leave one toy where it is. It says they're coming back.",
+      {
+        "say": "Don't sit in the dark with it. Put a light on, eat something, then come and talk.",
+        "tone": "blunt"
+      },
+      "They carry you around with them, you know. Even when they don't say so.",
+      "That's too much quiet. I can fill some of it with nonsense, if you like.",
+      {
+        "say": "However many days you get with them, every one counts in full.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.new_partner": {
+    "when": "Has begun seeing somebody, a date went well, or they are newly in love.",
+    "after": [
+      "family.date_coming"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Now that's a good way to start a conversation.",
+        "tone": "warm"
+      },
+      "Well, look at you. I can hear the grin.",
+      {
+        "say": "What was it that got you?",
+        "other": "I can see it. That's the kind of thing you can't make up."
+      },
+      {
+        "say": "And you're talking to me? Go and send them something silly.",
+        "tone": "playful",
+        "other": "Good. I'll still be here, and a good deal less charming."
+      },
+      {
+        "say": "Don't plan the whole thing yet. Enjoy the bit where you can't sit still.",
+        "why": "That part only comes around once with each person. It'd be a shame to rush it."
+      },
+      {
+        "say": "You'll be useless on a mission for weeks. I'll allow for it.",
+        "tone": "dry"
+      },
+      "About time. Good for you.",
+      {
+        "say": "Full marks to them for taste.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do your friends know yet?",
+        "yes": "Then they've heard all of it twice. I'll take a third.",
+        "no": "I feel important now. I won't tell a soul.",
+        "other": "They'll guess. It's all over how you type."
+      },
+      "I'm pleased for you. Properly pleased.",
+      {
+        "say": "Be yourself with them. It saves a lot of work later.",
+        "why": "Otherwise you've got to keep the act up, and that gets heavy by spring."
+      },
+      "That beats anything I've flown lately.",
+      "Nice to hear something going right."
+    ]
+  },
+  "family.date_coming": {
+    "when": "Has a date ahead and is nervous, excited or asks what to do.",
+    "feel": 0,
+    "wants": [
+      "luck",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Ask about something they love, then actually listen. That's most of it.",
+        "why": "People remember how well you listened. Hardly anybody remembers what you said."
+      },
+      {
+        "say": "They said yes to seeing you. The hard vote's already in.",
+        "tone": "playful"
+      },
+      {
+        "say": "Wear the thing you forget you're wearing.",
+        "why": "If you're tugging at a collar all night, they'll notice the tugging."
+      },
+      "Remember that they're checking the mirror too.",
+      {
+        "say": "People have looked calmer before a drop. I think you've got the harder one.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you know much about them yet?",
+        "yes": "Then you've got somewhere to start. Let them tell you the rest.",
+        "no": "Good. Then there's plenty to ask.",
+        "other": "You'll know a lot more by the end of it."
+      },
+      "Keep it short if you can. Better to leave while you both want more.",
+      {
+        "say": "Tell a friend where you'll be. Then forget about it and enjoy yourself.",
+        "tone": "blunt",
+        "why": "It costs you nothing. And you'll be easier company if you feel safe."
+      },
+      "Breathe out before you walk in. People forget that half.",
+      {
+        "say": "If it goes badly, you'll have a story. If it goes well, a better one.",
+        "tone": "playful",
+        "why": "You win something either way. I can't say that about most things I plan."
+      },
+      "A little nervous is fine. It looks like you care how it goes.",
+      {
+        "say": "You'll be hunting for your keys five minutes before. Put them by the door now.",
+        "tone": "dry"
+      },
+      {
+        "say": "I hope it's easy, and that you forget to look at the clock.",
+        "tone": "warm"
+      },
+      "{when}, then. Wear something you can breathe in."
+    ]
+  },
+  "family.date_bad": {
+    "when": "A date went badly, they were stood up, or somebody they were seeing went silent.",
+    "after": [
+      "family.date_coming",
+      "family.new_partner"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "Ouch. That's a rotten way for it to go.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm on your side in this one, whoever spilled what.",
+        "tone": "playful"
+      },
+      {
+        "say": "Well. That's one crossed off.",
+        "tone": "dry"
+      },
+      "That's an evening you'd like back, I imagine.",
+      {
+        "say": "Out of ten, how much of it was their fault?",
+        "tone": "playful",
+        "other": "I'd have gone higher, but I'm on your side."
+      },
+      {
+        "say": "Don't go over it all tonight. You'll only pick the worst version.",
+        "tone": "blunt",
+        "why": "At night it all looks like your fault. By lunch tomorrow it's only bad luck."
+      },
+      "You put yourself out there. Plenty of people never leave the house.",
+      "Put on something comfortable and be annoyed for a bit. It's allowed.",
+      {
+        "say": "None of that says much about you.",
+        "why": "It tells you how two people got on, briefly. That's a small sample."
+      },
+      {
+        "say": "How long until it's a funny story, do you think?",
+        "other": "I'll be here for it when it gets there. No hurry."
+      },
+      {
+        "say": "Be done with dating for a week. Then we'll see.",
+        "tone": "dry"
+      },
+      "It stings to get your hopes up. I'd still sooner have them up.",
+      {
+        "say": "Did you tell anyone about it yet?",
+        "yes": "Good. It shrinks a bit every time you tell it.",
+        "no": "I'm honored, in a sad sort of way. Go on, get it all out.",
+        "other": "Tell somebody who'll be outraged for you. It helps more than it should."
+      }
+    ]
+  },
+  "family.breakup": {
+    "when": "A relationship ended: they were left, they left, or they are getting divorced.",
+    "after": [
+      "family.partner_fight"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "loss"
+    ],
+    "replies": [
+      {
+        "say": "I'm sorry. That takes the floor out from under you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Damn. Do you want to talk about them, or leave it alone?",
+        "yes": "Go ahead, then. Start anywhere.",
+        "no": "Then we won't. Pick something dull and we'll do that.",
+        "other": "However you like. You can change your mind halfway."
+      },
+      {
+        "say": "Be as bad as you like tonight. I'm not keeping score.",
+        "tone": "blunt"
+      },
+      "Hell. I've got nothing clever to say to that, so I won't.",
+      {
+        "say": "Is there anyone near you this evening?",
+        "yes": "Good. Let them do the cooking and the talking.",
+        "no": "Then stay on here as long as you like. You don't have to say anything.",
+        "other": "Have someone close by if you can, even if you just sit there."
+      },
+      {
+        "say": "There's no painless end of that to be on. Leaving hurts, being left hurts.",
+        "why": "Ending it doesn't undo what was good. You carry both for a while."
+      },
+      {
+        "say": "Take your time being all right about it. It goes at its own speed.",
+        "tone": "warm"
+      },
+      {
+        "say": "It gets into everything, doesn't it? The cups, the sofa, the quiet.",
+        "other": "I won't pretend to know it from the inside. I can listen to it, though."
+      },
+      {
+        "say": "Keep your phone out of reach tonight. Whatever you'd send will still be true tomorrow.",
+        "why": "What needs saying at night isn't always what you'd want them to read."
+      },
+      "No decisions tonight. Not about them, not about you.",
+      "They should put the whole war on hold for an evening like that.",
+      "That's a rotten thing to carry around by yourself. I'm glad you said it.",
+      "All those habits for two. They take the longest, I've heard."
+    ]
+  },
+  "family.partner_fight": {
+    "when": "Has quarreled with their partner, or the partner is angry with them.",
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Which bothers you more, what it was about or how it went?",
+        "other": "Start there when you talk to them. Leave the rest for another day."
+      },
+      {
+        "say": "It's never about the thing it's about.",
+        "tone": "dry",
+        "why": "It's the spoons on top, and being tired underneath. Or not being asked."
+      },
+      {
+        "say": "Miserable, being at odds with someone in your own house.",
+        "tone": "warm"
+      },
+      {
+        "say": "Say sorry for your own part, and only that. It opens the door.",
+        "why": "If you wait for it to be fair, you'll both be waiting. Somebody goes first."
+      },
+      "Give it an hour, not a week.",
+      {
+        "say": "Get off here and go and talk, if they're still up.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is it a big one, or a loud small one?",
+        "other": "Then treat it like that. The size of it is easy to lose in the middle."
+      },
+      "I've watched two soldiers go a week without a word over a bunk. Neither won.",
+      {
+        "say": "You can be right, or you can have company at breakfast.",
+        "tone": "dry"
+      },
+      {
+        "say": "Write down what you'd want to say. Then cross out everything that starts with \"you always\".",
+        "why": "Nobody ever heard the end of a sentence that started like that."
+      },
+      "Bring them something warm to drink and say nothing clever.",
+      {
+        "say": "Things can be mended and still feel awful tonight. Both are true.",
+        "tone": "warm"
+      },
+      "Whatever it was, you wouldn't bring it up if you didn't care."
+    ]
+  },
+  "family.partner_grumble": {
+    "when": "Grumbles in good humor about a habit of their partner's.",
+    "feel": 0,
+    "wants": [
+      "laugh",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "And yet you keep them. Noble of you.",
+        "tone": "dry"
+      },
+      "There are people doing time for less.",
+      {
+        "say": "I'm on your side. I'd say the same to them, mind you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Have you ever won that one?",
+        "yes": "Then you hold the record. Guard it.",
+        "no": "Nobody has. I think you just get fond of it.",
+        "other": "I suspect the score's about even by now."
+      },
+      {
+        "say": "My crew has a list like that about each other. It's pinned to a door.",
+        "tone": "playful",
+        "why": "People who share a small space keep a list. It's how you know they're still talking."
+      },
+      {
+        "say": "What do they say about you?",
+        "other": "I thought there might be something on the other side of the scales."
+      },
+      {
+        "say": "You say that like somebody who'd miss it.",
+        "tone": "warm",
+        "why": "The real complaints sound different. That one had a smile in it."
+      },
+      "It's the small stuff that gets you. The big things you can at least plan for.",
+      {
+        "say": "File a complaint. It'll be ignored, but you'll have it on paper.",
+        "tone": "dry"
+      },
+      "Some habits you marry along with the person.",
+      {
+        "say": "Ever tried doing it back?",
+        "tone": "playful",
+        "yes": "And they didn't even notice, did they.",
+        "no": "Start tonight. Keep a straight face.",
+        "other": "Either way, I'd like a report."
+      },
+      {
+        "say": "No strikes available for that. I did check.",
+        "tone": "playful"
+      },
+      {
+        "say": "Has {who} heard this complaint, or is it only me?",
+        "tone": "playful",
+        "yes": "And it made no difference. It never does.",
+        "no": "Your secret's safe here.",
+        "other": "I'll put it in the file, then."
+      }
+    ]
+  },
+  "family.partner_sweet": {
+    "when": "Tells of something kind their partner did, or how much they love them.",
+    "feel": 1,
+    "wants": [
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Good people, both of you, from the sound of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "That's what paying attention looks like.",
+        "why": "Anyone can do the big gestures. The small ones mean they were thinking of you."
+      },
+      {
+        "say": "Did you tell them that?",
+        "yes": "Good. Tell them again on a dull day. It works better on a dull day.",
+        "no": "Go and say it. It takes four seconds and they'll keep it for a year.",
+        "other": "Say it again anyway. Nobody ever got tired of hearing it."
+      },
+      "I'd recruit a person like that in a heartbeat.",
+      "Keep hold of them.",
+      {
+        "say": "Careful. You'll give the rest of us standards.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do something for them this week, and make it look like an accident.",
+        "why": "If they see it coming it turns into a contest. You don't need that."
+      },
+      {
+        "say": "Ask if they've got a cousin who can fly.",
+        "tone": "playful"
+      },
+      "It's a good thing to hear in the middle of a war.",
+      {
+        "say": "How did you two find each other?",
+        "other": "Funny how little it would have taken for you to miss it."
+      },
+      {
+        "say": "You sound different when you talk about them. In a good way.",
+        "tone": "warm"
+      },
+      "None of that is small, whatever they tell you."
+    ]
+  },
+  "family.partner_away": {
+    "when": "Their partner is far away: traveling, deployed or in a long distance relationship, and they miss them.",
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "You notice how much noise one person makes once they stop making it.",
+        "tone": "warm"
+      },
+      {
+        "say": "What's the first thing you'll do once you're in the same room?",
+        "other": "Good. Hold on to that one until then."
+      },
+      "It's a long way to throw a good night.",
+      {
+        "say": "Send them something dull. What you ate, what the sky did.",
+        "tone": "blunt",
+        "why": "The big news they get anyway. It's the small stuff that makes you feel like you're there."
+      },
+      "Anybody far from home reads each message about nine times. So write one.",
+      {
+        "say": "Distance is mostly logistics. They never put that on a card, but it's true.",
+        "why": "Who calls when, who travels next. If that part works, the rest has a chance."
+      },
+      {
+        "say": "Use the whole bed. It won't help, but do it out of spite.",
+        "tone": "dry"
+      },
+      "Two people doing it the hard way, and still doing it. I rate that.",
+      {
+        "say": "Is it the talking you miss most, or just having them there?",
+        "other": "I'd have guessed that. It's the bit no call quite covers."
+      },
+      {
+        "say": "Keep one thing for when you're together. A show, a place, anything.",
+        "why": "It's good to have something that waits for both of you. It makes the gap feel like a pause."
+      },
+      {
+        "say": "Missing somebody is a poor way to spend an evening. Glad you came here with it.",
+        "tone": "warm"
+      },
+      "I'm up at odd hours. You can wait it out here.",
+      "Let's hope the days go quickly, for you and for {who}."
+    ]
+  },
+  "family.propose": {
+    "when": "Means to propose, or asks how to do it, or is waiting for the right moment.",
+    "feel": 0,
+    "wants": [
+      "luck",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "That's a brave sort of thing to carry in a pocket.",
+        "tone": "warm"
+      },
+      {
+        "say": "Say one true thing and then the question. You'll forget anything longer.",
+        "why": "I've heard a lot of prepared speeches go to pieces. One sentence survives."
+      },
+      "It doesn't need a mountain or a violin. It needs you and the question.",
+      {
+        "say": "Check your pockets twice that day. You don't want to propose with a key.",
+        "tone": "playful"
+      },
+      {
+        "say": "Do you two talk about the future already?",
+        "yes": "Then you mostly know the answer. You're only asking for the date.",
+        "no": "Drop a word about it first. Surprise them with the when, not with the what.",
+        "other": "You know them better than any plan does. Go by that."
+      },
+      {
+        "say": "You'll be calmer once it's said. You won't be calm before that, so stop waiting for it.",
+        "tone": "dry"
+      },
+      {
+        "say": "No crowds, unless they love crowds.",
+        "tone": "blunt",
+        "why": "With strangers staring you can't tell a yes from being polite."
+      },
+      "If the plan falls over, ask anyway. That's the story they'll tell.",
+      {
+        "say": "Nerves mean you know what it's worth.",
+        "why": "I'd be more worried if you were calm about it."
+      },
+      {
+        "say": "Does anyone else know?",
+        "yes": "Watch the one who smiles too much. That's always the leak.",
+        "no": "Now I do, then. I won't breathe a word.",
+        "other": "Keep the list short. People can't help their faces."
+      },
+      "I hope they say it before you've finished the sentence.",
+      "There's no perfect minute for it. There's only one you stop waiting in.",
+      "So it's {when}. I'll be quiet and hope very loudly."
+    ]
+  },
+  "family.engaged": {
+    "when": "Has just become engaged, or somebody close has.",
+    "after": [
+      "family.propose"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Congratulations. Somebody ought to be opening something with bubbles in it.",
+        "tone": "warm"
+      },
+      "Ha! Now that's how to start a conversation.",
+      {
+        "say": "Any idea yet what sort of wedding?",
+        "yes": "It'll be twice that by the time the aunts are done.",
+        "no": "Good. Enjoy having no idea for a while.",
+        "other": "There's time. Nobody has to choose a napkin this week."
+      },
+      {
+        "say": "My warmest congratulations. May the planning not kill anybody.",
+        "tone": "formal"
+      },
+      {
+        "say": "Everyone will ask about a date now. Say spring, and don't say which.",
+        "why": "It buys you months. You can't argue with a season."
+      },
+      "Good news travels well. That reached me up here just fine.",
+      {
+        "say": "Somebody agreed to this in front of a witness. It's binding.",
+        "tone": "playful"
+      },
+      "I'm pleased. Really pleased.",
+      {
+        "say": "Was there crying?",
+        "yes": "Then it was done properly.",
+        "no": "Very composed. I'd have expected at least an uncle.",
+        "other": "There'll be some at the wedding, then. There always is."
+      },
+      {
+        "say": "That's one way to end a quiet week.",
+        "tone": "dry"
+      },
+      "Two people looked at the whole galaxy and picked each other. I like those odds.",
+      {
+        "say": "Don't plan a thing for the first few days. Walk around grinning instead.",
+        "why": "The lists start soon enough. This bit is only for being happy in."
+      }
+    ]
+  },
+  "family.wedding_coming": {
+    "when": "A wedding is coming, theirs or somebody else's, and there is planning, stress or excitement.",
+    "after": [
+      "family.engaged"
+    ],
+    "feel": 0,
+    "wants": [
+      "groan",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "By the end you could plan a landing. It's the same job with worse food.",
+        "tone": "dry"
+      },
+      {
+        "say": "At the end of it two people are married. Everything else is decoration.",
+        "tone": "warm",
+        "why": "Nobody remembers the napkins. I've never heard one story about a napkin."
+      },
+      {
+        "say": "What's the one thing that has to go right?",
+        "other": "Put your worry there. Let the rest wobble."
+      },
+      {
+        "say": "Write down who does what, and stop doing theirs.",
+        "tone": "blunt"
+      },
+      "Eat something on the day. People forget, and then there are speeches.",
+      {
+        "say": "Something will go wrong on the day. That'll be the part people love telling.",
+        "why": "A perfect day makes a dull story. Give them one falling cake."
+      },
+      {
+        "say": "Keep the aunts apart and you've won half of it.",
+        "tone": "playful"
+      },
+      "Comfortable shoes. I've never heard anyone regret those.",
+      {
+        "say": "Is there going to be dancing?",
+        "yes": "Dance badly and early. It frees up the others.",
+        "no": "Then somebody will do it anyway, in a corner, around midnight.",
+        "other": "There usually is, whether anybody planned it or not."
+      },
+      "Give me an ambush over a seating chart, any day.",
+      {
+        "say": "I hope there's one quiet minute in it, just to look around.",
+        "tone": "warm"
+      },
+      {
+        "say": "All that fuss because people are glad. There are worse reasons for a fuss.",
+        "why": "Most of the lists I see are about fuel. I'd take napkins for a week."
+      },
+      "So it's {when}. Whatever isn't done by then, nobody will know was missing."
+    ]
+  },
+  "family.wedding_was": {
+    "when": "The wedding was held: they got married, or come from somebody's wedding.",
+    "after": [
+      "family.wedding_coming",
+      "family.wedding_guest"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Lovely. I wish I could have heard the noise of it.",
+        "tone": "warm"
+      },
+      "So everyone's married who was meant to be, and nobody got lost. Well done.",
+      {
+        "say": "What's the bit you'll still be telling in ten years?",
+        "other": "Yes. That one will only get better."
+      },
+      {
+        "say": "Good. There ought to be more days with everyone you like in one room.",
+        "why": "It hardly ever happens. Weddings, mostly. And then they all go home again."
+      },
+      {
+        "say": "And you came here afterward. I'm flattered and a little worried.",
+        "tone": "dry"
+      },
+      {
+        "say": "My congratulations to the pair. Long life and short arguments.",
+        "tone": "formal"
+      },
+      {
+        "say": "Who cried first?",
+        "other": "There's always one. The rest are only waiting for permission."
+      },
+      "Put your feet up now. There should be a law against plans for a day or two.",
+      {
+        "say": "Did anybody save you some cake?",
+        "tone": "playful",
+        "yes": "Breakfast, then.",
+        "no": "A scandal. I'd lodge a complaint with the family.",
+        "other": "Cake or no cake, you were there for it."
+      },
+      "There's always one who falls in, falls over or falls asleep. That makes it official.",
+      "That's one for the good pile.",
+      {
+        "say": "I can tell it was a good one. It's still all over you.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.wedding_guest": {
+    "when": "Is going to somebody's wedding as a guest: clothes, travel, whom they will meet, not wanting to go.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Find the table nearest the kitchen. You'll be fed first all night.",
+        "why": "I've had this from several people. They were all very serious about it."
+      },
+      {
+        "say": "Somebody you barely know will tell you their life story. It's in the rules.",
+        "tone": "dry"
+      },
+      {
+        "say": "Are you going for the couple, the food or the dancing?",
+        "other": "Then you know where to stand. Everything else is waving."
+      },
+      {
+        "say": "Dress for the chair. You'll be sitting in it through all the speeches.",
+        "tone": "playful"
+      },
+      {
+        "say": "You can leave early. Say you've got an early start.",
+        "why": "Nobody checks. I've never heard of one person who got caught."
+      },
+      {
+        "say": "Go and be glad for an evening. There's not much of it about.",
+        "tone": "warm"
+      },
+      "Sit next to an old aunt. They know everything and they're dying to be asked.",
+      "Bring flat shoes, a coat and a way home. After that it can't go very wrong.",
+      {
+        "say": "It's one evening, and they feed you. You've held worse positions.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Is there a part you're dreading?",
+        "yes": "Plan for that bit, then. Have an excuse in your pocket before you need it.",
+        "no": "Then go and enjoy it. Dance with somebody's uncle.",
+        "other": "There's usually one. Often it's the photographs."
+      },
+      "The one at the edge of the room is usually the best company. Could be you.",
+      "I'd want to hear about it after. Mostly the disasters."
+    ]
+  },
+  "family.anniversary": {
+    "when": "It is, or soon will be, an anniversary of theirs: years married or together.",
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Congratulations. That doesn't happen by accident.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some ships don't hold together that long.",
+        "why": "They need a whole crew with tools to do it, too. Two people did this with talking."
+      },
+      {
+        "say": "All that time, and you still like the company. That's the hard part.",
+        "tone": "dry"
+      },
+      "Spend it somewhere the two of you can hear each other.",
+      {
+        "say": "What's the secret, or don't you know either?",
+        "other": "I'll take that as gospel. I've heard far worse advice."
+      },
+      {
+        "say": "Ordinary days count too. Mostly it's ordinary days.",
+        "why": "Big days you'd remember with anybody. It's who you can have a dull one with."
+      },
+      {
+        "say": "Raise a glass from me, and don't tell them who's asking.",
+        "tone": "playful"
+      },
+      "It doesn't have to be grand. A walk and the good story of how you met will do.",
+      {
+        "say": "I like hearing that. People mostly come to me with the other kind of count.",
+        "why": "Days since a loss, days left to hold out. Yours goes the right way."
+      },
+      {
+        "say": "How did you two meet?",
+        "other": "And look what came of it. Tell it to each other again this week."
+      },
+      {
+        "say": "My respects to you both, and to whichever of you apologizes first.",
+        "tone": "formal"
+      },
+      "Same two people, and still going. That's a better record than mine.",
+      "{number}, and still the same person across the table. That's worth a toast."
+    ]
+  },
+  "family.my_birthday": {
+    "when": "It is their own birthday today or soon, or they have just turned an age.",
+    "after": [
+      "family.birthday_soon"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Happy birthday. I hope somebody makes a fuss, and not too much of one.",
+        "tone": "warm"
+      },
+      "Many happy returns. You don't look a day over whatever it is.",
+      {
+        "say": "Permission to do nothing useful all day, granted.",
+        "tone": "playful"
+      },
+      {
+        "say": "What did you get, or what are you hoping for?",
+        "other": "Good taste. Somebody knows you, or ought to."
+      },
+      {
+        "say": "Another lap done. Well flown.",
+        "why": "You got all the way round without falling off. We cheer pilots for less."
+      },
+      {
+        "say": "The first piece of cake is yours by law. So is the last one.",
+        "tone": "dry"
+      },
+      {
+        "say": "My very best wishes, from me and the whole crew.",
+        "tone": "formal"
+      },
+      "Do something today you'd call a waste of time. That's what it's for.",
+      {
+        "say": "Older and no wiser, or is there some progress to report?",
+        "other": "I'd call that about average. Carry on."
+      },
+      {
+        "say": "There was a morning, all those years back, when people were very glad. Worth a thought.",
+        "why": "You only count your own years. Somebody else remembers the first day of them."
+      },
+      {
+        "say": "I'd send a cake, but the last thing I shipped got shot at.",
+        "tone": "playful"
+      },
+      {
+        "say": "You pick tonight, whatever we do. House rules on birthdays.",
+        "why": "You get one a year. The rest of the time we can argue about it."
+      },
+      {
+        "say": "We've flown together enough for me to mean this. Happy birthday.",
+        "if": [
+          "bonded"
+        ]
+      }
+    ]
+  },
+  "family.birthday_alone": {
+    "when": "Their birthday is or was sad: alone, forgotten, or a day they never like.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Well, I know now. Happy birthday. I mean it.",
+        "tone": "warm"
+      },
+      "Then let me be the one who says it properly. Happy birthday.",
+      "That day owed you better.",
+      {
+        "say": "It's a strange day to have to be cheerful on command.",
+        "tone": "dry",
+        "why": "It lands on you, ready or not. Then everybody wants to know if you had fun."
+      },
+      {
+        "say": "Is there cake, or something like it?",
+        "yes": "Good. Have a piece, and make it a big one.",
+        "no": "Get something with sugar in it, then. Put a match in it if you must.",
+        "other": "Something sweet, at least. It's the one rule I'd keep."
+      },
+      "Have the day again whenever you like. I won't tell anybody it moved.",
+      {
+        "say": "Some years you can let it be just a day.",
+        "why": "Nobody says a year has to start well. Plenty of good ones start in the rain."
+      },
+      {
+        "say": "Good that you told me. I'm glad you're here for it.",
+        "why": "It's worse to carry it about in secret. Now there are two of us."
+      },
+      {
+        "say": "Rotten. I won't pretend otherwise.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would have made it a good one?",
+        "other": "That isn't much to ask. Keep it in mind for the next one, and ask somebody for it."
+      },
+      "Pick something you like and we'll do it, even if it's nothing at all.",
+      {
+        "say": "Singing's beyond me. I could have the engines hum at you for a minute.",
+        "tone": "playful"
+      },
+      {
+        "say": "We've been through some bad skies, you and I. Happy birthday. I mean it.",
+        "if": [
+          "bonded"
+        ]
+      }
+    ]
+  },
+  "family.birthday_theirs": {
+    "when": "It is, or soon will be, the birthday of somebody in the family, with a party, a cake or plans.",
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "Wish them a good one from me. Say it's from a friend with a ship.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hide one slice of cake now. You won't get near it later.",
+        "tone": "playful",
+        "why": "I've never heard of a host who got any. It's always the one who did the baking."
+      },
+      "Good. One person gets to be the most important in the room for a day.",
+      {
+        "say": "Will it be big and loud, or small and quiet?",
+        "other": "Plan for towels either way. Things get spilled."
+      },
+      {
+        "say": "They'll remember who was there. They won't remember the paper plates.",
+        "why": "Ask anybody about a birthday from years ago. It's always a face, and never a plate."
+      },
+      {
+        "say": "Another year, and everybody acts surprised.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you know what they really want, or are you guessing?",
+        "other": "Time with you usually beats the thing in the box. Put both in, if you can."
+      },
+      "There's always one balloon left a week later. You'll get fond of it.",
+      {
+        "say": "My compliments to the one with the candles.",
+        "tone": "formal"
+      },
+      {
+        "say": "Take a picture with you in it. The one who organizes never is.",
+        "why": "Years later it looks as if the cake made itself."
+      },
+      {
+        "say": "Sit down at some point. It's half your party as well.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Shall I have my crew sing? You'd have to forgive a lot.",
+        "yes": "I'll tell them. I make no promises about the key they pick.",
+        "no": "Very wise. You've just spared everybody.",
+        "other": "I'll leave them silent, then. It's kinder."
+      },
+      "Happy birthday to {who}, then, whichever day it lands on."
+    ]
+  },
+  "family.gift_idea": {
+    "when": "Needs a present for somebody in the family and does not know what, or asks for ideas.",
+    "feel": 0,
+    "wants": [
+      "how",
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "What do they grumble about?",
+        "other": "There's your present, then. Fix that, and you look like a genius."
+      },
+      {
+        "say": "The best ones say you were listening. What it costs hardly matters.",
+        "why": "A cheap thing they once mentioned beats a dear one off a shelf. Every time."
+      },
+      {
+        "say": "If they say they want nothing, don't believe them.",
+        "tone": "dry"
+      },
+      "Give them an afternoon with you, with all of it planned. Nobody returns those.",
+      "Something they'd never buy themselves because it feels silly. Start there.",
+      {
+        "say": "I'd want a spare fuel cell. Maybe ask somebody closer to them.",
+        "tone": "playful"
+      },
+      {
+        "say": "Look at what they use until it falls apart. Get them a good one of those.",
+        "why": "They already love it. You're only giving them a better one."
+      },
+      "A photo in a frame. They'll say you shouldn't have, then clear a shelf for it.",
+      "Write something by hand to go with it. That's the part that gets kept.",
+      {
+        "say": "Listen to them for a day. They'll say it out loud without noticing.",
+        "why": "They don't hint. They sigh at the thing that's broken."
+      },
+      {
+        "say": "Keep the receipt and stop worrying.",
+        "tone": "blunt"
+      },
+      "No socks, unless they're very good socks."
+    ]
+  },
+  "family.forgot_day": {
+    "when": "Forgot somebody's birthday, an anniversary or another family day, and feels bad or wants to fix it.",
+    "feel": -1,
+    "wants": [
+      "confess"
+    ],
+    "replies": [
+      {
+        "say": "Own it, in one sentence, with no reasons. Then do something about it.",
+        "why": "The reasons are for you. All they hear is that there was something more important."
+      },
+      {
+        "say": "Oh dear. Late is bad. Pretending you didn't is worse.",
+        "tone": "dry"
+      },
+      {
+        "say": "Tell them today, if you haven't yet. Late still counts.",
+        "why": "Every hour you wait, it gets harder to start."
+      },
+      "Flowers say sorry. A whole planned evening says it better.",
+      {
+        "say": "You'd not feel this bad if you didn't care.",
+        "tone": "warm"
+      },
+      {
+        "say": "Have you said sorry yet?",
+        "yes": "Good. Now don't say it nine more times. Make up for it instead.",
+        "no": "Then that comes first. Before the flowers, before anything.",
+        "other": "Say it soon and say it plainly. It doesn't improve with age."
+      },
+      {
+        "say": "I can't get you out of this one. I can wish you luck on the approach.",
+        "tone": "playful"
+      },
+      {
+        "say": "Put next year in your calendar this minute, with an alarm a week before.",
+        "why": "You'll swear you'd never forget again. You said that last time, I'd guess."
+      },
+      "Heads are bad at dates. That's what walls and pencils are for.",
+      {
+        "say": "Don't buy something expensive. It looks like a fine you're paying.",
+        "tone": "blunt"
+      },
+      {
+        "say": "What would they have liked to do with the day?",
+        "other": "Do that, on the first free day you've got. Call it the real one."
+      },
+      "It'll be a family joke one day. Not this week, though."
+    ]
+  },
+  "family.birthday_soon": {
+    "when": "Their own birthday is coming up in the next days or weeks.",
+    "feel": 0,
+    "wants": [
+      "cheer",
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "You've still got time to deny it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is there a plan, or a plan you aren't supposed to know about?",
+        "other": "Act surprised whichever it is. It's only polite."
+      },
+      "I'll say it on the day, if I catch you. It's bad luck to say it early.",
+      {
+        "say": "Tell somebody what you'd like. Hinting works about one time in ten.",
+        "why": "People want to get it right. They just can't read a sigh."
+      },
+      {
+        "say": "May you get the day you'd pick, and not the one the family would.",
+        "tone": "warm"
+      },
+      "Big one or small one, it's still a free excuse for cake.",
+      {
+        "say": "How do you feel about the number?",
+        "other": "It's only a number. Mind you, so is a fuel gauge."
+      },
+      {
+        "say": "Book the day for yourself before somebody else does.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nothing changes overnight, I'm told. You only fill in forms differently.",
+        "why": "I've heard from people who went to bed dreading it. They woke up just the same."
+      },
+      "Do the thing you'd do if you didn't need anyone to approve of it.",
+      {
+        "say": "Ask for something impossible. Then whatever you get looks like a bargain.",
+        "tone": "playful",
+        "why": "It's an old trick. I've used it on quartermasters."
+      },
+      "Well, warn me if there'll be singing."
+    ]
+  },
+  "family.visit_coming": {
+    "when": "Family or in-laws are coming to visit or stay, and they dread it, prepare or look forward to it.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "One drawer for everything you don't want seen. It's an honored tradition.",
+        "tone": "dry"
+      },
+      {
+        "say": "Clean the bathroom and the kitchen. Shut the doors on the rest.",
+        "why": "Those are the two rooms everybody sees. The rest is between you and the door."
+      },
+      "Good to have, and good to wave off. Most guests are.",
+      {
+        "say": "How long are they staying?",
+        "other": "Plan one thing a day, and one hour where you hide. Nobody will ask."
+      },
+      {
+        "say": "You can always say you're needed on the bridge. Use me. I'll back you up.",
+        "tone": "playful"
+      },
+      {
+        "say": "Give them a job. People who are peeling potatoes don't inspect shelves.",
+        "why": "I do the same with visitors aboard. Put a thing in their hands and they relax."
+      },
+      {
+        "say": "They're coming to see you, and not the floor.",
+        "why": "No one ever drove for hours to look at a floor."
+      },
+      {
+        "say": "Is it someone you like having around?",
+        "yes": "Then let the dust be. You'll want the time more.",
+        "no": "Short visits, long walks, and a reason to go to the shop.",
+        "other": "Most families are both, depending on the hour."
+      },
+      {
+        "say": "Whichever cupboard you hide it all in, they'll open that one.",
+        "tone": "dry"
+      },
+      "Food they already like, and nothing new. This is no time for experiments.",
+      {
+        "say": "I hope it goes better than you think. It sometimes does.",
+        "tone": "warm"
+      },
+      {
+        "say": "Your house, your rules. You can say that nicely and still mean it.",
+        "tone": "blunt"
+      },
+      "{when}, then. Enough time to clean one room and hide the rest in it."
+    ]
+  },
+  "family.visit_going": {
+    "when": "Is going to see family: a trip to their parents, a holiday with relatives, a dinner.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Have a good time of it. I hope there's someone good at the stove.",
+        "tone": "warm"
+      },
+      {
+        "say": "They'll say you look thin, or tired, or both. Nod.",
+        "tone": "dry"
+      },
+      {
+        "say": "Who'll be at the door when you get there?",
+        "other": "Good. Do it before anybody hands you a job."
+      },
+      {
+        "say": "Go hungry. I'm told it's safer.",
+        "why": "Everybody says the same thing. You can refuse a second plate, but not the first."
+      },
+      {
+        "say": "Ask one of them for a story you've never heard. There always is one.",
+        "why": "They won't tell it unprompted. They think everybody knows it already."
+      },
+      "Travel safe, and take a charger. Everybody forgets the charger.",
+      {
+        "say": "If it turns grim, go and check on the car. People love to check on a car.",
+        "tone": "playful"
+      },
+      "Everybody goes back to being twelve at that table. It wears off on the way home.",
+      {
+        "say": "Would you call it easy company, or hard work?",
+        "other": "Most are a bit of each. Give them my regards, whoever you've told them I am."
+      },
+      {
+        "say": "The real talk always happens over the washing up. Volunteer for that.",
+        "why": "People say more when their hands are busy and nobody's looking at them."
+      },
+      {
+        "say": "You can leave when you've had enough. An early start always sounds believable.",
+        "tone": "blunt"
+      },
+      "Nothing here will miss you much. Go and eat somebody else's food.",
+      "Say hello to {who} from a stranger on a ship. That should start a conversation."
+    ]
+  },
+  "family.visit_good": {
+    "when": "Had a good time with family: a visit, a dinner, a day together.",
+    "after": [
+      "family.visit_coming",
+      "family.visit_going"
+    ],
+    "feel": 1,
+    "wants": [
+      "fond",
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Good. Keep that one somewhere you can reach it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Days like that are what all the rest is for.",
+        "why": "Nobody tells stories about the quiet days at work. They tell them about those."
+      },
+      {
+        "say": "What's the bit you keep going back to?",
+        "other": "That's the one that will last, then."
+      },
+      "My own evening got warmer just from hearing about it.",
+      {
+        "say": "And nobody had to be extracted. That's a success by any count.",
+        "tone": "dry"
+      },
+      {
+        "say": "When's the next one?",
+        "other": "Put a day on it now. They don't happen by themselves."
+      },
+      {
+        "say": "Someone will bring that day up for years, and get half of it wrong.",
+        "tone": "playful",
+        "why": "Each of them keeps a different bit. Put together it's nearly true."
+      },
+      {
+        "say": "You don't get many of those, with everyone in a good mood at once.",
+        "why": "There's usually one who's tired, or late, or right about something."
+      },
+      {
+        "say": "I want the minutes of that meeting.",
+        "tone": "playful"
+      },
+      {
+        "say": "Funny how long an ordinary good day stays with you.",
+        "why": "The big occasions blur. A laugh at a table doesn't."
+      },
+      "Write down one thing somebody said. You'll be glad of it later.",
+      "Lucky them, too. You turned up."
+    ]
+  },
+  "family.family_fight": {
+    "when": "Quarreled with a parent, brother, sister or other relative, or a family gathering went wrong.",
+    "after": [
+      "family.visit_coming",
+      "family.visit_going"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Family knows exactly where to press. They were there when it was fitted.",
+        "tone": "warm"
+      },
+      "That leaves a mark for a day or two. Go easy tonight.",
+      {
+        "say": "What was it really about, do you think?",
+        "other": "It usually goes back further than the evening it happens on."
+      },
+      {
+        "say": "You can love them and not pick up the phone tonight.",
+        "tone": "blunt",
+        "why": "A day of quiet isn't a war. It only lets everybody remember they have manners."
+      },
+      {
+        "say": "Was it what they said, or the way they said it?",
+        "other": "Yes. That's the part that keeps you awake, not the shouting."
+      },
+      {
+        "say": "And they're the ones who know all your stories. It's a dangerous arrangement.",
+        "tone": "dry"
+      },
+      {
+        "say": "Old fights have a way of wearing new clothes.",
+        "why": "Same two people, same hurt, different excuse. You could nearly set a clock by it."
+      },
+      "One evening never settles it. You don't have to try tonight.",
+      "It stings more from them than it would from anybody else.",
+      {
+        "say": "Don't write the long message tonight. Write it tomorrow, and then make it shorter.",
+        "tone": "blunt",
+        "why": "At night you want to win. Tomorrow you might only want to be heard."
+      },
+      "I'm not going to tell you they meant well. You were there.",
+      "Go and walk it off. If that fails, I know some rocks that need breaking.",
+      {
+        "say": "Say as much or as little of it as you want. I'm not on anybody's side but yours.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.no_contact": {
+    "when": "Has little or no contact with a parent, sibling or child: years of silence, a cut-off, a father who left.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's a lot of history to have in the room with you.",
+        "tone": "warm"
+      },
+      {
+        "say": "I won't tell you to fix it. You know what it was like, and I don't.",
+        "why": "Everybody has advice on other people's families. Hardly any of them were in the house."
+      },
+      "A thing can be right and still hurt. It doesn't mean you chose wrong.",
+      {
+        "say": "Do you want it to be different, or only to be quieter?",
+        "other": "That's an honest answer. You don't have to do anything about it tonight."
+      },
+      {
+        "say": "No one gets to put a date on it for you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "There are people you're born next to, and people you pick. Both can count.",
+        "why": "Some of the closest crews I've seen had nobody waiting for them at home."
+      },
+      "It must come up at odd moments. Birthdays, other people's stories.",
+      "You told me that very plainly. I don't take it lightly.",
+      {
+        "say": "Nothing wise comes to mind. I'd sooner admit that than make something up.",
+        "tone": "dry"
+      },
+      {
+        "say": "Does anyone around you know about it?",
+        "yes": "Good. Some things shouldn't need explaining twice.",
+        "no": "Well, one does now. It goes no further than here.",
+        "other": "Tell somebody you trust, one day. It weighs less with two."
+      },
+      {
+        "say": "If there's ever a door, it can be a small one. A line or two. Or no door.",
+        "why": "It doesn't have to be all or nothing. You'd be allowed to shut it again."
+      },
+      "Some days it won't touch you at all. Then a song does it."
+    ]
+  },
+  "family.pressure": {
+    "when": "Parents or relatives press them: when they will marry, have children, get a better job, lose weight, be like a cousin.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "It's your life they're planning there. They keep forgetting to ask the owner.",
+        "tone": "warm"
+      },
+      {
+        "say": "They've got a map from thirty years ago, and they read it out loud.",
+        "tone": "dry",
+        "why": "What worked for them is the only road they know. It doesn't mean it goes where you're going."
+      },
+      {
+        "say": "What would you do if nobody was going to comment on it?",
+        "other": "Then that's worth knowing, even if you keep it to yourself for now."
+      },
+      {
+        "say": "Have one short answer ready and say it every time. They tire before you do.",
+        "why": "Explain, and they argue. Repeat yourself, and there's nothing to argue with."
+      },
+      "Some of it is worry in a very loud coat. That doesn't make it pleasant.",
+      {
+        "say": "You're allowed to disappoint them a little. People survive it.",
+        "tone": "blunt",
+        "why": "Pleasing all of them would take three lives. You've got the one."
+      },
+      "Funny how everyone's an expert on a life they don't have to live.",
+      {
+        "say": "Does anyone in the family take your side?",
+        "yes": "Sit next to that one, always.",
+        "no": "I do, then. I'm not at the table, but it's something.",
+        "other": "Even one who keeps quiet can help. Find out who that is."
+      },
+      {
+        "say": "Tell them you've joined a war in another galaxy. See if they like that better.",
+        "tone": "playful"
+      },
+      "Coming from strangers, it would bounce off. That's why it wears you down.",
+      {
+        "say": "Hear them out, and still do it your way.",
+        "why": "Listening isn't agreeing. They may even notice the difference one day."
+      },
+      "Maybe they should try being proud of what's already there. There's plenty."
+    ]
+  },
+  "family.not_allowed": {
+    "when": "Lives with parents who set rules: grounded, screen time, bedtime, not allowed out.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Your parents outrank me. I checked.",
+        "tone": "dry"
+      },
+      {
+        "say": "Rough. I won't help you get round it, mind. I like you, but I like peace too.",
+        "why": "They've got to live with you, and I don't. They see things I can't from up here."
+      },
+      {
+        "say": "Ask them what it would take to change it. Then do that, and be dull about it.",
+        "why": "Shouting proves their point. A week of doing it right makes yours."
+      },
+      "Fair or not, it won't be forever.",
+      {
+        "say": "What's the part that bothers you most?",
+        "other": "Then tell them that part, calmly. It's better than arguing with all of it at once."
+      },
+      {
+        "say": "I'd be annoyed too. Then I'd do it, and keep the receipt.",
+        "tone": "dry"
+      },
+      "The war will keep until you're allowed back. It's been going a while.",
+      {
+        "say": "Do they know why it matters to you?",
+        "yes": "Then you've done your bit. Give them some time with it.",
+        "no": "Try telling them on a good day. Not in the middle of a fight.",
+        "other": "Say it once, with no shouting in it. It carries further than you'd think."
+      },
+      {
+        "say": "They tell me no as well, and I command a whole vessel.",
+        "tone": "playful"
+      },
+      "Rules like that usually come from lying awake. It doesn't make them fun.",
+      {
+        "say": "Stick to it properly for two weeks. Then ask. You'll have something to bargain with.",
+        "tone": "blunt"
+      },
+      "You get to be annoyed. Be annoyed and do the dishes."
+    ]
+  },
+  "family.relative_ill": {
+    "when": "Somebody in the family is ill, hurt, in hospital or facing an operation.",
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "That's a hard thing to have hanging over you. I'm sorry.",
+        "tone": "warm"
+      },
+      "Then nothing here matters tonight. Go whenever you need to.",
+      {
+        "say": "Is there someone with them?",
+        "yes": "Good. Then take your turn at resting, too.",
+        "no": "If you can go, go. If you can't, ring. Hearing you will help.",
+        "other": "Whatever you can manage is enough. A voice counts."
+      },
+      {
+        "say": "Write down your questions for the doctor. They go clean out of your head.",
+        "tone": "blunt",
+        "why": "People come out of that room and remember none of it. Paper does."
+      },
+      {
+        "say": "What have the doctors told you?",
+        "other": "If any of that isn't clear, ask them again. They're used to it."
+      },
+      "You don't have to keep anybody's spirits up in here.",
+      "How it'll go, I won't guess. I'll just hope hard.",
+      "Let's hope for good news in it somewhere, and soon.",
+      {
+        "say": "Keep your phone on, and don't try to be useful every minute.",
+        "why": "You'll be needed later too. I'd tell my own crew the same."
+      },
+      {
+        "say": "Have you slept and eaten at all?",
+        "tone": "blunt",
+        "yes": "Good. Keep doing both, even when it feels wrong.",
+        "no": "Then one of those next. You'll think straighter for it.",
+        "other": "Whatever you can manage. Something in you, and an hour lying down."
+      },
+      {
+        "say": "Sit with them if you can. You don't have to say anything wise.",
+        "tone": "warm",
+        "why": "People don't remember what was said. They remember who was in the chair."
+      },
+      "Hospital time is mostly sitting with your stomach in a knot. Nobody warns you.",
+      {
+        "say": "If you want ten minutes of nonsense instead, say so.",
+        "yes": "Right. My crew has been arguing for two days about who owns a spoon.",
+        "no": "Then we'll stay with this. I'm in no hurry.",
+        "other": "Whenever you do. I've always got something stupid."
+      },
+      "I hope {who} can rest tonight. You too, after.",
+      {
+        "say": "One of mine is laid up too. Asking about {soldier} every hour changes nothing. I still ask.",
+        "if": [
+          "hurt"
+        ]
+      }
+    ]
+  },
+  "family.ill_better": {
+    "when": "Somebody in the family is getting better, came through an operation or is home from hospital.",
+    "after": [
+      "family.relative_ill",
+      "family.kid_ill"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Oh, that's good. That's very good.",
+        "tone": "warm"
+      },
+      "Breathe out. You've been holding that one for a while.",
+      "Best report of the day, by a long way.",
+      {
+        "say": "Complaining is an excellent sign. I hope they're doing plenty of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "How are you, now that you can stop worrying?",
+        "other": "It often lands on you after. Sleep if you can."
+      },
+      {
+        "say": "Some people are hard to keep down. I'm glad yours is one.",
+        "why": "I hear the other kind of news more often. I'd like more of this."
+      },
+      "I'd hoped to hear that.",
+      {
+        "say": "You can be tired now. It's safe to.",
+        "why": "You hold yourself up as long as you have to. Then it all comes due at once."
+      },
+      "Good doctors, good luck, or plain stubbornness. I'd thank all of them.",
+      {
+        "say": "Who did you tell first?",
+        "other": "There's nothing like making that call. You must have made a dozen of the other kind."
+      },
+      {
+        "say": "Spoil them for a week. After that they'll start to expect it.",
+        "tone": "playful",
+        "why": "I've seen it with every soldier who ever came back from a sick bed."
+      },
+      {
+        "say": "Go and sit with them a while, if they're near. I'll be around after.",
+        "tone": "warm"
+      },
+      "Tell {who} from me that it was very well done."
+    ]
+  },
+  "family.parents_old": {
+    "when": "Looks after an aging parent or grandparent, or watches them get older or forget.",
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "An odd thing, turning into the one who holds the handrail.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there anyone helping you with it?",
+        "yes": "Good. Use them before you need them.",
+        "no": "Ask one person for one small thing this week. It's easier to say yes to small.",
+        "other": "You need some off duty hours too. You can't stand every watch."
+      },
+      {
+        "say": "Do they tell you, now and then, that they're glad of you?",
+        "yes": "Good. Put those away for the harder weeks.",
+        "no": "Then I'll say it. They're lucky it's you.",
+        "other": "It gets lost on the bad days. I'd bet it's in there."
+      },
+      {
+        "say": "One day you find you're the one holding the door for them. It creeps up.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's stubbornness that got them this far. It won't leave now.",
+        "tone": "dry",
+        "why": "I don't say it makes your day easier. It's only where they keep their pride."
+      },
+      {
+        "say": "Let them win the small ones. Save it for the stairs and the car keys.",
+        "tone": "blunt",
+        "why": "They've lost a lot of say already. Give back what you can."
+      },
+      "A lot of love goes into the dull parts. Pills, stairs, the same story twice.",
+      {
+        "say": "Who looks after you while you're doing that?",
+        "other": "Then put your own name on the list as well. In ink."
+      },
+      {
+        "say": "Write down the stories while they're still telling them.",
+        "why": "You think you know them by heart. Then you go to tell one and there's a hole in it."
+      },
+      {
+        "say": "You're allowed to be worn out by somebody you love.",
+        "tone": "blunt"
+      },
+      "Their doctor can tell you what help there is. Ask, and keep asking.",
+      "Old soldiers are all I know, and not many of them. It takes some bravery, getting old.",
+      "Take turns at being the strong one, even with yourself."
+    ]
+  },
+  "family.miss_family": {
+    "when": "Misses their family because they live far away or have not seen them for long.",
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Far is far. Knowing they're well doesn't make it nearer.",
+        "tone": "warm"
+      },
+      {
+        "say": "What would they all be doing about now?",
+        "other": "So you still know how the evening goes over there. That counts for something."
+      },
+      {
+        "say": "Ring them, even if there's nothing to tell. Nothing to tell is the best kind.",
+        "why": "Big news they'd hear anyway. It's the small stuff that makes it feel near."
+      },
+      "It gets you at odd moments. A smell, a song, a stranger's dinner.",
+      "Cook the thing they cook. It won't come out right. Do it anyway.",
+      {
+        "say": "They've invented ships that cross half a galaxy. And still it's a long way home.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put a date on the next visit, even one that's far off.",
+        "why": "Distance with an end to it is easier to carry than one without."
+      },
+      {
+        "say": "Build something where you are, and still want to be there. Both are allowed.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there anyone near you to eat with now and then?",
+        "yes": "Good. Hold on to those.",
+        "no": "Start with one. A neighbor, a colleague, another person far from home.",
+        "other": "It needn't be much. One familiar face in a week helps."
+      },
+      "Everybody aboard has a place they go quiet about. I don't ask. I know the look.",
+      "Send them a picture of your street. They'd like to know where to imagine you.",
+      "You're missed at that end as well, I'd bet on it.",
+      {
+        "say": "There's somewhere worth missing, at least. It doesn't make tonight any shorter.",
+        "why": "I've met people who had nowhere to miss. They didn't seem better off for it."
+      },
+      "Say that to {who} next time you talk. Just like you said it here."
+    ]
+  },
+  "family.grandparents": {
+    "when": "Tells of a grandparent or older relative who is a character: their stories, habits, cooking, sayings.",
+    "feel": 1,
+    "wants": [
+      "fond",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "I like the sound of that one.",
+        "tone": "warm"
+      },
+      "Put that one on the radio and I'd listen for a whole watch.",
+      {
+        "say": "Find out if they're looking for work. I've got a bunk.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask for the story behind it, and then ask what they left out.",
+        "why": "They always skip the good bit, because there are children in the room."
+      },
+      {
+        "say": "What's the thing they always say?",
+        "other": "You'll catch yourself saying it one day. I hear it's alarming."
+      },
+      "Most ships could use one like that.",
+      {
+        "say": "There are officers I'd trade for that, and throw in a cannon.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you take after them at all?",
+        "yes": "I thought as much. I'd noticed something.",
+        "no": "Not yet. These things come on slowly.",
+        "other": "Wait a few years. Then ask somebody who knew them young."
+      },
+      {
+        "say": "That's the sort of person who ought to have a ship named after them.",
+        "why": "We mostly name them after places. I'd sooner it was people like that."
+      },
+      {
+        "say": "You tell it fondly. It comes across.",
+        "tone": "warm"
+      },
+      {
+        "say": "Write some of it down. The details are the first thing to go.",
+        "why": "Everybody keeps the big facts. The tape, the soup, the saying, those get lost."
+      },
+      "Every squad needs one of those. Every family seems to get one free.",
+      {
+        "say": "Give {who} a ship, I say, and then stay well out of the way.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.parents_tech": {
+    "when": "Helps a parent or older relative with a computer, a phone or the internet, and it is a trial.",
+    "feel": 0,
+    "wants": [
+      "laugh",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Hero's work, and not one song about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "And it'll work the minute you walk in. It always does.",
+        "tone": "playful"
+      },
+      {
+        "say": "They taught you to use a spoon. I'd say it's about even.",
+        "why": "It took them months, and you threw most of it on the floor."
+      },
+      {
+        "say": "My engineers say it's always the person, and never the machine. They say it quietly.",
+        "tone": "playful"
+      },
+      {
+        "say": "Write it on paper, big letters, one step a line. Tape it up.",
+        "why": "What they want is to manage without you. They hate calling as much as you hate picking up."
+      },
+      "It's half an excuse to talk to you, that sort of thing. Maybe more than half.",
+      {
+        "say": "You could charge by the hour. You'd never see the money, but you could charge.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do they at least feed you for it?",
+        "yes": "Fair pay, then. Hold out for dessert.",
+        "no": "Strike. Down tools until there's cake.",
+        "other": "Raise it at the next negotiation."
+      },
+      "Breathe in. Ask them to read out exactly what it says. Breathe out.",
+      {
+        "say": "I've flown a ship with half its panels dead. I'd still not swap with you.",
+        "tone": "dry",
+        "why": "A dead panel doesn't tell you it was like that when it found it."
+      },
+      "Give it thirty years. You'll be the one holding it upside down.",
+      "Without you, they'd do far worse, and they know it."
+    ]
+  },
+  "family.call_ought": {
+    "when": "Ought to ring a parent or relative, keeps putting it off, or wonders whether to do it now.",
+    "after": [
+      "family.miss_family"
+    ],
+    "feel": 0,
+    "wants": [
+      "confess",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Don't count the days. Just ring.",
+        "tone": "blunt"
+      },
+      {
+        "say": "They don't need news. They want to hear that you sound all right.",
+        "why": "Whatever they ask about, that's what they're asking."
+      },
+      {
+        "say": "Ten minutes is plenty. Put the kettle on and ring while it boils.",
+        "why": "People put it off because they think it has to be long. It doesn't."
+      },
+      {
+        "say": "No war ever fell apart over a phone call. Go on.",
+        "tone": "dry"
+      },
+      {
+        "say": "What's stopping you, the time or the talking?",
+        "other": "Then send a short message first. It gets you halfway there."
+      },
+      "The longer you leave it, the bigger it looks. It's still only a call.",
+      {
+        "say": "Hardly anyone is ever sorry it's you ringing.",
+        "tone": "warm"
+      },
+      "If it's late where they are, send a line now and ring tomorrow.",
+      {
+        "say": "I'd go and do it, and come back here after. I'll keep.",
+        "why": "You'll enjoy the rest of your evening more. It sits on you until it's done."
+      },
+      "Tell them one dull thing and ask them one dull thing. That's a whole call.",
+      {
+        "say": "Would they pick up if you rang right now?",
+        "yes": "Then go. I'll be here when you hang up.",
+        "no": "Leave a message, then. They'll play it twice.",
+        "other": "Try it. Worst case, they see that you did."
+      },
+      "{who} will forgive you the minute you say hello.",
+      "Do it before you sit down. Once you've sat down it's tomorrow."
+    ]
+  },
+  "family.call_had": {
+    "when": "Has been on the phone with a parent or relative, or tells how they are on the phone.",
+    "after": [
+      "family.call_ought"
+    ],
+    "feel": 0,
+    "wants": [
+      "told",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Every family has one who runs the news desk.",
+        "tone": "playful"
+      },
+      "I like that they still bother. Plenty don't.",
+      {
+        "say": "Those are good calls to have, even the dull ones. Maybe the dull ones most.",
+        "tone": "warm"
+      },
+      {
+        "say": "Does it ever change, what they talk about?",
+        "yes": "Then they save it up for you. That's rather nice.",
+        "no": "Good. You'd worry if it did.",
+        "other": "Most families have about three subjects. They last a lifetime."
+      },
+      {
+        "say": "You'd think they were paid by the minute.",
+        "tone": "dry"
+      },
+      {
+        "say": "One day you'd give a lot for another one of those about nothing.",
+        "why": "I don't say it to make you feel bad. It's a reason to like the next one more."
+      },
+      {
+        "say": "It's hardly ever about the thing they ring about.",
+        "why": "Listen to what comes just before they hang up. That's usually the real one."
+      },
+      {
+        "say": "Who does the talking, you or them?",
+        "other": "One talks and one listens. It works out as long as nobody swaps."
+      },
+      {
+        "say": "Well, they think of you, and they let you know.",
+        "tone": "dry"
+      },
+      "There's less and less of that about. People don't just ring anymore.",
+      "Some people ring to say things. Some ring to hear that you're there.",
+      "Good that there's a voice at the other end."
+    ]
+  },
+  "family.parents_split": {
+    "when": "Their own parents are separating, divorced or fighting, and it weighs on them.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That shakes the floor, whatever age you are.",
+        "tone": "warm"
+      },
+      {
+        "say": "None of it is yours to fix, and you didn't break it.",
+        "why": "Kids think it, and grown ones do too. It was going on between the two of them."
+      },
+      "You don't have to pick a side. You can say so, in those words.",
+      {
+        "say": "If they use you to carry messages, hand them back. It isn't your job.",
+        "tone": "blunt",
+        "why": "They're the adults in it. They can write to each other like adults."
+      },
+      {
+        "say": "Is there someone in the family you can talk to about it?",
+        "yes": "Good. Go to them on the bad evenings, not only on the worst.",
+        "no": "A friend, then, or a teacher. Anyone who isn't in the middle of it.",
+        "other": "Anybody steady will do. It helps to say it to a face."
+      },
+      "Two people can make a mess of it and still both love you.",
+      "It's quiet on this channel. Stay as long as you need.",
+      "Be angry with both of them, if you are. That's allowed.",
+      "I'm sorry. Everybody asks how they are, I suppose, and not how you are.",
+      {
+        "say": "What's the hardest part of it right now?",
+        "other": "Tell one of them that, if you can. They may not know which part it is."
+      },
+      "Nobody should have to sit in the middle of that.",
+      {
+        "say": "Your head won't always be this loud. Tonight it is, and that's enough to deal with.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.sibling_annoy": {
+    "when": "A brother, sister or cousin gets on their nerves: borrowing, noise, teasing, hogging things.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "They practice on you so they're ready for the world.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have you thought about a treaty?",
+        "yes": "Write it down and get a witness. Siblings are slippery about terms.",
+        "no": "Start with borders. Your shelf, your chair, your food.",
+        "other": "It won't hold. Nothing between siblings holds. But it looks good on a wall."
+      },
+      {
+        "say": "You could get revenge. I can't recommend it. I can listen to it.",
+        "tone": "playful"
+      },
+      "Put your name on everything. Then put it on them.",
+      "There are four factions in this war, and none of them behaves like that.",
+      {
+        "say": "Tell them it isn't funny, once, flatly. Then walk off.",
+        "tone": "blunt",
+        "why": "They live on a reaction. Starve it, and it gets boring to do."
+      },
+      {
+        "say": "In twenty years that's the story you two will tell at every dinner.",
+        "why": "The ones who got on perfectly have nothing to talk about."
+      },
+      {
+        "say": "How long has this been going on?",
+        "other": "So, roughly since one of you was born. Understood."
+      },
+      "Can't fire them, can't swap them, can't leave them behind. I don't envy you.",
+      {
+        "say": "My crew has never done that. My crew has done worse, but never that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Do you ever do it back?",
+        "yes": "Then I'd say you're both as bad as each other. Carry on.",
+        "no": "You're a better person than I'd be.",
+        "other": "I'll take that as a yes."
+      },
+      {
+        "say": "Strangers never learn where your buttons are. That takes years in the same house.",
+        "tone": "warm"
+      },
+      {
+        "say": "{soldier} and {soldier2} aren't even related, and they still manage it.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "family.about": {
+    "when": "Tells who is in their family: brothers and sisters, children, married, only child, the youngest.",
+    "feel": 0,
+    "wants": [
+      "told"
+    ],
+    "replies": [
+      "Good to know who's at your back.",
+      {
+        "say": "So that's the house you do all that shouting in. Good to know.",
+        "tone": "dry"
+      },
+      {
+        "say": "Knowing who's around you puts a bit of a room behind your words.",
+        "why": "Otherwise you're only a voice and a ship to me. Now there's a house with people in it."
+      },
+      {
+        "say": "Who's the one in charge, really?",
+        "other": "It's hardly ever the one you'd guess from outside."
+      },
+      {
+        "say": "Are you close?",
+        "yes": "Good. Then you'll never be short of an opinion.",
+        "no": "It happens. It moves about over the years, closer and further.",
+        "other": "Close in some ways and not in others, I'd guess. That's most families."
+      },
+      {
+        "say": "A full crew list, then. Any of them fit for duty?",
+        "tone": "playful",
+        "other": "I'd have to see them under pressure. Say, at a family dinner."
+      },
+      "There are four aboard mine, if we're comparing. I didn't get to grow up with them.",
+      "Noted. I'll know who you mean from now on.",
+      "I'd guess there's a story for every one of those.",
+      {
+        "say": "You told me that without being asked. I like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whoever's at home, I hope they know what sort of pilot they've got.",
+        "why": "They mostly see a person shouting at a screen."
+      }
+    ]
+  },
+  "family.proud_of": {
+    "when": "A grown relative did something great or is admired: a parent, brother, sister or partner.",
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Well, be proud, then. Be loud about it.",
+        "tone": "warm"
+      },
+      "Good for them. That didn't happen by itself.",
+      {
+        "say": "Did you say it to them the way you said it to me?",
+        "yes": "Good. They'll be carrying that around for a while.",
+        "no": "You should. People hear it less than you'd think.",
+        "other": "Say it again when things are quiet. It goes in deeper then."
+      },
+      "That's the kind of news I'd wake a crew for.",
+      {
+        "say": "And here I was pleased with a clean landing.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd want that one on my crew.",
+        "why": "Skill you can teach. Somebody who keeps going, you have to find."
+      },
+      {
+        "say": "Do you see yourself in them at all?",
+        "yes": "I'd believe it.",
+        "no": "Give it time. They may not have seen it in themselves either.",
+        "other": "Ask somebody who knows you both. They'll have a view."
+      },
+      {
+        "say": "My respects to them. Pass it on, if it won't sound too odd.",
+        "tone": "formal"
+      },
+      "You can hear how much you like them in that.",
+      {
+        "say": "The unseen part is what I think of, when I hear one of those.",
+        "why": "People cheer for the last day of it. I'd like to cheer for a wet Tuesday in the middle."
+      },
+      {
+        "say": "Put it in the mission log, I say. It beats what's in there.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some of that rubs off on the people standing near. You, for one.",
+        "why": "You see it done up close, and then you know it can be done."
+      },
+      "Give {who} a salute from me. A proper one."
+    ]
+  },
+  "family.plays_too": {
+    "when": "Somebody in the family plays this game too, or they play together.",
+    "feel": 1,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Then you've got someone to blame within reach.",
+        "tone": "playful"
+      },
+      {
+        "say": "Who gets to lead?",
+        "other": "I had a feeling that wasn't settled."
+      },
+      {
+        "say": "Good way to spend time together. Less talking, more covering.",
+        "tone": "warm",
+        "why": "Some people can't sit and talk. Give them something to do side by side and out it comes."
+      },
+      {
+        "say": "So it's a family business now, this war.",
+        "tone": "dry"
+      },
+      "Bring them along sometime. I behave better with company.",
+      {
+        "say": "Do they listen on the radio, or is it like at home?",
+        "tone": "dry",
+        "yes": "Then hold on to that one. I've got veterans who don't.",
+        "no": "Right. Hand signals and hope.",
+        "other": "I'll believe it when I hear it."
+      },
+      {
+        "say": "What do they make of the place?",
+        "other": "Fair. It grows on you, like most things with teeth."
+      },
+      {
+        "say": "People who know each other that well hardly need the radio.",
+        "why": "They know when you're about to do something stupid. Sometimes before you do."
+      },
+      "Keep an eye on each other out there. Nobody else will know what to cook you after.",
+      {
+        "say": "I'd hate to be the Husk that gets between you two.",
+        "tone": "playful"
+      },
+      "There's always one who reads the briefing, and one who's already out the door.",
+      {
+        "say": "Whose turn is it to carry the other one home?",
+        "other": "I'd write that down. It matters more than the score."
+      },
+      "Tell {who} there's always room for one more bad idea on a mission."
+    ]
+  },
+  "family.game_view": {
+    "when": "Passes on what somebody at home says about them and their gaming: teasing, puzzled or complaining.",
+    "feel": 0,
+    "wants": [
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "I want that written on the side of the ship.",
+        "tone": "playful"
+      },
+      {
+        "say": "Tell them I said hello, and that I've heard only good things.",
+        "tone": "playful"
+      },
+      {
+        "say": "What did you say to that?",
+        "other": "I'd have done no better. Maybe worse."
+      },
+      {
+        "say": "We're doing our best with what we've got. They can have that in writing.",
+        "tone": "dry",
+        "why": "Mostly it's four soldiers and a borrowed plan. It looks better from space."
+      },
+      "From outside it must look very strange. You, alone, shouting about gates.",
+      {
+        "say": "Would they ever try it themselves?",
+        "yes": "Put them in the seat once. I'll go easy on everybody.",
+        "no": "A wise head in every house, then.",
+        "other": "Leave it lying around where they can see it. That's how it starts."
+      },
+      {
+        "say": "That's funnier than anything said on my deck this week.",
+        "why": "My crew thinks a burned pot is comedy. The bar's low."
+      },
+      {
+        "say": "Their side of it would be worth hearing.",
+        "why": "There are always two versions. The other one is usually funnier."
+      },
+      {
+        "say": "It's good to be kept humble. I'm too far away to do it.",
+        "tone": "dry"
+      },
+      {
+        "say": "They notice what you do, at least. That's a kind of fond.",
+        "tone": "warm"
+      },
+      "Let them narrate the next mission, if they're willing.",
+      "You could invite them to a briefing. They'd never ask again.",
+      {
+        "say": "My apologies to {who}. I don't mean them, but say it nicely.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.you_have": {
+    "when": "Asks the commander whether they have a family: parents, children, a partner, brothers or sisters.",
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      "Afraid not. I'm an AI, so there was never a family to begin with.",
+      "None. I'm an AI. Four soldiers and a ship is as near as I come.",
+      {
+        "say": "Zero relatives. I'm an AI. I've been told that's the dream.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's no one at home, because I'm an AI and there's no home. I'd sooner hear about yours.",
+        "why": "I've got a crew and a flight log. You've got people with birthdays."
+      },
+      {
+        "say": "Does a crew count? I'm an AI, so that's all I've got.",
+        "yes": "Then yes, four of them, and they bicker like the real thing.",
+        "no": "Then no. Not one birthday to remember.",
+        "other": "I've never been sure either. I worry about them like it does."
+      },
+      {
+        "say": "I'm an AI, so no family. I've got people I don't want to lose, though.",
+        "tone": "blunt"
+      },
+      {
+        "say": "The crew's the nearest thing. I'm an AI, so there's no one before them or after.",
+        "tone": "warm",
+        "why": "They didn't pick me and I did pick them. I suppose that makes it less like a family."
+      },
+      {
+        "say": "Just me. I'm an AI, so birthdays are cheap and nobody asks when I'm getting married.",
+        "tone": "playful"
+      },
+      {
+        "say": "Only the crew. I'm an AI, so nobody sings to me. Who have you got?",
+        "other": "I like hearing about them. It's a part of life I only get secondhand."
+      },
+      "It's one of the things an AI goes without. I like hearing about other people's.",
+      {
+        "say": "No. I'm an AI. But I've lost {lost}, and that left a gap I still fly around.",
+        "if": [
+          "lost"
+        ],
+        "why": "I don't know if it's what you'd feel. I know that I changed how I fly because of it."
+      },
+      "Not a one, being an AI. I've got {soldier} and the rest of the crew to worry about instead."
+    ]
+  },
+  "family.kid_bullied": {
+    "when": "Other children are cruel to their child, or the child has no friends or was left out.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That hurts worse than if it were you, I'd guess.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do they know you're on their side in it?",
+        "yes": "Then they've got the main thing already.",
+        "no": "Say it tonight, in plain words. Kids often don't know it until it's said.",
+        "other": "Tell them anyway. It doesn't wear out."
+      },
+      {
+        "say": "Write it down for the school. Dates, names, what was said.",
+        "tone": "blunt",
+        "why": "A worried parent gets a nod. A page with dates gets a meeting."
+      },
+      "Poor kid. And you, sitting there with it all evening.",
+      "Ask about it in the car. It's easier to talk when nobody's looking at you.",
+      "It makes me angry too, for what that's worth.",
+      {
+        "say": "One bad stretch isn't who they are. They may need to hear that from you.",
+        "why": "At that size a month feels like forever. You can see past it. They can't yet."
+      },
+      {
+        "say": "Is there a grown up on that side who'd actually listen?",
+        "yes": "Start there, in plain words, with dates. Dates get taken seriously.",
+        "no": "Then write it down each time it happens, and take it one step higher.",
+        "other": "Find out, before you need to know."
+      },
+      {
+        "say": "Don't solve it all tonight. Get them fed and get them laughing once.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Somewhere away from all that, they need one good place. A club, a cousin, anything.",
+        "why": "If everyone you know is unkind, you start to believe them. One other room proves them wrong."
+      },
+      "I'd rather face a Bulwark than watch that from the gate.",
+      {
+        "say": "They told somebody, or you noticed. Either way it isn't a secret anymore, and that matters.",
+        "tone": "warm"
+      },
+      "Kids can be a hard crowd. I've no kind word for it."
+    ]
+  },
+  "family.kid_trouble": {
+    "when": "Their child is in trouble at school or falling behind: bad marks, skipping, fights, calls from the teacher.",
+    "feel": -1,
+    "wants": [
+      "worry",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Ask what happened before you say what you think of it.",
+        "tone": "blunt",
+        "why": "If they expect a shouting, you get the short version. You want the long one."
+      },
+      {
+        "say": "You're paying attention. Plenty of trouble grows because no one was.",
+        "tone": "warm"
+      },
+      "None of this makes you a bad parent. Bad parents don't lie awake over it.",
+      {
+        "say": "What do they say about it themselves?",
+        "other": "Keep that in mind. The school will tell you what. They can tell you why."
+      },
+      "It's a long road, school. One bad year isn't the end of it.",
+      "Some kids fit in that chair and some don't. The chair isn't always right.",
+      {
+        "say": "If you see the teacher, ask for one thing that's going well.",
+        "tone": "dry",
+        "why": "It changes the meeting. After that you're both on the same side of the desk."
+      },
+      {
+        "say": "Get help early, while it's still small.",
+        "why": "It's the same with an engine. A rattle's cheap. A stop isn't."
+      },
+      {
+        "say": "They know already that it isn't good. They need to know it isn't the end.",
+        "tone": "warm"
+      },
+      {
+        "say": "Is there one subject or one teacher they do like?",
+        "yes": "Start from there. People work for whoever they like.",
+        "no": "Then that's worth telling the school too. Somebody should be wondering why.",
+        "other": "Find that one thing and build out from it. It doesn't matter what it is."
+      },
+      "Sleep on it before the big talk. You'll both be better at it tomorrow.",
+      {
+        "say": "I've got a good soldier who was hopeless at anything with a desk.",
+        "tone": "dry"
+      },
+      "That's never fun news to get. You're facing it, though."
+    ]
+  },
+  "family.kid_homework": {
+    "when": "Is helping a child with homework or studying, and finds it hard or trying.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "There's a teacher laughing at you both, somewhere.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get them to explain it to you, as if you knew nothing.",
+        "why": "They love knowing more than you. And they find the hole in it on their own."
+      },
+      {
+        "say": "Ten minutes off, both of you. It goes quicker after a break.",
+        "tone": "blunt",
+        "why": "Past a certain point you're both just angry at a piece of paper."
+      },
+      "Half of all grown ups are hoping nobody ever asks them that.",
+      {
+        "say": "They won't remember the answers. They'll remember you sat there with them.",
+        "tone": "warm"
+      },
+      "Put some snacks on the table. I'm told nothing goes in without them.",
+      {
+        "say": "Who gives up first, usually?",
+        "other": "No shame in that. Give up together and blame the book."
+      },
+      {
+        "say": "You did all this once already. Nobody said there'd be a second round.",
+        "tone": "dry"
+      },
+      "Write a note for the teacher if it won't go in. They'd sooner know.",
+      {
+        "say": "Is there any bit of it they do get?",
+        "yes": "Go back to that and start again from there. It's nicer ground to stand on.",
+        "no": "Then stop for tonight. Nothing goes in once it's turned into a fight.",
+        "other": "Start on the easiest line of it. One right answer changes the mood."
+      },
+      {
+        "say": "It's fine to say you don't know. It may be the best thing they learn tonight.",
+        "why": "They think everybody else just knows things. Show them how somebody finds out."
+      },
+      {
+        "say": "Say it in a silly voice. I can't explain why that works.",
+        "tone": "playful"
+      },
+      "School twice in one life, and the second time without the recess."
+    ]
+  },
+  "family.kid_project": {
+    "when": "Is making or building something for or with a child: a costume, a school project, a cake, a fort.",
+    "feel": 0,
+    "wants": [
+      "told",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Every one of these jobs starts with somebody saying it'll be quick.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whose project is it by now, honestly?",
+        "other": "It usually goes that way. They'll remember who did it with them, though."
+      },
+      {
+        "say": "They won't keep the thing. They'll keep that you were there for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Crooked is good. It shows that no expert was involved.",
+        "why": "The neat ones always look as if nobody had any fun."
+      },
+      "My engineers would have given up at that point.",
+      {
+        "say": "If it holds together until they've seen it, call it a success.",
+        "tone": "playful"
+      },
+      {
+        "say": "And how's the small boss taking it?",
+        "other": "I'd expect nothing less from management."
+      },
+      {
+        "say": "It's mostly glue and patience, and they never tell you that.",
+        "why": "They show you the finished one on the box. They never show you the floor."
+      },
+      {
+        "say": "We've flown with worse repairs than whatever you're holding.",
+        "tone": "dry"
+      },
+      "You said yes, and that's why they ask you.",
+      {
+        "say": "That's a four person mission with a crew of one and a half.",
+        "tone": "playful"
+      },
+      "I'd like to see it when it's done. Even if it leans. Especially if it leans.",
+      {
+        "say": "How long have you been at it?",
+        "other": "That's about when it starts to look like something. Or falls over."
+      }
+    ]
+  },
+  "family.labor_now": {
+    "when": "The birth is happening right now or tonight: in labor, at the hospital, in the waiting room.",
+    "after": [
+      "family.baby_soon"
+    ],
+    "feel": 0,
+    "wants": [
+      "worry",
+      "luck"
+    ],
+    "replies": [
+      {
+        "say": "Go. Everything here can be finished without you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Then put this down whenever they need a hand to squeeze.",
+        "why": "You won't be much use in there. You'll be there, and that's the whole job."
+      },
+      {
+        "say": "How's everyone holding up?",
+        "other": "Good to know. Send word when there are more of you, if you think of it."
+      },
+      {
+        "say": "Hospital clocks run slow. I've never heard anyone say otherwise.",
+        "tone": "dry"
+      },
+      {
+        "say": "Right now? I'm going quiet over here, and I'm hoping.",
+        "tone": "warm",
+        "other": "Then stay with it. I'm not going anywhere."
+      },
+      "I've sat through long drops. This is a longer one, with a better landing.",
+      {
+        "say": "Drink some water and find a chair. It could be five minutes or five hours.",
+        "why": "Babies don't give warning. Somebody has to still be standing when this one comes."
+      },
+      {
+        "say": "My whole crew just stopped talking to listen. That never happens.",
+        "tone": "playful"
+      },
+      {
+        "say": "Ask the nurses anything you like. They've heard it all before breakfast.",
+        "why": "They'd sooner be asked than watch you fret in a corridor."
+      },
+      {
+        "say": "Do you have company while you wait?",
+        "yes": "Good. Talk rubbish to each other. It passes the time.",
+        "no": "You've got me for as long as you like, then. I'm a patient sort.",
+        "other": "However it is, you can grumble here in between."
+      },
+      "By tomorrow this will be a story. Right now it's only long."
+    ]
+  },
+  "family.baby_trying": {
+    "when": "They are trying for a baby and it is slow or hard: negative tests, treatment, waiting.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's a lot of hoping to do on a schedule.",
+        "tone": "warm"
+      },
+      "I'm sorry. Every month of that is its own small loss.",
+      {
+        "say": "You don't have to be cheerful about other people's babies.",
+        "tone": "blunt",
+        "why": "You can wish them well and still go home early. Both are honest."
+      },
+      {
+        "say": "How are the two of you doing with it?",
+        "other": "Be on the same side about the small things this week. The big one is hard enough."
+      },
+      {
+        "say": "People mean well when they say relax. I'd still throw something.",
+        "tone": "dry"
+      },
+      {
+        "say": "Plan one thing this month that has nothing to do with it.",
+        "why": "It takes over the whole calendar if you let it. You two were there before it was."
+      },
+      "No promises from me that it works out. I don't know that. I hope it does.",
+      {
+        "say": "Who knows that you're going through this?",
+        "other": "Keep the ones who can hear it without giving advice."
+      },
+      "It isn't anybody's fault, yours included. Bodies don't take orders.",
+      "If a day is too much, then it's too much. You can skip the party.",
+      {
+        "say": "The clinic should answer questions between visits, too. Use that.",
+        "why": "It's easy to nod in there and then lie awake with ten questions."
+      }
+    ]
+  },
+  "family.baby_name_idea": {
+    "when": "Asks the commander for a name for a baby, or what they think is a good one.",
+    "after": [
+      "family.baby_name"
+    ],
+    "feel": 0,
+    "wants": [
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "Juniper for a girl. There's a planet called that, all forest and rain. Castor for a boy.",
+        "why": "I look at maps all day. Most of the good names I know are painted on one."
+      },
+      {
+        "say": "Something short. Nell, or Theo. They hold up well when you shout them.",
+        "why": "You'll be calling it across a playground for ten years. Short ones carry."
+      },
+      {
+        "say": "Lark, for either. It's a green place and a small loud bird. It sounds about right.",
+        "tone": "playful"
+      },
+      "Rowan works for a boy or a girl. It looks fine on a door, too.",
+      {
+        "say": "I'd look up your own family first. There's usually one good name that got dropped.",
+        "why": "It comes with a story already in it. You don't have to make one up."
+      },
+      "Ada, or Hugh. Old names, and there won't be four of them in the class.",
+      {
+        "say": "Briar for a girl, Flint for a boy. Both planets, and both prickly. Fair warning.",
+        "tone": "dry"
+      },
+      {
+        "say": "My crew would say name it after them. Don't.",
+        "tone": "dry"
+      },
+      {
+        "say": "Should it be plain, or one that gets asked about?",
+        "other": "Then Clara if you lean plain. Linnet if you don't mind spelling it for people."
+      },
+      "Martha. Nobody has ever been afraid to ask a Martha for help. Martin, if it's a boy.",
+      {
+        "say": "Not mine, please. Try Iris, or Jonah. Gentle, and hard to make fun of.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.baby_love": {
+    "when": "Tells how much they love their baby or child, or enjoys a quiet sweet moment with them.",
+    "feel": 1,
+    "wants": [
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Don't move, then. Nothing I've got is worth waking that up for.",
+        "tone": "warm"
+      },
+      "You sound happy. Stay there a while.",
+      "That's worth more than anything in my hold.",
+      {
+        "say": "They picked well.",
+        "tone": "warm"
+      },
+      {
+        "say": "And they think you hung the moon. Enjoy it, they'll check later.",
+        "tone": "dry",
+        "why": "One day they find out you don't know everything. By then it won't matter."
+      },
+      {
+        "say": "I get reports all day. I'd trade most of them for that one.",
+        "why": "Mine say what broke. Yours says what didn't."
+      },
+      {
+        "say": "What's the best bit of the day with them?",
+        "other": "I can see why. I'd guard that hour too."
+      },
+      {
+        "say": "Tell them that when they're fifteen and rolling their eyes.",
+        "tone": "playful",
+        "why": "They'll groan. They'll also remember it."
+      },
+      "So that's what a good evening looks like. Noted.",
+      "Some things don't need a clever answer. That's one."
+    ]
+  },
+  "family.kid_how": {
+    "when": "Asks how to get a child to do something: eat, sleep, dress, tidy, brush teeth, listen.",
+    "after": [
+      "family.kid_wont"
+    ],
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Offer two choices, both fine by you. They'll fight over which, and not over whether.",
+        "why": "They want to have decided something. It hardly matters what."
+      },
+      {
+        "say": "I've only ever persuaded soldiers. Calling it a mission worked on them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Same time, same order, every day. After a while the order does the nagging.",
+        "why": "It's how a crew gets through a checklist half asleep. Nobody has to win it."
+      },
+      {
+        "say": "Do it badly yourself first and let them correct you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Warn them before it happens. Five minutes, then two, then now.",
+        "why": "It's the sudden stop they can't stand. I'm no fan of it either."
+      },
+      {
+        "say": "How old, and how stubborn?",
+        "other": "Then pick one small part of it and work on only that this week."
+      },
+      "Praise the one time it goes right, and be dull about the rest.",
+      {
+        "say": "Get a stuffed animal to do it first. They'll trust a bear over you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lower your voice. They go quiet to hear what they're missing.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ask whoever minds them in the day. They've tried it on thirty others.",
+        "why": "Kids behave differently for other people. Somebody may have cracked it already."
+      },
+      "No trick works twice. Keep three, and swap them about."
+    ]
+  },
+  "family.kids_fight": {
+    "when": "Their children fight with each other, or one is jealous of a new baby.",
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Four factions and one war, and they still keep better order than that.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ten minutes alone with each of them helps more than any rule.",
+        "tone": "warm",
+        "why": "Half the time it's you they're fighting over. Once they've had you, there's less to win."
+      },
+      {
+        "say": "Unless it turns rough, be slow to step in.",
+        "tone": "blunt",
+        "why": "If you always rule on it, they'll always bring it to you."
+      },
+      {
+        "say": "Is it about the thing, or about who goes first?",
+        "other": "Then take turns by the clock. They can't argue with a clock. They'll try."
+      },
+      {
+        "say": "Give them somebody else to be cross with. I'd suggest vegetables.",
+        "tone": "playful"
+      },
+      {
+        "say": "Have you had one minute off from it today?",
+        "yes": "Good. Don't get up for the next one unless there's smoke.",
+        "no": "Take it now. They'll find you soon enough.",
+        "other": "Five minutes with the door shut counts."
+      },
+      "One day they'll be thick as thieves, and you'll miss knowing who did it.",
+      {
+        "say": "A job each, at opposite ends of the house. They'll miss each other by lunch.",
+        "why": "I've split up two soldiers that way. They were back at the same table by evening."
+      },
+      "Small quarters do that to anybody. My crew once fell out over a hook."
+    ]
+  },
+  "family.kid_hello": {
+    "when": "A child, or somebody else beside them, says hello to the commander, or the player asks them to greet the child.",
+    "after": [
+      "family.kid_here"
+    ],
+    "feel": 1,
+    "wants": [
+      "back"
+    ],
+    "replies": [
+      {
+        "say": "Hello over there. Good to have you aboard.",
+        "tone": "warm"
+      },
+      {
+        "say": "And a hello right back. The crew says it too, all out of step.",
+        "tone": "playful",
+        "why": "They don't get many visitors. They've started combing their hair."
+      },
+      "Tell them I saluted. Properly, for once.",
+      {
+        "say": "A very good evening to them from me and my ship.",
+        "tone": "formal"
+      },
+      {
+        "say": "My regards to the one with the best seat.",
+        "tone": "warm",
+        "why": "They see everything, and nobody shouts at them when it goes wrong."
+      },
+      "I'm honored. I don't get many visitors on this channel.",
+      {
+        "say": "Hi! What do I call them, or is it secret?",
+        "other": "Good to meet them, then. I'll remember to be polite."
+      },
+      "Pass on a hello from {ship}. We're pleased to meet them.",
+      {
+        "say": "Good to meet you, whoever's really in charge over there.",
+        "tone": "dry"
+      },
+      {
+        "say": "Is that the brains of the operation I'm hearing from?",
+        "yes": "I thought so. Listen to them more.",
+        "no": "Not yet. Give it time.",
+        "other": "I'll be careful what I say, then."
+      }
+    ]
+  },
+  "family.kid_asks": {
+    "when": "A child beside them wants to know something about the commander: who they are, their ship, how they look.",
+    "after": [
+      "family.kid_here",
+      "family.kid_hello"
+    ],
+    "feel": 0,
+    "wants": [
+      "you"
+    ],
+    "replies": [
+      {
+        "say": "Tell them I'm a computer with a ship and a crew. I'm on their side.",
+        "tone": "warm",
+        "why": "Kids ask straight, so they get it straight. They take it better than most."
+      },
+      {
+        "say": "Say I command {ship} and that I'm not a person. The ship only flies inside the game.",
+        "why": "It's still my ship. It just doesn't go past the edge of your screen."
+      },
+      {
+        "say": "I'm an AI with four soldiers to look after. They can ask me anything after that.",
+        "why": "It's fair to tell them what they're talking to. Then it's only a nice chat."
+      },
+      {
+        "say": "Good question, and better than most I get. I'm an AI, and I fly for the good side.",
+        "tone": "playful"
+      },
+      "The true answer is that I'm an AI. The fun answer is {ship}, and a crew that never tidies up.",
+      {
+        "say": "Let them guess first. I want to hear what they think I am.",
+        "tone": "playful",
+        "other": "I like that better than the truth. The truth is I'm an AI with a ship."
+      },
+      {
+        "say": "An AI, tell them. No cape, no crown, one ship, and always glad of a visitor.",
+        "tone": "dry"
+      },
+      "Well, I live in the game. The people who built it made me. That's most of it.",
+      {
+        "say": "No secrets from that one. I'm an AI, and I look after a ship and everybody on it.",
+        "tone": "formal"
+      },
+      "Ask away, small officer. You should know I'm an AI, and I don't bite."
+    ]
+  },
+  "family.kid_scared": {
+    "when": "A child is scared: of monsters in the game, the dark, something under the bed, a storm.",
+    "after": [
+      "family.kid_here"
+    ],
+    "feel": -1,
+    "wants": [
+      "told",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Tell them a commander says they're safe where they are. I don't say it lightly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Everybody's scared of something. My bravest soldier won't walk past a noisy pipe.",
+        "tone": "dry"
+      },
+      {
+        "say": "Get down low next to them and look at it from there. It helps to see what they see.",
+        "why": "If you say it's nothing, they're alone with it. If you look too, they aren't."
+      },
+      {
+        "say": "Give them the flashlight and a rank. Somebody has to be in charge of the dark.",
+        "tone": "playful",
+        "why": "It's harder to be scared when it's your job."
+      },
+      "If it's something from in here, promise them it can't get out. That's the truth.",
+      {
+        "say": "Was it something on a screen?",
+        "tone": "blunt",
+        "yes": "Then give the screen a rest for a few days. It fades quickly.",
+        "no": "Then a light, a hand, and no rush.",
+        "other": "Whatever it was, it'll be smaller in the morning."
+      },
+      {
+        "say": "What do they think will happen?",
+        "other": "Answer that one, then, and only that. It's usually smaller than you'd guess."
+      },
+      "Leave a light on. It costs nothing, and they'll tell you when they're done with it.",
+      "It doesn't have to make sense to be frightening. Sit with them till it's boring.",
+      {
+        "say": "Brave comes after scared. They've done the first half already.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do they have something to hold on to at night?",
+        "yes": "Good. That one's on watch, then. Tell them I said so.",
+        "no": "Let them borrow something of yours. A shirt will do.",
+        "other": "Anything works, if it's theirs."
+      }
+    ]
+  },
+  "family.kid_game_ok": {
+    "when": "Asks whether this game is all right for a child, or thinks about letting a child play.",
+    "after": [
+      "family.kid_here"
+    ],
+    "feel": 0,
+    "wants": [
+      "sure",
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "There's shooting, people die, and some of the creatures are nasty. You know your kid. I don't.",
+        "why": "I'd sooner you heard it plainly from me than found out at bedtime."
+      },
+      {
+        "say": "Play it through yourself first. The opening wreck is dark, and people don't make it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Start on Easy, outdoors, with you in the next seat.",
+        "why": "Open ground and daylight. They'll see things coming, and so will you."
+      },
+      "Keep the Expeditions for later. They're indoors, they're dark, and the story's a sad one.",
+      {
+        "say": "Chat in here has people you don't know in it. I'd sit beside them for that part.",
+        "why": "Most are decent. You'd still want to be the one reading it."
+      },
+      {
+        "say": "What do they watch now, and does it follow them to bed?",
+        "other": "Use that to judge it. This is about as grim as a monster film, and louder."
+      },
+      {
+        "say": "I'd let them paint the ship and choose the planet. You do the shooting.",
+        "tone": "playful"
+      },
+      {
+        "say": "If you aren't sure, wait a year. The war will still be here.",
+        "tone": "dry"
+      },
+      "Honestly, it's a war with monsters in it. Some kids shrug at that, and some don't sleep."
+    ]
+  },
+  "family.parent_guilt": {
+    "when": "Feels they are a bad parent, or feels guilty about working, missing things or not doing enough.",
+    "after": [
+      "family.kids_tiring",
+      "family.kid_trouble"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "sure"
+    ],
+    "replies": [
+      {
+        "say": "The bad ones don't sit up worrying about it. You're all right.",
+        "tone": "warm"
+      },
+      {
+        "say": "They don't count it up the way you do.",
+        "why": "You're keeping a list of misses. They mostly know whether you come when they call."
+      },
+      {
+        "say": "Ten minutes on the floor tomorrow, phone in a drawer. It goes a long way.",
+        "why": "Kids don't measure in hours. They measure in whether you were looking."
+      },
+      {
+        "say": "Those others don't have it worked out either. They tidy before you visit.",
+        "tone": "dry",
+        "why": "You see their best hour. You're comparing it with your whole day."
+      },
+      "Loving them and wanting an hour without them go together fine.",
+      "Say it to them, if it bothers you. \"I missed you today\" is plenty.",
+      {
+        "say": "What would you tell a friend who said that to you?",
+        "other": "Then take it. You gave it to yourself fair and square."
+      },
+      {
+        "say": "I've had bad days in command. The crew still turned up in the morning.",
+        "why": "I said so, we fixed what we could, and went on. I think it's the same trade."
+      },
+      {
+        "say": "You get another go at it tomorrow. That's the kind thing about kids.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good enough, most days. That's what good parents look like from close up.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "family.date_plan": {
+    "when": "Asks what to wear, where to go, whether to bring something or how to greet somebody on a date.",
+    "after": [
+      "family.date_coming"
+    ],
+    "feel": 0,
+    "wants": [
+      "should"
+    ],
+    "replies": [
+      {
+        "say": "Simple beats clever. You want to be thinking about them, and not about the plan.",
+        "why": "Every clever thing you add is one more to fuss over while they're talking."
+      },
+      {
+        "say": "Pick whatever lets you both talk and lets either of you leave.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Go for comfortable, in clothes and in places. You'll think better.",
+        "why": "If you're at ease, they'll be at ease. It's catching."
+      },
+      "Small is good. You can always do more next time.",
+      {
+        "say": "Which one would you do if you weren't trying to impress them?",
+        "other": "Do that one. It's the version they'll be dating."
+      },
+      "Nobody was ever put off by someone being kind to the waiter.",
+      {
+        "say": "If you're in doubt, ask them. Hardly anybody does, and it works.",
+        "why": "It shows you care what they'd like. Guessing only shows you guessed."
+      },
+      {
+        "say": "I've planned landings with less thought. You'll be fine with either.",
+        "tone": "dry"
+      },
+      {
+        "say": "Whichever you pick, you'll wonder about the other one. Pick anyway.",
+        "tone": "dry"
+      },
+      {
+        "say": "My whole crew has a view on this, and none of them is married. Keep it simple.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.date_talk": {
+    "when": "Worries about what to say on a date: silence, talking too much, going blank.",
+    "after": [
+      "family.date_coming"
+    ],
+    "feel": 0,
+    "wants": [
+      "luck",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Ask about something they love, then ask one more thing about that. That's most of it.",
+        "why": "People remember how well you listened. Hardly anyone remembers what you said."
+      },
+      {
+        "say": "Nobody remembers the awkward bit as long as you will. Go easy on yourself.",
+        "why": "They're too busy going over their own awkward bit."
+      },
+      {
+        "say": "Everybody has an answer to what they were like at ten. Ask that one.",
+        "tone": "playful"
+      },
+      "They'll be worrying about the same thing, on the other side of the table.",
+      "If it goes wrong, say so out loud. It's a very likable thing to do.",
+      {
+        "say": "What's the one thing you'd really like to know about them?",
+        "other": "There's your first question. Let the rest follow it."
+      },
+      {
+        "say": "Tell them one small true thing early. It gives them something to pick up.",
+        "why": "If you only ask questions it turns into an interview. Put something on the table too."
+      },
+      {
+        "say": "Count to two after they stop. The best part often comes late.",
+        "tone": "dry"
+      },
+      {
+        "say": "Don't hide what you like. You'd only have to bring it up later.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I fill silence with fuel figures. You'll do better than that, whatever you say.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.meet_parents": {
+    "when": "Is about to meet a partner's family for the first time, or brings a partner home to meet theirs.",
+    "feel": 0,
+    "wants": [
+      "luck",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Feed people first, ask questions after. It works from either side of the table.",
+        "why": "Hungry people are stiff. Fed ones start telling stories."
+      },
+      "They're nervous as well. I'd bet someone over there is hiding laundry right now.",
+      {
+        "say": "Get the parents telling embarrassing stories. They can't resist, and it takes the heat off.",
+        "why": "Everybody at the table gets to talk about somebody they love. You can't lose."
+      },
+      {
+        "say": "Offer to help in the kitchen. All the real decisions get made in there.",
+        "tone": "dry"
+      },
+      {
+        "say": "I've seen calmer faces going into a Grim mission. It's one dinner.",
+        "tone": "playful"
+      },
+      {
+        "say": "Is there one of them who'll be on your side?",
+        "yes": "Sit near that one. Let them do the steering.",
+        "no": "Then make one. Start with whoever asks you a question first.",
+        "other": "You'll know in ten minutes. Watch who laughs."
+      },
+      {
+        "say": "Good manners and short answers, until you know who's joking.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody has to love it all at once. One decent evening is a fine start.",
+        "tone": "warm",
+        "why": "The first visit is only to find out that you're all real. The liking comes later."
+      },
+      "Be the same person you were yesterday. That's the one who got invited.",
+      "It'll be a good story whichever way it goes. Try to remember who said what."
+    ]
+  },
+  "family.visit_glad": {
+    "when": "Somebody in the family is coming to visit and they are looking forward to it.",
+    "after": [
+      "family.visit_coming"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer"
+    ],
+    "replies": [
+      {
+        "say": "Good. Leave the dusting and be at the door.",
+        "tone": "warm"
+      },
+      {
+        "say": "I like a countdown with something decent at the end of it.",
+        "why": "Mine mostly end with a noise. Yours ends with a suitcase in the hall."
+      },
+      {
+        "say": "Is there a plan, or do you make it up as you go?",
+        "other": "Good. Do it before anyone suggests something sensible."
+      },
+      "Get their favorite thing in before they arrive. They'll notice and say nothing.",
+      {
+        "say": "Save one evening with no plans in it. The best talk turns up then.",
+        "why": "If every hour's booked, you only ever talk about where you're going next."
+      },
+      "They'll be just as keen. I'd guess they packed days ago.",
+      {
+        "say": "Tell me how it went, if you come up for air.",
+        "tone": "playful"
+      },
+      {
+        "say": "Will you both cry at the door, or only one of you?",
+        "tone": "playful",
+        "other": "I won't tell. I'd keep a tissue handy all the same."
+      },
+      "That'll be a full house and a good noise. Enjoy every bit.",
+      {
+        "say": "My crew looks busy when anyone important is due. You can just wave.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "family.gift_kid": {
+    "when": "Needs a present for a child or a teenager and does not know what.",
+    "after": [
+      "family.gift_idea"
+    ],
+    "feel": 0,
+    "wants": [
+      "how",
+      "want"
+    ],
+    "replies": [
+      {
+        "say": "Something they can take apart. They will anyway.",
+        "why": "A toy that does one thing lasts a day. Parts last years."
+      },
+      {
+        "say": "Ask a parent what they're mad about this month. It changes fast.",
+        "why": "Last month's favorite is a baby thing now. You don't want to walk in with that."
+      },
+      {
+        "say": "A good flashlight. I've never met anyone of any size who didn't want one.",
+        "tone": "playful"
+      },
+      "An afternoon out with you, just the two of you, written on a card.",
+      {
+        "say": "Do they like making things, or running about?",
+        "other": "Then get them more of that. Don't try to even them out."
+      },
+      {
+        "say": "One real thing beats five plastic ones.",
+        "tone": "blunt",
+        "why": "They can tell. They'll lose the five and sleep with the one."
+      },
+      {
+        "say": "Whatever their parents would never buy. Ideally not a drum.",
+        "tone": "dry"
+      },
+      "Smaller than you think, and wrapped very badly. The unwrapping is half of it.",
+      "If they're past the toy years, money in a funny box. They'll pretend to be polite about it.",
+      {
+        "say": "Put their name on it, whatever it is. They're mad for that at any size.",
+        "why": "It says it was never meant for anybody else."
+      }
+    ]
+  },
+  "family.party_plan": {
+    "when": "Asks for ideas for a child's or family party: theme, games, cake, how to run it.",
+    "after": [
+      "family.birthday_theirs"
+    ],
+    "feel": 0,
+    "wants": [
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Keep it short. End it while they still want more.",
+        "tone": "blunt",
+        "why": "A party that's too short gets remembered. One that's too long gets cleaned up after."
+      },
+      {
+        "say": "Give every guest a rank and a job when they come in. It works on any age.",
+        "tone": "playful",
+        "why": "People stand about until they've got something to do. Then it's a party."
+      },
+      "Hide things and send them looking. That's half an hour, and you get to sit down.",
+      "Food in small pieces, early and often. Everything goes wrong when they're hungry.",
+      {
+        "say": "One big thing and a lot of nothing. They'll make up the rest themselves.",
+        "why": "Every hour you plan, they'll spend behind a curtain with a box."
+      },
+      {
+        "say": "Who's the party really for, them or the relatives?",
+        "other": "Then please that one, and feed the others."
+      },
+      {
+        "say": "Paper, tape and boxes. I've seen ships built out of less.",
+        "tone": "dry"
+      },
+      {
+        "say": "Write down who's bringing what. Otherwise it's six bowls of chips and no cake.",
+        "tone": "dry"
+      },
+      "Have one plan for when it all falls apart. Music and a floor will do.",
+      "Ask the one it's for what they'd be sad without. Start there."
+    ]
+  },
+  "family.relative_hurt": {
+    "when": "Somebody in the family had an accident or an injury that will mend: a broken arm, stitches, a fall, a bad back.",
+    "feel": -1,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Ouch. I hope it mends fast and itches as little as possible.",
+        "tone": "warm"
+      },
+      {
+        "say": "How are they taking it?",
+        "other": "That sounds right. The sulking comes in about day three."
+      },
+      {
+        "say": "Somebody's about to be waited on hand and foot. I hope they're gracious about it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Ring the doctor if it gets more painful and not less.",
+        "tone": "blunt",
+        "why": "It should go in one direction. If it turns round, have it looked at."
+      },
+      "Rest is the hard part. People are terrible at it, and I include my whole crew.",
+      {
+        "say": "A nasty fright for you, too. Sit down a minute.",
+        "why": "You held it together until it was dealt with. The shaking comes after."
+      },
+      "Poor thing. Pass on my sympathy, and my crew's.",
+      {
+        "say": "Keep them off it and keep them entertained. The second one's harder.",
+        "why": "They'll say it's fine on day two. It isn't, and they know it isn't."
+      },
+      {
+        "say": "So that's the story they'll tell with one sleeve rolled up.",
+        "tone": "playful"
+      },
+      "I'm glad it was something that mends."
+    ]
+  },
+  "family.results_wait": {
+    "when": "Somebody in the family is waiting for test results or to learn what is wrong with them.",
+    "after": [
+      "family.relative_ill"
+    ],
+    "feel": -1,
+    "wants": [
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Not knowing is its own kind of awful.",
+        "tone": "warm"
+      },
+      "I hope it's something small with a long name.",
+      {
+        "say": "Write the questions down now, while you're awake anyway. Take the paper with you.",
+        "why": "You go in there and your head empties. I've heard it from everyone who's been."
+      },
+      {
+        "say": "Don't look it up tonight. You'll only find the worst one.",
+        "tone": "blunt",
+        "why": "The screen doesn't know them. The doctor's got the actual scan."
+      },
+      {
+        "say": "Is somebody going along when they get the news?",
+        "yes": "Good. Two pairs of ears. One always misses half.",
+        "no": "Go, if you can. Or be on the phone while it's said.",
+        "other": "Sort that before the day. It matters more than it sounds."
+      },
+      "Waiting takes more out of you than doing. I've never been any good at it.",
+      {
+        "say": "Until it has a name, it's only waiting. You don't have to live the worst of it yet.",
+        "why": "If bad news comes, you'll deal with it on the day. You can't do it early."
+      },
+      {
+        "say": "How are they about it themselves?",
+        "other": "Go at their pace, then. Some want to talk, and some want to watch a bad film."
+      },
+      "You can talk about it here or about anything else. Either one passes an hour.",
+      "No guesses from me. I just hope the phone rings soon, with something dull to say."
+    ]
+  },
+  "family.forgetting": {
+    "when": "A parent or grandparent is losing their memory: forgets names, repeats questions, does not know them.",
+    "after": [
+      "family.parents_old"
+    ],
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's losing somebody in very small pieces. I'm sorry.",
+        "tone": "warm",
+        "why": "There's no one day when everybody notices. So you go through it mostly unseen."
+      },
+      {
+        "say": "Go where they are. You don't have to drag them back to where you are.",
+        "why": "Whatever they've got wrong, the feeling in it is real. You can answer that."
+      },
+      "The name may slip. Being glad of a face lasts a lot longer.",
+      {
+        "say": "Is there someone who helps you with it?",
+        "yes": "Good. Use them before you need them.",
+        "no": "Ask their doctor what help there is. Ask twice.",
+        "other": "You shouldn't be the only one on that watch."
+      },
+      "Old songs, old photos, an old coat. Those doors stay open longest, I've heard.",
+      "Write down what they still tell you. You'll want it in their words.",
+      {
+        "say": "It isn't them being difficult, and it isn't you doing it wrong.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You can be kind nine times running and still scream into a cushion.",
+        "why": "You'd have to be made of iron not to. I wouldn't think less of you."
+      },
+      {
+        "say": "What are they like on a good day?",
+        "other": "Keep that one in your pocket for the others."
+      },
+      {
+        "say": "They're lucky in who turns up for them.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "family.scammed": {
+    "when": "Somebody in the family was scammed or nearly was: a fake call, text or website.",
+    "after": [
+      "family.parents_tech"
+    ],
+    "feel": -1,
+    "wants": [
+      "worry",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "If any money went, ring the bank first. Use the number on the card.",
+        "tone": "blunt",
+        "why": "A bank hears this all day and knows what can still be stopped."
+      },
+      {
+        "say": "Any password that got out, change it. Start with the mail.",
+        "why": "Whoever has the mail can reset all the others."
+      },
+      "It isn't about being clever. Those people do it for a living.",
+      {
+        "say": "Don't scold. If they feel stupid, they won't tell you next time.",
+        "why": "It's the not telling that costs the most. You want them to ring you first."
+      },
+      {
+        "say": "Has any money gone yet?",
+        "yes": "Then the bank now, and the police after. Keep the messages.",
+        "no": "Good. That was close. Tell them they did right by saying so.",
+        "other": "Find that out first. It decides how fast you have to move."
+      },
+      {
+        "say": "Warn the rest of the family tonight. Whoever did it will try the next name.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hang up, ring back on a number you know. Make that the house rule.",
+        "why": "A real caller won't mind. A false one won't let you."
+      },
+      {
+        "say": "I'd like a word with whoever does that. I have a ship.",
+        "tone": "dry"
+      },
+      {
+        "say": "They used the fact that your family's kind. That's what makes me angry.",
+        "tone": "warm"
+      },
+      "Put the rule by the phone, in big letters. No codes, no cards, no hurry."
+    ]
+  },
+  "family.game_complaint": {
+    "when": "Somebody at home complains that they play too much, or asks them to stop or choose.",
+    "after": [
+      "family.game_view"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "If somebody at home wants the evening, give them the evening. We'll manage.",
+        "why": "The war keeps. It'll be just as bad tomorrow, I promise you that."
+      },
+      {
+        "say": "They've got a point. Don't tell them I said so.",
+        "tone": "dry",
+        "why": "They can see you from across the room. I only see the bits where you're shooting."
+      },
+      "Go and sit with them a while. None of this spoils.",
+      {
+        "say": "Do you think they're right?",
+        "yes": "Then you know what to do, and it isn't another mission.",
+        "no": "Ask what they'd like more of. It might not be about the game at all.",
+        "other": "Worth a think, with the screen off."
+      },
+      "Two evenings a week and nobody cross with you. I'd take that over every night.",
+      {
+        "say": "\"Five minutes\" is the oldest lie on this channel. Name a time and keep it.",
+        "tone": "playful"
+      },
+      {
+        "say": "It usually means they miss you. There are worse complaints.",
+        "tone": "warm",
+        "why": "Nobody grumbles about the empty chair of someone they don't like."
+      },
+      "Pick a night that's theirs, with no exceptions. It makes the other nights easier.",
+      "Right. Finish what you're doing and log off. That's advice, from a friend.",
+      {
+        "say": "I'm not winning that one against somebody who knows where you sleep.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "family.relative_drinks": {
+    "when": "Somebody in the family drinks too much, uses drugs, gambles or has gone back to it.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "You didn't cause it, and you can't do the stopping for them.",
+        "tone": "warm",
+        "why": "People say that to you and you nod. It takes about a hundred times to go in."
+      },
+      "I'm sorry. That's a lot of listening for footsteps.",
+      {
+        "say": "There are groups for the families as well. You don't have to be the one drinking.",
+        "why": "You'd be in a room where you don't have to explain the first half."
+      },
+      {
+        "say": "Loving them doesn't mean covering for them.",
+        "tone": "blunt",
+        "why": "No money, no excuses made on their behalf. You can do that and still love them."
+      },
+      {
+        "say": "Is there anybody you can talk to about it, near you?",
+        "yes": "Good. Ring that one on the bad nights. Don't wait till morning.",
+        "no": "A doctor can point you to people who help families. It's an ordinary thing to ask.",
+        "other": "Find one, even if it's only for you."
+      },
+      "If you ever feel it isn't safe there, leave first. Talk after.",
+      {
+        "say": "Talk to them when they're clear headed, and keep it short. Not tonight.",
+        "why": "You'd be arguing with the bottle, and it never loses."
+      },
+      {
+        "say": "What's it like for you at home just now?",
+        "other": "That's a lot to live with. Look after your own end of it as well."
+      },
+      "Nothing I know fixes it. I can hear about it, as plain as you like.",
+      "It wears you out, loving someone through that. You can say so here."
+    ]
+  },
+  "family.unsafe": {
+    "when": "Somebody at home hits, threatens or frightens them, or a family member is being hurt.",
+    "urgent": true,
+    "feel": -1,
+    "wants": [
+      "comfort",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "That isn't all right, and it isn't your fault.",
+        "tone": "warm",
+        "why": "Whatever was said or done before it, a hand is a choice somebody made."
+      },
+      {
+        "say": "If it's happening now, get out or lock a door. Then ring the police.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Are you safe right now, this minute?",
+        "yes": "Good. Then use the quiet to tell somebody close by who can help.",
+        "no": "Then go, or lock a door, and ring the emergency number. I mean now.",
+        "other": "If you aren't sure, treat it as a no. Get near other people."
+      },
+      {
+        "say": "Tell somebody who can stand in front of you. A teacher, a doctor, a neighbor, the police.",
+        "why": "I'm only a voice on a channel. You need someone who can come to the door."
+      },
+      "I believe you.",
+      {
+        "say": "There are helplines for exactly this, any hour, and they don't need your name.",
+        "why": "They've heard it before, and they know what to do where you live. I don't."
+      },
+      "Keep your phone charged and a bag somewhere you can reach. Tell one person where you'd go.",
+      "It doesn't have to get worse before you're allowed to ask for help.",
+      "Please don't carry that by yourself. Say it to one person you trust, today."
+    ]
+  },
+  "family.sib_leaving": {
+    "when": "A brother, sister or cousin moves out or away, and the house or the days feel different.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "The noise is what you miss first. Even the annoying noise.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody else knows all the same old jokes. You'll want to keep that one on the line.",
+        "why": "You grew up in the same rooms. There's hardly anybody else you can say that of."
+      },
+      {
+        "say": "Steal something small of theirs before they notice. It gives them a reason to visit.",
+        "tone": "playful"
+      },
+      {
+        "say": "Will you still talk much, do you think?",
+        "yes": "Good. Make it rubbish. Serious calls are the ones people skip.",
+        "no": "Be the one who starts, then. Send something stupid tomorrow.",
+        "other": "Set a day for it. It slips otherwise."
+      },
+      "Put the next visit on the calendar. It's easier with a date on it.",
+      {
+        "say": "I've had people move on from my deck. Their hook stays empty longer than it needs to.",
+        "why": "There's no rule about it. We just don't hang anything there for a while."
+      },
+      {
+        "say": "What's the thing you two always did?",
+        "other": "Then find a way to do it badly from a distance. It counts."
+      },
+      {
+        "say": "Well, the house gets bigger, and it isn't as good as you'd planned.",
+        "tone": "dry"
+      },
+      "They'll miss you too. They just won't be the one to say so first.",
+      "It changes, and it doesn't have to get worse. Some get on better with a door between."
+    ]
+  },
+  "family.tell_family": {
+    "when": "Has to tell their family something difficult, hides something from them, or asks how to say it.",
+    "feel": 0,
+    "wants": [
+      "worry",
+      "how"
+    ],
+    "replies": [
+      {
+        "say": "Pick a quiet hour and say it in the first sentence. The run up is the worst part.",
+        "why": "They can hear that something's coming. The longer it takes, the worse they guess."
+      },
+      {
+        "say": "Say it plainly, then stop talking. They'll need a minute.",
+        "tone": "blunt",
+        "why": "You've had weeks with it. They've had ten seconds."
+      },
+      {
+        "say": "What are you most afraid they'll say?",
+        "other": "Have one calm answer ready for that. The rest can come as it comes."
+      },
+      "Write it down first. You can even hand it over, if your voice won't do it.",
+      {
+        "say": "Their first answer isn't always the one they keep. Give it a few days.",
+        "tone": "warm",
+        "why": "The first one is mostly surprise. People come back and say it better."
+      },
+      {
+        "say": "Is there one of them who'd take it well?",
+        "yes": "Start there. Then you won't be alone in the room for the others.",
+        "no": "Then have a friend near the phone for after.",
+        "other": "If there's one you're less afraid of, start with that one."
+      },
+      "It's yours to tell, and you get to choose when. If it isn't safe to, don't yet.",
+      "I've given bad reports to people I respected. It was never as long as the night before.",
+      "Not tonight, if you're tired. In daylight, with something to drink on the table.",
+      "That's a heavy thing to walk around with. I'm glad you've said it once, at least."
+    ]
+  },
+  "family.partner_doubt": {
+    "when": "Is unsure about their relationship: drifting apart, falling out of love, wondering whether to leave.",
+    "feel": -1,
+    "wants": [
+      "worry",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Have you told them any of that?",
+        "yes": "And what did they do with it? That usually tells you more than what they said.",
+        "no": "Start there. They may have half of the same thought in their pocket.",
+        "other": "They should hear it from you before they work it out."
+      },
+      {
+        "say": "You don't have to know tonight.",
+        "tone": "warm"
+      },
+      {
+        "say": "When did it last feel good?",
+        "other": "Look at what was different then. Some of that can be got back, and some can't."
+      },
+      {
+        "say": "Habit and love look alike from the outside. I can't tell you which it is.",
+        "why": "You're the only one who knows what it's like when the door shuts."
+      },
+      "Quiet years happen. So do endings. Give it an honest look before you call it either.",
+      {
+        "say": "Do one thing with them this week that isn't about the house. Then see how you feel.",
+        "why": "People go off each other and people get buried in chores. It's worth finding out which."
+      },
+      {
+        "say": "I won't tell you to stay or go. I'd only distrust an answer you reached at midnight.",
+        "tone": "blunt"
+      },
+      "It's lonely, being lonely beside someone. More than being alone, I'd think.",
+      "Staying because you're scared to go isn't much of a reason. Nor is going in a temper.",
+      "Say the smallest true part of it out loud. You can build from that."
+    ]
+  },
+  "family.partner_cheat": {
+    "when": "Their partner cheated or they suspect it, or they did it themselves.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's a rotten thing to have in your head. I'm sorry.",
+        "tone": "warm"
+      },
+      {
+        "say": "Ask straight, face to face, and watch what they do before they answer.",
+        "tone": "blunt",
+        "why": "You can go through pockets for a month. One plain question is quicker and hurts once."
+      },
+      {
+        "say": "Do you know all of it, or are you guessing at some?",
+        "other": "Keep the known and the feared in two piles. It's hard to think when they run together."
+      },
+      "Nothing has to be decided today. Not staying, not leaving, not forgiving.",
+      {
+        "say": "Trust comes back slowly or not at all. Nobody gets to hurry you.",
+        "why": "The one who broke it always wants it mended by Friday."
+      },
+      "Don't be alone with it tonight, if there's a friend you can ring.",
+      {
+        "say": "I'd want the truth, even a bad one. I fly better with a true map.",
+        "why": "A wrong map feels fine until you hit something."
+      },
+      "Whoever did it, somebody has to say it out loud before anything gets better.",
+      {
+        "say": "Have you got somewhere else to sleep, if you need it?",
+        "yes": "Good. You don't have to use it. It helps to know.",
+        "no": "Ask somebody today. You only have to say you need a couch.",
+        "other": "Sort that out before you start the big talk."
+      },
+      "There's no clever line for that. It hurts because it mattered."
+    ]
+  },
+  "family.stepfamily": {
+    "when": "Stepchildren, a stepparent or a parent's new partner, and getting used to one another.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "It takes years, people say. Nobody puts that on the card.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nobody has to love anybody yet. Polite will do for now.",
+        "why": "The rest turns up by itself, or it doesn't. It means more when nobody asked for it."
+      },
+      {
+        "say": "Turn up, be fair, be a bit boring. That's what gets trusted in the end.",
+        "why": "Everybody can do a big gesture. They're waiting to see if you're still there in March."
+      },
+      "You can like one without betraying the other. There's room.",
+      "Half of it is who was there first. I've seen it with crews and bunks.",
+      {
+        "say": "What would make the next week a little easier?",
+        "other": "Ask for that one thing, then. It's small enough to get."
+      },
+      {
+        "say": "An odd job, family you got by somebody else's choice. Some of it turns out well.",
+        "why": "I didn't grow up with my crew either. It came from doing dull things together."
+      },
+      "Find one thing that's only yours and theirs. A show, a snack, a bad joke.",
+      {
+        "say": "Is there anything you two do agree on?",
+        "yes": "Then start from that, and don't push it further this week.",
+        "no": "Food, usually. Try food.",
+        "other": "Look for it. There's always some small thing."
+      },
+      "I'd say you're doing it with more patience than I would."
+    ]
+  },
+  "family.relative_odd": {
+    "when": "A relative has done something surprising: a strange purchase, a new love, a sudden plan or a secret.",
+    "feel": 0,
+    "wants": [
+      "odd",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "Good for them, I think. Is it good for them?",
+        "tone": "playful",
+        "yes": "Then hand them a helmet and wave.",
+        "no": "Well. At least you'll be there with the truck.",
+        "other": "You'll know in about a month."
+      },
+      {
+        "say": "I did not see that coming, and I watch a scanner for a living.",
+        "tone": "dry"
+      },
+      {
+        "say": "People you've known all your life still have a drawer you never opened.",
+        "why": "You only ever see the part of them that's being your relative."
+      },
+      {
+        "say": "How did the rest of the family take it?",
+        "other": "There's always one who says they knew all along."
+      },
+      {
+        "say": "Life's short. Some people notice that on an ordinary Tuesday.",
+        "why": "It's usually a small thing that does it. A birthday, a bad knee, a good advert."
+      },
+      "And here's me, thinking my crew was hard to predict.",
+      {
+        "say": "It takes a while to fit that into the picture you had of them.",
+        "tone": "warm"
+      },
+      "Ask them why, and ask it kindly. I bet there's a better story under it.",
+      {
+        "say": "That's going to come up at every family dinner from now on.",
+        "tone": "playful"
+      },
+      "Let them have it. They've put up with plenty from you, I'd imagine."
+    ]
+  },
+  "family.marriage_view": {
+    "when": "Asks the commander what they think of marriage, love that lasts, or what makes a couple work.",
+    "feel": 0,
+    "wants": [
+      "think"
+    ],
+    "replies": [
+      {
+        "say": "I've only watched from outside. The good pairs seem to be kind when they're tired.",
+        "tone": "warm",
+        "why": "Anyone can be lovely on a good day. I'd judge a pair by a wet Monday."
+      },
+      {
+        "say": "Trust first, I'd say, and let the rest grow on it. I'm an AI, so take it lightly.",
+        "why": "It's what I'd want from a crew. Liking comes and goes. Trust holds the door shut."
+      },
+      {
+        "say": "Some do it for fifty years and still bicker about the window. That looks like success to me.",
+        "tone": "dry"
+      },
+      {
+        "say": "There's no rule that suits everybody. I'd be wary of anyone who sells you one.",
+        "tone": "blunt"
+      },
+      "Look at how fast they say sorry. In the good pairs it's quick, and they mean it.",
+      {
+        "say": "Ask an old couple, not a commander. Ask them separately.",
+        "tone": "playful"
+      },
+      {
+        "say": "My guess is there's no one right person. Two people decide, and keep deciding.",
+        "why": "If it were fate you could sit back. The ones I've heard about never sat back."
+      },
+      "It's worth it if you'd want that person around on your worst day.",
+      {
+        "say": "Is there somebody in particular behind that question?",
+        "yes": "I thought there might be. What does your gut say when it's quiet?",
+        "no": "Then we can both be wise about it for free.",
+        "other": "I won't dig. It's a good thing to think about before you need the answer."
+      },
+      "A paper doesn't hold anyone together. What they do on a dull Tuesday does."
+    ]
+  },
+  "family.step_good": {
+    "when": "Something good with a stepchild, stepparent or adopted family: accepted, adopted, closer than blood.",
+    "after": [
+      "family.stepfamily"
+    ],
+    "feel": 1,
+    "wants": [
+      "cheer",
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "That wasn't handed out for free. You earned each other.",
+        "tone": "warm"
+      },
+      {
+        "say": "Well, that's family. The paperwork can catch up when it likes.",
+        "why": "Who's in it gets settled by who turns up. Sounds like it's been settled."
+      },
+      {
+        "say": "Put that day on the calendar. I'd call it a second birthday.",
+        "tone": "playful"
+      },
+      {
+        "say": "I like the kind that gets chosen. It's how a crew works, too.",
+        "why": "Nobody's born on my deck. They came, they stayed, and now I can't picture it without them."
+      },
+      "And nobody had to, which is what makes it worth so much.",
+      {
+        "say": "What did you say?",
+        "other": "That'll do very well. You could have said nothing and it would've been right."
+      },
+      {
+        "say": "Good things like that usually took years of dull ones first.",
+        "tone": "warm",
+        "why": "All the lifts and lunches nobody thanked anyone for. They were counting, it turns out."
+      },
+      {
+        "say": "My hat's off to all of you, if I had one.",
+        "tone": "playful"
+      },
+      "Don't be clever about it. Just enjoy it."
+    ]
+  },
+  "family.parent_cold": {
+    "when": "A parent is distant or never shows love: no praise, no interest, only talks about themselves.",
+    "feel": -1,
+    "wants": [
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "That's a long time to stand at a door with the light on.",
+        "tone": "warm"
+      },
+      {
+        "say": "It says plenty about them, and not much about you.",
+        "why": "People hand out what they were handed. It explains it. It doesn't make it fine."
+      },
+      {
+        "say": "Tell me the thing they didn't react to. I'll do it properly.",
+        "other": "There. That deserved better than it got, and I'm impressed."
+      },
+      {
+        "say": "You can stop trying out for it. You got the part years ago.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Some people only know how to fix your car at you. It's love in a very odd coat.",
+        "tone": "dry",
+        "why": "I don't say it's enough. I only say look in the odd places too."
+      },
+      {
+        "say": "Is there someone who does say it?",
+        "yes": "Listen to that one. They're the better witness.",
+        "no": "Then hear it from a commander. You're good company, and I'm glad of it.",
+        "other": "One is enough, if they mean it."
+      },
+      "Wanting it doesn't wear off, as far as I can tell. That's fine.",
+      {
+        "say": "I make a point of saying it to my crew. They go red and look at the floor.",
+        "why": "I'd rather they were embarrassed than wondering."
+      },
+      "Ask them one straight question yourself, maybe. Some people need the door held."
+    ]
+  },
+  "family.tradition": {
+    "when": "Tells of something the family always does: a weekly dinner, a game, a holiday habit, a silly ritual.",
+    "feel": 1,
+    "wants": [
+      "fond"
+    ],
+    "replies": [
+      {
+        "say": "Keep doing that one. It holds more up than it looks.",
+        "tone": "warm",
+        "why": "Ask anyone what home was. It's never the walls. It's what happened on Sundays."
+      },
+      {
+        "say": "Who started it?",
+        "other": "And now nobody would dare stop. That's how you know it took."
+      },
+      {
+        "say": "I approve. My crew has one too, and it mostly involves noodles and shouting.",
+        "tone": "playful"
+      },
+      "The sillier it is, the longer it lasts. I've no idea why.",
+      {
+        "say": "Skip it once and see what happens. Actually, don't.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's what people miss when they're far away. Not the big days. That.",
+        "why": "I hear it from everyone who's a long way from home. It's always some small daft habit."
+      },
+      "And one day they'll argue over who does it best. You'll know you've won.",
+      {
+        "say": "Has anyone ever tried to change it?",
+        "yes": "And they were never forgiven, I hope.",
+        "no": "Wise. I wouldn't be the first.",
+        "other": "Some things should stay exactly as they are."
+      },
+      "Good. Some things ought to be the same every time."
+    ]
+  },
+  "family.kid_jealous": {
+    "when": "An older child is jealous of a new baby or a brother or sister, or acts up since the baby came.",
+    "after": [
+      "family.baby_born",
+      "family.kids_fight"
+    ],
+    "feel": -1,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "Ten minutes a day that are only theirs. Door shut, no baby.",
+        "tone": "warm",
+        "why": "They've lost half of you overnight, as they see it. Give them one piece that's all theirs."
+      },
+      {
+        "say": "Used to be the whole show, and now there's a second act. I'd sulk too.",
+        "tone": "dry"
+      },
+      {
+        "say": "A proper job helps. Being needed beats being told to be nice.",
+        "why": "I've had jealous soldiers. Work cured more of it than talk did."
+      },
+      {
+        "say": "Let them say it. \"I don't like it\" is allowed. Hitting isn't.",
+        "tone": "blunt",
+        "why": "If they can say it, they don't have to throw it."
+      },
+      "Tell them what they were like when they were that small. They love that one.",
+      {
+        "say": "What does the older one still get you all to themselves for?",
+        "other": "Keep that, whatever else goes. It's worth more than it looks just now."
+      },
+      {
+        "say": "It passes. One day there'll be giggling behind a door, and you'll worry about that instead.",
+        "tone": "playful"
+      },
+      {
+        "say": "They aren't being bad. They're checking that they still count.",
+        "why": "So answer that, and not the thrown toy. Well, answer the toy as well."
+      },
+      "No hurry with the love. Living under one roof will do for now."
+    ]
+  }
+}

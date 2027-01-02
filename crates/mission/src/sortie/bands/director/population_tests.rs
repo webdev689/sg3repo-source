@@ -68,6 +68,7 @@ fn march(seats: usize, cover: bool, level: i32) -> Run {
         soldiers: Vec::new(),
         worlds: crate::worlds::Worlds::default(),
         cargo: None,
+        minds: Default::default(),
     };
     Run::company(land, operation, &manifest, 7).expect("company")
 }

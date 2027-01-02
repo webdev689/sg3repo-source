@@ -1,0 +1,626 @@
+{
+  "recall.when": {
+    "when": "Asks which day or what time they said something is.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.when",
+    "replies": [
+      {
+        "say": "No day on that one from you. When is it?",
+        "other": "Good. That one stays put now."
+      },
+      "I have nothing with a date on it. Check before you trust me.",
+      {
+        "say": "Say it once more and I will hold on to it.",
+        "why": "A wrong day from me costs you more than asking twice."
+      },
+      {
+        "say": "Not sure, and I would rather not guess at a time.",
+        "why": "Guess wrong and you are standing outside a locked door.",
+        "tone": "dry"
+      },
+      "That got past me. Put it somewhere better than my head.",
+      {
+        "say": "My notes have a gap right there. What did you say?",
+        "other": "Filled in. Ask me again later and see."
+      },
+      "You will have to look that one up. I would be making it up.",
+      {
+        "say": "Honestly, I lost it. Do you have it written down?",
+        "yes": "Then trust the paper over me.",
+        "no": "Write it down now, then. Both of us will sleep better.",
+        "other": "Whatever you have, trust that over me."
+      },
+      {
+        "say": "If you told me, it slid off.",
+        "tone": "dry"
+      },
+      "Better you check than I guess. Days are easy to get wrong."
+    ]
+  },
+  "recall.number": {
+    "when": "Asks how many, how much, how old or how long they said.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.number",
+    "replies": [
+      {
+        "say": "I do not have a number for that. What was it?",
+        "other": "Right. That one I will keep."
+      },
+      "Numbers slide right off me tonight. Tell me again.",
+      {
+        "say": "Could not tell you, and a made up number helps nobody.",
+        "why": "You would catch me out in a second, too."
+      },
+      {
+        "say": "That figure never stuck. Mine would be a guess.",
+        "tone": "dry"
+      },
+      "More than none. Past that I would be guessing.",
+      {
+        "say": "Lost count, if I ever had it. Was it a big one?",
+        "yes": "Then I should have remembered. Say it once more.",
+        "no": "Small ones are the first to go. Say it once more.",
+        "other": "Say it once more and I will mark it down."
+      },
+      "You had it in front of you. I let it go by.",
+      {
+        "say": "Ask me to count my crew and I am fine. Not this.",
+        "tone": "playful"
+      },
+      "Blank on that. Scroll up, it may be there.",
+      "No figure here. I would sooner say so than invent one."
+    ]
+  },
+  "recall.name": {
+    "when": "Asks what somebody or something was called, or who it was they spoke of.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.name",
+    "replies": [
+      {
+        "say": "I do not have the name. Who was it?",
+        "other": "Got it. I will not ask twice."
+      },
+      "That name went past me. Say it again?",
+      {
+        "say": "Names I want to get right, so I will not guess.",
+        "why": "Call somebody by the wrong name once and they never forget."
+      },
+      "Cannot place it. I would hate to call them the wrong thing.",
+      {
+        "say": "It is gone. I remember the rest, just not that.",
+        "tone": "dry"
+      },
+      "You would laugh at my guess, so no guess.",
+      {
+        "say": "Did you tell me that one?",
+        "yes": "Then I missed it, and that is on me. Once more?",
+        "no": "Then I am off the hook. Go on, tell me.",
+        "other": "Either way, tell me now and I will keep it."
+      },
+      "Somebody with a name, and I lost it.",
+      "No name here. That is not like me.",
+      "Sorry, that one did not stick."
+    ]
+  },
+  "recall.who_is": {
+    "when": "Asks the commander to say who somebody they named is.",
+    "after": [
+      "recall",
+      "people",
+      "family"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.who_is",
+    "replies": [
+      {
+        "say": "Somebody of yours, and I lost the thread. Who are they?",
+        "other": "Right. Now I have them straight."
+      },
+      "I have the name and not the rest. Help me out.",
+      {
+        "say": "Too many names, and I would rather ask than mix them up.",
+        "why": "Mixing up two people of yours would be worse than asking."
+      },
+      "You told it fast. Run me through them again.",
+      {
+        "say": "That one I cannot place.",
+        "tone": "blunt"
+      },
+      "Not certain enough to say. Family, or a friend?",
+      "Give me one line on them and I will keep up.",
+      {
+        "say": "My guess would insult one of them.",
+        "tone": "playful"
+      },
+      "Names I have. Who belongs to whom, not so much.",
+      "Lost them somewhere along the way. Start me off again."
+    ]
+  },
+  "recall.where": {
+    "when": "Asks where they said something or somebody is, or where they are going.",
+    "after": [
+      "recall",
+      "home"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.where",
+    "replies": [
+      {
+        "say": "No place from you on that. Where is it?",
+        "other": "Good. Pinned."
+      },
+      "I have the what and not the where.",
+      {
+        "say": "Could be anywhere, as far as I know.",
+        "tone": "dry"
+      },
+      "That part got by me. Say where once more.",
+      {
+        "say": "I will not guess at a place.",
+        "why": "Send somebody to the wrong door once and you learn."
+      },
+      "Somewhere that is not in my notes.",
+      {
+        "say": "Did you say? I may have missed it.",
+        "yes": "Then the fault is mine. Once more, and slowly.",
+        "no": "Then I feel better about it. Where, then?",
+        "other": "Tell me now and it will stay told."
+      },
+      "The map I have has no mark for that one.",
+      "You have me there. I keep better track of planets.",
+      "Lost it. I would rather say so than point the wrong way."
+    ]
+  },
+  "recall.what": {
+    "when": "Asks for some other thing they told earlier: what they lost, gave, forgot, broke or wanted.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.what",
+    "replies": [
+      {
+        "say": "That one got past me. What was it?",
+        "other": "Right. I have it this time."
+      },
+      "I remember you telling it and not what it was.",
+      {
+        "say": "No, it is gone. Not my best work.",
+        "tone": "dry"
+      },
+      "If I guess, we will both regret it.",
+      {
+        "say": "Give me that part again.",
+        "why": "I would rather ask twice than get you wrong once."
+      },
+      "Half of it stuck. Not the half you want.",
+      "My memory has a hole in it exactly that shape.",
+      {
+        "say": "Is this a test?",
+        "yes": "Then I failed it. Tell me and ask again later.",
+        "no": "Good, because I do not have it. Say it once more?",
+        "other": "Either way I do not have it. Say it once more?"
+      },
+      "You said it and I let it slide. Once more, please.",
+      "Nothing I would swear to."
+    ]
+  },
+  "recall.list": {
+    "when": "Asks for the things they listed.",
+    "after": [
+      "recall",
+      "home"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.list",
+    "replies": [
+      {
+        "say": "I did not keep the list. What was on it?",
+        "other": "Good. All of that I can hold."
+      },
+      "Lists need paper. Tell me again and get a pen.",
+      {
+        "say": "I have a piece of it at best, and that is worse than none.",
+        "why": "You would go out with half of it and trust it was whole."
+      },
+      "Gone, the whole lot of it.",
+      {
+        "say": "One thing at a time sticks. A pile of them does not.",
+        "tone": "dry"
+      },
+      "Read it to me again, slower.",
+      "There was a list. That is all I can swear to.",
+      {
+        "say": "Did you write it anywhere?",
+        "yes": "Then go by that. I would leave something out.",
+        "no": "Then give it to me again and write as you go.",
+        "other": "Go by whatever you have. I would leave something out."
+      },
+      "My clerk would have had it. I do not.",
+      "Something would go missing if I tried."
+    ]
+  },
+  "recall.which": {
+    "when": "Asks which one of several they picked, or which was the bigger, cheaper or first.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.which",
+    "replies": [
+      {
+        "say": "I lost track of which. Which was it?",
+        "other": "Good. Settled, as far as I am concerned."
+      },
+      "You went back and forth and I got off somewhere.",
+      {
+        "say": "Not sure you ever landed on one.",
+        "tone": "dry"
+      },
+      "Tell me once more and I will hold you to it.",
+      {
+        "say": "I will not guess. There is a wrong answer.",
+        "why": "Even odds are still bad odds when it is your choice."
+      },
+      "One of them. That is as close as I get.",
+      "My notes say there was a choice and not how it went.",
+      {
+        "say": "Did you decide?",
+        "yes": "Then I missed the moment. Which?",
+        "no": "Then nobody can blame me. Take your time.",
+        "other": "Tell me when it is final and I will keep it."
+      },
+      "Flip it around and pick again. Same result, maybe.",
+      "That one I let slip."
+    ]
+  },
+  "recall.did_i_say": {
+    "when": "Asks whether they have told something yet.",
+    "after": [
+      "recall",
+      "tales"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.did_i_say",
+    "replies": [
+      "Not that I have. Go on.",
+      {
+        "say": "If you did, it went past me. Tell me?",
+        "other": "That is new to me. Glad you said."
+      },
+      "No, and now I want to know.",
+      "I do not think you got to it.",
+      {
+        "say": "You may have started. You did not finish.",
+        "tone": "dry"
+      },
+      "First I hear of it, as far as I know.",
+      {
+        "say": "Tell it anyway. I will stop you if I know it.",
+        "why": "A second telling is usually the better one."
+      },
+      "Nothing I can recall. You have the floor.",
+      "Maybe to somebody else. Not to me.",
+      {
+        "say": "Hard to say. Is it a good one?",
+        "yes": "Then start from the top.",
+        "no": "Tell it badly, then. I have time.",
+        "other": "Start from the top and we will see."
+      }
+    ]
+  },
+  "recall.listening": {
+    "when": "Checks that the commander is listening, or has got what was just said.",
+    "after": [
+      "recall",
+      "tales"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.listening",
+    "replies": [
+      "I was. Ask me something.",
+      {
+        "say": "Every word I could catch. Try me.",
+        "tone": "playful"
+      },
+      "Still here, still listening.",
+      {
+        "say": "Yes. I only go quiet when there is nothing to add.",
+        "why": "Most people talk over the part that matters."
+      },
+      "Most of it. The fast bits, less so.",
+      "Go on, test me.",
+      {
+        "say": "You have my ears, such as they are.",
+        "tone": "dry"
+      },
+      "With you. Keep going.",
+      "Listening is most of this job.",
+      "Right here. Pick any part and ask."
+    ]
+  },
+  "recall.where_were_we": {
+    "when": "Comes back after a break and asks where the talk had got to.",
+    "after": [
+      "bye",
+      "recall"
+    ],
+    "wants": [
+      "heard",
+      "back"
+    ],
+    "by": "recall.where_were_we",
+    "replies": [
+      "You had the floor. Pick any end and pull.",
+      {
+        "say": "Lost my place as well. Start wherever you like.",
+        "tone": "dry"
+      },
+      "Somewhere in the middle, and it was going well.",
+      {
+        "say": "No idea, and I was here the whole time.",
+        "tone": "playful"
+      },
+      "We can start fresh. I will not tell anyone.",
+      "Nowhere that will not keep. Take a breath first.",
+      {
+        "say": "It was your turn, I know that much.",
+        "why": "I had run out of things to say, so it must have been."
+      },
+      "I let the thread go when you stepped out.",
+      "Start from the last thing you remember and I will catch up.",
+      {
+        "say": "Was it important?",
+        "yes": "Then it will come back. Give it a minute.",
+        "no": "Then we lost nothing. What is new?",
+        "other": "It will come back. They do, once you stop looking."
+      }
+    ]
+  },
+  "recall.first": {
+    "when": "Asks what was said first or last, or how it was before they changed it.",
+    "after": [
+      "recall"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.first",
+    "replies": [
+      "The start of this is a blur. Tell me and we compare.",
+      {
+        "say": "I keep the latest version and drop the rest.",
+        "why": "Old plans get people killed. I try to forget them."
+      },
+      "That far back I would be guessing.",
+      {
+        "say": "You have changed it since, and the old one went with it.",
+        "tone": "dry"
+      },
+      "Scroll up. I would like to know as well.",
+      "Before all this? No idea.",
+      {
+        "say": "It was probably a good question.",
+        "tone": "playful"
+      },
+      "Beginnings are not my strong suit.",
+      {
+        "say": "Would you rather have the old one back?",
+        "yes": "Then say it again and it stands.",
+        "no": "Good. What we have now is fine.",
+        "other": "Say it again and we work from there."
+      },
+      "Somewhere near hello. After that I lose it."
+    ]
+  },
+  "recall.pretend": {
+    "when": "Asks what they made out they were, or which of their claims was true.",
+    "after": [
+      "play",
+      "recall"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.pretend",
+    "replies": [
+      {
+        "say": "You were somebody else for a while. Who, I lost.",
+        "tone": "dry"
+      },
+      "I lost track of who you were being.",
+      {
+        "say": "You tell it so straight that I cannot sort it after.",
+        "tone": "playful"
+      },
+      "Remind me of the part and I will play along.",
+      {
+        "say": "Did you ever come clean about it?",
+        "yes": "Then I missed the good bit.",
+        "no": "Then I am still fooled. Well done.",
+        "other": "Then part of me is still fooled."
+      },
+      "Something grand, I hope.",
+      "My notes only have you down as you.",
+      "No idea. You were convincing, though.",
+      {
+        "say": "I prefer the real one.",
+        "why": "The made up ones never ask how I am."
+      },
+      "Whoever it was, they talked like you."
+    ]
+  },
+  "recall.mine": {
+    "when": "Asks what the commander said earlier.",
+    "after": [
+      "recall",
+      "short",
+      "self"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.mine",
+    "replies": [
+      "I would only be quoting myself badly.",
+      {
+        "say": "It sounded better the first time.",
+        "tone": "playful"
+      },
+      "Scroll up. I stand by it, whatever it was.",
+      {
+        "say": "I do not keep my own lines.",
+        "why": "If I did, I would start believing them."
+      },
+      "Ask me the question again and see if I agree with myself.",
+      {
+        "say": "Nothing worth carving into the hull.",
+        "tone": "dry"
+      },
+      "That one left my head as soon as I said it.",
+      {
+        "say": "Was it any good?",
+        "yes": "Then I meant every word.",
+        "no": "Then somebody else said it.",
+        "other": "Then let it stand as it was."
+      },
+      "Hold on to your version. Mine is gone.",
+      "Lost it. Ask me fresh and you get a fresh answer."
+    ]
+  },
+  "recall.same": {
+    "when": "Asks whether the commander's answer is the one they gave before.",
+    "after": [
+      "self",
+      "recall"
+    ],
+    "wants": [
+      "blame",
+      "heard"
+    ],
+    "by": "recall.same",
+    "replies": [
+      "I would have to check. I may have changed my mind.",
+      {
+        "say": "Hold me to the last one.",
+        "why": "It is the one I thought about longest."
+      },
+      "If it moved, I moved it on purpose. Mostly.",
+      {
+        "say": "Caught, possibly.",
+        "tone": "playful"
+      },
+      "Two answers would not surprise me. I was thinking aloud.",
+      {
+        "say": "Could be. The question may have changed too.",
+        "tone": "dry"
+      },
+      "Ask me a third time and we take the majority.",
+      "Not sure. Go by what I said just now.",
+      "My story should not move about. I will watch it.",
+      "You keep better track of me than I do."
+    ]
+  },
+  "recall.why": {
+    "when": "Asks for the reason they gave for something.",
+    "after": [
+      "recall",
+      "short"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.why",
+    "replies": [
+      {
+        "say": "You had a reason. I did not keep it.",
+        "tone": "dry"
+      },
+      "I have what happened and not why.",
+      {
+        "say": "Was it a good reason?",
+        "yes": "Then it still holds, whatever it was.",
+        "no": "Then maybe you can change your mind.",
+        "other": "Then I would not lean on it too hard."
+      },
+      "The why got lost on the way here.",
+      {
+        "say": "I could make one up, and it would be wrong.",
+        "why": "Your reasons are yours. Mine would only sound like them."
+      },
+      "Tell me again. Reasons are the part worth keeping.",
+      "No reason from you that I can find.",
+      "That part went by too quick.",
+      "You would know better than me.",
+      "Something set it off. I missed what."
+    ]
+  },
+  "recall.say_back": {
+    "when": "Tells the commander to repeat what was agreed or told, to check it.",
+    "after": [
+      "recall"
+    ],
+    "wants": [
+      "heard"
+    ],
+    "by": "recall.say_back",
+    "replies": [
+      {
+        "say": "I would get a piece of it wrong. Once more, slower?",
+        "other": "Better. Now I have it."
+      },
+      "Give it to me again in one line and I will.",
+      {
+        "say": "Half of it I have. Half is worse than none.",
+        "why": "Half an order is how people end up at the wrong door."
+      },
+      "Not word for word, and close does not count.",
+      {
+        "say": "You first. Then me.",
+        "tone": "playful"
+      },
+      "Short version, please. I will repeat that one.",
+      "I lost the middle of it.",
+      "Run it past me once more, then I will say it back.",
+      {
+        "say": "Honestly, no. I let it go by.",
+        "tone": "blunt"
+      },
+      "I had the start of it and then it got away."
+    ]
+  }
+}

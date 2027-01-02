@@ -23,14 +23,15 @@ fn mean(all: &[f64]) -> f64 {
 fn absences(known: usize) -> (usize, f64) {
     let mut mind = Mind::default();
     for _ in 0..known {
-        mind.learn(&PLAIN, 0, &[20], 1, &[0., 0., 1.]);
+        mind.see(&PLAIN, &[20], 1, &[0., 0., 1.]);
     }
+    let missed = mind.clone().learn(&PLAIN, 0, &[20], 1, &[0.; KINDS]).turn;
     let mut times = 0;
     while mind.expect(&PLAIN, &[20], 1).worth[KIN] > 0.5 {
-        mind.learn(&PLAIN, 0, &[20], 1, &[0.; KINDS]);
+        mind.see(&PLAIN, &[20], 1, &[0.; KINDS]);
         times += 1;
     }
-    (times, mind.mood())
+    (times, missed)
 }
 
 #[test]
@@ -91,10 +92,11 @@ fn it_tries_the_unknown_when_calm_and_keeps_to_what_it_knows_when_afraid() {
         mind.learn(&PLAIN, 0, &[2], 1, &[0.9, 0.9, 0.]);
         mind.learn(&PLAIN, 0, &[2], 2, &[0.95, 0.9, 0.]);
     }
-    let act = |cues: &[u16], may: &[u16]| mind.choose(&PLAIN, cues, may, None).map(|choice| choice.act);
+    let free = |may: &[u16]| may.iter().map(|&act| (act, 0.)).collect::<Vec<_>>();
+    let act = |cues: &[u16], may: &[u16]| mind.choose(&PLAIN, cues, &free(may)).map(|choice| choice.act);
     assert_eq!(act(&[1], &[1, 3]), Some(3), "calm: the thing it has never done");
     assert_eq!(act(&[2], &[1, 2]), Some(1), "afraid: the lesser harm");
-    assert_eq!(mind.choose(&PLAIN, &[1], &[], None), None);
+    assert_eq!(mind.choose(&PLAIN, &[1], &[]), None);
 }
 
 /// Something pays only when two things are so at once, or neither. No single cue says so.
@@ -148,12 +150,62 @@ fn a_friend_who_fails_it_once_is_a_greater_blow_than_a_stranger() {
     assert!(friend.turn < stranger.turn, "{stranger:?} {friend:?}");
 }
 
+/// Two it has known for long: one always came when it was down, and the other now and then. Both fail it today.
+#[test]
+fn trust_that_was_never_broken_breaks_at_once_and_has_to_be_won_back() {
+    let (mut mind, mut dice) = (Mind::default(), Dice(13));
+    let (true_one, other) = (20_u16, 21_u16);
+    let trust = |mind: &Mind, who: u16| mind.expect(&PLAIN, &[who], 1);
+    let day = |mind: &mut Mind, who: u16, comes: bool| {
+        mind.learn(&PLAIN, 0, &[who], 1, &[0., f64::from(u8::from(comes)), 0.]);
+    };
+    for _ in 0..40 {
+        day(&mut mind, true_one, true);
+        day(&mut mind, other, dice.next() < 0.5);
+        mind.rest(&PLAIN);
+    }
+    let (sure, never) = (trust(&mind, true_one), trust(&mind, other));
+    assert!(sure.worth[GAIN] > 0.95 && (0.3..0.7).contains(&never.worth[GAIN]), "{sure:?} {never:?}");
+    assert!(sure.usual < 0.03 && never.usual > 0.1, "it can read one of them, and never the other: {sure:?} {never:?}");
+    let nights = |mind: &mut Mind| (0..3).for_each(|_| mind.rest(&PLAIN));
+    let (mut left, mut shrugs) = (mind.clone(), mind.clone());
+    day(&mut left, true_one, false);
+    let at_once = trust(&left, true_one);
+    assert!(at_once.worth[GAIN] < 0.5 && at_once.usual > 0.1, "it no longer knows what to make of them: {at_once:?}");
+    nights(&mut left);
+    day(&mut shrugs, other, false);
+    nights(&mut shrugs);
+    let lost = [sure.worth[GAIN] - trust(&left, true_one).worth[GAIN], {
+        never.worth[GAIN] - trust(&shrugs, other).worth[GAIN]
+    }];
+    assert!(lost[0] > 0.3 && lost[0] > 4. * lost[1], "what it lost in each: {lost:?}");
+    let mut again = 0;
+    while trust(&left, true_one).worth[GAIN] < 0.9 {
+        day(&mut left, true_one, true);
+        again += 1;
+    }
+    assert!((8..40).contains(&again), "and won back with {again} times more");
+}
+
+#[test]
+fn what_it_was_sure_of_goes_soft_with_the_nights_and_what_it_expects_stays() {
+    let mut mind = Mind::default();
+    for _ in 0..20_000 {
+        mind.see(&PLAIN, &[1], 1, &[0., 0.2, 0.]);
+    }
+    let sure = mind.expect(&PLAIN, &[1], 1);
+    (0..300).for_each(|_| mind.rest(&PLAIN));
+    let soft = mind.expect(&PLAIN, &[1], 1);
+    assert!(soft.doubt > 5. * sure.doubt && soft.doubt < 0.0021, "{sure:?} {soft:?}");
+    assert_eq!(soft.worth, sure.worth);
+}
+
 /// Nobody tells it that they are gone.
 #[test]
 fn it_goes_on_expecting_someone_who_is_gone_and_longer_the_longer_it_knew_them() {
     let (brief, long) = (absences(3), absences(200));
     assert!(long.0 >= brief.0 + 3, "{brief:?} {long:?}");
-    assert!(long.1 < 0., "and it is the sadder for it");
+    assert!(long.1 < brief.1 && brief.1 < 0., "and it is the sadder for it: {brief:?} {long:?}");
 }
 
 #[test]
@@ -201,7 +253,7 @@ fn it_says_why() {
         mind.learn(&PLAIN, 0, &[1, 2], 1, &[0.9, 0.1, 0.]);
         mind.learn(&PLAIN, 0, &[1, 2], 2, &[0., 0.1, 0.]);
     }
-    let choice = mind.choose(&PLAIN, &[1, 2], &[1, 2], None).expect("it may do something");
+    let choice = mind.choose(&PLAIN, &[1, 2], &[(1, 0.), (2, 0.)]).expect("it may do something");
     assert_eq!((choice.act, choice.over.map(|(act, _)| act)), (2, Some(1)));
     let why = mind.why(&PLAIN, &[1, 2], 2, Some(1));
     assert_eq!(why[0].0, 2, "what made the other bad: {why:?}");
@@ -235,6 +287,26 @@ fn a_mind_has_its_bounds_and_is_written_down_and_read_back_whole() {
     assert_eq!(Mind::read(&(text + "1.")), None);
     let lessons = Mind::read(&mind.write_lessons()).expect("its lessons alone");
     assert!(lessons.scenes().is_empty() && lessons.links().len() == mind.links().len());
+}
+
+/// Whatever it is fed: one act and endless cues, endless acts, a scene too full to keep whole, and one pair for ever.
+#[test]
+fn no_life_makes_a_mind_that_cannot_be_read_back() {
+    let (mut one, mut many, mut same, mut dice) = (Mind::default(), Mind::default(), Mind::default(), Dice(4));
+    for turn in 0..1500_u16 {
+        let came = [dice.next(), dice.next(), 0.];
+        let crowd: Vec<u16> = (1..46).map(|n| (turn.wrapping_mul(7) + n * 31) % 3000 + 1).collect();
+        one.learn(&PLAIN, 0, &crowd, 1, &came);
+        many.learn(&PLAIN, 0, &[turn % 9 + 1], turn % 600 + 1, &came);
+    }
+    for _ in 0..30_000 {
+        same.learn(&PLAIN, 0, &[1, 2], 1, &[dice.next(), 0., 0.]);
+    }
+    for mind in [&one, &many, &same] {
+        assert!(mind.links().len() <= MOST_LINKS, "{}", mind.links().len());
+        let read = Mind::read(&mind.write()).expect("what it wrote it can read");
+        assert_eq!(read.write(), mind.write());
+    }
 }
 
 #[test]
@@ -274,4 +346,78 @@ fn a_person_stands_for_a_seat_and_back_again() {
     assert!((here.worth[HARM] - there.worth[HARM]).abs() < 1e-12);
     away.rename(|cue| if cue == 95 { None } else { Some(cue) });
     assert!(!away.links().iter().any(|link| link.cue == 95), "and whoever has no seat is left behind");
+}
+
+/// What a person is called at home: that they are about, and that they lie there.
+const fn called(person: u16) -> [u16; 2] {
+    [PEOPLE + person * 3, PEOPLE + person * 3 + 2]
+}
+
+#[test]
+fn it_goes_with_whom_it_knows_there_and_comes_home_to_everybody() {
+    let mut mind = Mind::default();
+    let ([ada, ada_down], [bo, _]) = (called(7), called(9000));
+    for _ in 0..40 {
+        mind.learn(&PLAIN, 5, &[3, ada], 2, &[0., 0.5, 0.]);
+        mind.learn(&PLAIN, 6, &[3, bo], 2, &[0.5, 0., 0.]);
+        mind.learn(&PLAIN, 7, &[ada_down], 8, &[0., 0., 1.]);
+    }
+    let before = mind.clone();
+    let party = Party { seats: [None, None, Some(7), Some(12)], gone: [None; MISSED] };
+    let sent = mind.sent(&party);
+    assert!(sent.scenes().is_empty() && sent.links().iter().all(|link| link.cue < PEOPLE), "only seats: {sent:?}");
+    assert_eq!(sent.expect(&PLAIN, &[3, WHO + 2], 2).worth, mind.expect(&PLAIN, &[3, ada], 2).worth);
+    assert!(sent.knows(LIES + 2) && !sent.knows(WHO + 3));
+    // Nothing happened there, so nothing is different at home.
+    mind.bring(sent.clone(), &PLAIN, 90, &party);
+    assert_eq!(mind.write_lessons(), before.write_lessons());
+    assert_eq!(mind.scenes().len(), before.scenes().len());
+
+    let mut away = Mind::read(&sent.write()).expect("what it was sent with");
+    for _ in 0..40 {
+        away.learn(&PLAIN, 3, &[3, WHO + 2], 2, &[1., 0., 0.]);
+        away.learn(&PLAIN, 4, &[WHO + 3], 32, &[0., 1., 0.]);
+    }
+    mind.bring(away, &PLAIN, 90, &party);
+    let harm = |mind: &Mind, who: u16| mind.expect(&PLAIN, &[3, who], 2).worth[HARM];
+    assert!(harm(&mind, ada) > harm(&before, ada) + 0.5, "whom it went with");
+    assert!(mind.knows(called(12)[0]), "and whom it met there");
+    let of_bo = |mind: &Mind| mind.links().iter().find(|link| link.cue == bo).copied();
+    assert_eq!(of_bo(&mind), of_bo(&before), "and whoever was not there");
+    assert!(mind.scenes().iter().any(|scene| scene.when == 90 && scene.cues.contains(&ada)));
+    assert!(mind.scenes().iter().any(|scene| scene.when == 6 && scene.cues.contains(&bo)));
+    assert!(Mind::read(&mind.write()).is_some());
+}
+
+/// Whatever a life left, and whoever it goes with, what comes home can be written down, and what stayed is still there.
+#[test]
+fn nothing_it_holds_of_who_stayed_behind_is_lost_while_there_is_room() {
+    let mut dice = Dice(33);
+    for _ in 0..20 {
+        let mut mind = Mind::default();
+        for when in 0..900 {
+            let mut cues: Vec<u16> = (1..12).filter(|_| dice.next() < 0.2).collect();
+            cues.push(called((dice.next() * 5.) as u16)[0]);
+            let came = core::array::from_fn(|_| dice.next() * 2. - 1. + f64::from(u8::from(cues.len() > 3)));
+            mind.learn(&PLAIN, when, &cues, 1 + (dice.next() * 4.) as u16, &came);
+        }
+        let party = Party { seats: [Some(0), None, Some(3), None], gone: [Some(1), None] };
+        let mut away = mind.sent(&party);
+        for when in 0..200 {
+            let cues = [1 + (dice.next() * 10.) as u16, WHO + 2 * (dice.next() * 2.) as u16];
+            away.learn(&PLAIN, when, &cues, 1 + (dice.next() * 4.) as u16, &[dice.next(), dice.next(), 0.]);
+        }
+        let before = mind.clone();
+        mind.bring(Mind::read(&away.write()).expect("a whole mind"), &PLAIN, 1000, &party);
+        for person in [1, 2, 4] {
+            let [who, _] = called(person);
+            for act in 1..5 {
+                let says = |mind: &Mind| {
+                    mind.links().iter().find(|link| (link.act, link.cue) == (act, who)).map(|link| link.worth)
+                };
+                assert_eq!(says(&mind), says(&before), "{person} {act}");
+            }
+        }
+        assert_eq!(Mind::read(&mind.write()).expect("a whole mind").write(), mind.write());
+    }
 }

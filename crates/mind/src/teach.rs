@@ -19,8 +19,19 @@ impl Mind {
         }
     }
 
+    /// Makes one that is born a little unlike everybody else: whatever it holds is nudged by about as much as it is
+    /// unsure of it. `draw` gives a number around nought, of a size around one.
+    pub fn stir(&mut self, mut draw: impl FnMut() -> f64) {
+        for link in &mut self.links {
+            let most = roots::sqrt(link.doubt);
+            for worth in &mut link.worth {
+                *worth += most * draw();
+            }
+        }
+    }
+
     /// The other's own number for an idea of this mind's, which it takes up if it has room.
-    fn hand_idea(&self, other: &mut Self, act: u16, pair: [u16; 2]) -> Option<u16> {
+    pub(crate) fn hand_idea(&self, other: &mut Self, act: u16, pair: [u16; 2]) -> Option<u16> {
         let mut theirs = [0; 2];
         for (own, cue) in theirs.iter_mut().zip(pair) {
             *own = match cue.checked_sub(IDEAS) {
@@ -32,15 +43,34 @@ impl Mind {
             };
         }
         theirs.sort_unstable();
-        let same = |idea: &crate::Idea| idea.act == act && idea.pair == theirs;
-        if let Some(at) = other.ideas.iter().position(same) {
-            return Some(IDEAS + at as u16);
+        other.idea_of(act, theirs).or_else(|| {
+            if other.ideas.len() >= MOST_IDEAS {
+                return None;
+            }
+            other.ideas.push(crate::Idea { act, pair: theirs });
+            Some(IDEAS + (other.ideas.len() - 1) as u16)
+        })
+    }
+
+    /// The other's own number for an idea of this mind's, if it has it.
+    pub(crate) fn same_idea(&self, other: &Self, act: u16, pair: [u16; 2]) -> Option<u16> {
+        let mut theirs = [0; 2];
+        for (own, cue) in theirs.iter_mut().zip(pair) {
+            *own = match cue.checked_sub(IDEAS) {
+                None => cue,
+                Some(at) => {
+                    let idea = self.ideas.get(usize::from(at))?;
+                    self.same_idea(other, idea.act, idea.pair)?
+                }
+            };
         }
-        if other.ideas.len() >= MOST_IDEAS {
-            return None;
-        }
-        other.ideas.push(crate::Idea { act, pair: theirs });
-        Some(IDEAS + (other.ideas.len() - 1) as u16)
+        theirs.sort_unstable();
+        other.idea_of(act, theirs)
+    }
+
+    fn idea_of(&self, act: u16, pair: [u16; 2]) -> Option<u16> {
+        let at = self.ideas.iter().position(|idea| idea.act == act && idea.pair == pair)?;
+        Some(IDEAS + at as u16)
     }
 
     fn hear(&mut self, nature: &Nature, told: Link, trust: f64) {
@@ -70,7 +100,7 @@ impl Mind {
         let mut at = self.ideas.len();
         while at > 0 {
             at -= 1;
-            if self.stands_on(at, cue) {
+            if self.rests_on(at, &|half| half == cue) {
                 self.drop_idea(at);
             }
         }
@@ -79,17 +109,10 @@ impl Mind {
         self.scenes.retain(|scene| !scene.cues.contains(&cue));
     }
 
-    fn stands_on(&self, at: usize, cue: u16) -> bool {
-        self.ideas[at]
-            .pair
-            .iter()
-            .any(|&half| half == cue || half.checked_sub(IDEAS).is_some_and(|at| self.stands_on(usize::from(at), cue)))
-    }
-
     /// Calls cues by other names, as where a person stands for a seat on one mission. What `name` has none for goes.
     pub fn rename(&mut self, name: impl Fn(u16) -> Option<u16>) {
         let told = |cue: u16| if cue >= IDEAS { Some(cue) } else { name(cue) };
-        let lost: Vec<u16> = self
+        let mut lost: Vec<u16> = self
             .links
             .iter()
             .map(|link| link.cue)
@@ -98,6 +121,8 @@ impl Mind {
             .chain(self.scenes.iter().flat_map(|scene| scene.cues.iter().copied()))
             .filter(|&cue| told(cue).is_none())
             .collect();
+        lost.sort_unstable();
+        lost.dedup();
         for cue in lost {
             self.forget(cue);
         }

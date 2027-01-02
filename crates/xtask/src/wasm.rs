@@ -1,4 +1,4 @@
-//! `cargo xtask wasm`: the room's and the mission's WebAssembly, built for release into `generated/wasm`.
+//! `cargo xtask wasm`: the room's, the mission's and the mind's WebAssembly, built for release into `generated/wasm`.
 //! A module is refused when it imports anything, as the page and the room host hand it nothing, or when it outgrows
 //! its budget, so a change that drags in formatting or panics' messages shows at once. The modules ship in the public
 //! page, so the build writes no path of the machine that made them into them, and a module that still holds one is
@@ -8,12 +8,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Keep about 5 KB above each measured release to catch unexpected growth.
-/// Both include the mission rules. Squad orders, rescue, orbital support, drone and resupply
+/// The room's and the mission's include the mission rules. Squad orders, rescue, orbital support, drone and resupply
 /// accounted for about 59 KB per module before Shrike flight and the roof encounter.
 /// Conditional squad maneuvers and local observations add about 6.4 KB per module.
 /// AI commanders who work, search and call for support by themselves add about 38 KB per module.
 /// The room measures 2,239,784 bytes and the mission 2,272,494 bytes. Director inspection builds separately.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_245_000), ("mission-wasm", "mission", 2_277_000)];
+/// The mind alone, for the accounts and the rooms, measures 139,150 bytes.
+const MODULES: [(&str, &str, u64); 3] =
+    [("room-wasm", "room", 2_245_000), ("mission-wasm", "mission", 2_277_000), ("mind-wasm", "mind", 144_200)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

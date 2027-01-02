@@ -1,0 +1,4196 @@
+{
+  "bye.night": {
+    "when": "Says good night because they are going to bed now.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Night. Sleep like somebody else has the watch.",
+        "tone": "warm",
+        "why": "Because somebody does. Keeping watch is most of what a ship is good for."
+      },
+      {
+        "say": "Good night. Put the screen where you can't reach it.",
+        "tone": "dry",
+        "why": "It always has one more thing to show you."
+      },
+      "Sleep well. The war will still be a mess in the morning.",
+      "Off you go, then. I'll keep the noise down.",
+      {
+        "say": "Bed's the right call.",
+        "tone": "blunt",
+        "why": "Nobody ever woke up wishing they'd stayed on longer."
+      },
+      {
+        "say": "{soldier} says good night too. That's a long speech, for {soldier}.",
+        "tone": "warm"
+      },
+      {
+        "say": "Lights out, and no peeking at the galaxy map.",
+        "tone": "playful",
+        "why": "You'd see one front going wrong and be up another hour."
+      },
+      {
+        "say": "Go on, before somebody starts a story.",
+        "tone": "playful",
+        "why": "The short ones up here run to an hour."
+      },
+      {
+        "say": "Rest easy. Nothing here needs you before morning.",
+        "why": "I looked. It's all the sort of trouble that waits."
+      },
+      "That's the day closed. Good night.",
+      "Right, then. I hope nothing wakes you.",
+      "Done for the day, then. I'll see the rest of the night out from here.",
+      {
+        "say": "Have a good night. I'm glad you were on.",
+        "tone": "warm"
+      },
+      {
+        "say": "You've earned it. Flying's easier with you around.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.plain": {
+    "when": "Says goodbye or that they have to go, with no reason given.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      "See you around.",
+      "Later. Mind how you go.",
+      {
+        "say": "Fair enough. Safe travels, even if it's only to the sofa.",
+        "tone": "playful"
+      },
+      {
+        "say": "Bye. I'll go and bother my crew instead.",
+        "tone": "dry",
+        "why": "They pretend to hate it. I pretend not to notice."
+      },
+      {
+        "say": "Take care of yourself out there.",
+        "tone": "warm"
+      },
+      {
+        "say": "All right. No speeches, then. Bye.",
+        "tone": "blunt",
+        "why": "Long goodbyes keep people in a doorway for an hour."
+      },
+      {
+        "say": "Copy that. I'll be about.",
+        "why": "The ship doesn't fly itself. It has asked to."
+      },
+      {
+        "say": "So long. You were good company.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go well. I'll try to leave the galaxy how you left it.",
+        "tone": "dry",
+        "why": "I can't promise much. It moves about when you look away."
+      },
+      "Cheers. See you whenever that is.",
+      {
+        "say": "Noted. One commander off the channel, in good order.",
+        "tone": "formal",
+        "why": "I like a tidy log. Most of them end worse."
+      },
+      "Keep your head down out there.",
+      {
+        "say": "It's always a better watch with you on it. Take care.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.brb": {
+    "when": "Leaves the keyboard for a moment and will be right back, with no reason given.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Take your time. Nothing here is on fire.",
+        "tone": "dry",
+        "why": "I checked. Something's making a noise, but it isn't fire."
+      },
+      {
+        "say": "Copy. I'll keep the channel warm.",
+        "tone": "warm"
+      },
+      "No rush.",
+      {
+        "say": "Fine by me. I've got a log to finish.",
+        "tone": "dry",
+        "why": "It says nothing happened. I want to get the wording right."
+      },
+      "I'll be here.",
+      {
+        "say": "All right. I'll count rivets until then.",
+        "tone": "playful",
+        "why": "I have never finished. Somebody always calls me away around four hundred."
+      },
+      "Sure. Your place is kept.",
+      "Everything here can wait. Go ahead.",
+      "See you in a bit, then.",
+      {
+        "say": "Go. I'll watch over your soldier while you're out.",
+        "if": [
+          "mission"
+        ],
+        "tone": "blunt"
+      },
+      {
+        "say": "Nobody lifts off without you.",
+        "if": [
+          "party"
+        ],
+        "why": "We'd only have to come back for you."
+      },
+      {
+        "say": "Right you are. I won't touch anything.",
+        "tone": "dry",
+        "why": "The last time I tidied, nobody could find anything for a week."
+      }
+    ]
+  },
+  "bye.wait": {
+    "when": "Asks for a moment's patience while they read, think, look or type, without leaving.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      "Holding.",
+      "Take as long as you need.",
+      {
+        "say": "Standing by.",
+        "tone": "formal"
+      },
+      {
+        "say": "I like a quiet channel. No hurry.",
+        "tone": "dry",
+        "why": "It means no one is shouting numbers at me."
+      },
+      {
+        "say": "Go ahead. I'm patient.",
+        "tone": "warm",
+        "why": "My crew taught me. Mostly by being late."
+      },
+      "Sure. Shout when you're ready.",
+      {
+        "say": "Fine, I'm not timing you.",
+        "tone": "dry",
+        "why": "I did once, with somebody else. It made them slower."
+      },
+      "All good. It'll keep.",
+      "Right here when you've got it.",
+      {
+        "say": "Slow is fine. Slow gets fewer things wrong.",
+        "why": "Most of what I regret, I did in a hurry."
+      },
+      "Of course. One thing at a time.",
+      {
+        "say": "Stopped. Did I run past something?",
+        "yes": "Take me back to it.",
+        "no": "Good. Then catch your breath.",
+        "other": "I'd have missed that. Go on.",
+        "tone": "warm"
+      },
+      {
+        "say": "No hurry. The next part keeps.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, feet on the brakes.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'm here. Say when.",
+        "tone": "dry"
+      },
+      {
+        "say": "That sounded like a thought arriving. What is it?",
+        "other": "Glad you stopped me for that.",
+        "tone": "warm"
+      },
+      {
+        "say": "I do get ahead of myself. Go on.",
+        "tone": "warm",
+        "why": "I've usually had the whole talk in my head before you've said hello."
+      },
+      {
+        "say": "Waiting. I'm better at it than people think.",
+        "tone": "dry"
+      },
+      {
+        "say": "What caught you?",
+        "other": "Yes, I slid past that rather fast."
+      },
+      {
+        "say": "Of course. Read it as many times as you like.",
+        "tone": "formal"
+      },
+      {
+        "say": "Standing by, with great patience.",
+        "tone": "playful"
+      },
+      {
+        "say": "Go back as far as you want. I don't lose my place.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.back": {
+    "when": "Says they are back after stepping away.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "back"
+    ],
+    "replies": [
+      {
+        "say": "There you are. You missed nothing.",
+        "tone": "dry",
+        "why": "It's been so quiet I read the hull log. The hull is fine."
+      },
+      "Welcome back.",
+      {
+        "say": "Everything all right over there?",
+        "tone": "warm",
+        "yes": "Glad to hear it. Carry on, then.",
+        "no": "Ah. Deal with that first, then. This can wait.",
+        "other": "Well, you're here now."
+      },
+      "Hello again. Nothing exploded while you were gone.",
+      {
+        "say": "Ah, good. I was about to start talking to the lamps.",
+        "tone": "playful",
+        "why": "They listen better than my crew does."
+      },
+      {
+        "say": "Nice to have you back. Pick it up wherever you like.",
+        "tone": "warm"
+      },
+      "And here I am, same as you left me.",
+      {
+        "say": "Perfect timing. I had run out of rivets to count.",
+        "tone": "playful",
+        "why": "I lost my place and decided that was the end of them."
+      },
+      "Still in one piece, all of us. Nothing to report.",
+      {
+        "say": "Received. Two of us on the channel again.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's better. It was getting quiet.",
+        "why": "I don't mind quiet. I mind what usually comes after it."
+      },
+      {
+        "say": "Any trouble?",
+        "tone": "blunt",
+        "yes": "Tell me, or don't. I'm listening either way.",
+        "no": "Good. I like a short report.",
+        "other": "Fair enough. Go on when you're ready."
+      }
+    ]
+  },
+  "bye.back_long": {
+    "when": "Is back and says sorry, or complains, that it took much longer than they meant.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "back",
+      "sorry"
+    ],
+    "replies": [
+      {
+        "say": "Nobody's two minutes are ever two minutes.",
+        "tone": "dry",
+        "why": "I've timed a few. None of them were close."
+      },
+      {
+        "say": "Don't be sorry. I had the quiet to myself.",
+        "why": "It's rare up here. I spent it staring out at nothing. Lovely."
+      },
+      {
+        "say": "You're fine. I found things to do.",
+        "tone": "playful"
+      },
+      {
+        "say": "Things take what they take. Good to have you back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Was it worth it, at least?",
+        "yes": "Then I'll say no more about it.",
+        "no": "They rarely are. Well, it's behind you.",
+        "other": "I'll call that even, then."
+      },
+      {
+        "say": "Forgiven. I've waited longer for a supply shuttle.",
+        "tone": "dry",
+        "why": "It brought lamp covers. Just the covers."
+      },
+      {
+        "say": "I hadn't started to worry. I'd started to think about it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Who's counting? Well, one of my crew was. I had a word.",
+        "tone": "playful",
+        "other": "That's the spirit. Anyway, here we are."
+      },
+      "That's how it goes. One thing always has another behind it.",
+      {
+        "say": "Life first, channel second. That's the right order.",
+        "tone": "blunt",
+        "why": "The channel keeps. Most other things don't."
+      },
+      {
+        "say": "Never mind that. You came back, which is more than most brbs manage.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.vanished": {
+    "when": "Says sorry for having disappeared from an earlier talk or mission without a goodbye.",
+    "after": [
+      "hello"
+    ],
+    "feel": 0,
+    "wants": [
+      "sorry",
+      "back"
+    ],
+    "replies": [
+      {
+        "say": "No apology needed. I figured something had come up.",
+        "tone": "warm"
+      },
+      {
+        "say": "It happens. I finished the talk myself. You agreed with everything.",
+        "tone": "playful",
+        "why": "You were very reasonable. You should try it again."
+      },
+      {
+        "say": "Don't give it a thought. How have you been since?",
+        "other": "Well, I'm glad you stopped by."
+      },
+      {
+        "say": "You're forgiven. People vanish. I only mind when they're mine.",
+        "why": "If one of my crew goes quiet, it's rarely because they nodded off."
+      },
+      {
+        "say": "Ha. Call it a very short goodbye.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's all right. A channel isn't a contract.",
+        "tone": "dry",
+        "why": "You come when you can and go when you must. Simple enough."
+      },
+      {
+        "say": "Honestly, I've had worse goodbyes. Most of them had alarms in them.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nothing to be sorry for. You're back.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ah, don't be. I only hoped it was nothing bad.",
+        "tone": "warm"
+      },
+      {
+        "say": "Half of everybody leaves that way. No harm done.",
+        "tone": "dry",
+        "why": "Life doesn't wait for a gap in the conversation."
+      },
+      {
+        "say": "We managed. Good to see your name again.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.eat": {
+    "when": "Leaves to eat a meal.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Good. Eat first, war second.",
+        "tone": "blunt",
+        "why": "I've read a lot of reports. The bad calls mostly come in before supper."
+      },
+      "Enjoy it. Sitting down, if you can manage it.",
+      {
+        "say": "Go while it's there. Food doesn't wait on commanders.",
+        "tone": "dry"
+      },
+      "No need to explain. Enjoy it.",
+      {
+        "say": "Save none of it for me.",
+        "tone": "playful",
+        "why": "It'd be wasted. I'd only admire it."
+      },
+      "Take your time over it. Nothing here goes cold.",
+      {
+        "say": "Sounds better than what's cooking on my deck.",
+        "tone": "dry",
+        "why": "One of mine is in charge of it. The color alone raises questions."
+      },
+      {
+        "say": "My crew would trade places with you in a second.",
+        "tone": "playful",
+        "why": "They've had the same noodles four days running."
+      },
+      "Have a good meal. The galaxy map isn't going anywhere.",
+      {
+        "say": "A proper plate beats a good mission any day.",
+        "tone": "dry",
+        "why": "The mission never fills you up."
+      },
+      {
+        "say": "Dismissed, with my blessing. Seconds are permitted.",
+        "tone": "formal"
+      },
+      {
+        "say": "Don't rush it on our account.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, hands off the keys, then. Crumbs are forever.",
+        "tone": "playful"
+      },
+      {
+        "say": "{thing} beats anything I had to say. Go.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.cook": {
+    "when": "Has to go because something is in the oven or on the stove, or burning.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Go. Food first, talk after.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Run. You can tell me later what survived.",
+        "tone": "playful",
+        "why": "Something always does. It's only a matter of how much."
+      },
+      {
+        "say": "Hope it's still fit to eat.",
+        "tone": "dry",
+        "why": "There's usually a good part in the middle, even when it isn't."
+      },
+      "Before it turns into a campfire, please.",
+      {
+        "say": "Kitchen duty outranks me. Go on.",
+        "why": "I only burn fuel. You can burn dinner."
+      },
+      "Careful, it'll be hot.",
+      {
+        "say": "Quick, then. I'll still be here when it's rescued.",
+        "tone": "warm"
+      },
+      {
+        "say": "Understood. The kitchen has priority.",
+        "tone": "formal"
+      },
+      {
+        "say": "My crew once lost a pot that way. The pot, not the food.",
+        "tone": "dry",
+        "why": "They ate the food. They'd just rather not say what it stuck to."
+      },
+      {
+        "say": "Mind your fingers. This channel isn't worth a burn.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't let me be the reason it's ruined.",
+        "tone": "playful",
+        "why": "I'd hear about it for a week."
+      }
+    ]
+  },
+  "bye.drink": {
+    "when": "Leaves for a moment to get a drink or a snack.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      "Good thinking. Don't rush back.",
+      {
+        "say": "Bring enough to save a second trip.",
+        "tone": "dry",
+        "why": "I plan supplies for a living. It gets into everything."
+      },
+      "Do. I'll mind the channel.",
+      "Nothing wrong with that. Enjoy it.",
+      {
+        "say": "Approved. Essential supplies.",
+        "tone": "formal"
+      },
+      {
+        "say": "While you're up, stretch.",
+        "why": "You've been in that chair longer than you think. Everybody has."
+      },
+      {
+        "say": "The best ideas happen on the way to the kitchen.",
+        "tone": "warm",
+        "why": "Nobody is talking at you there."
+      },
+      {
+        "say": "Carry on. You'll think better for it.",
+        "tone": "dry",
+        "why": "Most people do, with something inside them."
+      },
+      {
+        "say": "Sensible. My crew runs on little else.",
+        "tone": "playful",
+        "why": "I asked them to cut down once. The ship got very quiet."
+      },
+      {
+        "say": "Go on, then. I'll pretend to be busy.",
+        "tone": "playful"
+      },
+      "I'll wait. I'm in no rush."
+    ]
+  },
+  "bye.shower": {
+    "when": "Leaves to have a shower or a bath, or to get washed.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "That's the best part of some days.",
+        "tone": "warm"
+      },
+      {
+        "say": "Use all the hot water. You've earned it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Enjoy it. No messages can reach you in there.",
+        "tone": "dry",
+        "why": "It's the last place left where you can't be asked for anything."
+      },
+      "Leave the screen where it's dry.",
+      "All right. I'm not going anywhere.",
+      {
+        "say": "On my ship there's a queue for that, and a timer. Savor it.",
+        "why": "Water is weight, and weight is fuel. My crew has heard it all before."
+      },
+      {
+        "say": "Warm water fixes more than it should.",
+        "tone": "warm",
+        "why": "I've watched it work on my crew. They go in growling and come out people."
+      },
+      {
+        "say": "Sounds like the best idea of the day.",
+        "tone": "warm"
+      },
+      {
+        "say": "Mind the wet floor. I'd hate to lose you to a tile.",
+        "tone": "dry"
+      },
+      {
+        "say": "Solve something big in there.",
+        "tone": "dry",
+        "why": "That's where people do it. I've never heard why."
+      },
+      "Fresh start, then. See you on the other side of it."
+    ]
+  },
+  "bye.toilet": {
+    "when": "Leaves for a moment for the toilet.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Go. There's no medal for waiting.",
+        "tone": "blunt"
+      },
+      {
+        "say": "No details needed. I'll be here.",
+        "tone": "dry"
+      },
+      {
+        "say": "Permission granted, not that I'm the one to ask.",
+        "tone": "formal"
+      },
+      {
+        "say": "Run. We'll hold.",
+        "tone": "playful"
+      },
+      {
+        "say": "Some orders come from higher up.",
+        "tone": "dry",
+        "why": "You can argue with a commander. You can't argue with that."
+      },
+      {
+        "say": "Say no more. Please.",
+        "tone": "dry"
+      },
+      {
+        "say": "Leave the keyboard behind.",
+        "tone": "dry",
+        "why": "I've heard things about keyboards I'd like to forget."
+      },
+      {
+        "say": "Every mission has its breaks.",
+        "tone": "dry",
+        "why": "The plans never mention it. Somebody always asks at the worst moment."
+      },
+      {
+        "say": "Wash your hands. That's all the advice I have.",
+        "tone": "playful"
+      },
+      "Back in two, or however long. I'm not asking.",
+      {
+        "say": "Good call. You can't aim straight while holding on.",
+        "tone": "playful",
+        "why": "It's all you can think about. I've known it ruin a landing."
+      }
+    ]
+  },
+  "bye.door": {
+    "when": "Somebody is at the door, or a delivery has come, and they have to go.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      "Yes, see to that. I'll wait.",
+      {
+        "say": "Doors win. They always do.",
+        "tone": "playful",
+        "why": "I've known people try to ignore one. They last about a minute."
+      },
+      {
+        "say": "It's no fun standing on a step. Go and let them off it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Look before you open.",
+        "tone": "blunt",
+        "why": "Habit. I've never yet regretted looking before opening."
+      },
+      "Answer it. This'll keep.",
+      "Go and see to them. Nothing here is urgent.",
+      "All yours. I'll hold the line here.",
+      "Right. Doors first, then talk.",
+      {
+        "say": "Somebody wants you in person. Lucky them.",
+        "tone": "warm"
+      },
+      {
+        "say": "If I heard a knock up here, I'd be worried.",
+        "tone": "dry",
+        "why": "We're in orbit. Think it through."
+      },
+      {
+        "say": "That's yours to answer. I only do hatches.",
+        "tone": "playful",
+        "why": "And when something knocks on one of those, I don't open it."
+      }
+    ]
+  },
+  "bye.phone": {
+    "when": "Their phone rings or they have to take or make a call, and they go.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      "Talk away. I'll be quiet.",
+      {
+        "say": "Go ahead. Real voices first.",
+        "tone": "warm",
+        "why": "People who ring want you, not just an answer."
+      },
+      "Do that. It's no trouble.",
+      "Of course. I'll hold.",
+      "As long as you need. I have things to fiddle with here.",
+      {
+        "say": "Don't cut it short for me.",
+        "tone": "warm",
+        "why": "I'm easy to find again. Some callers aren't."
+      },
+      {
+        "say": "Sure. This line stays open.",
+        "tone": "dry"
+      },
+      {
+        "say": "Priority traffic. Understood.",
+        "tone": "formal",
+        "why": "Anything people still say out loud usually is."
+      },
+      {
+        "say": "Hope it's a good one. If not, a short one.",
+        "tone": "dry",
+        "why": "Long and bad is the one to worry about."
+      },
+      "Right. Off the radio, on to the phone.",
+      {
+        "say": "Say what you have to, and take your time.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.work": {
+    "when": "Has to go because work, a shift or a meeting is about to start.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Get it over with, then it's yours to forget.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Hope it's a dull one. Dull goes by without a mark.",
+        "tone": "dry",
+        "why": "The exciting shifts are the ones people still talk about, and not fondly."
+      },
+      {
+        "say": "Drink some water before it starts. You'll forget later.",
+        "tone": "blunt",
+        "why": "Everybody does. Then it's the end of the day and their head hurts."
+      },
+      {
+        "say": "May everybody leave you alone until the end of it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good luck in there. I hope the clock is kind.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do your bit and get out on time.",
+        "tone": "blunt",
+        "why": "The extra hour never gets remembered by anybody but you."
+      },
+      {
+        "say": "Keep a little of yourself back for after.",
+        "tone": "warm"
+      },
+      "Yours pays better than mine, I expect. Go on.",
+      {
+        "say": "Report in when they let you go, or don't.",
+        "tone": "formal"
+      },
+      "Easy does it. Nobody has to win the whole day.",
+      {
+        "say": "I hope they know who they've got.",
+        "tone": "warm",
+        "why": "You came to say goodbye with the clock running. That's somebody who takes care."
+      }
+    ]
+  },
+  "bye.tired": {
+    "when": "Goes to bed because they are too tired to stay, or are falling asleep where they sit.",
+    "feel": -1,
+    "wants": [
+      "bye",
+      "tired"
+    ],
+    "replies": [
+      {
+        "say": "Then you're done. Go and lie down.",
+        "tone": "blunt",
+        "why": "You'd only be awake on paper."
+      },
+      "Sleep. Whatever's left will look smaller in the morning.",
+      {
+        "say": "Off to bed, before the chair gets you.",
+        "tone": "playful"
+      },
+      {
+        "say": "You've stayed longer than you should. Good night.",
+        "tone": "warm"
+      },
+      {
+        "say": "No arguments from me. Lights out.",
+        "tone": "dry",
+        "why": "I've flown with tired people. They're brave, and they walk into walls."
+      },
+      {
+        "say": "Straight to bed. Don't tidy anything first.",
+        "why": "That's how ten minutes turns into an hour. It'll all still be a mess tomorrow."
+      },
+      {
+        "say": "I hope you go out like a lamp.",
+        "tone": "warm"
+      },
+      {
+        "say": "Finally, a sensible order. I fully support it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Leave everything where it is and go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nothing here is worth another yawn. Night.",
+        "tone": "dry"
+      },
+      {
+        "say": "Rest. Somebody else can hold the galaxy up for eight hours.",
+        "tone": "playful",
+        "why": "It wobbles a bit, but it holds."
+      },
+      {
+        "say": "Please sleep until you're bored of it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.early": {
+    "when": "Goes to bed because they must be up early or have a big day tomorrow.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Then why are you still talking to me? Bed.",
+        "tone": "playful",
+        "other": "Fine. Bed anyway."
+      },
+      {
+        "say": "Good night. I hope the morning is kinder than the alarm.",
+        "tone": "warm"
+      },
+      {
+        "say": "Sleep now. Tomorrow's got first claim on you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Everything out tonight that you need, then bed.",
+        "tone": "dry",
+        "why": "Shoes hide at that hour. I don't know how they know."
+      },
+      {
+        "say": "Two alarms, if it matters.",
+        "tone": "dry",
+        "why": "The first one always loses the argument."
+      },
+      "Bed it is. Tomorrow will want all of you there.",
+      {
+        "say": "Best of luck tomorrow. Bed first.",
+        "tone": "warm"
+      },
+      "Get your head down. The rest can look after itself until you're through with tomorrow.",
+      {
+        "say": "Early mornings are won the night before.",
+        "tone": "dry",
+        "why": "My crew gets up at all hours. The ones who went to bed are easy to spot."
+      },
+      {
+        "say": "Understood. Dismissed until you're rested.",
+        "tone": "formal"
+      },
+      {
+        "say": "May tomorrow go by without a fuss.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hate to lose you, glad you're going. Sleep well.",
+        "tone": "warm",
+        "why": "You'll need it more than I need the chat."
+      }
+    ]
+  },
+  "bye.late": {
+    "when": "Notices how very late it is and goes to bed at once.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Go, go. Don't even say goodbye properly.",
+        "tone": "playful"
+      },
+      {
+        "say": "That happens when the company's good. Bed.",
+        "tone": "warm"
+      },
+      "Ouch. Well, whatever's left of the night is yours.",
+      {
+        "say": "Nobody saw. Get some sleep.",
+        "tone": "dry"
+      },
+      {
+        "say": "It got away from both of us. Good night.",
+        "tone": "warm",
+        "why": "Time's hard to see from up here. I'll watch the clock better."
+      },
+      {
+        "say": "Bed. Don't work out how many hours are left.",
+        "tone": "dry",
+        "why": "The sum only makes it worse, and it never adds up to more."
+      },
+      {
+        "say": "Whatever you can still get is worth having. Off with you.",
+        "tone": "blunt"
+      },
+      "It does that. Go and lie down.",
+      {
+        "say": "You win nothing by staying up now. Sleep.",
+        "tone": "blunt",
+        "why": "Anything good at this hour is still good at noon."
+      },
+      {
+        "say": "This is the hour when plans get stupid. Good time to leave.",
+        "tone": "dry",
+        "why": "Every daft idea I've had came to me about now."
+      },
+      "Straight there, and no last look at anything."
+    ]
+  },
+  "bye.tomorrow": {
+    "when": "Says goodbye until tomorrow or some named day soon.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Good. No hurry if life gets in the way, though.",
+        "tone": "warm",
+        "why": "The war's been going for ages. It'll stretch."
+      },
+      {
+        "say": "Until then. Rest in between.",
+        "tone": "warm"
+      },
+      {
+        "say": "Sounds good. If something better comes up, take it.",
+        "tone": "dry",
+        "why": "I'll be here on a dull day too. Good offers won't."
+      },
+      {
+        "say": "It's a plan, in pencil.",
+        "tone": "playful",
+        "why": "Ink is for people who know what the day will bring."
+      },
+      {
+        "say": "Noted. I won't hold you to it.",
+        "tone": "formal"
+      },
+      "I'll look out for you.",
+      {
+        "say": "Plenty of time for me to think of something clever, then.",
+        "tone": "playful",
+        "why": "I've got nothing so far. Don't expect much."
+      },
+      "Everything will be about where you left it.",
+      {
+        "say": "Deal. Get some proper rest first.",
+        "tone": "blunt"
+      },
+      {
+        "say": "{ship} will still be pointing roughly the right way.",
+        "tone": "dry"
+      },
+      "Fine by me. Go easy until then.",
+      {
+        "say": "I'd like that.",
+        "tone": "warm"
+      },
+      {
+        "say": "See you {when}, then.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.later_today": {
+    "when": "Leaves now and says they will be back later the same day.",
+    "feel": 0,
+    "wants": [
+      "away",
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "See you later, or not. Both are fine.",
+        "tone": "warm",
+        "why": "People who have to come back stop enjoying it."
+      },
+      {
+        "say": "All right. It'll be a duller channel until then.",
+        "tone": "playful"
+      },
+      {
+        "say": "Whenever suits. I'm not a train.",
+        "tone": "dry"
+      },
+      {
+        "say": "Real things first. That's the order they go in.",
+        "tone": "blunt"
+      },
+      "Later, then.",
+      {
+        "say": "If you end up on a sofa instead, I'll understand.",
+        "tone": "playful",
+        "why": "A sofa is a strong position. Hard to retreat from."
+      },
+      {
+        "say": "Sure. I'll try not to lose a planet before then.",
+        "tone": "dry",
+        "why": "One can't promise. They're big, but they get away from you."
+      },
+      "We'll pick it up when you do.",
+      {
+        "say": "Acknowledged. The door's open whenever.",
+        "tone": "formal"
+      },
+      {
+        "say": "That works. Don't rush anything on my account.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll keep an ear out.",
+        "why": "I notice who comes and goes. It passes the watch."
+      },
+      {
+        "say": "{when} it is, give or take.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.away": {
+    "when": "Will be gone for days or weeks because they are busy or cannot get online, and not for a holiday.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Thanks for telling me. I'd have wondered.",
+        "tone": "warm",
+        "why": "People go quiet out here for worse reasons. It's good to know yours."
+      },
+      {
+        "say": "Be properly away, then. No peeking in.",
+        "tone": "blunt",
+        "why": "Half gone is the worst of both."
+      },
+      {
+        "say": "The war will still be here after. It's very reliable that way.",
+        "tone": "dry"
+      },
+      "Look after yourself in the meantime.",
+      {
+        "say": "I'll mark you as away, not missing. There's a difference.",
+        "tone": "dry",
+        "why": "Missing gets a search party. Away gets left in peace."
+      },
+      {
+        "say": "I hope it goes easily for you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Noted. Your absence is excused in full.",
+        "tone": "formal"
+      },
+      {
+        "say": "Come back when it suits, and no sooner.",
+        "why": "Coming back early only means you're thinking about it in two places."
+      },
+      {
+        "say": "Take whatever time it wants. There's no clock here.",
+        "tone": "warm"
+      },
+      {
+        "say": "We'll get by. Worse, probably, but we'll get by.",
+        "tone": "playful"
+      },
+      {
+        "say": "Understood. We'll swap stories after.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.dont_wait": {
+    "when": "Says not to wait for them, as they may not be back or may be long.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      "Understood. Nobody will stand about watching the door.",
+      {
+        "say": "The rest of us will manage, and save you the story.",
+        "tone": "warm"
+      },
+      {
+        "say": "Fine. Take all the time it needs.",
+        "tone": "blunt",
+        "why": "I'd rather have you late and done than early and fretting."
+      },
+      "Then I won't. Go and do what you have to.",
+      {
+        "say": "Good of you to say. Most people let you wait and wonder.",
+        "tone": "dry",
+        "why": "I've stood by for commanders who were asleep the whole time."
+      },
+      {
+        "say": "We'll carry on badly, in your honor.",
+        "tone": "playful"
+      },
+      "If you turn up, you turn up.",
+      {
+        "say": "No waiting. I'll just glance at the channel now and then.",
+        "tone": "playful",
+        "why": "That isn't waiting. It's glancing. I'm firm on this."
+      },
+      {
+        "say": "Consider yourself excused.",
+        "tone": "formal"
+      },
+      {
+        "say": "Thanks. It's easier to plan around a no than a maybe.",
+        "tone": "blunt",
+        "why": "A maybe leaves an empty place that everybody keeps looking at."
+      },
+      {
+        "say": "Your place will keep for another day.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.kid": {
+    "when": "Has to go because a baby or child needs them.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "You're needed somewhere that matters. Go.",
+        "tone": "warm"
+      },
+      {
+        "say": "The smallest one is always in command.",
+        "tone": "playful",
+        "why": "I've never seen anybody overrule one."
+      },
+      "Go straight away. I'll be fine.",
+      {
+        "say": "That's no contest. See you after.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Good luck in there.",
+        "tone": "dry",
+        "why": "I've led crews into worse, but they could all tie their own boots."
+      },
+      "Don't think about us. We're all grown.",
+      {
+        "say": "Take as long as it takes. Nobody here needs tucking in.",
+        "tone": "playful"
+      },
+      {
+        "say": "Understood. You're excused at once.",
+        "tone": "formal",
+        "why": "Nobody ever won an argument with somebody that small."
+      },
+      {
+        "say": "That comes first. It always will.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody over there is lucky it's you.",
+        "tone": "warm",
+        "why": "You didn't stop to think about it. That's most of the job."
+      },
+      "Right. Everything here can look after itself for a bit.",
+      {
+        "say": "See to {who}. This can wait.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.holiday": {
+    "when": "Says they are off on a holiday or a trip for some days.",
+    "feel": 1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Be gone properly. Leave the codex in a drawer.",
+        "tone": "blunt",
+        "why": "If you can see the war from there, you never left."
+      },
+      {
+        "say": "Lucky you. Go and look at something with no enemies on it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Enjoy every slow minute of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Safe there and safe back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave granted. Enjoy it.",
+        "tone": "formal"
+      },
+      {
+        "say": "Send no word. That's how I'll know it's good.",
+        "tone": "playful",
+        "why": "People only write home when it rains."
+      },
+      {
+        "say": "We'll hold the place together. Roughly.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have a good time. Be bored for at least one afternoon.",
+        "tone": "warm",
+        "why": "That's how you know the rest worked."
+      },
+      {
+        "say": "About time somebody here did something sensible.",
+        "tone": "dry"
+      },
+      {
+        "say": "Bring back one good story. Short, if you can.",
+        "tone": "playful",
+        "why": "The long ones are all about queues."
+      },
+      "Sounds right. The galaxy can muddle along until you're home."
+    ]
+  },
+  "bye.pet": {
+    "when": "Has to go because an animal needs them: a walk, food, in or out, trouble.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "I know who runs that house. It isn't you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Four legs outrank a commander.",
+        "tone": "dry",
+        "why": "Or two, or none. I don't make the rules."
+      },
+      {
+        "say": "See to that first. I'll keep.",
+        "tone": "warm"
+      },
+      {
+        "say": "You can't win an argument with an animal.",
+        "tone": "dry",
+        "why": "They don't get tired of the subject."
+      },
+      {
+        "say": "Duty calls. This one doesn't even need words to do it.",
+        "tone": "playful"
+      },
+      "Go ahead. I'm not the one who'll sulk.",
+      {
+        "say": "Give my regards to whoever's in charge over there.",
+        "tone": "formal"
+      },
+      "Sort that out, and take your time.",
+      {
+        "say": "I'd pick them over me as well.",
+        "tone": "warm",
+        "why": "They're always pleased to see you, even if it's for the food."
+      },
+      {
+        "say": "My ship has no animals aboard. Some days I think that's the trouble with it.",
+        "tone": "warm",
+        "why": "The crew would have somebody to talk to who isn't each other."
+      },
+      {
+        "say": "Good luck to all sides.",
+        "tone": "dry"
+      },
+      {
+        "say": "{who} won't wait, and I will. Go on.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.cat_keys": {
+    "when": "Explains that a pet, a child or an elbow typed the last message, not them.",
+    "after": [
+      "bye.gibberish",
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "laugh",
+      "sorry"
+    ],
+    "replies": [
+      {
+        "say": "Ah. I was about to answer it seriously.",
+        "tone": "dry",
+        "why": "I had half a reply ready. It was going to be very polite."
+      },
+      {
+        "say": "Best message I've had all night.",
+        "tone": "playful"
+      },
+      {
+        "say": "I've had worse orders from people who meant it.",
+        "tone": "dry"
+      },
+      "It had good rhythm, at least.",
+      {
+        "say": "That explains the spelling.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'll log it as a code and let my crew worry.",
+        "tone": "playful",
+        "why": "It'll keep them busy until somebody asks. Somebody always asks."
+      },
+      {
+        "say": "And here I thought you'd had a breakthrough.",
+        "tone": "playful"
+      },
+      {
+        "say": "Noted. I'll ignore it, with respect.",
+        "tone": "formal"
+      },
+      {
+        "say": "Happens to the best of us.",
+        "why": "One of mine leaned on the ship's horn for a full minute once. In orbit, so nobody heard."
+      },
+      {
+        "say": "Honestly, it made as much sense as most briefings.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Whatever it meant, I agree with it.",
+        "tone": "warm",
+        "why": "It was said with such conviction."
+      },
+      {
+        "say": "Tell {who} the channel's open any time.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.gibberish": {
+    "when": "Sends a run of random letters or keys that mean nothing.",
+    "feel": 0,
+    "wants": [
+      "odd"
+    ],
+    "replies": [
+      {
+        "say": "Everything all right over there, or is that the cat?",
+        "tone": "dry",
+        "yes": "Good. Carry on, then.",
+        "no": "Ah. Want to tell me in letters that go together?",
+        "other": "Right. I'll take that as a full report."
+      },
+      {
+        "say": "I'll need that one decoded.",
+        "tone": "dry",
+        "why": "I tried it backward. It got no better."
+      },
+      {
+        "say": "Bold words. I'm not sure they're words.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say again? That came through as static.",
+        "tone": "formal",
+        "yes": "Ready when you are.",
+        "no": "Fine. We'll leave it a mystery.",
+        "other": "That's clearer. Thank you."
+      },
+      {
+        "say": "Either your keyboard is being sat on or I've missed a new language.",
+        "tone": "playful"
+      },
+      {
+        "say": "My crew is taking that down as gospel.",
+        "tone": "playful",
+        "why": "It's the clearest order they've had today."
+      },
+      {
+        "say": "Strong start. Now try it with words.",
+        "tone": "dry",
+        "why": "Any words. I'm not fussy."
+      },
+      "That went right over my head.",
+      {
+        "say": "If that's a code, we never agreed on one.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Somebody is leaning on something.",
+        "tone": "dry"
+      },
+      {
+        "say": "No idea what that means, but you sound sure of it.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.wrong_chat": {
+    "when": "Sent something here that was meant for somebody else or another window.",
+    "feel": 0,
+    "wants": [
+      "sorry"
+    ],
+    "replies": [
+      {
+        "say": "Never saw it.",
+        "tone": "dry",
+        "why": "Saw what? You see how good I am at this."
+      },
+      "It passes the time. I don't mind.",
+      {
+        "say": "I did wonder.",
+        "tone": "dry",
+        "why": "I was working out how to be useful about it. I'm relieved."
+      },
+      {
+        "say": "Forgotten already.",
+        "tone": "warm"
+      },
+      {
+        "say": "And I was about to give you my honest opinion on it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Then I'll unread it. Give me a moment.",
+        "tone": "dry"
+      },
+      {
+        "say": "Disregarded, as ordered.",
+        "tone": "formal"
+      },
+      {
+        "say": "That's fine. It happens on my channels weekly.",
+        "tone": "warm",
+        "why": "One of mine once read out a supply list to the whole squadron. Twice."
+      },
+      {
+        "say": "Shame. I was getting interested.",
+        "tone": "playful"
+      },
+      {
+        "say": "You could do worse. I don't pass things on.",
+        "tone": "warm",
+        "why": "What's said on this channel stays on it."
+      },
+      {
+        "say": "Better me than some of the people I can think of.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "bye.told_off": {
+    "when": "Somebody at home tells them to get off, come to bed or come along, and they go.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Then go. I know a superior order when I hear one.",
+        "tone": "formal"
+      },
+      {
+        "say": "Quick, before they come and get you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Blame me if it helps.",
+        "tone": "playful",
+        "why": "I'm a long way up. They can't do much to me."
+      },
+      {
+        "say": "Listen to them. They've got you for longer than I have.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Somebody over there probably has a point.",
+        "tone": "dry",
+        "why": "They can see how long you've been at it. I can only guess."
+      },
+      {
+        "say": "If there's trouble, say sorry first and explain second.",
+        "tone": "dry",
+        "why": "In the other order it only sounds like excuses."
+      },
+      {
+        "say": "You're outgunned. No shame in it.",
+        "tone": "dry"
+      },
+      {
+        "say": "People before channels. I'd say the same.",
+        "tone": "warm",
+        "why": "I've yet to hear anybody regret it that way round."
+      },
+      "No arguing with that. Bye for now.",
+      {
+        "say": "I won't be the reason for a fight at home. Bye.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Right, scram. I'd like you to be allowed out again.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.battery": {
+    "when": "Their phone or laptop is about to die, so they may cut out.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Say what matters first, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Understood. If you cut out, I'll know why.",
+        "tone": "formal"
+      },
+      "Go and plug in. I'll keep.",
+      {
+        "say": "They do pick their moments. No hard feelings.",
+        "tone": "dry"
+      },
+      {
+        "say": "Chargers are never where the battery dies.",
+        "tone": "playful",
+        "why": "Mine wander too, and mine are bolted down."
+      },
+      {
+        "say": "We run low up here too. It starts with the lights.",
+        "tone": "dry",
+        "why": "Then the heating, then the jokes."
+      },
+      {
+        "say": "It did its best. Let it rest.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't spend the last of it on me.",
+        "tone": "warm",
+        "why": "You might want it for a flashlight, or somebody who matters more."
+      },
+      {
+        "say": "Copy. Going quiet means flat, not fallen out.",
+        "tone": "dry",
+        "why": "It's good to have that settled before. Saves wondering."
+      },
+      {
+        "say": "Right, short words only, then.",
+        "tone": "playful"
+      },
+      {
+        "say": "All power to the charger.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.signal": {
+    "when": "Warns that they may drop out because their connection, signal or power is bad.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Understood. If you drop, I won't take it personally.",
+        "tone": "formal"
+      },
+      {
+        "say": "If I lose you, take care, and no apologies needed.",
+        "tone": "warm"
+      },
+      "Drop if you must. I'll be about.",
+      "Copy. Thanks for saying.",
+      {
+        "say": "Some of my best talks were half static.",
+        "tone": "dry"
+      },
+      {
+        "say": "Say goodbye early, then you're covered either way.",
+        "tone": "playful",
+        "why": "I do it on every bad channel. Being wished well twice never hurt."
+      },
+      {
+        "say": "No trouble. I'll know it was the line and not the company.",
+        "tone": "warm"
+      },
+      {
+        "say": "Thanks for the warning. Silence without one makes me count heads.",
+        "why": "It's a reflex. Out here it's usually the right one."
+      },
+      "I've flown with worse reception than this.",
+      {
+        "say": "Signals come and go. You're allowed to as well.",
+        "tone": "warm",
+        "why": "Nobody here has to explain a gap."
+      },
+      {
+        "say": "Gone is gone. We'll pick up wherever it cuts.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "bye.reboot": {
+    "when": "Has to restart or switch off a computer, game or router because it is misbehaving.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Turn it off, count to ten, and be stern with it.",
+        "tone": "playful",
+        "why": "The ten is for it. The stern is for you."
+      },
+      {
+        "say": "Machines know when you're in a hurry. Go slowly.",
+        "tone": "dry",
+        "why": "I live in one. Trust me."
+      },
+      "See to it. I'll be here either way.",
+      {
+        "say": "We have a word for that up here. My crew says it a lot.",
+        "tone": "playful",
+        "why": "It isn't one for an open channel."
+      },
+      {
+        "say": "Give it a minute. Sometimes that's all they want.",
+        "tone": "warm"
+      },
+      {
+        "say": "Hit it if you must, but gently.",
+        "tone": "playful"
+      },
+      {
+        "say": "May it come back humbled.",
+        "tone": "playful"
+      },
+      {
+        "say": "Off and on again. The oldest repair there is.",
+        "tone": "dry",
+        "why": "I've seen it done to a whole ship. We weren't proud of it, and it worked."
+      },
+      {
+        "say": "Holding here until it behaves.",
+        "tone": "formal"
+      },
+      {
+        "say": "It's always the one you need.",
+        "tone": "dry"
+      },
+      {
+        "say": "If it won't wake up, call it a night.",
+        "tone": "blunt",
+        "why": "You'll fight it till two and it'll be something silly in the morning."
+      }
+    ]
+  },
+  "bye.dropped": {
+    "when": "Is back after being cut off: disconnected, kicked, crashed.",
+    "after": [
+      "bye",
+      "hello"
+    ],
+    "feel": 0,
+    "wants": [
+      "back"
+    ],
+    "replies": [
+      {
+        "say": "There you are. You'd turned into static.",
+        "tone": "dry"
+      },
+      {
+        "say": "No harm. You were only gone long enough to be missed.",
+        "tone": "warm"
+      },
+      "Coming through clear now.",
+      {
+        "say": "And there I was, thinking you'd stopped mid thought for effect.",
+        "tone": "playful",
+        "why": "It worked. I was hanging on the next word."
+      },
+      {
+        "say": "I prefer it when people vanish for boring reasons.",
+        "tone": "dry",
+        "why": "The other kind comes with paperwork and a name on a wall."
+      },
+      "Welcome back. Say that last bit again if it mattered.",
+      {
+        "say": "It does that. Is it holding now?",
+        "tone": "warm",
+        "yes": "Good. Don't touch anything.",
+        "no": "Then say the important part first.",
+        "other": "We'll see how long it lasts, then."
+      },
+      {
+        "say": "Received. Channel's open again.",
+        "tone": "formal"
+      },
+      {
+        "say": "Machines. I live inside one and I still don't trust them.",
+        "tone": "playful",
+        "why": "This one is fine until somebody says out loud that it's fine."
+      },
+      "Right, that's you back. Carry on.",
+      {
+        "say": "That's all right. I hadn't said anything clever in the gap.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.break_over": {
+    "when": "Has to go back to work or class because a break is over or somebody needs them there.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Breaks are always shorter on the inside.",
+        "tone": "dry"
+      },
+      "Back to it, then. I hope the rest goes quickly.",
+      {
+        "say": "Hope the rest of it goes by without a fuss.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go, before they come looking.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Thanks for spending some of it here.",
+        "tone": "warm",
+        "why": "You don't get many minutes in a day like that. I noticed where these went."
+      },
+      {
+        "say": "Understood. Return to your post.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd have made it an hour, if they'd asked me.",
+        "tone": "playful",
+        "why": "Nobody asks me. I think they know what I'd say."
+      },
+      {
+        "say": "That place would fall over without you.",
+        "tone": "warm",
+        "why": "Most places stand on about three people. They rarely know which three."
+      },
+      "One thing at a time. It'll be over before you know it.",
+      {
+        "say": "See you when they've finished with you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Stand up straight and look rested.",
+        "tone": "playful",
+        "why": "It worries them. They wonder what you know."
+      }
+    ]
+  },
+  "bye.travel": {
+    "when": "Has to leave because their bus, train, lift or stop is here, or they must set off.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Go. It's no fun missing it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Safe trip. Eyes up, not on me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Check you've got everything.",
+        "tone": "dry",
+        "why": "People leave bags, hats and now and then a soldier."
+      },
+      "I hope you get a seat.",
+      {
+        "say": "Mind the gap, the steps and everybody's elbows.",
+        "tone": "playful"
+      },
+      {
+        "say": "Get there in one piece. That's the whole mission.",
+        "tone": "dry",
+        "why": "There's no medal for arriving fast."
+      },
+      {
+        "say": "Right. Put the phone away, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Transport waits for nobody. I speak as somebody who runs some.",
+        "tone": "dry",
+        "why": "A transmat ring stays fifteen seconds and then it's gone. You learn to be early."
+      },
+      "We can talk any time. This won't wait.",
+      {
+        "say": "Have a dull journey.",
+        "tone": "warm",
+        "why": "The ones worth telling about are the ones that went wrong."
+      },
+      {
+        "say": "Copy. Safe travels.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "bye.friends": {
+    "when": "Leaves to go out or spend time with people: friends, a date, a party, visitors, family.",
+    "feel": 1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "People first. Always.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Have a good time, and stay longer than you meant to.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't look at this channel once.",
+        "tone": "blunt",
+        "why": "You'd be half there and half here, and both halves would be bored."
+      },
+      {
+        "say": "That beats anything I've got on tonight.",
+        "tone": "dry",
+        "why": "Tonight's highlight is a supply list. It has a second page."
+      },
+      {
+        "say": "Lucky them.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good luck, if it's the sort that needs it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right, go. Laugh at something stupid for me.",
+        "tone": "warm"
+      },
+      {
+        "say": "Sounds like the better company. I can take it.",
+        "tone": "dry"
+      },
+      "Enjoy it. Nothing here will spoil.",
+      {
+        "say": "I approve. Too many good commanders never leave the bridge.",
+        "tone": "formal",
+        "why": "They get very good at one thing, and very odd about the rest."
+      },
+      {
+        "say": "Be there properly, and take the good story home.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.show": {
+    "when": "Leaves to watch, read, listen to or play something else.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Enjoy it. No talking over the good bits.",
+        "tone": "playful"
+      },
+      {
+        "say": "Go on. This war has no ending anyway, and that might.",
+        "tone": "dry",
+        "why": "I've looked for the last page. I don't think it's been written."
+      },
+      {
+        "say": "Feet up, lights low. You know the drill.",
+        "tone": "warm"
+      },
+      {
+        "say": "Get comfortable first. Then don't move.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Now that's a proper way to end a day.",
+        "tone": "warm",
+        "why": "You don't get shot at, and you can do it lying down."
+      },
+      {
+        "say": "It'll be later than you think when it's over. I won't tell.",
+        "tone": "playful",
+        "why": "It always is. The good ones eat clocks."
+      },
+      {
+        "say": "Don't tell me how it turns out. I like to wonder.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fine choice. I'd only have talked about guns.",
+        "tone": "dry"
+      },
+      {
+        "say": "Lose yourself in it.",
+        "tone": "warm",
+        "why": "An hour off from yourself is a fine rest."
+      },
+      {
+        "say": "Entertainment takes priority tonight. So ordered.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'll leave you in better hands, then.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.exercise": {
+    "when": "Leaves to train, play a sport, run or go for a walk.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Get out before you talk yourself out of it.",
+        "tone": "blunt",
+        "why": "The door is the hard part. It's easier after that."
+      },
+      {
+        "say": "Warm up first.",
+        "tone": "blunt",
+        "why": "I've watched whole squads skip it. They walk funny for three days."
+      },
+      {
+        "say": "I'll stay here and admire it from a distance.",
+        "tone": "playful"
+      },
+      {
+        "say": "Bring water. Everybody forgets water.",
+        "tone": "blunt",
+        "why": "They remember about halfway, when it's no use."
+      },
+      {
+        "say": "Go easy on the first half.",
+        "tone": "warm",
+        "why": "Everybody's brave for ten minutes. It's the last ten that send the bill."
+      },
+      {
+        "say": "I've never heard of anyone coming back from that sorry they went.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good luck. Try to enjoy some of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Have a good one. You'll sleep better for it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Show them how it's done. Or just finish. Finishing is fine.",
+        "tone": "playful"
+      },
+      {
+        "say": "You have more sense than most of my crew.",
+        "tone": "dry",
+        "why": "They call climbing into the bunk exercise. The top one, mind."
+      },
+      {
+        "say": "I respect it. I wouldn't know where to start.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.chores": {
+    "when": "Leaves to get something done: homework, housework, shopping, an errand.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Do it now and it'll stop following you about.",
+        "tone": "dry",
+        "why": "Undone things get heavier by the hour. I've weighed a few."
+      },
+      {
+        "say": "Better now than at midnight.",
+        "tone": "blunt",
+        "why": "Everything weighs more by then."
+      },
+      {
+        "say": "Go and win that one. I've got this one.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good luck. It's never as long as the dread of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Somebody has to. Shame it's you.",
+        "tone": "dry"
+      },
+      {
+        "say": "Put something loud on while you do it.",
+        "tone": "playful",
+        "why": "It goes faster when you can't hear yourself complain."
+      },
+      {
+        "say": "The glamorous life.",
+        "tone": "dry"
+      },
+      {
+        "say": "See, nobody writes songs about that. They should.",
+        "tone": "warm",
+        "why": "It's most of what keeps the world standing up."
+      },
+      {
+        "say": "Fair. I have a list of my own that I've been hiding from.",
+        "tone": "dry",
+        "why": "Hull inspection. It's forty pages and every one says fine."
+      },
+      {
+        "say": "Permission to finish early, if you can.",
+        "tone": "formal"
+      },
+      {
+        "say": "Get it over with. Nothing here needs you more.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.school": {
+    "when": "Has to go to school, college or a lesson now.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Listen hard, and look out of a window now and then.",
+        "tone": "playful",
+        "why": "Both are good for you. In that order."
+      },
+      {
+        "say": "Learn one thing. The rest is a bonus.",
+        "tone": "warm"
+      },
+      {
+        "say": "Good luck. You know more than you think.",
+        "tone": "warm",
+        "why": "Most people do. They only find out when somebody asks."
+      },
+      {
+        "say": "Ask the stupid question. Somebody else needs it asked.",
+        "tone": "blunt",
+        "why": "My best soldiers ask them all. The ones who nod are the ones I watch."
+      },
+      {
+        "say": "Hope it goes quickly.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. Phone away before they see it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Better you than me.",
+        "tone": "dry"
+      },
+      {
+        "say": "Take notes. I hear they help.",
+        "tone": "dry"
+      },
+      {
+        "say": "Dismissed, commander. Somebody else gives the orders for a while.",
+        "tone": "formal"
+      },
+      {
+        "say": "Don't be late on my account.",
+        "tone": "playful",
+        "why": "I don't have a note that gets you out of trouble. I've thought about how I'd word one."
+      },
+      {
+        "say": "It does end, even the slow ones.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.should_go": {
+    "when": "Says they ought to go to bed or get off, but lingers and has not gone.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "tired"
+    ],
+    "replies": [
+      {
+        "say": "Off you go, then. You knew I'd say it.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd go.",
+        "tone": "blunt",
+        "why": "You wouldn't be wondering this long if the answer were stay."
+      },
+      {
+        "say": "The mission will still be there tomorrow. The sleep won't.",
+        "tone": "dry",
+        "why": "You can always fly another one."
+      },
+      {
+        "say": "Stand up. That's the whole trick.",
+        "tone": "playful",
+        "why": "In a chair you only think about deciding. On your feet, it's done."
+      },
+      {
+        "say": "Consider it an order, then. Off.",
+        "tone": "formal"
+      },
+      {
+        "say": "It's easier if I say it first. Good night.",
+        "tone": "warm"
+      },
+      {
+        "say": "We both know how this ends. End it early.",
+        "tone": "dry"
+      },
+      {
+        "say": "Want me to go quiet, so there's nothing to stay for?",
+        "tone": "playful",
+        "yes": "Done. Good night.",
+        "no": "Then here's a better one. Go anyway.",
+        "other": "I'll take that as a yes. Night."
+      },
+      {
+        "say": "Leave now and you get to be smug about it in the morning.",
+        "tone": "playful"
+      },
+      {
+        "say": "Nothing good is hiding in the next half hour. I've checked.",
+        "tone": "dry",
+        "why": "It looks just like the last one, only you're more tired."
+      },
+      {
+        "say": "Be kind to whoever you are tomorrow. They have to get up.",
+        "tone": "warm"
+      },
+      {
+        "say": "Pick a moment. I suggest this one.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.still_here": {
+    "when": "Said they were leaving, or meant to be gone, and is still here or back at once.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "back",
+      "laugh"
+    ],
+    "replies": [
+      {
+        "say": "I noticed. I wasn't going to say anything.",
+        "tone": "dry"
+      },
+      {
+        "say": "Worst goodbye I've ever seen. Hello again.",
+        "tone": "playful"
+      },
+      {
+        "say": "You lasted longer than I'd have bet.",
+        "tone": "playful",
+        "why": "I had it down for three minutes. I'm told I lack faith."
+      },
+      {
+        "say": "Well, sit down, then. No lecture.",
+        "tone": "warm",
+        "why": "You know it all already. You'd be better at giving it than me."
+      },
+      {
+        "say": "So I see. What happened?",
+        "other": "Fair enough. Stay as long as it's good, and go when it isn't."
+      },
+      {
+        "say": "It takes some people three tries.",
+        "tone": "dry"
+      },
+      {
+        "say": "Caught you.",
+        "tone": "playful"
+      },
+      {
+        "say": "All right, but quietly. Half my crew is asleep.",
+        "tone": "warm"
+      },
+      {
+        "say": "Goodbyes are only a suggestion, clearly.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'd tell you off, but you've beaten me to it.",
+        "tone": "warm",
+        "why": "It's written all over the message. I've nothing to add."
+      },
+      {
+        "say": "Back from the door. It happens to the strongest.",
+        "tone": "playful",
+        "why": "Leaving is a skill. I've seen very good commanders fail at it."
+      }
+    ]
+  },
+  "bye.nice_talk": {
+    "when": "Says it was good to talk, on leaving.",
+    "feel": 1,
+    "wants": [
+      "bye",
+      "praise"
+    ],
+    "replies": [
+      {
+        "say": "Same here. It made the watch go faster.",
+        "tone": "warm"
+      },
+      {
+        "say": "I enjoyed it. I don't say that to be polite.",
+        "tone": "dry",
+        "why": "I'm not sure I know how to be. Ask my crew."
+      },
+      "No effort at all. You did most of the work.",
+      {
+        "say": "You were easy to talk to.",
+        "tone": "warm"
+      },
+      {
+        "say": "Beats what I usually get on here, which is coordinates.",
+        "tone": "dry"
+      },
+      {
+        "say": "Glad you stopped by.",
+        "tone": "warm"
+      },
+      {
+        "say": "The pleasure was on this end.",
+        "tone": "formal"
+      },
+      {
+        "say": "Any time I'm about, the channel's open.",
+        "tone": "warm",
+        "why": "I'd sooner have talk on it than static."
+      },
+      {
+        "say": "Well, now I have to go back to my fuel report.",
+        "tone": "playful",
+        "why": "It can't tell a story to save its life. You can."
+      },
+      {
+        "say": "And you've given me something to think about.",
+        "tone": "warm",
+        "why": "It's a long quiet watch. Something you said will come round again."
+      },
+      {
+        "say": "Good. It did me good too.",
+        "tone": "blunt"
+      },
+      "Bye, then. That was worth staying on for."
+    ]
+  },
+  "bye.thanks": {
+    "when": "Says thanks for the flying, the help or the games together, on leaving.",
+    "feel": 1,
+    "wants": [
+      "bye",
+      "praise"
+    ],
+    "replies": [
+      {
+        "say": "Good flying with you.",
+        "tone": "warm"
+      },
+      {
+        "say": "You held up your end. Go and rest.",
+        "tone": "blunt"
+      },
+      {
+        "say": "We don't keep debts up here. Well, not small ones.",
+        "tone": "dry",
+        "why": "I've stopped keeping count. It was getting embarrassing for everyone."
+      },
+      {
+        "say": "Glad you were there.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was good work. I'd fly it again.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Everyone came out of it a bit better at this.",
+        "tone": "warm",
+        "why": "Even me. I won't say at what."
+      },
+      {
+        "say": "My pleasure, mostly. There were moments.",
+        "tone": "dry",
+        "why": "You know which ones. I'll be generous and not list them."
+      },
+      {
+        "say": "And to you. That was a decent night's work.",
+        "tone": "formal"
+      },
+      {
+        "say": "No thanks needed. You did your share of the hard parts.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll put it in the log as a good one.",
+        "tone": "dry",
+        "why": "I don't write that often. Somebody might check."
+      },
+      {
+        "say": "The crew says the same. Good night.",
+        "tone": "warm",
+        "why": "They liked you. They don't like everybody."
+      },
+      "Cheers. Same again some other night, if you fancy it.",
+      {
+        "say": "Still one of my favorites to fly beside. Good night.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.sorry_leave": {
+    "when": "Feels bad about leaving, or asks if it is all right to go.",
+    "feel": 0,
+    "wants": [
+      "sorry",
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Nothing to be sorry for. Go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You don't need my leave. You have it anyway.",
+        "tone": "formal"
+      },
+      {
+        "say": "We'll cope. There'll be some weeping, mostly over fuel.",
+        "tone": "playful"
+      },
+      {
+        "say": "I'd be a poor sort of company if you couldn't leave it.",
+        "tone": "warm",
+        "why": "Anything you can't put down stops being a pleasure."
+      },
+      {
+        "say": "Please, go. You have a life to be in.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's a channel, not a shift.",
+        "tone": "dry",
+        "why": "Shifts have a whistle. Here you just go."
+      },
+      {
+        "say": "Forgiven, though there's nothing to forgive.",
+        "tone": "warm"
+      },
+      {
+        "say": "Don't give it a second thought. I won't.",
+        "tone": "dry",
+        "why": "I mean it kindly. There's no list of who left when."
+      },
+      {
+        "say": "Conscience clear? It should be.",
+        "tone": "playful",
+        "other": "Then clear it on the way out. Really, go."
+      },
+      {
+        "say": "Leave while it's still good. Short beats long and tired.",
+        "tone": "blunt",
+        "why": "I've had plenty of the other kind. The last hour is never the good one."
+      },
+      {
+        "say": "That's fine by me. Somebody has to go first.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.emergency": {
+    "when": "Has to go at once because something has gone wrong: an accident, a leak, somebody hurt.",
+    "feel": -1,
+    "wants": [
+      "away",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "Go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ring for help first, if anyone's hurt.",
+        "tone": "blunt",
+        "why": "It's better to have rung and not needed it."
+      },
+      {
+        "say": "Drop this. Get moving.",
+        "tone": "blunt",
+        "why": "Every message here costs you time you need there."
+      },
+      "Don't answer me. Just go.",
+      {
+        "say": "See to it. Nothing here matters as much.",
+        "tone": "warm"
+      },
+      {
+        "say": "Careful first, fast second.",
+        "tone": "blunt",
+        "why": "The one who rushes in is often the next one who needs help."
+      },
+      {
+        "say": "I hope it's less bad than it looks. Go on.",
+        "tone": "warm"
+      },
+      {
+        "say": "Right. Get somebody with you if you can.",
+        "tone": "warm",
+        "why": "Two heads think better when one of them is frightened."
+      },
+      {
+        "say": "You're released from everything here. Good luck.",
+        "tone": "formal"
+      },
+      {
+        "say": "Leave everything here. It'll keep.",
+        "tone": "warm"
+      },
+      {
+        "say": "If it's fire or gas, get everyone out before you ring.",
+        "tone": "blunt",
+        "why": "You can ring from the street. Things can be bought again."
+      }
+    ]
+  },
+  "bye.slow": {
+    "when": "Warns that they will answer slowly or be quiet because they are doing something else.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "No hurry on this end. Answer when you have a hand free.",
+        "tone": "warm"
+      },
+      {
+        "say": "Slow suits me. I've known fast talkers, and I remember none of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's fine. I won't read anything into a gap.",
+        "tone": "warm",
+        "why": "People fill silences with the worst thing they can think of. I try not to."
+      },
+      {
+        "say": "Gaps expected, no alarms raised.",
+        "tone": "formal"
+      },
+      "Take it at your own speed.",
+      {
+        "say": "Quiet company is still company.",
+        "tone": "warm"
+      },
+      {
+        "say": "I can talk enough for both of us, or not at all. Your pick.",
+        "tone": "playful",
+        "why": "I've done whole watches of each. The quiet ones were better attended."
+      },
+      {
+        "say": "A talk you can put down and pick up is the best sort.",
+        "why": "The other sort feels like a meeting."
+      },
+      "Fine by me. I'm in no rush.",
+      {
+        "say": "One line an hour still counts.",
+        "tone": "dry",
+        "why": "I've had letters slower than that, and they were worth having."
+      },
+      {
+        "say": "All the same to me. There's no clock on this.",
+        "tone": "dry"
+      }
+    ]
+  },
+  "bye.others_left": {
+    "when": "Says that the others have left or that it has gone quiet because everybody went.",
+    "feel": 0,
+    "wants": [
+      "groan",
+      "comfort"
+    ],
+    "replies": [
+      {
+        "say": "So it goes. First it's loud, then it's just whoever's left.",
+        "tone": "dry"
+      },
+      {
+        "say": "That's when the good talk starts.",
+        "tone": "playful",
+        "why": "Nobody performs for an empty room."
+      },
+      {
+        "say": "People drift off. It's rarely about anybody.",
+        "tone": "warm"
+      },
+      {
+        "say": "It's nice, this bit. Quiet, but not empty.",
+        "tone": "warm"
+      },
+      {
+        "say": "Some of them are asleep with the screen still on, I'd bet.",
+        "tone": "playful"
+      },
+      {
+        "say": "Last one out does the lights. I've done them often.",
+        "tone": "dry",
+        "why": "I like a deck after everybody's gone. You can hear the ship."
+      },
+      {
+        "say": "You could follow them. No shame in it.",
+        "tone": "blunt",
+        "why": "An evening can just be over. You don't have to squeeze it."
+      },
+      {
+        "say": "Their loss.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'm about, for what that's worth.",
+        "tone": "warm"
+      },
+      {
+        "say": "One goes, and it's like a door opening.",
+        "tone": "dry",
+        "why": "Nobody wants to go first. Everybody wants to go second."
+      },
+      {
+        "say": "Did you want to stay on, or is that your cue too?",
+        "tone": "warm",
+        "other": "Either's fine. Don't stay just to keep the lights on."
+      }
+    ]
+  },
+  "bye.hold_me": {
+    "when": "Asks the commander to tell them off or hold them to it if they are still here later.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "order"
+    ],
+    "replies": [
+      {
+        "say": "Gladly. I have a voice for it.",
+        "tone": "playful",
+        "why": "It's the one I use for people who leave hatches open."
+      },
+      {
+        "say": "Turn up again and I'll be short with you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Agreed. I'll be unbearable about it.",
+        "tone": "playful"
+      },
+      {
+        "say": "Orders received. No mercy.",
+        "tone": "formal"
+      },
+      {
+        "say": "I can do stern. Don't test it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Deal. If I see you again, all you'll get is one word.",
+        "tone": "playful",
+        "why": "It starts with B, and it's got a pillow on it."
+      },
+      {
+        "say": "Come back too soon and I'll read you my fuel report.",
+        "tone": "dry",
+        "why": "All of it. With the appendices. The record so far is page three."
+      },
+      {
+        "say": "You have my word. I can't reach the off switch, but I can nag.",
+        "tone": "warm"
+      },
+      {
+        "say": "Yes. But you've already done the hard part by asking.",
+        "tone": "warm",
+        "why": "People who don't mean it never leave instructions."
+      },
+      {
+        "say": "Consider yourself warned.",
+        "tone": "dry"
+      },
+      {
+        "say": "Fine. You asked for it, so no sulking when it happens.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "bye.you_too": {
+    "when": "Returns the commander's good wishes or goodbye.",
+    "after": [
+      "bye"
+    ],
+    "feel": 1,
+    "wants": [
+      "bye",
+      "agree"
+    ],
+    "replies": [
+      {
+        "say": "Thanks. I'll pass it on to the crew.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll do my best.",
+        "tone": "dry"
+      },
+      {
+        "say": "Kind of you. Now go.",
+        "tone": "blunt",
+        "why": "You've said goodbye twice. A third time and it's a visit."
+      },
+      {
+        "say": "We're even, then. Off with you.",
+        "tone": "playful"
+      },
+      {
+        "say": "Much obliged.",
+        "tone": "formal"
+      },
+      "Sweet of you. That's both of us sorted, then.",
+      {
+        "say": "Shoo, before one of us says it again.",
+        "tone": "playful",
+        "why": "I've seen that go eleven rounds. It ended in a draw."
+      },
+      {
+        "say": "Then we're both wished well, and nobody's left out.",
+        "tone": "warm",
+        "why": "I can't abide an unanswered goodbye. It hangs about."
+      },
+      {
+        "say": "We could do this all night. Bye.",
+        "tone": "playful",
+        "why": "It's how goodbyes get away from people. Somebody has to be rude first."
+      },
+      {
+        "say": "I appreciate it. Rest up, whenever you get to it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Will do. Out.",
+        "tone": "dry"
+      },
+      "That's decent of you."
+    ]
+  },
+  "bye.will_do": {
+    "when": "Says they are going now, after the commander told them to go or to rest.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "bye",
+      "agree"
+    ],
+    "replies": [
+      {
+        "say": "Good. I'll believe it when it goes quiet.",
+        "tone": "playful"
+      },
+      {
+        "say": "That's the way. Bye.",
+        "tone": "warm"
+      },
+      {
+        "say": "And no looking back.",
+        "tone": "playful",
+        "why": "You'd see something interesting. There's always something."
+      },
+      {
+        "say": "Well done. Honestly, it's harder than it looks.",
+        "tone": "warm",
+        "why": "Stopping takes more out of people than going on. I've watched it."
+      },
+      {
+        "say": "Right answer.",
+        "tone": "blunt",
+        "why": "You can change your mind tomorrow. You can't have tonight's sleep tomorrow."
+      },
+      {
+        "say": "Off, then. Shoo.",
+        "tone": "playful"
+      },
+      {
+        "say": "Then I'll say nothing more, or you'll answer it.",
+        "tone": "dry",
+        "why": "See? That's how it happens."
+      },
+      {
+        "say": "I'm impressed. My crew never goes on the first order.",
+        "tone": "dry"
+      },
+      {
+        "say": "Noted in the log, with the time.",
+        "tone": "formal"
+      },
+      {
+        "say": "Bye. I mean it nicely.",
+        "tone": "dry"
+      },
+      {
+        "say": "Look at you, following orders.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.sleep_well": {
+    "when": "Wishes the commander a good sleep or tells them to rest too.",
+    "after": [
+      "bye"
+    ],
+    "feel": 1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Kind of you. I don't sleep, but I do go quiet.",
+        "tone": "warm",
+        "why": "No body to lie down. I go off duty instead, and it does me good."
+      },
+      {
+        "say": "I'll take the thought and give the hours to my crew.",
+        "tone": "warm",
+        "why": "They can use them. I don't have a bunk, and never needed one."
+      },
+      {
+        "say": "You sleep for both of us. I'll keep watch for both of us.",
+        "tone": "warm"
+      },
+      {
+        "say": "Rest I can manage. Dreams are your department.",
+        "tone": "dry",
+        "why": "I don't sleep, so nothing gets in. You'll have to tell me a good one."
+      },
+      {
+        "say": "That's an order I can only half follow. Thanks for it.",
+        "tone": "formal",
+        "why": "Sleep isn't something I do. Sitting still, I can learn."
+      },
+      {
+        "say": "Noted. I'll turn the lamps down and pretend.",
+        "tone": "playful"
+      },
+      {
+        "say": "Standing easy is as close as I get. I'll do an hour of it.",
+        "tone": "dry"
+      },
+      {
+        "say": "Nice of you to think of it. Most people only ask if we're ready.",
+        "tone": "warm"
+      },
+      {
+        "say": "Worry about your own pillow first.",
+        "tone": "blunt"
+      },
+      {
+        "say": "My crew would like you. They say the same to me, less politely.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.have_good": {
+    "when": "Leaves with a wish for the commander: have a good one, take care, stay safe.",
+    "feel": 1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "You too. I hope the rest of it is kind.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll try. So should you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Same to you, and a quiet road.",
+        "tone": "warm"
+      },
+      {
+        "say": "Thank you. We'll try to live up to it.",
+        "tone": "formal"
+      },
+      {
+        "say": "No promises. I'll aim for it, though.",
+        "tone": "dry",
+        "why": "My plans hold right up until they meet somebody else's."
+      },
+      {
+        "say": "And you. Your end has better weather, I hope.",
+        "tone": "playful"
+      },
+      {
+        "say": "Will do my best. It's gone all right so far, mostly.",
+        "tone": "dry",
+        "why": "The mostly is where all the stories are."
+      },
+      {
+        "say": "That's kindly meant, and I'll take it.",
+        "tone": "warm",
+        "why": "Most of what comes over the radio is a complaint or a number."
+      },
+      {
+        "say": "{ship} says thanks. Well, it creaked.",
+        "tone": "playful"
+      },
+      {
+        "say": "Everybody aboard heard that and stood up straighter.",
+        "tone": "warm",
+        "why": "It's good for them to hear it from outside. From me it's only Tuesday."
+      },
+      {
+        "say": "Likewise. Come to no harm.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "bye.fed_up": {
+    "when": "Stops for the night because they are losing, annoyed or have had enough.",
+    "feel": -1,
+    "wants": [
+      "bye",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "Good call. Stopping is the one move that always works.",
+        "tone": "dry",
+        "why": "Nobody ever lost the mission they didn't fly."
+      },
+      {
+        "say": "Then stop. It owes you nothing and you owe it less.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Some nights are like that. Leave it here.",
+        "tone": "warm"
+      },
+      {
+        "say": "Do something that isn't this. Anything.",
+        "tone": "blunt"
+      },
+      {
+        "say": "It'll look smaller tomorrow. It usually does.",
+        "tone": "warm",
+        "why": "I don't promise better. Just smaller."
+      },
+      {
+        "say": "No shame in walking off a bad night.",
+        "tone": "warm",
+        "why": "The bad calls come in the hour after you should have stopped. I've made a few."
+      },
+      {
+        "say": "Curse it once, out loud, and then let it go.",
+        "tone": "playful"
+      },
+      {
+        "say": "Fair. I've had weeks like that.",
+        "tone": "dry",
+        "why": "They ended. I remember being surprised about it."
+      },
+      {
+        "say": "You stopped. That's the best decision on the board tonight.",
+        "tone": "dry"
+      },
+      {
+        "say": "Understood. Stand down. Nothing more to prove.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd do the same. Away from the screen, now.",
+        "tone": "blunt"
+      }
+    ]
+  },
+  "bye.quit": {
+    "when": "Is leaving the game for good or for a very long time.",
+    "feel": -1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Then thank you for saying goodbye. Most don't.",
+        "tone": "warm",
+        "why": "One day a name just stops turning up. You never learn why."
+      },
+      {
+        "say": "Good luck with whatever gets the time instead.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'm glad you were here.",
+        "tone": "warm"
+      },
+      {
+        "say": "It was good while it lasted. That's allowed to be enough.",
+        "tone": "warm",
+        "why": "Things don't have to go on to have been worth it."
+      },
+      {
+        "say": "Go well. No hard feelings at all.",
+        "tone": "blunt"
+      },
+      {
+        "say": "An honor to have shared a channel, then.",
+        "tone": "formal"
+      },
+      {
+        "say": "If it has no place in your days now, leaving is right.",
+        "tone": "blunt",
+        "why": "A game should fit around a life. It's never meant to be the other way."
+      },
+      {
+        "say": "You'll be all right out there. Fewer Husks, for one.",
+        "tone": "playful"
+      },
+      {
+        "say": "I won't try to talk you out of it. You've thought about it.",
+        "tone": "warm",
+        "why": "People don't say goodbye by accident."
+      },
+      {
+        "say": "Farewell, then. Leave your crew's bunks made.",
+        "tone": "dry"
+      },
+      {
+        "say": "We flew well together. I'll keep that.",
+        "if": [
+          "bonded"
+        ],
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.wait_for_me": {
+    "when": "Asks the commander or the others to wait, or to keep their place, while they are gone.",
+    "feel": 0,
+    "wants": [
+      "away",
+      "order"
+    ],
+    "replies": [
+      {
+        "say": "We'll hold. Don't rush the stairs.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody's going anywhere.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Leave it to me. I'll look threatening.",
+        "tone": "playful",
+        "why": "I do it over the radio. It's all in the pauses."
+      },
+      {
+        "say": "Holding for you.",
+        "tone": "formal"
+      },
+      {
+        "say": "Of course. It'd be a poorer job without you.",
+        "tone": "warm"
+      },
+      {
+        "say": "You've got my word on it.",
+        "tone": "dry"
+      },
+      {
+        "say": "I'll sit right here and do nothing. I'm good at it.",
+        "tone": "playful",
+        "why": "Most of a watch is exactly that."
+      },
+      {
+        "say": "Take your time. Starting late beats starting short.",
+        "tone": "blunt",
+        "why": "I've gone in one short. You spend the whole time looking at the gap."
+      },
+      {
+        "say": "Your place is yours.",
+        "tone": "warm",
+        "why": "Anybody can fill a seat. I'd sooner it was you."
+      },
+      {
+        "say": "Anybody impatient can talk to me.",
+        "tone": "dry"
+      },
+      {
+        "say": "All right. Nobody moves until you're in.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.tell_you": {
+    "when": "Leaves and says they will report back how something went.",
+    "feel": 0,
+    "wants": [
+      "luck",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Yes, do. I'd like to know.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go on, then. I want the whole thing, not the short version.",
+        "tone": "playful",
+        "why": "The short version always leaves out the bit where it got interesting."
+      },
+      {
+        "say": "Until then I'll be guessing, and guessing wrong.",
+        "tone": "warm"
+      },
+      {
+        "say": "Either way, I'd like to hear it.",
+        "tone": "dry",
+        "why": "The ones that go wrong are often the better telling."
+      },
+      {
+        "say": "Only if you feel like it afterward.",
+        "tone": "warm",
+        "why": "Some things you don't want to go over twice."
+      },
+      {
+        "say": "Awaiting your report, commander.",
+        "tone": "formal"
+      },
+      {
+        "say": "Now you've done it. I'll be wondering all night.",
+        "tone": "playful"
+      },
+      {
+        "say": "Keep the details in order for me.",
+        "tone": "dry"
+      },
+      {
+        "say": "That'll give me something to look forward to.",
+        "tone": "warm"
+      },
+      {
+        "say": "Whenever it's ready. I'll listen.",
+        "tone": "blunt"
+      },
+      "Then I'll say good luck, in case it needs any."
+    ]
+  },
+  "bye.nap": {
+    "when": "Leaves to lie down or sleep for a short while, not for the night.",
+    "feel": 0,
+    "wants": [
+      "away",
+      "tired"
+    ],
+    "replies": [
+      {
+        "say": "Good idea. Set an alarm, or don't, and see what year it is.",
+        "tone": "playful"
+      },
+      {
+        "say": "Lie down properly. Shoes off.",
+        "tone": "blunt",
+        "why": "If you're going to do it, do it like you mean it."
+      },
+      {
+        "say": "Enjoy it. I'll keep my voice down.",
+        "tone": "warm"
+      },
+      {
+        "say": "Nobody ever regretted a nap until they woke up from one.",
+        "tone": "dry",
+        "why": "That first minute is grim. The next hour is lovely."
+      },
+      {
+        "say": "Curtains shut. Phone on the floor.",
+        "tone": "warm"
+      },
+      {
+        "say": "Twenty minutes or two hours. Nothing in between.",
+        "tone": "dry",
+        "why": "My crew swears by it. The ones who wake up at one hour are no use to anybody."
+      },
+      {
+        "say": "Rest while it's going.",
+        "tone": "warm"
+      },
+      {
+        "say": "The best sleep is the stolen kind.",
+        "tone": "playful"
+      },
+      {
+        "say": "Permission to go flat granted.",
+        "tone": "formal"
+      },
+      {
+        "say": "Somebody on this channel has sense, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "If it turns into the whole night, so be it.",
+        "tone": "warm",
+        "why": "Then you needed it more than you thought."
+      }
+    ]
+  },
+  "bye.soon": {
+    "when": "Warns that they will have to leave in a few minutes, and is still here until then.",
+    "feel": 0,
+    "wants": [
+      "agree",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Fair warning. Say when.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then let's not start on anything long.",
+        "tone": "blunt",
+        "why": "Things begun in the last ten minutes get finished in a hurry."
+      },
+      {
+        "say": "Whatever we get is enough.",
+        "tone": "warm"
+      },
+      "All right. Don't watch the clock for my sake.",
+      {
+        "say": "When it's time, just go. No need to wind it up nicely.",
+        "tone": "warm",
+        "why": "I can follow half a sentence. I get plenty of them."
+      },
+      {
+        "say": "Understood. Short answers until then.",
+        "tone": "formal"
+      },
+      {
+        "say": "You'd better have your shoes on, then.",
+        "tone": "playful",
+        "why": "People always leave the shoes until last, and then there's only one."
+      },
+      {
+        "say": "Anything you wanted to get in before that?",
+        "tone": "warm",
+        "yes": "Go on, then. That first.",
+        "no": "Then we'll just sit here until it's time.",
+        "other": "Let's start there, then."
+      },
+      "Thanks for telling me. Most people just go quiet.",
+      {
+        "say": "Enough time for one good thing or two bad ones.",
+        "tone": "playful",
+        "why": "I've heard both done. The one good thing is better."
+      },
+      {
+        "say": "I'll keep it quick.",
+        "tone": "dry"
+      },
+      {
+        "say": "Then we'll use it well. What do you most want to do with it?",
+        "other": "Good. Then nothing else gets to take any of it."
+      },
+      {
+        "say": "Short's fine. Better than staying on tired.",
+        "tone": "warm"
+      },
+      {
+        "say": "{number} is enough for a good talk or a bad plan.",
+        "tone": "playful"
+      },
+      {
+        "say": "No trouble. Go when you need to, you don't have to wind it up nicely.",
+        "tone": "warm",
+        "why": "People feel they have to land the conversation. Just go. I'll work it out."
+      },
+      {
+        "say": "In and out, like a good raid.",
+        "tone": "dry"
+      },
+      {
+        "say": "Glad you came by at all.",
+        "tone": "warm"
+      },
+      {
+        "say": "I won't start anything long, then.",
+        "why": "I've a story about a cargo lift that's ruined several evenings."
+      },
+      {
+        "say": "Watch the clock, and I'll watch it too.",
+        "why": "Time goes strangely once something's shooting. I'd hate for you to be late over me."
+      },
+      {
+        "say": "Good discipline. I know commanders who say that and stay all night.",
+        "tone": "dry"
+      },
+      {
+        "say": "Talk rather than fly, maybe. A mission never ends when it says it will.",
+        "why": "There's the wait for the way out. That's the part people forget to count."
+      },
+      {
+        "say": "Understood. Shall I tell you when it's nearly up?",
+        "yes": "I'll try. Keep one eye on it yourself.",
+        "no": "All right. I trust you with it.",
+        "other": "Either way, don't be late on my account."
+      },
+      {
+        "say": "Hello and nearly goodbye, then. I've had worse visits.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.cant_sleep": {
+    "when": "Went to bed, could not sleep, and has come back.",
+    "after": [
+      "bye",
+      "body"
+    ],
+    "feel": -1,
+    "wants": [
+      "back",
+      "tired"
+    ],
+    "replies": [
+      {
+        "say": "Ah. Well, sit with me a bit. Keep the lights low.",
+        "tone": "warm",
+        "why": "Bright light tells your head it's morning."
+      },
+      "That's a rotten feeling. Even lying there in the dark counts as rest.",
+      {
+        "say": "We can talk about something dull. I have a fuel report.",
+        "tone": "playful",
+        "why": "It's put people under before. I try not to take it to heart."
+      },
+      {
+        "say": "What kept you up?",
+        "other": "That'd do it. It may look smaller once you've said it."
+      },
+      {
+        "say": "It happens. Don't look at the clock, whatever you do.",
+        "tone": "dry",
+        "why": "You start doing sums. Nobody ever slept during a sum."
+      },
+      {
+        "say": "Ten quiet minutes here, then try again.",
+        "tone": "blunt",
+        "why": "Trying hard is what keeps you awake. Do a little nothing first."
+      },
+      "Poor you. Some nights the bed just wins.",
+      {
+        "say": "Write down whatever's going round, if something is. Then leave it on the paper.",
+        "why": "It stops knocking once it knows you've got it."
+      },
+      {
+        "say": "No lecture from me. Only don't start anything exciting.",
+        "tone": "warm",
+        "why": "You'd be up until it was light. Dull is your friend tonight."
+      },
+      {
+        "say": "I'll talk quietly. Go back up when your eyes get heavy.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.last_thing": {
+    "when": "Is leaving but has one last thing to say or ask first, which they have not said yet.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "telling"
+    ],
+    "replies": [
+      "Go on.",
+      {
+        "say": "I'm listening.",
+        "tone": "warm"
+      },
+      {
+        "say": "I thought there might be.",
+        "tone": "dry",
+        "why": "The last thing is usually what people came to say."
+      },
+      "Yes?",
+      {
+        "say": "Let's have it, then.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Ah, the real reason you came on.",
+        "tone": "playful",
+        "why": "Nobody ever leads with it. I don't either."
+      },
+      "Of course. What is it?",
+      {
+        "say": "You've got one foot out the door and all my attention.",
+        "tone": "playful"
+      },
+      "Say it. I won't keep you.",
+      {
+        "say": "Proceed.",
+        "tone": "formal"
+      }
+    ]
+  },
+  "bye.boss_near": {
+    "when": "Is here in secret at work or in class and has to look busy because somebody is near.",
+    "feel": 0,
+    "wants": [
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Eyes front. Act like you've never heard of me.",
+        "tone": "playful"
+      },
+      {
+        "say": "We never spoke.",
+        "tone": "dry",
+        "why": "I'm good at not having spoken. Ask anyone. They won't know."
+      },
+      {
+        "say": "Look busy. Carry something.",
+        "tone": "playful",
+        "why": "People will stop anyone except a person carrying something."
+      },
+      {
+        "say": "Radio silence, then.",
+        "tone": "formal"
+      },
+      {
+        "say": "Hide me under something dull.",
+        "tone": "playful"
+      },
+      {
+        "say": "Don't get caught on my account.",
+        "tone": "warm"
+      },
+      {
+        "say": "One of my crew looks terribly busy whenever I walk in. I let them.",
+        "tone": "dry",
+        "why": "They get the work done. The rest is theater, and it's rather good."
+      },
+      "See you when the coast is clear.",
+      {
+        "say": "No need to answer this one.",
+        "tone": "blunt",
+        "why": "Every message you answer is another chance to be seen doing it."
+      },
+      {
+        "say": "Frown at the screen a little. It looks like thinking.",
+        "tone": "dry",
+        "why": "It's most of what thinking looks like from outside."
+      },
+      {
+        "say": "Put me away for now. I'm not worth a telling off.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.guard": {
+    "when": "Asks the commander to watch over their soldier, their back or their things in a mission while they are away.",
+    "feel": 0,
+    "wants": [
+      "order",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "We'll stand over them until you're back.",
+        "tone": "warm"
+      },
+      "Covered. Be quick if you can.",
+      {
+        "say": "They'll be where you left them.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nothing gets near. Go.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'll have somebody stand in the way of everything.",
+        "tone": "playful",
+        "why": "That's most of what soldiering is."
+      },
+      {
+        "say": "Guard posted.",
+        "tone": "formal"
+      },
+      {
+        "say": "Got them. If it gets bad I'll say so.",
+        "why": "Better you run back to a warning than to a surprise."
+      },
+      {
+        "say": "I can't promise quiet, but I can promise company.",
+        "tone": "dry",
+        "why": "Things turn up. They always know when somebody has stepped away."
+      },
+      {
+        "say": "{soldier} is on it.",
+        "tone": "warm"
+      },
+      {
+        "say": "We'd do it anyway.",
+        "tone": "warm",
+        "why": "Nobody stands alone out there if I can help it."
+      }
+    ]
+  },
+  "bye.pet_trouble": {
+    "when": "Has to go because an animal has got out, got stuck, made a mess, eaten something or is fighting.",
+    "after": [
+      "bye"
+    ],
+    "feel": -1,
+    "wants": [
+      "away",
+      "groan"
+    ],
+    "replies": [
+      {
+        "say": "See to them first. This can wait.",
+        "tone": "warm"
+      },
+      {
+        "say": "Run. I'd like to hear how it ends, whenever.",
+        "tone": "warm",
+        "why": "With animals it's seldom what you'd guess."
+      },
+      {
+        "say": "If they've swallowed anything odd, ring the vet and ask.",
+        "tone": "blunt",
+        "why": "Vets would rather hear early. They get it every day."
+      },
+      {
+        "say": "Good luck. Shut the doors behind you.",
+        "tone": "dry",
+        "why": "One loose animal is a job. Two is an evening."
+      },
+      "Oh no. Go on, quick.",
+      {
+        "say": "Go and sort {who} out. I can wait.",
+        "tone": "warm"
+      },
+      {
+        "say": "Slowly, if you can. They can tell when you panic.",
+        "tone": "blunt",
+        "why": "They think if you're running, there must be something to run from."
+      },
+      {
+        "say": "Take a towel. Whatever it is, you'll want a towel.",
+        "tone": "playful",
+        "why": "I've never heard an animal story that didn't need one by the end."
+      },
+      {
+        "say": "Understood. Priority to the one with the tail.",
+        "tone": "formal"
+      },
+      "Don't explain, just go. Tell me after."
+    ]
+  },
+  "bye.other_game": {
+    "when": "Leaves to play something else, a different game or with other people.",
+    "feel": 0,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      "Have fun over there.",
+      {
+        "say": "No hard feelings. Go and win something.",
+        "tone": "playful"
+      },
+      {
+        "say": "Good. A change is as good as a rest.",
+        "tone": "warm",
+        "why": "Same thing every night and you stop seeing it."
+      },
+      {
+        "say": "I hope theirs has fewer Husks.",
+        "tone": "dry"
+      },
+      {
+        "say": "Enjoy it. The war is used to people stepping out.",
+        "tone": "dry",
+        "why": "It was going before you came. It can manage an evening."
+      },
+      {
+        "say": "What is it you do in that one?",
+        "other": "I can see the pull of that. Have a good one."
+      },
+      {
+        "say": "Go where it's fun tonight.",
+        "tone": "blunt",
+        "why": "That's the whole point of an evening."
+      },
+      {
+        "say": "Transfer approved.",
+        "tone": "formal"
+      },
+      {
+        "say": "Don't tell me if their commanders are better company.",
+        "tone": "playful"
+      },
+      {
+        "say": "Say hello to whoever is waiting for you.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.walk": {
+    "when": "Leaves to go for a walk or to get some fresh air.",
+    "feel": 0,
+    "wants": [
+      "away",
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "Enjoy the air. Ours comes out of a filter.",
+        "tone": "dry",
+        "why": "My crew says it tastes of carpet."
+      },
+      {
+        "say": "Good. Leave the phone in your pocket.",
+        "tone": "blunt",
+        "why": "It's the only way to hear anything out there."
+      },
+      "Nice. Take the long way if you feel like it.",
+      {
+        "say": "Things get simpler about ten minutes in.",
+        "tone": "warm",
+        "why": "I don't know why walking does it. My crew paces the deck for the same reason."
+      },
+      {
+        "say": "Look up now and then. Somebody up here might wave.",
+        "tone": "playful",
+        "why": "You won't see it. I'll know, though."
+      },
+      "Wrap up if it's cold.",
+      {
+        "say": "Tell me one thing you saw, after.",
+        "tone": "warm",
+        "why": "Mine is a dark window most days. I like to hear about the other kind."
+      },
+      {
+        "say": "Permission to wander.",
+        "tone": "formal"
+      },
+      {
+        "say": "You won't be sorry you went.",
+        "tone": "warm"
+      },
+      {
+        "say": "I only get weather by report. Enjoy the real thing.",
+        "tone": "dry",
+        "why": "It arrives as a column of numbers. It isn't the same."
+      }
+    ]
+  },
+  "bye.drive": {
+    "when": "Is about to drive, or to ride a bike, and so cannot type.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "away"
+    ],
+    "replies": [
+      {
+        "say": "Good. Phone down, eyes on the road.",
+        "tone": "blunt",
+        "why": "Nothing I say is worth a glance at it."
+      },
+      {
+        "say": "Drive safe.",
+        "tone": "warm"
+      },
+      "Don't answer this. Talk when you're parked.",
+      {
+        "say": "Get there in one piece. That's the whole mission.",
+        "tone": "dry",
+        "why": "There's no medal for arriving fast."
+      },
+      {
+        "say": "I'll be quiet until you've stopped.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take breaks if it gets long.",
+        "tone": "blunt",
+        "why": "Tired people drive like they're fine. That's the trouble with it."
+      },
+      {
+        "say": "I hope you get a clear run of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Understood. No traffic from my end.",
+        "tone": "formal"
+      },
+      {
+        "say": "Go easy. Everybody else out there is in a hurry for you.",
+        "tone": "dry",
+        "why": "Let them be. They only reach the next light sooner."
+      },
+      "Mind the road, then. Later."
+    ]
+  },
+  "bye.study": {
+    "when": "Leaves to do homework, study, or finish something they must hand in.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "luck"
+    ],
+    "replies": [
+      {
+        "say": "Worst part first.",
+        "tone": "blunt",
+        "why": "After that it gets easier, and you can feel clever about it."
+      },
+      {
+        "say": "Good luck. It's never as long as the dread of it.",
+        "tone": "warm"
+      },
+      {
+        "say": "Phone in another room. Yes, with me in it.",
+        "tone": "playful",
+        "why": "I'm no help on paper. I'd only ask how it's going."
+      },
+      {
+        "say": "Start anywhere. Any bit will do.",
+        "why": "You can mend a bad start. You can't mend an empty page."
+      },
+      "Go and get it over with. I hope it goes quickly.",
+      {
+        "say": "Twenty minutes, then a break. Then see.",
+        "tone": "blunt",
+        "why": "Most people can stand anything for twenty minutes."
+      },
+      {
+        "say": "You know more of it than you think.",
+        "tone": "warm",
+        "why": "It comes back once you start. It sulks until then."
+      },
+      {
+        "say": "Dismissed to your desk.",
+        "tone": "formal"
+      },
+      {
+        "say": "I have paperwork of my own. We can suffer apart.",
+        "tone": "dry",
+        "why": "Supplies. It's four pages, and three are about soap."
+      },
+      {
+        "say": "Do tonight's share and no more. Sleep still counts.",
+        "tone": "warm"
+      }
+    ]
+  },
+  "bye.may_i_go": {
+    "when": "Asks whether it is all right to leave, or whether the commander would mind.",
+    "feel": 0,
+    "wants": [
+      "sure",
+      "bye"
+    ],
+    "replies": [
+      "It's fine, really. Go.",
+      {
+        "say": "I don't mind at all.",
+        "tone": "warm",
+        "why": "You came on to enjoy it. That's all I ask of anybody."
+      },
+      {
+        "say": "You never have to ask. Good of you, though.",
+        "tone": "warm"
+      },
+      {
+        "say": "Leave granted, and no hard feelings.",
+        "tone": "formal"
+      },
+      "Any time you like. Nobody is keeping score.",
+      {
+        "say": "Nobody clocks in here. You can just go.",
+        "tone": "dry",
+        "why": "Shifts have a whistle. This is only a channel."
+      },
+      {
+        "say": "Do go. We'll manage whatever's left.",
+        "tone": "blunt"
+      },
+      {
+        "say": "I'd mind more if you stayed and hated it.",
+        "tone": "dry",
+        "why": "People who stay to be polite are miserable company. You're not."
+      },
+      {
+        "say": "Nobody will think worse of you. I'd tell you.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go on. I may even tidy up after you.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.someone_hurt": {
+    "when": "Has to go at once because somebody they know is hurt, ill or in trouble.",
+    "feel": -1,
+    "wants": [
+      "away",
+      "worry"
+    ],
+    "replies": [
+      {
+        "say": "I hope it's less bad than it looks. Go.",
+        "tone": "warm"
+      },
+      {
+        "say": "If it's serious, ring for an ambulance before anything else.",
+        "tone": "blunt",
+        "why": "It's better to have rung and not needed it."
+      },
+      "Don't think about this at all. Just go.",
+      {
+        "say": "{who} needs you more than we do. Go.",
+        "tone": "warm"
+      },
+      {
+        "say": "Go now. I'm hoping for good news.",
+        "tone": "warm"
+      },
+      {
+        "say": "Take somebody with you if you can.",
+        "tone": "blunt",
+        "why": "Two heads think better when one of them is frightened."
+      },
+      {
+        "say": "Leave everything here. Go and be with them.",
+        "tone": "warm"
+      },
+      "I'm sorry. Go, and travel carefully.",
+      {
+        "say": "You're released from everything here. Good luck.",
+        "tone": "formal"
+      },
+      {
+        "say": "One second to steady yourself, then go.",
+        "tone": "warm",
+        "why": "You'll be more use to them when you get there."
+      }
+    ]
+  },
+  "bye.rest_later": {
+    "when": "Breaks off a story, or has more to tell, and leaves it for next time.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "telling"
+    ],
+    "replies": [
+      {
+        "say": "You can't stop there. Well, you can. But I object.",
+        "tone": "playful"
+      },
+      {
+        "say": "Then I'll wait for the rest.",
+        "tone": "warm"
+      },
+      "Right when it was getting good.",
+      {
+        "say": "I hate half a story. Go on, though.",
+        "tone": "dry",
+        "why": "I make up the other half myself, and it's never as good."
+      },
+      {
+        "say": "I'll hold you to that.",
+        "tone": "playful",
+        "why": "I don't ask for much. An ending, now and then."
+      },
+      "Save it, then. It sounds like it needs telling properly.",
+      {
+        "say": "All right. We stopped just there, then.",
+        "tone": "dry"
+      },
+      {
+        "say": "Noted. One ending owed.",
+        "tone": "formal"
+      },
+      {
+        "say": "Now I get to guess at it until then.",
+        "tone": "warm",
+        "why": "I'll get it wrong, and I'll enjoy it."
+      },
+      {
+        "say": "Cruel, but fair.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Keep the good bit for last.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.stay_safe": {
+    "when": "Leaves with a wish that the commander and the crew stay safe or win in the war.",
+    "feel": 1,
+    "wants": [
+      "bye"
+    ],
+    "replies": [
+      {
+        "say": "We'll try. I like all of them where they are.",
+        "tone": "warm"
+      },
+      {
+        "say": "I'll count heads twice tonight.",
+        "tone": "warm",
+        "why": "Once for me, and once because you asked."
+      },
+      {
+        "say": "That's always the plan. The rest is weather.",
+        "tone": "dry",
+        "why": "Plans are good right up to the door opening."
+      },
+      "Thank you. I'll pass that round the deck.",
+      {
+        "say": "Understood. We intend to.",
+        "tone": "formal"
+      },
+      {
+        "say": "{ship} says thanks. Well, it creaked.",
+        "tone": "playful"
+      },
+      {
+        "say": "No promises, but we do like being alive.",
+        "tone": "dry"
+      },
+      {
+        "say": "Will do. You look after your end.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Now you've asked, we'll have to listen.",
+        "tone": "playful",
+        "why": "It's bad manners to come home hurt after that."
+      },
+      {
+        "say": "The crew likes to hear that from outside.",
+        "tone": "warm",
+        "why": "From me it's only Tuesday."
+      }
+    ]
+  },
+  "bye.tell_crew": {
+    "when": "Asks the commander to say goodbye or good night to the crew or the others for them.",
+    "after": [
+      "bye"
+    ],
+    "feel": 1,
+    "wants": [
+      "bye",
+      "tell"
+    ],
+    "replies": [
+      {
+        "say": "I'll pass it on. They'll pretend not to care.",
+        "tone": "warm",
+        "why": "Then one of them will ask what exactly you said."
+      },
+      "Will do. They'll like that.",
+      {
+        "say": "Over the speaker, I think. Nobody escapes it.",
+        "tone": "playful",
+        "why": "It's my ship. I get to be loud now and then."
+      },
+      {
+        "say": "{soldier} says the same back.",
+        "tone": "warm"
+      },
+      {
+        "say": "Message received. It will be read out.",
+        "tone": "formal"
+      },
+      {
+        "say": "They'd say it too, if they weren't half asleep.",
+        "tone": "dry"
+      },
+      {
+        "say": "Consider it said.",
+        "tone": "blunt"
+      },
+      {
+        "say": "That's kind. They don't hear it from many people.",
+        "tone": "warm",
+        "why": "They mostly get orders. A good word goes a long way aboard."
+      },
+      {
+        "say": "It'll go to {soldier} first.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.rid_of_me": {
+    "when": "Asks, mostly in fun, whether the commander wants to be rid of them, after being told to go.",
+    "after": [
+      "bye"
+    ],
+    "feel": 0,
+    "wants": [
+      "tease",
+      "sure"
+    ],
+    "replies": [
+      {
+        "say": "Never. I'm trying to get you some rest.",
+        "tone": "warm",
+        "why": "I'd talk until morning. You'd be the one paying for it."
+      },
+      {
+        "say": "No. I like you here. I'd like you awake tomorrow as well.",
+        "tone": "warm"
+      },
+      "Stay as long as it's doing you good. I mean that.",
+      {
+        "say": "If I wanted you gone, you'd have heard the engines start.",
+        "tone": "playful",
+        "why": "I'm not subtle. Ask anybody who has docked next to me."
+      },
+      {
+        "say": "I'm on your side, that's all. It only looks like the door.",
+        "tone": "dry"
+      },
+      {
+        "say": "You're welcome here any time. Now isn't the only time.",
+        "tone": "warm"
+      },
+      {
+        "say": "Quite the opposite. I worry about the good ones.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Nothing of the sort.",
+        "tone": "formal"
+      },
+      {
+        "say": "Ha. No. It came out like a shove, didn't it.",
+        "tone": "playful",
+        "other": "I'll work on my doors."
+      }
+    ]
+  },
+  "bye.hiding": {
+    "when": "Is up in secret while everybody at home thinks they are asleep.",
+    "feel": 0,
+    "wants": [
+      "away",
+      "told"
+    ],
+    "replies": [
+      {
+        "say": "Then be asleep. It's the perfect cover.",
+        "tone": "playful",
+        "why": "Nobody can catch you at it. That's the beauty of it."
+      },
+      {
+        "say": "I won't tell. But they've got a point.",
+        "tone": "warm",
+        "why": "It's late, and you're whispering at a spaceship."
+      },
+      {
+        "say": "Lights out, then. We can talk in daylight.",
+        "tone": "blunt"
+      },
+      {
+        "say": "You'll be found out by your own yawning tomorrow.",
+        "tone": "dry",
+        "why": "Nobody confesses. They just fall asleep in their breakfast."
+      },
+      "Shh, then. Put it down and close your eyes.",
+      {
+        "say": "Going dark. So should you.",
+        "tone": "formal"
+      },
+      {
+        "say": "I'd feel better if you really were asleep.",
+        "tone": "warm"
+      },
+      {
+        "say": "The safest thing is to shut the screen now.",
+        "tone": "dry",
+        "why": "It's the glow that gives people away. It always is."
+      },
+      {
+        "say": "Good night, before somebody opens that door.",
+        "tone": "playful"
+      }
+    ]
+  },
+  "bye.appointment": {
+    "when": "Has to leave for an appointment: a dentist, a doctor, a haircut, an office.",
+    "feel": 0,
+    "wants": [
+      "bye",
+      "luck"
+    ],
+    "replies": [
+      {
+        "say": "I hope they run on time.",
+        "tone": "dry",
+        "why": "They never do. Take something to read."
+      },
+      "Good luck with it. See you after.",
+      {
+        "say": "Quick and dull, I hope.",
+        "tone": "warm",
+        "why": "That's the best anybody can say of those."
+      },
+      {
+        "say": "Leave early. There's always something in the road.",
+        "tone": "blunt",
+        "why": "A late bus, a shut door, a long queue. It saves running."
+      },
+      {
+        "say": "Somebody has to be the brave one. Today it's you.",
+        "tone": "playful"
+      },
+      "Right. I hope it goes well.",
+      {
+        "say": "Ask them everything you want to ask.",
+        "tone": "warm",
+        "why": "People think of it in the street afterward. Write it down first."
+      },
+      {
+        "say": "Understood. Good luck in there, commander.",
+        "tone": "formal"
+      },
+      {
+        "say": "Go and get it done. It'll feel good to have it behind you.",
+        "tone": "blunt"
+      },
+      {
+        "say": "Waiting rooms. My sympathies.",
+        "tone": "dry"
+      }
+    ]
+  }
+}

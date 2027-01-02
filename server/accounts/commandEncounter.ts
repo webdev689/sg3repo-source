@@ -23,7 +23,7 @@ export function location(region: string) {
 
 const regions = new Map(REGIONS.map((region) => [location(region)!, region]));
 
-export function battlefield(sortie: Sortie) {
+export function battlefield(sortie: Pick<Sortie, 'objective' | 'place' | 'primary'>) {
   const order = assignment(sortie.objective);
   const region = regions.get(sortie.place);
   return order && region ? { order, region, primary: sortie.primary } : undefined;

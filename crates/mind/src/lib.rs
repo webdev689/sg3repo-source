@@ -17,12 +17,14 @@ use alloc::vec::Vec;
 mod ideas;
 mod law;
 mod memory;
+mod party;
 mod teach;
 #[cfg(test)]
 mod tests;
 mod text;
 mod will;
 
+pub use party::{GONE, LIES, MISSED, MOST_PEOPLE, PEOPLE, Party, SEATS, WHO};
 pub use will::Choice;
 
 /// The kinds of consequence a mind tells apart: what hurts it, what it gains, and how its own fare.
@@ -36,13 +38,16 @@ pub type Came = [f64; KINDS];
 /// The cue that is always so: what comes of an act whatever else is true.
 pub const ALWAYS: u16 = 0;
 /// Cues from here on are ideas of the mind's own: two things that are so at once.
-pub const IDEAS: u16 = 1 << 12;
+pub const IDEAS: u16 = 1 << 15;
 
 /// The most a mind holds of each. Past it, what says least makes room.
-pub const MOST_LINKS: usize = 384;
+pub const MOST_LINKS: usize = 512;
 pub const MOST_IDEAS: usize = 24;
 pub const MOST_SCENES: usize = 24;
 const MOST_HUNCHES: usize = 48;
+/// The most kinds of act it keeps a count of, and the most of what was so that it remembers of one moment.
+const MOST_TRADES: usize = 128;
+const MOST_CUES: usize = 32;
 
 /// What a body is born with. None of it is learned.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -51,7 +56,7 @@ pub struct Nature {
     pub needs: Came,
     /// How unsure it is of what it has never met.
     pub open: f64,
-    /// How fast an old certainty goes soft.
+    /// How fast an old certainty goes soft, with a night.
     pub drift: f64,
     /// How much what comes after counts beside what comes now.
     pub sight: f64,
@@ -63,23 +68,27 @@ pub struct Nature {
 
 /// Nobody in particular.
 pub const PLAIN: Nature =
-    Nature { needs: [-1., 1., 0.6], open: 0.1, drift: 0.00005, sight: 0.7, wonder: 0.3, habit: 0.03 };
+    Nature { needs: [-1., 1., 0.6], open: 0.1, drift: 0.15, sight: 0.7, wonder: 0.3, habit: 0.005 };
 
-/// What one cue has come to promise of one act, and how unsure of it the mind is.
+/// What every soldier is born with, written down: what thousands of practice missions taught.
+pub const INSTINCT: &str = include_str!("instinct.txt");
+
+/// What one cue has come to promise of one act, how unsure of it the mind is, and how wrong it usually is where that
+/// cue is so. Somebody it has known for long it may be sure of and still never know what they will do.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Link {
     pub act: u16,
     pub cue: u16,
     pub worth: Came,
     pub doubt: f64,
+    pub usual: f64,
 }
 
-/// How an act has gone: how often it came up, and how wrong a guess of it usually is.
+/// How often an act came up.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Trade {
-    pub act: u16,
-    pub times: u32,
-    pub usual: f64,
+struct Trade {
+    act: u16,
+    times: u32,
 }
 
 /// Two cues it has found to mean something only together. Either may be an idea itself.
@@ -114,11 +123,12 @@ pub struct Scene {
     pub nights: u32,
 }
 
-/// What it guesses will come of an act, and how unsure it is.
+/// What it guesses will come of an act, how unsure it is, and how wrong such a guess usually is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Guess {
     pub worth: Came,
     pub doubt: f64,
+    pub usual: f64,
 }
 
 /// How wrong a guess was.
@@ -161,6 +171,12 @@ impl Mind {
     #[must_use]
     pub const fn mood(&self) -> f64 {
         self.mood
+    }
+
+    /// Whether it holds anything at all of a cue.
+    #[must_use]
+    pub fn knows(&self, cue: u16) -> bool {
+        self.links.iter().any(|link| link.cue == cue)
     }
 
     /// How often it has done something, or seen it done.

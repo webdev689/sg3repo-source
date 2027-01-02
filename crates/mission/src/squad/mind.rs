@@ -16,6 +16,7 @@ mod drills;
 mod duty;
 mod goals;
 mod learning;
+mod leaving;
 mod steer;
 mod tactics;
 #[cfg(test)]
@@ -26,7 +27,7 @@ use tactics::{Bound, Purpose};
 
 pub(super) use goals::beside;
 
-use goals::Goal;
+pub(super) use goals::Goal;
 
 /// Seconds they go on shooting at whatever they see once a fight has gone quiet.
 pub(super) const ANGRY: f64 = 6.;
@@ -42,7 +43,7 @@ const ELBOW: f64 = 0.95;
 /// How far aside they turn from what stands in their way, a step at a time, radians.
 const TURNS: [f64; 5] = [0., 0.4, 0.8, 1.2, 1.55];
 /// From this far they run to where they are wanted, and in a fight they stand and shoot up to this far from it.
-const RUNS: f64 = 8.;
+pub(super) const RUNS: f64 = 8.;
 const LEASH: f64 = 13.;
 /// Nearer than this they give ground to an enemy, metres, at a pace most of them can match, and never so far that they
 /// leave where they belong.

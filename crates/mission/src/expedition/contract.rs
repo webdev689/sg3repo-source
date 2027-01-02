@@ -73,6 +73,13 @@ impl Expedition {
         Some(self.relay)
     }
 
+    /// How many steps of its contract are behind them.
+    pub(crate) fn progress(&self) -> f64 {
+        let route = &self.incident;
+        let steps = [route.isolated, route.copied, self.powered].into_iter().filter(|&done| done).count();
+        f64::from(route.contract.phase) + steps as f64
+    }
+
     /// Every control that `offers` would give a commander who stood at it, wherever they are.
     pub(crate) fn chores(&self) -> Vec<Chore> {
         let mut list = Vec::new();

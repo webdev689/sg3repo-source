@@ -146,6 +146,16 @@ impl Sortie {
             .map(|(_, _, at)| at)
     }
 
+    /// How many of its jobs are done. One whose machine runs is half done.
+    pub(crate) fn progress(&self) -> f64 {
+        let part = |job: &Job| match job.state {
+            State::Open => 0.,
+            State::Running => 0.5,
+            State::Done => 1.,
+        };
+        self.jobs.iter().map(part).sum()
+    }
+
     /// The open jobs that want hands. With a cell in theirs there is just the one: where it goes.
     /// Supplies somebody left are opened once for everybody, so an AI commander leaves them until they are in need.
     pub(crate) fn chores(&self, seat: usize, needs: bool) -> Vec<Chore> {

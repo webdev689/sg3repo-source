@@ -30,8 +30,12 @@ const plain = (line: string) =>
     .replace(/[,;: ]+$/, '')
     .trim();
 
+const last = (line: string) => plain(line.split(/(?<=[.!?])\s+/).at(-1)!);
 /** Whether a line asks for the whole notebook to be cleared; its last sentence says so. */
-export const clears = (line: string) => all.test(plain(line.split(/(?<=[.!?])\s+/).at(-1)!));
+export const clears = (line: string) => all.test(last(line));
+/** Whether such a line asks for the player themselves to be forgotten, and not only for what was said. */
+export const forgetsMe = (line: string) =>
+  clears(line) && /\b(?:me|everything(?! (?:that )?i(?:'ve)? (?:told|said)\b))\b/.test(last(line));
 
 // Restrict removal to the noun in the actual instruction. A following
 // sentence such as "keep the blue one" must never become part of that noun.

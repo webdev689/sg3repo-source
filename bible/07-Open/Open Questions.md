@@ -14,6 +14,7 @@ The game's own open questions are in section 7 of the [[Game Design]].
 - [[What the Strikes Still Need Settled]]
 - [[What the Ordnance Weapons Still Need Settled]]
 - [[What Loot, the Guns and the HUD Still Need Settled]]
+- [[What the Minds Still Need Settled]]
 
 ## Accounts
 

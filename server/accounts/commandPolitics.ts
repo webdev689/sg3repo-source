@@ -184,6 +184,9 @@ function eligible(front: Front, hour: number, id: number) {
   );
 }
 
+/** Where a Union's own mind would rather call its people, by its tag and the fronts on offer (`minds/leans.ts`). */
+export type Leanings = (tag: string, fronts: readonly Front[]) => ((front: Front) => number) | undefined;
+
 // A rally called in the public register names the planet. The board picks the front there.
 function assignment(
   book: UnionBook,
@@ -192,6 +195,7 @@ function assignment(
   hour: number,
   rival?: Council,
   goal?: string,
+  leans?: Leanings,
 ) {
   const board = book.council!;
   const leader = records[board.leader]!;
@@ -201,6 +205,7 @@ function assignment(
   if (board.review > hour || board.target || hour - (leader.session?.[1] ?? hour) > day) return;
   const choices = fronts.filter((front) => called(front) && eligible(front, hour, board.leader));
   if (!choices.length) return;
+  const lean = leans?.(book.key, choices);
   const compare = (front: Front) => {
     const defending = front.defender === foundryOf(board.leader);
     const urgency = defending ? front.bar : 1 - front.bar;
@@ -209,7 +214,7 @@ function assignment(
     const history = book.memories.some((entry) => entry[1] === front.region);
     const drift = roll(seedOf(board.leader) + hour * 997 + front.opened) % 23;
     const policy = Number(defending !== daring) * 21 + Number(contested) * 26;
-    return 30 * urgency + Number(!!front.council) * 16 + Number(history) * 11 + policy + drift;
+    return 30 * urgency + Number(!!front.council) * 16 + Number(history) * 11 + policy + drift + (lean?.(front) ?? 0);
   };
   const front = choices.reduce((a, b) => (compare(a) >= compare(b) ? a : b));
   board.target = front.region;
@@ -305,6 +310,7 @@ export function deliberate(
   fronts: readonly Front[],
   leave: Set<string>,
   register?: Registry,
+  leans?: Leanings,
 ) {
   const books: UnionBook[] = [];
   for (const [book, ids] of rolls) {
@@ -331,7 +337,8 @@ export function deliberate(
   const rivals = new Map(books.map((book) => [book.key, book.council!]));
   for (const book of books) {
     challenge(books, book, hour, register);
-    assignment(book, records, fronts, hour, rivals.get(book.council!.rival), register?.unions[book.key]?.goal);
+    const goal = register?.unions[book.key]?.goal;
+    assignment(book, records, fronts, hour, rivals.get(book.council!.rival), goal, leans);
   }
   recruit(records, rolls, hour, leave, register);
   return true;

@@ -32,6 +32,8 @@ export interface PilotResult {
   readonly shards: number;
   readonly cargo: readonly Pick<ReturnedPack, 'deployed' | 'items'>[];
   readonly team: readonly {
+    /** What a mission made of an AI commander's mind. Nobody's debrief says it. */
+    readonly mind?: string;
     readonly sample?: number;
     readonly regrouped?: boolean;
     readonly status: Extraction;
@@ -102,7 +104,7 @@ export function pilotPayment(
       level: planned.level,
       cargo,
       team: result.team.map(
-        ({ sample: _sample, regrouped: _regrouped, rescued, shots, secondaryShots, ...fate }, pad) => {
+        ({ sample: _sample, regrouped: _regrouped, mind: _mind, rescued, shots, secondaryShots, ...fate }, pad) => {
           const { name, call, held, secondaryHeld, seat: whose } = team[pad]!;
           return {
             ...{ id: ids[pad]!, name, call, ...fate, site: '', rescued: rescued.map((other) => ids[other]!) },

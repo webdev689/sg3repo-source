@@ -1,5 +1,5 @@
 // The front a commander's next flight goes to, and the grade it is flown at: their own plans, memories and beliefs
-// over the needs of the war.
+// over the needs of the war, and where their mind would rather go (`minds/leans.ts`).
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { kindsOf } from '../../shared/war/cause.ts';
 import type { Front, War } from '../../shared/war/war.ts';
@@ -24,6 +24,7 @@ export function posting(
   squad?: readonly number[],
   war?: War,
   rally?: string,
+  lean?: (front: Front) => number,
 ) {
   const person = record.temper!;
   const plan = policy(record, hour);
@@ -56,6 +57,7 @@ export function posting(
       unionWeight(record, hour, region, squad) +
       continuity +
       (report && region.startsWith(report.site + '/') ? report.weight : 0) +
+      (lean?.(front) ?? 0) +
       (roll(wing * 31 + Math.floor(hour / 3) * 73 + site * 281) % 75);
     if (choice > best) [best, target] = [choice, front];
   }

@@ -185,6 +185,7 @@ fn colleagues(parts: &[Solid]) -> Run {
         mates: Vec::new(),
         soldiers: Vec::new(),
         worlds: Worlds::default(),
+        minds: Default::default(),
     };
     let mut run =
         Run::company(*field.land.take().unwrap(), Operation::Expedition(Box::new(job)), &manifest, 7).unwrap();
