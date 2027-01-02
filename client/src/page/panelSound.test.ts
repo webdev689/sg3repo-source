@@ -13,7 +13,7 @@ interface Source {
   start(): void;
 }
 
-function panel(bank?: () => ArrayBuffer) {
+function panel(bank?: () => ArrayBuffer | Promise<ArrayBuffer>) {
   let now = 1000;
   const heard: { name: string; level: number }[] = [];
   const asked: string[] = [];
@@ -121,4 +121,14 @@ test('a failed bank cools down without pinning the old menu sound for the sessio
     ['freesound/court.buy', 'freesound/court.buy', 'selected'],
   );
   assert.deepEqual(asked, ['sfx-01/bank', 'freesound/court.buy', 'sfx-01/bank']);
+});
+
+test('a menu is heard while the bank still downloads', async () => {
+  const { sound, heard } = panel(() => new Promise(() => undefined));
+  sound.play('menu.open', 1);
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(
+    heard.map(({ name }) => name),
+    ['freesound/menu.open'],
+  );
 });

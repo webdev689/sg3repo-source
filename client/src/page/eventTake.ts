@@ -22,11 +22,8 @@ export function eventTake(
   if (!choice && !fallback) return;
   const cached = picked || (fallback ? bank.peek(fallback) : undefined);
   const read = async () => {
-    if (choice) {
-      const sample = await bank.buffer(choice).catch(() => undefined);
-      if (sample) return sample;
-    }
-    return fallback ? bank.buffer(fallback) : undefined;
+    if (!fallback) return bank.buffer(choice!).catch(() => undefined);
+    return (choice && (await bank.approved(choice))) || bank.buffer(fallback);
   };
   const play = (sample: Sample) => {
     const weapon = armoryEvent(name);

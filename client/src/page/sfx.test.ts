@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { AudioBank, loadEarly, type LoadAudio } from './audioBank.ts';
 import { eventTake } from './eventTake.ts';
 import { Takes } from './scoreTables.ts';
-import { selected, SOUNDS, ROOMS, soundOf, gainOf } from '../platform/soundSheet.ts';
+import { selected, SOUNDS, ROOMS, soundOf, takesOf, gainOf } from '../platform/soundSheet.ts';
 import { effectGain } from './soundMeasure.ts';
 import { sfxBytes } from './sfx.ts';
 import { sfxFixture } from './sfxFixture.ts';
@@ -121,4 +121,41 @@ test('move attacks fade in from silence and a dodge warning keeps its full time'
   assert.equal(tell.duration, source.duration);
   assert.ok(tell.getChannelData(0)[4800]! > source.getChannelData(0)[4800]!);
   assert.equal(tell.getChannelData(0)[47000], source.getChannelData(0)[47000]);
+});
+
+/** The page's sounds with a bank that comes only once the test says so. */
+function late(...names: string[]) {
+  const { audio, load, labels, decoded } = studio();
+  labels[42] = 'approved';
+  let arrive = () => {};
+  const coming = new Promise<ArrayBuffer>((resolve) => {
+    arrive = () => resolve(sfxFixture(...names));
+  });
+  const bank = new AudioBank(audio, (name) => (name === 'sfx-01/bank' ? coming : load(name)));
+  const play = (name: string) => eventTake(audio, bank, new Takes(), name, 1, 1)!;
+  return { bank, decoded, arrive, play };
+}
+/** What `read` gives while the bank is still on its way. */
+const meanwhile = <Given>(read: Promise<Given>) =>
+  Promise.race([read, new Promise<'silent'>((resolve) => setTimeout(resolve, 100, 'silent'))]);
+
+test('an effect, a room and a strike play their old recordings while the bank downloads, then the new', async () => {
+  const { bank, arrive, play } = late('step', 'room.bridge', 'strike.near');
+  const step = await meanwhile(play('step').read());
+  assert.ok(step && step !== 'silent', 'the step is heard');
+  assert.ok(!step.approved);
+  const room = await meanwhile(bank.room('bridge'));
+  assert.ok(room && room !== 'silent', 'the room is heard');
+  assert.ok(!room.approved);
+  bank.ready(['strike.near']);
+  const warming = bank.warm().catch(() => undefined);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(takesOf(soundOf('strike.near')).every((id) => bank.peek(id)));
+  assert.ok(bank.peek('metalstep'), 'the first footfall is ready');
+  assert.ok(bank.peek('fight.near'), 'a sound with no approved take never waits for the bank');
+  arrive();
+  await warming;
+  assert.ok(play('step').cached?.approved);
+  assert.ok((await bank.room('bridge'))?.approved);
+  assert.ok(bank.peek('sfx/strike.near')?.approved);
 });

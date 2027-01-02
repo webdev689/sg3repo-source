@@ -20,13 +20,13 @@ const prepare: Partial<Record<Phase, Print[]>> = {
 export async function rescueClips(
   audio: Pick<BaseAudioContext, 'decodeAudioData'>,
   load: LoadAudio,
-  bank: Pick<AudioBank, 'buffer'>,
+  bank: Pick<AudioBank, 'approved'>,
 ): Promise<Clips> {
   const clips: Clips = {};
   const ids = Object.keys(CLIPS) as (keyof Clips)[];
   await Promise.all(
     ids.map(async (id) => {
-      const sample = id === 'dialogue.breath' ? undefined : await bank.buffer('sfx/' + id).catch(() => undefined);
+      const sample = id === 'dialogue.breath' ? undefined : await bank.approved('sfx/' + id);
       if (sample) {
         const { buffer } = sample;
         clips[id] = { wave: buffer.getChannelData(0), rate: buffer.sampleRate, approved: true };

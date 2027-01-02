@@ -55,16 +55,27 @@ export function sfxBank(source: LoadAudio): Promise<Bank> {
   return entry.read;
 }
 
+/** Whether the bank is in hand, asking for it if not. Its download is never waited for: 6 MB take a slow phone half a
+ *  minute, and a sound waiting on them would be missed. */
+export const sfxHere = (load: LoadAudio): Promise<boolean> =>
+  Promise.race([
+    sfxBank(load).then(
+      () => true,
+      () => false,
+    ),
+    new Promise<boolean>((resolve) => setTimeout(resolve, 0, false)),
+  ]);
+
 export async function sfxBytes(load: LoadAudio, name: string): Promise<ArrayBuffer> {
   return (await sfxBank(load))(name);
 }
 
-export async function decodeSfx(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, name: string) {
+async function decodeSfx(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, name: string) {
   if (!selected(name)) throw Error('No selected take for ' + name);
   return { buffer: await audio.decodeAudioData(await sfxBytes(load, name)), approved: true as const, gain: 1 };
 }
 
-// Menus and field tools decode in their own contexts. Reuse an older clip while the bank is offline,
+// Menus and field tools decode in their own contexts. Reuse an older clip while the bank downloads or is offline,
 // but let the next action try the selected one again after the shared bank's retry delay.
 export function localTakes() {
   type Clip = { buffer: AudioBuffer; gain: number; approved?: boolean };
@@ -78,7 +89,11 @@ export function localTakes() {
   ) => {
     const ready = active.get(name);
     if (ready) return ready;
-    const task = decodeSfx(audio, load, name).then(
+    const chosen = async () => {
+      if (!(await sfxHere(load))) throw Error('The SFX bank is not in hand');
+      return decodeSfx(audio, load, name);
+    };
+    const task = chosen().then(
       (clip) => {
         old.delete(name);
         return clip;

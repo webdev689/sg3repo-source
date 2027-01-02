@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { RescueSound } from '../platform/soundSaid.ts';
 import { CLIPS, type Clips, printRescue, rescueRate } from './rescueFoley.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
+import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { wire } from './scoreMixer.ts';
@@ -163,7 +164,7 @@ test('a recording is laid at its contact, at its own rate, and one that never lo
   const found = await rescueClips(
     audio,
     (name) => (name === 'freesound/rescue.arc' ? Promise.reject(Error('offline')) : load(name)),
-    { buffer: () => Promise.resolve(undefined) },
+    { approved: () => Promise.resolve(undefined) },
   );
   assert.deepEqual(Object.keys(found).sort(), [
     'body.buckle',
@@ -181,7 +182,7 @@ test('the six approved bay contacts load from the bank while the original breath
   const buffer = audio.createBuffer(1, 48_000, 48_000);
   buffer.getChannelData(0).fill(0.05);
   const approved = await rescueClips(audio, load, {
-    buffer(name) {
+    approved(name) {
       requests.push(name);
       return Promise.resolve({ buffer, rate: 1, gain: 1 });
     },
@@ -214,8 +215,8 @@ test('a missing cable release alone falls back to the old wire bed and cannot re
   const { audio, load, files } = room();
   const buffer = audio.createBuffer(1, 48_000, 48_000);
   const found = await rescueClips(audio, load, {
-    buffer(name) {
-      if (name === 'sfx/rescue.cable') return Promise.reject(Error('offline'));
+    approved(name) {
+      if (name === 'sfx/rescue.cable') return Promise.resolve(undefined);
       return Promise.resolve({ buffer, rate: 1, gain: 1 });
     },
   });
@@ -223,4 +224,15 @@ test('a missing cable release alone falls back to the old wire bed and cannot re
   const fallback = { 'rescue.cable': found['rescue.cable']! };
   assert.ok(energy(printRescue('wire', fallback), 0, 0.02) > 0);
   assert.deepEqual(printRescue('blast', fallback), printRescue('blast'));
+});
+
+test('the rescue has its old recordings while the approved ones still download', async () => {
+  const { audio, load } = room();
+  const pending: typeof load = (name) => (name === 'sfx-01/bank' ? new Promise(() => undefined) : load(name));
+  const found = await Promise.race([
+    rescueClips(audio, pending, new AudioBank(audio, pending)),
+    new Promise<Clips>((resolve) => setTimeout(resolve, 100, {})),
+  ]);
+  assert.deepEqual(Object.keys(found).sort(), Object.keys(CLIPS).sort());
+  assert.ok(Object.values(found).every((clip) => !clip.approved));
 });
