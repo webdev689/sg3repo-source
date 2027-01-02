@@ -165,6 +165,35 @@ test('the same caption identifies the search team, recordings and a fading signa
   }
 });
 
+test('the same radio name gets the watch glyph only on a confirmed pilot transmission', () => {
+  const f = scene('operation');
+  const voice = {
+    speaker: 'Kite',
+    identity: 'soldier/17',
+    channel: 'radio',
+    slot: 1,
+    take: 8,
+    mood: 'relaxed',
+  } as const;
+  const note = { who: 'Kite [DAWN]', text: 'Hold here.', channel: 'radio' as const, voice, born: 17, end: 19 };
+  for (const ai of [false, true]) {
+    labels.length = 0;
+    const glyph: number[] = [];
+    const ink = {
+      ...ctx,
+      fillRect(x: number, y: number, w: number, h: number) {
+        if (x > 13 + note.who.length * 6 && y < 16 && w <= 12 && h <= 12) glyph.push(x);
+      },
+    };
+    setFrame({ ...f, ctx: ink as unknown as Frame['ctx'], run: { ...f.run, note: { ...note, ai } } });
+    annunciate();
+    assert.ok(labels.includes('KITE [DAWN]'));
+    assert.ok(labels.includes(note.text));
+    assert.equal(glyph.length > 1, ai);
+    assert.equal(labels.includes('SQUAD'), !ai);
+  }
+});
+
 test('combat speech stays above low targets and clear of Pause and the open orbital list', () => {
   const line = 'Unable to get a lock. Hit those ground relays.';
   Object.assign(Crew, { anonymous: () => 'silhouette' });

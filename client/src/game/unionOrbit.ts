@@ -6,6 +6,7 @@ import { UNION_PLACES } from '../mission/keel/neighbours.ts';
 
 export interface UnionContact extends Neighbour {
   label: string;
+  ai?: boolean;
   tag?: string;
   level: number;
 }
@@ -78,6 +79,7 @@ export function unionFlight(
       visible.push({
         id: id + ':' + member.id,
         label: member.name,
+        ai: member.ai,
         tag: member.tag,
         level: member.level ?? 1,
         unionSigil: member.equipped?.includes('insignia')

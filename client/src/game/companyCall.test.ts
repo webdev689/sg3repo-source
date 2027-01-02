@@ -23,12 +23,15 @@ test('one who is elsewhere is called to the mission whoever leads chose, and who
   assert.equal(callOf(rallyOf(2, { planned: null })), null);
   assert.equal(callOf(rallyOf(2, { refused: 'quiet' })), null, 'nobody is called to a mission that cannot begin');
   assert.equal(callOf(null), null);
-  assert.equal(callOf(rallyOf(1), 'Pike')?.by, 'Pike', 'an AI whose party it is calls the player who leads the room');
-  assert.equal(callOf(rallyOf(2), 'Pike')?.by, 'Harrow');
+  const pike = { id: 'p7', name: 'Pike' };
+  assert.equal(callOf(rallyOf(1), pike)?.by, 'Pike', 'an AI whose party it is calls the player who leads the room');
+  assert.equal(callOf(rallyOf(2), pike)?.by, 'Harrow');
+  assert.equal(callOf(rallyOf(2), pike)?.pilot, undefined);
   const news = new CompanyNews(),
     planning = 'Pike is planning a mission at High Kite, Kestrel.';
-  assert.equal(news.hears(rallyOf(1, { locked: false }), 'vessel', false, 'Pike'), planning);
-  assert.match(news.hears(rallyOf(1), 'vessel', false, 'Pike')!, /^Pike chose High Kite, Kestrel, on Brutal\. Go to/);
+  assert.equal(news.hears(rallyOf(1, { locked: false }), 'vessel', false, pike), planning);
+  assert.equal(news.card?.phase === 'planning' && news.card.pilot, 'p7');
+  assert.match(news.hears(rallyOf(1), 'vessel', false, pike)!, /^Pike chose High Kite, Kestrel, on Brutal\. Go to/);
 });
 
 test('one whose leader is still planning is told where, and called once it is locked in', () => {
@@ -99,4 +102,81 @@ test('whoever leads is told of one who waits at the pads for a mission', () => {
     'Quill is at the transmat pads, waiting for a mission.',
   );
   assert.equal(news.hears(rallyOf(2, { planned: null, commanders }), 'vessel'), null);
+});
+
+test('a single live call follows planning, readiness, the separate count, a cancelled departure and launch', () => {
+  const changes: unknown[] = [];
+  const news = new CompanyNews((card) => changes.push(card));
+  const tell = (more: Partial<Rally>) => news.hears(rallyOf(2, more), 'vessel');
+  assert.ok(tell({ locked: false }));
+  assert.deepEqual(news.card, {
+    kind: 'mission',
+    phase: 'planning',
+    by: 'Harrow',
+    site: 'High Kite',
+    world: 'Kestrel',
+    level: 3,
+    mode: 'open',
+    hint: 'Mark a landing at the galaxy map.',
+    seconds: null,
+  });
+  const changed = { ...planned, kind: 'expedition', level: 2 } as const;
+  assert.equal(tell({ locked: false, planned: changed }), null);
+  assert.deepEqual(changes.at(-1), { ...news.card, mode: 'expedition', level: 2 });
+  assert.ok(tell({}));
+  assert.ok(tell({ wait: 30 }));
+  assert.equal(tell({ wait: 27 }), null);
+  assert.deepEqual(changes.at(-1), { ...news.card, phase: 'ready', seconds: 27 });
+  assert.ok(tell({ count: 3 }));
+  assert.equal(tell({ count: 2 }), null);
+  assert.deepEqual(changes.at(-1), { ...news.card, phase: 'departing', seconds: 2, hint: '' });
+  assert.equal(tell({}), null);
+  assert.deepEqual(changes.at(-1), { ...news.card, phase: 'locked', seconds: null });
+  assert.equal(tell({ start: { number: 1, planned } as Start, seat: 1 }), null);
+  assert.equal(changes.at(-1), null);
+  assert.equal(news.card, null);
+  assert.equal(tell({ refused: 'quiet' }), null);
+});
+
+test('only a waiting crewmate can ask the leader for a mission', () => {
+  const news = new CompanyNews();
+  assert.equal(
+    news.hears(rallyOf(1, { planned: null, commanders: [mate(1, 'Harrow', { at: 'pads' })] }), 'vessel'),
+    null,
+  );
+  assert.equal(news.card, null);
+});
+
+test('a lost room withdraws its countdown and the restored room supplies one fresh reading', () => {
+  const changes: unknown[] = [];
+  const news = new CompanyNews((card) => changes.push(card));
+  assert.ok(news.hears(rallyOf(2, { wait: 30 }), 'vessel'));
+  assert.equal(news.hears(null, 'vessel'), null);
+  assert.deepEqual(changes, [null]);
+  assert.match(news.hears(rallyOf(2, { wait: 23 }), 'vessel')!, /23 seconds/);
+  assert.equal(news.hears(rallyOf(2, { wait: 22 }), 'vessel'), null);
+  assert.deepEqual(changes, [null, news.card]);
+});
+
+test('a changed mission type or leader is a fresh lock at the same site and difficulty', () => {
+  const news = new CompanyNews();
+  const lock = (kind: Planned['kind'], name = 'Harrow') =>
+    news.hears(rallyOf(2, { planned: { ...planned, kind }, commanders: [mate(1, name), mate(2, 'Quill')] }), 'vessel');
+  assert.ok(lock('open'));
+  assert.equal(news.hears(null, 'vessel'), null);
+  assert.equal(lock('open'), null);
+  assert.ok(lock('expedition'));
+  assert.match(lock('expedition', 'Ada')!, /^Ada chose/);
+  assert.equal(lock('expedition', 'Ada'), null);
+});
+
+test('a new room can reuse a flight number without losing its first deployment notice', () => {
+  const news = new CompanyNews();
+  const deploy = (receipt: string) =>
+    news.hears(rallyOf(2, { start: { number: 1, receipt, planned } as Start }), 'city');
+  assert.ok(deploy('first'));
+  assert.equal(news.hears(null, 'city'), null);
+  assert.equal(deploy('first'), null);
+  assert.ok(deploy('second'));
+  assert.equal(deploy('second'), null);
 });

@@ -1,7 +1,7 @@
 import { inspected, showcase } from './inspectionView.ts';
 import { unionName } from '../platform/unionTags.ts';
 // Commander ID and every account banner share the original Pause v2 art.
-import { contactById, watchDetails, watchList } from './watchPanel.ts';
+import { contactById, watchDetails, watchList, watchName } from './watchPanel.ts';
 import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
 import { titleOf } from '../../../shared/crew/titles.ts';
 import { ribbon, type TitleList } from './titleBand.ts';
@@ -209,11 +209,15 @@ function companyControls(data: SocialView, active: boolean, busy: boolean, messa
   }
   const party = data.watch?.party ?? [];
   const mates = data.friends.filter((member) => member.company).map((member) => member.name);
-  const names = [...mates, ...party.map((member) => member.name)];
+  const names = [...mates.map((name) => text(name)), ...party.map((member) => watchName(data, member))];
   const lead = party.find((member) => member.id === data.watch?.lead?.by);
-  const role = lead ? 'Led by ' + lead.name : data.leads || !mates.length ? 'Company leader' : 'Company member';
+  const role = lead
+    ? 'Led by ' + watchName(data, lead)
+    : data.leads || !mates.length
+      ? 'Company leader'
+      : 'Company member';
   const note = data.watch?.fill ? ' Auto-fill will switch off.' : '';
-  return `<div class="soRecord"><b>${text(role)}</b>${names.length ? '<span>' + text(names.join(' · ')) + '</span>' : ''}
+  return `<div class="soRecord"><b>${role}</b>${names.length ? '<span>' + names.join(' · ') + '</span>' : ''}
   <span>Union membership stays unchanged.${note}</span></div>
   <div class="soButtons"><button data-social-action="leave" type="button"${busy ? ' disabled' : ''}><b>${busy ? 'Leaving…' : actions.leave[0]}</b><i></i></button></div>
   ${message ? '<p class="soStatus" role="status">' + text(message) + '</p>' : ''}`;

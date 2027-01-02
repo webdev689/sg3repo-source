@@ -46,7 +46,7 @@ function flight(i = 0, reserve = true) {
     return line;
   }
   tick(0);
-  return { desk, run, mission, mate, squad, company, names, pilot, card, watch, tick, frame };
+  return { desk, run, mission, mate, squad, company, start, names, pilot, card, watch, tick, frame };
 }
 type Flight = ReturnType<typeof flight>;
 
@@ -58,6 +58,7 @@ test('private and reinforcement seats can speak once, with the deployed soldierâ
     assert.ok(first);
     assert.ok(first.say.includes(pilot.name));
     assert.equal(first.note.who, pilot.name, 'the commander calls, not the starfarer they sent');
+    assert.equal(first.note.ai, true);
     assert.equal(first.note.voice?.identity, 'soldier/' + (300 + i));
     assert.equal(first.note.voice?.slot, 1);
     assert.equal(first.note.voice?.take, 6);
@@ -82,6 +83,7 @@ test('a player takeover, stale roster or corrected snapshot revokes a call on th
     (view) => Object.assign(view.squad, { out: true }),
     (view) => (view.run.p.hp = 0),
     (view) => (view.names[1] = 'Human'),
+    (view) => Object.assign(view.start, { badges: [{ level: 1 }, { account: 'Ray', level: 1 }] }),
     (view) => (view.names[1] = 'Match'),
     (view) => Object.assign(view.company!, { relief: [] }),
     (view) => Object.assign(view.company!, { borrowed: true }),

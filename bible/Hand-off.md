@@ -78,13 +78,15 @@ session's start reads them from GitHub, and each one's detail stays in it.
   banner or a finish, keeps memories with its Union and meets friends in Sol Court ([[Friends and Companies]]). With a
   player on the mission it does the objectives, searches, calls its own strikes and calls the way out by itself, and
   its radio answers only when spoken to ([[AI Commanders Play for Real Whenever a Player Is With Them]],
-  [[Operations]]). Not yet known: how that plays beside a person. They keep hours of their own, New York time, with 180
-  to 300 on at once, and take time away. They make friends, teach newcomers, fall out, and say on the radio what their
-  Union is doing, as its own screen shows it. Their wins push a front a little each hour, and far less once a player
-  has fought there ([[The War]]). Their careers are saved in pages, so a build older than the pages cannot be put back
-  ([[Deploying]]). Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not
-  yet known: how they talk, plan and fight over weeks of play, what they cost the live database with many players on,
-  and how their panel feels on a real phone. Practice no longer moves their mood
+  [[Operations]]). Not yet known: how that plays beside a person. Orders reach a player's own recruits alone
+  ([[The Shared Mission]]). They keep hours of their own, New York time, with 180 to 300 on at once, and take time away.
+  They make friends, teach newcomers, fall out, and say on the radio what their Union is doing, as its own screen shows
+  it. Their wins push a front a little each hour, and far less once a player has fought there ([[The War]]). Their
+  careers are saved in pages, so a build older than the pages cannot be put back ([[Deploying]]).
+  A small glyph by the name is all that marks an AI commander ([[An AI Commander Is Marked by One Small Glyph]]), and
+  invitations and a Company's plans come as cards at the top of the screen ([[The Shared Mission]]). Not yet known: how
+  they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
+  panel and the cards feel on a real phone. Practice no longer moves their mood
   ([[Practice Never Moves an AI Commander's Mood]]).
 - **Commanders found and join Unions at the Unionmaster, on Union Avenue in Sol Court: a tag after the callsign,
   ranks, shared missions, gear bought with Writs, a sigil of seven layers, and a frigate to furnish and walk

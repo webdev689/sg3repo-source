@@ -1,3 +1,4 @@
+import { pilotName } from '../platform/pilotGlyph.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act, createRegistry, register, view } from '../../../shared/union/registry.ts';
@@ -187,7 +188,8 @@ test('officers find commanders by name and invite the selected identity with the
     desk.query = ' ' + target.name.slice(1).toUpperCase() + ' ';
     const html = recruit(desk);
     assert.ok(html.includes(target.name));
-    assert.doesNotMatch(html, /\b(?:AI|Player|Players|Human|Bot)\b/i);
+    assert.equal(html.includes(pilotName(target.name)), target.ai);
+    assert.doesNotMatch(html.replace(/<[^>]*>/g, ''), /\b(?:AI|Player|Players|Human|Bot)\b/i);
     const matches = [...html.matchAll(/data-act="(\d+)"[^>]*>Invite<\/button>/g)];
     assert.equal(matches.length, 1);
     desk.keys[Number(matches[0]![1])]!();
@@ -197,9 +199,23 @@ test('officers find commanders by name and invite the selected identity with the
   desk.view = view(state, captain.id);
   desk.select('Members');
   const roster = members(desk);
-  assert.match(roster, /Voss <em>\[FIRE\]/);
+  const named = pilotName('Voss <em>[FIRE]</em>');
+  assert.ok(roster.includes(named));
+  assert.ok(!roster.includes(pilotName('Raven')));
   assert.match(roster, /Raven <em>\[FIRE\]/);
   assert.doesNotMatch(roster, /Transfer command|Remove<|uhMember/);
+  press(desk, members, 'Inspect Voss', 'uhInspect');
+  assert.ok(members(desk).includes(pilotName('Voss')), 'inspection caption');
+  assert.equal(members(desk).match(/<sg-pilot>/g)?.length, 2, 'inspection caption and roster');
+  for (const [action, css] of [
+    ['Promote', ''],
+    ['Transfer command', ''],
+    ['Remove', 'danger'],
+  ] as const) {
+    press(desk, members, action, css);
+    assert.ok(desk.confirmationText(desk.confirm!.message).includes(named));
+    desk.confirm = undefined;
+  }
   press(desk, members, 'Inspect Raven', 'uhInspect');
   const record = desk.view.union!.roster.find((person) => person.id === raven.id)!;
   Object.assign(record, { vessel: 'Iron <Vow>', level: 21, equipped: ['outfit', 'surge'] });
@@ -213,7 +229,7 @@ test('officers find commanders by name and invite the selected identity with the
   desk.view.union!.roster = desk.view.union!.roster.filter((person) => person.id !== raven.id);
   assert.doesNotMatch(members(desk), /Transfer command|uhMember/);
   assert.equal(desk.inspectedMember, '');
-  assert.doesNotMatch(roster, /\b(?:AI|Player|Human|Bot)\b/i);
+  assert.doesNotMatch(roster.replace(/<[^>]*>/g, ''), /\b(?:AI|Player|Human|Bot)\b/i);
 });
 
 test('one Credit or Union is said as one, and a world goes by its name', () => {
@@ -283,4 +299,19 @@ test('a sentence reads as a sentence, a count as a reading, and no small capital
   assert.match(html, /<p>A commander coat with the Union sigil\.<\/p>/);
   assert.match(html, /Flying alongside<\/h2><i><\/i><small><span class="uhNumber">1 ship<\/span>/);
   assert.match(html, /pledged 6,000 Credits toward/);
+});
+
+test('Union confirmations distinguish matching callsigns by membership ID and keep text escaped', () => {
+  const state = createRegistry(0);
+  for (const [id, pilot] of [
+    ['p4', true],
+    ['s4', false],
+  ] as const)
+    register(state, { id, ai: pilot, name: 'Echo', foundry: 'Crimson', credits: 1000 });
+  const desk = new Desk();
+  desk.view = view(state, 's4');
+  for (const person of desk.view.people) person.name = '<Echo>';
+  assert.equal(desk.confirmationText(['Remove ', 's4', '?']), 'Remove &lt;Echo&gt;?');
+  assert.equal(desk.confirmationText(['Remove ', 'p4', '?']), 'Remove ' + pilotName('&lt;Echo&gt;') + '?');
+  assert.equal(desk.confirmationText('<pilot>'), '&lt;pilot&gt;');
 });

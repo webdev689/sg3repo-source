@@ -1,6 +1,7 @@
 // What a key does now: one plate for every field prompt, with the command strip's bevel and raised keys. Words are in
 // Space Grotesk and readings in DM Mono, as on the caption plate.
 import { fieldMotion } from '../hudMotion.ts';
+import { drawPilotGlyph } from '../../platform/pilotGlyph.ts';
 import { C } from '../arms/painter.ts';
 import type { Ctx } from './frame.ts';
 import { fieldPen } from './gear.ts';
@@ -29,6 +30,8 @@ export interface PromptLook {
   heading?: number;
   /** A rail along the foot, 0 to 1. */
   progress?: number;
+  /** The named commander in the first step. An offset is only needed if more words follow the name. */
+  pilot?: { part: 'action' | 'detail'; end?: number };
 }
 
 /** A line's parts, written as the wrist writes it: `E   Resupply · Health + grenades`, a wider gap between two keys. */
@@ -83,6 +86,14 @@ function plate(ctx: Ctx, line: string, look: PromptLook) {
       },
     });
   const rule = () => runs.push({ width: 1, gap: 9, paint: (x) => pen.box(x, mid - 6, 1, 12, C.lip) });
+  const phrase = (step: number, part: 'action' | 'detail', words: string, px: number, color: string, gap: number) => {
+    const pilot = step === 0 && look.pilot?.part === part ? look.pilot : undefined;
+    write(words.slice(0, pilot?.end), px, 'Space', color, gap);
+    if (pilot) {
+      runs.push({ width: size, gap: 2, paint: (x) => drawPilotGlyph(ctx, x, mid - Math.round(size * 0.75), size) });
+      if (pilot.end !== undefined) write(words.slice(pilot.end), px, 'Space', color, 0);
+    }
+  };
 
   ctx.save();
   ctx.textAlign = 'left';
@@ -109,10 +120,10 @@ function plate(ctx: Ctx, line: string, look: PromptLook) {
         },
       });
     }
-    write(action, size, 'Space', C.hot, key ? 7 : 9);
+    phrase(i, 'action', action, size, C.hot, key ? 7 : 9);
     if (detail) {
       rule();
-      write(detail, size - 1, 'Space', C.cloud, 9);
+      phrase(i, 'detail', detail, size - 1, C.cloud, 9);
     }
   });
   if (reading) {

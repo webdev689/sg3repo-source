@@ -68,10 +68,11 @@ function pilotLook(pilot: Pilot) {
 
 export function visiting(
   pilot: Pilot,
-): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account' | 'title' | 'glyph'> {
+): Pick<Visitor, 'id' | 'name' | 'level' | 'look' | 'account' | 'title' | 'glyph'> & { readonly ai: true } {
   const title = titleOf(pilot.title);
   return {
     id: 'ai:' + pilot.id,
+    ai: true,
     account: null,
     name: pilot.name,
     level: pilot.level,

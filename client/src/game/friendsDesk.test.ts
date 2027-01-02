@@ -78,12 +78,13 @@ function desk(body: Record<string, unknown>) {
     if (ask) asked.push(ask);
     return state.body === null ? Promise.reject(new Error('down')) : Promise.resolve(state.body);
   };
-  const friends = new FriendsDesk(new SocialLink({ social }, new HandClock()), {
+  const link = new SocialLink({ social }, new HandClock());
+  const friends = new FriendsDesk(link, {
     menus: (said) => told.push(said),
     canVisit: () => state.canVisit,
     visit: (name) => visits.push(name),
   });
-  return { friends, told, visits, asked, state };
+  return { friends, told, visits, asked, state, link };
 }
 
 test('the pause menu opens with the last ties, reads them again, and is told once as they or the city change', async () => {
@@ -167,7 +168,7 @@ test('an invitation is news once, held until the player can open the menu, and n
   assert.deepEqual(news(), ['Rey invites you to their Company: pause and open Social.']);
   await heard({ username: 'Kes', invites: ['Rey'], asking: ['Cal', 'Sol'] });
   friends.frame('can', null);
-  assert.equal(news()[1], '2 commanders wait for your answer: pause and open Social.');
+  assert.equal(news()[1], '2 requests await your answer: pause and open Social.');
   await heard({ username: 'Kes', asking: ['Cal', 'Sol', 'Ada'] });
   friends.frame('open', null);
   friends.frame('can', null);
@@ -176,6 +177,134 @@ test('an invitation is news once, held until the player can open the menu, and n
   await heard({ username: 'Kes' });
   friends.frame('can', null);
   assert.equal(news().length, 2, 'seen in the menu, or withdrawn before it could be shown');
+});
+
+test('Social announces only new requests and withdraws resolved ones without replaying the rest', async () => {
+  const { friends, told, state, link } = desk({});
+  const poll = async (body: object, can = true) => {
+    state.body = { username: 'Kes', ...body };
+    await link.ask();
+    friends.frame(can ? 'can' : 'cannot', null);
+    return told.splice(0);
+  };
+  const company = { action: 'company', name: 'Rey' };
+  const friend = { action: 'friend', name: 'Rey' };
+  const clear = { kind: 'amendNews', slot: 'social', player: null };
+  const both = { invites: ['Rey'], asking: ['Rey'] };
+  assert.deepEqual(await poll({ invites: ['Rey', 'Cal'] }, false), []);
+  assert.deepEqual(await poll(both), [
+    {
+      kind: 'news',
+      text: '2 requests await your answer: pause and open Social.',
+      player: { kind: 'social', requests: [company, friend] },
+    },
+  ]);
+  assert.deepEqual(await poll(both), []);
+  assert.deepEqual(await poll({ asking: ['Rey'] }, false), [
+    { kind: 'amendNews', slot: 'social', player: { kind: 'social', requests: [friend] } },
+  ]);
+  const single = {
+    kind: 'news',
+    text: 'Rey invites you to their Company: pause and open Social.',
+    player: { kind: 'social', requests: [company] },
+  };
+  assert.deepEqual(await poll(both), [single]);
+  assert.deepEqual(await poll({ username: 'Sol', invites: ['Rey'] }), [clear, single]);
+  assert.deepEqual(await poll({ username: 'Sol', invites: ['Rey'], blocked: ['Rey'] }), [clear]);
+  assert.deepEqual(await poll({}), []);
+});
+
+test('Group Finder interest and permitted watch invitations keep their distinct actions', async () => {
+  const pilot = {
+    ...{ id: 'p7', name: 'Pike', seed: 1, level: 2, pledge: 'Dorset', vessel: 'Iron Dawn', role: 'Medic' },
+    ...{ trait: 'Careful', union: '', task: '', planet: 'Raum', online: true, sorties: 4 },
+    ...{ wins: 2, modules: 0, kit: 0, wing: '', listing: '', bond: 'none', assigned: false, invited: true },
+    ...{ shared: 0, line: '', muted: false, auxiliary: false },
+  };
+  const contacts = [
+    pilot,
+    { ...pilot, id: 'p8', name: 'Cal', muted: true },
+    { ...pilot, id: 'p9', name: 'Sol', bond: 'blocked' },
+  ];
+  const watch = {
+    ...{ now: 1, planet: 'Raum', union: '', note: '', court: [], orbit: [], party: [], contacts },
+    ...{ fill: false, invites: true, radio: true, leader: true },
+  };
+  const post = { name: 'Kes', mode: 1, difficulty: 1, seats: 2, interested: false };
+  const board = { canPost: true, hardest: 1, notices: [post], volunteers: ['Rey'] };
+  const { friends, told, state, link } = desk({ username: 'Kes', watch, board });
+  link.watchCourt(true);
+  await settled();
+  friends.frame('can', CITY);
+  const volunteer = { action: 'volunteer', name: 'Rey' };
+  const first = told[0];
+  assert.ok(first?.kind === 'news');
+  assert.deepEqual(first.player, {
+    kind: 'social',
+    requests: [volunteer, { action: 'deploy', name: 'Pike', pilot: 'p7' }],
+  });
+  state.body = { username: 'Kes', watch: { ...watch, invites: false }, board };
+  await link.ask();
+  friends.frame('can', CITY);
+  assert.deepEqual(told.slice(1), [
+    { kind: 'amendNews', slot: 'social', player: { kind: 'social', requests: [volunteer] } },
+  ]);
+});
+
+test('a player and Watch commander can ask with the same name and withdraw independently', async () => {
+  const contact = {
+    id: 'p7',
+    name: 'Pike',
+    seed: 1,
+    level: 2,
+    pledge: 'Dorset',
+    vessel: 'Iron Dawn',
+    role: 'Medic',
+    trait: 'Careful',
+    union: '',
+    task: '',
+    planet: 'Raum',
+    online: true,
+    sorties: 4,
+    wins: 2,
+    modules: 0,
+    kit: 0,
+    wing: '',
+    listing: '',
+    bond: 'request',
+    assigned: false,
+    invited: false,
+    shared: 0,
+    line: '',
+    muted: false,
+    auxiliary: false,
+  };
+  const watch = {
+    now: 1,
+    planet: 'Raum',
+    union: '',
+    note: '',
+    court: [],
+    orbit: [],
+    party: [],
+    contacts: [contact],
+    fill: false,
+    invites: true,
+    radio: true,
+    leader: true,
+  };
+  const body = { username: 'Kes', asking: ['Pike'], watch };
+  const { friends, told, state, link } = desk(body);
+  await link.ask();
+  friends.frame('can', CITY);
+  const player = { action: 'friend', name: 'Pike' };
+  const initial = told[0];
+  assert.ok(initial?.kind === 'news');
+  assert.deepEqual(initial.player, { kind: 'social', requests: [player, { ...player, pilot: 'p7' }] });
+  state.body = { ...body, watch: { ...watch, contacts: [] } };
+  await link.ask();
+  friends.frame('can', CITY);
+  assert.deepEqual(told[1], { kind: 'amendNews', slot: 'social', player: { kind: 'social', requests: [player] } });
 });
 
 test('Court departure notices and private replies follow the current room roster', async () => {

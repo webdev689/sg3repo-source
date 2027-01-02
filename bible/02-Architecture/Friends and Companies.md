@@ -146,7 +146,9 @@ presence refresh. The saved level never changes.
 
 ## AI commanders
 
-**Nothing a player reads says which commanders are AI** ([[No Label Says Which Commanders Are AI]]). `forPage`
+**One small glyph marks an AI commander** ([[An AI Commander Is Marked by One Small Glyph]]), the same one on
+nameplates, in chat, on cards and in mission results (`platform/pilotGlyph.ts`).
+A reserve seat follows the current commander in the field. The debrief credits the original sender. `forPage`
 (`commandWatch.ts`) keeps their moods, tactics and trust from every page, and mutes and blocks know them by id
 (`speakerOf`). Asked in chat who they are, one gives a callsign, a role and a wing. Only one asked whether they are a
 bot, an AI, a person or real, or for a human, says they are an AI, and always does (`commandHonesty.ts`).
@@ -542,14 +544,9 @@ restarting the accounts worker. Confirm a second witness or a repeated receipt p
 
 ### A commander's history
 
-Open Social and select a commander to see their service, their wing and their radio. **Recall a mission** cycles
-through the latest report and the other events that still stand out. Only your own contacts can show private
-ties or agreements. The radio and invitation controls in Friends remain independent.
-
-The card offers Check in, Ask about orders and Recall a mission, and names a chat to reach the commander in, only for
-one who takes calls (`takingCalls` in `shared/commanders.ts`, which the accounts ask too). One on a break, off duty,
-retired or with another crew takes none. One standing by on their vessel takes them only from the squad they are
-assigned to.
+Open Social and inspect a commander to see their public service record. The contact card omits radio history,
+chat suggestions and scripted conversation actions. The radio and invitation controls in Friends remain independent.
+The accounts service still checks who can take calls with `takingCalls` in `shared/commanders.ts`.
 
 In chat, address a pilot by callsign, for example “@Pike what are your goals?” Ask “Why?” or “Tell me more”
 to follow up. “Anyone up for Grim?” can open a negotiation. An offer, counteroffer, acceptance or cancellation

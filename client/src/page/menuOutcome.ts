@@ -10,6 +10,7 @@ import { itemName } from '../../../shared/crew/cargo.ts';
 import { cargoIcon, isGraded } from './cargoIcon.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { type Asked, frontPercent, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
+import { isPilotId, pilotName } from '../platform/pilotGlyph.ts';
 import { letters } from '../platform/postMark.ts';
 import { operations } from '../platform/operationOrders.ts';
 import { missionNames } from '../platform/warWords.ts';
@@ -263,13 +264,14 @@ function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']):
 
 const kills = (count: number) => `${count.toLocaleString('en-US')} ${count === 1 ? 'kill' : 'kills'}`;
 // In Last Stand the player may take over a soldier from another commander's crew.
-const badge = (you: boolean, commander: string) => {
-  if (you && commander) return `<em>You · ${text(commander)}’s crew</em>`;
-  return you ? '<em>You</em>' : commander ? `<em>${text(commander)}</em>` : '';
+const badge = (you: boolean, commander: string, pilot?: string) => {
+  if (!commander) return you ? '<em>You</em>' : '';
+  const name = isPilotId(pilot) ? pilotName(text(commander)) : text(commander);
+  return you ? `<em>You · ${name}’s crew</em>` : `<em>${name}</em>`;
 };
-const one = ({ record, name, call, kills: count, status, you, of }: Returned, pad: number) =>
+const one = ({ record, name, call, kills: count, status, you, of, pilot }: Returned, pad: number) =>
   `<li data-status="${status}"${you ? ' data-you' : ''}><canvas data-pad="${pad}" aria-hidden="true"${record ? '' : ' hidden'}></canvas>
- <span><b>${text(call)}${badge(you, of)}</b><small>${text(record ? `${record.rank}, ${name}` : name)}</small></span>
+ <span><b>${text(call)}${badge(you, of, pilot)}</b><small>${text(record ? `${record.rank}, ${name}` : name)}</small></span>
  <span class="ouFate"><b>${homecomings[status]}</b><small>${kills(count)}</small></span></li>`;
 
 function squad(team: Outcome['team']): string {

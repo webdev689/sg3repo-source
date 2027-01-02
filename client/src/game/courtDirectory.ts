@@ -1,7 +1,10 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
+import { courtStrip } from '../platform/hubLayout.ts';
 import type { View } from '../platform/messages.ts';
 import { districts } from '../../../shared/crew/districts.ts';
+
+export { courtStrip };
 
 // The memorial is one physical stop, whichever service the visitor needs.
 export const memorialTarget = 6,
@@ -42,28 +45,6 @@ export interface Box {
   h: number;
 }
 export const inside = (b: Box, x: number, y: number) => x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h;
-
-export function courtStrip(view: View) {
-  const [top, right, bottom, left] = view.safe ?? [0, 0, 0, 0];
-  const width = view.width / view.ratio,
-    height = view.height / view.ratio;
-  const w = Math.max(1, width - left - right),
-    h = Math.max(1, height - top - bottom);
-  const scale = Math.max(1, Math.min(width / 768, height / 432));
-  const margin = 13 * scale;
-  const plate = {
-    x: left + margin,
-    y: top + 12 * scale,
-    w: Math.max(44, Math.min(163 * scale, w - 172 * scale)),
-    h: Math.max(44, 38 * scale),
-  };
-  const tape = Math.min(scale, (w - 368 * scale) / 276);
-  const stack = tape < 0.84;
-  // Leave the safe bottom row available when the compass and First Watch stack.
-  const zoom = stack ? Math.min(w / 280, scale, Math.max(0.6, (h - 149) / 48)) : tape;
-  const tapeY = stack ? plate.y + plate.h - 7 * zoom : top;
-  return { w, h, top, left, scale, width, plate, zoom, tapeY };
-}
 
 export function courtLayout(view: View) {
   const { w, h, top, left, scale, width, plate } = courtStrip(view);

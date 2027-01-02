@@ -5,7 +5,8 @@ import { unionName } from '../platform/unionTags.ts';
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
 import { CommandAir, airRequests, type AirAction, type AirPeer } from '../../../shared/commandAir.ts';
 import { onOperation } from '../rules/mission.ts';
-import { fieldStyleOf, validPilot, type Watch } from '../../../shared/commanders.ts';
+import { fieldStyleOf, type Watch } from '../../../shared/commanders.ts';
+import { activePilot } from '../mission/squad.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import type { Performed } from '../mission/dialogue.ts';
 import type { FieldRun } from './menuState.ts';
@@ -59,7 +60,7 @@ function connect(
     return [];
   const peers: Speaker[] = [];
   for (const mate of squad.mates) {
-    const { slot, seat, p: body } = mate;
+    const { slot, p: body } = mate;
     if (
       !body ||
       slot === squad.me ||
@@ -70,22 +71,10 @@ function connect(
       !(body.hp > 0 && body.most >= body.hp)
     )
       continue;
-    const row = company.airRoster[slot];
+    const row = activePilot(company, mate);
     const soldier = members[slot];
-    if (!row || !soldier || !validPilot(row.id)) continue;
-    // A private pilot is a regular squadmate without a seat. Public reinforcement
-    // seats may change hands. Recheck the current room label even on frozen ticks.
-    if (row.reserve) {
-      if (
-        seat === undefined ||
-        seat === company.seat ||
-        company.owners[slot] !== seat ||
-        !mate.automated ||
-        !mate.away ||
-        company.names[seat] !== row.name
-      )
-        continue;
-    } else if (seat !== undefined || mate.automated || mate.away) continue;
+    // A reserve calls only from the soldier the room moves for them, not from one a player left them in Last Stand.
+    if (!row || !soldier || (row.reserve && !mate.automated)) continue;
     const pilot = watch.deployed.find((person) => person.id === row.id);
     if (!pilot || row.name !== pilot.name || !allowed(pilot.id)) continue;
     const card = watch.contacts.find((person) => person.id === row.id);
@@ -221,6 +210,7 @@ export class MissionAir {
     const end = t + Math.min(3.4, Math.max(1.45, 0.88 + line.text.length * 0.057));
     this.playing = {
       who,
+      ai: true,
       text: line.text,
       channel: 'radio',
       born: t,

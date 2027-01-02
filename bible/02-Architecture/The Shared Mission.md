@@ -25,11 +25,11 @@ and every page plays the same. A player in no Company has a room of their own fo
 
 ## What the player sees
 
-- **Wherever they are**, aboard or in Sol Court, a line tells the rest of a Company which mission whoever leads has
-  chosen or locked in, that those at the pads are about to go, or that they went
-  ([[The Whole Company Is Told of a Mission and Marks Where to Land]]). The pads stay closed to all of them until it is
-  locked in, and their plate then names the site. On a front between two factions, one of another faction than the
-  squad's is told who can fight there instead.
+- **Wherever they are**, aboard or in Sol Court, a card at the top of the screen tells the rest of a Company which
+  mission whoever leads has chosen or locked in, that those at the pads are about to go, or that they went
+  ([[The Whole Company Is Told of a Mission and Marks Where to Land]]). Over a menu it is a line of words, and the card
+  waits for the menu to close. The pads stay closed to all of them until it is locked in, and their plate then names the
+  site. On a front between two factions, one of another faction than the squad's is told who can fight there instead.
 - **At the galaxy console** whoever leads chooses the mission, its difficulty and the landing, and locks them in
   ([[A Mission Is Planned at the Galaxy Console, and the Pads Open Once It Is Locked In]]).
   The rest can open the same map there as it changes, and each can mark on it where they would land. Whoever leads takes

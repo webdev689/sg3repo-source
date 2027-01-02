@@ -21,9 +21,9 @@ export class PilotLead {
     return lead === this.flown ? undefined : lead;
   }
 
-  get name(): string | undefined {
+  get commander() {
     const watch = this.watch();
-    return watch?.party.find(({ id }) => id === watch.lead?.by)?.name;
+    return watch?.party.find(({ id }) => id === watch.lead?.by);
   }
 
   /** The player goes down. */

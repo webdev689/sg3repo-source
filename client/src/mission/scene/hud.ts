@@ -359,7 +359,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   }
 }
 /** A line of help at the foot of the screen, between the loadout and the right thumb's controls. */
-export function hint(line: string, more?: Pick<PromptLook, 'reading' | 'progress'>) {
+export function hint(line: string, more?: Pick<PromptLook, 'reading' | 'progress' | 'pilot'>) {
   drawPrompt(ctx, line, {
     ...more,
     ...fieldLane(edge, touchMode),

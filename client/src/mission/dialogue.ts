@@ -13,6 +13,7 @@ type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
 // the voice scheduler need the directions for the individual segments.
 export type Performed = Line & {
+  readonly ai?: boolean;
   readonly script?: string;
   readonly alias?: string;
   readonly channel?: 'radio' | 'recording';

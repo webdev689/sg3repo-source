@@ -1,9 +1,10 @@
+import { isPilotId, pilotName, pilotWords } from '../platform/pilotGlyph.ts';
 import { unionName } from '../platform/unionTags.ts';
 import { airRequests } from '../../../shared/commandAir.ts';
 import { CHAT_LENGTH, speakerOf, type ChatChannel, type ChatLine } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
 import type { Pad } from '../platform/input.ts';
-import { ChatBook, channelNames, channelReason, channels } from './chatBook.ts';
+import { ChatBook, chatName, channelNames, channelReason, channels } from './chatBook.ts';
 import { ChatKeys, opensChat } from './chatKeys.ts';
 import { ChatPad, type ChatAction } from './chatPad.ts';
 import { chatStyle } from './chatStyle.ts';
@@ -29,15 +30,18 @@ const clock = (stamp: number) => {
 
 // Human chat identities are usernames. Keep the transport name untouched
 // for mute, block, report and self comparisons.
-const senderName = (line: ChatLine) =>
-  unionName(line.pilot ? line.name.replace(/^\[AI\] /u, '') : line.name, line.tag ?? (line.pilot ? undefined : ''));
+function senderName(line: ChatLine) {
+  const pilot = isPilotId(line.pilot);
+  const label = plainText(unionName(chatName(line), line.tag ?? (pilot ? undefined : '')));
+  return { label, html: pilot ? pilotName(label) : label };
+}
 export function chatRow(line: ChatLine, self: string) {
   const { id, text, at } = line;
-  const display = plainText(senderName(line));
+  const { label, html } = senderName(line);
   const sender =
     speakerOf(line) === self
-      ? `<strong>${display}</strong>`
-      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${display}">${display}</button>`;
+      ? `<strong>${html}</strong>`
+      : `<button type="button" data-line="${plainText(id)}" aria-label="Actions for ${label}${isPilotId(line.pilot) ? ', ' + pilotWords : ''}">${html}</button>`;
   return `<p><time>${clock(at)}</time><span>${sender} <bdi dir="auto">${plainText(text)}</bdi></span></p>`;
 }
 
@@ -319,6 +323,7 @@ export class ChatPanel {
     if (danger) button.toggleAttribute('data-danger', true);
     button.onclick = action;
     this.tools.append(button);
+    return button;
   }
 
   private actions(id: string) {
@@ -328,7 +333,8 @@ export class ChatPanel {
     delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     const label = document.createElement('span');
-    label.textContent = senderName(line);
+    const { html } = senderName(line);
+    label.innerHTML = html;
     this.tools.replaceChildren(label);
     const finish = (action: 'block' | 'mute' | 'report') => {
       this.book.moderate(id, action);
@@ -338,10 +344,8 @@ export class ChatPanel {
     this.option('Mute', () => finish('mute'));
     for (const action of ['report', 'block'] as const) {
       this.option(action, () => {
-        label.textContent =
-          action === 'report'
-            ? `Report this message from ${senderName(line)}?`
-            : `Block ${senderName(line)}? This ends any friendship.`;
+        label.innerHTML =
+          action === 'report' ? `Report this message from ${html}?` : `Block ${html}? This ends any friendship.`;
         this.tools.replaceChildren(label);
         this.option('Cancel', () => this.dismiss());
         this.option(action, () => finish(action), true);
@@ -374,14 +378,17 @@ export class ChatPanel {
     delete this.tools.dataset['radio'];
     this.tools.hidden = false;
     this.tools.replaceChildren();
-    for (const [speaker, name] of this.book.muted)
-      this.option('Unmute ' + name, () => {
+    for (const [speaker, name] of this.book.muted) {
+      const pilot = speaker.startsWith('ai:') ? speaker.slice(3) : '';
+      const button = this.option('Unmute ' + name, () => {
         this.book.muted.delete(speaker);
-        if (speaker.startsWith('ai:')) this.book.airMute(speaker.slice(3), false);
-        this.book.room.message = name + ' unmuted.';
+        if (pilot) this.book.airMute(pilot, false);
+        this.book.room.message = 'Unmuted.';
         this.dismiss();
         this.render();
       });
+      if (isPilotId(pilot)) button.innerHTML = 'Unmute&ensp;' + pilotName(plainText(name));
+    }
     this.option('Cancel', () => this.dismiss());
     this.tools.querySelector('button')!.focus();
   }

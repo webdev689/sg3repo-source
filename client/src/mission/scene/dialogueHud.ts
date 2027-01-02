@@ -2,6 +2,7 @@
 // The caller owns the clock, the speaker and the clear space between controls.
 import { uiPaint } from '../../platform/uiMotion.ts';
 import { kit } from '../../platform/kitSurface.ts';
+import { drawPilotGlyph } from '../../platform/pilotGlyph.ts';
 import { captionRows } from '../captions.ts';
 import type { Ctx } from './frame.ts';
 import { cutOn } from './watchInk.ts';
@@ -17,6 +18,7 @@ export interface CaptionSpace {
 }
 interface Caption {
   name: string;
+  ai?: boolean;
   line: string;
   detail?: string;
   channel?: 'radio' | 'playback';
@@ -34,7 +36,10 @@ export function captionLayout(ctx: Pick<Ctx, 'font' | 'measureText'>, space: Cap
   const inset = side ? side + 14 : 13;
   const title = compact ? 12 : 14;
   ctx.font = title + 'px Barlow';
-  const speaker = Math.ceil(ctx.measureText(name.toUpperCase()).width);
+  const mark = caption.ai ? 12 : 0;
+  const reserve = mark ? mark + 3 : 0;
+  const measured = Math.ceil(ctx.measureText(name.toUpperCase()).width) + reserve;
+  const speaker = mark ? Math.min(measured, Math.floor((right - left) * (compact ? 0.42 : 0.78))) : measured;
   const start = inset + (compact ? speaker + 16 : 0);
   ctx.font = '9px DM';
   let headerWidth = inset + speaker + 22;
@@ -53,14 +58,18 @@ export function captionLayout(ctx: Pick<Ctx, 'font' | 'measureText'>, space: Cap
   const height = Math.ceil(Math.max(side + 8, (compact ? 12 : 27) + rows.length * leading));
   const x = Math.round(Math.max(left, Math.min(right - width, center - width / 2)));
   const y = Math.round(above ? anchor - height : anchor);
-  return { x, y, width, height, side, inset, start, title, speaker, leading, rows };
+  return { x, y, width, height, side, inset, start, title, speaker, mark, leading, rows };
 }
 
 export function drawCaption(ctx: Ctx, space: CaptionSpace, caption: Caption) {
   const { compact, size } = space;
   const { name, detail, channel, face, level, progress, warning } = caption;
   ctx.save();
-  const { x, y, width, height, side, inset, start, title, speaker, leading, rows } = captionLayout(ctx, space, caption);
+  const { x, y, width, height, side, inset, start, title, speaker, mark, leading, rows } = captionLayout(
+    ctx,
+    space,
+    caption,
+  );
   ctx.translate(x, y);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -86,7 +95,8 @@ export function drawCaption(ctx: Ctx, space: CaptionSpace, caption: Caption) {
   const end = width - 13;
   ctx.font = title + 'px Barlow';
   ctx.fillStyle = tint;
-  ctx.fillText(name.toUpperCase(), inset, header, compact ? speaker : end - inset);
+  ctx.fillText(name.toUpperCase(), inset, header, mark ? speaker - mark - 3 : compact ? speaker : end - inset);
+  if (mark) drawPilotGlyph(ctx, inset + speaker - mark, Math.round(header - mark * 0.75), mark);
   if (compact) {
     ctx.fillStyle = kit.edge[0];
     ctx.fillRect(start - 9, header - 6, 1, 12);

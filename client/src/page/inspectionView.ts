@@ -1,3 +1,4 @@
+import { pilotName } from '../platform/pilotGlyph.ts';
 import { options } from '../../../shared/crew/look.ts';
 import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
 import type { Person, Union } from '../../../shared/union/types.ts';
@@ -39,7 +40,7 @@ export function memberDisplay(person: Person, union: Union): CommanderDisplay {
   };
 }
 
-export function showcase(profile: CommanderDisplay, fallback = '') {
+export function showcase(profile: CommanderDisplay, fallback = '', pilot = false) {
   const { union, look, vessel, alias } = profile;
   const coat = look ? (union?.outfit ? 'Union Outfit' : options.outfit[look.outfit]) : '';
   const affiliation = union
@@ -64,7 +65,7 @@ export function showcase(profile: CommanderDisplay, fallback = '') {
       <div class="soStage"><span>${look ? 'Loading…' : 'Unavailable'}</span>
         ${look ? '<canvas hidden data-actor width="48" height="64" aria-label="' + text(alias) + '"></canvas>' + turn(-1, 'left') + turn(1, 'right') : ''}
       </div>
-      <div class="soCaption"><small>Commander</small><strong>${text(alias)}</strong>${coat ? '<span>' + text(coat) + '</span>' : ''}</div>
+      <div class="soCaption"><small>Commander</small><strong>${pilot ? pilotName(text(alias)) : text(alias)}</strong>${coat ? '<span>' + text(coat) + '</span>' : ''}</div>
     </div>
     <div class="soModel">
       <div class="soStage"><span>${vessel ? 'Loading…' : 'Unavailable'}</span>

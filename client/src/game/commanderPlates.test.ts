@@ -103,6 +103,38 @@ test('Only visible remote identities get a single plate', () => {
   assert.deepEqual(render(ids).words, ['Rey', '1']);
 });
 
+test('only the watch visitor has an upper-right glyph, even on a reused plate with a matching banner and name', () => {
+  const plates = new CommanderPlates();
+  const person = { ...tor, glyph: 8, name: 'An exceptionally long callsign', tag: 'IRON' };
+  const options = { width: 640, height: 360, plates };
+  const human = render([person], options);
+  const marked = render([{ ...person, ai: true }], options);
+  const name = marked.text[1]!;
+  const bounds = marked.strips[0]!;
+  assert.match(name.word, /… \[IRON\]$/u);
+  const glyph = marked.boxes.filter(({ x }) => x > name.x);
+  assert.ok(glyph.length > 1);
+  assert.ok(glyph.every(({ x, y, w }) => x > name.x + 7 * name.word.length && x + w < bounds.right && y >= bounds.top));
+  assert.ok(Math.min(...glyph.map(({ y }) => y)) < name.y);
+  assert.deepEqual(
+    marked.words.filter((_word, i) => i !== 1),
+    ['Sun Keeper', '100'],
+  );
+  assert.equal(human.boxes.length, 1);
+  assert.deepEqual(render([person], options).strips, human.strips);
+  assert.deepEqual(render([person], options).boxes, human.boxes);
+});
+
+test('a narrow plate keeps the pilot, union tag and glyph together inside the screen', () => {
+  const pilot = { ...rey, name: 'Commander of the Twilight Watch', ai: true, tag: 'DUSK' };
+  const compact = render([pilot], { width: 400, height: 268 });
+  assert.match(compact.words[0]!, /^C.+ \[DUSK\]$/u);
+  const strip = compact.strips[0]!;
+  assert.ok(strip.left >= 0 && strip.right <= 400);
+  const aerial = compact.boxes.find(({ ink }) => ink === '#ffca79')!;
+  assert.ok(aerial.x > compact.text[0]!.x && aerial.x + aerial.w < strip.right);
+});
+
 test('The selected title sits above the name, beside a level square. Unequipping and renaming refresh the label', () => {
   const plates = new CommanderPlates();
   const { boxes, text, words } = render([tor], { plates });
@@ -401,7 +433,7 @@ function fieldTags(
     company: {
       seat: 0,
       level: 4,
-      owners: [0, 0, 1, 0],
+      owners: [0, reserve ? 3 : 0, 1, 0],
       names: ['Self', 'Rey', 'Tor', reserve ? 'Ash' : 'Ada'],
       badges: [
         { level: 3 },
@@ -409,7 +441,12 @@ function fieldTags(
         { level: 18, account: 'Rey' },
         reserve ? { level: 17 } : { level: 29, title: 'Pathfinder' },
       ],
-      airRoster: [null, null, { id: 'p42', name: 'Ash', reserve: false, style: undefined, level: 17 }, null],
+      airRoster: [
+        null,
+        reserve ? { id: 'p43', name: 'Ash', reserve: true, level: 17 } : null,
+        { id: 'p42', name: 'Ash', reserve: false, style: undefined, level: 17 },
+        null,
+      ],
     },
     vehicles: [{ id: 7, x: 0, y: 0, z: -8, frame: 'panther' }],
     ride: riding ? { id: 7 } : null,
@@ -480,7 +517,7 @@ test('a player leaving the Company stays on the mission without green, even in a
 test('an AI commander wears a player’s plate, in a reserve seat or without one, never a namesake’s green', () => {
   const player = fieldTags([{ seat: 2 }]);
   const hud = { reserve: true, companyMembers: [{ name: 'Ash' }] };
-  const reserve = fieldTags([{ seat: 3 }], hud);
+  const reserve = fieldTags([{ seat: 3, away: true, automated: true }], hud);
   assert.deepEqual(reserve.words, ['Ash', '17']);
   // The second of the two stands on the third pad, which the room filled with an assigned commander.
   const assigned = fieldTags([{ out: true }, {}], hud);
@@ -490,11 +527,15 @@ test('an AI commander wears a player’s plate, in a reserve seat or without one
       text.map(({ font, ink }) => [font, ink]),
       player.text.map(({ font, ink }) => [font, ink]),
     );
-    assert.deepEqual(
-      boxes.map(({ w, h, ink }) => [w, h, ink]),
-      player.boxes.map(({ w, h, ink }) => [w, h, ink]),
-    );
+    const level = boxes.find(({ x }) => x < text[0]!.x)!;
+    assert.deepEqual([level.w, level.h, level.ink], [player.boxes[0]!.w, player.boxes[0]!.h, player.boxes[0]!.ink]);
+    assert.ok(boxes.filter(({ x }) => x > text[0]!.x).length > 1);
   }
+  const borrowed = fieldTags([{ seat: 3 }], hud);
+  assert.deepEqual(borrowed.words, reserve.words);
+  assert.equal(borrowed.boxes.length, 1, 'a player taking the same seat loses the glyph even with the same name');
+  const plain = fieldTags([{ seat: 2, away: true, automated: true }]);
+  assert.equal(plain.boxes.length, 1, 'a missing human is not a watch pilot');
 });
 
 test('a recruit’s callsign is measured once, not again on every frame', () => {
