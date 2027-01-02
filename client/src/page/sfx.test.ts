@@ -5,7 +5,7 @@ import { eventTake } from './eventTake.ts';
 import { Takes } from './scoreTables.ts';
 import { selected, SOUNDS, ROOMS, soundOf, takesOf, gainOf } from '../platform/soundSheet.ts';
 import { effectGain } from './soundMeasure.ts';
-import { sfxBytes } from './sfx.ts';
+import { sfxBank, sfxBytes } from './sfx.ts';
 import { sfxFixture } from './sfxFixture.ts';
 import { studio } from './scoreForTests.ts';
 import { shapeTake } from './shapeTake.ts';
@@ -183,4 +183,19 @@ test('a bank that fails once is asked for again, and its takes replace the old o
   assert.equal(asked, 2);
   assert.ok(play().cached?.approved);
   assert.ok(bank.peek('sfx/drive.motor')?.approved, 'a held loop, which only looks for what is in hand, has its take');
+});
+
+test('a bank that keeps failing is asked for less and less often', async ({ mock }) => {
+  mock.timers.enable({ apis: ['Date'] });
+  const asked: number[] = [];
+  const load = () => {
+    asked.push(Date.now() / 1000);
+    return Promise.reject(Error('offline'));
+  };
+  for (let second = 0; second <= 3600; second++) {
+    await sfxBank(load).catch(() => undefined);
+    mock.timers.tick(1000);
+  }
+  assert.deepEqual(asked.slice(0, 4), [0, 5, 15, 35]);
+  assert.ok(asked.length < 20, `${asked.length} downloads in an hour`);
 });

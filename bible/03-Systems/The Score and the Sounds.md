@@ -59,8 +59,8 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   tools and the menus (`page/sfx.ts`), and decodes a take as it is readied. `page/shapeTake.ts` cuts the quiet start
   of some and brings up the first moment of a warning, which keeps its full length.
 - **Until that bank is in hand** a sound plays its recording from the sources below (`page/eventTake.ts`), and no sound
-  waits for the download. A bank that failed is asked for again as sounds play, at most every five seconds. Only
-  the Shrike's wings have no older recording, and wait for it.
+  waits for the download. A bank that failed is asked for again as sounds play: after five seconds, then after twice
+  as long each time, up to five minutes. Only the Shrike's wings have no older recording, and wait for it.
 - **The score** plays the takes of the owner's v3 mix where a sound has no Freesound pick
   ([[The Game Plays the Owner's 66 Picked Takes, the Audio v3 Mix]], back by
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's shared audio context, from

@@ -5,7 +5,7 @@ import { selected } from '../platform/soundSheet.ts';
 import type { LoadAudio } from './audioBank.ts';
 
 type Bank = (name: string) => ArrayBuffer;
-const banks = new WeakMap<LoadAudio, { read: Promise<Bank>; retry: number }>();
+const banks = new WeakMap<LoadAudio, { read: Promise<Bank>; retry: number; wait: number }>();
 
 function unpack(bytes: ArrayBuffer): Bank {
   if (bytes.byteLength !== ART['sfx-01/bank'][2]) throw Error('Incomplete SFX bank');
@@ -46,11 +46,13 @@ export function sfxBank(source: LoadAudio): Promise<Bank> {
   const load = origins.get(source) ?? source;
   const cached = banks.get(load);
   if (cached && Date.now() < cached.retry) return cached.read;
-  const entry = { read: load('sfx-01/bank').then(unpack), retry: Infinity };
+  const wait = cached ? Math.min(cached.wait * 2, 300_000) : 5000;
+  const entry = { read: load('sfx-01/bank').then(unpack), retry: Infinity, wait };
   banks.set(load, entry);
-  // A missing pack must not start a request per sound. The old recordings remain playable.
+  // A missing pack must not start a request per sound, nor a poor link spend 6 MB every few seconds. The old
+  // recordings remain playable.
   void entry.read.catch(() => {
-    entry.retry = Date.now() + 5000;
+    entry.retry = Date.now() + wait;
   });
   return entry.read;
 }
