@@ -16,6 +16,12 @@ const SETTLES = 2;
 export class LootScene {
   private time: number | undefined;
   private pack: FieldCargo | undefined;
+  /** A Company plays on round a soldier at a search, so the mission stays heard under the grids. */
+  readonly live: boolean;
+
+  constructor(run: FieldRun) {
+    this.live = (run.company?.names.length ?? 0) > 1;
+  }
 
   changed(run: FieldRun) {
     const next = missionOf(run)?.cargo;
@@ -125,7 +131,8 @@ export class CargoDesk {
     if (route === 'paused') followCargo(shell, before);
     const last = this.last;
     this.last = run.context === 'deployment' ? run.t : undefined;
-    if (this.last === undefined || (last !== undefined && run.t < last)) {
+    // The room's word can set the clock back a tick or two. Only a run begun again goes back further.
+    if (this.last === undefined || (last !== undefined && run.t < last - TOLD)) {
       this.hold = undefined;
       this.opened = 0;
       this.late = -Infinity;

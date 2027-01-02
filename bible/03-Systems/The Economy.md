@@ -224,8 +224,9 @@ Hold Interact (E by default, A on a pad, Use on touch) to mine a silver-veined r
 case or satchel. Each commander searches independently. Mining fractures the rock for that commander.
 
 After a search, the finds and pack open side by side near the bottom of the screen. The field stays
-visible above the grids. Alone, the mission pauses. In a Company, the mission continues and the
-return countdown stays visible when you leave the mission area. Close the grids to return to play.
+visible above the grids. Alone, the mission pauses. In a Company, the mission continues and is still
+heard, and the return countdown stays visible when you leave the mission area. Close the grids to
+return to play.
 
 Drag a find into the pack or select it and choose **To pack**. Holding Interact longer leaves the items
 where they are. **Take what fits** packs shared resources first, then larger items, keeping the pack's

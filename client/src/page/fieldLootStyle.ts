@@ -10,7 +10,7 @@ export const fieldLootStyle = `
 .view-loot #cgCard{
  --room:calc(100vw - env(safe-area-inset-right) - env(safe-area-inset-left) - 2em);
  --high:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- --gap:.9em;--read:19em;--extra:12.1em;
+ --gap:.9em;--read:19em;--extra:calc(12.1em + max(0px,34px - 2.05em));
  --cell:clamp(30px,min(3.4em,(var(--room) - var(--read) - 6 * var(--gap)) / (var(--source-cols) + var(--pack-cols)),
    (var(--high) * .64 - var(--extra)) / var(--depth)),70px);
  font-size:clamp(13px,min(1vw,1.74dvh),22px);width:min(var(--room),calc((var(--source-cols) + var(--pack-cols)) * var(--cell) + var(--read) + 6 * var(--gap) + 5px));
@@ -23,7 +23,7 @@ export const fieldLootStyle = `
 .view-loot #cgCard .sfTop h2 svg{height:1em;width:1em}
 .view-loot #cgCard .sfTop .sfWing{display:flex}
 .view-loot #cgCard .sfWing svg{width:1.6em;height:1.28em}
-.view-loot #cgCard #cgClose{order:2;min-height:2.28em;border:0;background:none;box-shadow:none;letter-spacing:.07em;padding-inline:.46em;font-size:.9em}
+.view-loot #cgCard #cgClose{order:2;min-height:max(2.28em,34px);border:0;background:none;box-shadow:none;letter-spacing:.07em;padding-inline:.46em;font-size:.9em}
 .view-loot #cgCard #cgClose:is(:hover,:focus-visible){color:var(--gold);background:#324959}
 .view-loot #cgCard .pPaused{margin:0;border:0;padding:.12em 0;box-shadow:none;background:none;letter-spacing:.08em;white-space:nowrap;font-size:.84em}
 .view-loot #cgCard .pPaused[data-live]{color:var(--ice)}
@@ -38,7 +38,8 @@ export const fieldLootStyle = `
 .view-loot #cgCard .cgBay>.cgRail{display:flex;flex-flow:row nowrap;align-items:center;gap:.2em}
 .view-loot #cgCard .cgBay>.cgRail strong{padding:0 .14em 0 0;line-height:1.1;font-size:1.42em;text-transform:uppercase;letter-spacing:.025em}
 .view-loot #cgCard .cgBay>.cgRail strong:before,.view-loot #cgCard .cgBay>.cgRail small:before{content:none}
-.view-loot #cgCard .cgBay>.cgRail small{font-size:.85em;letter-spacing:-.02em;padding:0}
+.view-loot #cgCard .cgBay>.cgRail small{font-size:0;padding:0}
+.view-loot #cgCard .cgBay>.cgRail small:after{font:clamp(10px,min(.85vw,1.48dvh),18.7px)/1 var(--reading);letter-spacing:-.02em;content:attr(data-used);content:attr(data-used)/""}
 .view-loot #cgCard .cgCapacity{height:3px}
 .view-loot #cgCard .cgBay[data-active] .cgCapacity i{background:var(--gold)}
 .view-loot #cgCard .cgBody .cgScroll{flex:0 1 auto}
@@ -73,14 +74,12 @@ export const fieldLootStyle = `
   --cell:clamp(26px,min(3.25em,(var(--room) - var(--read) - 6 * var(--gap)) / (var(--source-cols) + var(--pack-cols)),
     (var(--high) * .75 - var(--extra)) / var(--depth)),48px);
   height:min(calc(var(--high) * .87),calc(var(--depth)*var(--cell) + var(--extra)));
-  font-size:clamp(11px,min(1.52vw,3.14dvh),13px);margin-bottom:2dvh
+  font-size:clamp(12px,min(1.52vw,3.14dvh),13px);margin-bottom:2dvh
  }
  .view-loot #cgCard .sfTop{padding:.15em var(--gap);gap:.55em}
  .view-loot #cgCard .sfTop h2{font-size:1.44em}
  .view-loot #cgCard .cgBody :is(.cgBay,.cgInfo){gap:.35em}
  .view-loot #cgCard .cgBay>.cgRail strong{font-size:1.25em}
- .view-loot #cgCard .cgBay>.cgRail small{font-size:0}
- .view-loot #cgCard .cgBay>.cgRail small:after{font:10px/1 var(--reading);content:attr(data-used)}
  .view-loot #cgCard .cgReading .cgPhoto{float:right;width:33%;height:3.75em;margin:0 .08em .4em .28em}
  .view-loot #cgCard .cgReading .cgLocation{font-size:.81em;letter-spacing:.025em;margin-bottom:.2em}
  .view-loot #cgCard .cgReading .cgPhoto span{display:none}
@@ -94,7 +93,7 @@ export const fieldLootStyle = `
  .view-loot #cgCard #cgClose,.view-loot #cgCard button[data-cargo-tool],.view-loot #cgCard .cgActions button{min-height:34px}
 }
 @media(orientation:landscape) and (max-width:710px){
- .view-loot #cgCard{--read:32vw;--gap:.42em;--extra:calc(7em + 53px)}
+ .view-loot #cgCard{--read:32vw;--gap:.42em;--extra:calc(7em + 56px)}
  .view-loot #cgCard .cgBay>.cgRail strong{font-size:1.2em}
  .view-loot #cgCard .cgActions button{font-size:.93em}
  .view-loot #cgCard .cgReading p{margin:.12em 0}
@@ -113,7 +112,9 @@ export const fieldLootStyle = `
  .view-loot #cgCard .sfTop .sfWing{display:none}
  .view-loot #cgCard .cgBay>.cgRail{align-items:start;flex-direction:column}
  .view-loot #cgCard .cgBay>.cgRail strong{max-width:100%}
- .view-loot #cgCard .sfTop{gap:.4em;flex-wrap:wrap}
+ .view-loot #cgCard .sfTop{gap:.4em}
+ .view-loot #cgCard .sfTop:has([data-return]) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .view-loot #cgCard #cgClose{margin-left:auto}
  .view-loot #cgCard .sfTop h2{font-size:1.32em}
 }
 @media(prefers-reduced-motion:no-preference){

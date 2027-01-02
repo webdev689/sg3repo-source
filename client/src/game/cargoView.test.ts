@@ -454,3 +454,63 @@ test('the shared pack follows a deployed drone until shutdown without refreshing
   shell.stepped({ ...deployed, drone: { ...drone, left: 0, spent: 3 } }, []);
   assert.ok(said.some((msg) => msg.kind === 'cargoView' && msg.cargo.device?.flying === false));
 });
+
+test('a Company plays on round a search and stays heard, a soldier alone stops the clock in silence', () => {
+  for (const names of [['Pilot'], ['Pilot', 'Rook']]) {
+    const { shell, score, clear } = shellAt('operation', { context: 'deployment' });
+    const shared = names.length > 1;
+    const company = { names } as unknown as NonNullable<FieldRun['company']>;
+    const turn = (revision: number, paused: boolean, t: number) => ({ ...state(revision, paused, t), company });
+    shell.stepped(turn(1, false, 3), []);
+    assert.ok(shell.looting);
+    shell.take();
+    const paused = () => score.flatMap((said) => (said.kind === 'pause' ? said.paused : []));
+    assert.deepEqual(paused(), [!shared]);
+    shell.stepped(turn(1, true, 3), []);
+    shell.shown(false);
+    assert.equal(paused().at(-1), !shared, 'the page shown again says the same');
+    clear();
+    shell.stepped(
+      {
+        ...turn(2, true, 3.1),
+        loot: { receipts: [{ id: 1, kind: 'alloy', count: 1, tier: 0, at: 3.1 }] },
+      } as unknown as FieldRun,
+      [],
+    );
+    assert.equal(
+      score.some((said) => said.kind === 'fx'),
+      shared,
+      'what is taken is heard',
+    );
+    shell.togglePause();
+    shell.take();
+    shell.stepped({ ...state(3, false, 3.2, false), company }, []);
+    shell.togglePause();
+    assert.equal(shell.looting, undefined);
+    assert.equal(paused().at(-1), true, 'the whole pause menu is silent, as ever');
+  }
+});
+
+test('a mission that ends over an open grid gives the sound back to what comes next', () => {
+  for (const kind of ['finish', 'defeat'] as const) {
+    const { shell, score } = shellAt('operation', { context: 'deployment' });
+    shell.stepped(state(1), []);
+    shell.take();
+    shell.stepped({ ...state(1, true), hold: undefined, dead: kind === 'defeat' } as unknown as FieldRun, [{ kind }]);
+    const last = score.findLast((said) => said.kind === 'pause');
+    assert.equal(last?.kind === 'pause' && last.paused, false, kind);
+  }
+});
+
+test('the clock set back a tick by the room does not use up the hold of a second search', () => {
+  const { shell } = shellAt('operation', { context: 'deployment' });
+  const input = () => ({ ...controls(shell, null), ...shell.take() });
+  shell.stepped(state(1), []);
+  shell.togglePause();
+  input();
+  shell.stepped(state(2, false, 6, false), []);
+  hear(shell, [key('e')], view);
+  assert.equal(input().interact, true);
+  shell.stepped(state(2, false, 5.95, false), []);
+  assert.equal(input().interact, true, 'the room still hears the hold');
+});

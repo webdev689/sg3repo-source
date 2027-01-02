@@ -203,7 +203,7 @@ export class Shell {
     const extra = finished || behind ? null : this.air.read(run, !!field?.note || this.wrist.active || !!this.route);
     const said = extra ?? field;
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
-    if (cue && !run.dead && !run.paused) this.tracks.effect(this.run, cue);
+    if (cue && !run.dead && (!run.paused || this.looting?.live)) this.tracks.effect(this.run, cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
     const previous = this.run;
     this.run = { ...run, note: this.speech.caption(run, said?.note), ...(effects && { weaponEffects: effects }) };
@@ -214,9 +214,10 @@ export class Shell {
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     if (this.route === 'paused') syncReturn(this.out, previous, run);
     this.cargo.follow(this, previous, behind);
-    this.tracks.follow(this.run, this.prefs.steady, events);
+    const played = { ...this.run, paused: run.paused && !this.looting?.live };
+    this.tracks.follow(played, this.prefs.steady, events);
     const hidden = behind || finished || this.route === 'complete' || (this.wrist.active && stageOf(run.step).play);
-    this.speech.follow(this.run, hidden);
+    this.speech.follow(played, hidden);
     if (said?.say && !this.route) this.announce(said.say);
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
@@ -248,8 +249,7 @@ export class Shell {
     for (const event of events) if (event.kind === 'lock') this.locked = event.held;
     if (screen && this.locked) this.release();
   }
-  /** A screen or a film ended over play, or over a walk the caller vouches for: the mouse is the view's again, with no
-   *  press. */
+  /** A screen or a film ended over play, or over a walk the caller vouches for: the mouse is the view's, unpressed. */
   handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {
     if (walks && !this.route && !this.wantLock && !this.padMode && !this.touchMode) this.takeLock();
   }
@@ -315,7 +315,7 @@ export class Shell {
       this.closeMenu();
       this.skip(!over && film ? this.skipLabel : null);
     }
-    this.out.score({ kind: 'pause', paused: paused && !this.atTerminal });
+    this.out.score({ kind: 'pause', paused: paused && !this.atTerminal && !this.looting?.live });
   }
 
   /** The page was hidden or shown: the input is let go, and a step in play pauses as the page hides. */
@@ -324,7 +324,8 @@ export class Shell {
     if (!this.run) return;
     if (hidden && ((this.playable() && this.stage?.screen !== 'hub') || (this.stage?.cutIn && !this.paused)))
       this.togglePause();
-    this.out.score({ kind: 'pause', paused: this.paused && !this.atTerminal && this.route !== 'complete' });
+    const silent = this.paused && !this.atTerminal && !this.looting?.live && this.route !== 'complete';
+    this.out.score({ kind: 'pause', paused: silent });
   }
 
   heardPrefs(prefs: Prefs): void {
@@ -480,7 +481,7 @@ export class Shell {
     if (ended && this.route === 'outcome' && ended === this.ended) return;
     this.atTerminal = !!terminal;
     [this.route, this.ended] = [menu.kind, ended];
-    this.looting = menu.kind === 'paused' && fieldLoot(menu) ? new LootScene() : undefined;
+    this.looting = menu.kind === 'paused' && fieldLoot(menu) ? new LootScene(run) : undefined;
     const actor = menu.kind === 'paused' && menu.context !== 'intro' && !this.looting;
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
@@ -522,6 +523,9 @@ export class Shell {
 
   /** What the run said, as its hooks were answered. */
   private hook(event: MissionEvent): void {
+    const ends = event.kind === 'finish' || event.kind === 'defeat';
+    if (ends) this.release();
+    if (ends) this.out.score({ kind: 'pause', paused: false }); // It can end over a menu that had silenced it.
     switch (event.kind) {
       case 'fx':
         return this.tracks.effect(this.run, ...bodySound(event, this.run));
@@ -532,12 +536,10 @@ export class Shell {
       case 'cross':
         return this.out.film(false);
       case 'finish':
-        this.release();
         if (this.stage?.screen === 'debrief' && this.profile?.cleared && !this.profile.practice && this.out.land)
           return this.out.land();
         return this.debrief();
       case 'defeat':
-        this.release();
         return this.openMenu('defeat');
       case 'save':
       case 'damage':
