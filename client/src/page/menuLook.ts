@@ -15,6 +15,7 @@ import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
 import { operationsStyle } from './operationsStyle.ts';
 import { outcomeStyle } from './outcomeStyle.ts';
+import { pilotStyle } from '../platform/pilotGlyph.ts';
 import { promotionStyle } from './promotionStyle.ts';
 import { typeInk } from './panelInk.ts';
 import { pauseStyle } from './pauseStyle.ts';
@@ -178,6 +179,7 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw var(--label);letter-spac
 #skip button[aria-keyshortcuts="Escape"]{min-height:44px;font-size:max(13px,1.24cqw);padding:0 16px}
 #skip button span{margin-left:.38cqw;color:var(--sand)}
 #loading{display:flex;align-items:center;justify-content:center;background:#070b11;font:1.36cqw var(--label);color:var(--ice);letter-spacing:.16em;padding:10%;text-align:center}
+${pilotStyle}
 .sr{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 .pRecovered{padding:.65cqw 1cqw;background:#0a1421e8;border-left:.2cqw solid var(--ice);text-transform:uppercase;font:max(11px,1.18cqw) var(--label);color:var(--ice)}
 .pRecovered ul{list-style:none;padding:0;margin:.36cqw 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20em),1fr));gap:.3cqw 1.6cqw;color:var(--fg);text-transform:none}

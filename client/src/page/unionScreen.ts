@@ -120,7 +120,7 @@ function body(desk: Desk, close: () => void, retry: () => void) {
  ${
    confirm
      ? `<div class="uhCurtain"><section role="alertdialog" aria-modal="true" aria-labelledby="uhPrompt"><h2>Unionmaster</h2>
- <p id="uhPrompt">${text(confirm.message)}</p><div class="uhActions">
+ <p id="uhPrompt">${desk.confirmationText(confirm.message)}</p><div class="uhActions">
  ${desk.button('Cancel', () => (desk.confirm = undefined), { css: 'uhCancel' })}
  ${desk.button('Confirm', () => desk.send(confirm.action), { css: 'uhPrimary' })}</div></section></div>`
      : ''

@@ -262,6 +262,8 @@ test("the game's word to the menus goes to the menus", async () => {
       text: 'Nine patients.',
     },
   });
+  host.heard({ kind: 'news', text: 'Harrow is waiting.', player: { kind: 'mission', phase: 'pads', by: 'Harrow' } });
+  host.heard({ kind: 'amendNews', slot: 'mission', player: null });
   host.heard({ kind: 'announce', text: 'Crate opened' });
   host.heard({ kind: 'returnClock', reading: '2.2 s' });
   host.heard({
@@ -273,6 +275,8 @@ test("the game's word to the menus goes to the menus", async () => {
   host.heard({ kind: 'cursor', cursor: 'crosshair' });
   assert.deepEqual(done, [
     'menus evidence',
+    'menus news',
+    'menus amendNews',
     'menus announce',
     'menus returnClock',
     'menus menu',

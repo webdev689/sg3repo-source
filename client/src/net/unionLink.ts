@@ -2,7 +2,7 @@ import { sigilKey } from '../platform/unionSigil.ts';
 import { updateUniforms } from '../platform/unionWear.ts';
 import { uniform } from '../../../shared/union/uniform.ts';
 import type { Foundry } from '../../../shared/armory.ts';
-import type { UnionAction, UnionView, Sigil } from '../../../shared/union/types.ts';
+import type { Invitation, UnionAction, UnionView, Sigil } from '../../../shared/union/types.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
 import type {
   UnionDraft,
@@ -66,7 +66,7 @@ export class UnionLink {
   private view: UnionView | undefined;
   private place: UnionPlace | null = null;
   private lastTags = '';
-  private invitation = '';
+  private offers: Invitation[] = [];
   private crew: Passenger[] = [];
   private docked = false;
   portrait: ((foundry: Foundry, sigil: Sigil) => HullPortrait) | undefined;
@@ -133,7 +133,8 @@ export class UnionLink {
     this.actors = {};
     this.busy = false;
     this.moved = this.due = 0;
-    this.lastTags = this.invitation = '';
+    this.lastTags = '';
+    this.clearInvitations();
     this.known = this.coat = this.summary = '';
     this.retry = false;
     updateUnionTags([]);
@@ -142,6 +143,36 @@ export class UnionLink {
     this.place = null;
     this.resume = false;
     this.menus({ kind: 'union', place: null, tags: [], record: null });
+  }
+  private clearInvitations() {
+    if (this.offers.length) this.menus({ kind: 'amendNews', slot: 'union', player: null });
+    this.offers = [];
+  }
+  private invitations(view: UnionView) {
+    if (this.view && this.view.me.id !== view.me.id) this.clearInvitations();
+    // Up to four offers can arrive between polls. Keep an independent snapshot even in the hall,
+    // where all of them have already been shown and shouldn't be announced on closing.
+    const previous = this.offers;
+    this.offers = view.me.invites.map((offer) => ({ ...offer }));
+    const matches = (offer: Invitation) => (other: Invitation) =>
+      offer.tag === other.tag && offer.from === other.from && offer.day === other.day;
+    for (const old of previous)
+      if (!this.offers.some(matches(old))) this.menus({ kind: 'amendNews', slot: 'union', player: null, tag: old.tag });
+    if (!this.place) for (const offer of this.offers) if (!previous.some(matches(offer))) this.announce(view, offer);
+  }
+  private announce(view: UnionView, { tag, from }: Invitation) {
+    const house = view.directory.find((row) => row.tag === tag);
+    const sender = view.people.find((person) => person.id === from);
+    this.menus({
+      kind: 'news',
+      text: `[${tag}] invited you to join. Open Social → Union hall.`,
+      player: {
+        kind: 'union',
+        tag,
+        ...(house && { house: house.name, sigil: house.sigil }),
+        ...(sender && { by: sender.name, ...(sender.ai && { pilot: sender.id }) }),
+      },
+    });
   }
   current() {
     return this.view;
@@ -295,6 +326,7 @@ export class UnionLink {
         if (earned > before) this.menus({ kind: 'news', text: `Union tasks complete · +${earned - before} Writs` });
       }
       this.retry = false;
+      this.invitations(view);
       this.view = view;
       if (changed || type) updateUniforms(view);
       if (!view.me.aboard || view.me.tag !== view.me.aboard) this.draft = undefined;
@@ -318,11 +350,6 @@ export class UnionLink {
         updateUnionTags(tags);
         this.lastTags = signature;
       }
-      const invite = view.me.invites.at(-1);
-      const key = invite ? invite.tag + invite.day : '';
-      if (invite && this.invitation !== key && !this.place)
-        this.menus({ kind: 'news', text: `[${invite.tag}] invited you to join. Open Social → Union hall.` });
-      this.invitation = key;
       if (
         !refused &&
         (type === 'board' || type === 'visit' || type === 'exit' || type === 'jump' || type === 'furnish')

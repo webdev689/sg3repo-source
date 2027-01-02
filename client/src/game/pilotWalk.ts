@@ -8,7 +8,7 @@ export type Stop = Position & { yaw: number; sit?: boolean };
 /** Where a walk sets off from: a stop, or wherever the feet are when one is called away halfway. */
 type Start = Position & { readonly yaw?: number; readonly distance?: number };
 // The native rig advances by metres walked, which go on from one walk to the next.
-export type Walker = Visitor & { yaw: number; distance: number };
+export type Walker = Visitor & { readonly ai: true; yaw: number; distance: number };
 export const separation = (a: Position, b: Position) => Math.hypot(a.x - b.x, a.z - b.z);
 export const toward = (a: Position, b: Position) => Math.atan2(b.x - a.x, a.z - b.z);
 

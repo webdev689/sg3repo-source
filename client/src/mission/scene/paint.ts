@@ -213,7 +213,7 @@ export function annunciate(open = false) {
   const spoken = radio ? reading(run, run.note) : null;
   const level = (offset: number) => (spoken ? mouthOf(spoken, elapsed - offset) : 0);
   let detail = '';
-  if (fieldCall) detail = 'Squad';
+  if (fieldCall) detail = run.note.ai ? '' : 'Squad';
   else if (playback) detail = 'Recorder';
   else if (recorder) detail = 'Playback  /  ' + site;
   else if (radio) detail = 'Orbital link  /  07';
@@ -227,6 +227,7 @@ export function annunciate(open = false) {
   ctx.globalAlpha = clamp(elapsed * 8) * clamp((end - run.t) * 7);
   drawCaption(ctx, captionSpace(open, flight, rescue, elapsed), {
     name,
+    ...(run.note.ai && { ai: true }),
     line,
     detail,
     ...((radio || run.note.channel === 'radio') && { channel: 'radio' as const }),

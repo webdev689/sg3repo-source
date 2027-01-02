@@ -3,30 +3,15 @@ import type { View } from '../platform/messages.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
 import { screenOf } from '../mission/scene/screen.ts';
 import { stationButton } from './deckStation.ts';
-import { courtStrip, type CityHud } from './courtDirectory.ts';
+import type { CityHud } from './courtDirectory.ts';
+import { trackerBounds, trackerWidth as span } from '../platform/hubLayout.ts';
 import { promptBounds } from './courtHud.ts';
 import { label } from './courtControls.ts';
 import type { FirstWatch, Objective } from './firstWatch.ts';
 
+export { trackerBounds };
+
 type Ink = OffscreenCanvasRenderingContext2D;
-const span = 248;
-
-export function trackerBounds(view: View, width: number) {
-  const { plate, w, h, top, scale, tapeY, zoom, width: css } = courtStrip(view);
-  const start = Math.max(plate.y + plate.h, tapeY + 55 * zoom);
-  const height = h < 345 && tapeY > plate.y ? 57 : 75;
-  // Keep a clear touch row for View and the other hub controls on shallow displays.
-  const available = (top + h - start - 51) / (height + 7);
-  const unit = Math.min(scale, (w - 60) / span, Math.max(0.7, available));
-  const ratio = width / css;
-  return {
-    x: plate.x * ratio,
-    y: (start + 7 * unit) * ratio,
-    w: span * unit * ratio,
-    h: height * unit * ratio,
-  };
-}
-
 /** Where the page's own controls may start, clear of the objective, in the page's pixels. */
 export function belowTracker(view: View) {
   const { y, h } = trackerBounds(view, view.width / view.ratio);

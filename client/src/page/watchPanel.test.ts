@@ -1,3 +1,5 @@
+import type { CommanderDisplay } from '../../../shared/rooms/departures.ts';
+import { pilotName } from '../platform/pilotGlyph.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Contact, Watch } from '../../../shared/commanders.ts';
@@ -70,26 +72,22 @@ test('a commander who is a friend is counted with the friends', () => {
   assert.match(groupHeading(met, 'game'), /1 player/);
 });
 
-test('a commander who takes no calls shows no button and no chat line that would be refused', () => {
-  const asks = ['hail', 'plan', 'recall'];
-  const shown = (change: Partial<Contact>, prefs: Partial<Watch> = {}) => {
-    const data = service({ bond: 'friend', listing: '', invited: false, available: false, ...change }, prefs);
-    const card = playerDetails(data, 'ai:p15', true, null, '');
-    return { asks: asks.filter((verb) => watchOrder(data, 'ai:p15', verb)), chat: card.includes('In Sol Court chat') };
-  };
-  assert.deepEqual(shown({}), { asks, chat: true });
-  for (const task of ['Taking a break', 'Standing by', 'Attached to another crew'])
-    assert.deepEqual(shown({ task }), { asks: [], chat: false }, task);
-  // Standing by on the player's own deck is being at hand.
-  const row = { ...pilot, task: 'Standing by', assigned: true };
-  assert.deepEqual(shown({ task: 'Standing by', assigned: true }, { party: [row] }).asks, asks);
+test('contact actions keep invitations, privacy and safety without scripted call shortcuts', () => {
+  const data = service({ bond: 'friend', listing: '', invited: false });
+  const card = playerDetails(data, 'ai:p15', true, null, '');
+  for (const verb of ['hail', 'plan', 'recall']) assert.equal(watchOrder(data, 'ai:p15', verb), undefined);
+  assert.doesNotMatch(card, /Check in|Ask about orders|Recall a mission|chat, try/);
+  for (const verb of ['mute', 'block', 'invite', 'remove']) {
+    assert.ok(card.includes('data-watch="' + verb + '"'));
+    assert.equal(watchOrder(data, 'ai:p15', verb), verb + ':p15');
+  }
 });
 
 test('AI inspection and offers never claim human counts, memberships or action buttons', () => {
   const data = service();
   assert.match(groupHeading(data, 'game'), /1 player/);
-  assert.match(groupList(data, 'game'), /Commanders · 1<.*data-player="ai:p15".*Lowell.*aria-label="O(?:n|ff)line"/s);
-  assert.match(groupList(data, 'union'), /Post for 10 minutes.*>Wings recruiting<.*Defense · Normal/s);
+  assert.match(groupList(data, 'game'), /data-player="ai:p15".*Lowell.*aria-label="O(?:n|ff)line"/s);
+  assert.match(groupList(data, 'union'), /Post for 10 minutes.*Lowell.*Defense · Normal/s);
   assert.equal(watchRequests(data), 1);
   const card = playerDetails(data, 'ai:p15', true, null, '');
   assert.match(card, /data-profile.*Inspect/s);
@@ -97,7 +95,7 @@ test('AI inspection and offers never claim human counts, memberships or action b
   const profile = playerDetails(data, 'ai:p15', true, null, '', false, true);
   assert.match(profile, /134 sorties · 83 wins · 3 together/);
   assert.doesNotMatch(profile, /data-social-action|data-watch=/);
-  assert.match(card, /Meet &lt;me&gt; there/);
+  assert.doesNotMatch(card, /Meet &lt;me&gt; there/);
   assert.match(card, /Accept deployment.*Accept friend request.*Join Salt Company/s);
   assert.doesNotMatch(card, /data-social-action|<me>/);
   assert.equal(data.friends.length, 0);
@@ -106,6 +104,8 @@ test('AI inspection and offers never claim human counts, memberships or action b
   assert.equal(watchOrder(data, 'ai:p15', 'invite'), 'invite:p15');
   assert.equal(watchOrder(data, 'ai:p15', 'lead'), undefined);
   assert.equal(watchOrder(data, '', 'radio'), 'radio:');
+  assert.match(groupList(data, 'friends'), /data-watch="radio".*Radio · On/);
+  assert.match(groupList(service({}, { radio: false }), 'friends'), /data-watch="radio".*Radio · Off/);
   assert.equal(watchOrder(data, '', 'fill'), 'fill:');
 });
 
@@ -129,21 +129,18 @@ test('the local roster follows actual capacity and departures without hiding con
   assert.match(groupList(back, 'game'), /Lowell/);
 });
 
-test('chat suggestions follow the actual channel, transfers and the current account', () => {
+test('the profile has no channel coaching or radio log on deck, in the field, or in Sol Court', () => {
   const data = service({ bond: 'friend' });
-  const card = (change: Partial<typeof data>) => playerDetails({ ...data, ...change }, 'ai:p15', true, null, '');
-  assert.match(card({}), /In Sol Court chat/);
-  assert.doesNotMatch(card({ localPilots: [] }), /chat, try/);
-  assert.doesNotMatch(card({ place: 'orbit' }), /chat, try/);
-  assert.doesNotMatch(card({ account: 'guest' }), /together|<b>Radio|data-watch|chat, try/);
-  const watch = { ...data.watch!, court: [], orbit: [pilot] };
-  assert.match(card({ place: 'orbit', watch }), /In Orbit chat/);
-  const ready = { ...watch, orbit: [], party: [pilot] };
-  assert.match(card({ place: 'mission', watch: ready }), /In Company chat/);
-  assert.match(card({ watch: ready, leads: false }), /bring a medic/);
-  assert.doesNotMatch(card({ watch: ready, leads: true }), /bring a medic/);
+  const watch = { ...data.watch!, court: [], orbit: [pilot], party: [pilot] };
+  const ready = { ...watch, orbit: [] };
   const relieved = { ...data, place: 'mission' as const, watch: { ...ready, deployed: [] } };
-  assert.doesNotMatch(card(relieved), /chat, try/);
+  for (const current of [data, { ...data, place: 'orbit' as const, watch }, { ...data, watch: ready }, relieved]) {
+    const card = playerDetails(current, 'ai:p15', true, null, '');
+    assert.doesNotMatch(card, /chat, try|bring a medic|what are your goals|Meet &lt;me&gt;|Radio/);
+    assert.ok(card.includes(pilotName('Lowell')));
+  }
+  const guest = playerDetails({ ...data, account: 'guest' }, 'ai:p15', true, null, '');
+  assert.doesNotMatch(guest, /together|<b>Radio|data-watch|chat, try/);
   assert.doesNotMatch(groupList(relieved, 'game'), /Lowell/);
   assert.match(groupList({ ...relieved, watch: { ...ready, party: [], deployed: [pilot] } }, 'game'), /Lowell/);
 });
@@ -186,26 +183,33 @@ test('active flights hide unavailable actions and retain recent squadmates in Fr
   assert.equal(watchOrder(active, 'ai:p15', 'block'), 'block:p15');
 });
 
-test('nothing a player reads says which commanders are AI, and the card keeps their service and radio only', () => {
-  const taken = { party: [pilot], hosted: true, union: 'Salt Company' };
-  const sights = [
-    service(),
-    service({ bond: 'friend', invited: false, assigned: true }, taken),
-    service({ bond: 'none', invited: false, online: false, listing: '' }, { leader: false }),
-  ].flatMap((data) => [
+test('the name glyph follows the verified contact across the roster, listings, Company and inspection', () => {
+  const data = service({}, { party: [pilot] });
+  const tagged = pilotName('Lowell');
+  const shown = [
     groupList(data, 'game'),
     groupList(data, 'friends'),
     groupList(data, 'union'),
+    playerDetails(data, data.selfId, true, null, ''),
     playerDetails(data, 'ai:p15', true, null, ''),
-    playerDetails({ ...data, place: 'mission' }, 'ai:p15', true, null, ''),
-  ]);
-  for (const sight of sights) assert.doesNotMatch(sight, /\bAI\b/);
-  const card = playerDetails(service(), 'ai:p15', true, null, '', false, true);
-  assert.match(
-    card,
-    /Medic · Careful.*Level 16.*Iron Dawn · Raum.*Grey 14 · Salt Company.*134 sorties.*<b>Radio<\/b>/s,
-  );
-  assert.equal(card.match(/class="soRecord"/g)?.length, 2);
+  ];
+  const hidden = /Medic|Careful|Taking on supplies|Grey 14|Meet &lt;me&gt;|<b>Radio<|Wings recruiting|Commanders ·/;
+  for (const sight of shown) {
+    assert.ok(sight.includes(tagged));
+    assert.doesNotMatch(sight, hidden);
+  }
+  const details = playerDetails(data, 'ai:p15', true, null, '', false, true);
+  assert.match(details, /Iron Dawn.*Level 16.*Raum.*Salt Company.*134 sorties/s);
+  assert.doesNotMatch(details, hidden);
+  assert.equal(details.match(/class="soRecord"/g)?.length, 1);
+  const display = { alias: 'Lowell', foundry: 'Dorset', vessel: pilot.vessel, livery: 2, modules: 1 } as const;
+  const inspected = playerDetails(data, 'ai:p15', true, null, '', false, true, display);
+  assert.equal(inspected.split(tagged).length - 1, 2, 'both the header and the portrait caption show the glyph');
+  data.game.push({ id: '@p15', name: 'Lowell', online: true });
+  assert.ok(!playerDetails(data, '@p15', true, null, '').includes(tagged));
+  const escaped = playerDetails(service({ name: '<Beacon>' }), 'ai:p15', true, null, '');
+  assert.ok(escaped.includes(pilotName('&lt;Beacon&gt;')));
+  assert.doesNotMatch(escaped, /<Beacon>/);
 });
 
 test('a commander who agreed a run stays a contact before the first mission together', () => {
@@ -216,6 +220,9 @@ test('a commander who agreed a run stays a contact before the first mission toge
 
 test('a listing is answered, an invitation is taken up, and whoever then leads is told from the rest', () => {
   const offers = service({ invited: false, bond: 'none' });
+  assert.doesNotMatch(groupList(offers, 'union'), /No open departures/);
+  for (const unavailable of [service({ bond: 'blocked' }), service({ online: false }), service({ assigned: true })])
+    assert.match(groupList(unavailable, 'union'), /No open departures/);
   assert.equal(watchOrder(offers, 'ai:p15', 'answer'), 'answer:p15');
   assert.equal(watchOrder(offers, 'ai:p15', 'invite'), undefined);
   assert.match(playerDetails(offers, 'ai:p15', true, null, ''), /data-watch="answer"[^>]*><b>Answer listing/);
@@ -224,8 +231,8 @@ test('a listing is answered, an invitation is taken up, and whoever then leads i
   assert.equal(watchOrder(idle, 'ai:p15', 'invite'), 'invite:p15');
   const taken = { invited: false, bond: 'none', listing: '', assigned: true } as const,
     lead = { by: 'p15', at: 'kestrel/high-kite', kind: 'open', level: 1, made: 5, ready: true } as const;
-  assert.match(groupList(service(taken, { party: [pilot] }), 'friends'), /Assigned · Medic/);
-  assert.match(groupList(service(taken, { party: [pilot], lead }), 'friends'), /Leading · Medic/);
+  assert.match(groupList(service(taken, { party: [pilot] }), 'friends'), /Company member/);
+  assert.match(groupList(service(taken, { party: [pilot], lead }), 'friends'), /Company leader/);
   assert.match(
     playerDetails(service(taken, { party: [pilot] }), 'ai:p15', true, null, '', false, true),
     /Assigned to your squad/,
@@ -245,4 +252,37 @@ test('only joined pilots enable own-card departure, which waits for deployed cre
   assert.doesNotMatch(card, /data-watch|data-profile/);
   const flying = service({}, { party: [pilot], deployed: [pilot] });
   assert.doesNotMatch(playerDetails(flying, flying.selfId, true, null, ''), /Leave Company/);
+});
+
+test('roster, listing, party and inspection use the ID-bound Union nameplate even with duplicate callsigns', () => {
+  const other = { ...pilot, id: 'p19' };
+  const roster = service({}, { party: [pilot], court: [pilot, other], contacts: [pilot, other] });
+  const profile = (tag: string): CommanderDisplay => ({
+    alias: pilot.name,
+    foundry: pilot.pledge,
+    vessel: pilot.vessel,
+    livery: 0,
+    modules: 0,
+    union: {
+      name: 'Salt Company',
+      tag,
+      rank: 'Member',
+      sigil: { base: 0, mark: 1, tint: 2 },
+      outfit: false,
+      insignia: false,
+    },
+  });
+  const data: typeof roster = { ...roster, pilotDisplays: { p15: profile('SALT'), p19: profile('TIDE') } };
+  for (const key of ['game', 'friends', 'union'] as const) {
+    const shown = groupList(data, key);
+    for (const tag of ['SALT', 'TIDE']) assert.ok(shown.includes(pilotName('Lowell [' + tag + ']')));
+  }
+  for (const id of ['ai:p15', data.selfId]) {
+    const shown = playerDetails(data, id, true, null, '');
+    assert.ok(shown.includes(pilotName('Lowell [SALT]')));
+    assert.doesNotMatch(shown, /TIDE/);
+  }
+  const shown = playerDetails(data, 'ai:p19', true, null, '', false, true);
+  assert.ok(shown.includes(pilotName('Lowell [TIDE]')));
+  assert.doesNotMatch(shown, /\[SALT\]/);
 });

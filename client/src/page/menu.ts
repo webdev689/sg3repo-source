@@ -40,7 +40,7 @@ import { turnMenu, depart, steadyPage } from './pageMotion.ts';
 import { playingLabels, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 // The page handles crew storage, conversations and dedicated screens before forwarding menu events.
-type PageEvent = 'mail' | 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
+type PageEvent = 'mail' | 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState' | 'amendNews';
 type Heard = Exclude<MenuSaid, { kind: PageEvent | 'union' | 'envoy' | 'briefing' | 'news' | 'evidence' }>;
 
 export class Menus implements Panel {

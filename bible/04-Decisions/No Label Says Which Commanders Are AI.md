@@ -1,9 +1,11 @@
 ---
 type: decision
 date: 2027-01-01
-status: in force
+status: replaced
 ---
 # No Label Says Which Commanders Are AI
+
+Replaced by [[An AI Commander Is Marked by One Small Glyph]].
 
 > "Also remove the visible AI details from player facing, like the lists"
 

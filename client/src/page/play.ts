@@ -5,7 +5,8 @@ import { courtArchive } from './courtArchive.ts';
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
 import type { DiscordCame } from '../platform/accountMessages.ts';
-import type { ToPage } from '../platform/messages.ts';
+import { newsArea } from '../platform/hubLayout.ts';
+import type { ToPage, View } from '../platform/messages.ts';
 import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
 import { fileEvidence } from './evidenceBook.ts';
@@ -19,6 +20,7 @@ import { envoyScreen } from './envoyScreen.ts';
 import { ChatPanel } from './chatPanel.ts';
 import { WatchReader } from './watchReader.ts';
 import { Menus } from './menu.ts';
+import { paintPlayerNews } from './socialNews.ts';
 import { outcomeFront } from './menuOutcome.ts';
 import { promotionCards } from './promotionView.ts';
 import type { Notice } from './notice.ts';
@@ -43,6 +45,10 @@ export function play(
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   let evidenceLost = false;
+  let field: View | undefined;
+  let guided = false;
+  // The walking controls are available only on the unobstructed deck or in Sol Court.
+  notice.cover(true);
   let mailLost = false;
   let unwatchCourt: (() => void) | undefined;
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
@@ -96,6 +102,11 @@ export function play(
     },
     menus: {
       heard: (said) => {
+        if (said.kind === 'chatState') {
+          guided = !!said.below;
+          if (field) notice.area(newsArea(field, guided));
+          notice.cover(said.here !== 'court' && said.here !== 'orbit');
+        }
         if (said.kind === 'chatState' || said.kind === 'chatAnswer') return chat.heard(said);
         if (said.kind === 'readWatch') {
           const { commander, localCrew, slot } = said;
@@ -158,7 +169,12 @@ export function play(
           return envoy.show(said.data);
         }
         if (said.kind === 'briefing') return briefing.show(said.said);
-        if (said.kind === 'news') return void (outcomeFront(menus.panel, said) || notice.news(said.text));
+        if (said.kind === 'amendNews') return notice.amend(said.slot, said.player, said.tag);
+        if (said.kind === 'news') {
+          if (!outcomeFront(menus.panel, said))
+            notice.news(said.text, said.player && { data: said.player, paint: paintPlayerNews });
+          return;
+        }
         const was = menus.route;
         menus.heard(said);
         if (!was && menus.route === 'paused') sound.panel('menu.open');
@@ -231,7 +247,11 @@ export function play(
   });
   addEventListener('pageshow', shown);
   shown();
-  watchCanvas(canvas, (view) => host.resized(view));
+  watchCanvas(canvas, (view) => {
+    field = view;
+    notice.area(newsArea(view, guided));
+    host.resized(view);
+  });
   const frame = () => {
     if (!host.frame()) return;
     menus.frame(padsNow(), hall.active);

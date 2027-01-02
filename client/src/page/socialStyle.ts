@@ -85,6 +85,8 @@ ${inspectionStyle}
 #pause .soBanner.soHero .pFabric i{height:min(100%,18cqw);top:50%;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent 20%,#000 54%),linear-gradient(0deg,transparent,#000 10% 90%,transparent);mask-composite:intersect}
 #pause .soHero .soPresence{order:-1;margin-right:.39em}
 #pause .soHero .soIdentity strong{font-size:1.64em;overflow-wrap:anywhere;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#pause .soHero .soIdentity :is(sg-pilot,sg-call){display:inline;white-space:normal}
+#pause .soHero .soIdentity sg-pilot>svg{display:inline-block;margin-left:.13em;vertical-align:.5em}
 #pause .soHero .soIdentity small{font-size:.96em;color:var(--gold)}
 #pause .soBanner.soCompany{--company:${kit.company};border-color:var(--company);filter:none}
 #pause .soCompany.soOffline .pFabric{filter:grayscale(1)}

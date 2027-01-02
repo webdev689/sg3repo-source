@@ -4,6 +4,7 @@ import { difficultyLevels } from '../../../shared/crew/commanderCareer.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { playerById, type SocialAction, type SocialView } from '../platform/social.ts';
 import { plainText as text } from './starfarerCard.ts';
+import { recruiting } from './watchPanel.ts';
 
 export interface NoticeDraft {
   mode: number;
@@ -66,7 +67,8 @@ export function departureBoard(data: SocialView, draft: NoticeDraft) {
           : own
             ? 'Invitations need acceptance.'
             : 'Find a Company here. Plan the mission aboard the leader’s vessel.';
-  return `<div class="soBoard">${post}<p role="status">${text(draft.status || help)}</p>${waiting ? '<strong>Interested commanders</strong>' + waiting : ''}${lines.join('') || '<p>No open departures here.</p>'}</div>`;
+  const empty = !lines.length && !data.watch?.contacts.some(recruiting);
+  return `<div class="soBoard">${post}<p role="status">${text(draft.status || help)}</p>${waiting ? '<strong>Interested commanders</strong>' + waiting : ''}${empty ? '<p>No open departures here.</p>' : lines.join('')}</div>`;
 }
 
 export function publicCard(data: PublicService) {

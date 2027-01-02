@@ -1,5 +1,6 @@
 // One page of lines and one draft per audience. Never echo a send before the server accepts it.
 import {
+  AI_TAG,
   CHAT_CHANNELS as channels,
   cleanLine,
   speakerOf,
@@ -7,7 +8,13 @@ import {
   type ChatFeed,
   type ChatLine,
 } from '../../../shared/chat.ts';
+import { isPilotId } from '../platform/pilotGlyph.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
+
+// A legacy prefix can still be present on local lines. Strip it only for a verified pilot.
+export function chatName({ name, pilot }: ChatLine) {
+  return isPilotId(pilot) && name.startsWith(AI_TAG) ? name.slice(AI_TAG.length) : name;
+}
 
 export { channels };
 export const channelNames = { court: 'Sol Court', orbit: 'Orbit', company: 'Company' } as const;
@@ -131,10 +138,10 @@ export class ChatBook {
     const line = this.room.feed?.lines.find((item) => item.id === id);
     if (!line || speakerOf(line) === this.state?.self || !this.visible(line)) return;
     if (action === 'mute') {
-      this.muted.set(speakerOf(line), line.name);
+      this.muted.set(speakerOf(line), chatName(line));
       if (line.pilot) this.airMute(line.pilot, true);
       this.prune();
-      this.room.message = `Muted ${line.name} for this session.`;
+      this.room.message = 'Muted for this session.';
       return;
     }
     this.act(action === 'block' ? { block: line.name, ...(line.pilot && { pilot: line.pilot }) } : { id });

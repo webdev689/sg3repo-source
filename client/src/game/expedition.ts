@@ -1,7 +1,7 @@
 // The missions the player goes on from the deck: planned at the galaxy console, the transmat pads, the way down and
 // back, and the mission while they are on it, alone or with the Company they are in, which they hear of wherever they
 // are.
-import type { Watch } from '../../../shared/commanders.ts';
+import type { Lead, Watch } from '../../../shared/commanders.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import type { Goer } from '../platform/briefing.ts';
@@ -17,6 +17,7 @@ import { available } from '../../../shared/war/council.ts';
 import type { Forces } from './missionPlan.ts';
 import { loadArmies } from '../mission/hostiles/armies.ts';
 import { loadMotors } from '../mission/vehicles/motorPool.ts';
+import type { MissionNews } from '../platform/playerNews.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { missionOf } from '../mission/activeMission.ts';
@@ -56,7 +57,7 @@ interface Parts {
   /** Where a player is who could come to its pads. */
   readonly where: () => Elsewhere | null;
   /** Tells the player of it in a line. */
-  readonly news: (words: string) => void;
+  readonly news: (words: string, player?: MissionNews) => void;
   /** What the player reads of that room. */
   readonly line: (line: SquadLink['line']) => void;
   /** The first of a mission, against what odds, and the deck once more. */
@@ -89,13 +90,16 @@ export class Expedition {
   /** The Company whose room the player hears from elsewhere, empty for their own, null while they hear none, and what
    *  they were told of it. */
   private heard: string | null = null;
-  private readonly told = new CompanyNews();
+  private readonly told = new CompanyNews((player) =>
+    this.parts.platform.menus({ kind: 'amendNews', slot: 'mission', player }),
+  );
   /** The mission the player went on last, and whether they were told what it did for the war. */
   private flown: Start | null = null;
   private counted = false;
   /** They came back from it before it was over. */
   private early = false;
   private readonly pilot: PilotLead;
+  private course?: Lead;
   /** Whether a player in no Company has yet to ask their own room for a mission they lost with the page or the link. */
   private asks = true;
 
@@ -203,7 +207,7 @@ export class Expedition {
   }
   /** The mission whoever leads the player has chosen. */
   get call(): Call | null {
-    const pilot = this.briefing.orders && this.pilot.name;
+    const pilot = this.briefing.orders && this.pilot.commander;
     return this.sets && !pilot ? null : callOf(this.rally, pilot);
   }
 
@@ -317,6 +321,13 @@ export class Expedition {
     this.parts.rejoin();
   }
 
+  /** A course can be queued during warp before the player has a room to withdraw it. */
+  private clearCourse() {
+    if (!this.course) return;
+    delete this.course;
+    this.parts.platform.menus({ kind: 'amendNews', slot: 'mission', player: null });
+  }
+
   /** Goes by what the AI commander who leads the player's party plans, until the player locks in a mission themselves.
    *  They take the vessel to its planet, once there is nothing else on the player's hands. */
   private follows(free: boolean) {
@@ -324,12 +335,29 @@ export class Expedition {
       { briefing, pilot } = this,
       planet = shell.run?.profile.planet,
       plan = this.sets ? pilot.plan : undefined;
+    if (this.course && (plan?.made !== this.course.made || plan.by !== this.course.by || briefing.locked || !this.idle))
+      this.clearCourse();
     if (plan && planet && free && this.idle && !shell.route) {
       if (pilot.joined()) briefing.unlock();
       const course = briefing.locked ? null : pilot.course(planet);
       if (course) {
         shell.act({ warp: course });
-        news(`${pilot.name} set a course for ${course}.`);
+        const leader = pilot.commander;
+        if (leader) {
+          this.told.forget();
+          this.course = plan;
+          news(`${leader.name} set a course for ${course}.`, {
+            kind: 'mission',
+            phase: 'course',
+            by: leader.name,
+            pilot: leader.id,
+            ...siteAt(plan.at),
+            mode: plan.kind,
+            level: plan.level,
+            hint: '',
+            seconds: null,
+          });
+        }
       }
     }
     briefing.orders = plan && !briefing.locked && siteAt(plan.at).world === planet ? plan : undefined;
@@ -390,14 +418,20 @@ export class Expedition {
       where = this.gathered || this.asks || orders ? this.parts.where() : null,
       whose = where && (this.gathered ? this.parts.company()!.flies : '');
     if (whose !== this.heard) {
-      if (this.heard !== null) squad.leave();
+      if (this.heard !== null) {
+        this.told.forget();
+        squad.leave();
+      }
       this.heard = whose;
     }
     // One who has just planned a mission or stood ready for it is in the room still.
     if (!where) return squad.leave();
     squad.watches(where, this.briefing.tells(squad.rally));
-    const words = this.told.hears(squad.rally, where, !!this.lost, orders && this.pilot.name);
-    if (words) news(words);
+    const words = this.told.hears(squad.rally, where, !!this.lost, orders && this.pilot.commander);
+    if (words) {
+      delete this.course;
+      news(words, this.told.card ?? undefined);
+    }
   }
 
   /** The campaign has begun again, with the player's file as it is kept now. */
@@ -446,6 +480,7 @@ export class Expedition {
     this.flown = null;
     this.asks = true;
     this.heard = null;
+    this.clearCourse();
     this.told.forget();
   }
 

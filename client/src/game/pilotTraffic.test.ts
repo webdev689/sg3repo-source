@@ -245,10 +245,18 @@ test('Inspect opens an AI record, never a username, and one nearby visitor answe
   const camera = lens([0, 1.65, 9], 0, 0, 0, Math.PI / 2);
   const peers = visitors.frame(traffic, guide, [], [], player, 'wave');
   assert.equal(peers[0]?.account, null);
+  assert.equal(peers[0]?.ai, true);
   assert.deepEqual(peers[0]?.look, commanderLook(0));
   assert.deepEqual(courtUse(player, peers, [], camera, 16 / 9), {
     kind: 'inspect',
     id: 'ai:p0',
+    ai: true,
+    name: 'Inspect Harrow 0',
+  });
+  const replaced = { ...peers[0], account: 'Harrow' };
+  assert.deepEqual(courtUse(player, [replaced], [], camera, 16 / 9), {
+    kind: 'inspect',
+    id: '@Harrow',
     name: 'Inspect Harrow 0',
   });
   traffic.seconds += 1;
@@ -517,6 +525,7 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
     orbit.frame('', false);
     assert.equal(sky[0]?.vessel, 'Dust 0');
     assert.equal(orbit.names([0, 1.6, 0])[0]?.name, 'Harrow 0');
+    assert.equal(orbit.names([0, 1.6, 0])[0]?.ai, true);
     assert.deepEqual(orbit.crews(), []);
     assert.deepEqual(orbit.pilots(), ['p0']);
     assert.equal(reads, 1);
@@ -535,6 +544,7 @@ test('bridge draws an AI hull and identity, then yields its place immediately to
     await settled();
     orbit.frame('', false);
     assert.ok(sky.some((ship) => ship.vessel === 'Blue'));
+    assert.equal(orbit.names([0, 1.6, 0]).find(({ name }) => name === 'Ada')?.ai, undefined);
     assert.deepEqual(
       orbit.crews().map(({ name }) => name),
       ['Ada'],
@@ -732,6 +742,7 @@ test('the same Court and deck visitor wears the earned badge and coat without ch
     0,
   )!;
   assert.equal(walk(4).title, 'Pathfinder');
+  assert.equal(walk(4).ai, true);
   assert.equal(walk(4).look.outfit, uniform.outfit);
   assert.equal(visiting(person).title, undefined);
 });
