@@ -217,9 +217,9 @@ test('a shortfall points to the real mining and transfer actions, including when
     assert.match(card, /data-hand="keys">G<.*data-hand="pad">A<.*data-hand="touch">Use</);
     assert.match(
       card,
-      /silver hexagons.*Codex.*silver-veined rocks.*Keep holding to pack what fits.*Inspect.*select Alloy.*To pack.*Shared when anyone extracts/,
+      /silver hexagons.*Codex.*silver-veined rocks.*grid opens.*select Alloy.*To pack.*Take what fits.*Shared when anyone extracts/,
     );
-    assert.doesNotMatch(card, /First Watch/);
+    assert.doesNotMatch(card, /First Watch|Keep holding|Inspect/);
   }
   const online = advice({ ...poor, online: true }, 'gatling');
   assert.doesNotMatch(online, /Offline/);

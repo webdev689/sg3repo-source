@@ -84,8 +84,9 @@ test('Shops & resources follows the live hall, wallet and field controls, even a
       assert.match(guide, /Alloy<\/h3><b>73<\/b>/);
       assert.match(
         guide,
-        /mine a silver-veined rock.*Keep holding to pack what fits.*release.*Inspect.*Select Alloy.*To pack/,
+        /mine a silver-veined rock.*grid opens.*drag Alloy into your pack.*select it.*To pack.*Take what fits/,
       );
+      assert.doesNotMatch(guide, /Keep holding|Inspect/);
       assert.match(guide, /Offline missions pay no rewards/);
       assert.match(guide, /anyone extracts/);
       assert.match(guide, /Cosmetic Shop.*Sol Memorial.*Sol Relay.*vessel passage/);

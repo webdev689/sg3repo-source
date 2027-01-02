@@ -240,8 +240,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const carrying = handsFull(run);
   // Last Stand has its own choice of soldier. A casualty cannot loot, board or interact.
   const rescue = squadHint(run, use, mode);
-  const inspect = touchMode ? 'II' : padMode ? 'Start' : fieldKeys(prefs).inventory;
-  const missionPrompt = rescue ?? (mission && !carrying && missionHint(run, use, inspect));
+  const missionPrompt = rescue ?? (mission && !carrying && missionHint(run, use));
   const hideUtility = mode === 'keys' && listOpen;
   const yard = s === 'repair' && !hideUtility ? yardGuide(run, touchMode, padMode, prefs) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode, prefs);

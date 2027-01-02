@@ -53,7 +53,7 @@ export class Shell {
       if (this.run?.rescue?.phase !== 'loss') this.tracks.effect(this.run, 'comm');
     },
   );
-  private readonly cargo = new CargoDesk();
+  private cargo = new CargoDesk();
   readonly commanders: CommanderSelect;
   readonly refit = new Refit(this);
   route: Route | '' = '';
@@ -170,10 +170,11 @@ export class Shell {
     return taken;
   }
 
-  made(run: FieldRun, events: readonly MissionEvent[]): void {
+  made(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     this.resetInput();
     this.speech.stop();
     this.dialogue = new OrbitDialogue();
+    this.cargo = new CargoDesk();
     this.air.reset();
     this.music = new ThreatMusic();
     this.wrist.reset();
@@ -182,7 +183,7 @@ export class Shell {
     [this.look, this.edits] = [null, {}];
     if (!this.commanders.stays) this.closeMenu();
     this.commanders.made();
-    this.stepped(run, events);
+    this.stepped(run, events, behind);
     this.handBack();
   }
   stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
@@ -211,8 +212,7 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     if (this.route === 'paused') syncReturn(this.out, previous, run);
-    const lootStatus = this.cargo.follow(this, previous, behind);
-    if (lootStatus) this.run = { ...this.run, lootStatus };
+    this.cargo.follow(this, previous, behind);
     this.tracks.follow(this.run, this.prefs.steady, events);
     const hidden = behind || finished || this.route === 'complete' || (this.wrist.active && stageOf(run.step).play);
     this.speech.follow(this.run, hidden);

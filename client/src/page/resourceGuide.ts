@@ -64,7 +64,7 @@ export function resourceGuide(
     ${row(
       'alloy',
       'Ship modules and ordnance',
-      `${map} on a mission. Silver hexagons mark nearby deposits. Hold <b>${use}</b> to mine a silver-veined rock. Keep holding to pack what fits. To choose items, release and use <b>Inspect</b>. Select Alloy, then <b>To pack</b>.`,
+      `${map} on a mission. Silver hexagons mark nearby deposits. Hold <b>${use}</b> to mine a silver-veined rock. When the grid opens, drag Alloy into your pack or select it and choose <b>To pack</b>. Or choose <b>Take what fits</b>.`,
       'Spend Alloy at <b>Operations</b> by the hangar. Upgrade modules to unlock higher ordnance ranks.',
     )}
     ${row(

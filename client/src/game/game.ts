@@ -228,12 +228,12 @@ export async function runGame(
   // Use real time so a slow fixed-step clock cannot replay the orbit fade.
   let courtArrival = false;
   let sparks: Particle[] = [];
-  const landed = ({ run, events }: Step, odds: number) => {
+  const landed = ({ run, events, behind }: Step, odds: number) => {
     sparks = [];
     Hostiles.beginRun(odds);
     // Fetch the actual deployed IDs once on landing. The deck party can differ.
     if (run.company?.relief?.length) refresh();
-    shell.made(run, events);
+    shell.made(run, events, behind);
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;

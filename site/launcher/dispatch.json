@@ -1,5 +1,5 @@
 {
-  "revision": "2027-01-01.1",
+  "revision": "2027-01-01.2",
   "coverage": {
     "pr-487": ["Join an AI commander’s mission", "pilots"],
     "pr-480": ["First Watch, recoil and gunfire", "deploy"],
@@ -342,7 +342,7 @@
         ],
         [
           "Search and mine",
-          "Silver hexagons in the Codex mark nearby Alloy deposits. Hold Interact at a rock, case or satchel. Keep holding after the search to take what fits. Release and open Starfarer to choose individual finds with To pack."
+          "Silver hexagons in the Codex mark nearby Alloy deposits. Hold Interact at a rock, case or satchel. The loot grid opens. Drag finds into your pack, select one and choose To pack, or choose Take what fits."
         ],
         [
           "Share the haul",
