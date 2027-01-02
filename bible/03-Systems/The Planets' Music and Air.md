@@ -106,7 +106,8 @@ sound bench plays a whole mission on one planet of each ground ([[Changing a Sou
 ## Limits
 
 - [[Each Planet Has Its Own Music and Air, and a Mission's Moments Are Heard]] has the moments told in the planet's own
-  music. SFX 01 plays one recording for each on every planet. No word of the owner's on that change is recorded.
+  music. SFX 01 plays one recording for each on every planet, the one the owner picked in its review (`Decisions.csv`
+  in the pack).
 - The owner has heard the air, and had its static taken out ([[A Planet's Air Has No Static]]). No one has said how the
   softer rain, the fuller music and a mission's own sounds are in play: they are measured, and were played by the game
   in a local browser.
