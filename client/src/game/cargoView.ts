@@ -1,19 +1,30 @@
-// Completing a search reveals the source without taking the controls away.
-// Only an explicit inventory or pause action opens the inspection desk.
-import { type FieldCargo, quickCargo, samePack } from '../../../shared/fieldCargo.ts';
-import { type CargoSlot, stackLimit } from '../../../shared/cargo.ts';
+// Search completion opens the room's grids. Only an explicit grid action moves stock.
+import { type FieldCargo, samePack } from '../../../shared/fieldCargo.ts';
 import { supplyTier } from '../platform/supplyGrades.ts';
 import type { CargoView } from '../platform/messages.ts';
-import { type LootStatus, openFind, oreState, parcel } from '../mission/findSource.ts';
+import { openFind, oreState, parcel } from '../mission/findSource.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import { handsFull } from '../mission/squad.ts';
 import type { FieldRun } from './menuState.ts';
 import { brokenOff, TOLD } from './runClock.ts';
 import type { Shell } from './shell.ts';
 
-/** Continue holding after the search to pack everything that fits. */
-const PACK_SECONDS = 0.35;
-const RECEIPT_SECONDS = 1.7;
+// A disconnected page can predict 1.5 seconds of play while waiting for the room.
+const SETTLES = 2;
+
+/** A search replaces the HUD once. Repaint behind it only when the room advances or a paused order changes stock. */
+export class LootScene {
+  private time: number | undefined;
+  private pack: FieldCargo | undefined;
+
+  changed(run: FieldRun) {
+    const next = missionOf(run)?.cargo;
+    const changed = this.time !== run.t || (next ? !samePack(next, this.pack) : !!this.pack);
+    this.time = run.t;
+    this.pack = next;
+    return changed;
+  }
+}
 
 export function issuedDevice({ utility, drone }: FieldRun) {
   const kind = utility?.item.kind;
@@ -52,43 +63,32 @@ const carried = ({ frags, grenade, profile, utility, drone }: FieldRun) =>
     drone && drone.spent === undefined,
   ]);
 
-type Source = Pick<FieldCargo, 'pad' | 'opened'>;
-const sameSource = (a: Source, b?: Source) => a.pad === b?.pad && a.opened === b.opened;
-
-/** A new serial proves a pickup even if contact ended on the same tick. For
- * top-ups, only credit the net increase once across all matching rows. A
- * shared row disappearing from a source alone is not evidence of a pickup. */
-function received(before: FieldCargo, after: FieldCargo) {
-  const items: CargoSlot[] = [];
-  for (const item of before.source!.items) {
-    const left = after.source?.items.find((slot) => slot.id === item.id)?.count ?? 0;
-    if (left >= item.count) continue;
-    const total = (rows: readonly CargoSlot[]) =>
-      rows.reduce((sum, slot) => {
-        const matches =
-          slot.id === item.id ||
-          (stackLimit(item) > 1 &&
-            slot.kind === item.kind &&
-            slot.tier === item.tier &&
-            !!slot.locked === !!item.locked);
-        return matches ? sum + slot.count : sum;
-      }, 0);
-    const count = Math.min(item.count - left, total(after.pack.items) - total(before.pack.items) - total(items));
-    if (count > 0) items.push({ ...item, count });
-  }
-  return items;
+function occupied(shell: Shell, run: FieldRun) {
+  return (
+    (missionOf(run)?.exit.phase === 'closing' && run.p.inRing === false) ||
+    (run.utility?.held && run.utility.item.kind !== 'repairTool') ||
+    run.blade?.ready === false ||
+    run.p.motion?.kind === 'climb' ||
+    run.p.motion?.kind === 'mantle' ||
+    shell.quick.active ||
+    shell.orders.active ||
+    shell.wrist.active ||
+    shell.orbitalsOpen
+  );
 }
 
-/** A single physical press can search and take, never move on to a second
- * source. Releasing after the search leaves the loot ready for inspection. */
-export class CargoDesk {
-  private hold: 'other' | 'spent' | (Source & { at?: number }) | undefined;
-  private pending: { at: number; state: FieldCargo } | undefined;
-  private packed: (Source & { at: number; items: readonly CargoSlot[] }) | undefined;
-  private fit: { state: FieldCargo; blocked: boolean } | undefined;
+function otherOffer(run: FieldRun) {
+  const use = missionOf(run)?.use;
+  return run.squad?.aid || handsFull(run) || run.hatch || run.front?.use || (use && use.does !== 'take');
+}
 
-  /** Consumes the hold once an open source is targeted, including the ticks
-   * after it empties. Release and press again to act on a different offer. */
+export class CargoDesk {
+  // A search belongs to one soldier. No press can carry from a rescue into a search or between caches.
+  private hold: 'other' | 'spent' | number | undefined;
+  private opened = 0;
+  private last: number | undefined;
+  private late = -Infinity;
+
   take(shell: Shell, released: boolean): boolean {
     const run = shell.run;
     if (released || !shell.interaction.held || run?.context !== 'deployment' || shell.route || !shell.playable()) {
@@ -98,105 +98,57 @@ export class CargoDesk {
     if (this.hold === 'spent') return true;
     const mission = missionOf(run);
     const taking = mission?.use?.does === 'take';
-    // Keep sending a revive (or another room interaction) until it ends.
-    // Continuing to hold that button must never pick up a cache underneath.
-    const other = run.squad?.aid || handsFull(run) || run.hatch || run.front?.use || (mission?.use && !taking);
+    const other = otherOffer(run);
     if (this.hold === 'other') return taking && !other;
-    if (!this.hold && (!taking || other)) {
+    if (this.hold === undefined && (!taking || other)) {
       if (other) this.hold = 'other';
       return false;
     }
-    const current = openFind(run);
-    const cargo = mission?.cargo;
+    const pad = mission?.cargo?.pad;
     if (
       !taking ||
       other ||
-      !cargo ||
-      (mission.exit.phase === 'closing' && run.p.inRing === false) ||
-      (run.utility?.held && run.utility.item.kind !== 'repairTool') ||
-      run.blade?.ready === false ||
-      run.p.motion?.kind === 'climb' ||
-      run.p.motion?.kind === 'mantle' ||
-      shell.quick.active ||
-      shell.orders.active ||
-      shell.wrist.active ||
-      shell.orbitalsOpen ||
-      (this.hold && this.hold.pad !== cargo.pad) ||
-      (this.hold?.at !== undefined && !sameSource(this.hold, current)) ||
-      // Require a fresh search when stepping back onto an open grid.
-      (this.hold && this.hold.at === undefined && sameSource(this.hold, current))
+      pad === undefined ||
+      occupied(shell, run) ||
+      (this.hold !== undefined && this.hold !== pad)
     ) {
       this.hold = 'spent';
       return true;
     }
-    if (!current) {
-      this.hold ??= { pad: cargo.pad, opened: cargo.opened };
-      return false;
-    }
-    if (this.hold?.at === undefined) this.hold = { at: run.t, pad: current.pad, opened: current.opened };
-    else if (run.t - this.hold.at >= PACK_SECONDS) {
-      this.hold = 'spent';
-      const command = quickCargo(current);
-      if (command !== null) {
-        this.pending = { at: run.t, state: current };
-        shell.act({ cargo: command });
-      }
-    }
-    return true;
+    this.hold = pad;
+    return false;
   }
 
-  follow(shell: Shell, before: FieldRun | null, behind: boolean): LootStatus | undefined {
-    const run = shell.run;
+  follow(shell: Shell, before: FieldRun | null, behind: boolean) {
+    const { run, route } = shell;
     if (!run) return;
-    if (shell.route === 'paused') followCargo(shell, before);
-    if (
-      behind ||
-      (before && brokenOff(before.t, run.t, TOLD)) ||
-      run.dead ||
-      run.squad?.fall ||
-      shell.route ||
-      run.context !== 'deployment' ||
-      !shell.playable()
-    ) {
-      this.hold =
-        run.context === 'deployment' && shell.interaction.held && (this.hold || missionOf(run)?.use?.does === 'take')
-          ? 'spent'
-          : undefined;
-      this.pending = this.packed = this.fit = undefined;
+    if (route === 'paused') followCargo(shell, before);
+    const last = this.last;
+    this.last = run.context === 'deployment' ? run.t : undefined;
+    if (this.last === undefined || (last !== undefined && run.t < last)) {
+      this.hold = undefined;
+      this.opened = 0;
+      this.late = -Infinity;
+      if (run.context !== 'deployment') return;
+    }
+    // Skip historical searches on reconnect. If one remains open after catch-up, show it once.
+    if (behind || (last !== undefined && run.t > last && brokenOff(last, run.t, last === this.late ? TOLD : undefined)))
+      this.late = run.t;
+    if (!route && run.t <= this.late + SETTLES) {
+      if (shell.interaction.held && missionOf(run)?.use?.does === 'take') this.hold = 'spent';
       return;
     }
     const cargo = missionOf(run)?.cargo;
-    const prior = this.pending?.state;
-    if (this.pending && run.t - this.pending.at > RECEIPT_SECONDS) this.pending = undefined;
-    else if (prior && (!sameSource(prior, cargo) || cargo?.revision !== prior.revision)) {
-      this.pending = undefined;
-      if (cargo && sameSource(prior, cargo)) {
-        const items = received(prior, cargo);
-        if (items.length) this.packed = { at: run.t, pad: cargo.pad, opened: cargo.opened, items };
-      }
-    }
-    if (this.packed && (run.t - this.packed.at > RECEIPT_SECONDS || !sameSource(this.packed, cargo)))
-      this.packed = undefined;
-    const current = openFind(run);
-    // A search can finish with nothing left or another offer already nearer.
-    // Don't let the same button begin searching a second source.
-    if (
-      !current &&
-      cargo?.source &&
-      shell.interaction.held &&
-      before &&
-      missionOf(before)?.cargo?.opened !== cargo.opened
-    )
-      this.hold = 'spent';
-    if (!current) this.fit = undefined;
-    else {
-      if (!this.fit || !samePack(current, this.fit.state))
-        this.fit = { state: current, blocked: quickCargo(current) === null };
-      if (this.fit.blocked) return { blocked: true, ...(this.packed && { packed: this.packed.items }) };
-      if (typeof this.hold === 'object' && this.hold.at !== undefined && sameSource(this.hold, current))
-        return { progress: Math.min(1, (run.t - this.hold.at) / PACK_SECONDS) };
-    }
-    return this.packed ? { packed: this.packed.items } : undefined;
+    // The room increments opened on search and reopen. Changes to items, visibility or
+    // the projected find index alone must never reopen a dismissed grid.
+    if (!cargo || cargo.opened === this.opened) return;
+    this.opened = cargo.opened;
+    const held = this.hold;
+    if (shell.interaction.held && held !== 'other') this.hold = 'spent';
+    if (route || !shell.playable() || run.squad?.fall || !openFind(run)) return;
+    if (held === 'other' || (typeof held === 'number' && held !== cargo.pad) || otherOffer(run) || occupied(shell, run))
+      return;
+    shell.togglePause();
   }
 }
 

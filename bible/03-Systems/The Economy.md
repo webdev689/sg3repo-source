@@ -221,14 +221,16 @@ Atelier tin to storage. It cannot increase that stack or award a new Atelier tin
 
 The Codex marks intact Alloy deposits within sensor range on the same floor with silver hexagons.
 Hold Interact (E by default, A on a pad, Use on touch) to mine a silver-veined rock or search a weapon
-case or satchel. Each commander searches independently. A completed search shows the contents on the
-HUD. Mining fractures the rock for that commander.
+case or satchel. Each commander searches independently. Mining fractures the rock for that commander.
 
-Keep holding for another 0.35 seconds to pack what fits. Shared resources go first, then larger items.
-The pack keeps its layout. To choose individual items, release and open the Starfarer screen with the
-inventory key, Start on a pad or II on touch. Select a find and choose **To pack**. The room checks the
-current soldier, pack revision and reach. Excess stays at the source. A bag marks any cargo left at a
-broken rock.
+After a search, the finds and pack open side by side near the bottom of the screen. The field stays
+visible above the grids. Alone, the mission pauses. In a Company, the mission continues and the
+return countdown stays visible when you leave the mission area. Close the grids to return to play.
+
+Drag a find into the pack or select it and choose **To pack**. Holding Interact longer leaves the items
+where they are. **Take what fits** packs shared resources first, then larger items, keeping the pack's
+layout. The room checks the current soldier, pack revision and reach. Excess stays at the source.
+A bag marks any cargo left at a broken rock.
 
 Training awards no loot. On an online mission, if anyone extracts, the squad shares packed Alloy and
 Shards. The same Alloy units count once. Extract with personal loot to keep it. Shards appear in a

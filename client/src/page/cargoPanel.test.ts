@@ -248,15 +248,6 @@ test('a narrow storage badge keeps the precise quantity in the label and inspect
   assert.match(inspectCargo(data, shelf, coil), /Copper winding<b> × 65,535/);
 });
 
-test('storage, loot and pause use the same square cell size independent of capacity', () => {
-  assert.equal(cargoStyle.match(/--cell:/g)?.length, 1);
-  assert.match(cargoStyle, /:is\(#cgCard,#pause \.cgMini,#pause \.pGrid\),#envoy #wk \.wkGrid\{--cell:/);
-  assert.doesNotMatch(cargoStyle, /:has\(b\) \.cgArt/);
-  assert.ok(cargoStyle.includes('repeat(var(--cols),var(--cell))'));
-  assert.ok(cargoStyle.includes('repeat(var(--rows),var(--cell))'));
-  assert.doesNotMatch(cargoStyle, /width:min\(100%,calc\(var\(--cols\)/);
-});
-
 test('a gun has its cadence, rank, fittings and finish, and the picture the rack and the market draw of it', () => {
   const issue = { ...standardRoll(), f: 'Crimson', history: [], type: variantFor(4, 'burst'), archetype: 'burst' };
   const slot = (id: string, more: object) => {

@@ -143,8 +143,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
   play, and how a trade and a moving finish go on a real phone.
 - **The crew console keeps Vessel storage and the workshop beside its four sections, one press combines stacks or
-  stows a pack, and closing any screen gives the pointer back** ([[The Vessel's Stations]], [[The Game Thread]]). A
-  search on a mission stays on the HUD: hold on to pack what fits ([[The Economy]]). Not yet known: whether Firefox and
+  stows a pack, and closing any screen gives the pointer back** ([[The Vessel's Stations]], [[The Game Thread]]).
+  Searching or mining opens both grids over the field. Drag a find, choose **To pack** or use
+  **Take what fits** ([[The Economy]]). Not yet known: whether Firefox and
   Safari give the pointer back too, and how a shared search goes on a slow connection.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it

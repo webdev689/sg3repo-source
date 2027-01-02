@@ -19,7 +19,7 @@ registerHooks({
       ? { url: 'data:text/javascript,' + bare[specifier], shortCircuit: true }
       : next(specifier, context),
 });
-const { hud } = await import('./hud.ts');
+const { hud, lootWarnings } = await import('./hud.ts');
 const { touchHud } = await import('./touch.ts');
 
 type Spot = readonly [x: number, y: number];
@@ -124,9 +124,10 @@ interface View {
   readonly input?: 'keys' | 'pad' | 'touch';
   readonly screen?: Screen;
   readonly open?: boolean;
+  readonly looting?: boolean;
 }
 /** The whole HUD, with all that is marked in the world standing right behind the strike's own plate. */
-function show(state: object, { input = 'keys', screen = REF_SCREEN, open = false }: View = {}) {
+function show(state: object, { input = 'keys', screen = REF_SCREEN, open = false, looting = false }: View = {}) {
   const { ctx, drawn } = canvas();
   const run = {
     ...{ t: 65, step: 'operation', age: 65, dead: 0, hurt: 0, act: 1, action: 'idle', aim: 0, walk: 0, gun: 'Crimson' },
@@ -143,8 +144,11 @@ function show(state: object, { input = 'keys', screen = REF_SCREEN, open = false
       project: () => ({ x: 384 + edge.x, y: 126 + edge.t, depth: 10, k: 8 }),
     },
   } as unknown as Frame);
-  hud(-1, open);
-  if (input === 'touch') touchHud();
+  if (looting) lootWarnings();
+  else {
+    hud(-1, open);
+    if (input === 'touch') touchHud();
+  }
   return drawn;
 }
 
@@ -159,6 +163,34 @@ const gunning = { vehicles: [panther], ride: { id: 7, boom: 0, marked: null, tar
 const calls = (support: object) => ({
   ...{ ...operation, brought: [{ slot: 15, id: 'meerkatAuto', ready: true, wait: 0 }] },
   support: { selected: 0, available: [], cooldown: [], strikes: 0, flight: null, crate: null, ...support },
+});
+
+test('a live search keeps danger, impact and boarding readings above the smallest landscape panel', () => {
+  const state = {
+    paused: true,
+    company: { names: ['Pilot', 'Rook'] },
+    hurt: 1,
+    incoming: [{ born: 65, loss: 22, bearing: 0 }],
+    host: [walker],
+    sortie: { ...operation.sortie, exit: { ...exit, phase: 'closing', clock: 5 } },
+    returnToArea: { left: 2, span: 10, bearing: 0 },
+  };
+  for (const screen of screens) {
+    for (const attack of [{}, { works: [], ...calls({ flight: { slot: 3, age: 1, x: 2, z: -1 } }) }]) {
+      const drawn = show({ ...attack, ...state }, { input: 'touch', screen, looting: true });
+      for (const label of ['GET CLEAR', '−22 HP', 'TRANSMAT LEAVES']) {
+        const at = drawn.findIndex(({ word }) => word === label);
+        assert.ok(at >= 0, label);
+        const { left, top, right, bottom } = drawn[at]!;
+        assert.ok(top >= edge.t && bottom <= edge.t + 46 && left >= edge.l && right <= 768 + edge.r, label);
+        // The recording pen overestimates the depth of a glyph by half a pixel above the clock's rail.
+        const across = drawn
+          .slice(at + 1)
+          .filter((one) => one.left < right && one.right > left && one.top < bottom - 0.5 && one.bottom > top);
+        assert.deepEqual(across, [], label);
+      }
+    }
+  }
 });
 for (const [said, when, { open = false, ...state }] of [
   ['GET CLEAR', 'while a walker locks on', { ...operation, host: [walker] }],

@@ -151,7 +151,7 @@ const plate = (said: string, y: number, tone: string) => {
 };
 
 /** Which way is out, while there is still time to take it. */
-function escape(works: readonly StrikeWork[], y: number): boolean {
+export function strikeDanger() {
   let out: [number, number] | null = null;
   const player = exposed(run);
   const crash = fleetImpact(run.conquest, player);
@@ -161,7 +161,7 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
     out = [player.x - crash.x, player.z - crash.z];
     if (!out[0] && !out[1]) out = [sin(run.p.yaw), -Math.cos(run.p.yaw)];
   }
-  for (const work of works) {
+  for (const work of run.works ?? []) {
     const bearing = wayOut(work, player);
     if (!bearing) continue;
     const call = fireMission(work, player);
@@ -169,13 +169,19 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
     out = bearing;
     risk = call;
   }
-  if (!out) return false;
+  return out ? { heading: atan2(out[0], -out[1]) - run.p.yaw, risk } : undefined;
+}
+
+function escape(y: number): boolean {
+  const danger = strikeDanger();
+  if (!danger) return false;
+  const { heading, risk } = danger;
   fieldMotion.forget('result');
   if (!risk && !prefs.steady && sin(run.t * 20) < -0.6) return true;
   plate(risk ? `GET CLEAR    ${risk.label}` : 'GET CLEAR', y, red);
   ctx.save();
   ctx.translate(384 + edge.x, y + 42);
-  ctx.rotate(atan2(out[0], -out[1]) - run.p.yaw);
+  ctx.rotate(heading);
   for (const [colour, grow] of [
     [ink, 1.3],
     [red, 1],
@@ -204,7 +210,7 @@ export function strikeWarnings(read = false, open = false): boolean {
   marks();
   if (read) tag(open);
   name();
-  return escape(run.works ?? [], high());
+  return escape(high());
 }
 /** Under the lowest strip that hangs from the compass, which is drawn later and would cover it. The warning to turn
  *  back comes under this in its turn. */

@@ -37,7 +37,12 @@ export function showInspection(dialog: HTMLDialogElement) {
   dialog.scrollTop = 0;
   dialog.querySelector<HTMLButtonElement>('button[autofocus]')?.focus({ preventScroll: true });
 }
-export function inspect(root: HTMLElement, prefix: string, surfaces?: string, focusReturn?: () => HTMLButtonElement) {
+export function inspect(
+  root: HTMLElement,
+  prefix: string,
+  surfaces?: string,
+  focusReturn?: () => HTMLButtonElement | undefined,
+) {
   const dialog = root.querySelector<HTMLDialogElement>(prefix + 'Card')!;
   const button =
     root.querySelector<HTMLButtonElement>(prefix + 'Open') ??

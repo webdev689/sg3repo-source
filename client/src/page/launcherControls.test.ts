@@ -106,13 +106,17 @@ test('launcher labels match the rendered game controls across presets, equipment
           'Support / Carry order',
           'Text chat',
           'Vehicle camera',
-          'Search',
-          'Pack what fits',
-          'Inspect after search',
+          'Search / Mine',
+          'To pack',
+          'Take what fits',
           'Turn turret',
           'Steady gun',
         ])
           assert.ok(rows.some(([label]) => label === action));
+        const [, keyboard, controller, finger] = rows.find(([label]) => label === 'Search / Mine')!;
+        assert.deepEqual([keyboard, controller, finger], ['Hold ' + keys.interact, 'Hold A', 'Hold Use']);
+        for (const [label, ...buttons] of rows)
+          if (label === 'To pack' || label === 'Take what fits') assert.doesNotMatch(buttons.join(' '), /hold/i);
         assert.equal(rows.filter(([label]) => label === 'Carry / Set down').length, 2);
         for (const touch of [false, true]) {
           const html = runs.map((run) => pauseControls({ ...run, touch }, saved)).join('');

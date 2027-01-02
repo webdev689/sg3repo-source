@@ -1,7 +1,6 @@
 // The run as The Hollow Orbit's drawing reads it, by the names ChatGPT's `createRun` gives it (`logic.js`): the state
 // the rules write (`rules/mission.ts`), and what the page adds to it. The names the scene modules read its parts by are
 // here too.
-import type { LootStatus } from './findSource.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Prefs as PagePrefs } from '../platform/messages.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
@@ -65,5 +64,4 @@ export interface Run extends Omit<Open<MissionState>, 'dead' | 'note' | 'host' |
   readonly utility?: FieldUtility;
   /** Optional readout from the equipped weapon on this tick. */
   weaponEffects?: WeaponEffectSnapshot;
-  readonly lootStatus?: LootStatus;
 }

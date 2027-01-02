@@ -160,7 +160,7 @@ function alloyLesson(menu: OperationsMenu, offer: Offer, prefs?: FieldControls) 
   const use = hands(keys.interact, 'A', 'Use');
   const map = hands(`Codex (${keys.codex})`, 'Codex (View)', 'Codex');
   const offline = menu.online ? '' : 'Offline missions pay no rewards. ';
-  return `<p class="opLesson"><b>Alloy</b> · ${offline}In online missions, find silver hexagons in the ${map}. Hold ${use} to mine silver-veined rocks. Keep holding to pack what fits. Or use Inspect, select Alloy, then <strong>To pack</strong>. Shared when anyone extracts.</p>`;
+  return `<p class="opLesson"><b>Alloy</b> · ${offline}In online missions, find silver hexagons in the ${map}. Hold ${use} to mine silver-veined rocks. When the grid opens, select Alloy, then <strong>To pack</strong>. Or choose <strong>Take what fits</strong>. Shared when anyone extracts.</p>`;
 }
 
 function fieldLesson(menu: OperationsMenu, piece: Ordnance, prefs?: FieldControls) {

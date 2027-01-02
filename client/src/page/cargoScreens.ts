@@ -1,3 +1,4 @@
+import { liveBadge } from './commanderBanner.ts';
 import { activeControl } from './pageMotion.ts';
 import { vessel } from '../../../shared/crew/cargo.ts';
 import { protectionSlots } from '../../../shared/crew/protection.ts';
@@ -85,28 +86,43 @@ function recount(panel: ParentNode, run: Paused, cargo: CargoView): void {
   }
 }
 
-export function bindCargo(menu: Menus, run: Paused) {
+/** Search and mining use only the cargo dialog. Ordinary pause owns a separate strip and a miniature pack. */
+export function bindCargo(menu: Menus, run: Paused, looting = false) {
   if (!run.cargo) return;
+  if (looting) {
+    menu.panel.className = 'view-paused view-loot';
+    menu.panel.innerHTML = '<div id="pause"></div>';
+  }
   const root = menu.part('pause');
-  const button = menu.part<HTMLButtonElement>('sortPack');
-  const mini = menu.part('packGrid');
-  const label = menu.part('cgCount');
+  const strip = looting
+    ? null
+    : {
+        button: menu.part<HTMLButtonElement>('sortPack'),
+        mini: menu.part('packGrid'),
+        label: menu.part('cgCount'),
+      };
   let view = run.cargo;
   let opener: string | undefined;
   let book: Catalog | undefined;
+  const controls = run.pad
+    ? 'D-pad to move · A to select · LB / RB for details'
+    : run.touch
+      ? 'Tap to select · Hold and drag to place'
+      : 'Drag to place · Shift + click to transfer · R to rotate';
+  const panel = () => ({ ...fieldPanel(view, run, book), ...(looting && { controls }) });
   const modal = cargoDesk(
     root,
-    fieldPanel(view, run),
+    panel(),
     (order) => {
       const command = cargoCommand(view, order);
       if (command !== null) menu.choose({ kind: 'cargo', command });
     },
     () => {
       if (!activeControl(root)) return;
-      if (view.source) return menu.resume();
+      if (!strip || view.source) return menu.resume();
       const index = view.pack.items.findIndex((item) => item.id === opener);
-      const slot = mini.querySelectorAll<HTMLButtonElement>('.cgSlot')[index];
-      (slot ?? button).focus({ preventScroll: true });
+      const slot = strip.mini.querySelectorAll<HTMLButtonElement>('.cgSlot')[index];
+      (slot ?? strip.button).focus({ preventScroll: true });
     },
     undefined,
     (tool) => {
@@ -114,47 +130,71 @@ export function bindCargo(menu: Menus, run: Paused) {
       if (typeof command === 'number') menu.choose({ kind: 'cargo', command });
     },
   );
-  const show = (next: CargoView) => {
-    // A Medpatch or Frag spent beside the pack changes the strip alone: a drag or a focused cell under it stays.
-    const counted = next !== view && samePack(next, view);
-    view = next;
-    recount(root, run, view);
-    if (counted) return;
-    const data = fieldPanel(view, run, book);
-    label.textContent = packCount(view.pack);
-    mini.innerHTML = cells(data, data.lockers.at(-1)!, 0, true);
-    mini.querySelectorAll<HTMLButtonElement>('.cgSlot').forEach((slot, i) => {
-      slot.onclick = () => {
-        opener = view.pack.items[i]!.id;
-        modal.open(slot, opener);
-      };
-    });
+  const draw = () => {
+    const data = panel();
+    if (strip) {
+      strip.label.textContent = packCount(view.pack);
+      strip.mini.innerHTML = cells(data, data.lockers.at(-1)!, 0, true);
+      strip.mini.querySelectorAll<HTMLButtonElement>('.cgSlot').forEach((slot, i) => {
+        slot.onclick = () => {
+          opener = view.pack.items[i]!.id;
+          modal.open(slot, opener);
+        };
+      });
+    }
     modal.update(data);
   };
-  button.onclick = () => {
-    opener = undefined;
-    modal.open(button);
-  };
-  show(view);
-  if (view.source?.items.length) {
-    const { opened, pad } = view;
-    queueMicrotask(() => {
-      if (
-        activeControl(root) &&
-        !modal.openNow &&
-        view.pad === pad &&
-        view.opened === opened &&
-        view.source?.items.length
-      )
-        modal.open(button);
-    });
+  if (strip) {
+    strip.button.onclick = () => {
+      opener = undefined;
+      modal.open(strip.button);
+    };
+    draw();
+  } else {
+    const card = menu.part<HTMLDialogElement>('cgCard');
+    const source = view.source!;
+    card.style.setProperty('--source-cols', String(source.width));
+    card.style.setProperty('--pack-cols', String(view.pack.width));
+    card.style.setProperty('--depth', String(Math.max(5, view.pack.height, source.height + 1)));
+    const status = run.shared && !run.alone ? liveBadge(run.returnIn) : '<strong class="pPaused">Paused</strong>';
+    card.querySelector('.sfTop')!.insertAdjacentHTML('beforeend', status);
+    modal.open();
   }
-  void fetchCatalog().then(
-    (result) => {
-      book = result;
-      if (activeControl(root)) show(view);
-    },
-    () => undefined,
-  );
-  return show;
+  // An ordinary search needs no armory download. A gun can also arrive on a subsequent room update.
+  let fetching = false;
+  function loadWeapon() {
+    if (
+      book ||
+      fetching ||
+      ![view.pack, view.source].some((grid) => grid?.items.some((item) => item.kind === 'weapon'))
+    )
+      return;
+    fetching = true;
+    void fetchCatalog().then(
+      (result) => {
+        book = result;
+        // Never replace the pointer's target on a late art response. A stock change still wins immediately.
+        const ready = () => {
+          if (!activeControl(root) || (looting && !modal.openNow)) return;
+          if (modal.moving) setTimeout(ready, 80);
+          else draw();
+        };
+        ready();
+      },
+      () => {
+        fetching = false;
+      },
+    );
+  }
+  loadWeapon();
+  return (next: CargoView) => {
+    // Losing reach or changing soldiers must retire this visit, even when a late reply still names the old source.
+    const stale = looting && (!next.source || next.pad !== view.pad || next.opened !== view.opened);
+    if (stale) return root.querySelector<HTMLDialogElement>('#cgCard[open]')?.close();
+    const counted = samePack(next, view);
+    view = next;
+    if (strip) recount(root, run, view);
+    if (!counted) draw();
+    loadWeapon();
+  };
 }
