@@ -53,6 +53,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   crosshair, and its shots leave the barrel in its sight ([[Called Vehicles]], [[Vehicles]]). The guns have new sights
   and reloads ([[The Armory and the Honorblade]]). Not yet known: how hard the longer chase is for a person, and how it
   runs on a phone.
+- **203 new sounds the owner picked play for steps, tools, enemies, vehicles, strikes, rooms and every planet's air**,
+  and the old ones until they have loaded ([[The Score and the Sounds]], [[The Planets' Music and Air]]). Not yet
+  known: how the mix sounds on speakers and headphones over a long mission, and how a phone takes its 6.4 MB.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.

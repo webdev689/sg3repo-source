@@ -565,10 +565,13 @@ export const asked = (name: string): string => (name.startsWith('blade') ? name 
 export const EFFECTS: readonly string[] = Object.keys(SOUNDS).filter((name) => !ELSEWHERE.test(name));
 /** Each of them and each of its takes: the name it is measured by, the sound's, and which take it is. */
 export const TAKES: readonly (readonly [key: string, name: string, take: number])[] = EFFECTS.flatMap((name) =>
-  [...(SOUNDS[name]!.takes ?? [0]).keys()].map((take) => [take ? `${name}.${take + 1}` : name, name, take] as const),
+  [...(SOUNDS[name]!.sfx === undefined ? (SOUNDS[name]!.takes ?? [0]) : [0]).keys()].map(
+    (take) => [take ? `${name}.${take + 1}` : name, name, take] as const,
+  ),
 );
 /** The sheet's line for the sound `name` as if its one take were the `take`th. */
 export function onlyTake(name: string, take: number): Sound {
   const { takes, ...line } = SOUNDS[name]!;
+  if (line.sfx !== undefined) return SOUNDS[name]!;
   return takes ? { ...line, recording: takesOf(SOUNDS[name]!)[take]!, level: line.level + takes[take]! } : line;
 }

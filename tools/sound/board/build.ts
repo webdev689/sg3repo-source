@@ -30,7 +30,7 @@ const LIST = join(import.meta.dirname, 'options.json');
 /** What no scene of the board plays: the opening film's score. */
 const LEFT_OUT = new Set<string>(['opening/score']);
 /** The art that is sound: recordings, the mixes' lists and packs, and the packs of guns, falls and the Flicker. */
-const PACKED = new Set(['mission/arms/cues', 'mission/flicker/voice']);
+const PACKED = new Set(['mission/arms/cues', 'mission/flicker/voice', 'sfx-01/bank']);
 const isSound = (name: string, from: string) =>
   /\.(?:mp3|ogg|wav|flac)$/.test(from) || /^(?:audio-v3|studio)\//.test(name) || PACKED.has(name);
 /** How a recording measures by itself. */
@@ -66,14 +66,15 @@ async function fitted(page: Page, kind: Offer['kind'], name: string, option: Opt
   if (kind === 'recorded' || tool) {
     // The game levels each of the tool's by its loudest moment. One with no pick is the field utilities' own.
     const now = tool ? SOUNDS[name]! : RECORDED[name as Take];
+    const approved = tool ? SOUNDS[name]?.sfx : undefined;
     const file = now.recording ? 'freesound/' + now.recording : 'mission/' + name.replace('.', '/');
     const [was, made] = (await Promise.all(
-      [tool ? { file } : { take: name }, { bytes: takes[0] }].map((from) =>
+      [approved !== undefined ? { sfx: name } : tool ? { file } : { take: name }, { bytes: takes[0] }].map((from) =>
         page.evaluate<Alone>(`bench.itself(${JSON.stringify(from)})`),
       ),
     )) as [Alone, Alone];
     const over = tool ? made.loudest - was.loudest : 0;
-    const level = cents(now.level + was.heard - made.heard + over);
+    const level = cents((approved ?? now.level) + was.heard - made.heard + over);
     set = tool ? { ...set, level } : { ...set, seconds: cents(made.seconds), level };
     console.log(id, set, `lasts ${made.lasts}`);
   } else {

@@ -1,4 +1,6 @@
 // The game's sound bank. Files are addressed by hash, onsets by simulation event.
+import { shapeTake } from './shapeTake.ts';
+import { primeSfx, sfxBank, sfxBytes, sfxHere } from './sfx.ts';
 import { passage, together } from './passage.ts';
 import { clockedBuffer } from './clockedBuffer.ts';
 import { mastiffSounds } from './mastiffSound.ts';
@@ -8,7 +10,7 @@ import { pantherSound } from './pantherSound.ts';
 import { ART, type ArtName } from '../platform/art.ts';
 import { ArtNotLoaded, fetchArt } from '../platform/fetchArt.ts';
 import type { Ground } from '../platform/planetMusic.ts';
-import { gunReport, MUSIC, ofGun, soundOf, SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { gunReport, MUSIC, ofGun, ROOMS, selected, soundOf, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
@@ -32,11 +34,13 @@ export function loadEarly(load: LoadAudio = fetchAudio, early: readonly ArtName[
   const ahead = new Map<ArtName, Promise<ArrayBuffer>>(early.map((name) => [name, load(name)]));
   // A failed download is fetched again when it is asked for.
   for (const [name, bytes] of ahead) bytes.catch(() => ahead.delete(name));
-  return (name) => {
+  const first: LoadAudio = (name) => {
     const bytes = ahead.get(name);
     ahead.delete(name);
     return bytes ?? load(name);
   };
+  if (early === EARLY) primeSfx(first, load);
+  return first;
 }
 
 // The playback path retries a failed read or decode once with fresh bytes, but not a file of the art given up on,
@@ -65,6 +69,7 @@ interface Mix {
   readonly routes: Readonly<Record<string, Route>>;
 }
 export interface Sample {
+  readonly approved?: boolean;
   readonly buffer: AudioBuffer;
   readonly gain: number;
   /** A take's gain where it is used, apart from its file's level: a one-shot plays by the rule (`soundMeasure.ts`)
@@ -84,10 +89,14 @@ const OUTDOORS = 'orbit.room.flats';
 const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
 /** Those every player hears. A strike's own are fetched by a mission it can be called in (`strikeSound.ts`), and a
  *  gun's once it is in play. */
-const everyones = () =>
+const recordingsFor = (name: string, approved: boolean) => {
+  const id = approved && selected(name);
+  return id ? [id] : takesOf(soundOf(name));
+};
+const everyones = (approved: boolean, which: (name: string) => unknown = () => true) =>
   Object.keys(SOUNDS)
-    .filter((name) => !STRIKE_SOUNDS.has(name) && !SOUNDS[name]!.on)
-    .flatMap((name) => takesOf(SOUNDS[name]!))
+    .filter((name) => !STRIKE_SOUNDS.has(name) && !SOUNDS[name]!.on && which(name))
+    .flatMap((name) => recordingsFor(name, approved))
     .filter((id) => !ofGun(id));
 // The two original Axis transients are separate from the shared guns, blasts and debris.
 const pickOf = (id: string) =>
@@ -159,6 +168,8 @@ export class AudioBank {
   private assembling: Promise<Sample> | undefined;
   private readonly sheets = new Map<ArtName, Promise<void>>();
   private formation: Promise<Sample | undefined> | undefined;
+  /** The bank of approved takes failed as the sounds were readied. */
+  private lacking = false;
 
   constructor(audio: Decoder, load: LoadAudio, recover = false) {
     this.audio = audio;
@@ -260,14 +271,15 @@ export class AudioBank {
    *  after its promise has been removed. Held loops keep their own samples through the fade. */
   landscape(ground?: Ground): void {
     for (const key of this.decoded.keys()) {
-      if (!key.startsWith('air/') || key === 'air/' + ground) continue;
+      const prefix = key.startsWith('sfx/air.land.') ? 'sfx/air.land.' : 'air/';
+      if (!key.startsWith(prefix) || key === prefix + ground) continue;
       this.decoded.delete(key);
       this.samples.delete(key);
     }
   }
 
   peek(id: string): Sample | undefined {
-    return this.samples.get(id);
+    return this.samples.get(id === 'sfx/bwDeathR' ? 'sfx/bwDeath' : id);
   }
 
   /** If only part of the gun has loaded, play a ready take of this very shot at its own level.
@@ -282,11 +294,52 @@ export class AudioBank {
 
   /** Fetches and decodes the takes of the sounds `names`. One that fails is asked for again as it is to play. */
   ready(names: readonly string[]): void {
-    for (const id of names.flatMap((name) => takesOf(soundOf(name)))) void this.buffer(id).catch(() => undefined);
+    for (const name of names) {
+      const old = () => {
+        for (const id of takesOf(soundOf(name))) void this.buffer(id).catch(() => undefined);
+      };
+      const id = selected(name);
+      if (id) void this.approved(id).then((take) => take ?? old());
+      else old();
+    }
+  }
+
+  /** The approved take `id`, or nothing while its bank downloads or is offline: the old recording plays then. It is
+   *  asked for all the same, for the next time. */
+  async approved(id: string): Promise<Sample | undefined> {
+    const take = this.buffer(id).catch(() => undefined);
+    if (!(await sfxHere(this.load))) return undefined;
+    // The bank is back. A held loop plays only what is in hand, so all its takes are readied, not just this one.
+    if (this.lacking) void this.warm().catch(() => undefined);
+    return take;
+  }
+
+  /** A room keeps its original bed until the new bank is in hand. Open country already has biome audio. */
+  async room(name: string): Promise<Sample | undefined> {
+    const id = ROOMS[name]?.sfx === undefined ? undefined : 'sfx/room.' + name;
+    if (ROOMS[name]?.told) return id ? this.buffer(id).catch(() => undefined) : undefined;
+    return (id && (await this.approved(id))) || this.buffer('orbit.room.' + name);
   }
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
     if (sample && !sample.partial) return sample;
+    if (id.startsWith('sfx/')) {
+      const key = id === 'sfx/bwDeathR' ? 'sfx/bwDeath' : id;
+      let pending = this.decoded.get(key);
+      if (!pending) {
+        pending = sfxBytes(this.load, key.slice(4))
+          .then((bytes) => this.audio.decodeAudioData(bytes))
+          .then((pcm) => shapeTake(this.audio, key.slice(4), pcm))
+          .catch((error: unknown) => {
+            if (this.decoded.get(key) === pending) this.decoded.delete(key);
+            throw error;
+          });
+        this.decoded.set(key, pending);
+      }
+      const take = { buffer: await pending, gain: 1, rate: 1, approved: true };
+      if (this.decoded.get(key) === pending) this.samples.set(key, take);
+      return take;
+    }
     const mech = id.startsWith('mastiff.');
     if (mech || id.startsWith('orbit.flicker')) {
       const name = mech ? 'mission/mastiff/voice' : 'mission/flicker/voice';
@@ -385,11 +438,16 @@ export class AudioBank {
         this.decoded.delete(key);
         this.samples.delete(key);
       }
-    for (const key of [...rooms, ...pieces]) if (key) void this.buffer(key).catch(() => undefined);
+    for (const key of [...rooms, ...pieces]) {
+      if (!key) continue;
+      const read = key.startsWith('orbit.room.') ? this.room(key.slice(11)) : this.buffer(key);
+      void read.catch(() => undefined);
+    }
   }
 
   /** Warm just the mission effects. Music and room beds load as a scene asks for them. */
   async warm(): Promise<void> {
+    this.lacking = false;
     // Keep the first footfall and gunfire independent of a slow or missing hull index.
     // Both manifests can arrive in parallel, with at most five decodes in flight.
     const failed: string[] = [];
@@ -402,8 +460,14 @@ export class AudioBank {
         },
       );
     const hull = request('studio/index');
-    const fill = async (ids: string[], mixed: boolean) => {
-      const wanted = ids.filter((id) => mixed || picked(id));
+    const mix = request('audio-v3/index');
+    const pack = sfxBank(this.load).then(
+      () => true,
+      () => false,
+    );
+    const mixed = await mix;
+    const fill = async (ids: string[], from: boolean) => {
+      const wanted = ids.filter((id) => from || picked(id) || id.startsWith('sfx/'));
       const next = async () => {
         for (let id = wanted.shift(); id; id = wanted.shift()) {
           const mine = id;
@@ -412,14 +476,24 @@ export class AudioBank {
       };
       await Promise.all(Array.from({ length: 5 }, next));
     };
-    const first = FIRST.flatMap((name) => takesOf(SOUNDS[name]!));
-    const all = [...new Set([...first, ...PASSED, ...everyones()])].filter((id) => !ELSEWHERE.test(id));
     const contact = (id: string) => id.startsWith('hull.');
-    await fill(
-      all.filter((id) => !contact(id)),
-      await request('audio-v3/index'),
-    );
-    await fill(all.filter(contact), await hull);
+    const readied = new Set<string>();
+    const ready = async (ids: string[]) => {
+      const fresh = [...new Set(ids)].filter((id) => !readied.has(id) && !ELSEWHERE.test(id.replace(/^sfx\//, '')));
+      for (const id of fresh) readied.add(id);
+      await fill(
+        fresh.filter((id) => !contact(id)),
+        mixed,
+      );
+      await fill(fresh.filter(contact), await hull);
+    };
+    // A slow bank download holds up neither the first footfall and gunfire nor a sound that has no take in it.
+    const here = await sfxHere(this.load);
+    const first = FIRST.flatMap((name) => recordingsFor(name, here));
+    await ready([...first, ...PASSED, ...everyones(here, (name) => here || !selected(name))]);
+    const approved = here || (await pack);
+    this.lacking = !approved;
+    if (!here) await ready(everyones(approved));
     if (failed.length) throw Error('Unavailable effects: ' + failed.join(', '));
   }
 }

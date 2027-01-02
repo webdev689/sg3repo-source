@@ -1,6 +1,6 @@
 // The sounds of a commander's strikes. Each is heard from as far off as it is: later, quieter and duller. The blast, a
 // shell coming in, the jet overhead and its gun run are built here of several.
-import { gainOf, ofGun, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { gainOf, ofGun, selected, soundOf, takesOf } from '../platform/soundSheet.ts';
 import { GUN_RUN, LESS, MASTIFF_SHEET, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, type Buses } from './scoreMixer.ts';
@@ -64,13 +64,29 @@ export class StrikeSounds {
   async prepare(): Promise<void> {
     const takes = [...STRIKE_SOUNDS].flatMap((name) => takesOf(soundOf(name)));
     const wanted = takes.filter((id) => !id.startsWith('mastiff.') && !ofGun(id));
-    await Promise.all([...new Set([...wanted, ...GUNS])].map((id) => this.bank.buffer(id)));
+    await Promise.all([this.warmTakes(false), ...[...new Set([...wanted, ...GUNS])].map((id) => this.bank.buffer(id))]);
     for (const kind of ['guns', 'hits'] as const) this.gunRun(kind);
   }
 
   /** Any one of the Mastiff's sounds brings its whole sheet. */
   private fetchMastiff(): void {
     void this.bank.buffer('mastiff.drive').catch(() => undefined);
+    void this.warmTakes(true);
+  }
+
+  private async warmTakes(mastiff: boolean): Promise<void> {
+    const pending = [];
+    for (const voice of STRIKE_SOUNDS) {
+      if (voice.startsWith('mastiff.') !== mastiff) continue;
+      const key = selected(voice);
+      if (key) pending.push(this.bank.buffer(key).catch(() => undefined));
+    }
+    await Promise.all(pending);
+  }
+
+  private take(voice: string): Sample | undefined {
+    const key = selected(voice);
+    return key ? this.bank.peek(key) : undefined;
   }
 
   play(sound: StrikeSound): void {
@@ -136,13 +152,17 @@ export class StrikeSounds {
   }
 
   /** One recording: how loud, how dull and how late, by how far off it is. */
-  private shot({ voice, far, pan, gain = 1, rate = 1, after = 0, gap = 0.05, exact }: StrikeSound): void {
+  private shot(
+    { voice, far, pan, gain = 1, rate = 1, after = 0, gap = 0.05, exact }: StrikeSound,
+    useTake = true,
+  ): void {
     const { audio } = this;
     if (this.live.size > MOST || this.tooSoon(voice, gap)) return;
     const line = soundOf(voice);
     const ids = takesOf(line);
-    const id = this.takes.next(voice, ids);
-    const sample = id ? this.bank.peek(id) : builtLoop(audio, voice);
+    const pick = useTake ? this.take(voice) : undefined;
+    const id = pick ? undefined : this.takes.next(voice, ids);
+    const sample = pick ?? (id ? this.bank.peek(id) : builtLoop(audio, voice));
     // A bad connection as one was called can have lost its sheet, or a gun's as it came into play.
     if (!sample && id?.startsWith('mastiff.')) this.fetchMastiff();
     else if (!sample && id && ofGun(id)) void this.bank.buffer(id).catch(() => undefined);
@@ -172,11 +192,31 @@ export class StrikeSounds {
     src.stop(when + long);
   }
 
-  /** The low boom and the roll of a blast, under what `layers` record of it. */
+  /** Keep the crack and debris on the same arrival clock as the selected blast. */
   private blast(voice: string, layers: readonly Layer[], far: number, pan: number, size: number): void {
     const { audio } = this;
     const when = audio.currentTime + far / SPEED;
-    const near = (size * gainOf(soundOf(voice).level)) / (1 + (far / 30) ** 1.5);
+    const core = this.take(voice);
+    const distance = 1 + (far / 30) ** 1.5;
+    if (core) {
+      const side = this.panner(pan * 0.35);
+      const level = gainOn(audio, effectGain(voice, core) / distance, side);
+      const src = link(audio.createBufferSource(), level);
+      src.buffer = core.buffer;
+      this.run(src, when, [level, side]);
+    } else this.rumble(when, pan, (size * gainOf(soundOf(voice).level)) / distance);
+    const range = far * 0.6 + (1 - size) * 8;
+    for (const [layer, rate, gain, after = 0] of layers) {
+      // The selected bomb and shell already carry the full body of the explosion.
+      const mix = core ? { gain: gain * 0.2, after: after + (far - range) / SPEED } : { gain, rate, after };
+      this.shot({ voice: layer, far: range, pan, ...mix, gap: 0 }, !!core);
+    }
+    if (far < DEAFENS) this.deafen(when, 1 - far / DEAFENS);
+  }
+
+  /** The slug and fallback blasts still use the original low boom and roll. */
+  private rumble(when: number, pan: number, near: number): void {
+    const { audio } = this;
     const low = this.panner(pan * 0.35);
     const boom = gainOn(audio, 0.0001, low);
     const tone = link(audio.createOscillator(), boom);
@@ -198,9 +238,6 @@ export class StrikeSounds {
     tail.frequency.exponentialRampToValueAtTime(260, when + 0.8);
     tail.frequency.exponentialRampToValueAtTime(90, when + 4);
     this.air(tail, when, 4.5, [tail, roll, wide]);
-    for (const [layer, rate, gain, after = 0] of layers)
-      this.shot({ voice: layer, far: far * 0.6 + (1 - size) * 8, pan, rate, gain, after, gap: 0 });
-    if (far < DEAFENS) this.deafen(when, 1 - far / DEAFENS);
   }
 
   /** Standing close dulls all the effects for a moment, by a filter that is there only while it does. */
@@ -242,7 +279,27 @@ export class StrikeSounds {
   private whistle(long: number, far: number, pan: number): void {
     const { audio } = this;
     const when = audio.currentTime;
-    const near = gainOf(soundOf('strike.whistle').level) / (1 + (far / 34) ** 1.5);
+    const distance = 1 + (far / 34) ** 1.5;
+    const sample = this.take('strike.whistle');
+    if (sample) {
+      // End on impact. A short warning joins the descent in progress instead of pitching it ever higher.
+      const duration = sample.buffer.duration;
+      const span = long > 0 ? long : duration;
+      const rate = Math.min(2.2, duration / span);
+      const side = this.panner(pan * 0.5);
+      const level = gainOn(audio, 0, side);
+      level.gain.setValueAtTime(0, when);
+      level.gain.linearRampToValueAtTime(
+        effectGain('strike.whistle', sample) / distance,
+        when + Math.min(0.01, span / 4),
+      );
+      const src = link(audio.createBufferSource(), level);
+      src.buffer = sample.buffer;
+      src.playbackRate.value = rate;
+      this.run(src, when, [level, side], Math.max(0, duration - span * rate));
+      return;
+    }
+    const near = gainOf(soundOf('strike.whistle').level) / distance;
     const swell = (most: number, peak: number, to: AudioNode) => {
       const made = gainOn(audio, 0.0001, to);
       made.gain.setValueAtTime(0.0001, when);
@@ -264,10 +321,11 @@ export class StrikeSounds {
   /** The Fletcher's own pass, started so its loudest moment meets the jet overhead, `over` seconds from now. */
   private flyby(over: number, far: number, pan: number): void {
     const { audio } = this;
-    const sample = this.bank.peek(soundOf('strike.flyby').recording ?? '');
+    const sample = this.take('strike.flyby') ?? this.bank.peek(soundOf('strike.flyby').recording ?? '');
     if (!sample) return;
     const now = audio.currentTime;
     const start = now + over - OVERHEAD;
+    if (now - start >= sample.buffer.duration) return;
     const side = this.panner(-pan * 0.55);
     side.pan.setValueAtTime(-pan * 0.55, now);
     side.pan.linearRampToValueAtTime(pan * 0.55, now + Math.max(0, over) + 1);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { sfxFixture } from './sfxFixture.ts';
 import { PanelSound } from './panelSound.ts';
 
 const settle = () => new Promise((done) => setTimeout(done, 0));
@@ -12,7 +13,7 @@ interface Source {
   start(): void;
 }
 
-function panel() {
+function panel(bank?: () => ArrayBuffer | Promise<ArrayBuffer>) {
   let now = 1000;
   const heard: { name: string; level: number }[] = [];
   const asked: string[] = [];
@@ -26,7 +27,7 @@ function panel() {
     close: () => Promise.resolve(),
     decodeAudioData: (bytes: ArrayBuffer) =>
       Promise.resolve({
-        name: asked[new Uint8Array(bytes)[0]!],
+        name: new Uint8Array(bytes)[0] === 42 ? 'selected' : asked[new Uint8Array(bytes)[0]!],
         length: 2400,
         sampleRate: 48000,
         numberOfChannels: 1,
@@ -46,7 +47,10 @@ function panel() {
   };
   const sound = new PanelSound(
     () => audio as unknown as AudioContext,
-    (name) => Promise.resolve(new Uint8Array([asked.push(name) - 1]).buffer),
+    (name) => {
+      const id = asked.push(name) - 1;
+      return Promise.resolve(name === 'sfx-01/bank' && bank ? bank() : Uint8Array.of(id).buffer);
+    },
     () => now,
   );
   const wait = (millis: number) => (now += millis);
@@ -58,7 +62,7 @@ test('a menu opening is heard over its own first focus, at the player’s volume
   sound.play('menu.open', 1);
   sound.play('menu.move', 1);
   await settle();
-  assert.deepEqual(asked, ['freesound/menu.open']);
+  assert.deepEqual(asked, ['sfx-01/bank', 'freesound/menu.open']);
   wait(500);
   sound.play('menu.move', 1);
   await settle();
@@ -69,7 +73,7 @@ test('a menu opening is heard over its own first focus, at the player’s volume
     ['menu.open', 'menu.move', 'menu.open'],
   );
   assert.ok(Math.abs(heard[2]!.level - heard[0]!.level / 2) < 1e-9);
-  assert.equal(asked.length, 2);
+  assert.deepEqual(asked, ['sfx-01/bank', 'freesound/menu.open', 'freesound/menu.move']);
   for (const source of sources) source.onended?.();
   assert.equal(suspended(), 1, 'it sleeps once the last has ended');
 });
@@ -82,4 +86,49 @@ test('a muted menu asks for nothing, and one that came too late stays silent', a
   wait(400);
   await settle();
   assert.deepEqual(heard, []);
+});
+
+test('the six panel cues play from one selection bank on the menu context', async () => {
+  const cues = ['menu.open', 'menu.move', 'menu.close', 'menu.wear', 'court.buy', 'court.refuse'] as const;
+  const { sound, heard, asked, wait } = panel(() => sfxFixture(...cues));
+  for (const cue of cues) {
+    sound.play(cue, 1);
+    await settle();
+    wait(500);
+  }
+  assert.deepEqual(asked, ['sfx-01/bank']);
+  assert.deepEqual(
+    heard.map(({ name }) => name),
+    cues.map(() => 'selected'),
+  );
+  assert.ok(heard.every(({ level }) => Number.isFinite(level) && level > 0));
+});
+
+test('a failed bank cools down without pinning the old menu sound for the session', async ({ mock }) => {
+  mock.timers.enable({ apis: ['Date'] });
+  let offline = true;
+  const { sound, heard, asked } = panel(() => (offline ? new ArrayBuffer(0) : sfxFixture('court.buy')));
+  sound.play('court.buy', 1);
+  await settle();
+  offline = false;
+  sound.play('court.buy', 1);
+  await settle();
+  mock.timers.tick(5100);
+  sound.play('court.buy', 1);
+  await settle();
+  assert.deepEqual(
+    heard.map(({ name }) => name),
+    ['freesound/court.buy', 'freesound/court.buy', 'selected'],
+  );
+  assert.deepEqual(asked, ['sfx-01/bank', 'freesound/court.buy', 'sfx-01/bank']);
+});
+
+test('a menu is heard while the bank still downloads', async () => {
+  const { sound, heard } = panel(() => new Promise(() => undefined));
+  sound.play('menu.open', 1);
+  await new Promise((done) => setTimeout(done, 20));
+  assert.deepEqual(
+    heard.map(({ name }) => name),
+    ['freesound/menu.open'],
+  );
 });

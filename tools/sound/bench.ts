@@ -1,6 +1,7 @@
 // The sound bench, opened in a browser by measure.ts: each moment of moments.ts played by the game's own score, or
 // the opening film's, on an offline clock, so it sounds and measures the same on any machine and as fast as it can.
 // The clock stops at each command and goes on once all the command asked for is fetched and decoded.
+import { sfxBytes } from '../../client/src/page/sfx.ts';
 import { AudioBank, fetchAudio, type LoadAudio } from '../../client/src/page/audioBank.ts';
 import { DialogueEffects } from '../../client/src/page/dialogueEffects.ts';
 import { A_END, A_START } from '../../client/src/page/openingClock.ts';
@@ -120,8 +121,10 @@ const decibels = (value: number) => Math.max(-120, Math.round(200 * Math.log10(v
 /** The loudest of each sample, of both sides, in dBFS. */
 function peakOf(pcm: AudioBuffer): number {
   let most = 0;
-  for (let side = 0; side < pcm.numberOfChannels; side++)
-    for (const value of pcm.getChannelData(side)) most = Math.max(most, Math.abs(value));
+  for (let side = 0; side < pcm.numberOfChannels; side++) {
+    const data = pcm.getChannelData(side);
+    for (let index = 0; index < data.length; index++) most = Math.max(most, Math.abs(data[index]!));
+  }
   return decibels(most);
 }
 /** The mean power of both sides from sample `from` to `to`, in dBFS. */
@@ -186,7 +189,7 @@ async function fit(name: string, bytes: string, set: Partial<Sound>) {
   (ART as Record<string, unknown>)[file] = ['', '', 0];
   const kept = { ...now };
   // The old recording's speed and takes go with it.
-  for (const gone of ['rate', 'takes']) delete (kept as Record<string, unknown>)[gone];
+  for (const gone of ['rate', 'takes', 'sfx']) delete (kept as Record<string, unknown>)[gone];
   // One the sheet gives no loudness is held to what plays now.
   const wanted = now.heard ?? (await alone(name)).found.heard;
   if (wanted < -100) throw Error(`${name} plays silence now, so nothing can be fitted to it`);
@@ -202,12 +205,16 @@ async function fit(name: string, bytes: string, set: Partial<Sound>) {
 /** How loud, long and quick a recording is by itself, a `take` of the recorders', a file of the art or `bytes` in base
  *  64: a recorder's sounds play at their own level under its voice, so an option is matched to the one it stands in
  *  for. */
-async function itself({ take, file, bytes }: { take?: Take; file?: ArtName; bytes?: string }) {
+async function itself({ take, file, bytes, sfx }: { take?: Take; file?: ArtName; bytes?: string; sfx?: string }) {
   const audio = clock(1);
   const pcm = take
     ? await new DialogueEffects(audio, audio.destination, new AudioBank(audio, load), load).clip(take)
     : await audio.decodeAudioData(
-        file ? await load(file) : Uint8Array.from(atob(bytes!), (letter) => letter.charCodeAt(0)).buffer,
+        sfx
+          ? await sfxBytes(load, sfx)
+          : file
+            ? await load(file)
+            : Uint8Array.from(atob(bytes!), (letter) => letter.charCodeAt(0)).buffer,
       );
   const side = new Float32Array(pcm.length + RATE);
   side.set(pcm.getChannelData(0));
@@ -218,22 +225,29 @@ async function itself({ take, file, bytes }: { take?: Take; file?: ArtName; byte
 let heard: AudioBuffer | null = null;
 
 /** Plays the moment `name`, or `effects`, each take of each effect alone, one after another, and measures it. */
-async function render(name: string) {
+async function render(name: string, from = 0, count = TAKES.length, keep = false) {
   if (name === 'effects') {
     const each: Record<string, { peak: number; loudest: number } & Heard> = {};
-    heard = new AudioBuffer({ numberOfChannels: 2, length: TAKES.length * EFFECT_SECONDS * RATE, sampleRate: RATE });
-    for (const [index, [key, effect, take]] of TAKES.entries()) {
+    const batch = TAKES.slice(from, from + count);
+    heard = keep
+      ? new AudioBuffer({ numberOfChannels: 2, length: batch.length * EFFECT_SECONDS * RATE, sampleRate: RATE })
+      : null;
+    let peak = -120;
+    for (const [index, [key, effect, take]] of batch.entries()) {
       const { pcm, found } = await instead(effect, onlyTake(effect, take), () => alone(effect));
       each[key] = { peak: peakOf(pcm), loudest: loudestOf(pcm), ...found };
-      for (let side = 0; side < 2; side++) heard.copyToChannel(pcm.getChannelData(side), side, index * pcm.length);
+      peak = Math.max(peak, each[key].peak);
+      if (heard)
+        for (let side = 0; side < 2; side++) heard.copyToChannel(pcm.getChannelData(side), side, index * pcm.length);
     }
-    return { peak: peakOf(heard), each };
+    return { peak, each };
   }
   const moment = MOMENTS[name];
   if (!moment) throw Error(`no moment ${name}`);
   const audio = clock(moment.seconds);
   const failed = moment.opening ? await opening(audio) : await scored(audio, saidIn(moment));
   heard = await audio.startRendering();
+  composed.clear();
   if (failed()) throw Error(`${name}: ${failed()}`);
   const curve = [...Array(moment.seconds).keys()].map((second) => rmsOf(heard!, second * RATE, (second + 1) * RATE));
   return { peak: peakOf(heard), rms: rmsOf(heard), curve };

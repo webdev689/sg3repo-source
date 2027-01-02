@@ -52,3 +52,15 @@ test('the blade follows the active kit after a swap, with the right clock per so
   assert.deepEqual(bodySound(says('bladeImpact'), paired).slice(2), ['bladeImpactSaturnian', undefined]);
   assert.equal(bodySound(says('bladeQuick'), { ...run, gun: 'Crimson' })[2], 'bladeQuickCrimson');
 });
+
+test('the Shrike warns and fires at its own position without changing a Flicker at the same time', () => {
+  const spot: Spot = [-4, 9];
+  for (const [name, voice, take] of [
+    ['shrikeCharge', 'flickerCharge', 'shrike.lock'],
+    ['shrikeFire', 'flickerFire', 'shrike.dive'],
+  ] as const) {
+    const event = { ...says(voice, spot), pan: -0.35 };
+    assert.deepEqual(bodySound({ ...event, name }, run), [name, -0.35, take, spot]);
+    assert.deepEqual(bodySound(event, run), [voice, -0.35, voice, spot]);
+  }
+});

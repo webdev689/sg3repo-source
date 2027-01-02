@@ -18,28 +18,18 @@ import { isSting, PlanetScore } from './planetScore.ts';
 import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
-import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
+import { gainOf, gunReport, MUSIC, ROOMS, selected, soundOf, soundsOn } from '../platform/soundSheet.ts';
 import { acoustics, roomSend } from './shiftAcoustics.ts';
 import { UtilitySound, utilityTake } from './utilitySound.ts';
 import { changeTo, entrance, type Dying } from './musicChange.ts';
-import { quickened } from './quickened.ts';
+import { eventTake } from './eventTake.ts';
 import { Contacts, floorPassed, interrupts, Reports, sameEncounter, Takes } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
 
-export interface ScoreState {
-  readonly target: string;
-  readonly current: string;
-  readonly location: string;
-  readonly decoded: number;
-  readonly volume: number;
-  readonly paused: boolean;
-  readonly context: string;
-  readonly layers: number;
-  readonly effects: number;
-  readonly error: string;
-}
+export type { ScoreState } from './scoreTables.ts';
+import type { ScoreState } from './scoreTables.ts';
 
 export class Score {
   private audio: ScoreAudio | null = null;
@@ -225,7 +215,7 @@ export class Score {
       if (this.bank && this.buses) this.lasting.follow(this.audio, this.bank, this.buses, []);
     }
     if (name !== 'triage' && name !== 'signal') this.rescue(null);
-    else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
+    else if (this.audio && this.bank) this.clips ??= rescueClips(this.audio, this.load, this.bank);
     this.arrival?.stop();
     if (name === 'title' || name === 'identity' || (name === 'signal' && !MUSIC[this.target]?.inside)) {
       this.tools?.stop();
@@ -249,9 +239,13 @@ export class Score {
     this.transition();
   }
   rescue(cue: RescueSound | null): void {
-    if (!this.audio || !this.buses || (cue && this.paused)) return;
+    if (!this.audio || !this.buses || !this.bank || (cue && this.paused)) return;
     if (cue)
-      this.rescueMix ??= new RescueMix(this.audio, this.buses, (this.clips ??= rescueClips(this.audio, this.load)));
+      this.rescueMix ??= new RescueMix(
+        this.audio,
+        this.buses,
+        (this.clips ??= rescueClips(this.audio, this.load, this.bank)),
+      );
     this.rescueMix?.follow(cue);
     if (!cue) this.rescueMix = null;
   }
@@ -351,12 +345,17 @@ export class Score {
     if (!film) {
       // The player's own reload stops for what they do next, and no reload does for what somebody else does.
       const stops = (effect: string, place?: Spot) =>
-        interrupts(name, effect) && !(armoryEvent(effect) && (place || spot));
+        interrupts(name, effect) &&
+        !(armoryEvent(effect) && (place || spot)) &&
+        !(effect === 'shrike.lock' && place && spot && (place[0] !== spot[0] || place[1] !== spot[1]));
       this.effects.cut(this.audio, (effect, { at }) => stops(effect, at), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
       for (const pending of this.last.keys()) if (pending !== clock && stops(pending)) this.last.delete(pending);
     }
-    if (isSting(name)) {
+    const choice = selected(name);
+    if (isSting(name) && choice && this.bank.peek(choice)) {
+      if (!spot) t = this.planets?.onBeat(t) ?? t;
+    } else if (isSting(name)) {
       // A mission's moment is told in its planet's own music, on the beat of it.
       const buffer = this.planets?.sting(name);
       const sample = { buffer: buffer!, gain, rate: 1, ...(spot && { at: spot }) };
@@ -388,29 +387,21 @@ export class Score {
     film?: FoundryReport,
   ): void {
     const { audio, bank } = this;
-    const { rate = 1, rank = 0, takes } = soundOf(sound);
-    const ids = takesOf(soundOf(sound));
-    const id = bank?.take(sound, this.takes.next(sound, ids), ids);
-    if (!audio || !bank || !id) return;
-    const from = (sample: Sample) => ({
-      ...sample,
-      buffer: armoryEvent(sound) ? quickened(audio, sample.buffer, pace) : sample.buffer,
-      rate: sample.rate * rate * (armoryEvent(sound) ? 1 : pace),
-      route: (sample.route ?? sample.gain) * gain * gainOf(takes?.[ids.indexOf(id)] ?? 0),
-      ...more,
-    });
-    const cached = bank.peek(id);
-    if (cached) return this.admit(sound, side, from(cached), t, film);
+    if (!audio || !bank) return;
+    const take = eventTake(audio, bank, this.takes, sound, pace, gain);
+    if (!take) return;
+    const from = (sample: Sample) => ({ ...take.play(sample), ...more });
+    if (take.cached) return this.admit(sound, side, from(take.cached), t, film);
     const ticket = this.generation;
     // No late bursts, interrupted calls, or effects from a skipped scene after a cold fetch.
-    void bank
-      .buffer(id)
+    void take
+      .read()
       .then((sample) => {
         if (!sample || ticket !== this.generation || this.paused) return;
         if (!(film ? film.current() && audio.state === 'running' : this.last.get(name) === t)) return;
         // A late charge would teach the wrong moment to dodge.
-        const flicker = name.startsWith('flicker');
-        const grace = rank >= 5 && !flicker ? 0.46 : 0.12;
+        const flicker = name.startsWith('flicker') || name.startsWith('shrike.');
+        const grace = (soundOf(sound).rank ?? 0) >= 5 && !flicker ? 0.46 : 0.12;
         if (audio.currentTime - t > grace) return;
         const when = Math.max(t, audio.currentTime + 0.002);
         this.admit(sound, side, flicker && when > t ? { ...from(sample), offset: when - t } : from(sample), when, film);
@@ -501,7 +492,8 @@ export class Score {
     const errors: string[] = [];
     const read = async (key: string) => {
       try {
-        const sample = await bank.buffer(key);
+        const sample = await (key === room ? bank.room(key) : bank.buffer(key));
+        if (!sample && key === room && ROOMS[room]?.told) return;
         if (!sample) throw Error('unmapped sound');
         return sample;
       } catch (error) {
@@ -516,13 +508,9 @@ export class Score {
     const { piece, level } = cue.standIn ? MUSIC[cue.standIn]! : cue;
     const lead =
       silence || planet || (cue.mood && this.planets?.making) || !piece ? Promise.resolve(undefined) : read(piece);
-    // The flight over Raum plays the open air the owner picked for it. Every other room keeps its v3 take.
-    const bed = ROOMS[room]?.told
-      ? Promise.resolve(undefined)
-      : read(name === 'survey' ? SURVEY_ROOM : 'orbit.room.' + room);
+    const bed = read(name === 'survey' ? SURVEY_ROOM : room);
     bank.ahead(name, this.current);
-    // Warm the calls at the breach, before the gallery. A failed prefetch can retry at the encounter.
-    if (cue.inside) void bank.buffer('orbit.flickerHurt').catch(() => undefined);
+    if (cue.inside) bank.ready(['flickerHurt']);
 
     // Let the room start independently if the base music is still decoding.
     const offline = 'startRendering' in audio;
@@ -537,7 +525,7 @@ export class Score {
       if (sample) {
         if (sample.partial) errors.push('Using fallback ambience for ' + room);
         const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
-        const roomLevel = (ROOMS[room]?.level ?? 0) + (cue.roomTrim ?? 0);
+        const roomLevel = ((sample.approved ? ROOMS[room]?.sfx : ROOMS[room]?.level) ?? 0) + (cue.roomTrim ?? 0);
         const was = this.room;
         this.room = blend(audio, was, sample, bus, gainOf(roomLevel), when, 1.08, 0);
         if (name === 'axis' && room === 'flats' && !(repairing && this.room === was)) axisWind(this.room, begin);
