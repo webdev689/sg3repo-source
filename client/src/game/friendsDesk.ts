@@ -3,6 +3,7 @@
 // player can answer it, then is shown once.
 import type { SocialLink, Ties } from '../net/socialLink.ts';
 import type { Choice, MenuSaid, Paused } from '../platform/messages.ts';
+import type { SocialRequest } from '../platform/playerNews.ts';
 import { canReadService, inCompany, type SocialPlayer, type SocialSnapshot, soloRoster } from '../platform/social.ts';
 import { accountsFailed } from './accountDesk.ts';
 import { pilotDisplays } from './pilotTraffic.ts';
@@ -67,17 +68,31 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
   };
 }
 
-/** What waits for the player's answer, in words, by who asks what. */
-const waitingOf = (ties: Ties | null): string[] => [
-  ...(ties?.board?.volunteers ?? []).map((name) => `${name} is interested in your Company`),
-  ...(ties?.invites ?? []).map((name) => `${name} invites you to their Company`),
-  ...(ties?.asking ?? []).map((name) => `${name} wants to be friends`),
-  ...(ties?.watch?.invites
-    ? ties.watch.contacts
-        .filter((pilot) => !pilot.muted && pilot.bond !== 'blocked' && (pilot.invited || pilot.bond === 'request'))
-        .map((pilot) => `${pilot.name} ${pilot.invited ? 'invites you to deploy' : 'wants to be friends'}`)
-    : []),
-];
+const requestWords = {
+  volunteer: 'is interested in your Company',
+  company: 'invites you to their Company',
+  friend: 'wants to be friends',
+  deploy: 'invites you to deploy',
+};
+
+/** Keep a friend request separate from a Company invitation from the same player. */
+function waitingOf(ties: Ties | null) {
+  const waiting = new Map<string, SocialRequest>();
+  if (!ties?.username) return waiting;
+  const add = (action: SocialRequest['action'], name: string, pilot?: string) => {
+    waiting.set(`${action}:${pilot ? 'ai:' + pilot : name}`, { action, name, ...(pilot && { pilot }) });
+  };
+  for (const name of ties.board?.volunteers ?? []) if (!ties.blocked.includes(name)) add('volunteer', name);
+  for (const name of ties.invites) if (!ties.blocked.includes(name)) add('company', name);
+  for (const name of ties.asking) if (!ties.blocked.includes(name)) add('friend', name);
+  if (ties.watch?.invites)
+    for (const pilot of ties.watch.contacts) {
+      if (pilot.muted || pilot.bond === 'blocked') continue;
+      if (pilot.invited) add('deploy', pilot.name, pilot.id);
+      else if (pilot.bond === 'request') add('friend', pilot.name, pilot.id);
+    }
+  return waiting;
+}
 
 export interface FriendsOut {
   menus(said: MenuSaid): void;
@@ -95,7 +110,9 @@ export class FriendsDesk {
   private last = '';
   private displays: SocialSnapshot['pilotDisplays'];
   private ties: Ties | null = null;
-  private news: string[] = [];
+  private waiting = new Map<string, SocialRequest>();
+  private readonly news = new Map<string, SocialRequest>();
+  private readonly announced = new Set<string>();
   private open = false;
   private finder = false;
   private inspecting = '';
@@ -114,6 +131,7 @@ export class FriendsDesk {
     if (!browse) this.link.read();
     this.place = menu.social ?? soloRoster(menu.alias, 'mission', 'The Hollow Orbit');
     this.last = '';
+    this.announced.clear();
     this.out.menus({ kind: 'news', text: '' });
     return { ...menu, social: this.fresh()! };
   }
@@ -133,22 +151,40 @@ export class FriendsDesk {
       this.open,
     );
     if (this.link.ties !== this.ties) {
-      const before = waitingOf(this.ties);
+      const same = this.ties?.username === this.link.ties?.username;
       this.ties = this.link.ties;
       const now = waitingOf(this.ties);
-      this.news = [...this.news, ...now.filter((each) => !before.includes(each))].filter((each) => now.includes(each));
+      let withdrawn = false;
+      for (const key of this.waiting.keys()) {
+        if (same && now.has(key)) continue;
+        this.news.delete(key);
+        if (this.announced.delete(key)) withdrawn = true;
+      }
+      if (withdrawn)
+        this.out.menus({
+          kind: 'amendNews',
+          slot: 'social',
+          player: same && now.size ? { kind: 'social', requests: [...now.values()] } : null,
+        });
+      for (const [key, request] of now) if (!same || !this.waiting.has(key)) this.news.set(key, request);
+      this.waiting = now;
       this.last = '';
     }
     if (menu === 'open') {
-      this.news = [];
+      this.news.clear();
       if (court) this.place = court;
       const social = this.fresh();
       if (social) this.out.menus({ kind: 'roster', social });
-    } else if (menu === 'can' && this.news.length > 0) {
-      const [first] = this.news;
-      const said = this.news.length === 1 ? first : `${this.news.length} commanders wait for your answer`;
-      this.out.menus({ kind: 'news', text: `${said}: pause and open Social.` });
-      this.news = [];
+    } else if (menu === 'can' && this.news.size > 0) {
+      const requests = [...this.news.values()];
+      const first = requests[0]!;
+      const said =
+        requests.length === 1
+          ? `${first.name} ${requestWords[first.action]}`
+          : `${requests.length} requests await your answer`;
+      this.out.menus({ kind: 'news', text: `${said}: pause and open Social.`, player: { kind: 'social', requests } });
+      for (const key of this.news.keys()) this.announced.add(key);
+      this.news.clear();
     }
   }
 

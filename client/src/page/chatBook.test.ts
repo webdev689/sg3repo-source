@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ChatAsk, ChatState } from '../platform/chat.ts';
+import { pilotName } from '../platform/pilotGlyph.ts';
 import { ChatBook } from './chatBook.ts';
 import { chatRow } from './chatPanel.ts';
 
@@ -334,4 +335,22 @@ test('local radio controls use the active Company channel without consuming the 
   book.radio('report');
   assert.equal(asks.length, old);
   assert.ok(asks.every((ask) => !ask.text));
+});
+
+test('chat identifies only a verified pilot, independently of callsign and Union tag', () => {
+  const sender = { ...one, name: '[AI] Rae', pilot: 'p0', tag: 'BEAM' };
+  const row = chatRow(sender, court.self);
+  assert.ok(row.includes(pilotName('Rae [BEAM]')));
+  assert.match(row, /aria-label="Actions for Rae \[BEAM\]"/);
+  assert.doesNotMatch(row, /\[AI\]|ai:p0/);
+  for (const line of [two, { ...two, pilot: 'p003' }, { ...two, name: 'p3' }])
+    assert.doesNotMatch(chatRow(line, court.self), /<sg-pilot/);
+  const untrusted = chatRow({ ...sender, name: '<b>"Test"' }, court.self);
+  assert.ok(untrusted.includes(pilotName('&lt;b&gt;&quot;Test&quot; [BEAM]')));
+  assert.doesNotMatch(untrusted, /<b>/);
+  const { book } = start();
+  book.heard({ kind: 'chatAnswer', ask: 1, answer: { ...city, lines: [sender] } });
+  book.moderate(one.id, 'mute');
+  assert.deepEqual([...book.muted], [['ai:p0', 'Rae']]);
+  assert.doesNotMatch(book.room.message, /\[AI\]|ai:p0/);
 });

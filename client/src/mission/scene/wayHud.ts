@@ -15,7 +15,7 @@ export type { Place };
 
 export type Seen = { readonly p: Place & { readonly inRing?: boolean } };
 /** What to press, as `hint` takes it. */
-export type Prompt = [string, Pick<PromptLook, 'progress' | 'reading'>?];
+export type Prompt = [string, Pick<PromptLook, 'progress' | 'reading' | 'pilot'>?];
 
 export const far = ({ p }: Seen, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
 

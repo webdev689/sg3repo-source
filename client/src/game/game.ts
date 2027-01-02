@@ -246,9 +246,9 @@ export async function runGame(
     load: () => startField(device, layers, stamps, !!squad, director),
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin(), watch: () => social?.ties?.watch },
-    settled,
-    pending: (receipt) => settlement?.watch(slot(), receipt),
-    ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
+    ...{ settled, pending: (receipt) => settlement?.watch(slot(), receipt) },
+    company: () => company,
+    news: (text, player) => platform.menus({ kind: 'news', text, ...(player && { player }) }),
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',
     left: () => {

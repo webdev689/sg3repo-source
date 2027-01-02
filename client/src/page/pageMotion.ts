@@ -67,6 +67,16 @@ export function arrive(part: HTMLElement, page = false, resume?: Keyframe) {
   });
 }
 
+/** Slide through the top edge even when a safe inset or a stacked compass moves the card down. */
+export function slideNews(part: HTMLElement, clear?: () => void) {
+  stopMotion(part);
+  if (!motion(part)) return;
+  const edge = { translate: '0 calc(-100% - var(--news-top) - 1em)', opacity: 0 };
+  const rest = { translate: '0 0', opacity: 1 };
+  if (clear) play(part, [rest, edge], out, clear);
+  else play(part, [edge, rest], { duration: UI_ENTER * 1000, easing: ease });
+}
+
 /** A brief lift, then a snap back into the top edge. The notice owns its hard expiry even if playback stalls. */
 export function popAway(part: HTMLElement, clear: () => void) {
   stopMotion(part);

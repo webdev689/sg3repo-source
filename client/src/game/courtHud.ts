@@ -317,7 +317,7 @@ export function promptBounds(city: CityHud, w: number) {
   return { x: x * ratio, y: y * ratio, w: b * ratio, h: height * ratio };
 }
 
-export function actionPrompt(ctx: Ink, w: number, city: CityHud, mode: Mode, action: string) {
+export function actionPrompt(ctx: Ink, w: number, city: CityHud, mode: Mode, action: string, isPilot = false) {
   const key = mode.touch ? 'Tap' : mode.padMode ? 'A' : 'E';
   const bounds = promptBounds(city, w);
   const scale = (w * city.view.ratio) / city.view.width;
@@ -329,6 +329,7 @@ export function actionPrompt(ctx: Ink, w: number, city: CityHud, mode: Mode, act
     center: (bounds.x + bounds.w * 0.5) / scale,
     top: bounds.y / scale,
     touch: mode.touch,
+    ...(isPilot && { pilot: { part: 'action' as const } }),
   });
   ctx.restore();
 }

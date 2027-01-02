@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { UI_ENTER, UI_EXIT } from '../platform/uiMotion.ts';
 import { WORDS } from '../platform/words.ts';
-import { NEWS_MS, Notice, PROMOTION_MS, type PromotionCard } from './notice.ts';
+import { NEWS_MS, Notice, type PlayerCard, PROMOTION_MS, type PromotionCard } from './notice.ts';
 
 /** Just enough of a document for the notice: the one element it makes, its attributes, and what the page holds. */
 function pageForNotice() {
@@ -289,5 +289,229 @@ test('a broken card cannot pin the live region, and a background payout waits fo
   assert.equal(line.textContent, 'service');
   t.mock.timers.tick(PROMOTION_MS);
   assert.ok(!open());
+  assert.equal(line.textContent, '');
+});
+
+function invitation(name: string) {
+  return {
+    data: { kind: 'social', requests: [{ name, action: 'company' }] },
+    paint(line, data) {
+      if (data.kind === 'social') line.textContent = data.requests.map((ask) => ask.name).join(' ');
+    },
+  } satisfies PlayerCard;
+}
+
+function preparation(phase: 'planning' | 'locked' | 'ready', seconds: number | null = null) {
+  return {
+    data: {
+      kind: 'mission',
+      phase,
+      by: 'Harrow',
+      level: 3,
+      site: 'High Kite',
+      world: 'Kestrel',
+      mode: 'open',
+      hint: '',
+      seconds,
+    },
+    paint(line, data) {
+      if (data.kind === 'mission' && data.phase !== 'pads') line.textContent = data.phase + (data.seconds ?? '');
+    },
+  } satisfies PlayerCard;
+}
+
+test('player cards slide down from above the safe area and leave through the same edge without capturing input', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, clips, line, open, props } = timedScene();
+  notice.news('Invite', invitation('Rey'));
+  assert.equal(line.textContent, 'Rey');
+  assert.equal(open(), false);
+  assert.equal(line.style.pointerEvents, 'none');
+  assert.equal(clips[0]?.duration, UI_ENTER * 1000);
+  assert.match(String(clips[0]?.frames[0]?.translate), /-100% - var\(--news-top\)/);
+  assert.equal(props.get('--pr-duration'), NEWS_MS - UI_EXIT * 1000 + 'ms');
+  t.mock.timers.tick(NEWS_MS - UI_EXIT * 1000);
+  const exit = clips.at(-1)!;
+  assert.equal(exit.duration, UI_EXIT * 1000);
+  assert.deepEqual(exit.frames.at(-1), clips[0]?.frames[0]);
+  t.mock.timers.tick(UI_EXIT * 1000);
+  assert.equal(line.textContent, '');
+  notice.news('Other');
+  exit.onfinish?.();
+  assert.equal(line.textContent, 'Other');
+});
+
+test('one current call interrupts an invitation, loses stale plans and updates the clock without another entrance', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, clips, line, hidden } = timedScene();
+  notice.news('Invite', invitation('Cal'));
+  notice.news('Prep', preparation('planning'));
+  assert.equal(line.textContent, 'planning');
+  notice.show('rejoining');
+  notice.news('Locked', preparation('locked'));
+  hidden(true);
+  notice.news('Ready', preparation('ready', 30));
+  notice.amend('mission', preparation('ready', 24).data);
+  notice.clear('rejoining');
+  hidden(false);
+  assert.equal(line.textContent, 'ready24');
+  const count = clips.length;
+  t.mock.timers.tick(NEWS_MS + 1000);
+  notice.amend('mission', preparation('ready', 14).data);
+  assert.equal(line.textContent, 'ready14');
+  assert.equal(clips.length, count);
+  notice.amend('mission', null);
+  assert.equal(line.textContent, 'Cal');
+  notice.news('');
+  assert.equal(line.textContent, '');
+  notice.amend('mission', preparation('ready', 12).data);
+  assert.equal(line.textContent, '');
+});
+
+test('a withdrawal removes only the matching requests on screen or behind a promotion', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  const group = invitation('Rey');
+  group.data.requests.push({ name: 'Ada', action: 'company' });
+  notice.news('Invitations', group);
+  assert.equal(line.textContent, 'Rey Ada');
+  notice.amend('social', invitation('Ada').data);
+  assert.equal(line.textContent, 'Ada');
+  notice.promote([card('Commander level')]);
+  notice.amend('social', null);
+  notice.news('Prep', preparation('planning'));
+  assert.equal(line.textContent, 'Commander level');
+  t.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'planning');
+  notice.amend('mission', null);
+  assert.equal(line.textContent, '');
+});
+
+test('a covered HUD holds requests and clock changes while ordinary lines can still speak', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line, props } = timedScene();
+  notice.cover(true);
+  notice.area({ top: 105, start: 280, end: 680 });
+  notice.news('Planning', preparation('planning'));
+  t.mock.timers.tick(30_000);
+  assert.equal(line.textContent, '');
+  notice.news('System message');
+  assert.equal(line.textContent, 'System message');
+  t.mock.timers.tick(NEWS_MS + 1000);
+  notice.news('Ready', preparation('ready', 12));
+  notice.amend('mission', preparation('ready', 8).data);
+  notice.cover(false);
+  assert.equal(line.textContent, 'ready8');
+  assert.equal(props.get('--news-top'), '105px');
+  notice.cover(true);
+  assert.equal(line.textContent, '');
+  notice.amend('mission', null);
+  notice.cover(false);
+  assert.equal(line.textContent, '');
+});
+
+test('a card with unavailable artwork can still be read as ordinary news', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  notice.news('Read this', {
+    data: invitation('Ada').data,
+    paint() {
+      throw new Error('offline');
+    },
+  });
+  assert.equal(line.textContent, 'Read this');
+  notice.amend('social', null);
+  assert.equal(line.textContent, '');
+});
+
+test('a countdown preempts an ordinary line on uncover, even after a warning, then lets it finish', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  t.mock.method(performance, 'now', () => Date.now());
+  const { notice, line, clips } = timedScene();
+  notice.cover(true);
+  notice.news('System message');
+  t.mock.timers.tick(2000);
+  notice.news('Ready', preparation('ready', 12));
+  assert.equal(line.textContent, 'System message');
+  notice.show('rejoining');
+  notice.amend('mission', preparation('ready', 4).data);
+  notice.clear('rejoining');
+  assert.equal(line.textContent, 'System message');
+  notice.cover(false);
+  assert.equal(line.textContent, 'ready4');
+  notice.amend('mission', null);
+  assert.equal(line.textContent, 'System message');
+  t.mock.timers.tick(NEWS_MS - 2000);
+  clips.at(-1)?.onfinish?.();
+  assert.equal(line.textContent, '');
+});
+
+test('cancelling a live or queued countdown releases the following invitation on the normal deadline', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const covered of [false, true]) {
+    const { notice, line, props } = timedScene();
+    notice.cover(covered);
+    notice.news('Ready', preparation('ready', 30));
+    notice.news('Invite', invitation('Rey'));
+    notice.amend('mission', preparation('locked').data);
+    notice.cover(false);
+    assert.equal(line.textContent, 'locked');
+    assert.equal(props.get('--pr-duration'), NEWS_MS - UI_EXIT * 1000 + 'ms');
+    t.mock.timers.tick(NEWS_MS);
+    assert.equal(line.textContent, 'Rey');
+    notice.news('');
+  }
+});
+
+test('opening Social clears invitations but preserves the live Company clock behind the menu', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  notice.news('Invite', invitation('Rey'));
+  notice.news('Ready', preparation('ready', 30));
+  notice.news('');
+  notice.cover(true);
+  notice.news('');
+  notice.amend('mission', preparation('ready', 21).data);
+  assert.equal(line.textContent, '');
+  notice.cover(false);
+  assert.equal(line.textContent, 'ready21');
+  notice.amend('mission', null);
+  assert.equal(line.textContent, '');
+});
+
+test('withdrawing a friend request never removes a namesake or leaves the wrong badge', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  const human = { action: 'friend', name: 'Pike' } as const;
+  const pilot = { ...human, pilot: 'p7' };
+  notice.news('Requests', {
+    data: { kind: 'social', requests: [pilot, human] },
+    paint(place, news) {
+      if (news.kind === 'social') place.textContent = news.requests.map((row) => row.pilot ?? 'player').join(' ');
+    },
+  });
+  assert.equal(line.textContent, 'p7 player');
+  notice.amend('social', { kind: 'social', requests: [human] });
+  assert.equal(line.textContent, 'player');
+  notice.amend('social', { kind: 'social', requests: [pilot] });
+  assert.equal(line.textContent, '');
+});
+
+test('withdrawing one Union offer leaves the other active and queued offers intact', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { notice, line } = timedScene();
+  for (const tag of ['LAKE', 'TIDE', 'FIRE'])
+    notice.news(tag, {
+      data: { kind: 'union', tag },
+      paint(place, data) {
+        if (data.kind === 'union') place.textContent = data.tag;
+      },
+    });
+  assert.equal(line.textContent, 'LAKE');
+  notice.amend('union', null, 'TIDE');
+  assert.equal(line.textContent, 'LAKE');
+  notice.amend('union', null, 'LAKE');
+  assert.equal(line.textContent, 'FIRE');
+  notice.amend('union', null);
   assert.equal(line.textContent, '');
 });

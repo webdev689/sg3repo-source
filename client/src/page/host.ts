@@ -188,6 +188,7 @@ export class PageHost {
       case 'socialAnswer':
       case 'evidence':
       case 'crew':
+      case 'amendNews':
       case 'news':
       case 'account':
       case 'accountRefused':

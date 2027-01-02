@@ -81,7 +81,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   make friends, teach newcomers, fall out, and say on the radio what their Union is doing, as its own screen shows it.
   Their wins push a front a little each hour, and far less once a player has fought there ([[The War]]). Their careers
   are saved in pages, so a build older than the pages cannot be put back ([[Deploying]]).
-  Nothing a player reads says which commanders are AI ([[No Label Says Which Commanders Are AI]]). Not yet known: how
+  A small glyph beside a Watch commander's name is the only visible identifier
+  ([[No Label Says Which Commanders Are AI|Commander glyph]]). Further playtesting should establish how
   they talk, plan and fight over weeks of play, what they cost the live database with many players on, and how their
   panel feels on a real phone. Practice no longer moves their mood
   ([[Practice Never Moves an AI Commander's Mood]]).

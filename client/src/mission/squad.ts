@@ -1,5 +1,6 @@
 // The soldiers of the player's squad, by the places on the pads the rules give them.
 import type { Squadmate } from '../rules/squad.ts';
+import { isPilotId } from '../platform/pilotGlyph.ts';
 import { pairedAction, type CarryAction } from './recovery.ts';
 import type { Player, Run } from './run.ts';
 
@@ -8,6 +9,24 @@ type Body = Pick<Player, 'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'bob' | 'motion'>;
 
 export const mateAt = ({ squad }: Pick<Run, 'squad'>, slot: number): Squadmate | undefined =>
   squad?.mates.find((mate) => mate.slot === slot);
+
+/** A relief pad can change hands mid-flight. Both the nameplate and the radio follow its current occupant. */
+export function activePilot(company: Run['company'], { slot, seat, automated, away }: Squadmate) {
+  const pilot = company?.airRoster?.[slot];
+  if (!company || !pilot || !isPilotId(pilot.id)) return;
+  if (!pilot.reserve) return seat === undefined && !automated && !away ? pilot : undefined;
+  if (
+    seat !== undefined &&
+    seat !== company.seat &&
+    company.owners[slot] === seat &&
+    automated &&
+    away &&
+    !company.badges?.[seat]?.account &&
+    company.names[seat] === pilot.name
+  )
+    return pilot;
+  return;
+}
 
 /** Of the squadmates `who` holds true of, the nearest to a place on the ground: whose a sound from there is. */
 export function mateNear(

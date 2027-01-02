@@ -62,7 +62,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause h3{font-size:1.62em}
 #pause h4{font:1.06em/1.06 var(--title);letter-spacing:.05em;color:var(--gold)}
 #pause p{font:1.04em/1.42 var(--label);color:var(--muted)}
-#pause .pSymbol{height:1.38em;aspect-ratio:1;background:currentColor;mask:url(${artAt('pause/symbols')}) var(--at) / 600% 300% no-repeat}
+#pause .pSymbol,.playerNotice .pSymbol{height:1.38em;aspect-ratio:1;background:currentColor;mask:url(${artAt('pause/symbols')}) var(--at) / 600% 300% no-repeat}
 #pause .pGun{width:79%;aspect-ratio:16/7;background:url(${artAt('mission/menus/weapons')}) 0 var(--row) / 100% 1700% no-repeat}
 #pause header{height:4.14em;flex:none;display:flex;align-items:center;gap:1.25em;padding:0 var(--g);background:linear-gradient(90deg,#091421,#15253790 40%,#09141fe0);clip-path:polygon(var(--corner) 0,calc(100% - var(--corner)) 0,100% var(--corner),100% 100%,0 100%,0 var(--corner))}
 #pause header img{width:11em;max-height:75%;object-fit:contain}

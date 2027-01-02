@@ -1,3 +1,4 @@
+import { isPilotId, pilotName } from '../platform/pilotGlyph.ts';
 import { unionName } from '../platform/unionTags.ts';
 // Who goes down on the four pads: the player on the first, any of their crew on the others, picked from the
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
@@ -21,7 +22,7 @@ import {
   utilityCount,
   utilities,
 } from '../../../shared/crew/supplies.ts';
-import { nextRelief, toldOf } from '../../../shared/rooms/rally.ts';
+import { nextRelief, type Soldier, toldOf } from '../../../shared/rooms/rally.ts';
 import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
@@ -184,7 +185,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
 }
 interface Stood {
   /** The AI commander who sent them. */
-  readonly sender?: string;
+  readonly sender?: Soldier['relief'];
   readonly record: Starfarer | null;
   readonly pack?: CargoGrid;
   readonly name: string;
@@ -226,7 +227,7 @@ export function everyone(
       name,
       call,
       gun: gun ?? undefined,
-      ...(relief && { sender: relief.name }),
+      ...(relief && { sender: relief }),
       ...(tier !== undefined && { grade: { tier, rarity: lootTier(tier) } }),
     };
   });
@@ -267,7 +268,9 @@ export function squadPanel(
     const one = stood[pad],
       { nth, mate } = spot,
       chosen = !!muster && !mate && nth === pads.chosen,
-      label = one?.sender ? ` / ${text(unionName(one.sender))}` : whose(spot, shared),
+      sender = one?.sender,
+      name = sender && text(unionName(sender.name, sender.tag)),
+      label = name ? ` / ${isPilotId(sender?.id) ? pilotName(name) : name}` : whose(spot, shared),
       title = `<span>Pad </span>${pad + 1}${label}`;
     const pick =
       muster && !mate

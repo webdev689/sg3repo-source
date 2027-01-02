@@ -5,6 +5,7 @@ import { type Planned, type Rally, siteAt, type Told } from '../../../shared/roo
 import { warWith } from '../../../shared/war/warForTests.ts';
 import type { Lead, Watch } from '../../../shared/commanders.ts';
 import type { SquadLink } from '../net/squadLink.ts';
+import type { MissionNews } from '../platform/playerNews.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { leaveChart, startsAs } from './campaign.ts';
@@ -87,6 +88,8 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
 function aboard(leads: boolean, gathered = true) {
   const { shell } = shellAt('orbit');
   const seen = { watched: [] as unknown[], left: 0, news: [] as string[], line: null as unknown };
+  const changes: MenuSaid[] = [],
+    cards: MissionNews[] = [];
   const led: { watch?: Watch } = {};
   const stands = { where: 'vessel' as 'vessel' | 'city' | null, whose: 'harrow' };
   const chart = chartOf();
@@ -102,11 +105,18 @@ function aboard(leads: boolean, gathered = true) {
     },
   };
   const missions = new Expedition({
-    platform: { menus: () => undefined, sound: { score: () => undefined }, view: {} } as unknown as Platform,
+    platform: {
+      menus: (said: MenuSaid) => changes.push(said),
+      sound: { score: () => undefined },
+      view: {},
+    } as unknown as Platform,
     ...{ shell, guns: KIT.guns, squad: squad as unknown as SquadLink, load: () => Promise.reject(new Error('unused')) },
     ...{ file: () => null, options: () => ({ assist: false, story: false, steady: false }) },
     ...{ chart, line: (line) => void (seen.line = line), landed: () => undefined },
-    ...{ news: (words) => void seen.news.push(words) },
+    news: (words, player) => {
+      seen.news.push(words);
+      if (player) cards.push(player);
+    },
     ...{ where: () => stands.where, war: null },
     ...{ company: () => ({ gathered, leads, flies: stands.whose }), watch: () => led.watch },
     ...{ left: () => undefined, rejoin: () => undefined, aboard: () => true },
@@ -118,7 +128,7 @@ function aboard(leads: boolean, gathered = true) {
     chart.settle(site);
     (missions.briefing as unknown as { kept: Locked }).kept = { site, flight, squad: ['a'] } as unknown as Locked;
   };
-  return { missions, squad, seen, stands, chart, lock, shell, led };
+  return { missions, squad, seen, stands, chart, lock, shell, led, changes, cards };
 }
 const high: Planned = {
   ...{ at: 'kestrel/high-kite', kind: 'open', level: 4, drop: null, day: 1, won: 0, cause: null },
@@ -134,7 +144,7 @@ test('the pads are closed until whoever leads has locked a mission in, and say w
   lead.chart.landing = undefined;
   assert.equal(lead.missions.called, false, 'a landing site that is lost closes them again');
 
-  const { missions, squad } = aboard(false),
+  const { missions, squad, changes, cards } = aboard(false),
     commanders = [
       { name: 'Harrow', player: 1, leads: true, at: 'console' },
       { name: 'Quill', player: 2, leads: false, at: 'vessel' },
@@ -148,6 +158,20 @@ test('the pads are closed until whoever leads has locked a mission in, and say w
   };
   assert.deepEqual(says({ locked: false }), [false, 'PADS CLOSED', 'LEADER CHOOSING']);
   assert.deepEqual(says({ locked: true }), [true, 'TRANSMAT PAD', 'PREPARING']);
+  says({ locked: true, wait: 30 });
+  says({ locked: true, wait: 29 });
+  says({ locked: false, planned: null });
+  assert.deepEqual(
+    cards.map((card) => card.phase),
+    ['planning', 'locked', 'ready'],
+  );
+  assert.deepEqual(
+    changes.filter((item) => item.kind === 'amendNews'),
+    [
+      { kind: 'amendNews', slot: 'mission', player: { ...cards[2], seconds: 29 } },
+      { kind: 'amendNews', slot: 'mission', player: null },
+    ],
+  );
 });
 
 test('a mission locked in outlives a campaign made anew for the same commander, and none made for another', () => {
@@ -214,7 +238,7 @@ test('a Company is heard from aboard and from the city, and whoever leads says w
 });
 
 test('an AI whose party the player joined takes the vessel there, plans the mission and opens the pads', () => {
-  const { missions, squad, seen, led, shell, lock } = aboard(true, false);
+  const { missions, squad, seen, led, shell, lock, cards } = aboard(true, false);
   const profile = shell.run!.profile as { planet: string };
   profile.planet = 'Raum';
   const none = { flight: null, locked: false, squad: [], mark: null },
@@ -238,6 +262,7 @@ test('an AI whose party the player joined takes the vessel there, plans the miss
   shell.route = '';
   assert.deepEqual(passes(), [{ warp: 'Kestrel' }]);
   assert.deepEqual(seen.news, ['Pike set a course for Kestrel.']);
+  assert.equal(cards[0]?.phase === 'course' && cards[0].pilot, 'p7');
   assert.deepEqual(passes(), [], 'once');
   assert.deepEqual([seen.watched, missions.called], [['vessel', none], false], 'nobody lands from another planet');
   profile.planet = 'Kestrel';
@@ -271,6 +296,29 @@ test('an AI whose party the player joined takes the vessel there, plans the miss
   passes();
   assert.deepEqual(missions.briefing.tells(null), none);
   assert.equal(missions.called, false, 'dismissed, they plan no more');
+});
+
+test('a course announced before the room responds is withdrawn on dismissal or campaign change', () => {
+  for (const stop of [false, true]) {
+    const { missions, shell, led, changes, cards } = aboard(true, false);
+    (shell.run!.profile as { planet: string }).planet = 'Raum';
+    led.watch = {
+      party: [{ id: 'p7', name: 'Pike' }],
+      lead: { by: 'p7', at: high.at, kind: 'open', level: 1, made: 5, ready: false },
+    } as unknown as Watch;
+    missions.frame(true, 0, []);
+    assert.equal(cards[0]?.phase, 'course');
+    if (stop) missions.stop();
+    else {
+      delete led.watch;
+      missions.frame(true, 0, []);
+    }
+    missions.stop();
+    assert.deepEqual(
+      changes.filter((item) => item.kind === 'amendNews'),
+      [{ kind: 'amendNews', slot: 'mission', player: null }],
+    );
+  }
 });
 
 test('a player who hides the page while ready tells the room at once, as a hidden page has no more frames', () => {

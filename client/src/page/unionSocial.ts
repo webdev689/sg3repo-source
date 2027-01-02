@@ -242,7 +242,7 @@ function memberDetails(person: Person, union: Union) {
   const equipment = gear ? gear.join(' · ') || 'None' : 'Unavailable';
   return `<div class="uhStats uhMember" role="region" aria-label="${text(person.name)}">
   ${person.level === undefined ? '' : info('Level', metric(person.level))}
-  ${showcase(memberDisplay(person, union))}
+  ${showcase(memberDisplay(person, union), '', person.ai)}
   ${info('Union equipment', text(equipment), false)}</div>`;
 }
 
@@ -270,9 +270,9 @@ export function members(desk: Desk) {
  ${expanded ? memberDetails(person, own) : ''}
  ${
    expanded && me.rank === 'Leader' && id !== me.id
-     ? `<div class="uhActions">${rank === 'Member' ? desk.action('Promote', { type: 'promote', id }, 'Make ' + name + ' an officer?') : desk.action('Demote', { type: 'demote', id }, 'Return ' + name + ' to member rank?')}
- ${desk.action('Transfer command', { type: 'transfer', id }, 'Make ' + name + ' the new leader? You become an officer.')}
- ${desk.action('Remove', { type: 'remove', id }, 'Remove ' + name + ' from the Union?', false, 'danger')}</div>`
+     ? `<div class="uhActions">${rank === 'Member' ? desk.action('Promote', { type: 'promote', id }, ['Make ', id, ' an officer?']) : desk.action('Demote', { type: 'demote', id }, ['Return ', id, ' to member rank?'])}
+ ${desk.action('Transfer command', { type: 'transfer', id }, ['Make ', id, ' the new leader? You become an officer.'])}
+ ${desk.action('Remove', { type: 'remove', id }, ['Remove ', id, ' from the Union?'], false, 'danger')}</div>`
      : ''
  }</div>`;
    },

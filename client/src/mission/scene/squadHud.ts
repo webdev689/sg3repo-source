@@ -1,4 +1,5 @@
 import { unionSuffix } from '../../platform/unionTags.ts';
+import { drawPilotGlyph } from '../../platform/pilotGlyph.ts';
 import { fieldKeys } from '../../platform/keyBindings.ts';
 import { aboveHull } from '../../rules/vehicles.ts';
 // What the player is told of their squad on a mission: who is with them and how each is, the orders behind the
@@ -14,7 +15,7 @@ import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, clamp, type Signal } from '../arms/painter.ts';
 import { pairedAction, reviveSeconds } from '../recovery.ts';
 import type { Run } from '../run.ts';
-import { stance } from '../squad.ts';
+import { activePilot, mateAt, stance } from '../squad.ts';
 import { shotClearance } from './cameraClearance.ts';
 import { companyMembers, ctx, edge, g, near, prefs, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
@@ -63,16 +64,26 @@ type Mate = SquadState['mates'][number];
 const commander = ({ seat }: Mate) => seat !== undefined;
 
 const callsigns = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+// Keep only the current callsign per pad. Neither a clipped name nor its width carries any pilot identity.
+const compactNames = new Map<number, { name: string; short: string }>();
+const compactWidths = new Map<number, { words: string; width: number }>();
+
 /** What the player calls a soldier: another commander by their own name, and a crew's by theirs. */
-export const callOf = ({ squad, members, company }: Party, slot: number, compact = false) => {
-  const seat = squad?.mates.find((mate) => mate.slot === slot)?.seat,
-    name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
+export const callOf = (run: Party, slot: number, compact = false, mate = mateAt(run, slot)) => {
+  const { members, company } = run;
+  const seat = mate?.seat;
+  const pilot = mate && seat === undefined ? activePilot(company, mate) : undefined;
+  const name = seat === undefined ? pilot?.name : company?.names[seat];
   if (name) {
-    const known = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
+    const known = seat === undefined ? pilot?.tag : company?.tags?.[seat];
     const tag = known === undefined ? unionSuffix(name) : /^[A-Z]{4}$/u.test(known) ? ' [' + known + ']' : '';
-    if (tag && compact) {
+    if (tag && compact && name.length > 8) {
+      const cached = compactNames.get(slot);
+      if (cached?.name === name) return cached.short + tag;
       const letters = Array.from(callsigns.segment(name), (letter) => letter.segment);
-      if (letters.length > 8) return letters.slice(0, 7).join('') + '…' + tag;
+      const short = letters.length > 8 ? letters.slice(0, 7).join('') + '…' : name;
+      compactNames.set(slot, { name, short });
+      return short + tag;
     }
     return name + tag;
   }
@@ -90,13 +101,31 @@ function callsign(
   text: ReturnType<typeof fieldPen>['text'],
   to = false,
 ) {
-  const label = callOf(run, slot, true);
+  const mate = mateAt(run, slot);
+  const label = callOf(run, slot, true, mate);
   const prefix = to ? 'TO ' : '';
-  if (!/ \[[A-Z]{4}\]$/u.test(label)) return text(prefix + label.slice(0, to ? 8 : 11), x, y, color);
+  const ai = mate && activePilot(run.company, mate);
+  // Keep the icon clear of the health bar and the order shortcut, including on a tagged name.
+  if (!/ \[[A-Z]{4}\]$/u.test(label) && (!ai || label.length <= (to ? 4 : 9))) {
+    const shown = prefix + label.slice(0, to ? 8 : 11);
+    text(shown, x, y, color);
+    if (ai) drawPilotGlyph(ctx, x + shown.length * 6 + 1, y - 3, 12);
+    return;
+  }
   ctx.save();
   ctx.font = '10px Barlow, sans-serif';
   [ctx.textAlign, ctx.textBaseline, ctx.fillStyle] = ['left', 'alphabetic', color];
-  ctx.fillText(prefix + label, x, y + 7, to ? 60 : 69);
+  const width = (to ? 60 : 69) - (ai ? 14 : 0);
+  const words = prefix + label;
+  ctx.fillText(words, x, y + 7, width);
+  if (ai) {
+    let cached = compactWidths.get(slot);
+    if (cached?.words !== words) {
+      cached = { words, width: Math.ceil(ctx.measureText(words).width) };
+      compactWidths.set(slot, cached);
+    }
+    drawPilotGlyph(ctx, x + Math.min(width, cached.width) + 2, y - 3, 12);
+  }
   ctx.restore();
 }
 
@@ -232,7 +261,7 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         pointed = squad.pointed === slot && !squad.fall;
       bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
       // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
-      if (commander(mate) || run.company?.airRoster?.[slot]) mask(at.left + 1, y + 4, rank, tint);
+      if (commander(mate) || activePilot(run.company, mate)) mask(at.left + 1, y + 4, rank, tint);
       else box(at.left + 2, y + 3, 2, row - 7, tint);
       callsign(run, slot, at.left + 8, y + 4, pointed ? C.hot : C.ice, text);
       if (said?.slot === slot && run.t - said.born < says) {
@@ -343,22 +372,23 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;
     const distance = near(car?.x ?? p.x, car?.z ?? p.z);
     const opacity = clamp(1.25 - distance / 90, 0.45, 1);
-    const call = callOf(run, slot);
     // A commander can change soldiers in Last Stand. The seat follows control, not the owner of the pad.
     // An AI commander assigned to one player's squad has a pad and no seat.
-    const badge = seat === undefined ? company?.airRoster?.[slot] : company?.badges?.[seat];
+    const pilot = activePilot(company, mate);
+    const badge = seat === undefined ? pilot : (company?.badges?.[seat] ?? pilot);
     if (badge) {
       const point = car
         ? { x: car.x, y: aboveHull(car), z: car.z }
         : { x: p.x, y: ground + (fall ? 0.7 : 1.6), z: p.z };
       if (shotClearance(run, g.cam, point) < 0.9999) continue;
-      const name = seat === undefined ? company?.airRoster?.[slot]?.name : company?.names[seat];
-      const tag = seat === undefined ? company?.airRoster?.[slot]?.tag : company?.tags?.[seat];
+      const name = seat === undefined ? pilot?.name : company?.names[seat];
+      const tag = seat === undefined ? pilot?.tag : company?.tags?.[seat];
       people.push({
         person: {
           ...badge,
           id: seat === undefined ? 'pad-' + slot : 'seat-' + seat,
-          name: name ?? call,
+          name: name ?? callOf(run, slot, false, mate),
+          ...(pilot && { ai: true }),
           ...(tag !== undefined && { tag }),
           squad: true,
         },
@@ -371,6 +401,7 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       continue;
     }
     // Recruits and older room snapshots only have a callsign.
+    const call = callOf(run, slot, false, mate);
     // Clear of the compass and the clock under it, however near they stand.
     const stack = car ? 11 * (squad.mates.filter((other) => vehicleOf(run, other) === id).length - 1) : 0;
     const y = Math.max(head - (car ? 14 : 0), edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12) + stack) - above;
@@ -420,6 +451,17 @@ export const squadPins = (run: Party & Seen) =>
 
 const does = { revive: 'Revive', carry: 'Carry', lower: 'Set down' } as const;
 
+function rescuePrompt(
+  run: Party,
+  mate: Mate | undefined,
+  line: Prompt,
+  part: 'action' | 'detail' = 'action',
+  end?: number,
+): Prompt {
+  if (!mate || !activePilot(run.company, mate)) return line;
+  return [line[0], { ...line[1], pilot: { part, ...(end !== undefined && { end }) } }];
+}
+
 /** What use does for whoever lies in reach; or, for a fallen player, who is coming. */
 export function squadHint(run: Party, use: string, mode: InputMode = 'keys'): Prompt | undefined {
   // Somebody alone is only told of what the army beside them does for them.
@@ -431,24 +473,33 @@ export function squadHint(run: Party, use: string, mode: InputMode = 'keys'): Pr
     const helper = mates.find(({ slot }) => slot === fall.by),
       coming = mates.find(({ errand, fall: theirs }) => errand === squad.me && !theirs);
     if (helper && fall.state === 'revive')
-      return [callOf(run, helper.slot) + ' · Reviving you', { progress: clamp(fall.age / reviveSeconds) }];
-    if (helper) return [callOf(run, helper.slot) + ' · Carrying you'];
+      return rescuePrompt(run, helper, [
+        callOf(run, helper.slot) + ' · Reviving you',
+        { progress: clamp(fall.age / reviveSeconds) },
+      ]);
+    if (helper) return rescuePrompt(run, helper, [callOf(run, helper.slot) + ' · Carrying you']);
     if (fall.state === 'revive') return ['An ally is reviving you', { progress: clamp(fall.age / reviveSeconds) }];
-    const whose = coming ? callOf(run, coming.slot) : run.conquest?.medics.includes(squad.me) && 'An ally';
-    return [whose ? `You are down · ${whose} is coming` : 'You are down'];
+    if (coming) {
+      const whose = callOf(run, coming.slot);
+      return rescuePrompt(run, coming, [`You are down · ${whose} is coming`], 'detail', whose.length);
+    }
+    return [run.conquest?.medics.includes(squad.me) ? 'You are down · An ally is coming' : 'You are down'];
   }
   if (!aid) return;
   const patient = callOf(run, aid.slot);
-  const phase = mates.find(({ slot }) => slot === aid.slot)?.fall?.state;
-  if (phase === 'lift') return ['Lifting ' + patient];
-  if (phase === 'lower') return ['Setting down ' + patient];
+  const mate = mateAt(run, aid.slot);
+  const phase = mate?.fall?.state;
+  if (phase === 'lift') return rescuePrompt(run, mate, ['Lifting ' + patient]);
+  if (phase === 'lower') return rescuePrompt(run, mate, ['Setting down ' + patient]);
   if (aid.does === 'revive' && !aid.held) {
-    if (mode === 'touch') return [`${patient} · Hold Use to revive or tap Carry`];
+    if (mode === 'touch') return rescuePrompt(run, mate, [`${patient} · Hold Use to revive or tap Carry`]);
     const lift = mode === 'pad' ? 'LT + A' : 'RMB + ' + use;
-    return [`${use}   Hold to revive · ${patient}     ${lift}   Carry`];
+    return rescuePrompt(run, mate, [`${use}   Hold to revive · ${patient}     ${lift}   Carry`], 'detail');
   }
   const what = does[aid.does] + ' ' + patient;
-  return aid.seconds ? [`${use}   Hold · ${what}`, { progress: aid.held / aid.seconds }] : [`${use}   ${what}`];
+  return aid.seconds
+    ? rescuePrompt(run, mate, [`${use}   Hold · ${what}`, { progress: aid.held / aid.seconds }], 'detail')
+    : rescuePrompt(run, mate, [`${use}   ${what}`]);
 }
 
 /** Last Stand: the soldiers still standing, for the player to go on as one of them. */

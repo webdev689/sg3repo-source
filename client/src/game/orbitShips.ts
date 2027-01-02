@@ -29,10 +29,10 @@ type Point = readonly [number, number, number];
 
 // Preserve the tag separately for fitting a single name on a narrow HUD.
 // A ship carrying several commanders can represent several Unions.
-function companyLabel({ crew }: CrewedShip) {
+function companyLabel({ crew, pilot }: CrewedShip) {
   if (crew.length === 1) {
     const { name, tag } = crew[0]!;
-    return { name, ...(tag && { tag }) };
+    return { name, ...(tag && { tag }), ...(pilot && { ai: true }) };
   }
   return { name: crew.map(({ name, tag }) => (tag ? name + ' [' + tag + ']' : unionName(name))).join(', ') };
 }
@@ -227,7 +227,9 @@ export class OrbitShips {
       const far = Math.hypot(...way);
       // Behind all who stand on the deck. A name fades from 38 metres on, which is a vessel at 190.
       const near = (8 + far * 0.16) / far;
-      const label = convoy ? { name: convoy.label, ...(convoy.tag && { tag: convoy.tag }) } : companyLabel(ship!);
+      const label = convoy
+        ? { name: convoy.label, ...(convoy.tag && { tag: convoy.tag }), ...(convoy.ai && { ai: true }) }
+        : companyLabel(ship!);
       return {
         ...{
           id,

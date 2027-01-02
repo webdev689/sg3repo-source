@@ -67,6 +67,22 @@ test('a prompt keeps to its room, however long its line, with keys or with finge
   assert.ok(Math.abs((left + right) / 2 - look.center) <= 1);
 });
 
+test('a pilot glyph follows the rescue name within the fitted prompt, ahead of the remaining words', () => {
+  const line = 'You are down · Ash is coming';
+  const human = drawn(line);
+  const marked = drawn(line, { pilot: { part: 'detail', end: 3 } });
+  assert.deepEqual(human.words, ['You are down', 'Ash is coming']);
+  assert.deepEqual(marked.words, ['You are down', 'Ash', ' is coming']);
+  assert.ok(marked.fills.length > human.fills.length);
+  assert.ok(marked.right - marked.left > human.right - human.left);
+  const touch = drawn('Tap   Inspect Commander of the Twilight Watch', {
+    touch: true,
+    right: 410,
+    pilot: { part: 'action' },
+  });
+  assert.ok(touch.left >= look.left && touch.right <= 411);
+});
+
 test('the reading follows the words, and the rail fills by the progress', () => {
   const { words, fills } = drawn('Follow carrier · Copying', { reading: '45%', progress: 0.45 });
   assert.deepEqual(words, ['Follow carrier', 'Copying', '45%']);

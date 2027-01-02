@@ -409,7 +409,12 @@ export async function createHomecoming(
         motion.draw(ctx, 'caption', () => drawCaption(ctx, space, caption), 5);
       } else if (action && hud) {
         motion.draw(ctx, 'caption', null);
-        motion.draw(ctx, 'speak', () => actionPrompt(ctx, w, hud, mode, action.name), 4);
+        motion.draw(
+          ctx,
+          'speak',
+          () => actionPrompt(ctx, w, hud, mode, action.name, action.kind === 'inspect' && action.ai),
+          4,
+        );
       } else if (near && hud) {
         motion.draw(ctx, 'caption', null);
         motion.draw(ctx, 'speak', () => conversationPrompt(ctx, w, hud, mode, art, near, signal), 4);

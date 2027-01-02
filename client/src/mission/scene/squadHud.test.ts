@@ -287,29 +287,60 @@ test('squad names on the field and compact roster follow current Union membershi
   assert.equal(callOf(run, 1), 'Quill Rising');
 });
 
+test('rescue prompts mark the active pilot, keeping progress and removing the mark on a same-name handoff', () => {
+  const run = sent([], { aid: { does: 'revive', slot: 2, held: 0, seconds: 4 } });
+  const mate = run.squad!.mates[1]!;
+  const pilot = { id: 'p43', name: 'Ash', reserve: true };
+  Object.assign(run, {
+    company: { seat: 0, owners: [0, 0, 1, 0], names: ['Harrow', 'Ash'], airRoster: [null, null, pilot] },
+  });
+  Object.assign(mate, { seat: 1, away: true, automated: true });
+  assert.deepEqual(squadHint(run, 'E')?.[1], { pilot: { part: 'detail' } });
+  assert.deepEqual(squadHint(run, 'Use', 'touch')?.[1], { pilot: { part: 'action' } });
+  Object.assign(run.squad!.aid!, { held: 1 });
+  assert.deepEqual(squadHint(run, 'E')?.[1], { pilot: { part: 'detail' }, progress: 0.25 });
+  Object.assign(run.squad!, { fall: fall('down', null) });
+  Object.assign(mate, { errand: 0 });
+  assert.deepEqual(squadHint(run, 'E'), ['You are down · Ash is coming', { pilot: { part: 'detail', end: 3 } }]);
+  Object.assign(mate, { away: false, automated: false });
+  assert.deepEqual(squadHint(run, 'E'), ['You are down · Ash is coming']);
+  Object.assign(mate, { seat: undefined });
+  assert.equal(callOf(run, 2), 'Pad 3', 'a vacated reserve seat does not name the recruit');
+});
+
 test('the squad list marks every commander’s rank, an assigned AI’s too, and leaves a recruit the plain bar', () => {
   const run = sent();
   const company = {
     seat: 0,
     owners: [0, 1, 0, 0],
     names: ['Harrow', 'Ash'],
-    airRoster: [null, null, { id: 'p43' }, null],
+    airRoster: [null, null, { id: 'p43', name: 'Ash', reserve: false }, null],
   };
   Object.assign(run.squad!.mates[0]!, { seat: 1, away: true, automated: true });
   for (const mate of run.squad!.mates) Object.assign(mate, { order: 'follow', p: { ...mate.p, hp: 9, most: 9 } });
   Object.assign(run, { company, t: 1 });
   const at = squadLayout(edges, false, 3);
   const bars: number[] = [];
+  const marks: number[] = [];
+  const measured: string[] = [];
   const noop = () => undefined;
   const ctx = {
     ...{ save: noop, restore: noop, globalAlpha: 1 },
+    fillText: noop,
+    measureText(words: string) {
+      measured.push(words);
+      return { width: words.length * 6 };
+    },
     fillRect(x: number, y: number, w: number, h: number) {
       if (x === at.left + 2 && w === 2 && h === 8) bars.push((y - 3 - at.top) / 15);
+      if (x > at.left + 26 && x < at.left + 78 && y >= at.top && y < at.tab && w <= 12 && h <= 12)
+        marks.push(Math.floor((y - at.top) / 15));
     },
   };
   setFrame({ run, ctx, prefs: {}, screen: REF_SCREEN } as unknown as Frame);
   drawSquad({ glyphs: {} }, run, 'keys', false);
   assert.deepEqual(bars, [2]);
+  assert.deepEqual([...new Set(marks)], [1], 'only the pilot of the two named Ash gets the glyph');
   assert.deepEqual(
     run.squad!.mates.map((mate) => obeys(run.company, mate)),
     [false, false, true],
@@ -320,6 +351,13 @@ test('the squad list marks every commander’s rank, an assigned AI’s too, and
     ['10 M', '20 M', 'FOLLOW'],
   );
   assert.ok(commands(run));
+  const pilot = company.airRoster[2]!;
+  Object.assign(pilot, { name: 'Harrow Nine', tag: 'MINT' });
+  drawSquad({ glyphs: {} }, run, 'keys', false);
+  drawSquad({ glyphs: {} }, run, 'keys', false);
+  Object.assign(pilot, { tag: 'DAWN' });
+  drawSquad({ glyphs: {} }, run, 'keys', false);
+  assert.deepEqual(measured, ['Harrow … [MINT]', 'Harrow … [DAWN]']);
   let letters = '';
   const glyphs = new Proxy(
     {},

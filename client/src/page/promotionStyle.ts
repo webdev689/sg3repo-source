@@ -86,6 +86,37 @@ export const promotionStyle = `
  .prPerson strong{font-size:1.58em}
  .prRow[data-wide] .prPerson strong{font-size:1.35em}
 }
+/* Incoming calls sit under the walking compass. The live region never takes aim or a button press. */
+.playerNotice{
+ --space:calc(var(--news-end) - var(--news-start));
+}
+.playerNotice .prCard{
+ position:relative;left:clamp(calc(var(--news-start) - 50vw + 50%),0px,calc(var(--news-end) - 50vw - 50%));
+ width:min(29em,var(--space));font-size:clamp(12px,min(1.09vw,1.93dvh),22px);
+ --accent:var(--gold)
+}
+.playerNotice .prCard:is([data-kind=social],[data-kind=union],[data-kind=ready]){--accent:var(--ice)}
+.playerNotice .prHead{padding:.51em .96em .48em 1.12em;letter-spacing:.09em}
+.playerNotice .prHead b{font:.95em var(--label);letter-spacing:.075em;color:var(--text)}
+.playerNotice .prHead b[aria-hidden]{font:1.24em/1 var(--reading);color:var(--accent)}
+.playerNotice .prBody{padding:.56em .88em .61em 1em;grid-template-columns:4.25em minmax(0,1fr);gap:.82em}
+.playerNotice .prBadge{height:4.25em;color:var(--accent);background:var(--rings),var(--grain),radial-gradient(ellipse,#253f53,#091522)}
+.playerNotice .prBadge .pSymbol{height:60%;image-rendering:pixelated;filter:drop-shadow(0 .15em .09em #020812)}
+.playerNotice .prBadge .uhBadge{width:86%}
+.playerNotice .prBadge:after{content:'';position:absolute;inset:.25em;border:1px solid var(--accent);opacity:.63;
+ clip-path:polygon(0 0,21% 0,21% 21%,79% 21%,79% 0,100% 0,100% 21%,79% 21%,79% 79%,100% 79%,100% 100%,79% 100%,79% 79%,21% 79%,21% 100%,0 100%,0 79%,21% 79%,21% 21%,0 21%)}
+.playerNotice .prPerson strong{font-size:1.87em}
+.playerNotice .prRow[data-wide] strong{font-size:1.53em}
+.playerNotice .prPerson div{font-size:1em;text-transform:none}
+.playerNotice .prUnlock{padding:.39em 1em .43em}
+@media(max-height:500px),(max-width:680px){
+ .playerNotice .prCard{font-size:clamp(11px,1.64vw,12px);width:min(26em,var(--space))}
+ .playerNotice .prBody{grid-template-columns:3.25em minmax(0,1fr);gap:.68em;padding:.37em .68em .43em .8em}
+ .playerNotice .prBadge{height:3.25em}
+ .playerNotice .prHead,.playerNotice .prUnlock{padding:.32em .82em .36em}
+ .playerNotice .prPerson strong{font-size:1.55em}
+ .playerNotice .prRow[data-wide] strong{font-size:1.35em}
+}
 @keyframes prDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:no-preference){
  body:not([data-steady],[data-reduced-motion]) .prCard:before{width:100%;transform-origin:left center;
