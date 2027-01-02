@@ -85,6 +85,8 @@ export interface Frame {
   /** Sol Court has its own transfer into orbit, including the reveal. */
   courtArrival?: boolean;
   wrist?: Wrist;
+  /** The field grids own input while the room may still advance behind them. */
+  looting?: boolean;
   orbitalsOpen?: boolean;
   /** Whether the squad's orders are held open. */
   ordersOpen?: boolean;

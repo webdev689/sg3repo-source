@@ -2,6 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { quickCargo } from '../../../shared/fieldCargo.ts';
 import type { CargoSlot } from '../../../shared/cargo.ts';
+import type { Start } from '../../../shared/rooms/rally.ts';
+import type { SharedMission } from '../rules/company.ts';
+import type { MissionInput } from '../rules/input.ts';
+import { together } from './sharedPlay.ts';
 import { controls, hear } from './controls.ts';
 import { missionHint } from '../mission/scene/missionHud.ts';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
@@ -56,6 +60,51 @@ test('a finished search opens both grids, forwards changes and closes on resume'
   assert.equal(cargoView({ ...run, dead: true }), undefined);
 });
 
+test('a search redraws the field on room ticks or pack changes without unpausing either kind of mission', () => {
+  for (const names of [['Pilot'], ['Pilot', 'Rook']]) {
+    const { shell, figures } = shellAt('operation', { context: 'deployment' });
+    const start = { names, soldiers: [], planned: { level: 1 } } as unknown as Start;
+    const sent: MissionInput[] = [];
+    let record = state(1);
+    const play = together(
+      { lands() {}, tick: (input) => void sent.push(input) },
+      { state: () => record } as SharedMission,
+      start,
+      0,
+      null,
+    );
+    const enter = () => shell.stepped({ ...play.state(), context: 'deployment', company: play.company! }, []);
+    enter();
+    const scene = shell.looting;
+    assert.ok(scene);
+    assert.equal(scene.changed(shell.run!), true);
+    assert.deepEqual(figures, []);
+    play.tick(shell.take());
+    enter();
+    assert.equal(shell.playable(), false);
+    assert.equal(scene.changed(shell.run!), false);
+    play.tick({ fire: true, interact: true });
+    assert.equal(sent.length, names.length === 1 ? 0 : 2);
+    assert.ok(sent.every((input) => !input.fire && !input.interact));
+    if (sent.length) record = state(1, false, 3.1);
+    enter();
+    assert.equal(scene.changed(shell.run!), names.length > 1);
+    record = state(2, false, record.t, false);
+    enter();
+    assert.equal(shell.looting, scene);
+    assert.equal(scene.changed(shell.run!), true);
+    assert.equal(scene.changed(shell.run!), false);
+    shell.choose({ kind: 'resume' });
+    assert.equal(shell.looting, undefined);
+    play.tick(shell.take());
+    enter();
+    assert.equal(shell.playable(), true);
+    shell.togglePause();
+    assert.equal(shell.looting, undefined);
+    assert.equal(figures.length, 1);
+  }
+});
+
 test('a commander losing control during a search cannot keep issuing orders from a stale pack', () => {
   const { shell, said, clear } = shellAt('operation', { context: 'deployment' });
   shell.stepped(state(1), []);
@@ -63,6 +112,7 @@ test('a commander losing control during a search cannot keep issuing orders from
   clear();
   shell.stepped({ ...state(1, true), dead: true }, []);
   assert.equal(shell.route, '');
+  assert.equal(shell.looting, undefined);
   assert.ok(said.some((message) => message.kind === 'menu' && message.menu === null));
   shell.choose({ kind: 'cargo', command: 32768 });
   assert.deepEqual(shell.take().acts, ['pause']);
@@ -80,6 +130,7 @@ test('being downed while searching retires the open source before another order 
   assert.equal(cargoView(down), undefined);
   shell.stepped(down, []);
   assert.equal(shell.route, '');
+  assert.equal(shell.looting, undefined);
   shell.choose({ kind: 'cargo', command: 32768 });
   assert.deepEqual(shell.take().acts, ['pause']);
 });
@@ -277,6 +328,7 @@ test('a real reopen is distinct from a stale snapshot, changing revision or walk
   }
   const reopened = state(4, false, 3.3);
   shell.stepped({ ...reopened, hold: { ...reopened.hold!, cargo: { ...reopened.hold!.cargo!, opened: 2 } } }, []);
+  assert.equal(shell.looting?.changed(shell.run!), true);
   assert.deepEqual(shell.take().acts, ['pause']);
 });
 

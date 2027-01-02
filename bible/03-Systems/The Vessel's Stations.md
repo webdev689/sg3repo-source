@@ -89,9 +89,10 @@ the other players in the room. The watch changes neither the roster nor the shar
   issue and offers the armory and records ([[The Crew Console Shows Each Starfarer's Gear in One Place]]).
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- **Vessel storage** shows the vessel and the selected Starfarer's pack at the same cell size as the field
-  inventory. Larger holds scroll. Drag a weapon to its slot or select it and use Equip. Open Utility or Throw
-  to change the standard issue. **Stack all** combines compatible partial stacks separately in each hold.
+- **Vessel storage** shows the vessel and the selected Starfarer's pack at the same cell size. In the field,
+  both grids scale together. Larger holds scroll. Drag a weapon to its slot or select it and use Equip.
+  Open Utility or Throw to change the standard issue. **Stack all** combines compatible partial stacks
+  separately in each hold.
   **Stow unlocked** sends unlocked loose items from this pack to the vessel. It leaves locked items, equipped
   gear and every other pack alone. Both actions use the same revision check as moving a single item.
   Storage opens on a movable item when one is available. From Armory it follows the chosen weapon.

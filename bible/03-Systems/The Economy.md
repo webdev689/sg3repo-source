@@ -223,7 +223,10 @@ The Codex marks intact Alloy deposits within sensor range on the same floor with
 Hold Interact (E by default, A on a pad, Use on touch) to mine a silver-veined rock or search a weapon
 case or satchel. Each commander searches independently. Mining fractures the rock for that commander.
 
-When the search or mining finishes, the field inventory opens with the finds and pack side by side.
+After a search, the finds and pack open side by side near the bottom of the screen. The field stays
+visible above the grids. Alone, the mission pauses. In a Company, the mission continues and the
+return countdown stays visible when you leave the mission area. Close the grids to return to play.
+
 Drag a find into the pack or select it and choose **To pack**. Holding Interact longer leaves the items
 where they are. **Take what fits** packs shared resources first, then larger items, keeping the pack's
 layout. The room checks the current soldier, pack revision and reach. Excess stays at the source.

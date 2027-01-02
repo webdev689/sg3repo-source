@@ -78,6 +78,48 @@ function scene(s: Step, legacy = false, confirmed = false) {
   return { ctx, run, profile, g: {}, screen: REF_SCREEN, prefs: { steady: false } } as unknown as Frame;
 }
 
+test('loot leaves the field visible, clears the controls and keeps live damage and extraction warnings', () => {
+  for (const names of [['Pilot'], ['Pilot', 'Rook']]) {
+    const f = scene('operation');
+    const times: number[] = [];
+    const g = { cam: { yaw: 0 } };
+    const field = { draw: (_eye: unknown, t: number) => times.push(t) };
+    const run = {
+      ...f.run,
+      paused: true,
+      p: { ...f.run.p, x: 0, z: 0, y: 1.6, hp: 15, inRing: false },
+      company: { names },
+      hold: { exit: { phase: 'closing', clock: 5, span: 10 } },
+      returnToArea: { left: 2, span: 8, bearing: 0 },
+      host: [],
+      fx: [],
+      aim: 0,
+      shake: 0,
+      hurt: 1,
+      incoming: [{ born: 18, loss: 22, bearing: 0 }],
+    };
+    const frame = {
+      ...f,
+      g,
+      field,
+      run,
+      looting: true,
+      touchMode: true,
+      touches: new Map(),
+      ctx: { ...ctx, arc: blank, rotate: blank },
+    } as unknown as Frame;
+    const shown = paint(frame);
+    assert.deepEqual(times, [18]);
+    assert.equal(shown.screenHidden, false);
+    assert.equal(shown.cursor, 'default');
+    assert.ok(labels.includes('TRANSMAT LEAVES'));
+    assert.ok(labels.includes('Return to mission area'));
+    assert.equal(labels.includes('LOW HP'), names.length > 1);
+    assert.equal(labels.includes('−22 HP'), names.length > 1);
+    assert.ok(!labels.some((text) => /USE|FIRE|JUMP|ORBITAL|PAUSE|SEARCH/.test(text)));
+  }
+});
+
 test('the command channel hides both identity and portrait until confirmation, preserving legacy files', () => {
   Object.assign(Crew, {
     commander: 'Venn',

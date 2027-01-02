@@ -362,8 +362,7 @@ export async function runGame(
         const elapsed = last === null ? 0 : Math.max((now - last) / 1000, 0);
         const seconds = Math.min(elapsed, FRAME_MOST_S);
         last = now;
-        // Pausing from the wrist or quick tab must clear it behind inventory,
-        // even though a paused room ordinarily keeps its last rendered frame.
+        // Clear the raised wrist or quick tab even when a paused room keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
         if (accounts && started) shell.commanders.session(accounts.revision, false);
         const { events, requests } = hall.read(shell, now, home.active);
@@ -522,7 +521,7 @@ export async function runGame(
           home.draw(layers.world, layers.ctx, ARMORY, resized, profile);
           resized = false;
           showing = { screenHidden: false, bridgeHidden: true };
-        } else if ((painting || resized) && run && profile) {
+        } else if (run && profile && (shell.looting?.changed(run) || painting || resized)) {
           resized = false;
           const player = { ...run.p, ...boreLook(shell.facing() ?? run.p, run.kick) };
           const shown = paint({
@@ -533,6 +532,7 @@ export async function runGame(
             g: missions.mission?.pen ?? world,
             field: missions.mission?.field,
             wrist: shell.wrist,
+            looting: !!shell.looting,
             orbitalsOpen: shell.orbitalsOpen,
             ordersOpen: shell.orders.open,
             orbitalWrist,
@@ -552,7 +552,7 @@ export async function runGame(
           });
           if (shown.deckCamera)
             for (const station of [operations, crewConsole, relay, range]) station.lens(galaxy.lens(shown.deckCamera));
-          if (!shell.wrist.active && !shell.orbitalsOpen) {
+          if (!shell.wrist.active && !shell.orbitalsOpen && !shell.looting) {
             const { touchMode: touch, padMode } = shell;
             if (director && !shell.orders.open && !shell.paused)
               director.draw(missions.mission, run.sortie?.t, layers.ctx, screen, touch);

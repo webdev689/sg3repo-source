@@ -63,6 +63,7 @@ export interface CargoPanel {
   readonly materials?: number;
   readonly gearUsed?: number;
   readonly canTake?: boolean;
+  readonly controls?: string;
   readonly notice?: string;
   readonly training?: boolean;
   readonly book?: Catalog;
@@ -76,7 +77,7 @@ export function cargoHint(data: CargoPanel) {
     if (!source) return 'Find Alloy in the Codex. Mine silver-veined rocks and pack the ore.';
     if (!source.grid.items.length) return 'Source empty. Check your pack before leaving.';
     if (data.canTake === false) return 'No room. Make space in your pack first.';
-    return 'Select a find and choose To pack, or use Take what fits.';
+    return data.controls ?? 'Select a find and choose To pack, or use Take what fits.';
   }
   return data.kit
     ? 'Drag or select gear to equip. Worn and packed gear is at risk.'
@@ -130,7 +131,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
     .join('');
   const money = !mini && data.materials === undefined ? currencyRows(locker) : '';
   const count = packCount(grid);
-  return `<div class="cgBay"><div class="cgRail"><strong title="${text(locker.name)}">${text(locker.name)}</strong><small>${count}</small></div>${meter}
+  return `<div class="cgBay"><div class="cgRail"><strong title="${text(locker.name)}">${text(locker.name)}</strong><small data-used="${used}/${total}">${count}</small></div>${meter}
   <div class="cgScroll"><div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div>${money}</div>`;
 }
 

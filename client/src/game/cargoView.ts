@@ -1,5 +1,5 @@
 // Search completion opens the room's grids. Only an explicit grid action moves stock.
-import { samePack } from '../../../shared/fieldCargo.ts';
+import { type FieldCargo, samePack } from '../../../shared/fieldCargo.ts';
 import { supplyTier } from '../platform/supplyGrades.ts';
 import type { CargoView } from '../platform/messages.ts';
 import { openFind, oreState, parcel } from '../mission/findSource.ts';
@@ -11,6 +11,20 @@ import type { Shell } from './shell.ts';
 
 // A disconnected page can predict 1.5 seconds of play while waiting for the room.
 const SETTLES = 2;
+
+/** A search replaces the HUD once. Repaint behind it only when the room advances or a paused order changes stock. */
+export class LootScene {
+  private time: number | undefined;
+  private pack: FieldCargo | undefined;
+
+  changed(run: FieldRun) {
+    const next = missionOf(run)?.cargo;
+    const changed = this.time !== run.t || (next ? !samePack(next, this.pack) : !!this.pack);
+    this.time = run.t;
+    this.pack = next;
+    return changed;
+  }
+}
 
 export function issuedDevice({ utility, drone }: FieldRun) {
   const kind = utility?.item.kind;

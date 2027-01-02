@@ -43,7 +43,7 @@ import {
 } from './frame.ts';
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
-import { hud, returnWarning } from './hud.ts';
+import { hud, lootWarnings, returnWarning } from './hud.ts';
 import { orbitalLayout, orbitalSlots } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { missionOf } from './missionHud.ts';
@@ -314,6 +314,14 @@ export function paint(frame: Frame): Shown {
   if (field) shown.fieldCamera = c;
   rescuePaint();
   vignette(deck ? 0.52 : 0.61);
+  if (frame.looting && run.paused && missionOf(run) && !run.dead && !run.squad?.fall) {
+    // The world and immediate dangers stay visible. No weapon, interaction hints or touch controls under the grids.
+    lootWarnings();
+    rangeTicks();
+    fieldMotion.end();
+    shown.cursor = 'default';
+    return shown;
+  }
   if (vessel) {
     if (!fromSpace(vessel.film, vessel.u)) vesselPeople(c, vessel);
     if (stageOf(s).inPerson) fade(vesselFade(vessel.film, u));

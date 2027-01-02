@@ -16,7 +16,7 @@ import type { Gun, Step } from '../run.ts';
 import { handsFull } from '../squad.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
-import { damageFilm, damageNumbers, feedback } from './feedback.ts';
+import { damageFilm, damageNumbers, feedback, lootDamage } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
 import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
@@ -31,7 +31,7 @@ import { supportHud } from './supportHud.ts';
 import { calledNames } from './calledVehicles.ts';
 import { calledRide, hatchHint } from './calledHud.ts';
 import { landedNames } from './landed.ts';
-import { landedPrompt } from './supportCue.ts';
+import { landedPrompt, supportCue } from './supportCue.ts';
 import { callGuide, FieldGuide } from './fieldGuide.ts';
 import { Vault } from './vault.ts';
 import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
@@ -48,10 +48,13 @@ import { foesOf } from './conquestArmour.ts';
 import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
 import { missionHint, missionOf, missionPins, missionStrips } from './missionHud.ts';
+import { fieldLock } from './lockHud.ts';
+import { wayStrip } from './wayHud.ts';
 import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
 import { RETURN_LABEL, returnReading } from '../../platform/missionAccess.ts';
 import { projection, unitOrigin } from '../wrist.ts';
-import { strikeWarnings, strikeBottom } from './strikeHud.ts';
+import { strikeDanger, strikeWarnings, strikeBottom } from './strikeHud.ts';
+import { callSeconds } from './strikeCue.ts';
 import { fleetImpact } from './battleOrders.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -129,8 +132,45 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   returnWarning(false);
 }
 
+/** Even on a short landscape screen the top 46 logical pixels are clear of the grids. */
+export function lootWarnings() {
+  lootDamage();
+  strikeFlash();
+  // The card carries its own live return clock. Give a simultaneous blast the directional prompt.
+  const lane = { left: 76 + edge.l, right: 506 + edge.r, center: 291 + (edge.l + edge.r) / 2, top: edge.t + 6 };
+  const { target, danger, elapsed, remaining } = supportCue(run);
+  const strike =
+    strikeDanger() ??
+    (danger && target && elapsed !== null
+      ? { heading: atan2(run.p.x - target.x, target.z - run.p.z) - run.p.yaw, risk: { label: callSeconds(remaining) } }
+      : undefined);
+  if (strike) {
+    drawPrompt(
+      ctx,
+      'GET CLEAR',
+      {
+        ...lane,
+        touch: touchMode,
+        tone: red,
+        heading: strike.heading,
+        reading: strike.risk?.label ?? 'INCOMING',
+      },
+      'strike',
+    );
+  } else returnWarning(false, lane);
+
+  // Move the two regular compass rows (36 and 73) to the clear right corner.
+  ctx.save();
+  ctx.translate(254 + (edge.r - edge.l) / 2, 2 - 36);
+  const exit = missionOf(run)?.exit;
+  if (exit && (exit.phase === 'arriving' || exit.phase === 'closing')) wayStrip(run, exit, '');
+  ctx.translate(0, 20 - (73 - 36));
+  fieldLock();
+  ctx.restore();
+}
+
 /** Above the sights on foot and in every seat. Keep the warning below the wrist projection when it is raised. */
-export function returnWarning(wrist: boolean) {
+export function returnWarning(wrist: boolean, lane?: Pick<PromptLook, 'center' | 'left' | 'right' | 'top'>) {
   const clock = run.returnToArea;
   if (!clock || run.dead || run.p.hp <= 0) return;
   const { left, span, bearing } = clock;
@@ -148,6 +188,7 @@ export function returnWarning(wrist: boolean) {
       left: wrist ? x + projection.mapX : 222 + edge.l,
       right: wrist ? x + projection.divider - 24 : (touchMode ? 514 : 546) + edge.r,
       top: wrist ? Math.min(y + projection.bottom + 12, 432 + edge.b - 36) : top,
+      ...lane,
       touch: touchMode,
       size: 14,
       tone: urgent ? red : gold,

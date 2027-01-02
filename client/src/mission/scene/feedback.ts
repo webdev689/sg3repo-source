@@ -70,7 +70,18 @@ function inFight() {
 /** The flash slider affects the impact, never the standing warning. A called vehicle
  * has its own hull meter and its riders' health is unchanged by a hit. */
 export function damageFilm() {
-  if (!inFight()) return;
+  if (inFight()) shadeDamage();
+}
+
+/** In a live Company only the controls pause. Show hits without restoring sights or combat inputs. */
+export function lootDamage() {
+  if (!run.company || run.company.names.length < 2 || run.p.hp <= 0) return;
+  shadeDamage();
+  // The grids cover the sights. Keep the directional edge flash and put health in the clear corner.
+  healthReadout(injuries(run).loss, edge.l + 8, edge.t + 4);
+}
+
+function shadeDamage() {
   const critical = run.ride ? 0 : clamp(1 - run.p.hp / (fullHealth(run) * woundedFraction));
   const flash = prefs.damageFlash ?? 1;
   const amount = flash === 0 ? 0 : run.hurt;
@@ -153,23 +164,23 @@ function healthTop() {
   return y < 0 ? Math.ceil(y + reach) : Math.floor(y - reach - both);
 }
 
-function healthReadout(loss: number) {
+function healthReadout(loss: number, x = left, y?: number) {
   const low = !run.ride && !run.pursuit && (run.soldier?.low ?? run.p.hp < fullHealth(run) * woundedFraction);
   if (!low && !loss) return;
-  const top = healthTop();
+  const top = y ?? healthTop();
   if (low) {
-    cut(left, top, width, height, 3, ink, C.warn);
-    rect(left + 5, top + 8, 9, 3, C.warn);
-    rect(left + 8, top + 5, 3, 9, C.warn);
-    text('LOW HP', left + 18, top + 13, 10, C.ice, 'left', 'Space');
+    cut(x, top, width, height, 3, ink, C.warn);
+    rect(x + 5, top + 8, 9, 3, C.warn);
+    rect(x + 8, top + 5, 3, 9, C.warn);
+    text('LOW HP', x + 18, top + 13, 10, C.ice, 'left', 'Space');
   }
   if (loss > 0) {
     ctx.save();
     ctx.globalAlpha = clamp(run.hurt * 4);
-    const y = low ? top + stride : top;
-    cut(left, y, width, height, 3, '#240c14ef', ink);
-    rect(left, y + 3, 2, 13, hot);
-    text('−' + loss + (run.ride ? '%' : ' HP'), left + 30, y + 13, 11, C.ice, 'center');
+    const row = low ? top + stride : top;
+    cut(x, row, width, height, 3, '#240c14ef', ink);
+    rect(x, row + 3, 2, 13, hot);
+    text('−' + loss + (run.ride ? '%' : ' HP'), x + 30, row + 13, 11, C.ice, 'center');
     ctx.restore();
   }
 }
