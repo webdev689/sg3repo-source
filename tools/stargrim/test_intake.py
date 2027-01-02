@@ -166,6 +166,17 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual((self.output / key / "README.md").read_bytes(), b"guide")
         self.assertEqual((self.output / key / "index.json").read_bytes(), b"{}")
 
+    def test_sfx_01_uses_the_approved_volume_from_a_pinned_media_commit(self):
+        pack = intake.read_rows("packs.tsv", "key")["sfx-01"]
+        self.assertEqual(pack["volume"], "26")
+        self.assertEqual(pack["entry"], "Manifest.json")
+        volume = intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        for field in ("file", "bytes", "sha256"):
+            self.assertEqual(pack[field], volume[field])
+        source, parts = intake.SPLIT[pack["file"]]
+        self.assertRegex(source, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/sfx-01/$")
+        self.assertEqual(parts, 7)
+
     def test_a_split_pack_is_put_together_from_its_pinned_parts_and_shares_its_cache(self):
         for name, (source, parts) in intake.SPLIT.items():
             with self.subTest(name=name):

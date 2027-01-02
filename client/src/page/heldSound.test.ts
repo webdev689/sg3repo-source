@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { HeldSound } from '../platform/strikeSounds.ts';
-import { seamless } from './heldSound.ts';
+import { HeldSounds, seamless } from './heldSound.ts';
 import { Score } from './score.ts';
 import { axisWind, busOf, busOfHeld, SpeechFocus, wire, type Loop } from './scoreMixer.ts';
 import { AXIS, HEARD } from '../platform/introStage.ts';
@@ -148,4 +148,43 @@ test('a held sound starts once, follows what it is told, and ends when it is lef
   assert.ok(voice.stopTime);
   score.held([ring()]);
   assert.equal(voices.length, before + 2);
+});
+
+test('a held sound switches once to its own full loop and follows live speed without legacy pitch', () => {
+  const { audio, voices } = studio();
+  const buses = wire(audio, 1, 1);
+  const holding = new HeldSounds();
+  const old = { buffer: audio.createBuffer(1, 12_000, 48_000), gain: 1, rate: 1 };
+  const take = { ...old, buffer: audio.createBuffer(1, 12_000, 48_000), approved: true };
+  let ready = false;
+  const bank = { peek: (id: string) => (id === 'hum' ? old : id === 'sfx/ring.hold' && ready ? take : undefined) };
+  const follow = (rate: number) => holding.follow(audio, bank, buses, [ring({ rate })]);
+  follow(1);
+  const fallback = voices.at(-1)!;
+  assert.equal(fallback.playbackRate.targets.at(-1)![0], 1.5);
+  ready = true;
+  follow(1);
+  const selected = voices.at(-1)!;
+  assert.ok(fallback.stopTime);
+  assert.equal(selected.buffer, take.buffer);
+  assert.equal(selected.playbackRate.value, 1);
+  follow(1.2);
+  assert.equal(voices.at(-1), selected);
+  assert.equal(selected.playbackRate.targets.at(-1)![0], 1.2);
+  holding.follow(audio, bank, buses, []);
+  assert.ok(selected.stopTime);
+});
+
+test('the Axis blends the tails of its held one-shots without editing the original take', () => {
+  const { audio, voices } = studio();
+  const buses = wire(audio, 1, 1);
+  const holding = new HeldSounds();
+  const buffer = audio.createBuffer(1, 48_000, 48_000);
+  const take = { buffer, gain: 1, rate: 1, approved: true };
+  for (const voice of ['hullFlex', 'hatchDrag', 'axis.wave']) {
+    const bank = { peek: (key: string) => (key === 'sfx/' + voice ? take : undefined) };
+    holding.follow(audio, bank, buses, [ring({ voice, id: voice, bus: 'axis' })]);
+    assert.equal(voices.at(-1)!.buffer, seamless(audio, buffer));
+  }
+  assert.equal(buffer.length, 48_000);
 });

@@ -83,7 +83,7 @@ export const namesOf = (kind: Kind, name: string): readonly string[] => offerFor
 
 /** What of `line` a pick changes, so a save is known to be of the sound the game has now. */
 export const settingOf = (line: Line): string =>
-  ['recording', 'level', 'piece', 'plays', ...(line.takes ? ['takes'] : [])]
+  ['recording', 'level', 'piece', 'plays', ...(line.sfx !== undefined ? ['sfx'] : []), ...(line.takes ? ['takes'] : [])]
     .map((key) => JSON.stringify(line[key] ?? ''))
     .join(' ');
 
@@ -97,7 +97,7 @@ export function chosen(line: Line, option: Option | undefined, volume: number): 
   const next: Record<string, unknown> = { ...line };
   if (option) {
     // The old recording's speed, its takes, its slow start and its wait for a pick go with it.
-    if ('recording' in option.set) for (const gone of ['rate', 'takes', 'hits', 'waits']) delete next[gone];
+    if ('recording' in option.set) for (const gone of ['rate', 'takes', 'hits', 'waits', 'sfx']) delete next[gone];
     Object.assign(next, option.set);
     // Music that no longer plays has no level.
     if ('plays' in option.set) for (const gone of ['level', 'piece']) delete next[gone];
@@ -105,7 +105,7 @@ export function chosen(line: Line, option: Option | undefined, volume: number): 
   }
   // A volume set by ear is the owner's pick, so the sound waits for none.
   if (volume) delete next['waits'];
-  for (const level of ['level', 'heard'])
+  for (const level of ['level', 'heard', 'sfx'])
     if (typeof next[level] === 'number') next[level] = cents(next[level] + volume);
   return next as Line;
 }

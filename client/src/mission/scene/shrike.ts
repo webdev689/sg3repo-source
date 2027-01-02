@@ -4,6 +4,7 @@ import { facing, sideFrom } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
 import { scarred } from '../hostiles/blood.ts';
 import { shrikeFrame, shrikeLock as lock } from '../hostiles/shrikeArt.ts';
+import { shrikeBeats } from '../hostiles/shrikeFlight.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Went } from '../render/strikeLayer.ts';
 import type { Host } from '../run.ts';
@@ -25,7 +26,7 @@ function pose(e: Host, f: Flight): [Pose, number] {
   if (f.phase === 'death' || f.phase === 'fire' || f.phase === 'charge') return [f.phase, f.progress];
   if (f.phase === 'stun') return ['hurt', f.progress];
   if (e.hurt > 0) return ['hurt', clamp(1 - e.hurt / 0.16)];
-  const wingbeat = (e.t / 0.22 + e.id * 0.618) % 1;
+  const wingbeat = shrikeBeats(e.t, e.id) % 1;
   return [f.phase === 'cruise' ? 'fly' : 'idle', wingbeat];
 }
 

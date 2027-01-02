@@ -1,10 +1,13 @@
 // The three motors share one stereo take and one slot in the outdoor mix.
-// Only the existing Panther masters are used. Warm them on the way outside,
-// then follow the same room clock as the wheels, brakes and first three hits.
+// The approach take follows the wheels until each motor settles at idle.
+// Keep the brakes and first three hits on the room clock.
 import { brakeSeconds, pantherLine, pantherTail, siegeSpan } from '../platform/panthers.ts';
+import { selected } from '../platform/soundSheet.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 
 const RATE = 24_000;
+// Match the approach (-18.85 dBFS RMS) to the idle motor after its slot trim (-29.11 dBFS RMS).
+const MOVING_GAIN = 0.307;
 const start = pantherLine[0].start;
 const duration = pantherTail - start;
 const ramp = (t: number) => Math.min(1, Math.max(0, t));
@@ -46,8 +49,12 @@ export async function pantherSound(
       failed = true;
       return undefined;
     });
-  const [motor, tyre, skid, shift] = await Promise.all(['drive', 'tyres', 'skid', 'shift'].map(master));
-  if (!motor && !tyre) return;
+  const choice = selected('panthers');
+  const [moving, motor, tyre, skid, shift] = await Promise.all([
+    choice ? bank.buffer(choice).catch(() => undefined) : undefined,
+    ...['drive', 'tyres', 'skid', 'shift'].map(master),
+  ]);
+  if (!moving && !motor && !tyre) return;
   const [servo, steel, collapse, blast] = await Promise.all(['drill', 'hit.steel', 'collapse', 'blast'].map(master));
   const buffer = audio.createBuffer(2, Math.round(RATE * duration), RATE);
   const left = buffer.getChannelData(0);
@@ -62,6 +69,7 @@ export async function pantherSound(
     const entry = lane.x > 0 ? 0.69 : -0.69;
     const detune = [1, 0.956, 1.057][index]!;
     const engine = reader(motor, index * 0.28, true);
+    const passing = reader(moving, index * 0.28, true);
     const gravel = reader(tyre, 0.79 - index * 0.27, true);
     const roll = lane.stop - lane.start;
     const shiftAt = lane.start + 0.43 * roll;
@@ -83,7 +91,9 @@ export async function pantherSound(
       // Keep the initial engine audible above the flats before the radio
       // identifies it. Leave the close approach and stationary idle alone.
       const level = (0.36 + 0.64 * approach) * smooth((t - lane.start) / 0.5) * ramp((hit - t) / 0.027);
-      const exhaust = engine(rev * detune) * (0.57 + 1.13 * brake);
+      const idle = engine(rev * detune);
+      const motorTone = moving ? idle * (1 - brake) + passing(rev * detune) * MOVING_GAIN * brake : idle;
+      const exhaust = motorTone * (0.57 + 1.13 * brake);
       const road = gravel((0.49 + 0.38 * brake) * detune) * 0.59 * brake;
       low += (exhaust + road - low) * (0.17 + approach * 0.39);
       left[i] = left[i]! + low * level * Math.sqrt(1 - side);
@@ -113,5 +123,5 @@ export async function pantherSound(
     layer(collapse, hit + 0.015, 0.86, 0.93, 1.19);
     layer(blast, hit + 0.038, 0.79, 0.75, 1.21);
   }
-  return { buffer, rate: 1, gain: 1, partial: failed };
+  return { buffer, rate: 1, gain: 1, partial: failed, approved: !!moving };
 }

@@ -2,8 +2,8 @@
 // each tick which there are, how loud and how fast; each fades in where it is new, follows, and fades out once it is
 // left out, so none is ever left running.
 import type { HeldSound } from '../platform/strikeSounds.ts';
-import { soundOf } from '../platform/soundSheet.ts';
-import type { AudioBank, Sample } from './audioBank.ts';
+import { selected, soundOf } from '../platform/soundSheet.ts';
+import type { AudioBank } from './audioBank.ts';
 import { busOfHeld, gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
 import { effectGain } from './soundMeasure.ts';
 import { builtLoop } from './vehicleLoops.ts';
@@ -12,8 +12,11 @@ import { builtLoop } from './vehicleLoops.ts';
 const SEAM = 0.12;
 /** How fast each follows what it is told, seconds. */
 const FOLLOW = 0.06;
+// The Axis and pursuit sustain these one-shots. Blend their release into the next attack.
+const SUSTAINED = new Set(['hullFlex', 'hatchDrag', 'axis.wave']);
 
 interface Held extends Voice {
+  readonly buffer: AudioBuffer;
   readonly pan: AudioParam;
   readonly rate: AudioParam;
   readonly cut: BiquadFilterNode | null;
@@ -66,15 +69,25 @@ export class HeldSounds {
     }
     for (const { id, voice, gain, pan, rate, cut, bus } of sounds) {
       const { recording, rate: own = 1 } = soundOf(voice);
-      const sample = recording ? bank.peek(recording) : builtLoop(audio, voice);
+      const choice = selected(voice);
+      const sample =
+        (choice ? bank.peek(choice) : undefined) ?? (recording ? bank.peek(recording) : builtLoop(audio, voice));
       // One still loading joins as soon as it is ready.
       if (!sample) continue;
       const level = effectGain(voice, sample) * gain;
-      const held = this.playing.get(id) ?? this.start(audio, busOfHeld(buses, voice, bus), sample, pan, t, cut);
-      this.playing.set(id, held);
+      const speed = sample.rate * (sample.approved ? 1 : own) * rate;
+      let held = this.playing.get(id);
+      if (held?.buffer !== sample.buffer) {
+        // Crossfade a late take in once, without restarting it on every tick.
+        if (held) release(held, t, 2 * FOLLOW);
+        const pcm = sample.approved && !SUSTAINED.has(voice) ? sample.buffer : seamless(audio, sample.buffer);
+        held = this.start(audio, busOfHeld(buses, voice, bus), sample.buffer, pcm, pan, t, cut);
+        held.rate.value = speed;
+        this.playing.set(id, held);
+      }
       held.gain.gain.setTargetAtTime(level, t, FOLLOW);
       held.pan.setTargetAtTime(pan, t, FOLLOW);
-      held.rate.setTargetAtTime(sample.rate * own * rate, t, FOLLOW);
+      held.rate.setTargetAtTime(speed, t, FOLLOW);
       if (cut) held.cut?.frequency.setTargetAtTime(cut, t, FOLLOW);
     }
   }
@@ -82,7 +95,8 @@ export class HeldSounds {
   private start(
     audio: BaseAudioContext,
     bus: AudioNode,
-    sample: Sample,
+    buffer: AudioBuffer,
+    pcm: AudioBuffer,
     pan: number,
     t: number,
     top: number | undefined,
@@ -96,7 +110,7 @@ export class HeldSounds {
     const panner = link(audio.createStereoPanner(), gain);
     panner.pan.value = pan;
     const src = link(audio.createBufferSource(), panner);
-    src.buffer = seamless(audio, sample.buffer);
+    src.buffer = pcm;
     src.loop = true;
     src.onended = () => {
       src.disconnect();
@@ -105,6 +119,6 @@ export class HeldSounds {
       cut?.disconnect();
     };
     src.start(t);
-    return { src, gain, pan: panner.pan, rate: src.playbackRate, cut };
+    return { src, gain, buffer, pan: panner.pan, rate: src.playbackRate, cut };
   }
 }

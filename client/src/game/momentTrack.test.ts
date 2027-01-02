@@ -236,3 +236,24 @@ test('an airborne Shrike never adds ground strides or a duplicate skitter cry to
     assert.deepEqual(tick(i * 0.1, { host: [flyer] }), []);
   }
 });
+
+test('a flight calls once on a shared downstroke, only for the closest flying Shrike in reach', () => {
+  const tick = mission();
+  const wing = (t: number, phase = 'cruise', state: object = {}, more: object = {}) => {
+    const air = { t, shrike: { phase }, lift: 4, ...more };
+    return tick(t, { host: [foe('skitter', 1, -12, 0, air), foe('skitter', 2, 6, 0, air)], ...state });
+  };
+  // IDs 1 and 2 reach their sixth downstroke between 1 and 1.2 s.
+  assert.deepEqual(wing(1), []);
+  assert.deepEqual(wing(1.2), [['shrike.wing', 0.8, 0.5]]);
+  assert.deepEqual(wing(1.21), []);
+  assert.deepEqual(wing(1.35), []);
+  assert.deepEqual(wing(2.32), [], 'no backlog after a late frame');
+  assert.deepEqual(wing(2.52, 'charge'), [], 'leave the warning clear');
+  assert.deepEqual(wing(3.64), []);
+  assert.deepEqual(wing(3.84, 'stun'), []);
+  assert.deepEqual(wing(4.96), []);
+  assert.deepEqual(wing(5.16, 'cruise', {}, { hp: 0 }), []);
+  assert.deepEqual(wing(6.28), []);
+  assert.deepEqual(wing(6.48, 'cruise', {}, { x: 30 }), []);
+});

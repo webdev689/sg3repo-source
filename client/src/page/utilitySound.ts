@@ -2,6 +2,7 @@
 // including supply only after a confirmed refill. A cancelled action has no timed follow-ups here.
 import { fetchAudio, retryAudio, type LoadAudio } from './audioBank.ts';
 import { gainOn, link, release, type Buses, type Voice } from './scoreMixer.ts';
+import { localTakes } from './sfx.ts';
 import { effectGain } from './soundMeasure.ts';
 import type { ArtName } from '../platform/art.ts';
 import { soundOf } from '../platform/soundSheet.ts';
@@ -27,7 +28,7 @@ export class UtilitySound {
   private readonly audio: BaseAudioContext;
   private readonly bus: GainNode;
   private readonly load: LoadAudio;
-  private readonly cache = new Map<Take, Promise<AudioBuffer>>();
+  private readonly cache = localTakes();
   private readonly playing = new Set<Voice>();
   private generation = 0;
   private driving = false;
@@ -39,13 +40,9 @@ export class UtilitySound {
   }
 
   private take(name: Take) {
-    let task = this.cache.get(name);
-    if (!task) {
-      task = retryAudio(async () => this.audio.decodeAudioData(await this.load(fileOf(name))), true);
-      this.cache.set(name, task);
-      void task.catch(() => this.cache.delete(name));
-    }
-    return task;
+    return this.cache(this.audio, this.load, 'utility.' + name, () =>
+      retryAudio(async () => this.audio.decodeAudioData(await this.load(fileOf(name))), true),
+    );
   }
 
   async prepare(item: keyof typeof takes) {
@@ -68,13 +65,13 @@ export class UtilitySound {
     const when = this.audio.currentTime + 0.004;
     this.driving = name === 'start';
     try {
-      const buffer = await this.take(name);
+      const sample = await this.take(name);
       // The tool runs until it stops, so its sound joins however late it is.
       const stale = name !== 'start' && this.audio.currentTime - when > 0.12;
       if (ticket !== this.generation || stale) return;
-      const gain = effectGain('utility.' + name, { buffer, gain: 1 });
+      const gain = effectGain('utility.' + name, sample);
       const onset = Math.max(when, this.audio.currentTime + 0.002);
-      const volume = this.play(buffer, gain, onset, name === 'start');
+      const volume = this.play(sample.buffer, gain, onset, name === 'start');
       if (name === 'stop') {
         volume.setValueAtTime(0, onset);
         volume.linearRampToValueAtTime(gain, onset + 0.015);

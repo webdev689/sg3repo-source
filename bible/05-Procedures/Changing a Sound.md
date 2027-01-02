@@ -60,8 +60,8 @@ sounds and measures the same on any machine, in about two minutes for all of the
   29 s.
 - **effects**: each effect the rules send and each of the client's own moments, alone, 6 s each: but
   Fletcher's pass, which `siege` plays, and the menus' own (`page/panelSound.ts`). Of the blade, one
-  maker's. A sound of several takes is measured once for each. Each starts a second in:
-  before that the mixer is still rising to the player's levels, and a sound measures up to 5 dB low.
+  maker's. A sound of several takes is measured once for each, and one with an `sfx` level as its take in SFX 01. Each
+  starts a second in: before that the mixer is still rising to the player's levels, and a sound measures up to 5 dB low.
 
 It writes `tools/sound/figures.json`: each one's peak, its loudness and its loudness each second, and each effect's
 peak and loudest 50 ms, all in dBFS; and, given a folder, an MP3 of each. Of each effect it also writes what the ear
@@ -70,8 +70,9 @@ the seconds until it is within 6 dB of its loudest; and `lasts`, until it stays 
 figures.
 
 It needs Chromium with Playwright and `ffmpeg` on the machine, and the staged builds
-([[Checking the Stargrim Builds]]). The owner's Freesound picks are not in the builds: they are fetched from the art's
-Worker into the staged builds' `freesound/` folder, each checked against its hash in `art.ts`.
+([[Checking the Stargrim Builds]]), SFX 01's bank among them (`derived/sfx/bank.bin`). The owner's Freesound picks are
+not in the builds: they are fetched from the art's Worker into the staged builds' `freesound/` folder, each checked
+against its hash in `art.ts`.
 
 ## The check
 

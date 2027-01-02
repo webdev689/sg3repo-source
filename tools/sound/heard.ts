@@ -28,14 +28,25 @@ const HOP = HEARD_RATE / 100;
 const QUIET = -120;
 const round = (value: number, places: number) => Math.round(value * 10 ** places) / 10 ** places;
 
-/** `wave` through the filter `b0`, `b1`, `b2`, `a1`, `a2`. */
+/** Filter a private copy in place. Skip only leading silence and a tail whose power rounds to zero. */
 function filtered(wave: Float64Array, [now, one, two, ownOne, ownTwo]: (typeof FILTERS)[number]): Float64Array {
+  let start = 0;
+  let end = wave.length - 1;
+  while (start <= end && wave[start] === 0) start++;
+  while (end >= start && wave[end] === 0) end--;
   let [before, earlier, given, last] = [0, 0, 0, 0];
-  return wave.map((value) => {
+  for (let index = start; index < wave.length; index++) {
+    const value = wave[index]!;
     const out = now * value + one * before + two * earlier - ownOne * given - ownTwo * last;
-    [earlier, before, last, given] = [before, value, given, out];
-    return out;
-  });
+    earlier = before;
+    before = value;
+    last = given;
+    given = out;
+    wave[index] = out;
+    // Past the last input and its two delays, these stable filters only decay. Avoid subnormal arithmetic.
+    if (index > end + 2 && Math.abs(out) < 1e-200 && Math.abs(last) < 1e-200) break;
+  }
+  return wave;
 }
 
 /** Measures `sides`, at HEARD_RATE, from the second `asked` that the sound was asked for. */
@@ -44,7 +55,7 @@ export function heardOf(sides: readonly Float32Array[], asked = 0): Heard {
   // The power of each hundredth of a second, both sides together.
   const power = new Float64Array(Math.max(1, Math.floor(((sides[0]?.length ?? 0) - first) / HOP)));
   for (const side of sides) {
-    const wave = FILTERS.reduce(filtered, Float64Array.from(side));
+    const wave = FILTERS.reduce(filtered, new Float64Array(side));
     for (let part = 0; part < power.length; part++)
       for (let index = 0; index < HOP; index++) power[part]! += wave[first + part * HOP + index]! ** 2 / HOP;
   }

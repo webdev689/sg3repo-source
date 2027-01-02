@@ -114,3 +114,19 @@ test('a part that failed to load is asked for again, so one dropped request cann
   assert.equal(bank.peek('orbit.panthers'), whole);
   assert.equal(await bank.buffer('orbit.panthers'), whole);
 });
+
+test('the approved approach loops through the roll, hands off at idle and preserves the full siege clock', async () => {
+  const passing = pulse(48_000);
+  passing.buffer.getChannelData(0).fill(0.12);
+  const take = await pantherSound(audio, {
+    buffer: (id) => Promise.resolve(id === 'sfx/panthers' ? passing : undefined),
+  });
+  assert.ok(take?.approved);
+  assert.equal(take.buffer.length, seconds(pantherTail - first));
+  const left = take.buffer.getChannelData(0);
+  const right = take.buffer.getChannelData(1);
+  assert.equal(left[0], 0);
+  assert.ok(left[seconds(0.5)]! > right[seconds(0.5)]!);
+  assert.ok(left[seconds(5)]! > 0);
+  assert.ok(left.slice(seconds(9)).every((value) => value === 0));
+});

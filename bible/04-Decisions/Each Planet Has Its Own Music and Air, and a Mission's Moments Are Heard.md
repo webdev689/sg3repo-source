@@ -39,6 +39,9 @@ Each is in the game ([[The Planets' Music and Air]]), and the owner's to change.
 | The air follows the weather that is drawn, and has its own creatures | What is seen coming should be heard coming |
 | It shipped before the owner heard it | They asked for all of it done. [[A Sound Change Is Heard Before It Ships, and Its Loudness Is Measured]] would have it heard first, so a private page holds it to hear, and what they dislike is changed |
 
+The owner's picks for SFX 01 changed the row on each moment: a moment is now one recording, the same on every planet
+([[The Planets' Music and Air]]).
+
 Links: [[The Planets' Music and Air]], [[A Planet's Air Has No Static]], [[Operations]],
 [[The Game's Music Goes Back to the First Album]],
 [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]], [[Changing a Sound]]
