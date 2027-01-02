@@ -24,6 +24,19 @@ export function pauseContext(run: Location, mode: Mode = run): NonNullable<Pause
   return 'intro';
 }
 
+/** Choose once on entry. Emptying the container does not turn a search into the full pause menu. */
+export function fieldLoot(run: Paused): boolean {
+  return (
+    !!run.cargo?.source?.items.length &&
+    pauseContext(run) === 'deployment' &&
+    !run.terminal &&
+    !run.openSocial &&
+    !run.rescue &&
+    !run.focus &&
+    !run.inspectBuffs
+  );
+}
+
 /** Whether the debrief's film is over, which leaves the run paused on it until the player boards. */
 export function debriefed({ step, age }: { readonly step: string; readonly age: number }): boolean {
   const { screen, film = 0 } = stageOf(step);

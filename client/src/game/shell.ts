@@ -3,7 +3,7 @@ import { turnView } from './seatControls.ts';
 import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
 import { creationChoice, needsFoundry } from './foundry.ts';
-import { CargoDesk, cargoView } from './cargoView.ts';
+import { CargoDesk, cargoView, LootScene } from './cargoView.ts';
 import { CLOSE_CARGO } from '../../../shared/fieldCargo.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
@@ -20,7 +20,7 @@ import { handOf } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
-import { boardingFrom, debriefed, pauseContext } from '../platform/missionAccess.ts';
+import { boardingFrom, debriefed, fieldLoot, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Commanders } from '../platform/accountMessages.ts';
 import type { Choice, Menu, Prefs, RelayVisit, SkipLabel } from '../platform/messages.ts';
@@ -53,7 +53,8 @@ export class Shell {
       if (this.run?.rescue?.phase !== 'loss') this.tracks.effect(this.run, 'comm');
     },
   );
-  private readonly cargo = new CargoDesk();
+  private cargo = new CargoDesk();
+  looting: LootScene | undefined;
   readonly commanders: CommanderSelect;
   readonly refit = new Refit(this);
   route: Route | '' = '';
@@ -170,10 +171,11 @@ export class Shell {
     return taken;
   }
 
-  made(run: FieldRun, events: readonly MissionEvent[]): void {
+  made(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     this.resetInput();
     this.speech.stop();
     this.dialogue = new OrbitDialogue();
+    this.cargo = new CargoDesk();
     this.air.reset();
     this.music = new ThreatMusic();
     this.wrist.reset();
@@ -182,7 +184,7 @@ export class Shell {
     [this.look, this.edits] = [null, {}];
     if (!this.commanders.stays) this.closeMenu();
     this.commanders.made();
-    this.stepped(run, events);
+    this.stepped(run, events, behind);
     this.handBack();
   }
   stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
@@ -201,7 +203,7 @@ export class Shell {
     const extra = finished || behind ? null : this.air.read(run, !!field?.note || this.wrist.active || !!this.route);
     const said = extra ?? field;
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
-    if (cue && !run.dead && !run.paused) this.tracks.effect(this.run, cue);
+    if (cue && !run.dead && (!run.paused || this.looting?.live)) this.tracks.effect(this.run, cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
     const previous = this.run;
     this.run = { ...run, note: this.speech.caption(run, said?.note), ...(effects && { weaponEffects: effects }) };
@@ -211,11 +213,11 @@ export class Shell {
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
     if (this.route === 'paused') syncReturn(this.out, previous, run);
-    const lootStatus = this.cargo.follow(this, previous, behind);
-    if (lootStatus) this.run = { ...this.run, lootStatus };
-    this.tracks.follow(this.run, this.prefs.steady, events);
+    this.cargo.follow(this, previous, behind);
+    const played = { ...this.run, paused: run.paused && !this.looting?.live };
+    this.tracks.follow(played, this.prefs.steady, events);
     const hidden = behind || finished || this.route === 'complete' || (this.wrist.active && stageOf(run.step).play);
-    this.speech.follow(this.run, hidden);
+    this.speech.follow(played, hidden);
     if (said?.say && !this.route) this.announce(said.say);
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */
@@ -247,8 +249,7 @@ export class Shell {
     for (const event of events) if (event.kind === 'lock') this.locked = event.held;
     if (screen && this.locked) this.release();
   }
-  /** A screen or a film ended over play, or over a walk the caller vouches for: the mouse is the view's again, with no
-   *  press. */
+  /** A screen or a film ended over play, or over a walk the caller vouches for: the mouse is the view's, unpressed. */
   handBack(walks = !!this.stage?.play || !!this.stage?.cutIn): void {
     if (walks && !this.route && !this.wantLock && !this.padMode && !this.touchMode) this.takeLock();
   }
@@ -284,6 +285,7 @@ export class Shell {
 
   showCommanders(menu: Commanders): void {
     if (this.route !== menu.kind) turn(0);
+    this.looting = undefined;
     this.route = menu.kind;
     this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
   }
@@ -313,7 +315,7 @@ export class Shell {
       this.closeMenu();
       this.skip(!over && film ? this.skipLabel : null);
     }
-    this.out.score({ kind: 'pause', paused: paused && !this.atTerminal });
+    this.out.score({ kind: 'pause', paused: paused && !this.atTerminal && !this.looting?.live });
   }
 
   /** The page was hidden or shown: the input is let go, and a step in play pauses as the page hides. */
@@ -322,7 +324,8 @@ export class Shell {
     if (!this.run) return;
     if (hidden && ((this.playable() && this.stage?.screen !== 'hub') || (this.stage?.cutIn && !this.paused)))
       this.togglePause();
-    this.out.score({ kind: 'pause', paused: this.paused && !this.atTerminal && this.route !== 'complete' });
+    const silent = this.paused && !this.atTerminal && !this.looting?.live && this.route !== 'complete';
+    this.out.score({ kind: 'pause', paused: silent });
   }
 
   heardPrefs(prefs: Prefs): void {
@@ -460,17 +463,11 @@ export class Shell {
     const { run, profile } = this;
     if (!run || !profile) return;
     const played = { touch: this.touchMode, pad: this.padMode, localCrew: this.localCrew };
+    const pause = () => ({ ...played, prefs: this.prefs, insignia: this.commanders.insignia });
     const menu =
       kind === 'paused'
         ? {
-            ...pausedOf(
-              this.kit,
-              run,
-              profile,
-              { ...played, prefs: this.prefs, insignia: this.commanders.insignia },
-              focus,
-              court,
-            ),
+            ...pausedOf(this.kit, run, profile, pause(), focus, court),
             ...(terminal && { terminal }),
           }
         : menuOf(this.kit, kind, run, profile, {
@@ -484,7 +481,8 @@ export class Shell {
     if (ended && this.route === 'outcome' && ended === this.ended) return;
     this.atTerminal = !!terminal;
     [this.route, this.ended] = [menu.kind, ended];
-    const actor = menu.kind === 'paused' && menu.context !== 'intro';
+    this.looting = menu.kind === 'paused' && fieldLoot(menu) ? new LootScene(run) : undefined;
+    const actor = menu.kind === 'paused' && menu.context !== 'intro' && !this.looting;
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
     const shown = this.out.watch?.present(menu, profile) ?? menu;
@@ -495,6 +493,7 @@ export class Shell {
   closeMenu(): void {
     if (!this.route) return;
     this.atTerminal = false;
+    this.looting = undefined;
     if (this.route === 'commanders') this.commanders.closed();
     this.route = '';
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });
@@ -524,6 +523,9 @@ export class Shell {
 
   /** What the run said, as its hooks were answered. */
   private hook(event: MissionEvent): void {
+    const ends = event.kind === 'finish' || event.kind === 'defeat';
+    if (ends) this.release();
+    if (ends) this.out.score({ kind: 'pause', paused: false }); // It can end over a menu that had silenced it.
     switch (event.kind) {
       case 'fx':
         return this.tracks.effect(this.run, ...bodySound(event, this.run));
@@ -534,12 +536,10 @@ export class Shell {
       case 'cross':
         return this.out.film(false);
       case 'finish':
-        this.release();
         if (this.stage?.screen === 'debrief' && this.profile?.cleared && !this.profile.practice && this.out.land)
           return this.out.land();
         return this.debrief();
       case 'defeat':
-        this.release();
         return this.openMenu('defeat');
       case 'save':
       case 'damage':

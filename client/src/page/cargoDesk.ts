@@ -57,7 +57,7 @@ export function cargoDesk(
   let tapped: HTMLButtonElement | undefined;
   let returnFocus: string | undefined;
   let mergedInto: string | undefined;
-  let origin: HTMLButtonElement;
+  let origin: HTMLButtonElement | undefined;
   const aboard = data.materials !== undefined;
   root.insertAdjacentHTML('beforeend', cargoDialog(aboard));
   const dialog = inspect(root, '#cg', undefined, () => origin);
@@ -564,7 +564,7 @@ export function cargoDesk(
   });
   return {
     /** With `item` in hand, or as if the loadout's `slot` had been pressed. */
-    open(button: HTMLButtonElement, item?: string, slot?: string) {
+    open(button?: HTMLButtonElement, item?: string, slot?: string) {
       origin = button;
       selected = undefined;
       ask(false);
@@ -589,6 +589,9 @@ export function cargoDesk(
     },
     notice(message: string) {
       say(message);
+    },
+    get moving() {
+      return !!drag;
     },
     get openNow() {
       return dialog.open;

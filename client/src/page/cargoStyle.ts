@@ -1,6 +1,8 @@
+import { fieldLootStyle } from './fieldLootStyle.ts';
 import { kit } from '../platform/kitSurface.ts';
 // Both hosts use the Starfarer surface, type, inspection bar, rarity frames and focus ring.
-export const cargoStyle = `
+export const cargoStyle =
+  `
 /* Storage, field containers, the pause pack and workshop trays all use this viewport scale. */
 :is(#cgCard,#pause .cgMini,#pause .pGrid),#envoy #wk .wkGrid{--cell:clamp(24px,min(3.08vw,5.35dvh),65px)}
 #cgCard{--u:1px;box-sizing:border-box;position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:auto;padding:0;
@@ -477,4 +479,4 @@ export const cargoStyle = `
 @media (orientation:portrait) and (max-width:480px){
  #cgCard .cgBody[data-wide] .cgPack>.cgBay:not(.cgKit)>.cgRail{flex-direction:column;align-items:start}
 }
-`;
+` + fieldLootStyle;

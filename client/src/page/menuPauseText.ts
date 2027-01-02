@@ -182,9 +182,9 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
     }
     if (field) {
       group('Field loot', [
-        ['Search', 'Hold ' + keys.interact, 'Hold A', 'Hold Use'],
-        ['Pack what fits', 'Keep holding ' + keys.interact, 'Keep holding A', 'Keep holding Use'],
-        ['Inspect after search', keys.inventory, 'Start', 'Pause (II)'],
+        ['Search / Mine', 'Hold ' + keys.interact, 'Hold A', 'Hold Use'],
+        ['To pack', 'Drag or Shift + Enter', 'Select item, then To pack', 'Tap item, then To pack'],
+        ['Take what fits', 'Tab to button, then Enter', 'D-pad, then A', 'Tap button'],
       ]);
       system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
     }

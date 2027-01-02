@@ -132,7 +132,8 @@ test('the pad leaves the pause menu alone while the hall is open over it', () =>
   const page = openPage();
   const done: string[] = [];
   const menu = Object.assign(Object.create(Menus.prototype) as object, {
-    ...{ edges: new PadEdges(), route: 'paused', panel: page.body },
+    ...{ edges: new PadEdges(), route: 'paused' },
+    panel: Object.assign(page.body, { classList: { contains: () => false } }),
     back: () => done.push('back'),
   }) as unknown as Menus;
   const frame = (held: number[], covered: boolean) => {

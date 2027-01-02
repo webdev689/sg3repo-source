@@ -25,7 +25,8 @@ export function menuPictures(
       const send = (actor: OffscreenCanvas, soldier = false) =>
         createImageBitmap(actor).then(
           (picture) => {
-            if (request !== actorRequest || (shell.route !== 'paused' && shell.route !== 'commanders')) picture.close();
+            if (request !== actorRequest || shell.looting || (shell.route !== 'paused' && shell.route !== 'commanders'))
+              picture.close();
             else platform.menus({ kind: 'pauseActor', picture, soldier });
           },
           (error: unknown) => platform.fault(error),

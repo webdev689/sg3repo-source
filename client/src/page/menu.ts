@@ -17,7 +17,7 @@ import { cardPad } from './inspect.ts';
 import { bindInventory, flipMute, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
 import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
 import { wireArmory } from './armoryPanel.ts';
-import { pauseContext } from '../platform/missionAccess.ts';
+import { fieldLoot, pauseContext } from '../platform/missionAccess.ts';
 import { commandRecord } from '../../../shared/crew/commandRecord.ts';
 import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
 import { titleList } from './titleBand.ts';
@@ -66,7 +66,6 @@ export class Menus implements Panel {
   terminalAudio: Pick<Parameters<typeof solRelay>[0], 'sound' | 'voice'> = { voice: () => {}, sound: () => {} };
   private relay: ReturnType<typeof solRelay> | undefined;
   private readonly edges = new PadEdges();
-  /** Shows the pack in the open pause menu as the game last said it, where there is one. */
   private cargo: ReturnType<typeof bindCargo>;
   /** The run the open pause menu shows, which it is drawn again from. */
   private paused: Paused | null = null;
@@ -82,7 +81,6 @@ export class Menus implements Panel {
   private readonly figures = new PauseFigures();
   private foundry: FoundryPanel | null = null;
   private account: AccountPart | null = null;
-  /** The title's commander screen, while it is open. */
   private commanders: CommanderPanel | null = null;
   /** The vessel's large screen, while it is open. */
   private operations: OperationsDesk | null = null;
@@ -200,7 +198,7 @@ export class Menus implements Panel {
     if (this.relay) return this.relay.pad(tap);
     const card = this.panel.querySelector<HTMLDialogElement>('#pause dialog[open]:not(.opFilm)');
     if (card) cardPad(card, tap);
-    else menuPad(this, tap);
+    else if (!this.panel.classList.contains('view-loot')) menuPad(this, tap);
   }
   part<Element extends HTMLElement = HTMLElement>(id: string): Element {
     const found = this.page.getElementById(id);
@@ -385,12 +383,15 @@ export class Menus implements Panel {
         openHistory(this, menu);
         break;
       case 'paused':
-        if (menu.terminal) {
-          this.relay = terminalOf(this, menu, this.social);
-          return;
+        if (menu.terminal) this.relay = terminalOf(this, menu, this.social);
+        else if (fieldLoot(menu)) {
+          this.paused = menu;
+          this.cargo = bindCargo(this, menu, true);
+        } else {
+          this.openPaused(menu, again);
+          break;
         }
-        this.openPaused(menu, again);
-        break;
+        return;
       case 'clear':
         openConfirm(this, menu, this.paused);
         break;
@@ -413,7 +414,6 @@ export class Menus implements Panel {
         if (!menu.practice) this.click('board', () => this.choose({ kind: 'board' }));
         break;
     }
-    // Keep keyboard focus inside the active panel. Never open a touch keyboard on entry.
     if (menu.kind === 'paused' && this.firstPauseTab === 0) {
       const marked = '#packGrid [aria-pressed="true"], #equipUtility[aria-pressed="true"]';
       const slot = menu.focus === 'utility' && panel.querySelector<HTMLElement>(marked);
@@ -550,11 +550,10 @@ export class Menus implements Panel {
     this.roster = wireSocial(this.part('pause'), this.social, social, banner, titles);
   }
 
-  /** The menu closes, as the game leaves it. Focus left inside it goes back to the game's canvas. */
   private close(): void {
     this.letGo();
     const held = this.panel.contains(this.page.activeElement);
-    depart(this.panel);
+    if (!this.panel.classList.contains('view-loot')) depart(this.panel);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
     this.figures.clear();

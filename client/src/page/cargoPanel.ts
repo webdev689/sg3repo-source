@@ -63,6 +63,7 @@ export interface CargoPanel {
   readonly materials?: number;
   readonly gearUsed?: number;
   readonly canTake?: boolean;
+  readonly controls?: string;
   readonly notice?: string;
   readonly training?: boolean;
   readonly book?: Catalog;
@@ -76,7 +77,7 @@ export function cargoHint(data: CargoPanel) {
     if (!source) return 'Find Alloy in the Codex. Mine silver-veined rocks and pack the ore.';
     if (!source.grid.items.length) return 'Source empty. Check your pack before leaving.';
     if (data.canTake === false) return 'No room. Make space in your pack first.';
-    return 'Select a find and choose To pack, or use Take what fits.';
+    return data.controls ?? 'Select a find and choose To pack, or use Take what fits.';
   }
   return data.kit
     ? 'Drag or select gear to equip. Worn and packed gear is at risk.'
@@ -130,7 +131,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
     .join('');
   const money = !mini && data.materials === undefined ? currencyRows(locker) : '';
   const count = packCount(grid);
-  return `<div class="cgBay"><div class="cgRail"><strong title="${text(locker.name)}">${text(locker.name)}</strong><small>${count}</small></div>${meter}
+  return `<div class="cgBay"><div class="cgRail"><strong title="${text(locker.name)}">${text(locker.name)}</strong><small data-used="${used}/${total}">${count}</small></div>${meter}
   <div class="cgScroll"><div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div>${money}</div>`;
 }
 
@@ -386,8 +387,8 @@ export function inspectCargo(
   return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${from.fixed ? 'Equipped' : width + ' × ' + height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>
-    ${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
-    ${plan}${info}${locked ? `<p class="cgLockNote">${lockAdvice}</p>` : ''}</div><div class="cgActions"${confirm ? ' data-confirm' : ''}>${buttons}</div>`;
+    ${transfer ? '' : plan}${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
+    ${transfer ? plan : ''}${info}${locked ? `<p class="cgLockNote">${lockAdvice}</p>` : ''}</div><div class="cgActions"${confirm ? ' data-confirm' : ''}>${buttons}</div>`;
 }
 
 export function cargoDialog(aboard: boolean) {
